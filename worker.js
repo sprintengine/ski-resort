@@ -1,6 +1,7 @@
-// The game on Cloudflare. The files are served by themselves, and each group of friends has a small server of its own.
+// The game on Cloudflare. The files are served by themselves, and one small server, which
+// sleeps when nobody needs it, joins up the people who ski together.
 import { DurableObject } from 'cloudflare:workers'
-import { asked, GONE, Group, KEEP, MOST } from './group.js'
+import { beganAt, FULL, Group, KEEP, MOST } from './group.js'
 
 export default {
   async fetch(req, env) {
@@ -9,9 +10,7 @@ export default {
     // Other people's pages may not use this one's allowance.
     const from = req.headers.get('origin')
     if (from && new URL(from).host !== new URL(req.url).host) return new Response('Not from here', { status: 403 })
-    const { code } = asked(req.url)
-    if (!code) return new Response('That is not a group', { status: 400 })
-    return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req)
+    return env.ROOMS.get(env.ROOMS.idFromName('MOUNTAIN')).fetch(req)
   },
 }
 const CHECK = 60e3 // how often to look for players who have silently gone
@@ -41,18 +40,16 @@ export class Room extends DurableObject {
     }
   }
   async fetch(req) {
-    const { only, began } = asked(req.url),
-      [theirs, ours] = Object.values(new WebSocketPair()),
-      answer = new Response(null, { status: 101, webSocket: theirs }),
-      why = only && !this.group ? 'missing' : this.group?.players.size >= MOST ? 'full' : ''
-    if (why) {
+    const [theirs, ours] = Object.values(new WebSocketPair()),
+      answer = new Response(null, { status: 101, webSocket: theirs })
+    if (this.group?.players.size >= MOST) {
       ours.accept()
-      ours.close(GONE[why], why)
+      ours.close(FULL, 'full')
       return answer
     }
     if (!this.group) {
-      this.group = new Group(began)
-      await this.ctx.storage.put('began', began)
+      this.group = new Group(beganAt(req.url))
+      await this.ctx.storage.put('began', this.group.began)
     }
     this.ctx.acceptWebSocket(ours)
     const id = this.group.add(this.sender(ours))

@@ -23,23 +23,23 @@ export function musician(ctx, out) {
       if (now !== me) return URL.revokeObjectURL(me.url)
       me.el = new Audio(me.url)
       ctx.createMediaElementSource(me.el).connect(me.gain)
-      const waitToBeAllowed = () => {
-        const go = () => {
-          for (const e of ['keydown', 'pointerup']) removeEventListener(e, go)
-          play()
-        }
-        for (const e of ['keydown', 'pointerup']) addEventListener(e, go)
-      }
       const play = () => {
-        if (now === me) me.el.play().catch(waitToBeAllowed)
+        me.due = true
+        if (now === me) me.el.play().catch(() => {}) // the next touch tries again
       }
-      me.el.onended = () => setTimeout(play, REST)
+      me.el.onended = () => {
+        me.due = false
+        setTimeout(play, REST)
+      }
       play()
       me.gain.gain.setTargetAtTime(LOUD, ctx.currentTime, 2)
     } catch (e) {
       console.warn('The game is playing without music:', e.message)
     }
   }
+  // A browser may hold the music back until you touch something, or stop it while another app plays.
+  const again = () => now?.due && now.el.paused && now.el.play().catch(() => {})
+  for (const e of ['keydown', 'pointerup']) addEventListener(e, again)
   function end(me) {
     me.gain.gain.setTargetAtTime(0, ctx.currentTime, 2)
     setTimeout(() => {

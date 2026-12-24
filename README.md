@@ -13,15 +13,15 @@ npm install
 npm start
 ```
 
-Then open <http://localhost:8080>. **Start a group** gives you a code. Friends type it in on the first screen, or
-open your link. Everyone in a group skis the same mountain at the same time of day. If you set off alone, **Play
-with friends** starts a group at any time.
+Then open <http://localhost:8080>. **Ski alone** runs only on your own computer. **Ski together**
+puts you on the one mountain that everyone else is on, at the same time of day. Every player has their name over
+their head, and an arrow at the edge of the screen points to the ones you cannot see. There is room for 16.
 
 To let other computers reach the game, start it with `HOST=0.0.0.0 npm start`, or put it behind a web
 server that passes WebSockets through. `PORT` changes the port.
 
-To put it on Cloudflare, run `npm run deploy`. Each group then gets a small server of its own, and the free plan
-is enough for a circle of friends. People who ski alone are not connected to anything.
+To put it on Cloudflare, run `npm run deploy`. One small server then joins up the people who
+ski together, and sleeps when there are none. Anyone who has the address can join them.
 
 | Do this | With |
 | --- | --- |
@@ -37,8 +37,8 @@ is enough for a circle of friends. People who ski alone are not connected to any
 | Skip to the top, once you are on it | E |
 | Turn the sound and music off and on | M |
 
-On a tablet or a phone, a stick on the left steers and buttons on the right crouch and stop. Push the stick up and to
-the side to carve, only to the side to slide, and down to slow down. Drag on the right to move the camera.
+On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick up and to
+the side to carve, only to the side to slide, and down to stop. Drag on the right to move the camera.
 
 The camera looks down the hill by itself. If you turn it to the side, it comes back once you are moving.
 

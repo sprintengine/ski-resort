@@ -5,7 +5,7 @@ import * as clock from './clock.js'
 import { autopilot, newSkier, step } from './ski.js'
 import { OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
-import { between, connect, newCode, tidy } from './net.js'
+import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
 import { hear, mute, startSound, thud, tread } from './sound.js'
 import { thumbs } from './touch.js'
@@ -363,6 +363,7 @@ let net = null,
 const tag = (name) => {
   const t = document.createElement('span')
   t.textContent = name
+  t.append(document.createElement('small'))
   $('#tags').append(t)
   return t
 }
@@ -381,32 +382,25 @@ const goodbye = (id) => {
     friends.delete(id)
   }
 }
-// Joins a group, or starts one. The answer is empty when it worked, and otherwise says why it did not.
-const WHY = { 1013: 'That group is full', 4004: 'No group has that code' }
-const join = (name, code, only) =>
+// Goes to the mountain that everyone shares. The answer is empty when it worked, and otherwise says why it did not.
+const FULL = 'The shared mountain is full, so you are skiing alone'
+const join = (name) =>
   new Promise((done) => {
     const line = connect(
-      code,
       { name, outfit },
       {
         at: () => Math.max(0, seconds() - 40).toFixed(2),
         clock: (s) => {
           net = line
-          history.replaceState(null, '', '#' + code)
           done('')
           if (Math.abs(s + 40 - seconds()) < 1.5) return
           base = s + 40
           baseAt = performance.now()
           frames = 0
         },
-        refused: (why) => done(WHY[why] || 'The group could not be reached'),
+        refused: (why) => done(why === 1013 ? FULL : 'The others could not be reached, so you are skiing alone'),
         all: (l) => l.forEach(welcome),
-        full: () => {
-          full = true
-          setTimeout(() => {
-            full = false
-          }, 8000)
-        },
+        full: () => tell(FULL),
         join: welcome,
         leave: goodbye,
         lost: () => [...friends.keys()].forEach(goodbye),
@@ -415,9 +409,14 @@ const join = (name, code, only) =>
           if (f) f.reports.push({ t: performance.now(), s })
         },
       },
-      only,
     )
   })
+async function together(name) {
+  const why = await join(name),
+    n = friends.size
+  tell(why || (n ? `${n === 1 ? 'One other person is' : `${n} other people are`} on the mountain` : 'Nobody else is here yet'))
+  return !why
+}
 // A friend on the lift says which chair they are on, and is drawn on it, so that they never trail behind it.
 const onChair = (f) => {
   const s = f.reports.at(-1)?.s
@@ -484,13 +483,39 @@ function showFriends(now, dt) {
       }
     }
     f.p = p
-    const q = p
-        .clone()
-        .add(V(0, 2.3, 0))
-        .project(cam),
-      far = p.distanceTo(cam.position)
-    f.tag.hidden = q.z > 1 || Math.abs(q.x) > 1.1 || Math.abs(q.y) > 1.1 || far > 900
-    f.tag.style.transform = `translate(${(q.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - q.y * 0.5) * innerHeight}px) translate(-50%,-100%)`
+    f.at = p.clone().add(V(0, 2.3, 0))
+  }
+  point()
+}
+// Every player has a name over their head. When they are out of sight, it waits at the edge and points to them.
+function point() {
+  const side = 14,
+    top = 120,
+    low = innerHeight - 190,
+    taken = [],
+    from = doll ? doll.hip : me.p,
+    near = [...friends.values()]
+      .filter((f) => f.at && f.reports.length)
+      .sort((a, b) => a.at.distanceTo(from) - b.at.distanceTo(from))
+  for (const f of near) {
+    const eye = f.at.clone().applyMatrix4(cam.matrixWorldInverse),
+      q = f.at.clone().project(cam),
+      ahead = eye.z < -0.5,
+      seen = ahead && Math.abs(q.x) < 1 && Math.abs(q.y) < 1,
+      way = seen ? 0 : Math.sign(ahead ? q.x : eye.x) || 1,
+      far = Math.round(f.at.distanceTo(from) / 10) * 10
+    let x = (q.x * 0.5 + 0.5) * innerWidth,
+      y = (0.5 - q.y * 0.5) * innerHeight
+    if (!seen) {
+      x = way < 0 ? side : innerWidth - side
+      y = clamp(ahead ? y : innerHeight / 2, top, low)
+      while (taken.some((t) => t.way === way && Math.abs(t.y - y) < 32)) y += 32
+      taken.push({ way, y })
+    }
+    f.tag.hidden = false
+    f.tag.className = way < 0 ? 'left' : way ? 'right' : ''
+    f.tag.lastChild.textContent = far > 50 ? `${far} m` : ''
+    f.tag.style.transform = `translate(${x}px,${y}px) translate(${way < 0 ? 0 : way ? -100 : -50}%,-100%)`
   }
 }
 
@@ -498,11 +523,11 @@ function showFriends(now, dt) {
 const HOW =
   'Hold <b>W</b> and turn with <b>A</b> or <b>D</b> to carve. Turn by itself to slide.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
 const HOW_TOUCH =
-  'Push the stick <b>up</b> and to the side to carve. Push it only to the <b>side</b> to slide.<br>Pull it <b>down</b> to slow down.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
+  'Push the stick <b>up</b> and to the side to carve. Push it only to the <b>side</b> to slide.<br>Pull it <b>down</b> to stop.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
 let said = '',
   intro = 0,
-  codeShown = 0,
-  full = false
+  notice = { text: '', until: 0 }
+const tell = (text) => (notice = { text, until: performance.now() + 7e3 })
 const say = (h) => {
   if (h === said) return
   said = h
@@ -516,10 +541,9 @@ function hint(sec) {
   if (dead) return 'That was a cliff'
   if (doll) return doll.age > 1.2 && !touch.on ? 'Press <b>space</b> to get up' : ''
   if (wait) return wait.hint
+  if (performance.now() < notice.until) return notice.text
   if (atLift())
     return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
-  if (full) return 'That group is full, so you are skiing alone'
-  if (performance.now() < codeShown) return 'Friends can join with the code in the corner. Press it to copy a link.'
   if (performance.now() < intro) return touch.on ? HOW_TOUCH : HOW
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
@@ -574,8 +598,6 @@ canvas.onpointerup = canvas.onpointercancel = (e) => {
 addEventListener('keyup', (e) => {
   key[e.code] = false
 })
-// An invite link pasted over this one changes only the end of the address, so the page has to be told.
-addEventListener('hashchange', () => location.reload())
 addEventListener('blur', () => {
   for (const k in key) key[k] = false
   touch.drop()
@@ -589,78 +611,35 @@ function begin(name) {
   setTimeout(() => $('#start').remove(), 700)
   document.activeElement?.blur()
   startSound()
-  $('#invite').hidden = $('#thumbs').hidden = false
+  $('#thumbs').hidden = false
   // Nobody is connected to anything until they want company.
   const b = $('#invite')
-  const group = () => (b.textContent = location.hash.slice(1))
-  if (net) group()
+  b.hidden = !!net
   b.onclick = async () => {
     b.blur()
-    if (!net) {
-      b.disabled = true
-      const why = await join(name, newCode())
-      b.disabled = false
-      if (!why) {
-        group()
-        codeShown = performance.now() + 9e3
-        return
-      }
-      b.textContent = why
-      return setTimeout(() => (b.textContent = 'Play with friends'), 3000)
-    }
-    try {
-      await navigator.clipboard.writeText(location.href)
-      b.textContent = 'Link copied'
-    } catch {
-      prompt('Send this link to your friends', location.href)
-    }
-    setTimeout(group, 2000)
+    b.disabled = true
+    b.hidden = await together(name)
+    b.disabled = false
   }
 }
 const form = $('#start form')
 try {
   form.elements.name.value = localStorage.getItem('name') || ''
 } catch {}
-const link = tidy(location.hash),
-  box = form.elements.code,
-  buttons = [...form.querySelectorAll('button')]
-box.value = link
-// The browser will not send a form that still has a complaint on it, so trying again clears the last one.
-const forgive = () => box.setCustomValidity('')
-box.oninput = forgive
-for (const b of buttons) b.onclick = forgive
-// Pressing return with a code in the box means that you want to join.
-form.onkeydown = (e) => {
-  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || !box.value) return
-  e.preventDefault()
-  forgive()
-  const go = buttons.find((b) => b.value === 'join')
-  if (!go.disabled) form.requestSubmit(go)
-}
+const buttons = [...form.querySelectorAll('button')]
 form.onsubmit = async (e) => {
   e.preventDefault()
-  const name = form.elements.name.value.trim() || 'Skier',
-    how = e.submitter?.value || 'alone',
-    code = how === 'start' ? newCode() : tidy(box.value)
+  const name = form.elements.name.value.trim() || 'Skier'
   try {
     localStorage.setItem('name', name)
   } catch {}
-  if (how === 'alone') history.replaceState(null, '', location.pathname)
-  else {
+  startSound() // a tablet only allows this straight after a touch
+  if (e.submitter?.value === 'together') {
     for (const b of buttons) b.disabled = true
-    // A link always works, even after everyone has gone home. A code that is typed in has to belong to a group.
-    const why = code ? await join(name, code, how === 'join' && code !== link) : 'Type the code that your friend gave you'
-    for (const b of buttons) b.disabled = false
-    if (why) {
-      box.setCustomValidity(why)
-      return box.reportValidity()
-    }
+    await together(name)
   }
   begin(name)
-  if (how === 'start') {
-    codeShown = performance.now() + 9e3
-    intro += 9e3
-  }
+  intro = Math.max(intro, notice.until + 14e3)
 }
 
 /* ---------- the queue for the lift ---------- */

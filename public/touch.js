@@ -1,4 +1,4 @@
-// Skiing with your thumbs: a stick on the left to steer with and buttons on the right. Each fades while it is held.
+// Skiing with your thumbs: a stick on the left to steer with and a button on the right. Each fades while it is held.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 // What a thumb that is `x` across and `y` down from the middle of the stick asks for, where 1 is the edge of it.
@@ -20,8 +20,7 @@ export function thumbs({ press, release }) {
     zone = $('#steer'),
     stick = $('#stick'),
     knob = $('#stick i'),
-    act = $('#act'),
-    stop = $('#stop')
+    act = $('#act')
   const me = { on: matchMedia('(pointer: coarse)').matches, turn: 0, forward: false, back: false }
   let finger = null,
     mid = null,
@@ -61,25 +60,22 @@ export function thumbs({ press, release }) {
   zone.onpointermove = (e) => e.pointerId === finger && move(e)
   zone.onpointerup = zone.onpointercancel = (e) => e.pointerId === finger && letGo()
 
-  const button = (o, code) => {
-    let held = ''
-    const up = () => {
-      if (held) release(held)
-      held = ''
-      o.classList.remove('held')
-    }
-    o.onpointerdown = (e) => {
-      o.setPointerCapture(e.pointerId)
-      o.classList.add('held')
-      press((held = code()))
-    }
-    o.onpointerup = o.onpointercancel = up
-    return up
+  let held = ''
+  const unpress = () => {
+    if (held) release(held)
+    held = ''
+    act.classList.remove('held')
   }
-  const ups = [button(act, () => (does === 'Skip' ? 'KeyE' : 'Space')), button(stop, () => 'KeyS')]
+  act.onpointerdown = (e) => {
+    act.setPointerCapture(e.pointerId)
+    act.classList.add('held')
+    held = does === 'Skip' ? 'KeyE' : 'Space'
+    press(held)
+  }
+  act.onpointerup = act.onpointercancel = unpress
   me.drop = () => {
     letGo()
-    for (const up of ups) up()
+    unpress()
   }
   // The big button does whatever makes sense now. An empty name hides it.
   me.offer = (name) => {
@@ -87,7 +83,6 @@ export function thumbs({ press, release }) {
     does = name
     act.textContent = name
     act.hidden = !name
-    stop.hidden = name !== 'Crouch'
   }
   addEventListener('pointerdown', (e) => e.pointerType === 'touch' && use(true), true)
   addEventListener('keydown', (e) => e.target.tagName !== 'INPUT' && use(false))

@@ -1,24 +1,13 @@
 // Playing together. Each player skis on their own computer and tells the others where they are.
-const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // none that are easily taken for another
-export const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => LETTERS[n % LETTERS.length]).join('')
-export const tidy = (code) =>
-  code
-    .toUpperCase()
-    .replace(/[^A-Z0-9-]/g, '')
-    .slice(0, 24)
-
-// `only` joins a group that exists already, and never starts one. `on.refused` hears why the first try failed.
-// After that first try, a lost connection is made again.
-export function connect(code, me, on, only = false) {
+// `on.refused` hears why the first try failed. After that first try, a lost connection is made again.
+export function connect(me, on) {
   let ws,
     beat,
     met = false,
     closed = false,
     wait = 1000
   const open = () => {
-    ws = new WebSocket(
-      `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play?room=${code}&at=${on.at()}${only && !met ? '&only=1' : ''}`,
-    )
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play?at=${on.at()}`)
     const late = setTimeout(() => ws.close(), 10e3)
     ws.onopen = () => {
       ws.send(JSON.stringify({ hi: me }))

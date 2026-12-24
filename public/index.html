@@ -19,6 +19,10 @@
     #say b { font-weight: 600; color: #ffb27a }
     #invite { position: fixed; right: 28px; top: 24px; background: #241a38aa; border: 0; border-radius: 12px; padding: 10px 16px; cursor: pointer }
     #tags span { position: fixed; left: 0; top: 0; padding: 2px 9px; border-radius: 9px; background: #241a3899; font-size: 14px; white-space: nowrap; pointer-events: none }
+    #tags small { margin-left: 6px; font-size: 12px; opacity: 0.75 }
+    #tags small:empty { display: none }
+    #tags .left::before { content: '←'; margin-right: 6px }
+    #tags .right::after { content: '→'; margin-left: 6px }
     #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 9vh 20px 9vh; background: #2b1e5622; transition: opacity 0.6s }
     #start h1 { margin: 0; font-size: clamp(56px, 11vw, 148px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; text-shadow: 0 6px 50px #2b1e5699 }
     #start form { display: grid; gap: 10px }
@@ -36,7 +40,6 @@
     #stick { left: var(--l); bottom: var(--b); width: 136px; height: 136px; border-radius: 50%; background: #241a3866; border: 2px solid #fff6e655; display: grid; place-items: center; pointer-events: none }
     #stick i { width: 60px; height: 60px; border-radius: 50%; background: #fff6e6cc }
     #thumbs button { right: var(--r); bottom: var(--b); width: 104px; height: 104px; padding: 0; border-radius: 50%; border: 2px solid #fff6e655; background: #241a3899; font-weight: 600 }
-    #thumbs #stop { right: calc(var(--r) + 116px); width: 80px; height: 80px }
     #stick, #thumbs button { transition: opacity 0.25s }
     #thumbs .held { opacity: 0.12 }
     .touch #clock { left: var(--l); top: var(--t); bottom: auto }
@@ -47,7 +50,6 @@
     @media (max-width: 560px) {
       .touch #speed { left: var(--l); top: calc(var(--t) + 54px) }
       .touch #say { top: calc(var(--t) + 114px) }
-      #thumbs #stop { right: calc(var(--r) + 12px); bottom: calc(var(--b) + 116px) }
     }
     :focus-visible { outline: 2px solid #ffd257 !important; outline-offset: 2px }
     [hidden] { display: none !important }
@@ -60,21 +62,16 @@
   <div id="say" role="status"></div>
   <div id="thumbs" hidden>
     <div id="steer"><div id="stick"><i></i></div></div>
-    <button id="stop">Stop</button>
     <button id="act">Crouch</button>
   </div>
-  <button id="invite" hidden>Play with friends</button>
+  <button id="invite" hidden>Ski together</button>
   <div id="start">
     <h1>Fresh Paint</h1>
     <form>
       <div>
         <input name="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" />
         <button value="alone" disabled>Ski alone</button>
-        <button value="start" disabled>Start a group</button>
-      </div>
-      <div>
-        <input name="code" maxlength="24" placeholder="A friend's code" aria-label="A friend's code" autocomplete="off" autocapitalize="characters" spellcheck="false" />
-        <button value="join" disabled>Join them</button>
+        <button value="together" disabled>Ski together</button>
       </div>
     </form>
   </div>
