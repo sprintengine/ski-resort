@@ -39,6 +39,9 @@ export async function startSound() {
   if (ctx) return
   try {
     ctx = new AudioContext()
+    // A tablet holds the sound back until you touch it, and stops it when you go to another app.
+    const wake = () => ctx.state !== 'running' && ctx.resume().catch(() => {})
+    for (const e of ['keydown', 'pointerup']) addEventListener(e, wake)
     out = ctx.createGain()
     out.gain.value = 0.9
     out.connect(ctx.destination)

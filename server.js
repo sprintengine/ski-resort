@@ -1,10 +1,10 @@
-// Serves the game, and passes each skier's position on to the others in the same group.
+// Serves the game, and passes each skier's position on to the others.
 import { createReadStream, promises as fs } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
-import { asked, GONE, Group, KEEP, MOST } from './group.js'
+import { beganAt, FULL, Group, KEEP, MOST } from './group.js'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), 'public')
 const TYPES = {
@@ -16,7 +16,7 @@ const TYPES = {
 }
 
 export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
-  const rooms = new Map()
+  let group = null
   const http = createServer(async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
@@ -33,7 +33,7 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
     }
   })
   const wss = new WebSocketServer({ server: http, path: '/play', maxPayload: 1024 })
-  // Drops anyone who has silently gone, keeps quiet connections open, and forgets groups that have been empty for a while.
+  // Drops anyone who has silently gone, keeps quiet connections open, and forgets the time once nobody has been there for a while.
   const round = setInterval(() => {
     for (const c of wss.clients) {
       if (c.quiet) c.terminate()
@@ -42,30 +42,20 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
         c.ping()
       }
     }
-    for (const [k, r] of rooms) if (!r.players.size && Date.now() - r.emptied > KEEP) rooms.delete(k)
+    if (group && !group.players.size && Date.now() - group.emptied > KEEP) group = null
   }, pulse)
   wss.on('connection', (ws, req) => {
     ws.on('error', () => {})
     ws.on('pong', () => {
       ws.quiet = false
     })
-    const { code, only, began } = asked(req.url)
-    if (!code) return ws.close(1008, 'That is not a group')
-    if (only && !rooms.has(code)) return ws.close(GONE.missing, 'missing')
-    if (!rooms.has(code) && rooms.size >= 2000) {
-      // Makes space by forgetting the group that was made longest ago and has nobody in it.
-      const old = [...rooms].find(([, r]) => !r.players.size)
-      if (!old) return ws.close(GONE.full, 'full')
-      rooms.delete(old[0])
-    }
-    if (!rooms.has(code)) rooms.set(code, new Group(began))
-    const room = rooms.get(code)
-    if (room.players.size >= MOST) return ws.close(GONE.full, 'full')
-    const id = room.add((s) => ws.readyState === 1 && ws.send(s))
-    ws.on('message', (data) => (String(data) === 'ping' ? ws.send('pong') : room.hear(id, data)))
+    group ??= new Group(beganAt(req.url))
+    if (group.players.size >= MOST) return ws.close(FULL, 'full')
+    const id = group.add((s) => ws.readyState === 1 && ws.send(s))
+    ws.on('message', (data) => (String(data) === 'ping' ? ws.send('pong') : group.hear(id, data)))
     ws.on('close', () => {
-      room.drop(id)
-      if (!room.players.size) room.emptied = Date.now()
+      group.drop(id)
+      if (!group.players.size) group.emptied = Date.now()
     })
   })
   return new Promise((resolve) =>

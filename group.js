@@ -1,21 +1,14 @@
-// The rules of a group of friends. The Node server and the Cloudflare one both keep to these.
-export const MOST = 16 // players in one group
-export const KEEP = 10 * 60e3 // how long an empty group is remembered
-export const GONE = { full: 1013, missing: 4004 } // why a player was turned away
+// The rules of the mountain that everyone shares. The Node server and the Cloudflare one both keep to these.
+export const MOST = 16 // players at once
+export const KEEP = 10 * 60e3 // how long the time of day is remembered when nobody is there
+export const FULL = 1013 // what a player is told when there is no room
 const FIELDS = 10 // numbers in one report of where a skier is
 const RATE = 40 // messages that one player may send in a second
 
-// What a player asks for: a group's code, whether it has to exist already, and the time on their own clock, in
-// seconds, which a new group takes over.
-export function asked(url) {
-  const q = new URL(url, 'http://x').searchParams,
-    code = (q.get('room') || '').slice(0, 24).toUpperCase(),
-    at = Number(q.get('at'))
-  return {
-    code: /^[A-Z0-9-]+$/.test(code) ? code : '',
-    only: q.get('only') === '1',
-    began: Date.now() - (at > 0 && at < 1e6 ? at * 1000 : 0),
-  }
+// Everyone skis on the same mountain. The first to arrive brings the time on their own clock, in seconds, with them.
+export function beganAt(url) {
+  const at = Number(new URL(url, 'http://x').searchParams.get('at'))
+  return Date.now() - (at > 0 && at < 1e6 ? at * 1000 : 0)
 }
 export class Group {
   players = new Map()
