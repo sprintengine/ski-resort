@@ -25,8 +25,9 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 
 | Do this | With |
 | --- | --- |
-| Carve on your edges | hold W, and turn with A or D |
-| Slide the turn | A or D |
+| Carve on your edges | tap A or D |
+| Make a long carve | hold W, and turn with A or D |
+| Skid | keep holding A or D |
 | Slow down in a snowplough | hold S |
 | Stop hard, sideways | hold S and turn |
 | Push with your poles on the flat, or climb | hold W |
@@ -37,12 +38,14 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Skip to the top, once you are on it | E |
 | Turn the sound and music off and on | M |
 
-On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick up and to
-the side to carve, only to the side to slide, and down to stop. Drag on the right to move the camera.
+On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
+little to the side to carve, further to skid, up to use your poles, and down to stop. Drag on the right to move the camera.
 
 The camera looks down the hill by itself. If you turn it to the side, it comes back once you are moving.
 
-A carve keeps its speed but needs room. Hold it too long or go too fast, and the edges let go. Groomed
+Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
+of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
+you were going. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
 
 ## How it is painted

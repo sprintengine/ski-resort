@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newSkier, step } from '../public/ski.js'
-import { joints } from '../public/skier.js'
+import { newSkier, press, step } from '../public/ski.js'
+import { facing, joints } from '../public/skier.js'
 
 // A plain slope that falls away towards positive z.
 const slope = (fall, piste = 1, wall = () => null) => {
@@ -16,15 +16,39 @@ function ski(world, input, seconds, speed = 14, heard = []) {
     step(me, { ...still, ...(typeof input === 'function' ? input(i / 120) : input) }, world, 1 / 120, (...e) => heard.push(e))
   return me
 }
-test('a carve keeps more speed than a slide', () => {
-  const carve = ski(slope(0), { turn: 1, forward: true }, 1),
-    slide = ski(slope(0), { turn: 1 }, 1)
-  assert.ok(carve.v.length() > slide.v.length() + 0.5, `${carve.v.length()} against ${slide.v.length()}`)
-  assert.ok(carve.slip < 0.25 && slide.slip > 0.5)
+const path = (me) => Math.atan2(me.v.x, me.v.z)
+test('a little turn is a carve that keeps its speed, and a lot is a skid that does not', () => {
+  const carve = ski(slope(0), { turn: 0.45 }, 2),
+    skid = ski(slope(0), { turn: 1 }, 2)
+  assert.ok(carve.v.length() > skid.v.length() + 1.5, `${carve.v.length()} against ${skid.v.length()}`)
+  assert.ok(carve.slip < 0.1 && skid.slip > 0.6, `${carve.slip} and ${skid.slip}`)
 })
-test('a carve lets go when it is held too hard at speed', () => {
-  const me = ski(slope(0), { turn: 1, forward: true }, 1.4, 25)
-  assert.ok(me.slip > 0.5, String(me.slip))
+test('at speed a carve is what turns you, and a skid carries on the way you were going', () => {
+  const carve = ski(slope(0.28), { turn: 0.45 }, 2, 20),
+    skid = ski(slope(0.28), { turn: 1 }, 2, 20)
+  assert.ok(path(carve) > path(skid) + 0.1, `${path(carve)} against ${path(skid)}`)
+  assert.ok(skid.yaw > 1.3, 'the skis are across the hill')
+  assert.ok(path(skid) < 0.7, 'and the skier still goes down it')
+})
+test('slow skis are swung round, and stop when they are across the hill', () => {
+  const me = ski(slope(0.28), { turn: 1 }, 1.2, 3)
+  assert.ok(me.over > 0.5 && path(me) > 1, `${me.over} ${path(me)}`)
+  assert.ok(ski(slope(0.28), { turn: 1 }, 5, 3).yaw < 2)
+})
+test('a key that is tapped carves, one that is held skids, and holding forward keeps the carve', () => {
+  const hold = (seconds, forward) => {
+    const key = { dir: 0, held: 0 }
+    let turn = 0
+    for (let i = 0; i < seconds * 120; i++) turn = press(key, 1, forward, 1 / 120)
+    return turn
+  }
+  assert.ok(hold(0.4) < 0.5 && hold(1.1) > 0.99 && hold(3, true) < 0.5)
+})
+test('the body faces down the hill while the skis point across it', () => {
+  assert.ok(facing(1.2, 0) > 0.8 && facing(-1.2, 0) < -0.8)
+  assert.ok(Math.abs(facing(3.1, 0)) < 0.05, 'but not when you are climbing')
+  const J = joints({ skid: 1 })
+  assert.ok(J.hand[0].distanceTo(J.shoulder[0]) < 0.6 && J.knee[0].distanceTo(J.hipSide[0]) < 0.47)
 })
 test('back and turn stops hard', () => {
   const stop = ski(slope(0.2), { turn: 1, back: true }, 2),
@@ -84,14 +108,10 @@ test('bumps throw you into the air at speed, but not when you are slow', () => {
 })
 test('crouching soaks up the bumps', () => assert.ok(flown({ tuck: true }, 10) < flown({}, 10)))
 
-test('the tails swing out in a turn, a little in a carve and a lot in a slide, and come back after it', () => {
-  const out = (me) => me.yaw - Math.atan2(me.v.x, me.v.z)
-  const carve = out(ski(slope(0.25), { turn: 1, forward: true }, 1)),
-    slide = out(ski(slope(0.25), { turn: 1 }, 1))
-  assert.ok(carve > 0.08 && carve < 0.3, String(carve))
-  assert.ok(slide > 0.6 && slide < 1.2, String(slide))
-  assert.ok(out(ski(slope(0.25), { turn: 1 }, 1, 22)) > slide + 0.1, 'and further the faster you go')
-  assert.ok(Math.abs(out(ski(slope(0.25), (t) => ({ turn: t < 1 ? 1 : 0 }), 2))) < 0.15)
+test('letting go of a skid sends you off the way the skis point', () => {
+  const me = ski(slope(0.28), (t) => ({ turn: t < 1.2 ? 1 : 0 }), 3)
+  assert.ok(path(me) > 1.4 && Math.abs(me.yaw - path(me)) < 0.1, `${path(me)} ${me.yaw}`)
+  assert.ok(me.v.length() > 6, String(me.v.length()))
 })
 
 test('in a carve both skis stay on the snow, with the inside knee bent and the outside leg long', () => {

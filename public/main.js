@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { build, LIFT, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
-import { autopilot, newSkier, step } from './ski.js'
-import { OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
+import { autopilot, newSkier, press as pressFor, step } from './ski.js'
+import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
@@ -195,7 +195,13 @@ function moveCrowd(sec, taken) {
       }
       body = o.near
       if (o.queueing) body.pose({ crouch: 0.08, pole: o.push, stride: o.stride })
-      else body.pose({ crouch: 0.28 + 0.1 * Math.abs(o.lean), lean: -o.lean * 0.8, roll: -o.lean * 0.4 })
+      else
+        body.pose({
+          crouch: 0.28 + 0.1 * Math.abs(o.lean),
+          lean: -o.lean * 0.8,
+          roll: -o.lean * 0.4,
+          skid: facing(o.yaw, downhill(world.height, o.x, o.z)),
+        })
     } else if (i < PARTS + COPIES) {
       body = copies[i - PARTS]
       body.visible = true
@@ -215,7 +221,7 @@ let demo = true,
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0 },
   fov = 60
 const rig = newRig(),
   held = new Set() // the tickets that players have had, less than zero for the left lane
@@ -291,7 +297,7 @@ function trails(dt) {
     push = clamp((me.side - 2.5) / 7, 0, 1) + me.plough * 0.6 + (me.mode === 'stop' ? 1 : 0)
   // A groomed run is packed hard, so only a hard edge throws snow. Powder flies whenever you move.
   owed += dt * clamp(speed / 12, 0, 1.6) * (me.piste * (push * 70 + Math.abs(me.edge) * 14) + deep * (45 + push * 170))
-  const out = right.clone().multiplyScalar(-Math.sign(me.edge || 0.01) * push * speed * 0.3)
+  const out = right.clone().multiplyScalar(Math.sign(me.drift) * push * speed * 0.3)
   while (owed > 1) {
     owed--
     puff(
@@ -347,7 +353,7 @@ function getUp() {
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
   me.air = me.tuck = false
-  me.edge = me.slip = me.charge = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = 0
   me.n.set(...n)
   doll = null
   look.crouch = 1
@@ -478,7 +484,19 @@ function showFriends(now, dt) {
         f.o.pose({ sit: 1 })
       } else {
         stand(f.o, p.clone().add(V(0, f.lift, 0)), flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)), yaw, roll)
-        f.o.pose(flags & QUEUE ? { crouch: 0.08 } : { crouch, lean, roll, air: flags & AIR ? 1 : 0, stride, pole })
+        f.o.pose(
+          flags & QUEUE
+            ? { crouch: 0.08 }
+            : {
+                crouch,
+                lean,
+                roll,
+                air: flags & AIR ? 1 : 0,
+                stride,
+                pole,
+                skid: pole > 0.2 || flags & AIR ? 0 : facing(yaw, downhill(world.height, x, z)),
+              },
+        )
       }
     }
     f.p = p
@@ -520,9 +538,9 @@ function point() {
 
 /* ---------- the words and the keys ---------- */
 const HOW =
-  'Hold <b>W</b> and turn with <b>A</b> or <b>D</b> to carve. Turn by itself to slide.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
+  'Tap <b>A</b> or <b>D</b> to carve, and keep holding to skid. Hold <b>W</b> as well for a long carve.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
 const HOW_TOUCH =
-  'Push the stick <b>up</b> and to the side to carve. Push it only to the <b>side</b> to slide.<br>Pull it <b>down</b> to stop.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
+  'Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Pull it <b>down</b> to stop.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
 let said = '',
   intro = 0,
   notice = { text: '', until: 0 }
@@ -565,10 +583,11 @@ function press(code) {
 }
 const touch = thumbs({ press, release: (code) => (key[code] = false) })
 // What the keys and the thumbs ask for between them.
-function asked() {
+const turning = { dir: 0, held: 0 }
+function asked(dt = 0) {
   const back = !!key.KeyS || touch.back
   return {
-    turn: clamp((key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0) + touch.turn, -1, 1),
+    turn: touch.turn || pressFor(turning, (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0), !!key.KeyW, dt),
     forward: (!!key.KeyW || touch.forward) && !(touch.on && back),
     back,
     tuck: !!key.Space,
@@ -652,7 +671,7 @@ function enterQueue(now, sec) {
   wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
   held.add(wait.ticket * l.side)
   me.air = me.tuck = false
-  me.edge = me.slip = me.charge = me.plough = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = 0
 }
 function stepQueue(now, dt) {
   const { l } = wait,
@@ -749,7 +768,7 @@ function frame(now) {
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
-      let input = asked()
+      let input = asked(1 / 120)
       if (demo) {
         input = autopilot(me, world.runs[1])
         if (input.done) {
@@ -783,15 +802,16 @@ function frame(now) {
   } else {
     // How far the body leans comes from how hard the turn pulls, which is what holds a carve up.
     const pull = clamp(speed / 13, 0, 1),
-      lean = -me.edge * pull * (1 - 0.45 * me.slip)
+      lean = -(me.edge - 0.45 * me.slip * Math.sign(me.drift)) * pull
     look.lean += (lean - look.lean) * ease(9, dt)
     // Across a slope you stand up straight, not square to the snow, and that puts the uphill foot higher.
     const across = me.n.x * Math.cos(me.yaw) - me.n.z * Math.sin(me.yaw),
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
-    // The shoulders keep facing the way you are going while the skis swing round under them.
-    const out = speed > 2 && !me.air ? me.yaw - Math.atan2(me.v.x, me.v.z) : 0
-    look.skid += (clamp(Math.atan2(Math.sin(out), Math.cos(out)), -1.3, 1.3) - look.skid) * ease(9, dt)
+    // The body keeps facing down the hill while the skis turn under it.
+    const face = me.air || me.poling > 0.2 ? 0 : facing(me.yaw, downhill(world.height, me.p.x, me.p.z))
+    look.skid += (face - look.skid) * ease(8, dt)
+    look.over += (me.over - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
     const crouch = clamp(
       (me.tuck ? 0.95 : 0.2 + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
@@ -811,6 +831,7 @@ function frame(now) {
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
+      over: look.over,
       stride: me.stride,
     })
   }
