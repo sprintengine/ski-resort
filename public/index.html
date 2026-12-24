@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>Fresh Paint</title>
   <link rel="icon" href="data:," />
   <style>
     * { box-sizing: border-box }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #a58acb; font: 500 16px Inter, system-ui, sans-serif; color: #fff6e6 }
-    canvas { display: block; width: 100vw; height: 100vh; touch-action: none }
+    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: none; -webkit-tap-highlight-color: transparent; background: #a58acb; font: 500 16px Inter, system-ui, sans-serif; color: #fff6e6 }
+    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none }
     button, input { font: inherit; color: inherit }
     #speed, #clock { position: fixed; bottom: 28px; font-weight: 600; font-variant-numeric: tabular-nums; background: #241a38aa; border-radius: 14px; padding: 8px 16px; line-height: 1.1 }
     #speed:empty, #clock:empty { display: none }
@@ -27,6 +27,28 @@
     #start input::placeholder { color: #fff6e699 }
     #start button { border: 0; border-radius: 14px; padding: 14px 30px; background: #ff5a2e; font-weight: 600; cursor: pointer }
     #start button:disabled { opacity: 0.6; cursor: default }
+    #thumbs { display: none }
+    .touch #thumbs { display: block }
+    .touch { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --l: max(28px, env(safe-area-inset-left)); --r: max(28px, env(safe-area-inset-right)); --b: max(28px, env(safe-area-inset-bottom)); --t: max(20px, env(safe-area-inset-top)) }
+    .touch input { user-select: text; -webkit-user-select: text }
+    #steer, #stick, #thumbs button { position: fixed; touch-action: none }
+    #steer { left: 0; top: 90px; bottom: 0; width: 45% }
+    #stick { left: var(--l); bottom: var(--b); width: 136px; height: 136px; border-radius: 50%; background: #241a3866; border: 2px solid #fff6e655; display: grid; place-items: center; pointer-events: none }
+    #stick i { width: 60px; height: 60px; border-radius: 50%; background: #fff6e6cc }
+    #thumbs button { right: var(--r); bottom: var(--b); width: 104px; height: 104px; padding: 0; border-radius: 50%; border: 2px solid #fff6e655; background: #241a3899; font-weight: 600 }
+    #thumbs #stop { right: calc(var(--r) + 116px); width: 80px; height: 80px }
+    #stick, #thumbs button { transition: opacity 0.25s }
+    #thumbs .held { opacity: 0.12 }
+    .touch #clock { left: var(--l); top: var(--t); bottom: auto }
+    .touch #speed { left: calc(var(--l) + 100px); right: auto; top: var(--t); bottom: auto; font-size: 26px }
+    .touch #speed small { font-size: 15px }
+    .touch #invite { right: var(--r); top: var(--t) }
+    .touch #say { top: calc(var(--t) + 62px); bottom: auto }
+    @media (max-width: 560px) {
+      .touch #speed { left: var(--l); top: calc(var(--t) + 54px) }
+      .touch #say { top: calc(var(--t) + 114px) }
+      #thumbs #stop { right: calc(var(--r) + 12px); bottom: calc(var(--b) + 116px) }
+    }
     :focus-visible { outline: 2px solid #ffd257 !important; outline-offset: 2px }
     [hidden] { display: none !important }
   </style>
@@ -36,6 +58,11 @@
   <div id="clock"></div>
   <div id="speed"></div>
   <div id="say" role="status"></div>
+  <div id="thumbs" hidden>
+    <div id="steer"><div id="stick"><i></i></div></div>
+    <button id="stop">Stop</button>
+    <button id="act">Crouch</button>
+  </div>
   <button id="invite" hidden>Play with friends</button>
   <div id="start">
     <h1>Fresh Paint</h1>

@@ -23,8 +23,15 @@ export function musician(ctx, out) {
       if (now !== me) return URL.revokeObjectURL(me.url)
       me.el = new Audio(me.url)
       ctx.createMediaElementSource(me.el).connect(me.gain)
+      const waitToBeAllowed = () => {
+        const go = () => {
+          for (const e of ['keydown', 'pointerup']) removeEventListener(e, go)
+          play()
+        }
+        for (const e of ['keydown', 'pointerup']) addEventListener(e, go)
+      }
       const play = () => {
-        if (now === me) me.el.play().catch(() => addEventListener('keydown', play, { once: true })) // it waits to be allowed
+        if (now === me) me.el.play().catch(waitToBeAllowed)
       }
       me.el.onended = () => setTimeout(play, REST)
       play()

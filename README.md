@@ -37,6 +37,9 @@ is enough for a circle of friends. People who ski alone are not connected to any
 | Skip to the top, once you are on it | E |
 | Turn the sound and music off and on | M |
 
+On a tablet or a phone, a stick on the left steers and buttons on the right crouch and stop. Push the stick up and to
+the side to carve, only to the side to slide, and down to slow down. Drag on the right to move the camera.
+
 The camera looks down the hill by itself. If you turn it to the side, it comes back once you are moving.
 
 A carve keeps its speed but needs room. Hold it too long or go too fast, and the edges let go. Groomed

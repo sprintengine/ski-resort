@@ -8,6 +8,7 @@ import { plan, village } from './village.js'
 import { between, connect, newCode, tidy } from './net.js'
 import { wildlife } from './wildlife.js'
 import { hear, mute, startSound, thud, tread } from './sound.js'
+import { thumbs } from './touch.js'
 import { chase, downhill, drag, newRig } from './camera.js'
 import * as queue from './queue.js'
 import { offPiste, tracks } from './lines.js'
@@ -496,6 +497,8 @@ function showFriends(now, dt) {
 /* ---------- the words and the keys ---------- */
 const HOW =
   'Hold <b>W</b> and turn with <b>A</b> or <b>D</b> to carve. Turn by itself to slide.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
+const HOW_TOUCH =
+  'Push the stick <b>up</b> and to the side to carve. Push it only to the <b>side</b> to slide.<br>Pull it <b>down</b> to slow down.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
 let said = '',
   intro = 0,
   codeShown = 0,
@@ -509,15 +512,15 @@ const say = (h) => {
 const atLift = () => Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {
   const left = clock.untilLast(sec)
-  if (ride) return 'Press <b>E</b> to skip to the top'
+  if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
   if (dead) return 'That was a cliff'
-  if (doll) return doll.age > 1.2 ? 'Press <b>space</b> to get up' : ''
+  if (doll) return doll.age > 1.2 && !touch.on ? 'Press <b>space</b> to get up' : ''
   if (wait) return wait.hint
   if (atLift())
     return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
   if (full) return 'That group is full, so you are skiing alone'
   if (performance.now() < codeShown) return 'Friends can join with the code in the corner. Press it to copy a link.'
-  if (performance.now() < intro) return HOW
+  if (performance.now() < intro) return touch.on ? HOW_TOUCH : HOW
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
   return ''
@@ -526,28 +529,48 @@ const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
   if (demo || inField(e) || e.metaKey || e.ctrlKey) return
   if (/Arrow|Space/.test(e.code)) e.preventDefault()
-  if (e.repeat) return
-  key[e.code] = true
-  if (e.code === 'Space' && !dead && doll?.age > 1.2) {
+  if (!e.repeat) press(e.code)
+})
+function press(code) {
+  key[code] = true
+  if (code === 'Space' && !dead && doll?.age > 1.2) {
     getUp()
     key.Space = false
   }
-  if (e.code === 'KeyM') mute()
-  if (e.code === 'KeyE') {
-    if (ride) ride.done = true
+  if (code === 'KeyM') mute()
+  if (code === 'KeyE' && ride) ride.done = true
+}
+const touch = thumbs({ press, release: (code) => (key[code] = false) })
+// What the keys and the thumbs ask for between them.
+function asked() {
+  const back = !!key.KeyS || touch.back
+  return {
+    turn: clamp((key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0) + touch.turn, -1, 1),
+    forward: (!!key.KeyW || touch.forward) && !(touch.on && back),
+    back,
+    tuck: !!key.Space,
   }
-})
+}
 // Dragging looks round. The view goes back to the way down the hill once you are moving.
 const canvas = $('#c')
+let hold = null
 canvas.onpointerdown = (e) => {
-  if (demo) return
+  if (demo || hold) return
   canvas.setPointerCapture(e.pointerId)
+  hold = { id: e.pointerId, x: e.clientX, y: e.clientY }
   rig.look.held = true
 }
 canvas.onpointermove = (e) => {
-  if (rig.look.held) drag(rig, -e.movementX * 0.005, e.movementY * 0.004)
+  if (e.pointerId !== hold?.id) return
+  drag(rig, (hold.x - e.clientX) * 0.005, (e.clientY - hold.y) * 0.004)
+  hold.x = e.clientX
+  hold.y = e.clientY
 }
-canvas.onpointerup = canvas.onpointercancel = () => (rig.look.held = false)
+canvas.onpointerup = canvas.onpointercancel = (e) => {
+  if (e.pointerId !== hold?.id) return
+  hold = null
+  rig.look.held = false
+}
 addEventListener('keyup', (e) => {
   key[e.code] = false
 })
@@ -555,6 +578,7 @@ addEventListener('keyup', (e) => {
 addEventListener('hashchange', () => location.reload())
 addEventListener('blur', () => {
   for (const k in key) key[k] = false
+  touch.drop()
 })
 function begin(name) {
   demo = false
@@ -565,7 +589,7 @@ function begin(name) {
   setTimeout(() => $('#start').remove(), 700)
   document.activeElement?.blur()
   startSound()
-  $('#invite').hidden = false
+  $('#invite').hidden = $('#thumbs').hidden = false
   // Nobody is connected to anything until they want company.
   const b = $('#invite')
   const group = () => (b.textContent = location.hash.slice(1))
@@ -640,14 +664,14 @@ form.onsubmit = async (e) => {
 }
 
 /* ---------- the queue for the lift ---------- */
-const HURRY = 'Hold <b>W</b> to move up'
+const hurry = () => (touch.on ? 'Push the stick <b>up</b> to move up' : 'Hold <b>W</b> to move up')
 function enterQueue(now, sec) {
   const { x, z } = me.p,
     { MOUTH, GATES } = queue
   if (me.air || Math.abs(x - MOUTH.x) > 1.5 || z > MOUTH.z + 0.2 || z < GATES[1] + 1 || !clock.liftOpen(sec)) return
   const l = queue.lane(x < MOUTH.x ? -1 : 1),
     s = queue.gateAt(l) + z - GATES[1]
-  wait = { l, s, v: Math.min(3, me.v.length()), ticket: 0, hint: HURRY }
+  wait = { l, s, v: Math.min(3, me.v.length()), ticket: 0, hint: hurry() }
   wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
   held.add(wait.ticket * l.side)
   me.air = me.tuck = false
@@ -657,7 +681,8 @@ function stepQueue(now, dt) {
   const { l } = wait,
     left = wait.ticket - now,
     most = queue.due(l, left), // no nearer than this, because someone is in the way
-    go = key.KeyW ? queue.WALK : key.KeyS ? -1.6 : 0
+    ask = asked(),
+    go = ask.forward ? queue.WALK : ask.back ? -1.6 : 0
   wait.v += (go - wait.v) * ease(5, dt)
   const s = Math.max(Math.min(wait.s, most), wait.s - wait.v * dt)
   wait.v = dt ? (wait.s - s) / dt : 0
@@ -670,7 +695,7 @@ function stepQueue(now, dt) {
   me.yaw += Math.atan2(Math.sin(at.yaw - me.yaw), Math.cos(at.yaw - me.yaw)) * ease(6, dt)
   me.v.set(Math.sin(at.yaw), 0, Math.cos(at.yaw)).multiplyScalar(wait.v)
   acc = 0
-  wait.hint = s > most + 0.4 ? HURRY : s < 0.5 ? 'Here it comes' : s < l.far[1] + 0.5 ? 'Your chair is next' : ''
+  wait.hint = s > most + 0.4 ? hurry() : s < 0.5 ? 'Here it comes' : s < l.far[1] + 0.5 ? 'Your chair is next' : ''
   if (s > queue.mouthAt(l) + 0.6) {
     // Backed out again.
     held.delete(wait.ticket * l.side)
@@ -699,9 +724,11 @@ let last = performance.now(),
 const FRAME = 1000 / 60
 // The skier moves in fixed steps, so a frame that falls between two of them is carried on by what is left over.
 const shown = () => me.p.clone().addScaledVector(me.v, acc)
+// A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
+const inUse = () => touch.on || document.hasFocus()
 function tick(now) {
   // A fast screen gains nothing from more than 60 frames a second, and a window that nobody is using needs far fewer.
-  const gap = document.hasFocus() ? (demo ? FRAME * 2 : FRAME) : FRAME * 4
+  const gap = inUse() ? (demo ? FRAME * 2 : FRAME) : FRAME * 4
   if (now - last < gap - 3) return
   frame(now)
 }
@@ -716,7 +743,7 @@ function frame(now) {
   paint.light(hour)
   paint.follow(gl, now, frames === 1)
   slow = slow * 0.98 + dt * 0.02
-  if (frames > 240 && frames % 120 === 0 && slow > 0.0215 && sharp > 0.7 && !demo && document.hasFocus()) {
+  if (frames > 240 && frames % 120 === 0 && slow > 0.0215 && sharp > 0.7 && !demo && inUse()) {
     sharp *= 0.85
     size()
   }
@@ -745,12 +772,7 @@ function frame(now) {
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
-      let input = {
-        turn: (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
-        forward: !!key.KeyW,
-        back: !!key.KeyS,
-        tuck: !!key.Space,
-      }
+      let input = asked()
       if (demo) {
         input = autopilot(me, world.runs[1])
         if (input.done) {
@@ -834,6 +856,7 @@ function frame(now) {
   $('#speed').innerHTML = ride || wait || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
   $('#clock').textContent = clock.face(hour)
   say(hint(sec))
+  touch.offer(ride ? 'Skip' : dead || wait ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : '')
   const liftFar = Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({
     hour,
@@ -927,6 +950,7 @@ window.G = {
   heard,
   seconds,
   look,
+  touch,
   rig,
   crowd,
   lines,
