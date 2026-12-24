@@ -12,6 +12,8 @@
     /* Every button stands on a lip in a darker shade of its own colour, and goes down onto it when it is pressed. */
     button { --face: #4a3870; --lip: #261a40; --deep: 6px; border: 0; background: var(--face); font-weight: 600; cursor: pointer; box-shadow: inset 0 2px 0 #fff6e640, 0 var(--deep) 0 var(--lip), 0 calc(var(--deep) + 5px) 14px 1px #1a123077; transition: translate 0.09s, box-shadow 0.09s, opacity 0.25s }
     button:active, button.held, button:disabled { translate: 0 calc(var(--deep) - 1px); box-shadow: inset 0 1px 0 #fff6e626, 0 1px 0 var(--lip), 0 3px 5px #1a123055 }
+    /* The place where a button stood still counts as the button while it is down, so that no click is lost. */
+    button:active::before { content: ''; position: absolute; inset: calc(var(--deep) * -1) 0 0 }
     button:disabled { opacity: 0.6; cursor: default }
     #speed, #clock { position: fixed; bottom: 28px; font-weight: 600; font-variant-numeric: tabular-nums; background: #241a38aa; border-radius: 14px; padding: 8px 16px; line-height: 1.1 }
     #speed:empty, #clock:empty { display: none }
@@ -33,7 +35,7 @@
     #start form div { display: flex; flex-wrap: wrap; gap: 10px }
     #start input { width: 250px; border: 0; border-radius: 14px; padding: 14px 18px; background: #241a38cc; outline: 0 }
     #start input::placeholder { color: #fff6e699 }
-    #start button { --face: #ff5a2e; --lip: #b5321a; border-radius: 14px; padding: 14px 30px }
+    #start button { position: relative; --face: #ff5a2e; --lip: #b5321a; border-radius: 14px; padding: 14px 30px }
     @media (max-height: 500px) {
       #start { padding-block: 5vh }
       #start h1 { font-size: 72px }
