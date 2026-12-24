@@ -194,7 +194,7 @@ function moveCrowd(sec, taken) {
       }
       body = o.near
       if (o.queueing) body.pose({ crouch: 0.08, pole: o.push, stride: o.stride })
-      else body.pose({ crouch: 0.28 + 0.2 * Math.abs(o.lean), lean: -o.lean * 0.8 })
+      else body.pose({ crouch: 0.28 + 0.1 * Math.abs(o.lean), lean: -o.lean * 0.8, roll: -o.lean * 0.4 })
     } else if (i < PARTS + COPIES) {
       body = copies[i - PARTS]
       body.visible = true
@@ -214,7 +214,7 @@ let demo = true,
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0 },
   fov = 60
 const rig = newRig(),
   held = new Set() // the tickets that players have had, less than zero for the left lane
@@ -329,7 +329,7 @@ function wake() {
   dead = 0
   doll = null
   rig.on = false
-  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0 })
+  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
 }
 function toTop() {
   const r = world.runs[1].pts[6]
@@ -479,7 +479,7 @@ function showFriends(now, dt) {
         f.o.pose({ sit: 1 })
       } else {
         stand(f.o, p.clone().add(V(0, f.lift, 0)), flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)), yaw, roll)
-        f.o.pose(flags & QUEUE ? { crouch: 0.08 } : { crouch, lean, air: flags & AIR ? 1 : 0, stride, pole })
+        f.o.pose(flags & QUEUE ? { crouch: 0.08 } : { crouch, lean, roll, air: flags & AIR ? 1 : 0, stride, pole })
       }
     }
     f.p = p
@@ -786,10 +786,16 @@ function frame(now) {
     const pull = clamp(speed / 13, 0, 1),
       lean = -me.edge * pull * (1 - 0.45 * me.slip)
     look.lean += (lean - look.lean) * ease(9, dt)
-    look.roll += (lean * mix(0.85, 0.4, me.slip) - look.roll) * ease(9, dt)
+    // Across a slope you stand up straight, not square to the snow, and that puts the uphill foot higher.
+    const across = me.n.x * Math.cos(me.yaw) - me.n.z * Math.sin(me.yaw),
+      upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
+    look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
+    // The shoulders keep facing the way you are going while the skis swing round under them.
+    const out = speed > 2 && !me.air ? me.yaw - Math.atan2(me.v.x, me.v.z) : 0
+    look.skid += (clamp(Math.atan2(Math.sin(out), Math.cos(out)), -1.3, 1.3) - look.skid) * ease(9, dt)
     look.squash *= 1 - ease(5, dt)
     const crouch = clamp(
-      (me.tuck ? 0.95 : 0.2 + 0.22 * Math.abs(look.lean) + 0.15 * me.slip) +
+      (me.tuck ? 0.95 : 0.2 + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
         look.squash * 0.6 -
         (me.time - me.released < 0.25 ? 0.2 : 0),
       0,
@@ -803,7 +809,8 @@ function frame(now) {
       lean: look.lean,
       air: me.air ? 1 : 0,
       spread: me.plough,
-      skid: me.slip * Math.sign(me.edge),
+      roll: look.roll,
+      skid: look.skid,
       pole: me.poling,
       stride: me.stride,
     })

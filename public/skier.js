@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { coatGeo, join, thing, tint } from './paint.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const mix = (a, b, t) => a + (b - a) * t
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const UP = V(0, 1, 0)
 const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)
 const SIDES = [-1, 1]
@@ -50,7 +51,18 @@ function kit(i) {
 }
 
 // Where every joint is, in the skier's own space. z is forward.
-export function joints({ crouch = 0, lean = 0, air = 0, sit = 0, turn = 0, spread = 0, skid = 0, pole = 0, stride = 0 }) {
+export function joints({
+  crouch = 0,
+  lean = 0,
+  air = 0,
+  sit = 0,
+  turn = 0,
+  roll = 0,
+  spread = 0,
+  skid = 0,
+  pole = 0,
+  stride = 0,
+}) {
   const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
   crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
   const hip = sit ? V(0, 0.5, -0.42) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch))
@@ -73,6 +85,7 @@ export function joints({ crouch = 0, lean = 0, air = 0, sit = 0, turn = 0, sprea
     tip: [],
     skiDir: [],
     skiUp: [],
+    skiAt: [],
   }
   const bend = (a, b, l1, l2, way) => {
     const d = b.clone().sub(a),
@@ -87,12 +100,23 @@ export function joints({ crouch = 0, lean = 0, air = 0, sit = 0, turn = 0, sprea
   }
   for (const s of SIDES) {
     const step = pole * Math.sin(stride * Math.PI * 2 + (s > 0 ? Math.PI : 0))
-    const foot = V(s * (0.15 + spread * 0.1), 0.13 + Math.max(0, step) * 0.07, sit ? 0.1 : s * lean * 0.14 + step * 0.13)
+    // Both skis stay on the snow when the body tips over, so the inside knee bends and the outside leg reaches.
+    const wide = s * (0.15 + spread * 0.1 + Math.abs(roll) * 0.05),
+      tip = clamp(roll + lean * 0.5, -1.1, 1.1),
+      up = V(-Math.sin(tip - roll), Math.cos(tip - roll), 0),
+      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07
+    const ski = V(
+      wide * Math.cos(roll) + high * Math.sin(roll),
+      high * Math.cos(roll) - wide * Math.sin(roll),
+      sit ? 0.1 : step * 0.13 - s * lean * 0.1,
+    )
+    const foot = ski.clone().addScaledVector(up, 0.09)
+    J.skiAt.push(ski)
     J.foot.push(foot)
     J.knee.push(bend(hip.clone().add(V(s * 0.1, 0, 0)), foot, 0.46, 0.46, V(s * 0.15 + lean * 0.4, 0.2, 1)))
     const open = -s * (spread * 0.28) + s * pole * 0.22
     J.skiDir.push(V(Math.sin(open), air * 0.12, Math.cos(open)).normalize())
-    J.skiUp.push(V(-lean * 0.75, 1, 0).normalize())
+    J.skiUp.push(up)
     const shoulder = chest.clone().add(V(s * 0.21, -0.05, 0))
     const rest = V(
       s * mix(0.42 + air * 0.22, 0.17, crouch),
@@ -154,7 +178,7 @@ export function skier(outfit) {
       between(s.upper, shoulder, J.elbow[i])
       between(s.fore, J.elbow[i], J.hand[i])
       between(s.pole, J.hand[i], J.tip[i])
-      s.ski.position.copy(J.skiAt ? J.skiAt[i] : V(J.foot[i].x, J.foot[i].y - 0.09, J.foot[i].z))
+      s.ski.position.copy(J.skiAt[i])
       basis(s.ski, J.skiDir[i], J.skiUp[i])
     })
   }

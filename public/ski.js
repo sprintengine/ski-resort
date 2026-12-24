@@ -96,6 +96,7 @@ export function step(me, input, world, dt, emit = () => {}) {
     const n = V(...world.normal(p.x, p.z))
     const heading = Math.atan2(v.x, v.z)
     const grip = mix(8.5, 14, me.piste) * (tuck ? 1.12 : 1)
+    const quick = smooth(4, 22, speed)
     let wantSlip = 0
     if (me.mode === 'carve') {
       // The edge tips further over the longer you hold the turn, and the arc tightens with it.
@@ -111,8 +112,14 @@ export function step(me, input, world, dt, emit = () => {}) {
       else me.yaw += turn * 1.8 * dt
     } else {
       me.edge += (turn * 0.5 - me.edge) * ease(6, dt)
-      wantSlip = turn && speed > 3 ? 0.75 : 0
-      me.yaw += turn * mix(2.5, 1.5, clamp(speed / 26, 0, 1)) * dt
+      if (speed < 3) me.yaw += turn * 2.5 * dt
+      else if (turn) {
+        // A drift: the tails swing round until the skis are well across the way you are going, and further at speed.
+        wantSlip = mix(0.75, 1, quick)
+        me.yaw += clamp(wrap(heading + turn * mix(0.85, 1.25, quick) - me.yaw) * 12, -3.6, 3.6) * dt
+      }
+      // Letting go brings the tails back in behind you, while the edges take hold again.
+      else me.yaw += wrap(heading - me.yaw) * ease(2.5 * me.slip, dt)
     }
     me.slip += (wantSlip - me.slip) * ease(wantSlip > me.slip ? 5 : 3.5, dt)
 
@@ -127,10 +134,10 @@ export function step(me, input, world, dt, emit = () => {}) {
     me.side = lat.length()
     if (me.mode !== 'stop' || speed < 1) {
       // They take a moment to do it, so the tails of the skis swing out wide of the turn.
-      const bite = ease(speed < 1.4 ? 18 : mix(mix(13, 2.8, Math.abs(me.edge)), 1.3, me.slip), dt)
+      const bite = ease(speed < 1.4 ? 18 : mix(mix(13, mix(2.8, 2.2, quick), Math.abs(me.edge)), 0.85, me.slip), dt)
       v.addScaledVector(lat, -bite)
       const kept = Math.hypot(along, me.side) - Math.hypot(along, me.side * (1 - bite))
-      v.addScaledVector(f, Math.sign(along || 1) * kept * mix(0.97, 0.4, me.slip))
+      v.addScaledVector(f, Math.sign(along || 1) * kept * mix(0.97, 0.88, me.slip))
     }
     if (along < 0) v.addScaledVector(f, -along * ease(5, dt))
 
