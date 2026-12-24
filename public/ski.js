@@ -69,11 +69,14 @@ export function step(me, input, world, dt, emit = () => {}) {
   }
 
   const y = world.height(p.x, p.z)
+  // The snow lets go of you when it drops away faster than you can fall. Bent knees soak up part of the bump.
+  const clearBy = (t) => p.y + v.y * t - (G * t * t) / 2 - world.height(p.x + v.x * t, p.z + v.z * t)
   if (me.air) {
     // Tucked knees lift the skis, so they meet the snow later and further down the hill.
-    if (p.y + (tuck ? 0.5 : 0) <= y) {
-      const m = V(...world.normal(p.x, p.z))
-      const hit = -v.dot(m)
+    const m = V(...world.normal(p.x, p.z))
+    const hit = -v.dot(m)
+    if (p.y + (tuck ? 0.5 : 0) <= y && hit < 0) p.y = Math.max(p.y, y)
+    else if (p.y + (tuck ? 0.5 : 0) <= y) {
       p.y = y
       me.air = false
       if (hit > 12.5) return emit('crash', hit, 'fall')
@@ -83,7 +86,7 @@ export function step(me, input, world, dt, emit = () => {}) {
       me.landHit = hit
       if (me.airTime > 0.25) emit('land', hit)
     }
-  } else if (p.y > y + (tuck ? 0.16 : 0.05)) {
+  } else if (p.y > y + (tuck ? 0.16 : 0.05) || (speed > 4 && clearBy(0.15) > (tuck ? 0.4 : 0.07) && clearBy(0.05) > 0)) {
     me.air = true
     me.airTime = 0
   } else p.y = y

@@ -299,6 +299,14 @@ export function build() {
     T,
     raise,
     solids: [],
+    // Whether there is no tree or building within `r` of a spot.
+    clear(x, z, r) {
+      for (let a = -1; a < 2; a++)
+        for (let b = -1; b < 2; b++)
+          for (const t of hash.get((x >> 3) + a + ',' + ((z >> 3) + b)) || [])
+            if (Math.hypot(x - t[0], z - t[2]) < r) return false
+      return !this.solids.some((b) => Math.hypot(x - b.x, z - b.z) < b.reach + r)
+    },
     // Pushes a point out of any tree or building that it is inside, and returns the way out.
     wall(p, r = 0.3) {
       for (const b of this.solids) {

@@ -7,7 +7,9 @@ import { OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
-import { crunch, hear, mute, play, startSound } from './sound.js'
+import { hear, mute, startSound, thud, tread } from './sound.js'
+import { chase, newRig } from './camera.js'
+import { offPiste, tracks } from './lines.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -23,6 +25,8 @@ const scene = new THREE.Scene(),
 const world = build(),
   built = plan(world)
 paint.setup(world)
+const lines = offPiste(world)
+paint.setTracks(tracks(lines))
 paint.sky(scene)
 const snow = paint.terrain(scene, world),
   forest = paint.forest(scene, world.trees)
@@ -41,16 +45,19 @@ const lift = village(scene, world, built, (i) => statue((i / 3) % OUTFITS.length
 let outfit = Math.floor(Math.random() * OUTFITS.length)
 let hero = skier(outfit)
 scene.add(hero)
-const statues = OUTFITS.map((_, i) => statue(i, { crouch: 0.3 }))
 // The other skiers follow the shared clock, so that friends see the same people in the same places.
-const crowd = Array.from({ length: 34 }, (_, i) => {
-  const far = paint.thing(statues[i % OUTFITS.length].g, statues[i % OUTFITS.length].coat)
-  scene.add(far)
+// A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts.
+const CROWD = 800,
+  ways = lines.filter((l) => l.path)
+const crowd = Array.from({ length: CROWD }, (_, i) => {
+  const line = i % 4 === 3 && ways.length ? ways[i % ways.length] : null,
+    comes = 8 + 5 * Math.max(0, i / CROWD - 0.08) ** 0.8
   return {
     near: null,
-    far,
     outfit: i % OUTFITS.length,
-    run: world.runs[[0, 1, 0, 2, 1][i % 5]],
+    path: line ? line.path : world.runs[[0, 1, 0, 2, 1][i % 5]],
+    comes: line ? Math.max(comes, line.born - 0.3) : comes,
+    goes: 14.8 + rnd() * 2,
     from: rnd(),
     v: 7.5 + rnd() * 7,
     wide: 4 + rnd() * 7,
@@ -58,47 +65,80 @@ const crowd = Array.from({ length: 34 }, (_, i) => {
     ph: rnd() * 6,
   }
 })
-// Only the nearest few are built from moving parts, and they give those parts back when they are far away.
-const spare = []
+// The nearest few are built from moving parts, the next few are solid copies, and the rest are a few strokes each.
+const PARTS = 6,
+  COPIES = 14,
+  spare = [],
+  statues = OUTFITS.map((_, i) => statue(i, { crouch: 0.3 })),
+  copies = Array.from({ length: COPIES }, () => {
+    const o = paint.thing(statues[0].g, statues[0].coat)
+    scene.add(o)
+    return o
+  }),
+  many = paint.flock(scene, CROWD, OUTFITS)
 function moveCrowd(sec) {
+  const close = []
+  many.begin()
   for (const o of crowd) {
-    const q = o.run.pts,
+    const q = o.path.pts,
       len = q.length - 110,
-      gone = o.from * len + (o.v * sec) / 1.5,
-      s = 20 + (gone % len),
-      left = sec - ((gone % len) * 1.5) / o.v
-    const h = clock.hourAt(Math.max(0, left)),
-      out = left < 0 ? sec < 600 : h >= 8 && h < 16.8 // nobody sets off after the lift has shut
+      along = (o.from * len + (o.v * sec) / 1.5) % len,
+      s = 20 + along,
+      set = clock.hourAt(Math.max(0, sec - (along * 1.5) / o.v)) // the hour at which they left the top
+    o.out = set >= o.comes && set < o.goes
+    if (!o.out) continue
     const at = (s) => {
       const i = s | 0,
         f = s - i,
         a = q[i],
         b = q[i + 1],
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        w = Math.sin(s * o.beat + o.ph) * o.wide
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+        w = Math.sin(s * o.beat + o.ph) * o.wide * (o.path.free ? o.path.free(s) : 1)
       return [mix(a[0], b[0], f) - ((b[1] - a[1]) / l) * w, mix(a[1], b[1], f) + ((b[0] - a[0]) / l) * w]
     }
-    const a = at(s),
-      d = Math.hypot(a[0] - cam.position.x, a[1] - cam.position.z)
-    const close = out && d < (o.near ? 80 : 70)
-    if (close && !o.near) {
-      const i = spare.findIndex((s) => s.outfit === o.outfit)
-      o.near = i < 0 ? Object.assign(skier(o.outfit), { outfit: o.outfit }) : spare.splice(i, 1)[0]
-      scene.add(o.near)
-    }
-    if (!close && o.near) {
+    const a = at(s)
+    o.d = Math.hypot(a[0] - cam.position.x, a[1] - cam.position.z)
+    if (o.d > 1400) continue
+    const b = at(s + 1),
+      c = at(s + 3)
+    o.x = a[0]
+    o.z = a[1]
+    o.y = world.height(...a)
+    o.n = world.normal(...a)
+    o.yaw = Math.atan2(b[0] - a[0], b[1] - a[1])
+    const bend = Math.atan2(c[0] - b[0], c[1] - b[1]) - o.yaw
+    o.lean = clamp(Math.atan2(Math.sin(bend), Math.cos(bend)) * o.v * 0.35, -1, 1)
+    if (o.d < 80) close.push(o)
+    else many.put(o.x, o.y, o.z, o.yaw, o.n, -o.lean * 0.4, o.outfit)
+  }
+  close.sort((a, b) => a.d - (a.near ? 6 : 0) - b.d + (b.near ? 6 : 0))
+  const nearest = new Set(close.slice(0, PARTS))
+  for (const o of crowd)
+    if (o.near && !nearest.has(o)) {
       scene.remove(o.near)
       spare.push(o.near)
       o.near = null
     }
-    o.far.visible = out && !close && d < 900
-    if (!close && !o.far.visible) continue
-    const b = at(s + 1),
-      yaw = Math.atan2(b[0] - a[0], b[1] - a[1]),
-      lean = Math.sin(s * o.beat + o.ph)
-    stand(o.near || o.far, V(a[0], world.height(...a), a[1]), V(...world.normal(...a)), yaw, -lean * 0.4)
-    if (o.near) o.near.pose({ crouch: 0.28 + 0.2 * Math.abs(lean), lean: -lean * 0.8 })
-  }
+  copies.forEach((c) => (c.visible = false))
+  close.forEach((o, i) => {
+    let body
+    if (i < PARTS) {
+      if (!o.near) {
+        const k = spare.findIndex((s) => s.outfit === o.outfit)
+        o.near = k < 0 ? Object.assign(skier(o.outfit), { outfit: o.outfit }) : spare.splice(k, 1)[0]
+        scene.add(o.near)
+      }
+      body = o.near
+      body.pose({ crouch: 0.28 + 0.2 * Math.abs(o.lean), lean: -o.lean * 0.8 })
+    } else if (i < PARTS + COPIES) {
+      body = copies[i - PARTS]
+      body.visible = true
+      body.children[0].geometry = statues[o.outfit].g
+      body.children[1].geometry = statues[o.outfit].coat
+    } else return many.put(o.x, o.y, o.z, o.yaw, o.n, -o.lean * 0.4, o.outfit)
+    stand(body, V(o.x, o.y, o.z), V(...o.n), o.yaw, -o.lean * 0.4)
+  })
+  many.end()
 }
 
 /* ---------- you ---------- */
@@ -109,9 +149,8 @@ let demo = true,
   doll = null,
   down = 0,
   look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0 },
-  camP = null,
-  camT = V(),
   fov = 60
+const rig = newRig()
 const spray = paint.dabs(scene, 1400, 40, 0),
   marks = paint.dabs(scene, 3000, 22, 1),
   bits = Array(1400).fill(null)
@@ -156,7 +195,7 @@ function heard(what, how, cause) {
     deep = 1 - me.piste
   if (what === 'crash') {
     puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
-    if (!demo) play('hit', clamp(how / 14, 0.4, 1))
+    if (!demo) thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world)
     me.v.set(0, 0, 0)
     doll.fell = cause === 'fall' && !demo
@@ -164,14 +203,14 @@ function heard(what, how, cause) {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
     look.squash = clamp(how / 9, 0, 1)
     if (!demo) {
-      crunch(clamp(how / 9, 0.25, 1), 0.7)
-      if (how > 5) play('hit', how / 40, 1.3)
+      tread(clamp(how / 9, 0.25, 1))
+      if (how > 5) thud(how / 40)
     }
   } else if (what === 'boost') {
     puff(me.p, v.multiplyScalar(0.5), 26, 4)
-    if (!demo) crunch(0.8, 1.2)
+    if (!demo) tread(0.6)
   } else if (what === 'pole') {
-    if (!demo) crunch(0.35, 1.25)
+    if (!demo) tread(0.35)
   }
 }
 let since = 0,
@@ -222,14 +261,14 @@ function wake() {
   me.v.set(0, 0, 0)
   dead = 0
   doll = null
-  camP = null
+  rig.on = false
   Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0 })
 }
 function toTop() {
   const r = world.runs[1].pts[6]
   Object.assign(me, newSkier(r[0], r[1], world))
   ride = doll = null
-  camP = null
+  rig.on = false
 }
 function getUp() {
   const { x, z } = doll.hip
@@ -422,7 +461,7 @@ addEventListener('keydown', (e) => {
       const { i, seat } = free.reduce((a, b) => (b.far < a.far ? b : a))
       ride = { i, seat }
       me.v.set(0, 0, 0)
-      camP = null
+      rig.on = false
     }
   }
 })
@@ -479,6 +518,8 @@ let last = performance.now(),
   slow = 0,
   wasRunning = null
 const FRAME = 1000 / 60
+// The skier moves in fixed steps, so a frame that falls between two of them is carried on by what is left over.
+const shown = () => me.p.clone().addScaledVector(me.v, acc)
 function tick(now) {
   // A fast screen gains nothing from more than 60 frames a second, and a window that nobody is using needs far fewer.
   const gap = document.hasFocus() ? (demo ? FRAME * 2 : FRAME) : FRAME * 4
@@ -553,7 +594,7 @@ function frame(now) {
       ride = null
       Object.assign(me, newSkier(LIFT.x + 22, LIFT.z1 + 4, world))
       me.yaw = 0.5
-      camP = null
+      rig.on = false
     }
   } else {
     // How far the body leans comes from how hard the turn pulls, which is what holds a carve up.
@@ -571,7 +612,7 @@ function frame(now) {
     )
     look.crouch += (crouch - look.crouch) * ease(13, dt)
     look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
-    stand(hero, me.p.clone().add(V(0, look.lift, 0)), me.n, me.yaw, look.roll)
+    stand(hero, shown().add(V(0, look.lift, 0)), me.n, me.yaw, look.roll)
     hero.pose({
       crouch: look.crouch,
       lean: look.lean,
@@ -582,7 +623,7 @@ function frame(now) {
       stride: me.stride,
     })
   }
-  const body = doll ? doll.hip : me.p,
+  const body = doll ? doll.hip : ride ? me.p : shown(),
     ground = world.height(body.x, body.z)
   U.me.value.set(body.x, ride ? 9 : Math.max(0, body.y - ground), body.z)
   drift(dt)
@@ -613,46 +654,19 @@ function frame(now) {
   })
 }
 function aim(body, speed, dt) {
-  let want, at
   if (ride) {
-    want = body.clone().add(V(6.5, 2.2, 6.5))
-    at = body.clone().add(V(-1.5, 0.6, -6))
+    rig.on = false
+    rig.eye.copy(body).add(V(6.5, 2.2, 6.5))
+    rig.eye.y = Math.max(rig.eye.y, world.height(rig.eye.x, rig.eye.z) + 1.1)
+    rig.at.copy(body).add(V(-1.5, 0.6, -6))
   } else {
-    // The camera sits behind the way you are moving, and only partly behind the way the skis point.
-    const go = speed > 2 ? Math.atan2(me.v.x, me.v.z) : me.yaw,
-      yaw = me.yaw + Math.atan2(Math.sin(go - me.yaw), Math.cos(go - me.yaw)) * mix(0.6, 0.9, me.slip),
-      d = V(Math.sin(yaw), 0, Math.cos(yaw)),
-      drop = clamp(world.height(body.x, body.z) - world.height(body.x + d.x * 8, body.z + d.z * 8), -1, 4)
-    want = body
-      .clone()
-      .addScaledVector(d, -(4.9 + speed * 0.035))
-      .add(V(0, 2.5 + drop * 0.12, 0))
-    at = body
-      .clone()
-      .addScaledVector(d, 7)
-      .add(V(0, -0.2, 0))
+    // It comes round behind the way you are moving. Someone who has stopped is seen the way they face.
+    const yaw = doll ? rig.yaw : speed > 2 ? Math.atan2(me.v.x, me.v.z) : me.yaw
+    chase(rig, body, yaw, speed, dt, world.height)
   }
-  if (!camP) {
-    camP = want.clone()
-    camT.copy(at)
-  } else {
-    const s = ease(9, dt)
-    camP.x += (want.x - camP.x) * s
-    camP.z += (want.z - camP.z) * s
-    camP.y += (want.y - camP.y) * ease(7, dt)
-    camT.lerp(at, ease(11, dt))
-  }
-  if (!ride) {
-    const d = camP.clone().sub(body)
-    d.y = 0
-    const l = d.length()
-    if (l > 6.6) camP.sub(d.multiplyScalar(1 - 6.6 / l))
-  }
-  camP.y = Math.max(camP.y, world.height(camP.x, camP.z) + 1.1)
   fov += (60 + clamp(speed, 0, 32) * 0.62 - fov) * ease(3, dt)
-  cam.position.copy(camP)
-  cam.lookAt(camT)
-  cam.rotateZ(-look.lean * 0.05)
+  cam.position.copy(rig.eye)
+  cam.lookAt(rig.at)
   cam.fov = fov
   if (shot) {
     cam.position.set(...shot.p)
@@ -670,7 +684,7 @@ window.G = {
   put: (x, z, yaw = 0, speed = 0) => {
     ride = doll = null
     dead = 0
-    camP = null
+    rig.on = false
     Object.assign(me, newSkier(x, z, world))
     me.yaw = yaw
     me.v.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed)
@@ -687,6 +701,10 @@ window.G = {
   heard,
   seconds,
   look,
+  rig,
+  crowd,
+  lines,
+  many,
   doll: () => doll,
   riding: () => ride,
   setClock: (s) => {

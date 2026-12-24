@@ -1,5 +1,5 @@
 // The sounds. Each one is a public domain recording, listed in sounds/README.md.
-const FILES = ['snow', 'wind', 'crunch', 'hit', 'lift']
+const FILES = ['glide', 'powder', 'carve', 'wind', 'lift', 'step', 'fall']
 let ctx, out
 const buf = {},
   loops = {}
@@ -19,14 +19,13 @@ function seamless(b, fade = 0.5) {
   }
   return r
 }
-function loop(name, file, type, freq, rate = 1) {
+function loop(name, freq) {
   const s = ctx.createBufferSource(),
     g = ctx.createGain(),
     f = ctx.createBiquadFilter()
-  s.buffer = buf[file]
+  s.buffer = buf[name]
   s.loop = true
-  s.playbackRate.value = rate
-  f.type = type
+  f.type = 'lowpass'
   f.frequency.value = freq
   g.gain.value = 0
   s.connect(f).connect(g).connect(out)
@@ -47,49 +46,48 @@ export async function startSound() {
         buf[n] = await ctx.decodeAudioData(await r.arrayBuffer())
       }),
     )
-    for (const n of ['snow', 'wind', 'lift']) buf[n] = seamless(buf[n])
-    loop('glide', 'snow', 'lowpass', 1800, 0.9)
-    loop('scrape', 'snow', 'highpass', 1500, 1.25)
-    loop('powder', 'snow', 'lowpass', 480, 0.55)
-    loop('wind', 'wind', 'lowpass', 900)
-    loop('lift', 'lift', 'lowpass', 1500)
+    for (const n of ['glide', 'powder', 'carve', 'wind', 'lift']) {
+      buf[n] = seamless(buf[n])
+      loop(n, 6000)
+    }
   } catch (e) {
     console.warn('The game is playing without sound:', e.message)
   }
 }
-const set = (n, v, rate, freq) => {
+const set = (n, v, freq) => {
   const l = loops[n]
   if (!l) return
   const t = ctx.currentTime
-  l.g.gain.setTargetAtTime(v, t, 0.06)
-  if (rate) l.s.playbackRate.setTargetAtTime(rate, t, 0.08)
-  if (freq) l.f.frequency.setTargetAtTime(freq, t, 0.08)
+  l.g.gain.setTargetAtTime(v, t, 0.09)
+  if (freq) l.f.frequency.setTargetAtTime(freq, t, 0.12)
 }
-// Called on every frame with how the skier is moving.
+// Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
+// because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
 export function hear({ speed, onSnow, piste, slip, side, edge, liftNear, riding }) {
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
-    on = onSnow ? 1 : 0,
-    bite = clamp(slip * 0.8 + side / 9 + edge * 0.25, 0, 1.2)
-  set('glide', on * piste * s * 0.45, 0.75 + s * 0.5)
-  set('scrape', on * piste * s * bite * 0.75, 1 + s * 0.35 + slip * 0.2, 1100 + 1400 * (1 - slip))
-  set('powder', on * (1 - piste) * s * (1.3 + bite), 0.5 + s * 0.3, 380 + 420 * s + 300 * bite)
-  set('wind', 0.05 + s * s * 0.55 + (onSnow || riding ? 0 : 0.12), 0.9 + s * 0.35, 500 + 2200 * s)
-  set('lift', liftNear * 0.35)
+    on = onSnow ? Math.sqrt(s) : 0,
+    turn = clamp(slip * 0.8 + side / 9 + edge * 0.35, 0, 1)
+  set('glide', on * piste * 0.55 * (1 - turn * 0.5), 2500 + 6500 * s)
+  set('carve', on * turn * (0.25 + 0.75 * piste) * 0.8, 4000 + 9000 * s)
+  set('powder', on * (1 - piste) * 0.8, 1200 + 2600 * s)
+  set('wind', 0.06 + s * s * 0.4 + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
+  set('lift', liftNear * 0.7)
 }
-export function play(name, volume = 1, rate = 1, at = 0, length) {
+function play(name, volume, at, length) {
   if (!buf[name] || !loops.lift) return
   const s = ctx.createBufferSource(),
     g = ctx.createGain()
   s.buffer = buf[name]
-  s.playbackRate.value = rate * (0.93 + Math.random() * 0.14)
+  s.playbackRate.value = 0.97 + Math.random() * 0.06
   g.gain.value = volume
   s.connect(g).connect(out)
   s.start(0, at, length)
 }
-export const crunch = (volume = 0.6, rate = 1) =>
-  play('crunch', volume, rate, CRUNCHES[Math.floor(Math.random() * CRUNCHES.length)], 0.42)
-const CRUNCHES = [0, 0.5, 1, 1.5]
+// Each of these files holds several takes, one after another, so that the same one is not heard every time.
+const take = (name, takes, gap) => (volume) => play(name, volume, Math.floor(Math.random() * takes) * gap, gap)
+export const tread = take('step', 8, 0.7)
+export const thud = take('fall', 4, 1.2)
 export const mute = () => {
   if (!ctx) return false
   out.gain.value = out.gain.value ? 0 : 0.9
