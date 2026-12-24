@@ -1,1 +1,56 @@
-# ski-resort
+# Fresh Paint
+
+A mountain made of brush strokes, and a day to ski it with your friends.
+
+You start at the top at 8:00. Pick a run, or leave the runs behind and find your own way down. Take the
+lift back up as often as you like, but the last chair goes at 16:30. After that you have one run left.
+
+## Play
+
+```sh
+npm install
+npm start
+```
+
+Then open <http://localhost:8080>. **Invite friends** copies a link to your group. Everyone in a group
+skis the same mountain at the same time of day.
+
+To let other computers reach the game, start it with `HOST=0.0.0.0 npm start`, or put it behind a web
+server that passes WebSockets through. `PORT` changes the port.
+
+| Do this | With |
+| --- | --- |
+| Carve on your edges | hold forward and turn |
+| Slide the turn | turn |
+| Slow down in a snowplough | hold back |
+| Stop hard, sideways | hold back and turn |
+| Push with your poles on the flat, or climb | hold forward |
+| Crouch, or tuck your knees in the air | hold space |
+| Speed up on the far side of a bump, or hop | let go of space |
+| Take the lift | E |
+| Turn the sound off and on | M |
+
+The arrow keys and WASD both work.
+
+A carve keeps its speed but needs room. Hold it too long or go too fast, and the edges let go. Groomed
+runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
+
+## How it is painted
+
+There is no filter over the picture. Every stroke belongs to something in the world: a patch of snow, a
+branch, a sleeve or a part of the sky. The paint therefore stays where it is as you ski past it.
+
+- `public/world.js` makes the mountain, the runs and the trees.
+- `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
+- `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
+- `public/skier.js` is the skier's body, and what happens when it falls.
+- `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
+- `public/clock.js` is the day that everyone shares.
+- `public/net.js` and `server.js` let friends ski together.
+
+There is no build step. Run the tests with `npm test`.
+
+## Credits
+
+The sounds are public domain recordings, listed in [`public/sounds`](public/sounds/README.md).
+[three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

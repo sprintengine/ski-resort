@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fresh Paint</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #a58acb; font: 500 16px Inter, system-ui, sans-serif; color: #fff6e6 }
+    canvas { display: block; width: 100vw; height: 100vh }
+    button, input { font: inherit; color: inherit }
+    #speed, #clock { position: fixed; bottom: 28px; font-weight: 600; font-variant-numeric: tabular-nums; background: #241a38aa; border-radius: 14px; padding: 8px 16px; line-height: 1.1 }
+    #speed:empty, #clock:empty { display: none }
+    #speed { right: 28px; font-size: 44px; letter-spacing: -0.03em }
+    #speed small { font-size: 17px; font-weight: 500; letter-spacing: 0; margin-left: 6px }
+    #clock { left: 28px; font-size: 26px }
+    #dark { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none }
+    #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; max-width: 90vw; pointer-events: none }
+    #say b { font-weight: 600; color: #ffb27a }
+    #invite { position: fixed; right: 28px; top: 24px; background: #241a38aa; border: 0; border-radius: 12px; padding: 10px 16px; cursor: pointer }
+    #tags span { position: fixed; left: 0; top: 0; padding: 2px 9px; border-radius: 9px; background: #241a3899; font-size: 14px; white-space: nowrap; pointer-events: none }
+    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 9vh 20px 9vh; background: #2b1e5622; transition: opacity 0.6s }
+    #start h1 { margin: 0; font-size: clamp(56px, 11vw, 148px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; text-shadow: 0 6px 50px #2b1e5699 }
+    #start form { display: flex; gap: 10px }
+    #start input { width: 220px; border: 0; border-radius: 14px; padding: 14px 18px; background: #241a38cc; outline: 0 }
+    #start input::placeholder { color: #fff6e699 }
+    #start button { border: 0; border-radius: 14px; padding: 14px 30px; background: #ff5a2e; font-weight: 600; cursor: pointer }
+    #start button:disabled { opacity: 0.6; cursor: default }
+    :focus-visible { outline: 2px solid #ffd257 !important; outline-offset: 2px }
+    [hidden] { display: none !important }
+  </style>
+  <canvas id="c"></canvas>
+  <div id="tags"></div>
+  <div id="dark"></div>
+  <div id="clock"></div>
+  <div id="speed"></div>
+  <div id="say" role="status"></div>
+  <button id="invite" hidden>Invite friends</button>
+  <div id="start">
+    <h1>Fresh Paint</h1>
+    <form>
+      <input name="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" />
+      <button disabled>Ski</button>
+    </form>
+  </div>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <script type="module" src="main.js"></script>
+</html>

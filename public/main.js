@@ -1,0 +1,715 @@
+import * as THREE from 'three'
+import { build, LIFT, rnd } from './world.js'
+import * as paint from './paint.js'
+import * as clock from './clock.js'
+import { autopilot, newSkier, step } from './ski.js'
+import { OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
+import { plan, village } from './village.js'
+import { between, connect } from './net.js'
+import { wildlife } from './wildlife.js'
+import { crunch, hear, mute, play, startSound } from './sound.js'
+
+const { U } = paint
+const $ = (s) => document.querySelector(s)
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const mix = (a, b, t) => a + (b - a) * t
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
+await new Promise((r) => setTimeout(r, 40)) // lets the title show before the mountain is worked out
+
+const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
+const scene = new THREE.Scene(),
+  cam = new THREE.PerspectiveCamera(62, 1, 0.3, 7000)
+const world = build(),
+  built = plan(world)
+paint.setup(world)
+paint.sky(scene)
+const snow = paint.terrain(scene, world),
+  forest = paint.forest(scene, world.trees)
+let sharp = Math.min(devicePixelRatio, 1.25)
+const size = () => {
+  gl.setPixelRatio(sharp)
+  gl.setSize(innerWidth, innerHeight, false)
+  U.res.value.set(innerWidth, innerHeight)
+  cam.aspect = innerWidth / innerHeight
+}
+addEventListener('resize', size)
+size()
+
+/* ---------- people ---------- */
+const lift = village(scene, world, built, (i) => statue((i / 3) % OUTFITS.length, { sit: 1 }))
+let outfit = Math.floor(Math.random() * OUTFITS.length)
+let hero = skier(outfit)
+scene.add(hero)
+const statues = OUTFITS.map((_, i) => statue(i, { crouch: 0.3 }))
+// The other skiers follow the shared clock, so that friends see the same people in the same places.
+const crowd = Array.from({ length: 34 }, (_, i) => {
+  const far = paint.thing(statues[i % OUTFITS.length].g, statues[i % OUTFITS.length].coat)
+  scene.add(far)
+  return {
+    near: null,
+    far,
+    outfit: i % OUTFITS.length,
+    run: world.runs[[0, 1, 0, 2, 1][i % 5]],
+    from: rnd(),
+    v: 7.5 + rnd() * 7,
+    wide: 4 + rnd() * 7,
+    beat: 0.09 + rnd() * 0.06,
+    ph: rnd() * 6,
+  }
+})
+// Only the nearest few are built from moving parts, and they give those parts back when they are far away.
+const spare = []
+function moveCrowd(sec) {
+  for (const o of crowd) {
+    const q = o.run.pts,
+      len = q.length - 110,
+      gone = o.from * len + (o.v * sec) / 1.5,
+      s = 20 + (gone % len),
+      left = sec - ((gone % len) * 1.5) / o.v
+    const h = clock.hourAt(Math.max(0, left)),
+      out = left < 0 ? sec < 600 : h >= 8 && h < 16.8 // nobody sets off after the lift has shut
+    const at = (s) => {
+      const i = s | 0,
+        f = s - i,
+        a = q[i],
+        b = q[i + 1],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        w = Math.sin(s * o.beat + o.ph) * o.wide
+      return [mix(a[0], b[0], f) - ((b[1] - a[1]) / l) * w, mix(a[1], b[1], f) + ((b[0] - a[0]) / l) * w]
+    }
+    const a = at(s),
+      d = Math.hypot(a[0] - cam.position.x, a[1] - cam.position.z)
+    const close = out && d < (o.near ? 80 : 70)
+    if (close && !o.near) {
+      const i = spare.findIndex((s) => s.outfit === o.outfit)
+      o.near = i < 0 ? Object.assign(skier(o.outfit), { outfit: o.outfit }) : spare.splice(i, 1)[0]
+      scene.add(o.near)
+    }
+    if (!close && o.near) {
+      scene.remove(o.near)
+      spare.push(o.near)
+      o.near = null
+    }
+    o.far.visible = out && !close && d < 900
+    if (!close && !o.far.visible) continue
+    const b = at(s + 1),
+      yaw = Math.atan2(b[0] - a[0], b[1] - a[1]),
+      lean = Math.sin(s * o.beat + o.ph)
+    stand(o.near || o.far, V(a[0], world.height(...a), a[1]), V(...world.normal(...a)), yaw, -lean * 0.4)
+    if (o.near) o.near.pose({ crouch: 0.28 + 0.2 * Math.abs(lean), lean: -lean * 0.8 })
+  }
+}
+
+/* ---------- you ---------- */
+const me = newSkier(10, -792, world),
+  key = {}
+let demo = true,
+  ride = null,
+  doll = null,
+  down = 0,
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0 },
+  camP = null,
+  camT = V(),
+  fov = 60
+const spray = paint.dabs(scene, 1400, 40, 0),
+  marks = paint.dabs(scene, 3000, 22, 1),
+  bits = Array(1400).fill(null)
+function puff(p, v, n, spread, size = 1, life = 1) {
+  for (let i = 0; i < n; i++) {
+    const d = V(v.x + (Math.random() - 0.5) * spread, v.y + Math.random() * spread * 0.7, v.z + (Math.random() - 0.5) * spread)
+    const k = spray.put(
+      [p.x + (Math.random() - 0.5) * 0.5, p.y + 0.05, p.z + (Math.random() - 0.5) * 0.5],
+      [d.x, d.y, d.z],
+      0.3,
+      0.1,
+      1,
+      0.9,
+    )
+    bits[k] = { d, life: (0.45 + Math.random() * 0.6) * life, age: 0, z: (0.13 + Math.random() * 0.26) * size }
+  }
+}
+function drift(dt) {
+  for (let i = 0; i < bits.length; i++) {
+    const b = bits[i]
+    if (!b) continue
+    b.age += dt
+    if (b.age > b.life) {
+      bits[i] = null
+      spray.C.setXY(i, 0, 0)
+      continue
+    }
+    b.d.y -= 6 * dt
+    b.d.multiplyScalar(1 - 1.8 * dt)
+    const f = b.age / b.life,
+      P = spray.P
+    P.setXYZ(i, P.getX(i) + b.d.x * dt, P.getY(i) + b.d.y * dt, P.getZ(i) + b.d.z * dt)
+    spray.D.setXYZ(i, b.d.x, b.d.y, b.d.z)
+    spray.Z.setXY(i, b.z * (1 + f * 1.6), b.z * 0.45 * (1 + f))
+    spray.C.setXY(i, 0.8 + 0.03 * (i % 7), 0.85 * (1 - f * f))
+  }
+  spray.flush()
+}
+let dead = 0
+function heard(what, how, cause) {
+  const v = me.v.clone(),
+    deep = 1 - me.piste
+  if (what === 'crash') {
+    puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
+    if (!demo) play('hit', clamp(how / 14, 0.4, 1))
+    doll = ragdoll(hero, v, world)
+    me.v.set(0, 0, 0)
+    if (cause === 'fall' && how > 18 && !demo) dead = performance.now()
+  } else if (what === 'land') {
+    puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
+    look.squash = clamp(how / 9, 0, 1)
+    if (!demo) {
+      crunch(clamp(how / 9, 0.25, 1), 0.7)
+      if (how > 5) play('hit', how / 40, 1.3)
+    }
+  } else if (what === 'boost') {
+    puff(me.p, v.multiplyScalar(0.5), 26, 4)
+    if (!demo) crunch(0.8, 1.2)
+  } else if (what === 'pole') {
+    if (!demo) crunch(0.35, 1.25)
+  }
+}
+let since = 0,
+  owed = 0
+function trails(dt) {
+  if (me.air || me.v.lengthSq() < 0.5) return
+  const speed = me.v.length(),
+    deep = 1 - me.piste,
+    right = V(Math.cos(me.yaw), 0, -Math.sin(me.yaw)),
+    push = clamp(me.side / 6, 0, 1) + me.plough * 0.6 + (me.mode === 'stop' ? 1 : 0)
+  // A groomed run is packed hard, so only a hard edge throws snow. Powder flies whenever you move.
+  owed += dt * clamp(speed / 12, 0, 1.6) * (me.piste * (push * 70 + Math.abs(me.edge) * 14) + deep * (45 + push * 170))
+  const out = right.clone().multiplyScalar(-Math.sign(me.edge || 0.01) * push * speed * 0.3)
+  while (owed > 1) {
+    owed--
+    puff(
+      me.p,
+      me.v.clone().multiplyScalar(0.35).add(out),
+      1,
+      1 + speed * mix(0.05, 0.13, deep),
+      mix(0.75, 1.35, deep),
+      mix(0.8, 1.3, deep),
+    )
+  }
+  since += speed * dt
+  if (since > 0.5) {
+    since = 0
+    const d = me.v.clone().normalize(),
+      wide = 0.09 + 0.07 * deep + me.slip * 0.4
+    for (const s of [-1, 1]) {
+      const x = me.p.x + right.x * s * 0.16,
+        z = me.p.z + right.z * s * 0.16
+      marks.put(
+        [x, world.height(x, z) + 0.03, z],
+        [d.x, d.y, d.z],
+        0.9,
+        wide,
+        0.3 + me.slip * 0.25 + Math.random() * 0.12,
+        0.75 - me.slip * 0.3,
+      )
+    }
+    marks.flush()
+  }
+}
+// Nobody walks away from a cliff. You come round beside the lift, with whatever is left of the day.
+function wake() {
+  Object.assign(me, newSkier(LIFT.x + 14, LIFT.z0 - 26, world))
+  me.v.set(0, 0, 0)
+  dead = 0
+  doll = null
+  camP = null
+  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0 })
+}
+function toTop() {
+  const r = world.runs[1].pts[6]
+  Object.assign(me, newSkier(r[0], r[1], world))
+  ride = doll = null
+  camP = null
+}
+function getUp() {
+  const { x, z } = doll.hip
+  me.p.set(x, 0, z)
+  world.wall(me.p, 0.8)
+  me.p.y = world.height(me.p.x, me.p.z)
+  const n = world.normal(me.p.x, me.p.z)
+  me.yaw = Math.atan2(n[0], n[2])
+  me.v.set(n[0], 0, n[2])
+  me.air = me.tuck = false
+  me.edge = me.slip = me.charge = 0
+  me.n.set(...n)
+  doll = null
+  look.crouch = 1
+}
+
+/* ---------- the clock, the lift and friends ---------- */
+let base = 40,
+  baseAt = performance.now()
+const seconds = () => base + (performance.now() - baseAt) / 1000
+const friends = new Map()
+let net = null,
+  sent = 0
+const tag = (name) => {
+  const t = document.createElement('span')
+  t.textContent = name
+  $('#tags').append(t)
+  return t
+}
+const welcome = (f) => {
+  if (friends.has(f.id)) return
+  const o = skier(f.outfit)
+  o.visible = false
+  scene.add(o)
+  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0 })
+}
+const goodbye = (id) => {
+  const f = friends.get(id)
+  if (f) {
+    scene.remove(f.o)
+    f.tag.remove()
+    friends.delete(id)
+  }
+}
+function join(name) {
+  if (!/^#[a-z0-9-]+$/i.test(location.hash))
+    history.replaceState(
+      null,
+      '',
+      '#' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''),
+    )
+  net = connect(
+    location.hash.slice(1, 25),
+    { name, outfit },
+    {
+      clock: (s) => {
+        base = s + 40
+        baseAt = performance.now()
+        frames = 0
+      },
+      all: (l) => l.forEach(welcome),
+      join: welcome,
+      leave: goodbye,
+      lost: () => [...friends.keys()].forEach(goodbye),
+      move: ([id, s]) => {
+        const f = friends.get(id)
+        if (f) f.reports.push({ t: performance.now(), s })
+      },
+    },
+  )
+}
+const RIDING = 1,
+  FALLEN = 2,
+  AIR = 4,
+  TUCK = 8
+function report(now) {
+  if (!net || now - sent < 66) return
+  sent = now
+  const p = doll ? doll.hip : me.p,
+    r = (v) => Math.round(v * 1000) / 1000
+  net.send(
+    [
+      p.x,
+      p.y,
+      p.z,
+      me.yaw,
+      look.crouch,
+      look.lean,
+      look.roll,
+      me.stride,
+      me.poling,
+      (ride ? RIDING : 0) | (doll ? FALLEN : 0) | (me.air ? AIR : 0) | (me.tuck ? TUCK : 0),
+    ].map(r),
+  )
+}
+function showFriends(now, dt) {
+  for (const f of friends.values()) {
+    if (!f.reports.length) {
+      f.tag.hidden = true
+      continue
+    }
+    const [x, y, z, yaw, crouch, lean, roll, stride, pole, flags] = between(f.reports, now),
+      p = V(x, y, z),
+      last = f.p || p
+    f.o.visible = true
+    if (flags & FALLEN) {
+      if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world)
+      f.doll.hip.lerp(p, 0.02)
+      for (let i = 0; i < 2; i++) f.doll.step(1 / 120)
+      f.doll.draw()
+    } else {
+      f.doll = null
+      f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.005)), 0.2)
+      f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
+      if (flags & RIDING) {
+        f.o.position.copy(p)
+        f.o.rotation.set(0, Math.PI, 0)
+        f.o.pose({ sit: 1 })
+      } else {
+        stand(f.o, p.clone().add(V(0, f.lift, 0)), flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)), yaw, roll)
+        f.o.pose({ crouch, lean, air: flags & AIR ? 1 : 0, stride, pole })
+      }
+    }
+    f.p = p
+    const q = p
+        .clone()
+        .add(V(0, 2.3, 0))
+        .project(cam),
+      far = p.distanceTo(cam.position)
+    f.tag.hidden = q.z > 1 || Math.abs(q.x) > 1.1 || Math.abs(q.y) > 1.1 || far > 900
+    f.tag.style.transform = `translate(${(q.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - q.y * 0.5) * innerHeight}px) translate(-50%,-100%)`
+  }
+}
+
+/* ---------- the words and the keys ---------- */
+const HOW =
+  'Hold <b>forward</b> and turn to carve. Turn by itself to slide.<br>Hold <b>back</b> to slow down, or back and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.'
+let said = '',
+  intro = 0
+const say = (h) => {
+  if (h === said) return
+  said = h
+  if (h) $('#say').innerHTML = h
+  $('#say').style.opacity = h ? 1 : 0
+}
+const atLift = () => Math.hypot(me.p.x - LIFT.x, me.p.z - LIFT.z0) < 40
+function hint(sec) {
+  const left = clock.untilLast(sec)
+  if (ride) return 'Press <b>E</b> to skip to the top'
+  if (dead) return 'That was a cliff'
+  if (doll) return doll.age > 1.2 ? 'Press <b>space</b> to get up' : ''
+  if (atLift()) return clock.liftOpen(sec) ? 'Press <b>E</b> to take the lift' : 'The lift is shut until 8:00'
+  if (sec < intro) return HOW
+  if (left < 66 && left > 58) return 'The last lift goes in one minute'
+  if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
+  return ''
+}
+const inField = (e) => e.target.tagName === 'INPUT'
+addEventListener('keydown', (e) => {
+  if (demo || inField(e) || e.metaKey || e.ctrlKey) return
+  if (/Arrow|Space/.test(e.code)) e.preventDefault()
+  if (e.repeat) return
+  key[e.code] = true
+  if (e.code === 'Space' && !dead && doll?.age > 1.2) {
+    getUp()
+    key.Space = false
+  }
+  if (e.code === 'KeyM') mute()
+  if (e.code === 'KeyE') {
+    if (ride) ride.done = true
+    else if (!doll && atLift() && clock.liftOpen(seconds())) {
+      let best = 0
+      lift.chairs.forEach((c, i) => {
+        const far = (c) => Math.abs(c.t - 0.012)
+        if (far(c) < far(lift.chairs[best])) best = i
+      })
+      ride = { i: best }
+      me.v.set(0, 0, 0)
+      camP = null
+    }
+  }
+})
+addEventListener('keyup', (e) => {
+  key[e.code] = false
+})
+addEventListener('blur', () => {
+  for (const k in key) key[k] = false
+})
+function begin(name) {
+  demo = false
+  toTop()
+  intro = seconds() + 14
+  $('#start').style.opacity = 0
+  $('#start').inert = true
+  setTimeout(() => $('#start').remove(), 700)
+  document.activeElement?.blur()
+  startSound()
+  join(name)
+  $('#invite').hidden = false
+  $('#invite').onclick = async (e) => {
+    e.target.blur()
+    try {
+      await navigator.clipboard.writeText(location.href)
+      e.target.textContent = 'Link copied'
+    } catch {
+      prompt('Send this link to your friends', location.href)
+    }
+    setTimeout(() => {
+      e.target.textContent = 'Invite friends'
+    }, 2000)
+  }
+}
+const form = $('#start form')
+try {
+  form.name.value = localStorage.getItem('name') || ''
+} catch {}
+form.onsubmit = (e) => {
+  e.preventDefault()
+  const name = form.name.value.trim() || 'Skier'
+  try {
+    localStorage.setItem('name', name)
+  } catch {}
+  begin(name)
+}
+
+/* ---------- each frame ---------- */
+let last = performance.now(),
+  acc = 0,
+  shot = null,
+  frames = 0,
+  slow = 0,
+  wasRunning = null
+const FRAME = 1000 / 60
+function tick(now) {
+  // A fast screen gains nothing from more than 60 frames a second, and a window that nobody is using needs far fewer.
+  const gap = document.hasFocus() ? (demo ? FRAME * 2 : FRAME) : FRAME * 4
+  if (now - last < gap - 3) return
+  frame(now)
+}
+const herd = wildlife(scene, world)
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05)
+  last = now
+  frames++
+  const sec = seconds(),
+    hour = clock.hourAt(sec)
+  U.t.value = now / 1000
+  paint.light(hour)
+  paint.follow(gl, now, frames === 1)
+  slow = slow * 0.98 + dt * 0.02
+  if (frames > 240 && frames % 120 === 0 && slow > 0.0215 && sharp > 0.7 && !demo && document.hasFocus()) {
+    sharp *= 0.85
+    size()
+  }
+
+  if (doll) {
+    acc += dt
+    while (acc > 1 / 120) {
+      doll.step(1 / 120)
+      acc -= 1 / 120
+    }
+    if (doll.speed > 3 && Math.random() < 0.6 && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
+      puff(doll.hip, V(0, 1, 0), 2, 3)
+    const gone = dead ? (now - dead) / 1000 : 0
+    $('#dark').style.opacity = clamp((gone - 2.2) / 1.2, 0, 1)
+    if (dead) {
+      if (gone > 4.2) {
+        wake()
+        $('#dark').style.opacity = 0
+      }
+    } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5) || (demo && doll.age > 3)) getUp()
+  } else if (!ride) {
+    acc += dt
+    while (acc > 1 / 120 && !doll) {
+      let input = {
+        turn: (key.ArrowLeft || key.KeyA ? 1 : 0) - (key.ArrowRight || key.KeyD ? 1 : 0),
+        forward: !!(key.ArrowUp || key.KeyW),
+        back: !!(key.ArrowDown || key.KeyS),
+        tuck: !!key.Space,
+      }
+      if (demo) {
+        input = autopilot(me, world.runs[1])
+        if (input.done) {
+          toTop()
+          break
+        }
+      }
+      step(me, input, world, 1 / 120, heard)
+      if (!doll) trails(1 / 120)
+      acc -= 1 / 120
+    }
+  }
+  lift.update(clock.liftSeconds(sec), now, ride?.i)
+  const speed = me.v.length()
+  if (doll) doll.draw()
+  else if (ride) {
+    const c = lift.chairs[ride.i]
+    me.p.copy(c.o.position).add(V(0, -3.15, 0.1))
+    hero.position.copy(me.p)
+    hero.rotation.set(0, Math.PI, 0)
+    hero.pose({ sit: 1 })
+    if (c.t > 0.492 || ride.done) {
+      ride = null
+      Object.assign(me, newSkier(LIFT.x + 22, LIFT.z1 + 4, world))
+      me.yaw = 0.5
+      camP = null
+    }
+  } else {
+    // How far the body leans comes from how hard the turn pulls, which is what holds a carve up.
+    const pull = clamp(speed / 13, 0, 1),
+      lean = -me.edge * pull * (1 - 0.45 * me.slip)
+    look.lean += (lean - look.lean) * ease(9, dt)
+    look.roll += (lean * mix(0.85, 0.4, me.slip) - look.roll) * ease(9, dt)
+    look.squash *= 1 - ease(5, dt)
+    const crouch = clamp(
+      (me.tuck ? 0.95 : 0.2 + 0.22 * Math.abs(look.lean) + 0.15 * me.slip) +
+        look.squash * 0.6 -
+        (me.time - me.released < 0.25 ? 0.2 : 0),
+      0,
+      1,
+    )
+    look.crouch += (crouch - look.crouch) * ease(13, dt)
+    look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
+    stand(hero, me.p.clone().add(V(0, look.lift, 0)), me.n, me.yaw, look.roll)
+    hero.pose({
+      crouch: look.crouch,
+      lean: look.lean,
+      air: me.air ? 1 : 0,
+      spread: me.plough,
+      skid: me.slip * Math.sign(me.edge),
+      pole: me.poling,
+      stride: me.stride,
+    })
+  }
+  const body = doll ? doll.hip : me.p,
+    ground = world.height(body.x, body.z)
+  U.me.value.set(body.x, ride ? 9 : Math.max(0, body.y - ground), body.z)
+  drift(dt)
+  moveCrowd(sec)
+  herd(body, now / 1000, dt)
+  aim(body, speed, dt)
+  showFriends(now, dt)
+  report(now)
+  U.foc.value = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
+  U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
+  snow(cam)
+  forest(cam.position)
+  gl.render(scene, cam)
+  if (demo) return
+  $('#speed').innerHTML = ride || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
+  $('#clock').textContent = clock.face(hour)
+  say(hint(sec))
+  const liftFar = Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
+  hear({
+    speed: ride ? 6 : doll ? doll.speed * 0.6 : speed,
+    onSnow: !me.air && !ride && !doll,
+    piste: me.piste,
+    slip: me.slip,
+    side: me.side,
+    edge: Math.abs(me.edge),
+    liftNear: clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0,
+    riding: !!ride,
+  })
+}
+function aim(body, speed, dt) {
+  let want, at
+  if (ride) {
+    want = body.clone().add(V(6.5, 2.2, 6.5))
+    at = body.clone().add(V(-1.5, 0.6, -6))
+  } else {
+    // The camera sits behind the way you are moving, and only partly behind the way the skis point.
+    const go = speed > 2 ? Math.atan2(me.v.x, me.v.z) : me.yaw,
+      yaw = me.yaw + Math.atan2(Math.sin(go - me.yaw), Math.cos(go - me.yaw)) * mix(0.6, 0.9, me.slip),
+      d = V(Math.sin(yaw), 0, Math.cos(yaw)),
+      drop = clamp(world.height(body.x, body.z) - world.height(body.x + d.x * 8, body.z + d.z * 8), -1, 4)
+    want = body
+      .clone()
+      .addScaledVector(d, -(4.9 + speed * 0.035))
+      .add(V(0, 2.5 + drop * 0.12, 0))
+    at = body
+      .clone()
+      .addScaledVector(d, 7)
+      .add(V(0, -0.2, 0))
+  }
+  if (!camP) {
+    camP = want.clone()
+    camT.copy(at)
+  } else {
+    const s = ease(9, dt)
+    camP.x += (want.x - camP.x) * s
+    camP.z += (want.z - camP.z) * s
+    camP.y += (want.y - camP.y) * ease(7, dt)
+    camT.lerp(at, ease(11, dt))
+  }
+  if (!ride) {
+    const d = camP.clone().sub(body)
+    d.y = 0
+    const l = d.length()
+    if (l > 6.6) camP.sub(d.multiplyScalar(1 - 6.6 / l))
+  }
+  camP.y = Math.max(camP.y, world.height(camP.x, camP.z) + 1.1)
+  fov += (60 + clamp(speed, 0, 32) * 0.62 - fov) * ease(3, dt)
+  cam.position.copy(camP)
+  cam.lookAt(camT)
+  cam.rotateZ(-look.lean * 0.05)
+  cam.fov = fov
+  if (shot) {
+    cam.position.set(...shot.p)
+    cam.lookAt(...shot.l)
+    cam.fov = shot.f || 55
+  }
+  cam.updateProjectionMatrix()
+  cam.updateMatrixWorld()
+}
+gl.compile(scene, cam)
+gl.setAnimationLoop(tick)
+form.querySelector('button').disabled = false
+// Handles for the tests and for the browser's console.
+window.G = {
+  put: (x, z, yaw = 0, speed = 0) => {
+    ride = doll = null
+    dead = 0
+    camP = null
+    Object.assign(me, newSkier(x, z, world))
+    me.yaw = yaw
+    me.v.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed)
+  },
+  me,
+  key,
+  world,
+  scene,
+  gl,
+  cam,
+  lift,
+  friends,
+  begin,
+  heard,
+  seconds,
+  look,
+  doll: () => doll,
+  riding: () => ride,
+  setClock: (s) => {
+    base = s
+    baseAt = performance.now()
+    frames = 0
+  },
+  setShot: (s) => {
+    shot = s
+  },
+  run: (n, dt = 1 / 60) => {
+    gl.setAnimationLoop(null)
+    let t = last
+    for (let i = 0; i < n; i++) frame((t += dt * 1000))
+    last = performance.now()
+    gl.setAnimationLoop(tick)
+  },
+  cost: (n = 24) => {
+    gl.setAnimationLoop(null)
+    const px = new Uint8Array(4),
+      g = gl.getContext(),
+      wait = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px)
+    frame(last + 16)
+    wait()
+    const t = performance.now()
+    let cpu = 0
+    for (let i = 0; i < n; i++) {
+      const a = performance.now()
+      frame(last + 16.7)
+      cpu += performance.now() - a
+      wait()
+    }
+    const all = (performance.now() - t) / n
+    last = performance.now()
+    return { all: +all.toFixed(1), cpu: +(cpu / n).toFixed(1), calls: gl.info.render.calls, triangles: gl.info.render.triangles }
+  },
+  sharp: () => sharp,
+  fps: async (ms = 2000) => {
+    const a = frames,
+      t = performance.now()
+    await new Promise((r) => setTimeout(r, ms))
+    return Math.round(((frames - a) / (performance.now() - t)) * 1000)
+  },
+}

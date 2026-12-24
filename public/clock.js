@@ -1,0 +1,18 @@
+// The day on the mountain. Everyone in a group shares it, so it is worked out from one number of seconds.
+export const DAY = 600 // seconds of daylight, from 8:00 to 17:00
+export const NIGHT = 180 // seconds from 17:00 to 8:00
+export const LAST_LIFT = 16.5
+const CLOSES = ((LAST_LIFT - 8) / 9) * DAY
+const EMPTIES = CLOSES + 100 // the chairs run on until the last people are at the top
+export const hourAt = (sec) => {
+  const t = sec % (DAY + NIGHT)
+  return t < DAY ? 8 + (t / DAY) * 9 : (17 + ((t - DAY) / NIGHT) * 15) % 24
+}
+export const liftOpen = (sec) => sec % (DAY + NIGHT) < CLOSES
+export const untilLast = (sec) => CLOSES - (sec % (DAY + NIGHT))
+// How long the lift has been running since the clock began. The chairs stand still when it is shut.
+export const liftSeconds = (sec) => Math.floor(sec / (DAY + NIGHT)) * EMPTIES + Math.min(sec % (DAY + NIGHT), EMPTIES)
+export const face = (hour) => {
+  const m = Math.floor((hour * 60) / 5) * 5
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+}
