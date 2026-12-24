@@ -37,7 +37,7 @@ export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0)
   const { mid, eye, look } = rig
   if (!rig.on || mid.distanceTo(body) > 12) {
     Object.assign(rig, { on: true, yaw, turn: 0, arm: 6, rise: 0 })
-    look.yaw = look.up = 0
+    look.yaw = 0
     mid.copy(body)
   }
   const k = foot ? 1.8 : 0.8,
@@ -57,9 +57,7 @@ export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0)
 
   look.idle = look.held ? 0 : look.idle + dt
   if (look.idle > 1.2 && speed > 3) {
-    const back = 1 - ease(1.5, dt)
-    look.yaw *= back
-    look.up *= back
+    look.yaw *= 1 - ease(1.5, dt) // how high the camera is stays as it was left
   }
   const a = rig.yaw + look.yaw,
     d = V(Math.sin(a), 0, Math.cos(a)),

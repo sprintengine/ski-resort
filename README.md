@@ -23,19 +23,19 @@ is enough for a circle of friends. People who ski alone are not connected to any
 
 | Do this | With |
 | --- | --- |
-| Carve on your edges | hold forward and turn |
-| Slide the turn | turn |
-| Slow down in a snowplough | hold back |
-| Stop hard, sideways | hold back and turn |
-| Push with your poles on the flat, or climb | hold forward |
+| Carve on your edges | hold W, and turn with A or D |
+| Slide the turn | A or D |
+| Slow down in a snowplough | hold S |
+| Stop hard, sideways | hold S and turn |
+| Push with your poles on the flat, or climb | hold W |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
-| Look around | drag |
-| Take the lift | ski into the queue, and hold forward to move up |
+| Move the camera | the arrow keys, or drag |
+| Take the lift | ski into the queue, and hold W to move up |
 | Skip to the top, once you are on it | E |
 | Turn the sound and music off and on | M |
 
-The arrow keys and WASD both work.
+The camera looks down the hill by itself. If you turn it to the side, it comes back once you are moving.
 
 A carve keeps its speed but needs room. Hold it too long or go too fast, and the edges let go. Groomed
 runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.

@@ -495,7 +495,7 @@ function showFriends(now, dt) {
 
 /* ---------- the words and the keys ---------- */
 const HOW =
-  'Hold <b>forward</b> and turn to carve. Turn by itself to slide.<br>Hold <b>back</b> to slow down, or back and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Drag to look around.'
+  'Hold <b>W</b> and turn with <b>A</b> or <b>D</b> to carve. Turn by itself to slide.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
 let said = '',
   intro = 0,
   codeShown = 0,
@@ -625,7 +625,7 @@ form.onsubmit = async (e) => {
 }
 
 /* ---------- the queue for the lift ---------- */
-const HURRY = 'Hold <b>forward</b> to move up'
+const HURRY = 'Hold <b>W</b> to move up'
 function enterQueue(now, sec) {
   const { x, z } = me.p,
     { MOUTH, GATES } = queue
@@ -642,7 +642,7 @@ function stepQueue(now, dt) {
   const { l } = wait,
     left = wait.ticket - now,
     most = queue.due(l, left), // no nearer than this, because someone is in the way
-    go = key.ArrowUp || key.KeyW ? queue.WALK : key.ArrowDown || key.KeyS ? -1.6 : 0
+    go = key.KeyW ? queue.WALK : key.KeyS ? -1.6 : 0
   wait.v += (go - wait.v) * ease(5, dt)
   const s = Math.max(Math.min(wait.s, most), wait.s - wait.v * dt)
   wait.v = dt ? (wait.s - s) / dt : 0
@@ -731,9 +731,9 @@ function frame(now) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
       let input = {
-        turn: (key.ArrowLeft || key.KeyA ? 1 : 0) - (key.ArrowRight || key.KeyD ? 1 : 0),
-        forward: !!(key.ArrowUp || key.KeyW),
-        back: !!(key.ArrowDown || key.KeyS),
+        turn: (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
+        forward: !!key.KeyW,
+        back: !!key.KeyS,
         tuck: !!key.Space,
       }
       if (demo) {
@@ -825,7 +825,15 @@ function frame(now) {
     riding: !!ride,
   })
 }
+const pan = { yaw: 0, up: 0 }
 function aim(body, speed, dt) {
+  // The arrow keys move the camera round you and up and down, and it starts and stops gently.
+  const want = {
+    yaw: (key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0),
+    up: (key.ArrowUp ? 1 : 0) - (key.ArrowDown ? 1 : 0),
+  }
+  for (const k in pan) pan[k] += (want[k] - pan[k]) * ease(8, dt)
+  if (want.yaw || want.up || Math.abs(pan.yaw) + Math.abs(pan.up) > 0.02) drag(rig, pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)
   if (ride) {
     // The view drifts out from behind you to the side of the chair, and can be dragged round it.
     if (!ride.eye) Object.assign(ride, { eye: rig.eye.clone().sub(body), at: rig.at.clone().sub(body) })

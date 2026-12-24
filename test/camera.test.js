@@ -29,7 +29,7 @@ test('the camera is uphill even of someone who skis across the slope', () => {
   const { rig, p } = film(() => 1.5, 6)
   assert.ok(rig.eye.z < p.z - 4 && rig.eye.y > p.y + 1)
 })
-test('a dragged view goes back once you are moving, and stays put while you are still', () => {
+test('a view to the side goes back once you are moving, and the height of the camera stays as it was left', () => {
   const rig = newRig()
   film(() => 0, 1, 0, rig)
   drag(rig, 1, 0.3)
@@ -37,4 +37,5 @@ test('a dragged view goes back once you are moving, and stays put while you are 
   assert.ok(rig.look.yaw > 0.99)
   film(() => 0, 6, 12, rig)
   assert.ok(Math.abs(rig.look.yaw) < 0.05)
+  assert.equal(rig.look.up, 0.3)
 })
