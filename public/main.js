@@ -324,7 +324,7 @@ function trails(dt) {
 }
 // Nobody walks away from a cliff. You come round beside the lift, with whatever is left of the day.
 function wake() {
-  Object.assign(me, newSkier(LIFT.x + 14, LIFT.z0 - 26, world))
+  Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
   me.v.set(0, 0, 0)
   dead = 0
   doll = null
