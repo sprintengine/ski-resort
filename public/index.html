@@ -21,8 +21,8 @@
     #tags span { position: fixed; left: 0; top: 0; padding: 2px 9px; border-radius: 9px; background: #241a3899; font-size: 14px; white-space: nowrap; pointer-events: none }
     #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 9vh 20px 9vh; background: #2b1e5622; transition: opacity 0.6s }
     #start h1 { margin: 0; font-size: clamp(56px, 11vw, 148px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; text-shadow: 0 6px 50px #2b1e5699 }
-    #start form { display: flex; gap: 10px }
-    #start input { width: 220px; border: 0; border-radius: 14px; padding: 14px 18px; background: #241a38cc; outline: 0 }
+    #start form { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px }
+    #start input { width: 250px; border: 0; border-radius: 14px; padding: 14px 18px; background: #241a38cc; outline: 0 }
     #start input::placeholder { color: #fff6e699 }
     #start button { border: 0; border-radius: 14px; padding: 14px 30px; background: #ff5a2e; font-weight: 600; cursor: pointer }
     #start button:disabled { opacity: 0.6; cursor: default }
@@ -35,11 +35,12 @@
   <div id="clock"></div>
   <div id="speed"></div>
   <div id="say" role="status"></div>
-  <button id="invite" hidden>Invite friends</button>
+  <button id="invite" hidden>Play with friends</button>
   <div id="start">
     <h1>Fresh Paint</h1>
     <form>
       <input name="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" />
+      <input name="code" maxlength="24" placeholder="Game code, if you have one" aria-label="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false" />
       <button disabled>Ski</button>
     </form>
   </div>

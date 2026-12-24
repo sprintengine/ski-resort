@@ -12,11 +12,14 @@ npm install
 npm start
 ```
 
-Then open <http://localhost:8080>. **Invite friends** copies a link to your group. Everyone in a group
-skis the same mountain at the same time of day.
+Then open <http://localhost:8080>. **Play with friends** gives you a code. Friends type it in on the first
+screen, or open your link. Everyone in a group skis the same mountain at the same time of day.
 
 To let other computers reach the game, start it with `HOST=0.0.0.0 npm start`, or put it behind a web
 server that passes WebSockets through. `PORT` changes the port.
+
+To put it on Cloudflare, run `npm run deploy`. Each group then gets a small server of its own, and the free plan
+is enough for a circle of friends. People who ski alone are not connected to anything.
 
 | Do this | With |
 | --- | --- |
@@ -28,7 +31,7 @@ server that passes WebSockets through. `PORT` changes the port.
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
 | Take the lift | E |
-| Turn the sound off and on | M |
+| Turn the sound and music off and on | M |
 
 The arrow keys and WASD both work.
 
@@ -48,11 +51,14 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/skier.js` is the skier's body, and what happens when it falls.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/clock.js` is the day that everyone shares.
-- `public/net.js` and `server.js` let friends ski together.
+- `public/music.js` chooses the song for the time of day.
+- `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
+  computer, and `worker.js` runs them on Cloudflare.
 
 There is no build step. Run the tests with `npm test`.
 
 ## Credits
 
 The sounds are public domain recordings, listed in [`public/sounds`](public/sounds/README.md).
+The songs in `public/music` were made with Suno.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

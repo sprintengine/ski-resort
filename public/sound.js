@@ -1,6 +1,9 @@
 // The sounds. Each one is a public domain recording, listed in sounds/README.md.
+import { musician } from './music.js'
 const FILES = ['glide', 'powder', 'carve', 'wind', 'lift', 'step', 'fall']
-let ctx, out
+let ctx,
+  out,
+  music = () => {}
 const buf = {},
   loops = {}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -39,6 +42,7 @@ export async function startSound() {
     out = ctx.createGain()
     out.gain.value = 0.9
     out.connect(ctx.destination)
+    music = musician(ctx, out)
     await Promise.all(
       FILES.map(async (n) => {
         const r = await fetch(`sounds/${n}.mp3`)
@@ -63,7 +67,8 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ speed, onSnow, piste, slip, side, edge, liftNear, riding }) {
+export function hear({ hour, speed, onSnow, piste, slip, side, edge, liftNear, riding }) {
+  music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
     on = onSnow ? Math.sqrt(s) : 0,

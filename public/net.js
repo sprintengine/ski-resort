@@ -1,30 +1,51 @@
 // Playing together. Each player skis on their own computer and tells the others where they are.
-export function connect(room, me, on) {
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // none that are easily taken for another
+export const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => LETTERS[n % LETTERS.length]).join('')
+export const tidy = (code) =>
+  code
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .slice(0, 24)
+
+// `only` joins a group that exists already, and never starts one. `on.refused` hears why the first try failed.
+// After that first try, a lost connection is made again.
+export function connect(code, me, on, only = false) {
   let ws,
+    beat,
+    met = false,
     closed = false,
     wait = 1000
   const open = () => {
     ws = new WebSocket(
-      `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play?room=${encodeURIComponent(room)}`,
+      `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play?room=${code}&at=${on.at()}${only && !met ? '&only=1' : ''}`,
     )
+    const late = setTimeout(() => ws.close(), 10e3)
     ws.onopen = () => {
-      wait = 1000
       ws.send(JSON.stringify({ hi: me }))
+      beat = setInterval(() => ws.readyState === 1 && ws.send('ping'), 20e3)
     }
     ws.onmessage = (e) => {
+      if (e.data === 'pong') return
       const m = JSON.parse(e.data)
+      if ('clock' in m) {
+        clearTimeout(late)
+        met = true
+        wait = 1000
+      }
       for (const k in m) on[k]?.(m[k])
     }
     ws.onclose = (e) => {
+      clearInterval(beat)
+      clearTimeout(late)
+      if (closed) return
+      if (!met) return on.refused(e.code)
       on.lost()
       if (e.code === 1013) {
         on.full()
         wait = 15000 // a place may come free
       }
-      if (!closed) {
-        setTimeout(open, wait)
-        wait = Math.min(15000, wait * 2)
-      }
+      setTimeout(open, wait)
+      wait = Math.min(15000, wait * 2)
     }
   }
   open()
