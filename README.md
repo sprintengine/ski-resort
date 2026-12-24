@@ -30,7 +30,9 @@ is enough for a circle of friends. People who ski alone are not connected to any
 | Push with your poles on the flat, or climb | hold forward |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
-| Take the lift | E |
+| Look around | drag |
+| Take the lift | ski into the queue, and hold forward to move up |
+| Skip to the top, once you are on it | E |
 | Turn the sound and music off and on | M |
 
 The arrow keys and WASD both work.
@@ -46,9 +48,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
-- `public/camera.js` is the loose arm that the camera hangs on.
+- `public/camera.js` keeps the camera uphill of you, looking down the mountain.
 - `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
 - `public/skier.js` is the skier's body, and what happens when it falls.
+- `public/queue.js` is the queue for the lift, and who gets on which chair.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.

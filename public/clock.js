@@ -3,7 +3,7 @@ export const DAY = 600 // seconds of daylight, from 8:00 to 17:00
 export const NIGHT = 180 // seconds from 17:00 to 8:00
 export const LAST_LIFT = 16.5
 const CLOSES = ((LAST_LIFT - 8) / 9) * DAY
-const EMPTIES = CLOSES + 100 // the chairs run on until the last people are at the top
+export const EMPTIES = CLOSES + 100 // the chairs run on until the last people are at the top
 export const hourAt = (sec) => {
   const t = sec % (DAY + NIGHT)
   return t < DAY ? 8 + (t / DAY) * 9 : (17 + ((t - DAY) / NIGHT) * 15) % 24

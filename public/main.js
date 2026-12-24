@@ -8,7 +8,8 @@ import { plan, village } from './village.js'
 import { between, connect, newCode, tidy } from './net.js'
 import { wildlife } from './wildlife.js'
 import { hear, mute, startSound, thud, tread } from './sound.js'
-import { chase, newRig } from './camera.js'
+import { chase, downhill, drag, newRig } from './camera.js'
+import * as queue from './queue.js'
 import { offPiste, tracks } from './lines.js'
 
 const { U } = paint
@@ -41,7 +42,12 @@ addEventListener('resize', size)
 size()
 
 /* ---------- people ---------- */
-const lift = village(scene, world, built, (i) => statue((i / 3) % OUTFITS.length, { sit: 1 }))
+const lift = village(
+  scene,
+  world,
+  built,
+  OUTFITS.map((_, i) => statue(i, { sit: 1 })),
+)
 let outfit = Math.floor(Math.random() * OUTFITS.length)
 let hero = skier(outfit)
 scene.add(hero)
@@ -75,10 +81,68 @@ const PARTS = 6,
     scene.add(o)
     return o
   }),
-  many = paint.flock(scene, CROWD, OUTFITS)
-function moveCrowd(sec) {
+  many = paint.flock(scene, CROWD + 160, OUTFITS)
+// The people in the queue, from the seat backwards, in the left lane and the right one.
+const PEOPLE = new Map()
+let lanes = [[], []]
+function moveQueue(now, dt) {
+  const seen = new Set(),
+    gates = [false, false]
+  lanes = [-1, 1].map((side) => queue.people(now, side, held))
+  lanes.forEach((all, i) => {
+    const l = queue.lane(i ? 1 : -1)
+    for (const c of all) {
+      if (c.ticket <= now) continue
+      const want = queue.whereIs(l, c, now),
+        key = `${c.p.came} ${c.p.chair} ${i}`,
+        o = PEOPLE.get(key) || { near: null, outfit: c.p.outfit, s: want, stride: 0, lean: 0, queueing: true }
+      PEOPLE.set(key, o)
+      seen.add(key)
+      const s = o.s + (want - o.s) * ease(5, dt),
+        gone = Math.abs(s - o.s)
+      o.s = s
+      o.push = clamp((gone / Math.max(dt, 0.001)) * 1.5, 0, 1)
+      o.stride += gone / 1.6
+      const at = queue.spot(l, s)
+      Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
+      o.d = Math.hypot(o.x - cam.position.x, o.z - cam.position.z)
+      if (Math.abs(s - queue.gateAt(l)) < 1 && o.push > 0.1) gates[i] = true
+    }
+  })
+  if (wait && Math.abs(wait.s - queue.gateAt(wait.l)) < 1 && wait.v > 0.3) gates[wait.l.side > 0 ? 1 : 0] = true
+  gates.forEach((open, i) => lift.gate(i ? 1 : -1, open))
+  for (const [k, o] of PEOPLE)
+    if (!seen.has(k)) {
+      if (o.near) {
+        scene.remove(o.near)
+        spare.push(o.near)
+      }
+      PEOPLE.delete(k)
+    }
+}
+// Whoever got on each chair is sitting on it, unless a player has that seat.
+function fillChairs(taken) {
+  const got = lanes.map((all) => new Map(all.map((c) => [c.ticket, c.p.outfit])))
+  for (const c of lift.chairs)
+    c.riders.forEach((r, i) => {
+      const outfit = c.up && got[i].get(c.ticket)
+      r.visible = false
+      if (outfit === undefined || outfit === false || taken.has(`${lift.chairFor(c.ticket)} ${i}`)) return
+      const p = c.o.position
+      if (p.distanceTo(cam.position) < 260) {
+        r.visible = true
+        r.children[0].geometry = lift.sitters[outfit].g
+        r.children[1].geometry = lift.sitters[outfit].coat
+      } else many.put(p.x + r.position.x, p.y - 3.1, p.z, Math.PI, [0, 1, 0], 0, outfit)
+    })
+}
+function moveCrowd(sec, taken) {
   const close = []
   many.begin()
+  fillChairs(taken)
+  for (const o of PEOPLE.values())
+    if (o.d < 80) close.push(o)
+    else if (o.d < 1400) many.put(o.x, o.y, o.z, o.yaw, o.n, 0, o.outfit)
   for (const o of crowd) {
     const q = o.path.pts,
       len = q.length - 110,
@@ -113,7 +177,7 @@ function moveCrowd(sec) {
   }
   close.sort((a, b) => a.d - (a.near ? 6 : 0) - b.d + (b.near ? 6 : 0))
   const nearest = new Set(close.slice(0, PARTS))
-  for (const o of crowd)
+  for (const o of [...crowd, ...PEOPLE.values()])
     if (o.near && !nearest.has(o)) {
       scene.remove(o.near)
       spare.push(o.near)
@@ -129,7 +193,8 @@ function moveCrowd(sec) {
         scene.add(o.near)
       }
       body = o.near
-      body.pose({ crouch: 0.28 + 0.2 * Math.abs(o.lean), lean: -o.lean * 0.8 })
+      if (o.queueing) body.pose({ crouch: 0.08, pole: o.push, stride: o.stride })
+      else body.pose({ crouch: 0.28 + 0.2 * Math.abs(o.lean), lean: -o.lean * 0.8 })
     } else if (i < PARTS + COPIES) {
       body = copies[i - PARTS]
       body.visible = true
@@ -146,11 +211,13 @@ const me = newSkier(10, -792, world),
   key = {}
 let demo = true,
   ride = null,
+  wait = null, // your place in the queue
   doll = null,
   down = 0,
   look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0 },
   fov = 60
-const rig = newRig()
+const rig = newRig(),
+  held = new Set() // the tickets that players have had, less than zero for the left lane
 const spray = paint.dabs(scene, 1400, 40, 0),
   marks = paint.dabs(scene, 3000, 22, 1),
   bits = Array(1400).fill(null)
@@ -267,7 +334,7 @@ function wake() {
 function toTop() {
   const r = world.runs[1].pts[6]
   Object.assign(me, newSkier(r[0], r[1], world))
-  ride = doll = null
+  ride = wait = doll = null
   rig.on = false
 }
 function getUp() {
@@ -355,10 +422,16 @@ const onChair = (f) => {
   const s = f.reports.at(-1)?.s
   return s && s[9] & RIDING && lift.chairs[s[7]] ? { i: s[7], seat: clamp(s[8], -0.55, 0.55) } : null
 }
+// The ticket of a friend who is in the queue.
+const ticketOf = (f) => {
+  const s = f.reports.at(-1)?.s
+  return s && s[9] & QUEUE && Number.isInteger(s[7]) ? s[7] * Math.sign(s[8]) : 0
+}
 const RIDING = 1,
   FALLEN = 2,
   AIR = 4,
-  TUCK = 8
+  TUCK = 8,
+  QUEUE = 16
 function report(now) {
   if (!net || now - sent < 66) return
   sent = now
@@ -373,9 +446,9 @@ function report(now) {
       look.crouch,
       look.lean,
       look.roll,
-      ride ? ride.i : me.stride,
-      ride ? ride.seat : me.poling,
-      (ride ? RIDING : 0) | (doll ? FALLEN : 0) | (me.air ? AIR : 0) | (me.tuck ? TUCK : 0),
+      ride ? ride.i : wait ? wait.ticket : me.stride,
+      ride ? ride.seat : wait ? wait.l.side * queue.SEAT : me.poling,
+      (ride ? RIDING : 0) | (wait ? QUEUE : 0) | (doll ? FALLEN : 0) | (me.air ? AIR : 0) | (me.tuck ? TUCK : 0),
     ].map(r),
   )
 }
@@ -406,7 +479,7 @@ function showFriends(now, dt) {
         f.o.pose({ sit: 1 })
       } else {
         stand(f.o, p.clone().add(V(0, f.lift, 0)), flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)), yaw, roll)
-        f.o.pose({ crouch, lean, air: flags & AIR ? 1 : 0, stride, pole })
+        f.o.pose(flags & QUEUE ? { crouch: 0.08 } : { crouch, lean, air: flags & AIR ? 1 : 0, stride, pole })
       }
     }
     f.p = p
@@ -422,7 +495,7 @@ function showFriends(now, dt) {
 
 /* ---------- the words and the keys ---------- */
 const HOW =
-  'Hold <b>forward</b> and turn to carve. Turn by itself to slide.<br>Hold <b>back</b> to slow down, or back and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.'
+  'Hold <b>forward</b> and turn to carve. Turn by itself to slide.<br>Hold <b>back</b> to slow down, or back and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Drag to look around.'
 let said = '',
   intro = 0,
   codeShown = 0,
@@ -433,13 +506,15 @@ const say = (h) => {
   if (h) $('#say').innerHTML = h
   $('#say').style.opacity = h ? 1 : 0
 }
-const atLift = () => Math.hypot(me.p.x - LIFT.x, me.p.z - LIFT.z0) < 40
+const atLift = () => Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {
   const left = clock.untilLast(sec)
   if (ride) return 'Press <b>E</b> to skip to the top'
   if (dead) return 'That was a cliff'
   if (doll) return doll.age > 1.2 ? 'Press <b>space</b> to get up' : ''
-  if (atLift()) return clock.liftOpen(sec) ? 'Press <b>E</b> to take the lift' : 'The lift is shut until 8:00'
+  if (wait) return wait.hint
+  if (atLift())
+    return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
   if (full) return 'That group is full, so you are skiing alone'
   if (performance.now() < codeShown) return 'Friends can join with that code. Press it to copy a link.'
   if (performance.now() < intro) return HOW
@@ -460,17 +535,19 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') mute()
   if (e.code === 'KeyE') {
     if (ride) ride.done = true
-    else if (!doll && atLift() && clock.liftOpen(seconds())) {
-      const taken = [...friends.values()].map(onChair).filter(Boolean)
-      const seats = lift.chairs.flatMap((c, i) => [0.55, -0.55].map((seat) => ({ i, seat, far: Math.abs(c.t - 0.012) })))
-      const free = seats.filter((a) => !taken.some((b) => a.i === b.i && a.seat === b.seat))
-      const { i, seat } = free.reduce((a, b) => (b.far < a.far ? b : a))
-      ride = { i, seat }
-      me.v.set(0, 0, 0)
-      rig.on = false
-    }
   }
 })
+// Dragging looks round. The view goes back to the way down the hill once you are moving.
+const canvas = $('#c')
+canvas.onpointerdown = (e) => {
+  if (demo) return
+  canvas.setPointerCapture(e.pointerId)
+  rig.look.held = true
+}
+canvas.onpointermove = (e) => {
+  if (rig.look.held) drag(rig, -e.movementX * 0.005, e.movementY * 0.004)
+}
+canvas.onpointerup = canvas.onpointercancel = () => (rig.look.held = false)
 addEventListener('keyup', (e) => {
   key[e.code] = false
 })
@@ -547,6 +624,57 @@ form.onsubmit = async (e) => {
   begin(name)
 }
 
+/* ---------- the queue for the lift ---------- */
+const HURRY = 'Hold <b>forward</b> to move up'
+function enterQueue(now, sec) {
+  const { x, z } = me.p,
+    { MOUTH, GATES } = queue
+  if (me.air || Math.abs(x - MOUTH.x) > 1.5 || z > MOUTH.z + 0.2 || z < GATES[1] + 1 || !clock.liftOpen(sec)) return
+  const l = queue.lane(x < MOUTH.x ? -1 : 1),
+    s = queue.gateAt(l) + z - GATES[1]
+  wait = { l, s, v: Math.min(3, me.v.length()), ticket: 0, hint: HURRY }
+  wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
+  held.add(wait.ticket * l.side)
+  me.air = me.tuck = false
+  me.edge = me.slip = me.charge = me.plough = 0
+}
+function stepQueue(now, dt) {
+  const { l } = wait,
+    left = wait.ticket - now,
+    most = queue.due(l, left), // no nearer than this, because someone is in the way
+    go = key.ArrowUp || key.KeyW ? 2.6 : key.ArrowDown || key.KeyS ? -1.6 : 0
+  wait.v += (go - wait.v) * ease(5, dt)
+  const s = Math.max(Math.min(wait.s, most), wait.s - wait.v * dt)
+  wait.v = dt ? (wait.s - s) / dt : 0
+  wait.s = s
+  me.stride += Math.abs(wait.v * dt) / 1.6
+  me.poling += ((Math.abs(wait.v) > 0.3 ? 1 : 0) - me.poling) * ease(8, dt)
+  const at = queue.spot(l, s)
+  me.p.set(at.x, world.height(at.x, at.z), at.z)
+  me.n.set(...world.normal(at.x, at.z))
+  me.yaw += Math.atan2(Math.sin(at.yaw - me.yaw), Math.cos(at.yaw - me.yaw)) * ease(6, dt)
+  me.v.set(Math.sin(at.yaw), 0, Math.cos(at.yaw)).multiplyScalar(wait.v)
+  acc = 0
+  wait.hint = s > most + 0.4 ? HURRY : s < 0.5 ? 'Here it comes' : s < l.far[1] + 0.5 ? 'Your chair is next' : ''
+  if (s > queue.mouthAt(l) + 0.6) {
+    // Backed out again.
+    held.delete(wait.ticket * l.side)
+    me.p.z += 1
+    me.p.y = world.height(me.p.x, me.p.z)
+    me.v.set(0, 0, 0)
+    wait = null
+  } else if (left <= 0 && s < 1) {
+    ride = { i: lift.chairFor(wait.ticket), seat: l.side * queue.SEAT }
+    me.v.set(0, 0, 0)
+    wait = null
+  } else if (left <= 0) {
+    // Too slow, so that chair goes without you.
+    wait.ticket = queue.ticketFor(l, s, now, [], held)
+    while (lanes[l.side > 0 ? 1 : 0].some((c) => c.ticket === wait.ticket && queue.whereIs(l, c, now) < 40)) wait.ticket++
+    held.add(wait.ticket * l.side)
+  }
+}
+
 /* ---------- each frame ---------- */
 let last = performance.now(),
   acc = 0,
@@ -579,6 +707,8 @@ function frame(now) {
     size()
   }
 
+  const chair = lift.count(clock.liftSeconds(sec)) // the number of the chair that is loading
+  for (const f of friends.values()) if (ticketOf(f)) held.add(ticketOf(f))
   if (doll) {
     acc += dt
     while (acc > 1 / 120) {
@@ -597,7 +727,8 @@ function frame(now) {
         $('#dark').style.opacity = 0
       }
     } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5) || (demo && doll.age > 3)) getUp()
-  } else if (!ride) {
+  } else if (wait) stepQueue(chair, dt)
+  else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
       let input = {
@@ -618,7 +749,9 @@ function frame(now) {
       acc -= 1 / 120
     }
   }
-  lift.update(clock.liftSeconds(sec), now, new Set([ride?.i, ...[...friends.values()].map((f) => onChair(f)?.i)]))
+  if (!demo && !wait && !ride && !doll) enterQueue(chair, sec)
+  lift.update(clock.liftSeconds(sec), now)
+  moveQueue(chair, dt)
   const speed = me.v.length()
   if (doll) doll.draw()
   else if (ride) {
@@ -627,10 +760,11 @@ function frame(now) {
     hero.position.copy(me.p)
     hero.rotation.set(0, Math.PI, 0)
     hero.pose({ sit: 1 })
-    if (c.t > 0.492 || ride.done) {
+    if (c.off || ride.done) {
       ride = null
-      Object.assign(me, newSkier(LIFT.x + 22, LIFT.z1 + 4, world))
-      me.yaw = 0.5
+      Object.assign(me, newSkier(LIFT.x + 5, LIFT.z1 + 3, world))
+      me.yaw = 0.9
+      me.v.set(Math.sin(0.9), 0, Math.cos(0.9)).multiplyScalar(4)
       rig.on = false
     }
   } else {
@@ -664,7 +798,8 @@ function frame(now) {
     ground = world.height(body.x, body.z)
   U.me.value.set(body.x, ride ? 9 : Math.max(0, body.y - ground), body.z)
   drift(dt)
-  moveCrowd(sec)
+  const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
+  moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${s.seat > 0 ? 1 : 0}`)))
   herd(body, now / 1000, dt)
   aim(body, speed, dt)
   showFriends(now, dt)
@@ -675,14 +810,14 @@ function frame(now) {
   forest(cam.position)
   gl.render(scene, cam)
   if (demo) return
-  $('#speed').innerHTML = ride || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
+  $('#speed').innerHTML = ride || wait || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
   $('#clock').textContent = clock.face(hour)
   say(hint(sec))
   const liftFar = Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({
     hour,
     speed: ride ? 6 : doll ? doll.speed * 0.6 : speed,
-    onSnow: !me.air && !ride && !doll,
+    onSnow: !me.air && !ride && !doll && !wait,
     piste: me.piste,
     slip: me.slip,
     side: me.side,
@@ -693,16 +828,40 @@ function frame(now) {
 }
 function aim(body, speed, dt) {
   if (ride) {
+    // The view drifts out from behind you to the side of the chair, and can be dragged round it.
+    if (!ride.eye) Object.assign(ride, { eye: rig.eye.clone().sub(body), at: rig.at.clone().sub(body) })
+    ride.eye.lerp(V(6.4, 2.3, 1.6), ease(0.9, dt))
+    ride.at.lerp(V(-1, 0.5, -2.6), ease(0.9, dt))
     rig.on = false
-    rig.eye.copy(body).add(V(6.5, 2.2, 6.5))
-    rig.eye.y = Math.max(rig.eye.y, world.height(rig.eye.x, rig.eye.z) + 1.1)
-    rig.at.copy(body).add(V(-1.5, 0.6, -6))
+    const { yaw, up } = rig.look,
+      turn = clamp(Math.abs(yaw) + Math.abs(up), 0, 1)
+    rig.eye
+      .copy(ride.eye)
+      .applyAxisAngle(V(0, 1, 0), yaw)
+      .add(body)
+    rig.eye.y = Math.max(rig.eye.y + up * 8, world.height(rig.eye.x, rig.eye.z) + 1.1)
+    rig.at
+      .copy(ride.at)
+      .multiplyScalar(1 - turn)
+      .add(body)
   } else {
-    // It comes round behind the way you are moving. Someone who has stopped is seen the way they face.
-    const yaw = doll ? rig.yaw : speed > 2 ? Math.atan2(me.v.x, me.v.z) : me.yaw
-    chase(rig, body, yaw, speed, dt, world.height)
+    // It looks down the hill, whatever the skis are doing. Only someone who is walking is seen from behind.
+    const walking = me.poling > 0.2 && speed < 4.5,
+      hill = downhill(world.height, body.x, body.z),
+      yaw = wait
+        ? Math.PI
+        : walking && !demo
+          ? me.yaw
+          : doll || speed > 4.5
+            ? hill
+            : rig.on
+              ? rig.yaw
+              : Math.abs(me.yaw) > 2
+                ? me.yaw
+                : hill
+    chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0)
   }
-  fov += (60 + clamp(speed, 0, 32) * 0.62 - fov) * ease(3, dt)
+  fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
   cam.position.copy(rig.eye)
   cam.lookAt(rig.at)
   cam.fov = fov
@@ -720,7 +879,7 @@ form.querySelector('button').disabled = false
 // Handles for the tests and for the browser's console.
 window.G = {
   put: (x, z, yaw = 0, speed = 0) => {
-    ride = doll = null
+    ride = wait = doll = null
     dead = 0
     rig.on = false
     Object.assign(me, newSkier(x, z, world))
@@ -745,6 +904,7 @@ window.G = {
   many,
   doll: () => doll,
   riding: () => ride,
+  waiting: () => wait,
   setClock: (s) => {
     base = s
     baseAt = performance.now()
