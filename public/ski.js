@@ -181,29 +181,3 @@ export function step(me, input, world, dt, emit = () => {}) {
     if (me.time - me.landed > 0.25) me.landHit = 0
   }
 }
-
-// Follows a run, for the scene behind the title.
-export function autopilot(me, run) {
-  const { p, v } = me,
-    q = run.pts,
-    speed = v.length()
-  let best = 1e9,
-    at = 0
-  for (let i = 0; i < q.length; i++) {
-    const d = (q[i][0] - p.x) ** 2 + (q[i][1] - p.z) ** 2
-    if (d < best) {
-      best = d
-      at = i
-    }
-  }
-  const a = q[Math.min(q.length - 1, at + Math.round(8 + speed * 0.6))]
-  const off = wrap(Math.atan2(a[0] - p.x, a[1] - p.z) + Math.sin(me.time * 0.8) * 0.3 - me.yaw)
-  const limit = clamp((150 / Math.max(25, speed * speed)) ** 0.83, 0, 1)
-  return {
-    turn: clamp(off * 2.5, -limit, limit),
-    forward: speed < 19,
-    back: speed > 21,
-    tuck: me.air && v.y > -4,
-    done: at > q.length - 60,
-  }
-}
