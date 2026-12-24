@@ -187,7 +187,7 @@ export function village(scene, world, { posts, parts }, sitter) {
     if (i % 3 === 0) {
       const s = sitter(i)
       o.rider = thing(s.g, s.coat)
-      o.rider.position.set(i % 2 ? 0.55 : -0.55, -3.15, 0.1)
+      o.rider.position.set(i % 2 ? 0.55 : -0.55, -3.15, -0.25)
       o.rider.rotation.y = Math.PI
       o.add(o.rider)
     }

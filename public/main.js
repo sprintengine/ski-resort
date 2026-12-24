@@ -346,7 +346,7 @@ function showFriends(now, dt) {
       p = V(x, y, z),
       last = f.p || p
     const chair = onChair(f)
-    if (chair) p.copy(lift.chairs[chair.i].o.position).add(V(chair.seat, -3.15, 0.1))
+    if (chair) p.copy(lift.chairs[chair.i].o.position).add(V(chair.seat, -3.15, -0.25))
     f.o.visible = true
     if (flags & FALLEN) {
       if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world)
@@ -545,7 +545,7 @@ function frame(now) {
   if (doll) doll.draw()
   else if (ride) {
     const c = lift.chairs[ride.i]
-    me.p.copy(c.o.position).add(V(ride.seat, -3.15, 0.1))
+    me.p.copy(c.o.position).add(V(ride.seat, -3.15, -0.25))
     hero.position.copy(me.p)
     hero.rotation.set(0, Math.PI, 0)
     hero.pose({ sit: 1 })
