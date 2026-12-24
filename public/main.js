@@ -287,7 +287,7 @@ function trails(dt) {
   const speed = me.v.length(),
     deep = 1 - me.piste,
     right = V(Math.cos(me.yaw), 0, -Math.sin(me.yaw)),
-    push = clamp(me.side / 6, 0, 1) + me.plough * 0.6 + (me.mode === 'stop' ? 1 : 0)
+    push = clamp((me.side - 2.5) / 7, 0, 1) + me.plough * 0.6 + (me.mode === 'stop' ? 1 : 0)
   // A groomed run is packed hard, so only a hard edge throws snow. Powder flies whenever you move.
   owed += dt * clamp(speed / 12, 0, 1.6) * (me.piste * (push * 70 + Math.abs(me.edge) * 14) + deep * (45 + push * 170))
   const out = right.clone().multiplyScalar(-Math.sign(me.edge || 0.01) * push * speed * 0.3)
