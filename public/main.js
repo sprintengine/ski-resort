@@ -415,7 +415,6 @@ async function together(name) {
   const why = await join(name),
     n = friends.size
   tell(why || (n ? `${n === 1 ? 'One other person is' : `${n} other people are`} on the mountain` : 'Nobody else is here yet'))
-  return !why
 }
 // A friend on the lift says which chair they are on, and is drawn on it, so that they never trail behind it.
 const onChair = (f) => {
@@ -614,11 +613,10 @@ function begin(name) {
   $('#thumbs').hidden = false
   // Nobody is connected to anything until they want company.
   const b = $('#invite')
-  b.hidden = !!net
   b.onclick = async () => {
     b.blur()
     b.disabled = true
-    b.hidden = await together(name)
+    await together(name)
     b.disabled = false
   }
 }
@@ -834,6 +832,8 @@ function frame(now) {
   if (demo) return
   $('#speed').innerHTML = ride || wait || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
   $('#clock').textContent = clock.face(hour)
+  // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
+  $('#invite').hidden = !!(net || wait || ride)
   say(hint(sec))
   touch.offer(ride ? 'Skip' : dead || wait ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : '')
   const liftFar = Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
