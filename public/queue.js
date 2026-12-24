@@ -1,0 +1,120 @@
+// The queue at the bottom of the lift. There are two lanes, and one person from each gets on every chair. Everybody
+// holds a ticket, which is the number of the chair that they will take. The people in it follow the shared clock.
+import { LIFT } from './world.js'
+import { DAY, EMPTIES, hourAt, liftOpen, NIGHT } from './clock.js'
+export const CHAIRS = 46
+export const PACE = CHAIRS * 0.0055 // chairs in a second
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const mix = (a, b, t) => a + (b - a) * t
+const smooth = (t) => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t))
+export const SEAT = 0.55 // how far each seat is from the middle of the chair
+export const LOAD = 2.4 // how far past the end of the cable people get on
+const GATE = [LIFT.x + 9.3, LIFT.z0 + 7.6],
+  END = LIFT.z0 + 27,
+  GAP = 1.9 // between one person and the next
+
+// Each lane, from the place where you sit down back to where people ski in. `side` is -1 for the left.
+const LANES = [-1, 1].map((side) => {
+  const pts = [
+      [LIFT.x + 2.9 + SEAT * side, LIFT.z0 - LOAD],
+      [LIFT.x + 5.8 + SEAT * side, LIFT.z0 + 3.6],
+      [GATE[0] + 0.75 * side, GATE[1]],
+      [GATE[0] + 0.75 * side, END],
+      [LIFT.x + 18 + side, END + 7],
+      [LIFT.x + 44 + side, END + 1],
+      [LIFT.x + 58 + side, LIFT.z0 - 7],
+    ],
+    far = [0]
+  for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+  return { side, pts, far }
+})
+export const lane = (seat) => LANES[seat > 0 ? 1 : 0]
+// A place `s` metres back from the seat, and the way that someone there is facing.
+export function spot(l, s) {
+  s = clamp(s, 0, l.far.at(-1))
+  let i = 1
+  while (i < l.pts.length - 1 && l.far[i] < s) i++
+  const [a, b] = [l.pts[i - 1], l.pts[i]],
+    f = (s - l.far[i - 1]) / (l.far[i] - l.far[i - 1])
+  return { x: mix(a[0], b[0], f), z: mix(a[1], b[1], f), yaw: Math.atan2(a[0] - b[0], a[1] - b[1]) }
+}
+// Where someone stands when `k` more chairs have to go before theirs: at the seat, at the line, at the gate, or behind it.
+const place = (l, k) => (k < 3 ? l.far[k] : l.far[2] + GAP * (k - 2))
+// The same, while time runs. Everyone moves up just after a chair has gone, and then stands still.
+export function due(l, wait) {
+  const k = Math.max(0, Math.floor(wait))
+  return mix(place(l, k), place(l, k + 1), wait < 0 ? 0 : smooth((wait - k - 0.35) / 0.65))
+}
+export const gateAt = (l) => l.far[2]
+export const mouthAt = (l) => l.far[3]
+export const MOUTH = { x: GATE[0], z: END }
+export const GATES = GATE
+
+const chance = (n, side, k) => {
+  const v = Math.sin(n * 127.1 + side * 311.7 + k * 74.7) * 43758.5453
+  return v - Math.floor(v)
+}
+const DAYS = EMPTIES * PACE
+const BUSY = [
+  [8, 0.35],
+  [9, 0.7],
+  [10, 1.15],
+  [14.5, 1.05],
+  [16.5, 0.6],
+]
+const busy = (h) => {
+  const i = BUSY.findIndex((b) => b[0] >= h)
+  if (i <= 0) return BUSY.at(i ? -1 : 0)[1]
+  return mix(BUSY[i - 1][1], BUSY[i][1], (h - BUSY[i - 1][0]) / (BUSY[i][0] - BUSY[i - 1][0]))
+}
+const SKI = 4.5 // metres a second, on the way in
+const COMING = 6 // chairs that go by while someone skis in
+const LONGEST = 11
+const days = new Map()
+// Everyone who takes the lift on one day, in one lane: when they come, and the first chair that they could have.
+function comers(day, side) {
+  const key = day * 2 + (side > 0 ? 1 : 0)
+  if (days.has(key)) return days.get(key)
+  const out = []
+  let last = -1e9
+  for (let n = Math.ceil(day * DAYS); n < (day + 1) * DAYS; n++) {
+    const sec = day * (DAY + NIGHT) + (n - day * DAYS) / PACE
+    if (!liftOpen(sec)) break
+    const many = Math.floor(busy(hourAt(sec)) + chance(n, side, 1))
+    for (let k = 0; k < many; k++) {
+      const chair = Math.max(n + COMING, last + 1)
+      if (chair - n > LONGEST) break
+      last = chair
+      out.push({ came: n, after: k, chair, side, outfit: Math.floor(chance(n, side, 3 + k) * 8) })
+    }
+  }
+  if (days.size > 6) days.clear()
+  days.set(key, out)
+  return out
+}
+// The people in one lane around chair `now`, each with a chair. `held` has the tickets that players hold, and anyone
+// who would have had one of those takes a later chair.
+export function people(now, side, held) {
+  const out = []
+  let last = -1e9
+  for (const p of comers(Math.floor(now / DAYS), side)) {
+    if (p.came > now) break
+    let ticket = Math.max(p.chair, last + 1)
+    while (held.has(ticket * side)) ticket++
+    last = ticket
+    out.push({ p, ticket })
+  }
+  return out
+}
+// How far back from the seat one of them is.
+export const whereIs = (l, { p, ticket }, now) =>
+  Math.max(due(l, ticket - now), l.far.at(-1) + p.after * 2.5 - ((now - p.came) / PACE) * SKI)
+export const WALK = 3.4 // how fast a player moves up, in metres a second
+// The first chair that a player who stands `s` metres back can have, behind everyone who is ahead of them. Someone
+// who has missed a chair keeps their place, so whoever stands beside them by now has to step back.
+export function ticketFor(l, s, now, crowd, held, missed = false) {
+  let t = Math.ceil(now + 0.4 + (s / (WALK - 0.6)) * PACE)
+  for (const c of crowd) if (c.ticket > now && whereIs(l, c, now) < s + (missed ? -0.8 : 0.5)) t = Math.max(t, c.ticket + 1)
+  while (held.has(t * l.side)) t++
+  return t
+}

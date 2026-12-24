@@ -112,7 +112,7 @@ export function step(me, input, world, dt, emit = () => {}) {
     } else {
       me.edge += (turn * 0.5 - me.edge) * ease(6, dt)
       wantSlip = turn && speed > 3 ? 0.75 : 0
-      me.yaw += turn * mix(2.3, 1.35, clamp(speed / 26, 0, 1)) * dt
+      me.yaw += turn * mix(2.5, 1.5, clamp(speed / 26, 0, 1)) * dt
     }
     me.slip += (wantSlip - me.slip) * ease(wantSlip > me.slip ? 5 : 3.5, dt)
 
@@ -126,7 +126,8 @@ export function step(me, input, world, dt, emit = () => {}) {
     const lat = v.clone().addScaledVector(f, -along)
     me.side = lat.length()
     if (me.mode !== 'stop' || speed < 1) {
-      const bite = ease(speed < 1.4 ? 18 : mix(13, 2.6, me.slip), dt)
+      // They take a moment to do it, so the tails of the skis swing out wide of the turn.
+      const bite = ease(speed < 1.4 ? 18 : mix(mix(13, 2.8, Math.abs(me.edge)), 1.3, me.slip), dt)
       v.addScaledVector(lat, -bite)
       const kept = Math.hypot(along, me.side) - Math.hypot(along, me.side * (1 - bite))
       v.addScaledVector(f, Math.sign(along || 1) * kept * mix(0.97, 0.4, me.slip))

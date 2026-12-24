@@ -716,6 +716,20 @@ export function thing(g, coatG) {
   o.add(a, b)
   return o
 }
+// Something drawn on a canvas, hung in the world under the same light as everything else.
+export function poster(canvas, w, h) {
+  const map = new THREE.CanvasTexture(canvas)
+  map.anisotropy = 8
+  const m = mat(
+    LIGHT +
+      `varying vec2 v;varying vec4 k;void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);k=vec4(fogc(lamp(vec3(1.),normalize(mat3(modelMatrix)*normal),.25),w.xyz),1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    `uniform sampler2D map;varying vec2 v;varying vec4 k;void main(){vec4 c=texture2D(map,v);gl_FragColor=vec4(c.rgb*k.rgb,c.a);}`,
+    { u: { map: { value: map } }, p: wet },
+  )
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m)
+  o.renderOrder = 31
+  return o
+}
 export function coatOnly(g) {
   const b = new THREE.Mesh(g, coat)
   b.frustumCulled = false

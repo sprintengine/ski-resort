@@ -1,68 +1,79 @@
-// The camera hangs behind the skier on a loose spring arm. The skier moves about in the picture, and the camera
-// catches up a moment later, swings round late, stays level, and drops back as the speed goes up.
+// The camera stays uphill of the skier and looks down the mountain. Turning the skis does not turn it. It only
+// comes round, slowly, when the hill itself does, and it can be dragged to look anywhere.
 import * as THREE from 'three'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
-const SLACK = 0.14 // how far you can turn before the camera starts to come round
-const ROOM = 3.2 // how far sideways you can get from the middle of the picture
+const FASTEST = 0.45 // the most that it comes round in a second, in radians
+const ON_FOOT = 1.3 // the same, for someone who is walking
 
-export const newRig = () => ({ on: false, mid: V(), drift: V(), last: V(), yaw: 0, turn: 0, arm: 6, rise: 0, eye: V(), at: V() })
+export const newRig = () => ({
+  on: false,
+  mid: V(),
+  yaw: 0,
+  turn: 0,
+  arm: 6,
+  rise: 0,
+  over: 0,
+  eye: V(),
+  at: V(),
+  look: { yaw: 0, up: 0, held: false, idle: 9 },
+})
+// The way down the mountain as a whole, and not over the bump that you happen to be on.
+export function downhill(height, x, z, r = 45) {
+  const across = (height(x - r, z) - height(x + r, z)) / (2 * r),
+    down = (height(x, z - r) - height(x, z + r)) / (2 * r)
+  return Math.atan2(across * 0.8, down + 0.25)
+}
+// Someone has dragged the view by this much, in radians.
+export function drag(rig, yaw, up) {
+  rig.look.yaw = wrap(rig.look.yaw + yaw)
+  rig.look.up = clamp(rig.look.up + up, -0.3, 1.1)
+  rig.look.idle = 0
+}
+// `yaw` is the way to look. `height` gives the height of the snow. `over` lifts the view above people's heads.
+export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0) {
+  const { mid, eye, look } = rig
+  if (!rig.on || mid.distanceTo(body) > 12) {
+    Object.assign(rig, { on: true, yaw, turn: 0, arm: 6, rise: 0 })
+    look.yaw = 0
+    mid.copy(body)
+  }
+  const k = foot ? 1.8 : 0.8,
+    most = foot ? ON_FOOT : FASTEST,
+    pull = k * k * wrap(yaw - rig.yaw) - 2 * k * rig.turn
+  rig.turn = clamp(rig.turn + pull * dt, -most, most)
+  rig.yaw = wrap(rig.yaw + rig.turn * dt)
+  // It only ever closes the gap, so it cannot swing past you and back again.
+  const f = V(Math.sin(rig.yaw), 0, Math.cos(rig.yaw)),
+    gap = body.clone().sub(mid),
+    on = gap.dot(f),
+    aside = gap.clone().addScaledVector(f, -on).setY(0)
+  mid.addScaledVector(f, on * ease(9, dt)).addScaledVector(aside, ease(5, dt))
+  mid.y += gap.y * ease(6, dt)
+  rig.over += (over - rig.over) * ease(1.5, dt)
+  rig.arm += (6 + clamp(speed, 0, 30) * 0.03 - rig.arm) * ease(1, dt)
 
-// `yaw` is the way the skier is going. `height` gives the height of the snow.
-export function chase(rig, body, yaw, speed, dt, height) {
-  if (!rig.on || rig.last.distanceTo(body) > 6) {
-    Object.assign(rig, { on: true, yaw, turn: 0, arm: 6 + speed * 0.06, rise: 0 })
-    rig.mid.copy(body)
-    rig.last.copy(body)
-    rig.drift.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(speed)
+  look.idle = look.held ? 0 : look.idle + dt
+  if (look.idle > 1.2 && speed > 3) {
+    look.yaw *= 1 - ease(1.5, dt) // how high the camera is stays as it was left
   }
-  if (dt > 0) {
-    const off = wrap(yaw - rig.yaw),
-      pull = off - clamp(off, -SLACK, SLACK),
-      k = 1.25 + 1.4 * clamp((Math.abs(off) - 0.5) / 1.2, 0, 1)
-    rig.turn += (k * k * pull - 2 * k * rig.turn) * dt
-    rig.yaw = wrap(rig.yaw + rig.turn * dt)
-    // The spring is stiff along the way you are going, so that you keep your size, and soft sideways and up.
-    const f = V(Math.sin(rig.yaw), 0, Math.cos(rig.yaw)),
-      r = V(f.z, 0, -f.x),
-      gap = body.clone().sub(rig.mid),
-      pace = body.clone().sub(rig.last).divideScalar(dt).sub(rig.drift)
-    for (const [way, w] of [
-      [f, 4],
-      [r, 1.45],
-      [V(0, 1, 0), 2.4],
-    ])
-      rig.drift.addScaledVector(way, (w * w * gap.dot(way) + 2 * w * pace.dot(way)) * dt)
-    rig.mid.addScaledVector(rig.drift, dt)
-    gap.copy(body).sub(rig.mid)
-    for (const [way, most] of [
-      [f, 2.2],
-      [r, ROOM],
-      [V(0, 1, 0), 2.2],
-    ]) {
-      const d = gap.dot(way)
-      rig.mid.addScaledVector(way, d - clamp(d, -most, most))
-    }
-    rig.arm += (6 + clamp(speed, 0, 32) * 0.06 - rig.arm) * ease(1.5, dt)
-  }
-  rig.last.copy(body)
-  const d = V(Math.sin(rig.yaw), 0, Math.cos(rig.yaw))
-  rig.eye
-    .copy(rig.mid)
-    .addScaledVector(d, -rig.arm)
-    .add(V(0, 2.5, 0))
-  // The hill behind you is higher than you are. Three points are averaged, so that bumps do not shake the picture.
-  const { eye } = rig,
-    hill = [-2.5, 0, 2.5].reduce((s, a) => s + height(eye.x + d.x * a, eye.z + d.z * a) / 3, 0),
+  const a = rig.yaw + look.yaw,
+    d = V(Math.sin(a), 0, Math.cos(a)),
+    ahead = 1 - clamp(Math.abs(look.yaw) / 0.8, 0, 1)
+  eye
+    .copy(mid)
+    .addScaledVector(d, -rig.arm * Math.cos(look.up))
+    .add(V(0, 2.6 + rig.over + rig.arm * Math.sin(look.up), 0))
+  // Three points are averaged, so that bumps under the camera do not shake the picture.
+  const hill = [-2.5, 0, 2.5].reduce((s, a) => s + height(eye.x + d.x * a, eye.z + d.z * a) / 3, 0),
     need = Math.max(0, hill + 1.7 - eye.y)
-  rig.rise += (need - rig.rise) * (dt > 0 ? ease(need > rig.rise ? 6 : 2, dt) : 1)
+  rig.rise += (need - rig.rise) * ease(3, dt || 9)
   eye.y = Math.max(eye.y + rig.rise, height(eye.x, eye.z) + 0.6)
   rig.at
-    .copy(rig.mid)
-    .addScaledVector(d, 7)
-    .addScaledVector(body.clone().sub(rig.mid), 0.2)
-    .add(V(0, -0.1, 0))
+    .copy(mid)
+    .addScaledVector(d, 7 * ahead)
+    .add(V(0, 0.9 - ahead, 0))
   return rig
 }

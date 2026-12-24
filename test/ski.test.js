@@ -82,3 +82,12 @@ test('bumps throw you into the air at speed, but not when you are slow', () => {
   assert.ok(flown({}, 13) > 40, String(flown({}, 13)))
 })
 test('crouching soaks up the bumps', () => assert.ok(flown({ tuck: true }, 10) < flown({}, 10)))
+
+test('the tails swing out in a turn, a little in a carve and a lot in a slide, and come back after it', () => {
+  const out = (me) => me.yaw - Math.atan2(me.v.x, me.v.z)
+  const carve = out(ski(slope(0.25), { turn: 1, forward: true }, 1)),
+    slide = out(ski(slope(0.25), { turn: 1 }, 1))
+  assert.ok(carve > 0.08 && carve < 0.3, String(carve))
+  assert.ok(slide > 0.42 && slide < 0.9, String(slide))
+  assert.ok(Math.abs(out(ski(slope(0.25), (t) => ({ turn: t < 1 ? 1 : 0 }), 2))) < 0.15)
+})

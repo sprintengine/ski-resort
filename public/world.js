@@ -59,6 +59,7 @@ function base(x, z) {
 const RUNS = [
   {
     name: 'blue',
+    title: 'Watercolour',
     w: 19,
     c: [0.16, 0.36, 0.8],
     p: [
@@ -79,6 +80,7 @@ const RUNS = [
   },
   {
     name: 'red',
+    title: 'Vermilion',
     w: 16,
     c: [0.86, 0.16, 0.12],
     p: [
@@ -100,6 +102,7 @@ const RUNS = [
   },
   {
     name: 'black',
+    title: 'India Ink',
     w: 17,
     c: [0.09, 0.07, 0.12],
     p: [
