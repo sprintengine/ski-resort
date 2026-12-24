@@ -29,7 +29,7 @@ export class Room extends DurableObject {
       this.group = new Group(began)
       for (const ws of ctx.getWebSockets()) {
         const a = ws.deserializeAttachment()
-        if (a) this.group.add(this.sender(ws), a.id, a.hi)
+        if (a && !a.gone) this.group.add(this.sender(ws), a.id, a.hi)
       }
     })
   }
@@ -61,9 +61,9 @@ export class Room extends DurableObject {
     return answer
   }
   webSocketMessage(ws, data) {
-    if (typeof data !== 'string' || data.length > 1024) return
-    const a = ws.deserializeAttachment(),
-      hi = this.group?.hear(a.id, data)
+    const a = ws.deserializeAttachment()
+    if (typeof data !== 'string' || data.length > 1024 || a.gone) return
+    const hi = this.group?.hear(a.id, data)
     if (hi) ws.serializeAttachment({ ...a, hi })
   }
   async webSocketClose(ws) {
@@ -73,11 +73,14 @@ export class Room extends DurableObject {
     await this.gone(ws)
   }
   async gone(ws) {
+    const a = ws.deserializeAttachment()
+    // A computer that was asleep finishes closing long after it was dropped, when its number may be someone else's.
+    if (!a || a.gone) return
+    ws.serializeAttachment({ ...a, gone: true })
     try {
       ws.close(1000)
     } catch {} // it has closed already
-    const a = ws.deserializeAttachment()
-    if (!this.group?.players.has(a?.id)) return
+    if (!this.group) return
     this.group.drop(a.id)
     if (!this.group.players.size) await this.ctx.storage.setAlarm(Date.now() + KEEP)
   }

@@ -523,6 +523,8 @@ try {
 const link = tidy(location.hash)
 form.elements.code.value = link
 form.elements.code.oninput = (e) => e.target.setCustomValidity('')
+// The browser will not send a form that still has a complaint on it, so trying again clears the last one.
+form.querySelector('button').onclick = () => form.elements.code.setCustomValidity('')
 form.onsubmit = async (e) => {
   e.preventDefault()
   const name = form.elements.name.value.trim() || 'Skier'
