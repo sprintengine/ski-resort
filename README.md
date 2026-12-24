@@ -2,8 +2,9 @@
 
 A mountain made of brush strokes, and a day to ski it with your friends.
 
-You start at the top at 8:00. Pick a run, or leave the runs behind and find your own way down. Take the
-lift back up as often as you like, but the last chair goes at 16:30. After that you have one run left.
+You start at the top at 8:00. Pick a run: Watercolour is the easy one, Vermilion has the jumps, and India Ink
+is steep. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
+the last chair goes at 16:30. After that you have one run left.
 
 ## Play
 
@@ -52,6 +53,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
 - `public/skier.js` is the skier's body, and what happens when it falls.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
+- `public/signs.js` puts up signposts where the ways part.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.

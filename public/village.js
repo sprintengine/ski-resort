@@ -1,6 +1,7 @@
 // Everything that people built on the mountain: the chalets, the lift and the markers down the runs.
 import * as THREE from 'three'
 import { LIFT } from './world.js'
+import * as signs from './signs.js'
 import { CHAIRS, GATES, LOAD, MOUTH, PACE, SEAT } from './queue.js'
 import { coatGeo, coatOnly, fromRows, join, thing, tint } from './paint.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -144,12 +145,15 @@ export function plan(world) {
   chalet(-60, 905, 14, 11, 8, -0.1)
   chalet(150, 870, 12, 10, 7, 0.3)
   chalet(42, -838, 12, 9, 5.5, 0.4)
-  return { posts, parts, thin }
+  return { posts, parts, thin, signs: signs.plan(world) }
 }
 
-export function village(scene, world, { posts, parts, thin }, sitters) {
+export function village(scene, world, { posts, parts, thin, signs: boards }, sitters) {
   const all = join(parts)
   scene.add(thing(all, coatGeo(all, 1.25, 0.3, 2.2)))
+  const planks = join(signs.wood(boards))
+  scene.add(thing(planks, coatGeo(planks, 0.42, 0.1, 2)))
+  signs.letter(scene, boards)
   const ropes = join(thin)
   scene.add(thing(ropes, coatGeo(ropes, 0.09, 0.05, 1.4)))
   const cable = (t) => {
