@@ -200,7 +200,7 @@ function moveCrowd(sec, taken) {
           crouch: 0.28 + 0.1 * Math.abs(o.lean),
           lean: -o.lean * 0.8,
           roll: -o.lean * 0.4,
-          skid: facing(o.yaw, downhill(world.height, o.x, o.z)),
+          skid: turned(o.x, o.z, o.yaw, o.v),
         })
     } else if (i < PARTS + COPIES) {
       body = copies[i - PARTS]
@@ -378,7 +378,7 @@ const welcome = (f) => {
   const o = skier(f.outfit)
   o.visible = false
   scene.add(o)
-  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0 })
+  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0, skid: 0 })
 }
 const goodbye = (id) => {
   const f = friends.get(id)
@@ -477,6 +477,7 @@ function showFriends(now, dt) {
     } else {
       f.doll = null
       f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.005)), 0.2)
+      f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
       if (chair) {
         f.o.position.copy(p)
@@ -494,7 +495,7 @@ function showFriends(now, dt) {
                 air: flags & AIR ? 1 : 0,
                 stride,
                 pole,
-                skid: pole > 0.2 || flags & AIR ? 0 : facing(yaw, downhill(world.height, x, z)),
+                skid: f.skid,
               },
         )
       }
@@ -728,6 +729,12 @@ function tick(now) {
   if (now - last < gap - 3) return
   frame(now)
 }
+// How far a skier's body is turned from the skis to face down the hill. Someone who is crossing flat snow looks ahead.
+function turned(x, z, yaw, speed) {
+  const h = world.height,
+    steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
+  return facing(yaw, downhill(h, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
+}
 const herd = wildlife(scene, world)
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05)
@@ -809,7 +816,7 @@ function frame(now) {
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
     // The body keeps facing down the hill while the skis turn under it.
-    const face = me.air || me.poling > 0.2 ? 0 : facing(me.yaw, downhill(world.height, me.p.x, me.p.z))
+    const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed)
     look.skid += (face - look.skid) * ease(8, dt)
     look.over += (me.over - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
