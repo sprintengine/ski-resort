@@ -109,10 +109,12 @@ export function people(now, side, held) {
 // How far back from the seat one of them is.
 export const whereIs = (l, { p, ticket }, now) =>
   Math.max(due(l, ticket - now), l.far.at(-1) + p.after * 2.5 - ((now - p.came) / PACE) * SKI)
-// The first chair that a player who stands `s` metres back can have, behind everyone who is ahead of them.
-export function ticketFor(l, s, now, crowd, held) {
-  let t = Math.ceil(now + 0.4 + (s / 2.2) * PACE)
-  for (const c of crowd) if (c.ticket > now && whereIs(l, c, now) < s + 0.5) t = Math.max(t, c.ticket + 1)
+export const WALK = 3.4 // how fast a player moves up, in metres a second
+// The first chair that a player who stands `s` metres back can have, behind everyone who is ahead of them. Someone
+// who has missed a chair keeps their place, so whoever stands beside them by now has to step back.
+export function ticketFor(l, s, now, crowd, held, missed = false) {
+  let t = Math.ceil(now + 0.4 + (s / (WALK - 0.6)) * PACE)
+  for (const c of crowd) if (c.ticket > now && whereIs(l, c, now) < s + (missed ? -0.8 : 0.5)) t = Math.max(t, c.ticket + 1)
   while (held.has(t * l.side)) t++
   return t
 }

@@ -642,7 +642,7 @@ function stepQueue(now, dt) {
   const { l } = wait,
     left = wait.ticket - now,
     most = queue.due(l, left), // no nearer than this, because someone is in the way
-    go = key.ArrowUp || key.KeyW ? 2.6 : key.ArrowDown || key.KeyS ? -1.6 : 0
+    go = key.ArrowUp || key.KeyW ? queue.WALK : key.ArrowDown || key.KeyS ? -1.6 : 0
   wait.v += (go - wait.v) * ease(5, dt)
   const s = Math.max(Math.min(wait.s, most), wait.s - wait.v * dt)
   wait.v = dt ? (wait.s - s) / dt : 0
@@ -669,8 +669,7 @@ function stepQueue(now, dt) {
     wait = null
   } else if (left <= 0) {
     // Too slow, so that chair goes without you.
-    wait.ticket = queue.ticketFor(l, s, now, [], held)
-    while (lanes[l.side > 0 ? 1 : 0].some((c) => c.ticket === wait.ticket && queue.whereIs(l, c, now) < 40)) wait.ticket++
+    wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held, true)
     held.add(wait.ticket * l.side)
   }
 }

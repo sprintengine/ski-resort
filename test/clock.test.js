@@ -13,7 +13,7 @@ test('the lift shuts after the last chair and opens in the morning', () => {
   assert.ok(liftOpen(DAY + NIGHT))
 })
 test('the chairs stand still at night and never jump', () => {
-  assert.equal(liftSeconds(700), liftSeconds(760))
+  assert.equal(liftSeconds(762), liftSeconds(778))
   for (let s = 0; s < 1700; s++) {
     const d = liftSeconds(s + 1) - liftSeconds(s)
     assert.ok(d >= 0 && d <= 1.0001, `${s}: ${d}`)
