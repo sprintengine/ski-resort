@@ -829,7 +829,7 @@ const pan = { yaw: 0, up: 0 }
 function aim(body, speed, dt) {
   // The arrow keys move the camera round you and up and down, and it starts and stops gently.
   const want = {
-    yaw: (key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0),
+    yaw: (key.ArrowLeft ? 1 : 0) - (key.ArrowRight ? 1 : 0),
     up: (key.ArrowUp ? 1 : 0) - (key.ArrowDown ? 1 : 0),
   }
   for (const k in pan) pan[k] += (want[k] - pan[k]) * ease(8, dt)
