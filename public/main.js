@@ -516,7 +516,7 @@ function hint(sec) {
   if (atLift())
     return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
   if (full) return 'That group is full, so you are skiing alone'
-  if (performance.now() < codeShown) return 'Friends can join with that code. Press it to copy a link.'
+  if (performance.now() < codeShown) return 'Friends can join with the code in the corner. Press it to copy a link.'
   if (performance.now() < intro) return HOW
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
@@ -597,31 +597,46 @@ const form = $('#start form')
 try {
   form.elements.name.value = localStorage.getItem('name') || ''
 } catch {}
-const link = tidy(location.hash)
-form.elements.code.value = link
-form.elements.code.oninput = (e) => e.target.setCustomValidity('')
+const link = tidy(location.hash),
+  box = form.elements.code,
+  buttons = [...form.querySelectorAll('button')]
+box.value = link
 // The browser will not send a form that still has a complaint on it, so trying again clears the last one.
-form.querySelector('button').onclick = () => form.elements.code.setCustomValidity('')
+const forgive = () => box.setCustomValidity('')
+box.oninput = forgive
+for (const b of buttons) b.onclick = forgive
+// Pressing return with a code in the box means that you want to join.
+form.onkeydown = (e) => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || !box.value) return
+  e.preventDefault()
+  forgive()
+  const go = buttons.find((b) => b.value === 'join')
+  if (!go.disabled) form.requestSubmit(go)
+}
 form.onsubmit = async (e) => {
   e.preventDefault()
-  const name = form.elements.name.value.trim() || 'Skier'
+  const name = form.elements.name.value.trim() || 'Skier',
+    how = e.submitter?.value || 'alone',
+    code = how === 'start' ? newCode() : tidy(box.value)
   try {
     localStorage.setItem('name', name)
   } catch {}
-  const box = form.elements.code,
-    code = tidy(box.value),
-    go = form.querySelector('button')
-  if (code) {
-    go.disabled = true
+  if (how === 'alone') history.replaceState(null, '', location.pathname)
+  else {
+    for (const b of buttons) b.disabled = true
     // A link always works, even after everyone has gone home. A code that is typed in has to belong to a group.
-    const why = await join(name, code, code !== link)
-    go.disabled = false
+    const why = code ? await join(name, code, how === 'join' && code !== link) : 'Type the code that your friend gave you'
+    for (const b of buttons) b.disabled = false
     if (why) {
       box.setCustomValidity(why)
       return box.reportValidity()
     }
-  } else history.replaceState(null, '', location.pathname)
+  }
   begin(name)
+  if (how === 'start') {
+    codeShown = performance.now() + 9e3
+    intro += 9e3
+  }
 }
 
 /* ---------- the queue for the lift ---------- */
@@ -882,7 +897,7 @@ function aim(body, speed, dt) {
 }
 gl.compile(scene, cam)
 gl.setAnimationLoop(tick)
-form.querySelector('button').disabled = false
+for (const b of buttons) b.disabled = false
 // Handles for the tests and for the browser's console.
 window.G = {
   put: (x, z, yaw = 0, speed = 0) => {

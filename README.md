@@ -13,8 +13,9 @@ npm install
 npm start
 ```
 
-Then open <http://localhost:8080>. **Play with friends** gives you a code. Friends type it in on the first
-screen, or open your link. Everyone in a group skis the same mountain at the same time of day.
+Then open <http://localhost:8080>. **Start a group** gives you a code. Friends type it in on the first screen, or
+open your link. Everyone in a group skis the same mountain at the same time of day. If you set off alone, **Play
+with friends** starts a group at any time.
 
 To let other computers reach the game, start it with `HOST=0.0.0.0 npm start`, or put it behind a web
 server that passes WebSockets through. `PORT` changes the port.
