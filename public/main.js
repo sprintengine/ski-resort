@@ -159,7 +159,7 @@ function heard(what, how, cause) {
     if (!demo) play('hit', clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world)
     me.v.set(0, 0, 0)
-    if (cause === 'fall' && how > 18 && !demo) dead = performance.now()
+    doll.fell = cause === 'fall' && !demo
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
     look.squash = clamp(how / 9, 0, 1)
@@ -509,6 +509,8 @@ function frame(now) {
     }
     if (doll.speed > 3 && Math.random() < 0.6 && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
       puff(doll.hip, V(0, 1, 0), 2, 3)
+    // The whole drop counts, because the first knock is often against the face of the cliff.
+    if (doll.fell && !dead && doll.age < 3 && me.top - doll.hip.y > 16) dead = performance.now()
     const gone = dead ? (now - dead) / 1000 : 0
     $('#dark').style.opacity = clamp((gone - 2.2) / 1.2, 0, 1)
     if (dead) {

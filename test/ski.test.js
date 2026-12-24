@@ -46,3 +46,13 @@ test('hitting something solid at speed is a crash', () => {
   for (let i = 0; i < 240 && !heard.length; i++) step(me, still, slope(0, 1, wall), 1 / 120, (...e) => heard.push(e))
   assert.equal(heard[0][0], 'crash')
 })
+
+test('a jump remembers how high it was, so that a long fall can be told from a hard landing', () => {
+  const cliff = { ...slope(0), height: (x, z) => (z > 10 ? -30 : 0) }
+  const heard = [],
+    me = newSkier(0, 0, cliff)
+  me.v.set(0, 0, 14)
+  for (let i = 0; i < 900 && !heard.length; i++) step(me, still, cliff, 1 / 120, (...e) => heard.push(e))
+  assert.deepEqual([heard[0][0], heard[0][2]], ['crash', 'fall'])
+  assert.ok(me.top - me.p.y > 29)
+})

@@ -19,6 +19,7 @@ export const newSkier = (x, z, world) => ({
   mode: 'glide',
   air: false,
   airTime: 0,
+  top: 0,
   tuck: false,
   charge: 0,
   plough: 0,
@@ -47,6 +48,7 @@ export function step(me, input, world, dt, emit = () => {}) {
   me.mode = back ? (turn ? 'stop' : 'plough') : !turn ? 'glide' : forward && speed > 4.5 ? 'carve' : 'slide'
   me.plough += ((me.mode === 'plough' ? 1 : 0) - me.plough) * ease(8, dt)
 
+  me.top = me.air ? Math.max(me.top, p.y) : p.y // how high this jump has been
   if (me.air) {
     me.airTime += dt
     me.yaw += turn * 1.6 * dt
