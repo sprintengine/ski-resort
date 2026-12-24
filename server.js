@@ -53,7 +53,12 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
     })
     const name = (new URL(req.url, 'http://x').searchParams.get('room') || '').slice(0, 24)
     if (!/^[a-z0-9-]+$/i.test(name)) return ws.close(1008, 'That is not a group')
-    if (!rooms.has(name) && rooms.size >= 2000) return ws.close(1013, 'Too many groups')
+    if (!rooms.has(name) && rooms.size >= 2000) {
+      // Makes space by forgetting the group that was made longest ago and has nobody in it.
+      const old = [...rooms].find(([, r]) => !r.players.size)
+      if (!old) return ws.close(1013, 'Too many groups')
+      rooms.delete(old[0])
+    }
     if (!rooms.has(name)) rooms.set(name, { began: Date.now(), players: new Map() })
     const room = rooms.get(name)
     if (room.players.size >= MOST) return ws.close(1013, 'This group is full')

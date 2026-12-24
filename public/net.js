@@ -17,7 +17,10 @@ export function connect(room, me, on) {
     }
     ws.onclose = (e) => {
       on.lost()
-      if (e.code === 1013) return on.full()
+      if (e.code === 1013) {
+        on.full()
+        wait = 15000 // a place may come free
+      }
       if (!closed) {
         setTimeout(open, wait)
         wait = Math.min(15000, wait * 2)

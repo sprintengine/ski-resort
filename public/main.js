@@ -416,12 +416,11 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') {
     if (ride) ride.done = true
     else if (!doll && atLift() && clock.liftOpen(seconds())) {
-      let best = 0
-      lift.chairs.forEach((c, i) => {
-        const far = (c) => Math.abs(c.t - 0.012)
-        if (far(c) < far(lift.chairs[best])) best = i
-      })
-      ride = { i: best, seat: [...friends.values()].some((f) => onChair(f)?.i === best && onChair(f).seat > 0) ? -0.55 : 0.55 }
+      const taken = [...friends.values()].map(onChair).filter(Boolean)
+      const seats = lift.chairs.flatMap((c, i) => [0.55, -0.55].map((seat) => ({ i, seat, far: Math.abs(c.t - 0.012) })))
+      const free = seats.filter((a) => !taken.some((b) => a.i === b.i && a.seat === b.seat))
+      const { i, seat } = free.reduce((a, b) => (b.far < a.far ? b : a))
+      ride = { i, seat }
       me.v.set(0, 0, 0)
       camP = null
     }
