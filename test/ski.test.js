@@ -56,3 +56,29 @@ test('a jump remembers how high it was, so that a long fall can be told from a h
   assert.deepEqual([heard[0][0], heard[0][2]], ['crash', 'fall'])
   assert.ok(me.top - me.p.y > 29)
 })
+
+// Bumps one metre high and ten metres apart.
+const bumps = {
+  ...slope(0),
+  height: (x, z) => -z * 0.2 + 0.5 * Math.cos((z * Math.PI) / 5),
+  normal: (x, z) => {
+    const fall = 0.2 + 0.1 * Math.PI * Math.sin((z * Math.PI) / 5),
+      l = Math.hypot(1, fall)
+    return [0, 1 / l, fall / l]
+  },
+}
+const flown = (input, speed) => {
+  const me = newSkier(0, 0, bumps)
+  me.v.set(0, 0, speed)
+  let air = 0
+  for (let i = 0; i < 180; i++) {
+    step(me, { ...still, ...input }, bumps, 1 / 120)
+    air += me.air
+  }
+  return air
+}
+test('bumps throw you into the air at speed, but not when you are slow', () => {
+  assert.equal(flown({}, 5), 0)
+  assert.ok(flown({}, 13) > 40, String(flown({}, 13)))
+})
+test('crouching soaks up the bumps', () => assert.ok(flown({ tuck: true }, 10) < flown({}, 10)))
