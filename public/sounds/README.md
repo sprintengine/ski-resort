@@ -1,8 +1,10 @@
 Every recording here is released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
-They were trimmed, made mono and levelled for the game.
+They were trimmed, made mono and levelled for the game. None of them is slowed down or sped up.
 
-- `snow.mp3` comes from [skyiing.wav](https://freesound.org/people/13FPanska_Marval_Lukas/sounds/379331/) by 13FPanska_Marval_Lukas.
-- `wind.mp3` comes from [Monologue Wind](https://freesound.org/people/dlgebert/sounds/527281/) by dlgebert.
-- `crunch.mp3` holds four steps from [Cornflour Snow](https://freesound.org/people/DaleT92/sounds/244103/) by DaleT92.
-- `hit.mp3` comes from [Avalanche Hit](https://freesound.org/people/Breviceps/sounds/457528/) by Breviceps.
-- `lift.mp3` comes from [remontée mécanique ski moteur](https://freesound.org/people/indieground/sounds/223829/) by indieground.
+- `glide.mp3` comes from [Snowboard Slide Loop 02](https://freesound.org/people/Nox_Sound/sounds/612664/) by Nox_Sound.
+- `powder.mp3` comes from [Snowboard Slide Loop 03](https://freesound.org/people/Nox_Sound/sounds/612663/) by Nox_Sound.
+- `carve.mp3` joins twelve turns from [Alpine ski POV](https://freesound.org/people/Lydmakeren/sounds/567839/) by Lydmakeren.
+- `step.mp3` holds eight steps from [Mountain Boots, Snow Walk](https://freesound.org/people/Nox_Sound/sounds/613849/) by Nox_Sound.
+- `fall.mp3` holds four falls from [Body falls in hard snow](https://freesound.org/people/craigsmith/sounds/675895/) by craigsmith.
+- `wind.mp3` comes from [Mountain wind, heavy strong gusts, Swiss Alps](https://freesound.org/people/kyles/sounds/454092/) by kyles.
+- `lift.mp3` comes from [Chairlift 1](https://freesound.org/people/nome_diva/sounds/585385/) by nome_diva.

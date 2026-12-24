@@ -1,6 +1,7 @@
 // Everything is painted with strokes that belong to the thing they paint.
 import * as THREE from 'three'
 import { S, HALF, rnd } from './world.js'
+import { REACH } from './lines.js'
 const V3 = (...a) => new THREE.Vector3(...a),
   hex = (h) => {
     const c = parseInt(h, 16)
@@ -79,6 +80,9 @@ export const U = {
   shA: { value: null },
   shB: { value: null },
   shMix: { value: 0 },
+  trk: { value: null },
+  trkH: { value: 8 },
+  trkF: { value: 1 },
 }
 for (const k of KEYS) U['c_' + k] = { value: hex(LOOKS[0][k]) }
 // The light through the day. Each hour names the look it has, and the hours between are blended.
@@ -118,6 +122,9 @@ export function light(hour) {
     [b, B] = HOURS[i],
     f = sm(a, b, hour)
   for (const k of KEYS) U['c_' + k].value.copy(hex(A[k])).lerp(hex(B[k]), f)
+  // Tracks build up through the day, and fresh snow covers them before the morning.
+  U.trkH.value = hour < 6.5 ? hour + 24 : hour
+  U.trkF.value = 1 - sm(25, 29.5, U.trkH.value)
   U.stars.value = A.stars + (B.stars - A.stars) * f
   // The sun crosses from one side of the valley to the other, and at night the moon stands over it.
   const day = (hour - 6.7) / 11,
@@ -133,7 +140,7 @@ export function light(hour) {
 }
 
 const COMMON = `precision highp float;precision highp int;
-uniform highp sampler2D hT;uniform sampler2D bT,shA,shB;uniform float shMix,glow,disc;uniform vec2 res;uniform float foc,grain,stars,t;uniform vec3 sun,me;
+uniform highp sampler2D hT;uniform sampler2D bT,shA,shB,trk;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,stars,t;uniform vec3 sun,me;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
@@ -146,6 +153,8 @@ vec3 snow(vec2 p,vec4 g){vec3 n=vec3(g.x,sqrt(max(.02,1.-dot(g.xy,g.xy))),g.y);f
  vec3 s=mix(c_deep,c_shade,smoothstep(-.2,.35,d+(broad-.5)*.5));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.62*l*(1.-l)*4.*.55);
  c=mix(c,c_shade,.16*(1.-g.w)*smoothstep(.45,.7,vn(p/9.)));
  float r=smoothstep(.2,.27,1.-n.y+(fbm(p/7.)-.5)*.2)*(1.-g.w);c=mix(c,mix(c_rockB,c_rockA,l*.8+.2*vn(p/2.)),r);
+ vec4 k=textureLod(trk,(p+${HALF}.5)/${S}.,0.);if(k.g>.3){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+  float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away);c=mix(c,mix(c_deep,c_shade,.35+.4*l),on*.72*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.5*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float b=dot(e,e);float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.62*exp(-b/(.35+hi*.12))*(1.-hi*.07));return c;}
 vec3 skyc(vec3 d){float e=d.y;vec3 c=mix(c_low,c_mid,smoothstep(-.02,.2,e+.03*(fbm(d.xz*4.)-.5)));c=mix(c,c_top,smoothstep(.14,.62,e));
  float a=acos(clamp(dot(d,sun),-1.,1.));c=mix(c,c_sun,(.55*exp(-a*a*26.)+.2*exp(-a*3.4))*disc);
@@ -185,6 +194,12 @@ const add = (scene, geo, m, order) => {
   return o
 }
 
+export function setTracks(data) {
+  const t = new THREE.DataTexture(data, S, S)
+  t.minFilter = t.magFilter = THREE.LinearFilter
+  t.needsUpdate = true
+  U.trk.value = t
+}
 export function setup(world) {
   const h = new THREE.DataTexture(world.H, S, S, THREE.RedFormat, THREE.FloatType)
   h.needsUpdate = true
@@ -706,6 +721,77 @@ export function coatOnly(g) {
   b.frustumCulled = false
   b.renderOrder = 30
   return b
+}
+// A crowd in the distance. Each person is a handful of strokes, and all of them are drawn in one go.
+export function flock(scene, max, outfits) {
+  const strokes = [
+    [0, 0.68, -0.22, 0, 1.24, 0.1, 0.38, 0],
+    [-0.08, 0.72, -0.16, -0.1, 1.2, 0.12, 0.2, 0],
+    [0.08, 0.72, -0.16, 0.1, 1.2, 0.12, 0.2, 0],
+    [0, 1.22, 0.12, 0, 1.56, 0.2, 0.27, 2],
+    ...[-1, 1].flatMap((s) => [
+      [s * 0.14, 0.04, -0.75, s * 0.14, 0.06, 0.95, 0.1, 3],
+      [s * 0.09, 0.76, -0.24, s * 0.15, 0.44, 0.14, 0.2, 1],
+      [s * 0.15, 0.52, 0.14, s * 0.14, 0.06, -0.02, 0.17, 1],
+      [s * 0.2, 1.16, 0.08, s * 0.38, 0.84, 0.36, 0.13, 0],
+      [s * 0.38, 0.9, 0.36, s * 0.32, 0.1, -0.55, 0.03, 2],
+    ]),
+  ]
+  const from = [],
+    to = [],
+    cor = [],
+    ix = []
+  strokes.forEach((k, i) => {
+    for (const c of [
+      [0, -1],
+      [1, -1],
+      [1, 1],
+      [0, 1],
+    ]) {
+      from.push(k[0], k[1], k[2])
+      to.push(k[3], k[4], k[5])
+      cor.push(c[0], c[1], k[6], k[7])
+    }
+    ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3)
+  })
+  const g = new THREE.InstancedBufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(from, 3))
+  g.setAttribute('to', new THREE.Float32BufferAttribute(to, 3))
+  g.setAttribute('cor', new THREE.Float32BufferAttribute(cor, 4))
+  g.setIndex(ix)
+  const at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4),
+    how = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4)
+  at.setUsage(THREE.DynamicDrawUsage)
+  how.setUsage(THREE.DynamicDrawUsage)
+  g.setAttribute('spot', at)
+  g.setAttribute('how', how)
+  g.instanceCount = 0
+  add(
+    scene,
+    g,
+    mat(
+      LIGHT +
+        `uniform vec3 dye[${outfits.length * 4}];attribute vec3 to;attribute vec4 cor,spot,how;varying vec2 u;varying vec4 c;void main(){
+   vec3 n=vec3(how.x,sqrt(max(.01,1.-dot(how.xy,how.xy))),how.y),f=vec3(sin(spot.w),0.,cos(spot.w));f=normalize(f-n*dot(f,n));mat3 m=mat3(cross(n,f),n,f);float cr=cos(how.z),sr=sin(how.z);mat3 tip=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);m=m*tip;
+   vec3 a=spot.xyz+m*position,b=spot.xyz+m*to,w=mix(a,b,.5);vec4 kk=viewMatrix*vec4(w,1.);if(kk.z>-1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+   float px=foc/-kk.z;vec2 z=along(w,b-a);float l=length(z);vec2 e=l>.001?z/l:vec2(0.,-1.);vec2 sz=vec2(max(l*1.3,cor.z*px),max(cor.z*px*1.25,.9));
+   vec3 col=lamp(dye[int(how.w)*4+int(cor.w)],normalize(m*vec3(position.x*2.,.5,-.4)),0.);c=vec4(fogc(col,w),1.);u=vec2(cor.x,cor.y*.5+.5);
+   gl_Position=place(w,e*(cor.x-.45)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5,.25+.007*-kk.z);}`,
+      `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);if(b.a<.35)discard;gl_FragColor=vec4(c.rgb+(b.r-.5)*.1,1.);}`,
+      { u: { dye: { value: outfits.flat().map(hex) } }, p: { transparent: true } },
+    ),
+    29,
+  )
+  return {
+    begin: () => (g.instanceCount = 0),
+    put(x, y, z, yaw, n, roll, outfit) {
+      const i = g.instanceCount++
+      at.setXYZW(i, x, y, z, yaw)
+      how.setXYZW(i, n[0], n[2], roll, outfit)
+    },
+    end: () => (at.needsUpdate = how.needsUpdate = true),
+    count: () => g.instanceCount,
+  }
 }
 // Loose dabs of paint: the spray off the skis, and the tracks they leave.
 export function dabs(scene, max, order, bias) {
