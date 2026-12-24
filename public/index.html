@@ -9,6 +9,12 @@
     html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: none; -webkit-tap-highlight-color: transparent; background: #a58acb; font: 500 16px Inter, system-ui, sans-serif; color: #fff6e6 }
     canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none }
     button, input { font: inherit; color: inherit }
+    /* Every button stands on a lip in a darker shade of its own colour, and goes down onto it when it is pressed. */
+    button { --face: #4a3870; --lip: #261a40; --deep: 6px; border: 0; background: var(--face); font-weight: 600; cursor: pointer; box-shadow: inset 0 2px 0 #fff6e640, 0 var(--deep) 0 var(--lip), 0 calc(var(--deep) + 5px) 14px 1px #1a123077; transition: translate 0.09s, box-shadow 0.09s, opacity 0.25s }
+    button:active, button.held, button:disabled { translate: 0 calc(var(--deep) - 1px); box-shadow: inset 0 1px 0 #fff6e626, 0 1px 0 var(--lip), 0 3px 5px #1a123055 }
+    /* The place where a button stood still counts as the button while it is down, so that no click is lost. */
+    button:active::before { content: ''; position: absolute; inset: calc(var(--deep) * -1) 0 0 }
+    button:disabled { opacity: 0.6; cursor: default }
     #speed, #clock { position: fixed; bottom: 28px; font-weight: 600; font-variant-numeric: tabular-nums; background: #241a38aa; border-radius: 14px; padding: 8px 16px; line-height: 1.1 }
     #speed:empty, #clock:empty { display: none }
     #speed { right: 28px; font-size: 44px; letter-spacing: -0.03em }
@@ -17,30 +23,33 @@
     #dark { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none }
     #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; max-width: 90vw; pointer-events: none }
     #say b { font-weight: 600; color: #ffb27a }
-    #invite { position: fixed; right: 28px; top: 24px; background: #241a38aa; border: 0; border-radius: 12px; padding: 10px 16px; cursor: pointer }
+    #invite { position: fixed; right: 28px; top: 24px; border-radius: 12px; padding: 10px 16px; --deep: 5px }
     #tags span { position: fixed; left: 0; top: 0; padding: 2px 9px; border-radius: 9px; background: #241a3899; font-size: 14px; white-space: nowrap; pointer-events: none }
     #tags small { margin-left: 6px; font-size: 12px; opacity: 0.75 }
     #tags small:empty { display: none }
     #tags .left::before { content: '←'; margin-right: 6px }
     #tags .right::after { content: '→'; margin-left: 6px }
-    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 9vh 20px 9vh; background: #2b1e5622; transition: opacity 0.6s }
+    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 9vh 20px 9vh; background: linear-gradient(#2b1e5644, #2b1e5600 45%); transition: opacity 0.6s }
     #start h1 { margin: 0; font-size: clamp(56px, 11vw, 148px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; text-shadow: 0 6px 50px #2b1e5699 }
     #start form { display: grid; gap: 10px }
     #start form div { display: flex; flex-wrap: wrap; gap: 10px }
     #start input { width: 250px; border: 0; border-radius: 14px; padding: 14px 18px; background: #241a38cc; outline: 0 }
     #start input::placeholder { color: #fff6e699 }
-    #start button { border: 0; border-radius: 14px; padding: 14px 30px; background: #ff5a2e; font-weight: 600; cursor: pointer }
-    #start button:disabled { opacity: 0.6; cursor: default }
+    #start button { position: relative; --face: #ff5a2e; --lip: #b5321a; border-radius: 14px; padding: 14px 30px }
+    @media (max-height: 500px) {
+      #start { padding-block: 5vh }
+      #start h1 { font-size: 72px }
+    }
     #thumbs { display: none }
     .touch #thumbs { display: block }
     .touch { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --l: max(28px, env(safe-area-inset-left)); --r: max(28px, env(safe-area-inset-right)); --b: max(28px, env(safe-area-inset-bottom)); --t: max(20px, env(safe-area-inset-top)) }
     .touch input { user-select: text; -webkit-user-select: text }
     #steer, #stick, #thumbs button { position: fixed; touch-action: none }
     #steer { left: 0; top: 90px; bottom: 0; width: 45% }
-    #stick { left: var(--l); bottom: var(--b); width: 136px; height: 136px; border-radius: 50%; background: #241a3866; border: 2px solid #fff6e655; display: grid; place-items: center; pointer-events: none }
-    #stick i { width: 60px; height: 60px; border-radius: 50%; background: #fff6e6cc }
-    #thumbs button { right: var(--r); bottom: var(--b); width: 104px; height: 104px; padding: 0; border-radius: 50%; border: 2px solid #fff6e655; background: #241a3899; font-weight: 600 }
-    #stick, #thumbs button { transition: opacity 0.25s }
+    #stick { left: var(--l); bottom: var(--b); width: 136px; height: 136px; border-radius: 50%; background: #4a387099; box-shadow: inset 0 5px 12px #1a123088, inset 0 -2px 0 #fff6e633, 0 6px 0 #261a40cc, 0 11px 16px 1px #1a123066; display: grid; place-items: center; pointer-events: none; transition: opacity 0.25s }
+    #stick i { width: 60px; height: 60px; border-radius: 50%; background: #fff0da; box-shadow: inset 0 2px 0 #fff, 0 6px 0 #c79f80, 0 11px 12px #1a123088; translate: 0 -3px; transition: translate 0.09s, box-shadow 0.09s }
+    #stick.held i { translate: 0 2px; box-shadow: inset 0 2px 0 #fff, 0 1px 0 #c79f80, 0 3px 5px #1a123066 }
+    #thumbs button { right: var(--r); bottom: var(--b); width: 104px; height: 104px; padding: 0; border-radius: 50%; --face: #4a3870e6; --deep: 8px }
     #thumbs .held { opacity: 0.12 }
     .touch #clock { left: var(--l); top: var(--t); bottom: auto }
     .touch #speed { left: calc(var(--l) + 100px); right: auto; top: var(--t); bottom: auto; font-size: 26px }
@@ -52,6 +61,8 @@
       .touch #say { top: calc(var(--t) + 114px) }
     }
     :focus-visible { outline: 2px solid #ffd257 !important; outline-offset: 2px }
+    button:focus-visible { outline-offset: -6px }
+    #start :focus-visible { outline-color: #fff6e6 !important; outline-offset: -6px }
     [hidden] { display: none !important }
   </style>
   <canvas id="c"></canvas>

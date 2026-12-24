@@ -9,8 +9,8 @@ export function steer(x, y) {
   const forward = y < -0.35,
     back = y > 0.45,
     // Pulling back and to the side is a hard stop, so a thumb that is only a little off straight does not count.
-    rest = back ? 0.4 : 0.15,
-    turn = clamp((Math.abs(x) - rest) / (0.7 - rest), 0, 1)
+    rest = back ? 0.4 : 0.12,
+    turn = clamp((Math.abs(x) - rest) / (back ? 0.3 : 0.8), 0, 1)
   return { turn: turn && -Math.sign(x) * turn, forward, back }
 }
 

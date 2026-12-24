@@ -14,8 +14,12 @@ export const newSkier = (x, z, world) => ({
   yaw: 0,
   n: V(0, 1, 0),
   edge: 0, // how far the skis are tipped over, from -1 to 1
+  slide: 0, // how far the edges have been let go, from 0 to 1
+  spin: 0, // how fast the skis are turning
   slip: 0, // 0 is a clean carve, 1 is fully sideways
   side: 0, // sideways speed over the snow
+  drift: 0, // the same, and positive to the left of the skis
+  over: 0, // how far the weight is over the tips, to swing the tails round
   mode: 'glide',
   air: false,
   airTime: 0,
@@ -32,7 +36,16 @@ export const newSkier = (x, z, world) => ({
   piste: 1,
 })
 
-// `input` holds turn (from -1 to 1, left is positive), forward, back and tuck.
+// A key is either up or down, so holding it for longer turns further: first onto the edges, and then into a skid. With
+// forward held as well, it stays on the edges.
+export function press(key, dir, forward, dt) {
+  if (dir !== key.dir) Object.assign(key, { dir, held: 0 })
+  if (!dir) return 0
+  key.held = forward ? Math.min(key.held + dt, 0.3) : key.held + dt
+  return dir * mix(0.45, 1, smooth(0.5, 0.95, key.held))
+}
+// `input` holds turn (from -1 to 1, left is positive), forward, back and tuck. A little turn is a carve, and more of it
+// is a skid.
 // `emit(name, strength, cause)` hears about landings, boosts, hops, pole plants and crashes.
 export function step(me, input, world, dt, emit = () => {}) {
   me.time += dt
@@ -45,13 +58,15 @@ export function step(me, input, world, dt, emit = () => {}) {
   me.tuck = tuck
   me.piste = world.piste(p.x, p.z)
   me.poling = Math.max(0, me.poling - dt * 4)
-  me.mode = back ? (turn ? 'stop' : 'plough') : !turn ? 'glide' : forward && speed > 4.5 ? 'carve' : 'slide'
+  me.mode = back ? (Math.abs(turn) > 0.3 ? 'stop' : 'plough') : !turn ? 'glide' : me.slide > 0.5 ? 'slide' : 'carve'
   me.plough += ((me.mode === 'plough' ? 1 : 0) - me.plough) * ease(8, dt)
 
   me.top = me.air ? Math.max(me.top, p.y) : p.y // how high this jump has been
   if (me.air) {
     me.airTime += dt
-    me.yaw += turn * 1.6 * dt
+    me.spin = turn * 1.6
+    me.yaw += me.spin * dt
+    me.over = 0
     me.edge += (turn * 0.3 - me.edge) * ease(4, dt)
     v.y -= G * dt
     v.multiplyScalar(1 - (tuck ? 0.0012 : 0.0032) * speed * dt)
@@ -92,53 +107,54 @@ export function step(me, input, world, dt, emit = () => {}) {
   } else p.y = y
   me.n.lerp(me.air ? V(0, 1, 0.12).normalize() : V(...world.normal(p.x, p.z)), ease(me.air ? 1.5 : 14, dt)).normalize()
 
+  // The keys only turn the skis. Where the skier goes is up to the snow, which pushes back across the skis, and the hill.
   function onSnow() {
-    const n = V(...world.normal(p.x, p.z))
-    const heading = Math.atan2(v.x, v.z)
-    const grip = mix(8.5, 14, me.piste) * (tuck ? 1.12 : 1)
-    const quick = smooth(4, 22, speed)
-    let wantSlip = 0
-    if (me.mode === 'carve') {
-      // The edge tips further over the longer you hold the turn, and the arc tightens with it.
-      me.edge += (turn - me.edge) * ease(1.7, dt)
-      const radius = 15 / Math.max(0.05, Math.abs(me.edge)) ** 1.2
-      // Asking for more than the snow can hold makes the edge let go.
-      wantSlip = smooth(grip, grip * 1.45, (speed * speed) / radius)
-      me.yaw += Math.sign(me.edge) * Math.min(speed / radius, 2.2) * dt * (1 + me.slip * 0.25)
-    } else if (me.mode === 'stop') {
-      me.edge += (turn - me.edge) * ease(9, dt)
-      wantSlip = 1
-      if (speed > 1) me.yaw += clamp(wrap(heading + Math.sign(turn) * 1.4 - me.yaw), -5.5 * dt, 5.5 * dt)
-      else me.yaw += turn * 1.8 * dt
-    } else {
-      me.edge += (turn * 0.5 - me.edge) * ease(6, dt)
-      if (speed < 3) me.yaw += turn * 2.5 * dt
-      else if (turn) {
-        // A drift: the tails swing round until the skis are well across the way you are going, and further at speed.
-        wantSlip = mix(0.75, 1, quick)
-        me.yaw += clamp(wrap(heading + turn * mix(0.85, 1.25, quick) - me.yaw) * 12, -3.6, 3.6) * dt
-      }
-      // Letting go brings the tails back in behind you, while the edges take hold again.
-      else me.yaw += wrap(heading - me.yaw) * ease(2.5 * me.slip, dt)
-    }
-    me.slip += (wantSlip - me.slip) * ease(wantSlip > me.slip ? 5 : 3.5, dt)
+    const n = V(...world.normal(p.x, p.z)),
+      heading = speed > 0.5 ? Math.atan2(v.x, v.z) : me.yaw,
+      steep = G * Math.hypot(n.x, n.z),
+      a = Math.abs(turn),
+      dir = Math.sign(turn),
+      stop = me.mode === 'stop'
+    // Too slow to be held up on an edge, the skis can only be swung round, with your weight over the tips.
+    const slow = 1 - smooth(3.5, 7.5, speed)
+    me.over = slow * Math.min(1, a / 0.4)
+    const want = stop ? 1 : Math.max(smooth(0.5, 0.9, a), me.over)
+    me.slide += (want - me.slide) * ease(want > me.slide ? 7 : 4.5, dt)
+    me.edge += (dir * Math.min(1, a / 0.45) * (1 - want) - me.edge) * ease(2.6, dt)
+
+    // On its edge a ski bends into an arc. The faster you go, the wider the arc, or the edge would let go.
+    const forth = Math.max(0, v.x * Math.sin(me.yaw) + v.z * Math.cos(me.yaw)),
+      grip = mix(9, 12, me.piste) * (tuck ? 1.1 : 1),
+      arc = me.edge * Math.min(forth / 13, (0.8 * grip) / Math.max(1, forth))
+    // Flat, it is swung round until it is well across the way you are going. Slow skis stop when they are across the
+    // hill, unless you push yourself further with the poles.
+    const reach = stop ? 1.4 : Math.max(mix(0.5, 1.15, smooth(0.5, 1, a)), 0.7 * slow),
+      room = speed > 1 ? clamp((reach - wrap(me.yaw - heading) * dir) / 0.5, -1, 1) : 0.9,
+      fall = wrap(me.yaw - Math.atan2(n.x, n.z)) * dir,
+      past = forward || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
+    const swing = dir * want * mix(stop ? 4.5 : 3.4, 2.2 * past, slow) * room
+    me.spin += (arc * (1 - want) + swing - me.spin) * ease(want ? 7 : 9, dt)
+    me.yaw += me.spin * dt
 
     const f = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     f.addScaledVector(n, -f.dot(n)).normalize()
     v.addScaledVector(n, -v.dot(n))
     v.addScaledVector(V(0, -G, 0).addScaledVector(n, G * n.y), dt)
 
-    // The edges turn sideways speed into forward speed. A clean carve keeps nearly all of it.
-    const along = v.dot(f)
-    const lat = v.clone().addScaledVector(f, -along)
+    // The snow can only push so hard: a lot against an edge, and little against flat skis, which skid on over it.
+    const along = v.dot(f),
+      lat = v.clone().addScaledVector(f, -along),
+      loose = Math.max(mix(4.2, 8, slow), steep * 1.3),
+      hold = stop ? 11 + steep : mix(grip, loose, me.slide)
     me.side = lat.length()
-    if (me.mode !== 'stop' || speed < 1) {
-      // They take a moment to do it, so the tails of the skis swing out wide of the turn.
-      const bite = ease(speed < 1.4 ? 18 : mix(mix(13, mix(2.8, 2.2, quick), Math.abs(me.edge)), 0.85, me.slip), dt)
-      v.addScaledVector(lat, -bite)
-      const kept = Math.hypot(along, me.side) - Math.hypot(along, me.side * (1 - bite))
-      v.addScaledVector(f, Math.sign(along || 1) * kept * mix(0.97, 0.88, me.slip))
+    me.drift = me.side * Math.sign(lat.x * Math.cos(me.yaw) - lat.z * Math.sin(me.yaw))
+    const lost = Math.min(me.side, hold * dt)
+    if (me.side > 1e-4) {
+      v.addScaledVector(lat, -lost / me.side)
+      if (!stop) v.addScaledVector(f, (lost * 0.65 * me.side) / Math.max(speed, me.side))
     }
+    const slip = speed > 1.5 ? smooth(0.1, 0.75, me.side / speed) : 0
+    me.slip += (slip - me.slip) * ease(9, dt)
     if (along < 0) v.addScaledVector(f, -along * ease(5, dt))
 
     speed = v.length()
@@ -179,31 +195,5 @@ export function step(me, input, world, dt, emit = () => {}) {
       me.landHit = 0
     }
     if (me.time - me.landed > 0.25) me.landHit = 0
-  }
-}
-
-// Follows a run, for the scene behind the title.
-export function autopilot(me, run) {
-  const { p, v } = me,
-    q = run.pts,
-    speed = v.length()
-  let best = 1e9,
-    at = 0
-  for (let i = 0; i < q.length; i++) {
-    const d = (q[i][0] - p.x) ** 2 + (q[i][1] - p.z) ** 2
-    if (d < best) {
-      best = d
-      at = i
-    }
-  }
-  const a = q[Math.min(q.length - 1, at + Math.round(8 + speed * 0.6))]
-  const off = wrap(Math.atan2(a[0] - p.x, a[1] - p.z) + Math.sin(me.time * 0.8) * 0.3 - me.yaw)
-  const limit = clamp((150 / Math.max(25, speed * speed)) ** 0.83, 0, 1)
-  return {
-    turn: clamp(off * 2.5, -limit, limit),
-    forward: speed < 19,
-    back: speed > 21,
-    tuck: me.air && v.y > -4,
-    done: at > q.length - 60,
   }
 }

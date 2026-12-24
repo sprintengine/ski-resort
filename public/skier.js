@@ -62,22 +62,30 @@ export function joints({
   skid = 0,
   pole = 0,
   stride = 0,
+  over = 0,
 }) {
   const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
   crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
-  const hip = sit ? V(0, 0.5, -0.42) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch))
+  const hip = sit ? V(0, 0.5, -0.42) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch) + over * 0.16)
   const tilt = sit ? 0.05 : mix(0.32, 1.15, crouch)
-  const dir = V(lean * 0.4, Math.cos(tilt), Math.sin(tilt)).normalize()
+  // The body can face another way than the skis, and turns over the hips.
+  const face = -turn * 0.3 - skid,
+    round = (v, by = face) => v.applyAxisAngle(UP, by)
+  const dir = round(V(0, Math.cos(tilt), Math.sin(tilt)))
+    .add(V(lean * 0.4, 0, 0))
+    .normalize()
   const chest = hip.clone().addScaledVector(dir, 0.52)
   const J = {
     hip,
     chest,
     dir,
-    twist: -turn * 0.3 - skid * 0.7,
+    twist: face,
+    hipSide: SIDES.map((s) => hip.clone().add(round(V(s * 0.1, 0, 0), face * 0.5))),
+    shoulder: SIDES.map((s) => chest.clone().add(round(V(s * 0.21, -0.05, 0)))),
     head: chest
       .clone()
       .addScaledVector(dir, 0.17)
-      .add(V(0, 0.05, 0.03)),
+      .add(round(V(0, 0.05, 0.03))),
     foot: [],
     knee: [],
     elbow: [],
@@ -113,25 +121,25 @@ export function joints({
     const foot = ski.clone().addScaledVector(up, 0.09)
     J.skiAt.push(ski)
     J.foot.push(foot)
-    J.knee.push(bend(hip.clone().add(V(s * 0.1, 0, 0)), foot, 0.46, 0.46, V(s * 0.15 + lean * 0.4, 0.2, 1)))
+    J.knee.push(bend(J.hipSide[(s + 1) / 2], foot, 0.46, 0.46, V(s * 0.15 + lean * 0.4, 0.2, 1)))
     const open = -s * (spread * 0.28) + s * pole * 0.22
     J.skiDir.push(V(Math.sin(open), air * 0.12, Math.cos(open)).normalize())
     J.skiUp.push(up)
-    const shoulder = chest.clone().add(V(s * 0.21, -0.05, 0))
+    const shoulder = J.shoulder[(s + 1) / 2]
     const rest = V(
       s * mix(0.42 + air * 0.22, 0.17, crouch),
       mix(-0.26 + air * 0.2 + s * lean * 0.12, -0.12, crouch),
       mix(0.32, 0.42, crouch),
     )
     const push = V(s * 0.3, -0.22 - 0.12 * (1 - swing) * 0.5, 0.05 + 0.42 * swing)
-    const hand = sit ? V(s * 0.2, 0.72, 0.02) : chest.clone().add(rest.lerp(push, pole))
+    const hand = sit ? V(s * 0.2, 0.72, 0.02) : chest.clone().add(round(rest.lerp(push, pole)))
     J.hand.push(hand)
-    J.elbow.push(bend(shoulder, hand, 0.3, 0.3, V(s, -0.6, -0.4)))
+    J.elbow.push(bend(shoulder, hand, 0.3, 0.3, round(V(s, -0.6, -0.4))))
     const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(
       V(s * 0.08, -1, -0.25 + 0.2 * swing - 0.4),
       pole,
     )
-    J.tip.push(hand.clone().add(sit ? V(0, -0.95, 0.2) : lie.setLength(1.1)))
+    J.tip.push(hand.clone().add(sit ? V(0, -0.95, 0.2) : round(lie.setLength(1.1))))
   }
   return J
 }
@@ -170,9 +178,8 @@ export function skier(outfit) {
     head.position.copy(J.head)
     J.face ? head.quaternion.copy(torso.quaternion) : head.rotation.set(0.1, J.twist || 0, 0)
     sides.forEach((s, i) => {
-      const side = SIDES[i],
-        hip = J.hipSide ? J.hipSide[i] : J.hip.clone().add(V(side * 0.1, 0, 0)),
-        shoulder = J.shoulder ? J.shoulder[i] : J.chest.clone().add(V(side * 0.21, -0.05, 0))
+      const hip = J.hipSide[i],
+        shoulder = J.shoulder[i]
       between(s.thigh, hip, J.knee[i])
       between(s.shin, J.knee[i], J.foot[i])
       between(s.upper, shoulder, J.elbow[i])
@@ -221,8 +228,8 @@ export function ragdoll(o, vel, world) {
     chest = add(J.chest, 0.16),
     head = add(J.head, 0.13)
   const limb = SIDES.map((s, i) => ({
-    sh: add(J.chest.clone().add(V(s * 0.21, -0.05, 0))),
-    hs: add(J.hip.clone().add(V(s * 0.1, 0, 0))),
+    sh: add(J.shoulder[i]),
+    hs: add(J.hipSide[i]),
     knee: add(J.knee[i]),
     foot: add(J.foot[i]),
     elbow: add(J.elbow[i], 0.06),
@@ -333,4 +340,10 @@ export function ragdoll(o, vel, world) {
     },
   }
   return doll
+}
+// How far the body is turned from the skis so that it keeps facing down the hill, for skis that point along `yaw`.
+export function facing(yaw, hill) {
+  const a = Math.atan2(Math.sin(yaw - hill), Math.cos(yaw - hill)),
+    uphill = clamp((Math.abs(a) - 1.9) / 0.6, 0, 1) // someone who is climbing looks where they are going
+  return clamp(a * 0.8, -1.2, 1.2) * (1 - uphill)
 }

@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { build, LIFT, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
-import { autopilot, newSkier, step } from './ski.js'
-import { OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
+import { newSkier, press as pressFor, step } from './ski.js'
+import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
@@ -39,7 +39,10 @@ const size = () => {
   U.res.value.set(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
 }
-addEventListener('resize', size)
+addEventListener('resize', () => {
+  size()
+  if (!playing) paintTitle()
+})
 size()
 
 /* ---------- people ---------- */
@@ -195,7 +198,13 @@ function moveCrowd(sec, taken) {
       }
       body = o.near
       if (o.queueing) body.pose({ crouch: 0.08, pole: o.push, stride: o.stride })
-      else body.pose({ crouch: 0.28 + 0.1 * Math.abs(o.lean), lean: -o.lean * 0.8, roll: -o.lean * 0.4 })
+      else
+        body.pose({
+          crouch: 0.28 + 0.1 * Math.abs(o.lean),
+          lean: -o.lean * 0.8,
+          roll: -o.lean * 0.4,
+          skid: turned(o.x, o.z, o.yaw, o.v),
+        })
     } else if (i < PARTS + COPIES) {
       body = copies[i - PARTS]
       body.visible = true
@@ -210,12 +219,12 @@ function moveCrowd(sec, taken) {
 /* ---------- you ---------- */
 const me = newSkier(10, -792, world),
   key = {}
-let demo = true,
+let playing = false, // until then there is a painting behind the title
   ride = null,
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0 },
   fov = 60
 const rig = newRig(),
   held = new Set() // the tickets that players have had, less than zero for the left lane
@@ -263,23 +272,19 @@ function heard(what, how, cause) {
     deep = 1 - me.piste
   if (what === 'crash') {
     puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
-    if (!demo) thud(clamp(how / 14, 0.4, 1))
+    thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world)
     me.v.set(0, 0, 0)
-    doll.fell = cause === 'fall' && !demo
+    doll.fell = cause === 'fall'
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
     look.squash = clamp(how / 9, 0, 1)
-    if (!demo) {
-      tread(clamp(how / 9, 0.25, 1))
-      if (how > 5) thud(how / 40)
-    }
+    tread(clamp(how / 9, 0.25, 1))
+    if (how > 5) thud(how / 40)
   } else if (what === 'boost') {
     puff(me.p, v.multiplyScalar(0.5), 26, 4)
-    if (!demo) tread(0.6)
-  } else if (what === 'pole') {
-    if (!demo) tread(0.35)
-  }
+    tread(0.6)
+  } else if (what === 'pole') tread(0.35)
 }
 let since = 0,
   owed = 0
@@ -291,7 +296,7 @@ function trails(dt) {
     push = clamp((me.side - 2.5) / 7, 0, 1) + me.plough * 0.6 + (me.mode === 'stop' ? 1 : 0)
   // A groomed run is packed hard, so only a hard edge throws snow. Powder flies whenever you move.
   owed += dt * clamp(speed / 12, 0, 1.6) * (me.piste * (push * 70 + Math.abs(me.edge) * 14) + deep * (45 + push * 170))
-  const out = right.clone().multiplyScalar(-Math.sign(me.edge || 0.01) * push * speed * 0.3)
+  const out = right.clone().multiplyScalar(Math.sign(me.drift) * push * speed * 0.3)
   while (owed > 1) {
     owed--
     puff(
@@ -347,7 +352,7 @@ function getUp() {
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
   me.air = me.tuck = false
-  me.edge = me.slip = me.charge = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = 0
   me.n.set(...n)
   doll = null
   look.crouch = 1
@@ -372,7 +377,7 @@ const welcome = (f) => {
   const o = skier(f.outfit)
   o.visible = false
   scene.add(o)
-  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0 })
+  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0, skid: 0 })
 }
 const goodbye = (id) => {
   const f = friends.get(id)
@@ -471,6 +476,7 @@ function showFriends(now, dt) {
     } else {
       f.doll = null
       f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.005)), 0.2)
+      f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
       if (chair) {
         f.o.position.copy(p)
@@ -478,7 +484,19 @@ function showFriends(now, dt) {
         f.o.pose({ sit: 1 })
       } else {
         stand(f.o, p.clone().add(V(0, f.lift, 0)), flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)), yaw, roll)
-        f.o.pose(flags & QUEUE ? { crouch: 0.08 } : { crouch, lean, roll, air: flags & AIR ? 1 : 0, stride, pole })
+        f.o.pose(
+          flags & QUEUE
+            ? { crouch: 0.08 }
+            : {
+                crouch,
+                lean,
+                roll,
+                air: flags & AIR ? 1 : 0,
+                stride,
+                pole,
+                skid: f.skid,
+              },
+        )
       }
     }
     f.p = p
@@ -520,9 +538,9 @@ function point() {
 
 /* ---------- the words and the keys ---------- */
 const HOW =
-  'Hold <b>W</b> and turn with <b>A</b> or <b>D</b> to carve. Turn by itself to slide.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
+  'Tap <b>A</b> or <b>D</b> to carve, and keep holding to skid. Hold <b>W</b> as well for a long carve.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
 const HOW_TOUCH =
-  'Push the stick <b>up</b> and to the side to carve. Push it only to the <b>side</b> to slide.<br>Pull it <b>down</b> to stop.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
+  'Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Pull it <b>down</b> to stop.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
 let said = '',
   intro = 0,
   notice = { text: '', until: 0 }
@@ -550,7 +568,7 @@ function hint(sec) {
 }
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
-  if (demo || inField(e) || e.metaKey || e.ctrlKey) return
+  if (!playing || inField(e) || e.metaKey || e.ctrlKey) return
   if (/Arrow|Space/.test(e.code)) e.preventDefault()
   if (!e.repeat) press(e.code)
 })
@@ -565,10 +583,11 @@ function press(code) {
 }
 const touch = thumbs({ press, release: (code) => (key[code] = false) })
 // What the keys and the thumbs ask for between them.
-function asked() {
+const turning = { dir: 0, held: 0 }
+function asked(dt = 0) {
   const back = !!key.KeyS || touch.back
   return {
-    turn: clamp((key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0) + touch.turn, -1, 1),
+    turn: touch.turn || pressFor(turning, (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0), !!key.KeyW, dt),
     forward: (!!key.KeyW || touch.forward) && !(touch.on && back),
     back,
     tuck: !!key.Space,
@@ -578,7 +597,7 @@ function asked() {
 const canvas = $('#c')
 let hold = null
 canvas.onpointerdown = (e) => {
-  if (demo || hold) return
+  if (!playing || hold) return
   canvas.setPointerCapture(e.pointerId)
   hold = { id: e.pointerId, x: e.clientX, y: e.clientY }
   rig.look.held = true
@@ -602,7 +621,7 @@ addEventListener('blur', () => {
   touch.drop()
 })
 function begin(name) {
-  demo = false
+  playing = true
   toTop()
   intro = performance.now() + 14e3
   $('#start').style.opacity = 0
@@ -619,12 +638,19 @@ function begin(name) {
     await together(name)
     b.disabled = false
   }
+  // The first frame draws the sky and the shadows afresh. It is drawn here, behind the painting, and not in play.
+  frames = 0
+  last = performance.now()
+  frame(last)
+  gl.setAnimationLoop(tick)
 }
 const form = $('#start form')
 try {
   form.elements.name.value = localStorage.getItem('name') || ''
 } catch {}
 const buttons = [...form.querySelectorAll('button')]
+// Safari only shows a button going down on a page that listens for touches.
+addEventListener('touchstart', () => {}, { passive: true })
 form.onsubmit = async (e) => {
   e.preventDefault()
   const name = form.elements.name.value.trim() || 'Skier'
@@ -632,6 +658,7 @@ form.onsubmit = async (e) => {
     localStorage.setItem('name', name)
   } catch {}
   startSound() // a tablet only allows this straight after a touch
+  baseAt = performance.now() // the day begins now, however long the title was up
   if (e.submitter?.value === 'together') {
     for (const b of buttons) b.disabled = true
     await together(name)
@@ -652,7 +679,7 @@ function enterQueue(now, sec) {
   wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
   held.add(wait.ticket * l.side)
   me.air = me.tuck = false
-  me.edge = me.slip = me.charge = me.plough = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = 0
 }
 function stepQueue(now, dt) {
   const { l } = wait,
@@ -705,9 +732,15 @@ const shown = () => me.p.clone().addScaledVector(me.v, acc)
 const inUse = () => touch.on || document.hasFocus()
 function tick(now) {
   // A fast screen gains nothing from more than 60 frames a second, and a window that nobody is using needs far fewer.
-  const gap = inUse() ? (demo ? FRAME * 2 : FRAME) : FRAME * 4
+  const gap = inUse() ? FRAME : FRAME * 4
   if (now - last < gap - 3) return
   frame(now)
+}
+// How far a skier's body is turned from the skis to face down the hill. Someone who is crossing flat snow looks ahead.
+function turned(x, z, yaw, speed) {
+  const h = world.height,
+    steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
+  return facing(yaw, downhill(h, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
 }
 const herd = wildlife(scene, world)
 function frame(now) {
@@ -720,7 +753,7 @@ function frame(now) {
   paint.light(hour)
   paint.follow(gl, now, frames === 1)
   slow = slow * 0.98 + dt * 0.02
-  if (frames > 240 && frames % 120 === 0 && slow > 0.0215 && sharp > 0.7 && !demo && inUse()) {
+  if (frames > 240 && frames % 120 === 0 && slow > 0.0215 && sharp > 0.7 && inUse()) {
     sharp *= 0.85
     size()
   }
@@ -744,25 +777,17 @@ function frame(now) {
         wake()
         $('#dark').style.opacity = 0
       }
-    } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5) || (demo && doll.age > 3)) getUp()
+    } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5)) getUp()
   } else if (wait) stepQueue(chair, dt)
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
-      let input = asked()
-      if (demo) {
-        input = autopilot(me, world.runs[1])
-        if (input.done) {
-          toTop()
-          break
-        }
-      }
-      step(me, input, world, 1 / 120, heard)
+      step(me, asked(1 / 120), world, 1 / 120, heard)
       if (!doll) trails(1 / 120)
       acc -= 1 / 120
     }
   }
-  if (!demo && !wait && !ride && !doll) enterQueue(chair, sec)
+  if (!wait && !ride && !doll) enterQueue(chair, sec)
   lift.update(clock.liftSeconds(sec), now)
   moveQueue(chair, dt)
   const speed = me.v.length()
@@ -783,15 +808,16 @@ function frame(now) {
   } else {
     // How far the body leans comes from how hard the turn pulls, which is what holds a carve up.
     const pull = clamp(speed / 13, 0, 1),
-      lean = -me.edge * pull * (1 - 0.45 * me.slip)
+      lean = -(me.edge - 0.45 * me.slip * Math.sign(me.drift)) * pull
     look.lean += (lean - look.lean) * ease(9, dt)
     // Across a slope you stand up straight, not square to the snow, and that puts the uphill foot higher.
     const across = me.n.x * Math.cos(me.yaw) - me.n.z * Math.sin(me.yaw),
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
-    // The shoulders keep facing the way you are going while the skis swing round under them.
-    const out = speed > 2 && !me.air ? me.yaw - Math.atan2(me.v.x, me.v.z) : 0
-    look.skid += (clamp(Math.atan2(Math.sin(out), Math.cos(out)), -1.3, 1.3) - look.skid) * ease(9, dt)
+    // The body keeps facing down the hill while the skis turn under it.
+    const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed)
+    look.skid += (face - look.skid) * ease(8, dt)
+    look.over += (me.over - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
     const crouch = clamp(
       (me.tuck ? 0.95 : 0.2 + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
@@ -811,6 +837,7 @@ function frame(now) {
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
+      over: look.over,
       stride: me.stride,
     })
   }
@@ -824,12 +851,8 @@ function frame(now) {
   aim(body, speed, dt)
   showFriends(now, dt)
   report(now)
-  U.foc.value = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
-  U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
-  snow(cam)
-  forest(cam.position)
-  gl.render(scene, cam)
-  if (demo) return
+  draw()
+  if (!playing) return // a test can ask for frames while the title is still up
   $('#speed').innerHTML = ride || wait || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
   $('#clock').textContent = clock.face(hour)
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
@@ -881,7 +904,7 @@ function aim(body, speed, dt) {
       hill = downhill(world.height, body.x, body.z),
       yaw = wait
         ? Math.PI
-        : walking && !demo
+        : walking
           ? me.yaw
           : doll || speed > 4.5
             ? hill
@@ -904,8 +927,42 @@ function aim(body, speed, dt) {
   cam.updateProjectionMatrix()
   cam.updateMatrixWorld()
 }
+function draw() {
+  U.foc.value = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
+  U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
+  snow(cam)
+  forest(cam.position)
+  gl.render(scene, cam)
+}
 gl.compile(scene, cam)
-gl.setAnimationLoop(tick)
+
+/* ---------- the painting behind the title ---------- */
+// The mountain from behind the village, in the warm light of the afternoon. It has a time of its own, which play never sees.
+const PICTURE = { sec: 507, eye: V(150, 46, 1120), skyline: 0.244 } // the last is how far up the top of the slopes is, in radians
+function paintTitle() {
+  // It is as wide as the lift and the village need, and the slopes begin just under the title on any shape of screen.
+  const half = Math.max(0.51, 0.42 / cam.aspect),
+    line = $('#start h1').getBoundingClientRect().bottom / innerHeight + 0.07,
+    up = PICTURE.skyline - Math.atan((1 - 2 * line) * half),
+    at = V(cam.aspect < 1 ? -115 : -10, PICTURE.eye.y, 200)
+  at.y += Math.hypot(at.x - PICTURE.eye.x, at.z - PICTURE.eye.z) * Math.tan(up)
+  cam.fov = (Math.atan(half) * 360) / Math.PI
+  cam.lookAt(at)
+  cam.updateProjectionMatrix()
+  cam.updateMatrixWorld()
+  draw()
+}
+cam.position.copy(PICTURE.eye)
+paint.light(clock.hourAt(PICTURE.sec))
+paint.follow(gl, 0, true)
+lift.update(clock.liftSeconds(PICTURE.sec), 0)
+moveQueue(lift.count(clock.liftSeconds(PICTURE.sec)), 0.05)
+moveCrowd(PICTURE.sec, new Set())
+paintTitle()
+// Some browsers throw a still picture away while the page is out of sight.
+addEventListener('visibilitychange', () => {
+  if (!playing && !document.hidden) paintTitle()
+})
 for (const b of buttons) b.disabled = false
 // Handles for the tests and for the browser's console.
 window.G = {
