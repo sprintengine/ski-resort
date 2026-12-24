@@ -16,7 +16,7 @@ const TYPES = {
 const MOST = 16 // players in one group
 const FIELDS = 10 // numbers in one report of where a skier is
 
-export function start({ port = 8080, host = '127.0.0.1' } = {}) {
+export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
   const rooms = new Map()
   const http = createServer(async (req, res) => {
     try {
@@ -35,10 +35,25 @@ export function start({ port = 8080, host = '127.0.0.1' } = {}) {
   })
   const wss = new WebSocketServer({ server: http, path: '/play', maxPayload: 1024 })
   let next = 1
+  // Drops anyone who has silently gone, keeps quiet connections open, and forgets groups that have been empty for a while.
+  const round = setInterval(() => {
+    for (const c of wss.clients) {
+      if (c.quiet) c.terminate()
+      else {
+        c.quiet = true
+        c.ping()
+      }
+    }
+    for (const [k, r] of rooms) if (!r.players.size && Date.now() - r.emptied > 10 * 60e3) rooms.delete(k)
+  }, pulse)
   wss.on('connection', (ws, req) => {
     ws.on('error', () => {})
+    ws.on('pong', () => {
+      ws.quiet = false
+    })
     const name = (new URL(req.url, 'http://x').searchParams.get('room') || '').slice(0, 24)
     if (!/^[a-z0-9-]+$/i.test(name)) return ws.close(1008, 'That is not a group')
+    if (!rooms.has(name) && rooms.size >= 2000) return ws.close(1013, 'Too many groups')
     if (!rooms.has(name)) rooms.set(name, { began: Date.now(), players: new Map() })
     const room = rooms.get(name)
     if (room.players.size >= MOST) return ws.close(1013, 'This group is full')
@@ -61,7 +76,11 @@ export function start({ port = 8080, host = '127.0.0.1' } = {}) {
       }
       if (!m || typeof m !== 'object') return
       if (m.hi && !me.hi) {
-        me.hi = { id: me.id, name: String(m.hi.name || 'Skier').slice(0, 16), outfit: Math.abs(m.hi.outfit | 0) % 8 }
+        me.hi = {
+          id: me.id,
+          name: typeof m.hi.name === 'string' && m.hi.name.trim() ? m.hi.name.slice(0, 16) : 'Skier',
+          outfit: Number.isInteger(m.hi.outfit) ? Math.abs(m.hi.outfit) % 8 : 0,
+        }
         ws.send(
           JSON.stringify({
             clock: (Date.now() - room.began) / 1000,
@@ -75,7 +94,7 @@ export function start({ port = 8080, host = '127.0.0.1' } = {}) {
       clearInterval(refill)
       room.players.delete(me.id)
       tell({ leave: me.id })
-      if (!room.players.size) rooms.delete(name)
+      if (!room.players.size) room.emptied = Date.now()
     })
   })
   return new Promise((resolve) =>
@@ -83,6 +102,7 @@ export function start({ port = 8080, host = '127.0.0.1' } = {}) {
       resolve({
         port: http.address().port,
         close: () => {
+          clearInterval(round)
           for (const c of wss.clients) c.terminate()
           wss.close()
           http.close()

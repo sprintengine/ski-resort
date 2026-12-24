@@ -200,7 +200,7 @@ export function village(scene, world, { posts, parts }, sitter) {
         [z, y] = cable(up ? c.t * 2 : 2 - c.t * 2)
       c.o.position.set(LIFT.x + (up ? 2.9 : -2.9), y, z)
       c.o.rotation.set(0, up ? 0 : Math.PI, 0.03 * Math.sin(now / 900 + i))
-      if (c.o.rider) c.o.rider.visible = up && i !== taken
+      if (c.o.rider) c.o.rider.visible = up && !taken.has(i)
     })
   return { chairs, update }
 }

@@ -5,7 +5,7 @@ import WebSocket from 'ws'
 import { start } from '../server.js'
 let server
 before(async () => {
-  server = await start({ port: 0 })
+  server = await start({ port: 0, pulse: 60 })
 })
 after(() => server.close())
 function join(room, name) {
@@ -62,4 +62,34 @@ test('only the game itself is served', async () => {
   assert.equal(await get('/%2e%2e/package.json'), 404)
   assert.equal(await get('/..%2fserver.js'), 404)
   assert.equal(await get('/sounds'), 404)
+})
+
+test('a malformed greeting does no harm', async () => {
+  const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play?room=odd`)
+  await new Promise((r) => ws.on('open', r))
+  const answer = new Promise((r) => ws.on('message', r))
+  ws.send('{"hi":{"name":{"toString":null},"outfit":{"valueOf":null}}}')
+  assert.deepEqual(JSON.parse(await answer).all, [])
+  ws.close()
+  assert.equal(await get('/'), 200)
+})
+test('someone who silently goes is taken off the mountain', async () => {
+  const a = join('quiet', 'Ada')
+  await a.until((m) => m.all)
+  const b = join('quiet', 'Ben')
+  await b.until((m) => m.all)
+  b.ws.pong = () => {} // stops answering, as a closed laptop would
+  b.ws._receiver.removeAllListeners('ping')
+  await a.until((m) => m.leave)
+  a.ws.close()
+})
+test('the day carries on when the last player drops out for a moment', async () => {
+  const a = join('alone', 'Ada')
+  await a.until((m) => m.all)
+  await new Promise((r) => setTimeout(r, 150))
+  a.ws.terminate()
+  await new Promise((r) => setTimeout(r, 50))
+  const b = join('alone', 'Ada')
+  assert.ok((await b.until((m) => m.all)).clock > 0.15)
+  b.ws.close()
 })

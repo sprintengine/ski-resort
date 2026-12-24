@@ -291,6 +291,12 @@ function join(name) {
         frames = 0
       },
       all: (l) => l.forEach(welcome),
+      full: () => {
+        full = true
+        setTimeout(() => {
+          full = false
+        }, 8000)
+      },
       join: welcome,
       leave: goodbye,
       lost: () => [...friends.keys()].forEach(goodbye),
@@ -300,6 +306,11 @@ function join(name) {
       },
     },
   )
+}
+// A friend on the lift says which chair they are on, and is drawn on it, so that they never trail behind it.
+const onChair = (f) => {
+  const s = f.reports.at(-1)?.s
+  return s && s[9] & RIDING && lift.chairs[s[7]] ? { i: s[7], seat: clamp(s[8], -0.55, 0.55) } : null
 }
 const RIDING = 1,
   FALLEN = 2,
@@ -319,8 +330,8 @@ function report(now) {
       look.crouch,
       look.lean,
       look.roll,
-      me.stride,
-      me.poling,
+      ride ? ride.i : me.stride,
+      ride ? ride.seat : me.poling,
       (ride ? RIDING : 0) | (doll ? FALLEN : 0) | (me.air ? AIR : 0) | (me.tuck ? TUCK : 0),
     ].map(r),
   )
@@ -334,6 +345,8 @@ function showFriends(now, dt) {
     const [x, y, z, yaw, crouch, lean, roll, stride, pole, flags] = between(f.reports, now),
       p = V(x, y, z),
       last = f.p || p
+    const chair = onChair(f)
+    if (chair) p.copy(lift.chairs[chair.i].o.position).add(V(chair.seat, -3.15, 0.1))
     f.o.visible = true
     if (flags & FALLEN) {
       if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world)
@@ -344,7 +357,7 @@ function showFriends(now, dt) {
       f.doll = null
       f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.005)), 0.2)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
-      if (flags & RIDING) {
+      if (chair) {
         f.o.position.copy(p)
         f.o.rotation.set(0, Math.PI, 0)
         f.o.pose({ sit: 1 })
@@ -368,7 +381,8 @@ function showFriends(now, dt) {
 const HOW =
   'Hold <b>forward</b> and turn to carve. Turn by itself to slide.<br>Hold <b>back</b> to slow down, or back and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.'
 let said = '',
-  intro = 0
+  intro = 0,
+  full = false
 const say = (h) => {
   if (h === said) return
   said = h
@@ -382,7 +396,8 @@ function hint(sec) {
   if (dead) return 'That was a cliff'
   if (doll) return doll.age > 1.2 ? 'Press <b>space</b> to get up' : ''
   if (atLift()) return clock.liftOpen(sec) ? 'Press <b>E</b> to take the lift' : 'The lift is shut until 8:00'
-  if (sec < intro) return HOW
+  if (full) return 'That group is full, so you are skiing alone'
+  if (performance.now() < intro) return HOW
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
   return ''
@@ -406,7 +421,7 @@ addEventListener('keydown', (e) => {
         const far = (c) => Math.abs(c.t - 0.012)
         if (far(c) < far(lift.chairs[best])) best = i
       })
-      ride = { i: best }
+      ride = { i: best, seat: [...friends.values()].some((f) => onChair(f)?.i === best && onChair(f).seat > 0) ? -0.55 : 0.55 }
       me.v.set(0, 0, 0)
       camP = null
     }
@@ -415,13 +430,15 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => {
   key[e.code] = false
 })
+// An invite link pasted over this one changes only the end of the address, so the page has to be told.
+addEventListener('hashchange', () => location.reload())
 addEventListener('blur', () => {
   for (const k in key) key[k] = false
 })
 function begin(name) {
   demo = false
   toTop()
-  intro = seconds() + 14
+  intro = performance.now() + 14e3
   $('#start').style.opacity = 0
   $('#start').inert = true
   setTimeout(() => $('#start').remove(), 700)
@@ -522,12 +539,12 @@ function frame(now) {
       acc -= 1 / 120
     }
   }
-  lift.update(clock.liftSeconds(sec), now, ride?.i)
+  lift.update(clock.liftSeconds(sec), now, new Set([ride?.i, ...[...friends.values()].map((f) => onChair(f)?.i)]))
   const speed = me.v.length()
   if (doll) doll.draw()
   else if (ride) {
     const c = lift.chairs[ride.i]
-    me.p.copy(c.o.position).add(V(0, -3.15, 0.1))
+    me.p.copy(c.o.position).add(V(ride.seat, -3.15, 0.1))
     hero.position.copy(me.p)
     hero.rotation.set(0, Math.PI, 0)
     hero.pose({ sit: 1 })

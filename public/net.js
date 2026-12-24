@@ -15,8 +15,9 @@ export function connect(room, me, on) {
       const m = JSON.parse(e.data)
       for (const k in m) on[k]?.(m[k])
     }
-    ws.onclose = () => {
+    ws.onclose = (e) => {
       on.lost()
+      if (e.code === 1013) return on.full()
       if (!closed) {
         setTimeout(open, wait)
         wait = Math.min(15000, wait * 2)
