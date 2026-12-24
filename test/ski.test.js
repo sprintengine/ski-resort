@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { newSkier, step } from '../public/ski.js'
+import { joints } from '../public/skier.js'
 
 // A plain slope that falls away towards positive z.
 const slope = (fall, piste = 1, wall = () => null) => {
@@ -88,6 +89,20 @@ test('the tails swing out in a turn, a little in a carve and a lot in a slide, a
   const carve = out(ski(slope(0.25), { turn: 1, forward: true }, 1)),
     slide = out(ski(slope(0.25), { turn: 1 }, 1))
   assert.ok(carve > 0.08 && carve < 0.3, String(carve))
-  assert.ok(slide > 0.42 && slide < 0.9, String(slide))
+  assert.ok(slide > 0.6 && slide < 1.2, String(slide))
+  assert.ok(out(ski(slope(0.25), { turn: 1 }, 1, 22)) > slide + 0.1, 'and further the faster you go')
   assert.ok(Math.abs(out(ski(slope(0.25), (t) => ({ turn: t < 1 ? 1 : 0 }), 2))) < 0.15)
+})
+
+test('in a carve both skis stay on the snow, with the inside knee bent and the outside leg long', () => {
+  for (const way of [-1, 1]) {
+    const roll = way * 0.7,
+      J = joints({ crouch: 0.3, lean: way * 0.8, roll }),
+      above = J.skiAt.map((p) => p.x * Math.sin(roll) + p.y * Math.cos(roll)),
+      leg = J.foot.map((f) => f.distanceTo(J.hip)),
+      inside = way > 0 ? 0 : 1
+    for (const y of above) assert.ok(y > 0.02 && y < 0.1, String(above))
+    assert.ok(leg[1 - inside] > leg[inside] + 0.12, String(leg))
+    assert.ok(leg[1 - inside] < 0.93, 'the outside leg can reach')
+  }
 })
