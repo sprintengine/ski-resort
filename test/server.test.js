@@ -8,8 +8,8 @@ before(async () => {
   server = await start({ port: 0, pulse: 60 })
 })
 after(() => server.close())
-function join(room, name) {
-  const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play?room=${room}`),
+function join(room, name, extra = '') {
+  const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play?room=${room}${extra}`),
     got = [],
     waiting = []
   ws.on('message', (d) => {
@@ -92,4 +92,29 @@ test('the day carries on when the last player drops out for a moment', async () 
   const b = join('alone', 'Ada')
   assert.ok((await b.until((m) => m.all)).clock > 0.15)
   b.ws.close()
+})
+
+test('a code that is typed in has to belong to a group', async () => {
+  const lost = join('NOBODY', 'Ada', '&only=1')
+  assert.equal(await new Promise((r) => lost.ws.on('close', r)), 4004)
+  const a = join('SNOWED', 'Ada')
+  await a.until((m) => m.all)
+  const b = join('snowed', 'Ben', '&only=1')
+  assert.equal((await b.until((m) => m.all)).all[0].name, 'Ada')
+  a.ws.close()
+  b.ws.close()
+})
+test('a new group takes the time of day from whoever starts it', async () => {
+  const a = join('LATE', 'Ada', '&at=300')
+  assert.ok(Math.abs((await a.until((m) => m.all)).clock - 300) < 1)
+  const b = join('LATE', 'Ben', '&at=5')
+  assert.ok((await b.until((m) => m.all)).clock >= 300)
+  a.ws.close()
+  b.ws.close()
+})
+test('a full group turns people away', async () => {
+  const all = Array.from({ length: 16 }, (_, i) => join('BUSY', `P${i}`))
+  await Promise.all(all.map((p) => p.until((m) => m.all)))
+  assert.equal(await new Promise((r) => join('BUSY', 'Late').ws.on('close', r)), 1013)
+  all.forEach((p) => p.ws.close())
 })

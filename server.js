@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
+import { asked, GONE, Group, KEEP, MOST } from './group.js'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), 'public')
 const TYPES = {
@@ -13,8 +14,6 @@ const TYPES = {
   '.md': 'text/plain; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
 }
-const MOST = 16 // players in one group
-const FIELDS = 10 // numbers in one report of where a skier is
 
 export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
   const rooms = new Map()
@@ -34,7 +33,6 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
     }
   })
   const wss = new WebSocketServer({ server: http, path: '/play', maxPayload: 1024 })
-  let next = 1
   // Drops anyone who has silently gone, keeps quiet connections open, and forgets groups that have been empty for a while.
   const round = setInterval(() => {
     for (const c of wss.clients) {
@@ -44,61 +42,29 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
         c.ping()
       }
     }
-    for (const [k, r] of rooms) if (!r.players.size && Date.now() - r.emptied > 10 * 60e3) rooms.delete(k)
+    for (const [k, r] of rooms) if (!r.players.size && Date.now() - r.emptied > KEEP) rooms.delete(k)
   }, pulse)
   wss.on('connection', (ws, req) => {
     ws.on('error', () => {})
     ws.on('pong', () => {
       ws.quiet = false
     })
-    const name = (new URL(req.url, 'http://x').searchParams.get('room') || '').slice(0, 24)
-    if (!/^[a-z0-9-]+$/i.test(name)) return ws.close(1008, 'That is not a group')
-    if (!rooms.has(name) && rooms.size >= 2000) {
+    const { code, only, began } = asked(req.url)
+    if (!code) return ws.close(1008, 'That is not a group')
+    if (only && !rooms.has(code)) return ws.close(GONE.missing, 'missing')
+    if (!rooms.has(code) && rooms.size >= 2000) {
       // Makes space by forgetting the group that was made longest ago and has nobody in it.
       const old = [...rooms].find(([, r]) => !r.players.size)
-      if (!old) return ws.close(1013, 'Too many groups')
+      if (!old) return ws.close(GONE.full, 'full')
       rooms.delete(old[0])
     }
-    if (!rooms.has(name)) rooms.set(name, { began: Date.now(), players: new Map() })
-    const room = rooms.get(name)
-    if (room.players.size >= MOST) return ws.close(1013, 'This group is full')
-    const me = { id: next++, ws, hi: null, budget: 40 }
-    room.players.set(me.id, me)
-    const tell = (m) => {
-      const s = JSON.stringify(m)
-      for (const p of room.players.values()) if (p !== me && p.hi && p.ws.readyState === 1) p.ws.send(s)
-    }
-    const refill = setInterval(() => {
-      me.budget = 40
-    }, 1000)
-    ws.on('message', (data) => {
-      if (me.budget-- <= 0) return
-      let m
-      try {
-        m = JSON.parse(data)
-      } catch {
-        return
-      }
-      if (!m || typeof m !== 'object') return
-      if (m.hi && !me.hi) {
-        me.hi = {
-          id: me.id,
-          name: typeof m.hi.name === 'string' && m.hi.name.trim() ? m.hi.name.slice(0, 16) : 'Skier',
-          outfit: Number.isInteger(m.hi.outfit) ? Math.abs(m.hi.outfit) % 8 : 0,
-        }
-        ws.send(
-          JSON.stringify({
-            clock: (Date.now() - room.began) / 1000,
-            all: [...room.players.values()].filter((p) => p.hi && p !== me).map((p) => p.hi),
-          }),
-        )
-        tell({ join: me.hi })
-      } else if (me.hi && Array.isArray(m.s) && m.s.length === FIELDS && m.s.every(Number.isFinite)) tell({ move: [me.id, m.s] })
-    })
+    if (!rooms.has(code)) rooms.set(code, new Group(began))
+    const room = rooms.get(code)
+    if (room.players.size >= MOST) return ws.close(GONE.full, 'full')
+    const id = room.add((s) => ws.readyState === 1 && ws.send(s))
+    ws.on('message', (data) => (String(data) === 'ping' ? ws.send('pong') : room.hear(id, data)))
     ws.on('close', () => {
-      clearInterval(refill)
-      room.players.delete(me.id)
-      tell({ leave: me.id })
+      room.drop(id)
       if (!room.players.size) room.emptied = Date.now()
     })
   })

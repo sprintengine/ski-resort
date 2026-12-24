@@ -5,7 +5,7 @@ import * as clock from './clock.js'
 import { autopilot, newSkier, step } from './ski.js'
 import { OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
-import { between, connect } from './net.js'
+import { between, connect, newCode, tidy } from './net.js'
 import { wildlife } from './wildlife.js'
 import { hear, mute, startSound, thud, tread } from './sound.js'
 import { chase, newRig } from './camera.js'
@@ -313,39 +313,43 @@ const goodbye = (id) => {
     friends.delete(id)
   }
 }
-function join(name) {
-  if (!/^#[a-z0-9-]+$/i.test(location.hash))
-    history.replaceState(
-      null,
-      '',
-      '#' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''),
+// Joins a group, or starts one. The answer is empty when it worked, and otherwise says why it did not.
+const WHY = { 1013: 'That group is full', 4004: 'No group has that code' }
+const join = (name, code, only) =>
+  new Promise((done) => {
+    const line = connect(
+      code,
+      { name, outfit },
+      {
+        at: () => Math.max(0, seconds() - 40).toFixed(2),
+        clock: (s) => {
+          net = line
+          history.replaceState(null, '', '#' + code)
+          done('')
+          if (Math.abs(s + 40 - seconds()) < 1.5) return
+          base = s + 40
+          baseAt = performance.now()
+          frames = 0
+        },
+        refused: (why) => done(WHY[why] || 'The group could not be reached'),
+        all: (l) => l.forEach(welcome),
+        full: () => {
+          full = true
+          setTimeout(() => {
+            full = false
+          }, 8000)
+        },
+        join: welcome,
+        leave: goodbye,
+        lost: () => [...friends.keys()].forEach(goodbye),
+        move: ([id, s]) => {
+          const f = friends.get(id)
+          if (f) f.reports.push({ t: performance.now(), s })
+        },
+      },
+      only,
     )
-  net = connect(
-    location.hash.slice(1, 25),
-    { name, outfit },
-    {
-      clock: (s) => {
-        base = s + 40
-        baseAt = performance.now()
-        frames = 0
-      },
-      all: (l) => l.forEach(welcome),
-      full: () => {
-        full = true
-        setTimeout(() => {
-          full = false
-        }, 8000)
-      },
-      join: welcome,
-      leave: goodbye,
-      lost: () => [...friends.keys()].forEach(goodbye),
-      move: ([id, s]) => {
-        const f = friends.get(id)
-        if (f) f.reports.push({ t: performance.now(), s })
-      },
-    },
-  )
-}
+  })
 // A friend on the lift says which chair they are on, and is drawn on it, so that they never trail behind it.
 const onChair = (f) => {
   const s = f.reports.at(-1)?.s
@@ -421,6 +425,7 @@ const HOW =
   'Hold <b>forward</b> and turn to carve. Turn by itself to slide.<br>Hold <b>back</b> to slow down, or back and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.'
 let said = '',
   intro = 0,
+  codeShown = 0,
   full = false
 const say = (h) => {
   if (h === said) return
@@ -436,6 +441,7 @@ function hint(sec) {
   if (doll) return doll.age > 1.2 ? 'Press <b>space</b> to get up' : ''
   if (atLift()) return clock.liftOpen(sec) ? 'Press <b>E</b> to take the lift' : 'The lift is shut until 8:00'
   if (full) return 'That group is full, so you are skiing alone'
+  if (performance.now() < codeShown) return 'Friends can join with that code. Press it to copy a link.'
   if (performance.now() < intro) return HOW
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
@@ -482,31 +488,60 @@ function begin(name) {
   setTimeout(() => $('#start').remove(), 700)
   document.activeElement?.blur()
   startSound()
-  join(name)
   $('#invite').hidden = false
-  $('#invite').onclick = async (e) => {
-    e.target.blur()
+  // Nobody is connected to anything until they want company.
+  const b = $('#invite')
+  const group = () => (b.textContent = location.hash.slice(1))
+  if (net) group()
+  b.onclick = async () => {
+    b.blur()
+    if (!net) {
+      b.disabled = true
+      const why = await join(name, newCode())
+      b.disabled = false
+      if (!why) {
+        group()
+        codeShown = performance.now() + 9e3
+        return
+      }
+      b.textContent = why
+      return setTimeout(() => (b.textContent = 'Play with friends'), 3000)
+    }
     try {
       await navigator.clipboard.writeText(location.href)
-      e.target.textContent = 'Link copied'
+      b.textContent = 'Link copied'
     } catch {
       prompt('Send this link to your friends', location.href)
     }
-    setTimeout(() => {
-      e.target.textContent = 'Invite friends'
-    }, 2000)
+    setTimeout(group, 2000)
   }
 }
 const form = $('#start form')
 try {
-  form.name.value = localStorage.getItem('name') || ''
+  form.elements.name.value = localStorage.getItem('name') || ''
 } catch {}
-form.onsubmit = (e) => {
+const link = tidy(location.hash)
+form.elements.code.value = link
+form.elements.code.oninput = (e) => e.target.setCustomValidity('')
+form.onsubmit = async (e) => {
   e.preventDefault()
-  const name = form.name.value.trim() || 'Skier'
+  const name = form.elements.name.value.trim() || 'Skier'
   try {
     localStorage.setItem('name', name)
   } catch {}
+  const box = form.elements.code,
+    code = tidy(box.value),
+    go = form.querySelector('button')
+  if (code) {
+    go.disabled = true
+    // A link always works, even after everyone has gone home. A code that is typed in has to belong to a group.
+    const why = await join(name, code, code !== link)
+    go.disabled = false
+    if (why) {
+      box.setCustomValidity(why)
+      return box.reportValidity()
+    }
+  } else history.replaceState(null, '', location.pathname)
   begin(name)
 }
 
@@ -643,6 +678,7 @@ function frame(now) {
   say(hint(sec))
   const liftFar = Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({
+    hour,
     speed: ride ? 6 : doll ? doll.speed * 0.6 : speed,
     onSnow: !me.air && !ride && !doll,
     piste: me.piste,
