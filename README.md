@@ -55,4 +55,5 @@ There is no build step. Run the tests with `npm test`.
 ## Credits
 
 The sounds are public domain recordings, listed in [`public/sounds`](public/sounds/README.md).
+The songs in `public/music` were made with Suno. The game does not play them yet.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.
