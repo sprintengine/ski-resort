@@ -1,0 +1,20 @@
+{
+  "name": "fresh-paint",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A painted mountain to ski down with your friends",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "three": "^0.180.0"
+  }
+}
