@@ -83,6 +83,7 @@ function drop() {
   for (const k in pressed) pad.game?.release(pressed[k])
   pressed = {}
   Object.assign(pad, REST)
+  pad.model?.spin(0, 0)
 }
 function poll() {
   if (!inUse()) return drop()
