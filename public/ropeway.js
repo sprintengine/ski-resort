@@ -203,7 +203,7 @@ export const open = (secs, sec) => untilLast(sec) > max(0, secs - 85)
 
 // The two big cabins. When one goes up the other comes down, and they pass each other half way. They leave at the same times on every
 // day, the last time just after the lifts shut, and an even number of times, so that each one spends the night where it began.
-export const TRIPS = 8
+export const TRIPS = 2 * Math.round(untilLast(0) / 160) // one leaves about every 80 seconds, however long the day is
 export function shuttle(way) {
   const { whole } = way,
     ride = clamp(50 + whole / 125, 60, 67),

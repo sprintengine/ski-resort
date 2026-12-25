@@ -214,7 +214,9 @@ vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 
  return c;}
 vec3 fogc(vec3 c,vec3 p){vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));return mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/${HAZE}.,1.35)));}
 `
-const PLACE = `vec4 place(vec3 w,vec2 o,float bias){vec4 v=viewMatrix*vec4(w,1.);vec4 c=projectionMatrix*v;float z=min(v.z+bias,-.31);if(v.z>-.35)return vec4(2.,2.,2.,1.);c.z=(projectionMatrix[2][2]*z+projectionMatrix[3][2])/(-z)*c.w;c.xy+=o/res*2.*c.w;return c;}
+// A corner that is behind you stays where it is, so that the graphics card can cut the shape off there. All four corners of a brush
+// stroke are given the same place, so a stroke that is behind you shrinks to nothing.
+const PLACE = `vec4 place(vec3 w,vec2 o,float bias){vec4 v=viewMatrix*vec4(w,1.);vec4 c=projectionMatrix*v;float z=min(v.z+bias,-.31);if(v.z>-.35)return c;c.z=(projectionMatrix[2][2]*z+projectionMatrix[3][2])/(-z)*c.w;c.xy+=o/res*2.*c.w;return c;}
 vec2 along(vec3 w,vec3 d){vec3 v=(viewMatrix*vec4(w,1.)).xyz,e=mat3(viewMatrix)*d;float z=max(-v.z,.5);return foc*(e.xy/z+v.xy*e.z/(z*z));}
 `
 export const BRUSHF = `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;gl_FragColor=vec4(c.rgb+(b.r-.5)*.085+h*.14,b.a*c.a);}`
@@ -918,7 +920,8 @@ function treeShape(kind, level) {
   g.setIndex(ix)
   return g
 }
-// `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
+// A stroke that is nearly level with you would be drawn across the whole picture, so it is left out, and none is ever drawn much
+// longer than it is. `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
 export function forest(scene, trees, most = trees.length) {
   const shape =
     LIGHT +
@@ -932,7 +935,7 @@ export function forest(scene, trees, most = trees.length) {
    if(own.x<.5)col=green*(1.-.3*own.z);else if(own.x<1.5)col=white;else col=lamp(vec3(.5,.29,.22),n,0.);
    if(own.x<1.5)col=mix(col,mix(green,white,.5),.55*smoothstep(260.,1000.,vz));
    float here=smoothstep(.27,.27+1.6/h,length(tree.xz-cameraPosition.xz)/h);if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
-   col+=(q-.5)*.09;c=vec4(fogc(col,w),here);u=vec2(cor.x,cor.y*.5+.5);vec2 z=along(w,d*h*cor.z);float zl=length(z);vec2 e=zl>.01?z/zl:vec2(0.,-1.);
+   if(vz<max(.9,cor.z*h*1.1)){gl_Position=vec4(2.,2.,2.,1.);return;}col+=(q-.5)*.09;c=vec4(fogc(col,w),here);u=vec2(cor.x,cor.y*.5+.5);vec2 z=along(w,d*h*cor.z);float zl=min(length(z),cor.z*px*1.5);vec2 e=zl>.01?normalize(z):vec2(0.,-1.);
    vec2 sz=vec2(max(zl,cor.w*px),max(cor.w*px,1.));gl_Position=place(w,e*(cor.x-.5)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5*(own.x==1.?1.:1.25-.85*cor.x),h*(own.x>1.5?0.:.012));}`
   // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
   const rich = mat(

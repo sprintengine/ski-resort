@@ -460,7 +460,7 @@ function getUp() {
 }
 
 /* ---------- the clock, the lift and friends ---------- */
-let base = 40,
+let base = clock.START,
   baseAt = performance.now()
 const seconds = () => base + (performance.now() - baseAt) / 1000
 const friends = new Map()

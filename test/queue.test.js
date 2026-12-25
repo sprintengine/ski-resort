@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DAY, EMPTIES, liftOpen, liftSeconds, NIGHT } from '../public/clock.js'
+import { DAY, EMPTIES, liftOpen, liftSeconds, NIGHT, untilLast } from '../public/clock.js'
 import { due, gateAt, lane, mouthAt, PACE, people, spot, ticketFor, WALK, whereIs } from '../public/queue.js'
 
 const none = new Set()
@@ -8,9 +8,9 @@ const chairAt = (sec) => liftSeconds(sec) * PACE
 const waiting = (sec, side = -1) => people(chairAt(sec), side, none).filter((c) => c.ticket > chairAt(sec))
 test('the queue is short at eight and long at noon, and it clears after the last lift', () => {
   assert.ok(waiting(30).length < 5)
-  assert.ok(waiting(300).length > 6, String(waiting(300).length))
+  assert.ok(waiting(DAY / 2).length > 6, String(waiting(DAY / 2).length))
   assert.equal(waiting(DAY + 60).length, 0)
-  assert.ok(waiting(DAY + NIGHT + 300).length > 6, 'and it all happens again the next day')
+  assert.ok(waiting(DAY + NIGHT + DAY / 2).length > 6, 'and it all happens again the next day')
 })
 test('nobody shares a chair with someone from their own lane, or stands on anybody', () => {
   for (let sec = 100; sec < 560; sec += 3.7)
@@ -81,9 +81,9 @@ test('a missed chair never leads to the seat that a friend has', () => {
 })
 test('everyone who joins before the lift shuts gets to the top', () => {
   let last = 0
-  for (let sec = 540; liftOpen(sec); sec += 1) last = Math.max(last, through(sec, 3.5).sec)
+  for (let sec = untilLast(0) - 27; liftOpen(sec); sec += 1) last = Math.max(last, through(sec, 3.5).sec)
   assert.ok(last + 90 < EMPTIES, `the last one sat down at ${last}, and the chairs stop at ${EMPTIES}`)
   assert.ok(EMPTIES < DAY + NIGHT)
-  const strangers = Math.max(...[-1, 1].flatMap((side) => people(chairAt(560), side, none).map((c) => c.ticket)))
+  const strangers = Math.max(...[-1, 1].flatMap((side) => people(chairAt(untilLast(0) - 7), side, none).map((c) => c.ticket)))
   assert.ok(strangers / PACE + 90 < EMPTIES)
 })

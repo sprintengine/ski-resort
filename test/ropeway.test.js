@@ -112,7 +112,7 @@ test('the two cabins pass half way, and are at opposite ends when the doors are 
 })
 test('a ride takes about a minute, the doors stay open long enough, and the last cabin leaves after the lifts shut', () => {
   assert.ok(cars.ride >= 60 && cars.ride <= 75)
-  assert.ok(cars.wait > 11, `${cars.wait}`)
+  assert.ok(cars.wait > 11 && cars.wait < 30, `${cars.wait}`)
   const shut = untilLast(0),
     { leaves } = cars.when(shut - 0.5)
   assert.ok(leaves < 2 && cars.when(shut + 2).moving)
