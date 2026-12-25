@@ -108,8 +108,11 @@ test('the shelf is narrow for a hundred metres, with a bank on the right and a d
     assert.ok(sheer(world.height, p, q))
   }
   const { me, falls } = down(shelf, a + 20, b, () => ({ turn: 0.45 }), 12)
-  assert.equal(falls[0], 'fall')
-  assert.ok(me.top - me.p.y > 8 && sheer(world.height, me.left, me.p), 'over the edge')
+  assert.equal(falls[0], 'drop')
+  // Where they come down, if nothing is in the way.
+  const [far, t] = [me.p.clone(), 1.5]
+  far.addScaledVector(me.v, t)
+  assert.ok(me.top - world.height(far.x, far.z) > 16 && sheer(world.height, me.left, far), 'over the edge')
   // Someone who drifts off it slowly goes much further along the face than away from it.
   const [p, q] = [
     [170, -5],

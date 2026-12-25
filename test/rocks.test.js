@@ -1,0 +1,117 @@
+// Bare rock, slopes that are too steep to climb, and the long way down from a cliff.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { newSkier, pitch, ROCK, step } from '../public/ski.js'
+import { ragdoll } from '../public/skier.js'
+import { FIRST, unpack } from '../public/unpack.js'
+import { build } from '../public/world.js'
+import * as THREE from 'three'
+
+const still = { turn: 0, forward: false, back: false, tuck: false }
+// Ground that only changes along z, which is the way that the skier faces.
+const ground = (height, piste = 0) => ({
+  height: (x, z) => height(z),
+  normal(x, z) {
+    const s = (height(z - 0.5) - height(z + 0.5)) / 1,
+      l = Math.hypot(1, s)
+    return [0, 1 / l, s / l]
+  },
+  piste: () => piste,
+  wall: () => null,
+})
+function ski(world, input, seconds, speed) {
+  const me = newSkier(0, 0, world),
+    heard = []
+  me.yaw = 0
+  me.v.set(0, 0, speed)
+  for (let i = 0; i < seconds * 120 && !heard.length; i++)
+    step(me, { ...still, ...input }, world, 1 / 120, (what, _, why) => what === 'crash' && heard.push(why))
+  return { me, why: heard[0] }
+}
+const tan = (degrees) => Math.tan(degrees / 57.2958)
+
+test('you can pole up a gentle hill, but not up a steep one', () => {
+  const up = (degrees) =>
+    ski(
+      ground((z) => z * tan(degrees)),
+      { forward: true },
+      6,
+      0,
+    ).me.p.z
+  assert.ok(up(8) > 6 && up(20) > 2, `${up(8)} and ${up(20)}`)
+  assert.ok(up(41) < 0.3 && up(45) < 0.3, `${up(41)} and ${up(45)}`)
+})
+test('skis do not hold on bare rock, and a run is never rock', () => {
+  assert.equal(
+    ski(
+      ground((z) => -z * tan(54)),
+      {},
+      2,
+      3,
+    ).why,
+    'rock',
+  )
+  assert.equal(
+    ski(
+      ground((z) => -z * tan(54), 1),
+      {},
+      1,
+      3,
+    ).why,
+    undefined,
+  )
+  assert.equal(
+    ski(
+      ground((z) => -z * tan(44)),
+      {},
+      2,
+      3,
+    ).why,
+    undefined,
+    'steep snow',
+  )
+})
+test('over a high cliff there is no way back, and a jump that ends well is left alone', () => {
+  const edge = (drop, below) => ground((z) => (z < 5 ? 0 : z < 6 ? -drop * (z - 5) : -drop - (z - 6) * tan(below)))
+  assert.equal(ski(edge(80, 10), {}, 4, 12).why, 'drop')
+  assert.equal(ski(edge(5, 25), {}, 3, 12).why, undefined)
+})
+test('no run is anywhere near as steep as rock', async () => {
+  const world = build()
+  // The shelf has a cliff beside it, and is a run all the same.
+  for (const r of world.runs.slice(0, 3))
+    for (const [x, z] of r.pts) if (Math.max(Math.abs(x), Math.abs(z)) < 1000) assert.ok(pitch(world.height, x, z) < ROCK * 0.85)
+  const about = JSON.parse(readFileSync(new URL('../public/wengen/area.json', import.meta.url))),
+    pieces = new Map()
+  assert.equal(FIRST, about.first)
+  for (const { name, points } of about.runs)
+    for (const [x, z] of points) {
+      const [c, r] = [Math.floor((x - about.west) / 512), Math.floor((z - about.north) / 512)],
+        key = `${c}_${r}`
+      if (!pieces.has(key))
+        pieces.set(key, await unpack(readFileSync(new URL(`../public/wengen/${key}.bin`, import.meta.url)), c, r))
+      const s = pitch(pieces.get(key).height, x, z)
+      assert.ok(s < ROCK * 0.85, `${name} at ${x} ${z}: ${s}`)
+    }
+})
+test('whoever falls beats the air with their arms and legs until the ground comes, and stays in one piece', () => {
+  const o = new THREE.Object3D()
+  o.position.set(0, 60, 0)
+  const doll = ragdoll(o, new THREE.Vector3(0, -5, 8), { height: () => 0, wall: () => null }, true)
+  let shown
+  o.show = (J) => (shown = J)
+  let least = 9,
+    most = -9
+  for (let i = 0; i < 240; i++) {
+    doll.step(1 / 120)
+    doll.draw()
+    const out = shown.hand[0].clone().sub(shown.chest)
+    least = Math.min(least, out.dot(shown.face))
+    most = Math.max(most, out.dot(shown.face))
+    assert.ok(out.length() < 1.1, `${out.length()}`)
+  }
+  assert.ok(doll.flail && most - least > 0.4, `${most - least}`)
+  for (let i = 0; i < 500; i++) doll.step(1 / 120)
+  assert.ok(!doll.flail && doll.since > 0)
+})

@@ -213,14 +213,14 @@ test('hitting something solid at speed is a crash', () => {
   assert.equal(heard[0][0], 'crash')
 })
 
-test('a jump remembers how high it was, so that a long fall can be told from a hard landing', () => {
+test('a long fall is told from a hard landing before the ground comes', () => {
   const cliff = { ...slope(0), height: (x, z) => (z > 10 ? -30 : 0) }
   const heard = [],
     me = newSkier(0, 0, cliff)
   me.v.set(0, 0, 14)
   for (let i = 0; i < 900 && !heard.length; i++) step(me, still, cliff, 1 / 120, (...e) => heard.push(e))
-  assert.deepEqual([heard[0][0], heard[0][2]], ['crash', 'fall'])
-  assert.ok(me.top - me.p.y > 29)
+  assert.deepEqual([heard[0][0], heard[0][2]], ['crash', 'drop'])
+  assert.ok(me.top - me.p.y > 1 && me.p.y > -30, 'which is known while there is still a long way to go')
 })
 
 // Bumps one metre high and ten metres apart.

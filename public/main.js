@@ -3,12 +3,12 @@ import { area, start as chosen } from './areas.js'
 import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
-import { newSkier, press as pressFor, sheer, SOON, step, tapped, way } from './ski.js'
+import { newSkier, pitch, press as pressFor, ROCK, sheer, SOON, step, tapped, way } from './ski.js'
 import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
-import { hear, mute, silent, startSound, thud, tread } from './sound.js'
+import { hear, mute, scream, silent, startSound, thud, tread } from './sound.js'
 import { thumbs } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
@@ -342,12 +342,18 @@ let dead = 0
 function heard(what, how, cause) {
   const v = me.v.clone(),
     deep = 1 - me.piste
-  if (what === 'crash') {
+  if (what === 'crash' && cause === 'drop') {
+    doll = ragdoll(hero, v, world, true)
+    me.v.set(0, 0, 0)
+    doll.fell = true
+    doll.hush = scream()
+  } else if (what === 'crash') {
     puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
     thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world)
     me.v.set(0, 0, 0)
     doll.fell = cause === 'fall'
+    doll.rock = cause === 'rock'
     doll.iced = cause === 'ice'
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
@@ -445,6 +451,8 @@ function toTop() {
   ride = wait = doll = null
   rig.on = false
 }
+const onRock = () => pitch(world.height, doll.hip.x, doll.hip.z) > ROCK * 0.95
+const canRise = () => !!doll && !dead && !doll.flail && doll.since > 1.2 && !onRock()
 function getUp() {
   const { x, z } = doll.hip
   me.p.set(x, 0, z)
@@ -701,7 +709,8 @@ function hint(sec) {
   if (ride) return touch.on ? '' : `Press <b>${pad.on ? pad.names.act : 'E'}</b> to skip to the top`
   if (dead) return 'That was a cliff'
   if (doll?.iced) return 'Go straight over the ice, and turn after it'
-  if (doll) return doll.age > 1.2 && !touch.on ? `Press <b>${pad.on ? pad.names.act : 'space'}</b> to get up` : ''
+  if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
+  if (doll) return canRise() && !touch.on ? `Press <b>${pad.on ? pad.names.act : 'space'}</b> to get up` : ''
   if (wait) return wait.hint
   if (performance.now() - late < 1500) return 'The mountain ahead is still loading'
   if (performance.now() < notice.until) return notice.text
@@ -726,7 +735,7 @@ addEventListener('keydown', (e) => {
 function press(code) {
   if (rides?.press(code)) return
   key[code] = true
-  if (code === 'Space' && !dead && doll?.age > 1.2) {
+  if (code === 'Space' && canRise()) {
     getUp()
     key.Space = false
   }
@@ -737,8 +746,7 @@ function press(code) {
 const release = (code) => (key[code] = false)
 const touch = thumbs({ press, release })
 // What the one big button does now, by name. It has none when there is nothing for it to do.
-const does = () =>
-  ride || rides?.skips ? 'Skip' : dead || wait || rides?.on ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : ''
+const does = () => (ride || rides?.skips ? 'Skip' : dead || wait || rides?.on ? '' : !doll ? 'Crouch' : canRise() ? 'Get up' : '')
 if (pad.on) touch.hide() // it has been in use since the title
 pad.heard(() => {
   touch.hide()
@@ -1032,13 +1040,27 @@ function frame(now) {
     if (doll.speed > 3 && Math.random() < 0.6 && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
       puff(doll.hip, V(0, 1, 0), 2, 3)
     // The whole drop counts, because the first knock is often against the face of the cliff.
-    if (doll.fell && !dead && doll.age < 3 && me.top - doll.hip.y > 16 && sheer(world.height, me.left, doll.hip))
+    if (doll.hush && !doll.flail) {
+      doll.hush()
+      doll.hush = null
+      thud(1)
+      puff(doll.hip, V(0, 2, 0), 70, 8, 1.4)
+    }
+    if (
+      (doll.rock || (doll.fell && !doll.flail && doll.since < 3)) &&
+      !dead &&
+      me.top - doll.hip.y > 16 &&
+      sheer(world.height, me.left, doll.hip)
+    )
       dead = performance.now()
     const gone = dead ? (now - dead) / 1000 : 0
     $('#dark').style.opacity = clamp((gone - 2.2) / 1.2, 0, 1)
     if (dead) {
       if (gone > 4.2 && !travelling) wake()
-    } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5)) getUp()
+    } else if (onRock()) {
+      // Nobody can stand up there. Whoever is still on it after a while has to be fetched.
+      if (doll.since > 14) dead = performance.now()
+    } else if (doll.since > 6 || (doll.since > 2.4 && doll.speed < 0.5)) getUp()
   } else if (rides?.on) {
     rides.step(me, sec, dt, asked(), rig)
     acc = 0

@@ -1,6 +1,6 @@
 // The sounds. Each one is a public domain recording, listed in sounds/README.md.
 import { musician } from './music.js'
-const FILES = ['glide', 'powder', 'carve', 'wind', 'lift', 'step', 'fall']
+const FILES = ['glide', 'powder', 'carve', 'wind', 'lift', 'step', 'fall', 'scream']
 let ctx,
   out,
   music = () => {}
@@ -93,11 +93,22 @@ function play(name, volume, at, length) {
   g.gain.value = volume
   s.connect(g).connect(out)
   s.start(0, at, length)
+  return g.gain
 }
 // Each of these files holds several takes, one after another, so that the same one is not heard every time.
 const take = (name, takes, gap) => (volume) => play(name, volume, Math.floor(Math.random() * takes) * gap, gap)
 export const tread = take('step', 8, 0.7)
 export const thud = take('fall', 4, 1.2)
+// A long way down. It gets quieter as you fall, and the answer is what ends it.
+const yell = take('scream', 2, 4)
+export function scream() {
+  const g = yell(0.55)
+  g?.setTargetAtTime(0.12, ctx.currentTime + 0.6, 1.4)
+  return () => {
+    g?.cancelScheduledValues(ctx.currentTime)
+    g?.setTargetAtTime(0, ctx.currentTime, 0.04)
+  }
+}
 // Whether the browser still holds the sound back. It waits for a key or a click, and a game pad does not count.
 export const silent = () => !!ctx && ctx.state !== 'running'
 export const mute = () => {
