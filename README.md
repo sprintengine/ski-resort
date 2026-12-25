@@ -44,7 +44,7 @@ On a tablet or a phone, a stick on the left steers and a button on the right cro
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
 
-The camera looks down the hill by itself. If you turn it to the side, it comes back once you are moving.
+The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
@@ -66,7 +66,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
-- `public/camera.js` keeps the camera uphill of you, looking down the mountain.
+- `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
 - `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
 - `public/skier.js` is the skier's body, and what happens when it falls.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
