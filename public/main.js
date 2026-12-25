@@ -382,7 +382,7 @@ function getUp() {
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
   me.air = me.tuck = false
-  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.flick = me.light = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.flick = me.light = me.halt = 0
   me.n.set(...n)
   doll = null
   look.crouch = 1
@@ -569,9 +569,9 @@ function point() {
 
 /* ---------- the words and the keys ---------- */
 const HOW =
-  'Tap <b>A</b> or <b>D</b> to carve, and keep holding to skid. Hold <b>W</b> as well for a long carve.<br>Tap either <b>twice</b> to flick the tails round.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
+  'Tap <b>A</b> or <b>D</b> to carve, and keep holding to skid. Hold <b>W</b> as well for a long carve.<br>Tap either <b>twice</b> to flick the tails round.<br>Hold <b>S</b> to slow down, or S and turn to stop hard. Tap S <b>twice</b> to stop sideways.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
 const HOW_TOUCH =
-  'Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Push it to one side <b>twice</b> to flick the tails round.<br>Pull it <b>down</b> to stop.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
+  'Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Push it to one side <b>twice</b> to flick the tails round.<br>Pull it <b>down</b> to stop, or <b>twice</b> to stop sideways.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
 let said = '',
   intro = 0,
   notice = { text: '', until: 0 }
@@ -713,7 +713,7 @@ function enterQueue(now, sec) {
   wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
   held.add(wait.ticket * l.side)
   me.air = me.tuck = false
-  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = me.flick = me.light = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = me.flick = me.light = me.halt = 0
 }
 function stepQueue(now, dt) {
   const { l } = wait,

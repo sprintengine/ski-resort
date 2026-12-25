@@ -23,6 +23,8 @@ export const newSkier = (x, z, world) => ({
   flick: 0, // how many seconds of a flick of the tails are left
   whip: 0, // how far that flick turns the skis
   light: 0, // how much weight is off the snow, from 0 to 1
+  halt: 0, // the side of a parallel stop, or 0
+  last: 1, // the side that was last turned to
   mode: 'glide',
   air: false,
   airTime: 0,
@@ -109,7 +111,20 @@ export function step(me, input, world, dt, emit = () => {}) {
   me.tuck = tuck
   me.piste = world.piste(p.x, p.z)
   me.poling = Math.max(0, me.poling - dt * 4)
-  me.mode = back ? (Math.abs(turn) > 0.3 ? 'stop' : 'plough') : !turn ? 'glide' : me.slide > 0.5 ? 'slide' : 'carve'
+  if (Math.abs(turn) > 0.3) me.last = Math.sign(turn)
+  if (Math.abs(turn) > 0.3 || forward || tuck) me.halt = 0
+  else if (input.quick === 'back' && !me.air && speed > 1) me.halt = Math.abs(me.edge) > 0.1 ? Math.sign(me.edge) : me.last
+  me.mode = me.halt
+    ? 'stop'
+    : back
+      ? Math.abs(turn) > 0.3
+        ? 'stop'
+        : 'plough'
+      : !turn
+        ? 'glide'
+        : me.slide > 0.5
+          ? 'slide'
+          : 'carve'
   me.plough += ((me.mode === 'plough' ? 1 : 0) - me.plough) * ease(8, dt)
 
   me.top = me.air ? Math.max(me.top, p.y) : p.y // how high this jump has been
@@ -117,7 +132,7 @@ export function step(me, input, world, dt, emit = () => {}) {
     me.airTime += dt
     me.spin = turn * 1.6
     me.yaw += me.spin * dt
-    me.over = me.flick = me.light = 0
+    me.over = me.flick = me.light = me.halt = 0
     me.edge += (turn * 0.3 - me.edge) * ease(4, dt)
     v.y -= G * dt
     v.multiplyScalar(1 - (tuck ? 0.0012 : 0.0032) * speed * dt)
@@ -169,7 +184,8 @@ export function step(me, input, world, dt, emit = () => {}) {
     // Too slow to be held up on an edge, the skis can only be swung round, with your weight over the tips.
     const slow = 1 - smooth(3.5, 7.5, speed)
     me.over = Math.max(slow * Math.min(1, a / 0.4), me.light)
-    if (input.quick === 'left' || input.quick === 'right') flick(input.quick === 'left' ? 1 : -1)
+    const { quick } = input
+    if (quick === 'back' ? me.halt : quick) swing(quick === 'back' ? me.halt : quick === 'left' ? 1 : -1)
     const want = stop || me.flick ? 1 : Math.max(smooth(0.5, 0.9, a), me.over)
     me.slide += (want - me.slide) * ease(want > me.slide ? 7 : 4.5, dt)
     me.edge += (dir * Math.min(1, a / 0.45) * (1 - want) - me.edge) * ease(2.6, dt)
@@ -184,14 +200,19 @@ export function step(me, input, world, dt, emit = () => {}) {
       room = speed > 1 ? clamp((reach - wrap(me.yaw - heading) * dir) / 0.5, -1, 1) : 0.9,
       fall = wrap(me.yaw - Math.atan2(n.x, n.z)) * dir,
       past = forward || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
-    const swing = dir * want * mix(stop ? 4.5 : 3.4, 2.2 * past, slow) * room
-    me.spin += (arc * (1 - want) + swing - me.spin) * ease(want ? 7 : 9, dt)
+    const round = dir * want * mix(stop ? 4.5 : 3.4, 2.2 * past, slow) * room
+    me.spin += (arc * (1 - want) + round - me.spin) * ease(want ? 7 : 9, dt)
     const was = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     if (me.flick) {
       const done = (left) => smooth(0, 1, 1 - left / FLICK),
         left = Math.max(0, me.flick - dt)
       me.spin = (me.whip * (done(left) - done(me.flick))) / dt
       me.flick = left
+    } else if (me.halt) {
+      // Straight across the hill is where the skis hold once they have stopped.
+      const rest = steep > 0.8 ? wrap(Math.atan2(n.x, n.z) + me.halt * 1.55 - me.yaw) : 0
+      me.spin = 5 * slow * rest
+      if (speed < 0.3 && Math.abs(rest) < 0.1) me.halt = 0
     }
     me.light = Math.sin((Math.PI * me.flick) / FLICK)
     me.yaw += me.spin * dt
@@ -258,16 +279,20 @@ export function step(me, input, world, dt, emit = () => {}) {
     }
     if (me.time - me.landed > 0.25) me.landHit = 0
 
-    // Slow skis go right round until they are well across the hill on that side. The faster you go, the less they leave the
-    // way that you are going, so that a flick at speed is only a kick of the tails.
-    function flick(side) {
+    // In a flick, slow skis go right round until they are well across the hill on that side. The faster you go, the less they
+    // leave the way that you are going, so that a flick at speed is only a kick of the tails. In a parallel stop they always
+    // go across, but not so far that they point up the hill.
+    function swing(side) {
       const hill = slow * smooth(0.4, 1.2, steep),
         fallLine = Math.atan2(n.x, n.z),
         mid = Math.atan2(mix(Math.sin(heading), Math.sin(fallLine), hill), mix(Math.cos(heading), Math.cos(fallLine), hill)),
-        round = (mid - me.yaw) * side + mix(0.6, 1.25, slow),
+        up = steep > 0.8 ? wrap(mid - fallLine) * side : 0,
+        reach = me.halt ? Math.min(1.5, 1.6 - up) : mix(0.6, 1.25, slow),
         whole = Math.PI * 2,
-        turn = ((round % whole) + whole) % whole
-      me.whip = turn > 4 ? 0 : side * turn // skis that are there already only hop
+        turn = ((((mid - me.yaw) * side + reach) % whole) + whole) % whole
+      // Skis that are further round already come back for a stop, and only hop in a flick.
+      me.whip = side * (turn < 4 ? turn : me.halt ? turn - whole : 0)
+      me.last = side
       me.flick = FLICK
     }
   }

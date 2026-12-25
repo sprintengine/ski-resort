@@ -119,6 +119,26 @@ test('a flick at speed kicks the tails out, and neither stops you nor throws you
   assert.ok(after.v.length() > 13, String(after.v.length()))
   assert.ok(!after.air && !heard.length)
 })
+test('two taps of S stop you with both skis across the hill, on the side that they lean to', () => {
+  for (const [turn, side] of [
+    [0.45, 1],
+    [-0.45, -1],
+  ]) {
+    const start = { turn: (t) => (t < 0.5 ? turn : 0), quick: flick('back', 0.75) },
+      input = (t) => ({ turn: start.turn(t), ...start.quick(t) }),
+      swung = ski(slope(0.25), input, 1.2),
+      stopped = ski(slope(0.25), input, 3.5)
+    assert.ok(swung.yaw * side > 1.2 && swung.plough < 0.05, String(swung.yaw))
+    assert.ok(stopped.v.length() < 0.1 && !stopped.halt, String(stopped.v.length()))
+    assert.ok(Math.abs(stopped.yaw * side - 1.55) < 0.15, String(stopped.yaw))
+  }
+})
+test('a parallel stop holds without a key, and steering, pushing or crouching ends it', () => {
+  const halt = (more) => ski(slope(0.25), (t) => ({ ...flick('back')(t), ...(t > 0.4 && more) }), 0.5)
+  assert.equal(halt({}).mode, 'stop')
+  assert.equal(halt({ back: true }).mode, 'stop', 'the second tap may be held')
+  for (const more of [{ turn: 0.45 }, { forward: true }, { tuck: true }]) assert.notEqual(halt(more).mode, 'stop')
+})
 test('back and turn stops hard', () => {
   const stop = ski(slope(0.2), { turn: 1, back: true }, 2),
     plough = ski(slope(0.2), { back: true }, 2)
