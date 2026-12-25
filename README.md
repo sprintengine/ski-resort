@@ -21,7 +21,8 @@ their head, and an arrow at the edge of the screen points to the ones you cannot
 To let other computers reach the game, start it with `HOST=0.0.0.0 npm start`, or put it behind a web
 server that passes WebSockets through. `PORT` changes the port.
 
-To put it on Cloudflare, run `npm run deploy`. One small server then joins up the people who
+The game is on <https://freshpaint.gamedog.dev>. To put a copy on your own Cloudflare account, change `routes` in
+`wrangler.jsonc` to your own domain or take it out, and run `npm run deploy`. One small server then joins up the people who
 ski together, and sleeps when there are none. Anyone who has the address can join them.
 
 | Do this | With |
