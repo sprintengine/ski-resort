@@ -76,7 +76,8 @@ function stock(scene, baked, most, { from = 0, to = 1e9, tall = 1e6, soft = true
   o.frustumCulled = false
   o.visible = false
   scene.add(o)
-  let n = 0
+  let n = 0,
+    first = true
   return {
     o,
     list,
@@ -86,7 +87,9 @@ function stock(scene, baked, most, { from = 0, to = 1e9, tall = 1e6, soft = true
     },
     end() {
       g.instanceCount = n
-      o.visible = n > 0
+      // Even an empty one is looked at once, so that its shape is on the graphics card long before it is needed.
+      o.visible = n > 0 || first
+      first = false
       if (!n) return
       data.clearUpdateRanges()
       data.addUpdateRange(0, n * REC)
@@ -318,6 +321,8 @@ function posts(scene, world, signs) {
       p.o.position.y += height(s.x, s.z)
       p.o.position.z += s.z
       p.o.rotation.y = s.a + Math.PI
+      // The paint of the board is drawn a little nearer than it is, and the words lie on top of it.
+      p.o.position.lerp(eye, Math.min(0.5, 0.12 / p.o.position.distanceTo(eye) + 0.006))
     }
   }
 }
