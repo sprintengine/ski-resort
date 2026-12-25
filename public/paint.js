@@ -75,10 +75,14 @@ const AREA = area(),
   UV = WRAPS ? (p) => `((${GRID(p)}+.5)/${S}.)` : (p) => `((${p}+${HALF}.5)/${S}.)`,
   LESS = CELL > 1 ? `-${f1(Math.log2(CELL))}` : '', // the sharper copy of a picture to use where its dots are bigger
   HAZE = WRAPS ? 8500 : 1500 // metres. The real mountains are far away, and have to be seen.
+// How deep the ripples look that the wind makes in untouched snow. The real sun of noon shines straight across them, and they lie on
+// every open slope there, so they are less deep, or the slopes would look striped.
+const RIPPLES = WRAPS ? '.5' : '1.25'
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 export const U = {
   hT: { value: null },
+  tall: { value: null },
   bT: { value: null },
   nT: { value: null },
   lane: { value: null },
@@ -189,14 +193,14 @@ float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fr
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 ${WRAPS ? DISTANT : ''}float hgt(vec2 p){${WRAPS ? `float near=nearby(p),away=near<1.?farhgt(p):0.;if(near<=0.)return away;vec2 q=${GRID('p')};ivec2 i=ivec2(floor(q));` : `vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);`}vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i${W},0).r,texelFetch(hT,(i+ivec2(1,0))${W},0).r,f.x),mix(texelFetch(hT,(i+ivec2(0,1))${W},0).r,texelFetch(hT,(i+ivec2(1,1))${W},0).r,f.x),f.y);${WRAPS ? 'return mix(away,h,near);' : `return h-.3*length(max(abs(p)-${HALF - 4}.,0.));`}}
-float dip,touch=0.,icy=0.;vec4 nz;
+float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.;' : ''}vec4 nz;
 vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
 ${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=mix(away.w,s,k);b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shA,st,l${LESS}).r,textureLod(shB,st,l${LESS}).r,shMix),l);}
-vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,0.);
- float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,1.25,off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
+vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,${WRAPS ? 'max(0.,faint+.2)' : '0.'});
+ float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,${RIPPLES},off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
  float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
- float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,1.);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1)));}
+ float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4)' : '1.'});float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1)));}
  ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
@@ -231,10 +235,18 @@ const add = (scene, geo, m, order) => {
 }
 
 export function setTracks(data) {
-  U.trk.value = picture(data, S, S)
+  U.trk.value = handOver(picture(data, S, S))
   // The small copies tell where a place is crossed so often that the tracks run into each other.
   U.trk.value.minFilter = THREE.LinearMipmapLinearFilter
   U.trk.value.generateMipmaps = true
+}
+// Lets go of the numbers of a picture once they are on the graphics card.
+const handOver = (t) => {
+  t.onUpdate = () => {
+    t.onUpdate = null
+    t.source.data.data = null
+  }
+  return t
 }
 const picture = (data, w, h, format = THREE.RGBAFormat, type = THREE.UnsignedByteType) => {
   const t = new THREE.DataTexture(data, w, h, format, type)
@@ -248,15 +260,15 @@ function narrow(world, pictures) {
   U.hT.value = h
   const tall = new THREE.DataTexture(world.T, S, S, THREE.RedFormat, THREE.FloatType)
   tall.needsUpdate = true
-  U.tall = { value: tall }
+  U.tall.value = handOver(tall)
   const b = new THREE.DataTexture(world.B, S, S)
   b.minFilter = THREE.LinearMipmapLinearFilter
   b.magFilter = THREE.LinearFilter
   b.generateMipmaps = true
   b.anisotropy = 8
   b.needsUpdate = true
-  U.bT.value = b
-  U.lane.value = picture(pictures.lane, S, S, THREE.RedFormat, THREE.HalfFloatType)
+  U.bT.value = handOver(b)
+  U.lane.value = handOver(picture(pictures.lane, S, S, THREE.RedFormat, THREE.HalfFloatType))
 }
 // A field on the graphics card that starts out empty, and is filled in pieces. `sizes` is how many smaller copies it has room for.
 const field = (format, type, sizes = 1) => {
@@ -282,7 +294,7 @@ function wide({ far, corners }) {
   }
   fields.ground.anisotropy = 8
   U.hT.value = fields.height
-  U.tall = { value: fields.tall }
+  U.tall.value = fields.tall
   U.bT.value = fields.ground
   U.lane.value = fields.lane
   U.trk.value = fields.track
@@ -308,8 +320,12 @@ export const tiles = (gl, plant, fell) => {
       ground: [c.RGBA, c.UNSIGNED_BYTE],
       track: [c.RGBA, c.UNSIGNED_BYTE],
     }
-  for (const f of Object.values(fields)) gl.initTexture(f)
+  const begin = () => {
+    for (const f of Object.values(fields)) gl.initTexture(f)
+  }
+  begin()
   return {
+    begin,
     plant,
     fell,
     // Straight to the graphics card, because three.js would ask it questions first, and wait for the answers.
@@ -410,11 +426,14 @@ const castSun = { value: V3(0, 1, 0) }
 // shade a valley that is miles away.
 const FARRAY = `float farray(vec3 o,vec2 d,float up,float s){float lit=1.;for(int i=0;i<44;i++){vec2 q=o.xz+d*s;lit=min(lit,clamp((o.y+s*up-farhgt(q))/(9.+s*.02)+.6,0.,1.));if(lit<=0.)break;s*=1.085;}return lit;}
 `
+// Close by, the height is blended between four cells. The nearest cell can be more than half a metre too high on a slope that
+// falls away from the sun, and such a slope would be covered in stripes of its own shadow.
 function wideShadows() {
   castShadow = plate(
     FARRAY +
-      `uniform highp sampler2D tall;uniform vec3 from;uniform vec2 square;varying vec2 v;void main(){vec2 at=v*${S}.-.5,p=square+mod(at-square,${S}.);float y=texelFetch(hT,ivec2(at),0).r+.25;float l=max(length(from.xz),.001);vec2 d=from.xz/l;float up=max(from.y,.05)/l,lit=1.,s=1.2;
-      for(int i=0;i<64;i++){vec2 q=p+d*s;if(q.x<square.x+1.||q.y<square.y+1.||q.x>square.x+${S - 2}.||q.y>square.y+${S - 2}.)break;float h=texelFetch(tall,ivec2(floor(q+.5))&${S - 1},0).r;
+      `uniform highp sampler2D tall;uniform vec3 from;uniform vec2 square;varying vec2 v;float at(ivec2 i){return texelFetch(tall,i&${S - 1},0).r;}
+      float blended(vec2 q){ivec2 i=ivec2(floor(q));vec2 f=fract(q);return mix(mix(at(i),at(i+ivec2(1,0)),f.x),mix(at(i+ivec2(0,1)),at(i+ivec2(1,1)),f.x),f.y);}void main(){vec2 c=v*${S}.-.5,p=square+mod(c-square,${S}.);float y=texelFetch(hT,ivec2(c),0).r+.25;float l=max(length(from.xz),.001);vec2 d=from.xz/l;float up=max(from.y,.05)/l,lit=1.,s=1.2;
+      for(int i=0;i<64;i++){vec2 q=p+d*s;if(q.x<square.x+1.||q.y<square.y+1.||q.x>square.x+${S - 2}.||q.y>square.y+${S - 2}.)break;float h=s<16.?blended(q):texelFetch(tall,ivec2(floor(q+.5))&${S - 1},0).r;
       lit=min(lit,clamp((y+s*${f1(CELL)}*up-h)/(.25+s*${f1(CELL)}*.03)+.4,0.,1.));if(lit<=0.)break;s+=max(.7,s*.055);}
       vec2 w=(p-vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))*${f1(CELL)};if(lit>0.)lit=min(lit,farray(vec3(w.x,y,w.y),d,up,260.));gl_FragColor=vec4(lit,0.,0.,1.);}`,
     { from: castSun, tall: U.tall, square },
@@ -571,7 +590,7 @@ export function terrain(scene, world) {
       mat(
         `uniform vec2 mid;uniform float s;varying vec3 w;varying vec2 l;void main(){l=position.xz*s;vec2 p=mid+l;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
         COMMON +
-          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=${UV('w.xz')};vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
+          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=${UV('w.xz')};vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));${WRAPS ? 'faint=log2(max(.06,length(fwidth(w.xz))));' : ''}vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
         { u },
       ),
       0,

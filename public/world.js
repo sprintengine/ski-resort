@@ -598,7 +598,7 @@ export function obstacles() {
 export function open({ H, M, NX, NZ, T, B, trees, runs, patches }) {
   const things = obstacles()
   things.plant(trees)
-  return {
+  const world = {
     H,
     B,
     T,
@@ -616,7 +616,8 @@ export function open({ H, M, NX, NZ, T, B, trees, runs, patches }) {
         b = at(NZ, x, z)
       return [a, Math.sqrt(Math.max(0.01, 1 - a * a - b * b)), b]
     },
-    raise: (x, z, y) => raise(T, x, z, y),
+    raise: (x, z, y) => raise(world.T, x, z, y),
   }
+  return world
 }
 export const LIFT = { x: -62, z0: 822, z1: -806 }

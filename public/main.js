@@ -23,8 +23,14 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
-// Lets the page draw and listen between two pieces of work.
-const breathe = () => new Promise((r) => setTimeout(r))
+// Lets the page draw and listen between two pieces of work, once they have taken long enough to be noticed.
+const rest = () => new Promise((r) => setTimeout(r))
+let rested = performance.now()
+const breathe = async () => {
+  if (performance.now() - rested < 6) return
+  await rest()
+  rested = performance.now()
+}
 
 // A worker makes the first mountain. The village is built on it here, and what stands in the way goes back to the worker.
 async function atHome() {
@@ -39,9 +45,11 @@ async function atHome() {
   worker.postMessage(world.solids)
   const { lines, pictures, trodden, B, drawn } = await next()
   worker.terminate()
-  world.B = B
+  paint.setup(Object.assign(world, { B }), pictures)
+  paint.setTracks(trodden)
+  world.B = world.T = null // only the painter needs them, and it lets go of them as well
   drawOn(drawn)
-  return { world, built, lines, pictures, trodden }
+  return { world, built, lines }
 }
 async function elsewhere() {
   const place = await stream.fetchPlace(),
@@ -49,18 +57,20 @@ async function elsewhere() {
     planned = riding.plan({ ...place.about, stops: area().stops, edge: world.edge }, world.height) // from the coarse map, which is all that there is yet
   riding.stand(planned, world)
   place.worker.postMessage({ stands: planned.stands })
+  paint.setup(world, place.pictures)
   drawOn(place.drawn)
-  return { world, built: null, lines: [], pictures: place.pictures, planned }
+  return { world, built: null, lines: [], planned }
 }
 const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
-const { world, built, lines, pictures, trodden, planned } = await (WIDE ? elsewhere() : atHome())
-paint.setup(world, pictures)
-if (trodden) paint.setTracks(trodden)
+const { world, built, lines, planned } = await (WIDE ? elsewhere() : atHome())
+await breathe()
 paint.sky(scene)
+await breathe()
 const snow = paint.terrain(scene, world)
+await breathe()
 const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 let sharp = Math.min(devicePixelRatio, 1.25)
@@ -74,14 +84,16 @@ addEventListener('resize', size)
 size()
 
 /* ---------- people ---------- */
+const sitting = [],
+  standing = []
+for (const i of OUTFITS.keys()) {
+  if (built) sitting.push(statue(i, { sit: 1 }))
+  standing.push(statue(i, { crouch: 0.3 }))
+  await breathe()
+}
 // A place without a lift has one with no chairs, which nobody can get on.
 const lift = built
-  ? village(
-      scene,
-      world,
-      built,
-      OUTFITS.map((_, i) => statue(i, { sit: 1 })),
-    )
+  ? await village(scene, world, built, sitting, breathe)
   : { chairs: [], update() {}, count: () => 0, chairFor: () => 0, gate() {} }
 let outfit = Math.floor(Math.random() * OUTFITS.length)
 let hero = skier(outfit)
@@ -118,9 +130,8 @@ const crowd = Array.from({ length: CROWD }, (_, i) => {
 const PARTS = 6,
   COPIES = 14,
   spare = [],
-  statues = OUTFITS.map((_, i) => statue(i, { crouch: 0.3 })),
   copies = Array.from({ length: COPIES }, () => {
-    const o = paint.thing(statues[0].g, statues[0].coat)
+    const o = paint.thing(standing[0].g, standing[0].coat)
     scene.add(o)
     return o
   }),
@@ -249,8 +260,8 @@ function moveCrowd(sec, taken) {
     } else if (i < PARTS + COPIES) {
       body = copies[i - PARTS]
       body.visible = true
-      body.children[0].geometry = statues[o.outfit].g
-      body.children[1].geometry = statues[o.outfit].coat
+      body.children[0].geometry = standing[o.outfit].g
+      body.children[1].geometry = standing[o.outfit].coat
     } else return many.put(o.x, o.y, o.z, o.yaw, o.n, -o.lean * 0.4, o.outfit)
     stand(body, V(o.x, o.y, o.z), V(...o.n), o.yaw, -o.lean * 0.4)
   })
@@ -826,7 +837,7 @@ const openRides = (data, ready, planned = riding.plan(data, world.height)) =>
 if (planned)
   openRides(
     world.about,
-    (x, z, limit) =>
+    (x, z, limit = 15) =>
       travel(x, z, limit).catch((e) => {
         tell('The ground there did not load. Try again in a while')
         throw e
@@ -1066,13 +1077,14 @@ function draw() {
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
-async function travel(x, z, limit) {
+// It takes as long as it must, unless a `limit` in seconds is given, and then it fails when that has passed.
+async function travel(x, z, limit = Infinity) {
   travelling = true // nothing else may paint the light meanwhile
   try {
-    if (!world.sure(x, z) && !(await world.reachable(limit))) throw new Error('The server is away')
+    if (limit < Infinity && !world.sure(x, z) && !(await world.reachable(limit))) throw new Error('The server is away')
     if (!(await world.settle(x, z, 700, limit))) throw new Error('The ground did not come')
     paint.move(world.origin)
-    await paint.develop(gl, breathe)
+    await paint.develop(gl, rest)
     world.arrive()
   } finally {
     travelling = false
@@ -1085,8 +1097,18 @@ export const ready = (async () => {
   if (WIDE) {
     await travel(start.x, start.z)
     Object.assign(me, newSkier(start.x, start.z, world))
-  } else await paint.develop(gl, breathe)
+  } else await paint.develop(gl, rest)
 })()
+// A tablet may take the graphics card away while another app is open, and with it everything that only the card had.
+$('#c').addEventListener('webglcontextrestored', async () => {
+  if (WIDE) {
+    world.forget()
+    await travel(me.p.x, me.p.z)
+  } else {
+    await atHome()
+    await paint.develop(gl, rest)
+  }
+})
 // Handles for the tests and for the browser's console.
 window.G = {
   put: (x, z, yaw = 0, speed = 0) => {

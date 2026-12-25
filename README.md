@@ -64,6 +64,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/areas.js`. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
   and flies into it. An address that ends in `?area=wengen` skips the model.
 - `public/world.js` makes the mountain, the runs and the trees.
+- `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
+  the painter needs.
+- `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
+  worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.

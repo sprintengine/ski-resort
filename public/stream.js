@@ -59,7 +59,8 @@ export function open({ about, lines, far, worker }) {
     you = { x: 0, z: 0 }
   let painter,
     asked = '',
-    changed = true
+    changed = true,
+    away = false // on the way to another place, so the square stays there whatever the picture still shows
   const keyAt = (c, r) => `${c}_${r}`,
     slotOf = (c, r) => mod(r, SIDE) * SIDE + mod(c, SIDE),
     // The map has one more row of pieces all round it, which the worker makes up, so that the last real ones have neighbours too.
@@ -125,6 +126,11 @@ export function open({ about, lines, far, worker }) {
     waiting: () => slots.filter((s) => !s || s.todo.length || s.level < 1).length,
     follow,
     settle,
+    // The graphics card has lost everything, so all of the ground has to come again.
+    forget() {
+      painter.begin()
+      slots.forEach((s, i) => s && clear(i))
+    },
     attach: (p) => (painter = p),
   }
   const m = 40
@@ -255,6 +261,7 @@ export function open({ about, lines, far, worker }) {
   }
   // Called for every frame. `budget` is how many milliseconds it may take to pass ground to the graphics card.
   function follow(x, z, vx, vz, dt, budget = 1.2) {
+    if (away) return
     Object.assign(you, { x, z })
     centre(x, z, 0.7)
     show(dt / FADE)
@@ -270,15 +277,16 @@ export function open({ about, lines, far, worker }) {
   }
   const far2 = (s) => (west + (s.c + 0.5) * LONG - you.x) ** 2 + (north + (s.r + 0.5) * LONG - you.z) ** 2
   // Whether the server can be reached now. `settle` gives up the ground that is there, so this is asked before it.
-  world.reachable = (limit = 15) =>
+  world.reachable = (limit) =>
     fetch(import.meta.url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(limit * 1000) }).then(
       () => true,
       () => false,
     )
   // Brings the ground round a place before anybody sees it, and is done when everything within `reach` metres is there. It answers
   // false if that takes more than `limit` seconds.
-  async function settle(x, z, reach = 700, limit = 15) {
+  async function settle(x, z, reach = 700, limit = Infinity) {
     const late = performance.now() + limit * 1000
+    away = true
     Object.assign(you, { x, z })
     centre(x, z, 0.01)
     level.fill(0)
@@ -293,7 +301,10 @@ export function open({ about, lines, far, worker }) {
       return absent.has(keyAt(c, r)) || (s?.key === keyAt(c, r) && !s.todo.length)
     }
     while (!wanted.every(done)) {
-      if (performance.now() > late) return false
+      if (performance.now() > late) {
+        away = false
+        return false
+      }
       fill()
       ask(x, z)
       const until = performance.now() + 8
@@ -305,6 +316,7 @@ export function open({ about, lines, far, worker }) {
     // The caller now makes the shadows, and then calls `show(1)` through `arrive`.
   }
   world.arrive = () => {
+    away = false
     show(1)
     changed = true
   }
