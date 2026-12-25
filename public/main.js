@@ -813,7 +813,7 @@ function begin(name) {
       if (!wait && !ride && !doll && !rides?.on) flick = (side || -me.last) > 0 ? 'left' : 'right'
     },
     together: () => !b.hidden && !b.disabled && b.click(),
-    away: () => lessons?.close(),
+    away: () => lessons?.dismiss(),
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()

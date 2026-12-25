@@ -10,6 +10,11 @@ const held = (so, on, dt) => (so.held = on ? (so.held || 0) + dt : 0)
 const speed = ({ v }) => Math.hypot(v.x, v.y, v.z)
 export const LESSONS = [
   {
+    id: 'push',
+    words: { keys: '<b>Hold</b> to push on and go faster.', stick: 'Push <b>up</b> to go faster.' },
+    done: (so, me, dt) => held(so, me.poling > 0.5 || me.drive > 0.5, dt) > 0.6,
+  },
+  {
     id: 'carve',
     words: { keys: 'Tap <b>left</b> and <b>right</b> to carve.', stick: 'Push <b>a little</b> to each side to carve.' },
     // Slow skis are swung round, because nothing holds them up on their edges yet.
@@ -33,11 +38,6 @@ export const LESSONS = [
       pad: '<b>Press</b> to flick your tails round.',
     },
     done: (so, me) => me.flick > 0 && !me.halt,
-  },
-  {
-    id: 'push',
-    words: { keys: '<b>Hold</b> to push on and go faster.', stick: 'Push <b>up</b> to go faster.' },
-    done: (so, me, dt) => held(so, me.poling > 0.5 || me.drive > 0.5, dt) > 0.6,
   },
   {
     id: 'jump',
