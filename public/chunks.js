@@ -10,7 +10,8 @@ const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
   W = N + 2 * PAD,
   LONG = N * CELL,
-  { west, north, data } = area(),
+  here = area(),
+  { west, north, data } = here,
   from = new URL(data, import.meta.url)
 const WOOD = 0.4 // the part of the trees that is drawn, which makes a wood as thick as it is on the first mountain
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -187,8 +188,9 @@ function piece(key, { H: heights, trees }) {
 }
 // The map has one more row of pieces all round it. They have no trees and no houses, and their ground goes on from the last of the
 // survey in the shape of the coarse map.
-let farAt = null
-const inside = (key) => nearest(...key.split('_').map(Number)).join('_')
+let farAt = null,
+  map = null // area.json, which has come before any piece is asked for
+const inside = (key) => nearest(map, ...key.split('_').map(Number)).join('_')
 function beyond(key, { H: last }) {
   const [c, r, a, b] = `${key}_${inside(key)}`.split('_').map(Number),
     H = new Float32Array(W * W)
@@ -222,7 +224,7 @@ function distant({ w, h, x, z, cell, H, cover }) {
 }
 async function begin() {
   const [json, bytes, homes] = await Promise.all(['area.json', 'far.bin', 'village.bin'].map(get)),
-    about = JSON.parse(new TextDecoder().decode(json))
+    about = (map = JSON.parse(new TextDecoder().decode(json)))
   lines = about.runs.map((r) => trace(r.points))
   index()
   const village = await readVillage(homes)
@@ -275,7 +277,7 @@ async function work() {
     const bytes = packed.get(key)
     if (bytes) {
       const real = inside(key),
-        came = await unpack(bytes, ...real.split('_').map(Number)),
+        came = await unpack(bytes, ...real.split('_').map(Number), here),
         p = piece(key, real === key ? came : beyond(key, came))
       postMessage({ piece: p }, buffers(p))
     } else postMessage({ missing: key })

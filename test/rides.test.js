@@ -1,8 +1,9 @@
-// Rides every lift and every train of the real Wengen, from the queue to skiing away at the other end.
+// Rides every lift and every train of a real place, from the queue to skiing away at the other end.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-globalThis.location = new URL('http://x/?area=wengen')
+// Only one place can be loaded at a time, so each of the others has a file of its own that names it and then loads this one.
+globalThis.location ??= new URL('http://x/?area=wengen')
 // Just enough of a page for the names of the stations.
 let names = []
 const element = () => ({
@@ -39,9 +40,10 @@ const { area } = await import('../public/areas.js'),
   { unpack, unpackFar } = await import('../public/unpack.js'),
   { obstacles } = await import('../public/world.js')
 
-const { west, north, stops } = area(),
+const { id, west, north, stops } = area(),
+  WENGEN = id === 'wengen',
   LONG = 512,
-  file = (name) => readFileSync(new URL(`../public/wengen/${name}`, import.meta.url)),
+  file = (name) => readFileSync(new URL(`../public/${id}/${name}`, import.meta.url)),
   about = JSON.parse(file('area.json')),
   maps = await unpackFar(file('far.bin')),
   far = coarse([maps.near, maps.rim]),
@@ -62,7 +64,7 @@ async function bring(x, z) {
         pieces.set(key, had)
         continue
       }
-      const { H, trees } = await unpack(file(`${key}.bin`), c, r),
+      const { H, trees } = await unpack(file(`${key}.bin`), c, r, area()),
         [x0, z0] = [west + c * LONG, north + r * LONG],
         pads = planned.pads.filter((p) => p.x > x0 - 60 && p.z > z0 - 60 && p.x < x0 + LONG + 60 && p.z < z0 + LONG + 60)
       for (let i = 0; pads.length && i < H.length; i++)
@@ -152,6 +154,7 @@ const name = (l) => `${l.id} ${l.way.name}`
 
 test('nothing on the map is too near its edge, and a lift that stands twice in the survey is there once', () => {
   assert.deepEqual(planned.without, [])
+  if (!WENGEN) return
   assert.equal(planned.lifts.filter((l) => /^Bodmi/.test(l.way.name)).length, 1)
   assert.deepEqual(plan({ ...about, edge: [edge[0], 6300, -6600, 6800] }, far).without, ['Zweilütschinen'])
 })
@@ -207,7 +210,7 @@ test('every train goes where you choose, within a few seconds, however long you 
     }
 })
 test('you can always leave a platform, also after you have chosen, and the train that was called leaves too', async () => {
-  const s = stations.find((s) => s.name === 'Wengen')
+  const s = stations.find((s) => s.name === stops[1])
   await bring(...s.lane.pts[3])
   let t = noon
   while (!needed(planned.trains.due(s.i, t))) t++
@@ -251,7 +254,7 @@ test('nobody gets on when nothing leaves any more, and whoever waits then can sk
   assert.ok(gone(cable, DAY + 60) && !gone(cable, noon) && TRIPS > 1)
 })
 test('when the ground at the other end does not come, you are back where you left', async () => {
-  const s = stations.find((s) => s.name === 'Wengen'),
+  const s = stations.find((s) => s.name === stops[1]),
     lift = planned.lifts.find((l) => l.loop)
   let asked = 0
   const r = open(async (x, z) => {
@@ -270,12 +273,14 @@ test('when the ground at the other end does not come, you are back where you lef
     skisOn(me, 'back again')
   }
 })
-test('from every station you can go to Mürren, and the houses on the tops are solid', () => {
-  const at = planned.trains.stations,
-    there = at.findIndex((s) => s.name === 'Mürren')
-  assert.ok(there >= 0)
-  at.forEach((s, i) => assert.ok(i === there || s.reach.includes(there), `${s.name} has no way to Mürren`))
-  assert.deepEqual(planned.lodges.map((l) => l.kind).sort(), ['chalet', 'lookout'])
+test('from every station you can go to all the stops, and the houses on the tops are solid', () => {
+  const at = planned.trains.stations
+  for (const stop of stops) {
+    const there = at.findIndex((s) => s.name === stop)
+    assert.ok(there >= 0, `there is no station called ${stop}`)
+    at.forEach((s, i) => assert.ok(i === there || s.reach.includes(there), `${s.name} has no way to ${stop}`))
+  }
+  if (WENGEN) assert.deepEqual(planned.lodges.map((l) => l.kind).sort(), ['chalet', 'lookout'])
   for (const l of planned.lodges)
     assert.ok(
       planned.boxes.some((b) => b.stops && Math.hypot(b.x - l.x, b.z - l.z) < 6),

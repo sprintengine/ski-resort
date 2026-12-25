@@ -94,7 +94,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/touch.js` is the stick for a thumb, and `public/pads.js` does the same for a game pad and moves through the menus with it.
 - `public/lessons.js` knows the first lessons and when each one has been done, and `public/teacher.js` draws them.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
-  worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
+  worker that fetches it in pieces from a folder such as `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
@@ -119,5 +119,5 @@ The songs in `public/music` were made with Suno.
 The ground of the Wengen valley comes from [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) (© swisstopo).
 Its runs, lifts, railways, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
 contributors, ODbL), and the land round it from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
-`tools/relief.js` makes the small model of Wengen from the same survey and map.
+`tools/relief.js` makes the small model of it from the same survey and map.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

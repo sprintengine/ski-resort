@@ -1,23 +1,112 @@
-# The ground of the Wengen valley
+# How a ski area is made
 
-`wengen.py` makes everything in `public/wengen` from open data. `public/unpack.js` reads it, in a browser, in a worker or in Node.
+An area is a real place that is made from open data: the heights of a national survey, and the runs, lifts, railways, woods and houses of
+OpenStreetMap. `area.py` makes everything in `public/<area>`, and one small file in `tools/areas` says what is special about each area.
+This page is the way from an empty folder to a new area, and after that it describes the files.
 
-```js
-import { unpack, unpackFar } from './unpack.js'
-const chunk = await unpack(await (await fetch('wengen/11_10.bin')).arrayBuffer(), 11, 10)
-const { near, rim } = await unpackFar(await (await fetch('wengen/far.bin')).arrayBuffer())
-```
+## From start to finish
+
+You need Python with numpy, scipy and Pillow, Node, 3 GB of memory and 5 GB of room on a disk. Keep the folder with the downloads
+outside the repository. `<area>` is a short name in small letters, such as `wengen`.
+
+1. **Choose the land.** Look at the runs and the lifts on a map, and choose a rectangle round them. Every chunk is a square of 512 m, and
+   1000 chunks take about 45 MB. That is as much as an area should have. Leave out a hill that nobody can ski to, if it needs a lot of
+   land. A lift, a station or a run that people use must be at least 60 m from the edge.
+2. **Write the settings** in `tools/areas/<area>.py`. Begin with `grid`, `middle`, `columns` and `rows`. The top of `area.py` lists all of the
+   settings and what they do, and `areas/wengen.py` is an example. The middle has to be two odd numbers, and the script says so if the
+   rectangle comes too near to the edge of the squares of the survey.
+3. **Download** with `python3 -I tools/area.py fetch <area> <folder>`. It fetches only what is not there yet, so you can run it again
+   when a server was busy, and it says what is missing. To ask OpenStreetMap again, delete the answers in `<folder>/osm` first. Please
+   do that seldom, because the servers belong to everybody.
+4. **Add the railways** to the settings, with the stations in the order in which a train comes through them, as the map writes them.
+   `<folder>/osm/nodes.json` has the names, and the tracks in `valley.json` have the numbers for `refs`.
+5. **Make it** with `python3 -I tools/area.py make <area> <folder>`. It takes two minutes and says a lot. Read all of it, because it is
+   where most mistakes can be seen. The next part says what to look for.
+6. **Tell the game** in `public/areas.js`. `west` and `north` are in `area.json`. Give it `hidden: true` until it is ready for everybody, so
+   that only an address with `?area=<area>` finds it.
+7. **Fit the houses, the poles and the signs** with `node tools/village.js <area>`. Do this after every time that the area has been made.
+8. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
+   while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in `public/areas.js`.
+9. **Choose the places to start** and check the area, as below.
+
+## What usually needs a hand
+
+The map was not made for a game, so every area has some of these. The settings are the place to put them right.
+
+- **Railways that do not join up**, or a station that is not found. The script says so. Compare the name with `nodes.json`.
+- **Names of races and sponsors.** Look through `name` in the runs, the lifts and the places of `area.json`, and add what must not be shown
+  to `forget` or `nameless`.
+- **Runs that nobody grooms or that are closed.** They often say so in their name. Add the word to `not_groomed`.
+- **Hollows in runs.** The script lists where a run drops and climbs again. Up to 3 m is a roll in the ground. More than that is often
+  a stream or a road that the survey saw, or a line on the map that is some metres beside the real run.
+- **Runs that are too steep.** `test/pistes.test.js` finds every place on a run that is steeper than 45 degrees over 8 m. Off the runs,
+  people fall where it is steeper than 50 degrees.
+- **Lifts with too few pylons.** The script says how many it added and how tall the tallest is. A gondola with a pylon of 26 m
+  has probably lost some on the map.
+- **Lifts that end too near to each other**, so that their queues cross, and lifts that stand twice in the map. `test/rides.test.js` finds
+  them. Leave one of them out with `left_out`.
+- **Big buildings on steep ground**, which stand on a high wall of stone. Set `wings` to cut them into parts.
+- **Tops without a house.** Add one to `lodges`, where the snow is level and clear of the runs and lifts.
+
+## Checks before it goes live
+
+- `npm test` rides every lift and every train and skis every run of every area. An area needs one more file for its lifts and trains,
+  like `test/rides-<area>.test.js`, because only one area can be loaded at a time. The other tests find it in `public/areas.js`.
+- Look at it in a browser: each village, each top and the valley, by day and at night. Stand at every place to start, and make sure that
+  nothing is in the way and that you face down a run.
+- Ski the main runs, and ride a lift of each kind and a train.
+- Measure how long a frame takes on the runs and in the biggest village. It has to be 16.7 ms.
+- Read all names once more.
+- Add the sources of a new country to the end of this page, to the README and to the credit on the map in `public/main.js` and
+  `public/index.html`.
+
+## Another country
+
+The formulas and the survey of a country are in one class in `area.py`, and `grid` names it. `Swiss` is the only one so far. Another one needs
+the same four functions: `to` and `back` between latitude and longitude and metres east and north, `files` for where a square kilometre
+can be downloaded, and `tile` for reading it. `tile` has to answer with 500 x 500 heights that stand 2 m apart, on the odd metres of the
+grid. A survey with another distance between its points, or with bigger files, is brought to that in `tile`. Heights are of the bare
+ground, without woods and houses. The land round the area comes from Copernicus GLO-30, which covers the whole world, and is fetched and read
+for any place.
+
+## Making an area again
+
+An area has to come out as it was, or friends who are on different versions would not agree about the ground. Run `make` into a copy of
+`public/<area>` and compare the two folders. The script keeps the trees of the chunks that are already in the folder that it writes to,
+except those that a run has reached. A small change to a run therefore changes only the chunks that it goes through. To plant every wood
+again, empty that folder first.
+
+A map can grow to the west without changing the names of its chunks, with `first` below 0. New lifts come after the old ones in the list,
+because players tell each other which lift they are on by its place there.
+
+What the script does to the ground, apart from levelling the runs:
+
+- Where a run drops into a ditch and climbs out again within 60 m, snow fills the ditch if there is a stream in it or if it is more than
+  4 m deep. The script lists the hollows that it leaves.
+- Where the railway crosses a run on a bridge or in a tunnel, the run passes at least 4 m under or over the rails. On the level, the rails
+  meet the snow.
+- A run that comes down under the rope of a cable car, into the house at its foot, ends in front of that house.
+- Each house is one box round its outline. Where the settings ask for `wings`, a big building is cut into parts of at most 16 m, so that each
+  part follows the slope and has its own roof.
+- A house is left out if it stands on a run or where a lift ends, because the game builds its own stations. A house under a rope is made
+  lower, or left out, so that there are 7 m from the rope to the roof.
 
 ## Where things are
 
-The map is 17.4 km from west to east and 13.8 km from north to south, cut into 34 columns and 27 rows of chunks of 512 m. The columns
-count from -9 to 24, because the map grew to the west after the first ones had their names. The columns before 0 have only the rows 0 to
-23, because nobody can get to the corner that is left out.
+```js
+import { unpack, unpackFar } from './unpack.js'
+const area = await (await fetch('wengen/area.json')).json()
+const chunk = await unpack(await (await fetch('wengen/11_10.bin')).arrayBuffer(), 11, 10, area)
+const { near, rim } = await unpackFar(await (await fetch('wengen/far.bin')).arrayBuffer())
+```
 
-- In the game x is east and z is south, in metres: x = E - 2640501 and z = 1158011 - N, where E and N are Swiss coordinates (LV95).
-- Heights are metres above the sea, less 1200. The valley floor is therefore below zero.
-- The chunk in column c and row r begins at x = -6400 + 512 c and z = -6912 + 512 r. Kleine Scheidegg is in chunk 11_10.
+- In the game x is east and z is south, in metres. For Wengen x = E - 2640501 and z = 1158011 - N, where E and N are Swiss coordinates
+  (LV95) and the two numbers are the `middle` in its settings.
+- Heights are metres above the sea, less `base`, which is 1200. A valley can therefore be below zero.
+- The chunk in column c and row r begins at x = `west` + 512 c and z = `north` + 512 r. Kleine Scheidegg is in chunk 11_10 of Wengen.
 - Height i of a row stands 2 i metres from the west edge of its chunk, for i from 0 to 255. The next height belongs to the next chunk.
+- Wengen has 34 columns, which count from -9 to 24, because the map grew to the west after the first ones had their names. The columns
+  before 0 have only the rows 0 to 23, because nobody can get to the corner that is left out.
 
 ## `<column>_<row>.bin`
 
@@ -66,15 +155,15 @@ byte 64. A head is the number of columns and of rows (2 bytes each), and then fi
 between two heights, the lowest height, and the size of a step. After byte 64 each map has its heights and then its cover, written like
 those of a chunk but without any edge.
 
-- The first map is the valley at 16 m, 1088 x 864. Its samples stand on the samples of the chunks. Named peaks keep their real height.
-- The second is 32 by 26.6 km at 64 m, 500 x 416, with the valley in the middle. Its cover outside the valley is only a guess from
-  how high and how steep the land is.
+- The first map is the area at 16 m. Its samples stand on the samples of the chunks. Named peaks keep their real height.
+- The second is the area and some kilometres of land round it at 64 m. Its cover outside the area is only a guess from how high and how
+  steep the land is.
 
 ## `area.json`
 
 - `base`, `chunk`, `cell`, `west`, `north` and `rows` are the numbers above. `first` is the first column, `columns` is the number after
-  the last one, and `deep` is how many rows the columns before 0 have. `west` is where column 0 begins. `start` is a place to begin, with `yaw`, for which
-  (sin yaw, cos yaw) in x and z is the way that a skier faces.
+  the last one, and `deep` is how many rows the columns before 0 have. `west` is where column 0 begins. Wengen also has a `start`, which
+  the game no longer uses, because `public/areas.js` says where a day can begin.
 - `runs`: `number`, `name`, `colour` (blue, red or black) and `points`, each [x, z, half the width], in the direction of skiing and
   about 6 m apart. A run that has no number or name on the map has an empty one here.
 - `lifts`: `kind` (chair, gondola, cable or drag), `name`, `seats` in a cabin or on a chair, and `points` from the bottom to the top, each
@@ -100,32 +189,7 @@ reads. The game loads it at the start, so that every village can be seen from ac
   each run with its number, its name and the way that its arrow points (-1 is left, 0 is ahead, 1 is right). A run that has neither a
   number nor a name on the map is not on any sign.
 
-Run `node tools/village.js` again whenever the chunks or `area.json` have changed.
-
-## Making it again
-
-Run `python3 -I tools/wengen.py <folder> [where to put it]`. It needs numpy, scipy and Pillow, about 3 GB of memory and two minutes. The folder holds
-
-- `tiles/<E>-<N>.tif`: swissALTI3D at 2 m, one for each square kilometre from E 2629 to 2646 and N 1151 to 1164,
-- `rim/E007.tif` and `rim/E008.tif`: the Copernicus GLO-30 squares that begin at 46° N, 7° E and 8° E,
-- `osm/`: answers of the Overpass API with `out geom` (`valley.json` has the runs, lifts, railways and villages, `pistes.json` the
-  relations of runs, `land.json` woods, rock, scree, ice and water, `build.json` buildings, `ways.json` roads), and with `out body`
-  (`pylons.json` the nodes of the lifts, `nodes.json` stations, peaks and passes).
-
-The script keeps the trees of the chunks that are already in the folder that it writes to, except those that a run has reached. A small
-change to a run therefore changes only the chunks that it goes through. To plant every wood again, empty that folder first.
-
-What it does to the ground, apart from levelling the runs:
-
-- Where a run drops into a ditch and climbs out again within 60 m, snow fills the ditch if there is a stream in it or if it is more than
-  4 m deep. The script lists the hollows that it leaves.
-- Where the railway crosses a run on a bridge or in a tunnel, the run passes at least 4 m under or over the rails. On the level, the rails
-  meet the snow.
-- A run that comes down under the rope of a cable car, into the house at its foot, ends in front of that house.
-- Each house is one box round its outline. A big building with wings at Mürren is cut into parts of at most 16 m, so that each part follows
-  the slope and has its own roof.
-- A house is left out if it stands on a run or where a lift ends, because the game builds its own stations. A house under a rope is made
-  lower, or left out, so that there are 7 m from the rope to the roof.
+Run `node tools/village.js <area>` again whenever the chunks or `area.json` have changed.
 
 ## Sources
 

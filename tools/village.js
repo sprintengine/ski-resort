@@ -1,29 +1,31 @@
-// Fits the houses of the valley to the ground, takes away the ones that stand in the way, and works out where the poles and the
-// signposts go. It reads the chunks and area.json in public/wengen, and writes village.bin there:
-//   node tools/village.js [folder]
+// Fits the houses of an area to the ground, takes away the ones that stand in the way, and works out where the poles and the
+// signposts go. It reads the chunks and area.json in public/<area>, and writes village.bin there:
+//   node tools/village.js <area> [folder]
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
+import { AREAS } from '../public/areas.js'
 import { apart, atlas, boards, dots, fit, KIND, pack, poles, rise } from '../public/houses.js'
 import { coarse as far } from '../public/maps.js'
-import { COLUMNS, FIRST, nearest, NORTH, ROWS, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
+import { nearest, pieces, SIZE, unpack, unpackFar } from '../public/unpack.js'
 import { meets, rooms } from './rooms.js'
-const dir = process.argv[2] || new URL('../public/wengen', import.meta.url).pathname,
+const [id, folder] = process.argv.slice(2),
+  place = AREAS.find((a) => a.id === id && a.data)
+if (!place) throw new Error(`public/areas.js has no area called ${id} with ground of its own`)
+const dir = folder || new URL(`../public/${id}`, import.meta.url).pathname,
   read = (name) => fs.readFileSync(path.join(dir, name)),
   area = JSON.parse(read('area.json')),
-  { runs, lifts } = area,
+  { runs, lifts, west, north } = area,
   maps = await unpackFar(read('far.bin'))
 const chunks = new Map(),
   found = []
-for (let c = FIRST; c < COLUMNS; c++)
-  for (let r = 0; r < ROWS; r++) {
-    if (!fs.existsSync(path.join(dir, `${c}_${r}.bin`))) continue
-    const { height, houses } = await unpack(read(`${c}_${r}.bin`), c, r)
-    chunks.set(`${c}_${r}`, height)
-    found.push(...houses)
-  }
-const survey = (x, z) => chunks.get(nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE)).join('_'))(x, z)
-const { list, level } = rooms(area, maps),
+for (const [c, r] of pieces(area)) {
+  const { height, houses } = await unpack(read(`${c}_${r}.bin`), c, r, area)
+  chunks.set(`${c}_${r}`, height)
+  found.push(...houses)
+}
+const survey = (x, z) => chunks.get(nearest(area, Math.floor((x - west) / SIZE), Math.floor((z - north) / SIZE)).join('_'))(x, z)
+const { list, level } = rooms(area, maps, place.stops),
   // The stations stand on level ground, and the houses next to them have to reach it.
   height = (x, z) => level(x, z, survey(x, z)),
   coarse = far([maps.near, maps.rim])

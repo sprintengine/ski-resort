@@ -1,14 +1,16 @@
-// Makes public/relief.json, which holds the small copies of the mountains that you choose from before you ski. Run it with
-//   node tools/relief.js <folder>
-// The folder holds H.npy, the heights of swissALTI3D every 4 metres from E 2629000 to 2647000 and from N 1165000 down to 1151000,
-// and osm.json, the runs, the lifts and the railways from OpenStreetMap.
+// Makes the small copy of a mountain that you choose it from before you ski, and that is also its map. It writes
+// public/relief/<area>.json. Run it with
+//   node tools/relief.js home
+//   node tools/relief.js <area> <folder>
+// where the folder is the one that tools/area.py has made the area from. That leaves the heights and the lines there in work.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { AREAS } from '../public/areas.js'
 import { build, LIFT } from '../public/world.js'
 import { plan } from '../public/village.js'
 
 const PER = 4000 // places are whole numbers, so many to the longer side of a mountain
-const [folder] = process.argv.slice(2)
+const [id, folder] = process.argv.slice(2)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 let seed = 5
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -162,8 +164,10 @@ function home() {
   })
 }
 
-function wengen() {
-  const raw = readFileSync(join(folder, 'H.npy')),
+function real() {
+  const { model } = AREAS.find((a) => a.id === id && a.data),
+    about = JSON.parse(readFileSync(join(folder, 'work', 'lines.json'))),
+    raw = readFileSync(join(folder, 'work', 'heights.npy')),
     start = 10 + raw.readUInt16LE(8),
     [rows, cols] = raw
       .toString('latin1', 10, start)
@@ -171,13 +175,13 @@ function wengen() {
       .slice(1)
       .map(Number),
     H = new Float32Array(raw.buffer.slice(raw.byteOffset + start, raw.byteOffset + start + rows * cols * 4)),
-    x0 = 2629492,
-    z0 = -1164924,
-    wide = 17408,
-    deep = 13824
+    { wide } = about,
+    { x: x0, z: z0, size: deep, turned } = model,
+    // All real mountains are drawn at one scale, whatever their size: this is how much smaller a place is than on the first of them.
+    fine = 13824 / deep
   const height = (e, z) => {
-    const x = clamp((e - 2629000) / 4 - 0.5, 0, cols - 1.001),
-      y = clamp((z + 1165000) / 4 - 0.5, 0, rows - 1.001),
+    const x = clamp((e - about.x) / 4 - 0.5, 0, cols - 1.001),
+      y = clamp((z - about.z) / 4 - 0.5, 0, rows - 1.001),
       i = x | 0,
       j = y | 0,
       a = j * cols + i
@@ -185,28 +189,21 @@ function wengen() {
       (H[a] * (1 - x + i) + H[a + 1] * (x - i)) * (1 - y + j) + (H[a + cols] * (1 - x + i) + H[a + cols + 1] * (x - i)) * (y - j)
     )
   }
-  // The steep faces look to the north, so the block stands with the south at its back, like someone who looks up at them from the
+  // Where the steep faces look to the north, the block stands with the south at its back, like someone who looks up at them from the
   // valley. That turns the map half way round.
   const EAST = (wide / deep) * PER,
-    to = (e, z) => [EAST - ((e - x0) / deep) * PER, PER - ((z - z0) / deep) * PER],
-    turned = (x, z) => height(2 * x0 + wide - x, 2 * z0 + deep - z)
-  // From latitude and longitude to the Swiss grid, as swisstopo gives it.
-  const spot = ({ lat, lon }) => {
-    const p = (lat * 3600 - 169028.66) / 1e4,
-      l = (lon * 3600 - 26782.5) / 1e4,
-      e = 2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l ** 3,
-      n = 1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p ** 3
-    return to(e, -n)
-  }
-  const ways = JSON.parse(readFileSync(join(folder, 'osm.json'))).elements.filter((e) => e.type === 'way' && e.geometry),
-    lines = (want, every) => ways.filter((w) => want(w.tags || {})).flatMap((w) => inside(w.geometry.map(spot), every, EAST)),
+    flat = ([x, z]) => [((x - x0) / deep) * PER, ((z - z0) / deep) * PER],
+    to = turned ? (p) => flat(p).map((v, i) => (i ? PER : EAST) - v) : flat,
+    ground = turned ? (x, z) => height(2 * x0 + wide - x, 2 * z0 + deep - z) : height
+  const lines = (want, every) =>
+      about.ways.filter((w) => want(w.tags)).flatMap((w) => inside(w.points.map(to), every * fine, EAST)),
     runs = tidy(
       Object.entries({ easy: 0, novice: 0, intermediate: 1, advanced: 2 }).flatMap(([hard, c]) =>
         joined(lines((t) => t['piste:type'] === 'downhill' && t.area !== 'yes' && t['piste:difficulty'] === hard, 12)).map(
           (p) => [c, ...p],
         ),
       ),
-      { apart: 52, least: 190, soft: 5 },
+      { apart: 52 * fine, least: 190 * fine, soft: 5 },
     ),
     plain = (l, how) =>
       tidy(
@@ -215,57 +212,50 @@ function wengen() {
       ).map((p) => p.slice(1)),
     lifts = plain(
       lines((t) => ['chair_lift', 'gondola', 'cable_car'].includes(t.aerialway), 40),
-      { apart: 40, least: 330, soft: 0 },
+      { apart: 40 * fine, least: 330 * fine, soft: 0 },
     ),
     rails = plain(joined(lines((t) => t.railway === 'narrow_gauge' && !t.tunnel && t.service === undefined, 14)), {
-      apart: 26,
-      least: 120,
+      apart: 26 * fine,
+      least: 120 * fine,
       soft: 2,
     })
   // The survey is of the bare ground, so the forest is where forest can stand: under the tree line, on ground that is neither flat
   // meadow nor cliff, and not on a run.
   const cell = 60,
-    box = (x, z) => `${(x / 22) | 0} ${(z / 22) | 0}`,
+    box = (x, z) => `${(x / 22 / fine) | 0} ${(z / 22 / fine) | 0}`,
     taken = new Set()
   for (const r of runs) for (let i = 1; i < r.length; i += 2) taken.add(box(r[i], r[i + 1]))
   const trees = []
-  for (let k = 0; k < 120000 && trees.length < 12000; k++) {
+  const [e0, n0] = about.middle // so that the patches of trees do not depend on where the game has its zero
+  const many = (wide * deep) / (17408 * 13824)
+  for (let k = 0; k < 120000 * many && trees.length < 12000 * many; k++) {
     const e = x0 + rnd() * wide,
       s = z0 + rnd() * deep,
-      [x, z] = to(e, s),
+      [x, z] = to([e, s]),
       y = height(e, s),
       slope = Math.hypot(height(e + cell, s) - height(e - cell, s), height(e, s + cell) - height(e, s - cell)) / 2 / cell,
-      patch = Math.sin(e / 210 + 2 * Math.sin(s / 330)) + Math.sin(s / 160 + 2 * Math.sin(e / 260))
-    if (y + 70 * patch > 1840 || slope < 0.3 - 0.07 * patch || slope > 1.2 || taken.has(box(x, z))) continue
+      [p, q] = [e + e0, s - n0],
+      patch = Math.sin(p / 210 + 2 * Math.sin(q / 330)) + Math.sin(q / 160 + 2 * Math.sin(p / 260))
+    if (y + 70 * patch > about.trees || slope < 0.3 - 0.07 * patch || slope > 1.2 || taken.has(box(x, z))) continue
     trees.push([x, z])
   }
-  // The villages, each with its number of houses and how many metres it spreads over.
-  const houses = [
-    [46.6056, 7.9217, 46, 520], // Wengen
-    [46.6244, 8.0413, 60, 800], // Grindelwald
-    [46.5937, 7.908, 34, 520], // Lauterbrunnen
-    [46.559, 7.8925, 26, 330], // Mürren
-    [46.5465, 7.892, 8, 130], // Gimmelwald
-    [46.5853, 7.9611, 7, 130], // Kleine Scheidegg
-    [46.6129, 7.941, 3, 70], // Männlichen
-  ].flatMap(([lat, lon, many, metres]) =>
-    Array.from({ length: many }, () => {
-      const [x, z] = spot({ lat, lon }),
+  const houses = about.villages.flatMap(({ at, houses, metres }) =>
+    Array.from({ length: houses }, () => {
+      const [x, z] = to(at),
         a = rnd() * 6.283,
         r = ((Math.sqrt(rnd()) * metres) / deep) * PER
       return [x + Math.cos(a) * r * 0.75, z + Math.sin(a) * r * 1.2]
     }),
   )
   // Like most models of high mountains this one is taller than it should be, or it would look flat from above.
-  return pack('wengen', { span: 1.3, raise: 1.7 }, grid(turned, x0, z0, wide, deep, 380), {
+  return pack(id, { span: 1.3 / fine, raise: 1.7 }, grid(ground, x0, z0, wide, deep, Math.ceil(wide / 46) + 1), {
     runs,
     lifts,
     rails,
     trees,
     houses: houses.filter(([x, z]) => x > 30 && z > 30 && x < EAST - 30 && z < PER - 30),
-    top: spot({ lat: 46.5907, lon: 7.95 }),
+    top: to(about.top),
   })
 }
 
-const out = new URL('../public/relief.json', import.meta.url)
-writeFileSync(out, JSON.stringify([home(), wengen()]))
+writeFileSync(new URL(`../public/relief/${id}.json`, import.meta.url), JSON.stringify(id === 'home' ? home() : real()))

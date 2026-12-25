@@ -1,15 +1,14 @@
 // The room that the lifts and the railway need: their buildings and pylons, the ways in and out, the ropes and the track. Each one is a
 // turned box with a place, a width, a depth and a turn. One that hangs over the ground also has `under`, the height of its lowest part.
-import { AREAS } from '../public/areas.js'
 import { apart } from '../public/houses.js'
 import { coarse } from '../public/maps.js'
 import { plan } from '../public/rides.js'
 import { level } from '../public/ropeway.js'
 
-// `about` is area.json, and `maps` are the two maps in far.bin. The answer also has `level`, which gives the height of the snow at a
+// `about` is area.json, `maps` are the two maps in far.bin, and `stops` are the stations that trains go to from everywhere. The answer also has `level`, which gives the height of the snow at a
 // place once the ground of the stations is made level.
-export function rooms(about, maps) {
-  const { west, north, stops } = AREAS.find((a) => a.data),
+export function rooms(about, maps, stops) {
+  const { west, north } = about,
     far = coarse([maps.near, maps.rim]),
     edge = [west + about.first * 512 + 40, west + about.columns * 512 - 40, north + 40, north + about.rows * 512 - 40],
     { lifts, trains, boxes, pads } = plan({ ...about, stops, edge }, far),
