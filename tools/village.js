@@ -4,12 +4,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import { apart, atlas, boards, dots, fit, KIND, pack, poles } from '../public/houses.js'
+import { apart, atlas, boards, dots, fit, KIND, pack, poles, rise } from '../public/houses.js'
+import { coarse as far } from '../public/maps.js'
 import { COLUMNS, NORTH, ROWS, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
+import { meets, rooms } from './rooms.js'
 const dir = process.argv[2] || new URL('../public/wengen', import.meta.url).pathname,
   read = (name) => fs.readFileSync(path.join(dir, name)),
-  { runs, lifts, rail } = JSON.parse(read('area.json')),
-  { near } = await unpackFar(read('far.bin'))
+  area = JSON.parse(read('area.json')),
+  { runs, lifts } = area,
+  maps = await unpackFar(read('far.bin'))
 const chunks = new Map(),
   found = []
 for (let c = 0; c < COLUMNS; c++)
@@ -19,41 +22,34 @@ for (let c = 0; c < COLUMNS; c++)
     chunks.set(`${c}_${r}`, height)
     found.push(...houses)
   }
-const height = (x, z) =>
+const survey = (x, z) =>
   chunks.get(
     [(x - WEST) / SIZE, (z - NORTH) / SIZE]
       .map((v, k) => Math.max(0, Math.min((k ? ROWS : COLUMNS) - 1, Math.floor(v))))
       .join('_'),
   )(x, z)
-const coarse = (x, z) => {
-  const u = (x - near.x) / near.cell,
-    v = (z - near.z) / near.cell,
-    i = (v | 0) * near.w + (u | 0),
-    a = u % 1,
-    b = v % 1,
-    { H, w } = near
-  return (H[i] * (1 - a) + H[i + 1] * a) * (1 - b) + (H[i + w] * (1 - a) + H[i + w + 1] * a) * b
-}
-// The stations are built by the lifts and the railway, and people queue behind them. Nothing else may stand there, or on a run.
-// These are metres round the bottom and the top of each kind of lift.
-const ROOM = { chair: [32, 18], gondola: [32, 18], cable: [28, 28], drag: [32, 18] },
-  stations = [
-    ...lifts.flatMap(({ kind, points: p }) => [p[0], p.at(-1)].map(([x, , z], i) => ({ x, z, r: ROOM[kind][i] }))),
-    ...rail.stations.map(({ x, z }) => ({ x, z, r: 24 })),
-  ],
+const { list, level } = rooms(area, maps),
+  // The stations stand on level ground, and the houses next to them have to reach it.
+  height = (x, z) => level(x, z, survey(x, z)),
+  coarse = far([maps.near, maps.rim])
+const taken = atlas(list, 32, (b) => Math.hypot(b.w, b.d) / 2 + 30),
+  // Where a rope is so low that a pole or a signpost would be in the way.
+  low = list.filter((b) => b.under === undefined || b.under < height(b.x, b.z) + 5),
   wide = atlas(dots(runs, 2), 32, (p) => p.w + 60),
-  gone = { station: 0, run: 0 }
+  gone = { lift: 0, run: 0 }
 const houses = found
-  .filter((b) => {
-    if (b.kind === KIND.station || stations.some((s) => apart(b, s.x, s.z) < s.r)) return void gone.station++
+  .map((b) => fit(b, height))
+  .filter((h) => {
+    const top = h.y + h.wall + rise(h) + 2
+    if (h.kind === KIND.station || taken.at(h.x, h.z).some((b) => !(b.under > top) && meets(h, b))) return void gone.lift++
     // The roof hangs a metre over the walls.
-    if (wide.at(b.x, b.z).some((p) => apart(b, p.x, p.z) < p.w + 1)) return void gone.run++
+    if (wide.at(h.x, h.z).some((p) => apart(h, p.x, p.z) < p.w + 1)) return void gone.run++
     return true
   })
-  .map((b) => fit(b, height))
 for (const h of houses) h.far = coarse(h.x, h.z) - h.y
-const about = pack({ houses, poles: poles(runs, houses), signs: boards(runs, lifts, houses, height) }),
+const solid = [...houses, ...low]
+const about = pack({ houses, poles: poles(runs, solid), signs: boards(runs, lifts, solid, height) }),
   bytes = zlib.deflateSync(JSON.stringify(about), { level: 9 })
 fs.writeFileSync(path.join(dir, 'village.bin'), bytes)
 console.log(`${houses.length} houses, ${about.poles[0].length} poles, ${about.signs.length} signposts, ${bytes.length} bytes`)
-console.log(`left out: ${gone.station} at stations and ${gone.run} on runs`)
+console.log(`left out: ${gone.lift} at the lifts and the railway and ${gone.run} on runs`)

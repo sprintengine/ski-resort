@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
 import { apart, atlas, boards, dots, fit, inside, KIND, pack, poles, readVillage, unpackVillage } from '../public/houses.js'
+import { unpackFar } from '../public/unpack.js'
+import { meets, rooms } from '../tools/rooms.js'
 
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`)
 const slope = (x, z) => 100 - 0.4 * x - 0.1 * z // it falls towards the east, and a little towards the south
@@ -109,4 +111,19 @@ test('nothing in the real valley stands on a run', async () => {
       for (const p of wide.at(x, z)) assert.ok(Math.hypot(p.x - x, p.z - z) > p.w + 1)
       assert.ok(!village.houses.some((h) => inside(h, x, z, 1)))
     }
+})
+
+test('no house, pole or signpost stands in the way of a lift or a train', async () => {
+  const file = (name) => fs.readFileSync(new URL(`../public/wengen/${name}`, import.meta.url)),
+    { list } = rooms(JSON.parse(file('area.json')), await unpackFar(file('far.bin'))),
+    { houses, poles, signs } = await readVillage(file('village.bin')),
+    solid = atlas(
+      list.filter((b) => b.under === undefined),
+      32,
+      (b) => Math.hypot(b.w, b.d) / 2 + 30,
+    )
+  assert.ok(list.length > 5000)
+  // The file rounds the houses to an eighth of a metre.
+  for (const h of houses) assert.ok(!solid.at(h.x, h.z).some((b) => meets(h, b, 0.5)), `the house at ${h.x}, ${h.z}`)
+  for (const p of [...poles, ...signs]) assert.ok(!solid.at(p.x, p.z).some((b) => inside(b, p.x, p.z)), `${p.x}, ${p.z}`)
 })

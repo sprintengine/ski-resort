@@ -3,7 +3,7 @@
 import { area } from './areas.js'
 import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
-import { atlas, inside, readVillage, solid } from './houses.js'
+import { atlas, inside as covers, readVillage, solid } from './houses.js'
 import { COVER, unpack, unpackFar } from './unpack.js'
 import { cleared, level } from './ropeway.js'
 const N = 256, // heights along one side of a piece
@@ -165,7 +165,7 @@ function piece(key, { H: heights, trees }) {
       v = (b.z - z0) / CELL,
       R = b.reach / CELL
     for (let j = Math.ceil(v - R); j <= v + R; j++)
-      for (let i = Math.ceil(u - R); i <= u + R; i++) if (inside(b, x0 + i * CELL, z0 + j * CELL)) raise(i, j, b.top)
+      for (let i = Math.ceil(u - R); i <= u + R; i++) if (covers(b, x0 + i * CELL, z0 + j * CELL)) raise(i, j, b.top)
   }
   for (const { x, z, w, d, a, top } of stands.boxes.filter((b) => by(b, 20)))
     for (let u = -w / 2; u <= w / 2; u++)
