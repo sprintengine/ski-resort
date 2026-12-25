@@ -1,7 +1,7 @@
 // The worker for a place that is too big to load at once. It fetches the ground in pieces of 512 m, unpacks them, and works
 // out everything that the painter needs to know about each one, so that the page only has to pass it on.
 import { area } from './areas.js'
-import { brush, drifts, half, range } from './maps.js'
+import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { COVER, unpack, unpackFar } from './unpack.js'
 import { cleared, level } from './ropeway.js'
@@ -176,6 +176,31 @@ function piece(key, { H: heights, trees, houses }) {
     pictures: { tall, lane, ground: [ground, ...smaller(ground, N, 6)], track: [track, ...smaller(track, N, 3)] },
   }
 }
+// The map has one more row of pieces all round it. They have no trees and no houses, and their ground goes on from the last of the
+// survey in the shape of the coarse map.
+let size = null, // columns and rows
+  farAt = null
+const inside = (key) =>
+  key
+    .split('_')
+    .map((v, i) => clamp(+v, 0, size[i] - 1))
+    .join('_')
+function beyond(key, { H: last }) {
+  const [c, r, a, b] = `${key}_${inside(key)}`.split('_').map(Number),
+    H = new Float32Array(W * W)
+  for (let j = 0; j < W; j++)
+    for (let i = 0; i < W; i++) {
+      const x = c * N + i - PAD,
+        z = r * N + j - PAD,
+        u = clamp(x, a * N, a * N + N - 1),
+        v = clamp(z, b * N, b * N + N - 1)
+      H[j * W + i] =
+        farAt(west + x * CELL, north + z * CELL) -
+        farAt(west + u * CELL, north + v * CELL) +
+        last[(v - b * N + PAD) * W + u - a * N + PAD]
+    }
+  return { H, trees: new Float32Array(0), houses: [] }
+}
 const buffers = (o) => (ArrayBuffer.isView(o) ? [o.buffer] : o && typeof o === 'object' ? Object.values(o).flatMap(buffers) : [])
 
 // The far mountains, on two coarse maps: the valley, and the land round it. Each has its heights, and a picture that says which
@@ -200,6 +225,8 @@ async function begin() {
     far = [maps.near, maps.rim].map(distant),
     pictures = { drifts: drifts(), range: range(), brush: brush() },
     first = { about, lines: lines.map((l) => l.slice()), far, pictures, drawn: drawn() }
+  size = [about.columns, about.rows]
+  farAt = coarse(far.map((m) => ({ ...m, H: m.H.slice() }))) // the page is given the other copy
   postMessage({ first }, buffers([first.lines, far, pictures]))
 }
 
@@ -220,7 +247,7 @@ function load() {
     loading++
     packed.set(
       key,
-      get(`${key}.bin`)
+      get(`${inside(key)}.bin`)
         .catch(() => (setTimeout(() => (packed.delete(key), load(), work()), 1000), undefined)) // the network may come back
         .then((b) => {
           loading--
@@ -242,7 +269,9 @@ async function work() {
     busy = key
     const bytes = packed.get(key)
     if (bytes) {
-      const p = piece(key, await unpack(bytes, ...key.split('_').map(Number)))
+      const real = inside(key),
+        came = await unpack(bytes, ...real.split('_').map(Number)),
+        p = piece(key, real === key ? came : beyond(key, came))
       postMessage({ piece: p }, buffers(p))
     } else postMessage({ missing: key })
     // Whatever has not been asked for lately is let go.

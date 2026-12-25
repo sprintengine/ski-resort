@@ -46,7 +46,7 @@ async function atHome() {
 async function elsewhere() {
   const place = await stream.fetchPlace(),
     world = stream.open(place),
-    planned = riding.plan({ ...place.about, stops: area().stops }, world.height) // from the coarse map, which is all that there is yet
+    planned = riding.plan({ ...place.about, stops: area().stops, edge: world.edge }, world.height) // from the coarse map, which is all that there is yet
   riding.stand(planned, world)
   place.worker.postMessage({ stands: planned.stands })
   drawOn(place.drawn)
@@ -823,7 +823,16 @@ function stepQueue(now, dt) {
 let rides = null
 const openRides = (data, ready, planned = riding.plan(data, world.height)) =>
   (rides = riding.rides(scene, world, planned, { ready, sound: tread }))
-if (planned) openRides(world.about, travel, planned)
+if (planned)
+  openRides(
+    world.about,
+    (x, z) =>
+      travel(x, z).catch((e) => {
+        tell('The ground there did not load. Try again in a while')
+        throw e
+      }),
+    planned,
+  )
 
 /* ---------- each frame ---------- */
 let last = performance.now(),
@@ -1060,7 +1069,7 @@ function draw() {
 async function travel(x, z) {
   travelling = true // nothing else may paint the light meanwhile
   try {
-    await world.settle(x, z)
+    if (!(await world.settle(x, z))) throw new Error('The ground did not come')
     paint.move(world.origin)
     await paint.develop(gl, breathe)
     world.arrive()

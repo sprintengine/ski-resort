@@ -1,6 +1,6 @@
 // Where everything that hangs from a rope is, at any moment: chairs, gondolas, the bars that pull you, and the two big
 // cabins. It all follows the shared clock, so that everyone on the mountain sees the same. Nothing here draws.
-import { DAY, NIGHT, untilLast } from './clock.js'
+import { DAY, EMPTIES, NIGHT, untilLast } from './clock.js'
 import { lane, LOAD, OFF, PACE } from './queue.js'
 import { LIFT } from './world.js'
 const { PI, abs, atan2, ceil, cos, exp, floor, hypot, max, min, round, sin } = Math
@@ -260,7 +260,12 @@ export function shuttle(way) {
   }
 }
 // Someone can walk in while the doors are open, if they will still be open when they get there.
-export const canBoard = (cable, sec, walk = 1.6) => cable.doors(sec) > 0.9 && cable.when(sec).leaves > walk + 1
+export const canBoard = (cable, sec, walk = 1.6) =>
+  cable.doors(sec) > 0.9 && cable.when(sec).leaves > walk + 1 && !gone(cable, sec)
+// Whether the last cabins of the day have left.
+export const gone = (cable, sec) => cable.when(sec).trip === TRIPS - 1
+// Whether a chair that is taken now gets to the top before they all stand still for the night.
+export const arrives = (secs, sec) => (sec % (DAY + NIGHT)) + secs + 3 < EMPTIES
 
 // The two lanes of the queue at the bottom of a lift, which are the ones from home, moved to where this lift is.
 export function lanes(way) {
@@ -292,7 +297,8 @@ export const EXITS = [
   [12, 0, PI / 2],
   [11, -4, 2.24],
 ]
-export function leave(put, ways, ground) {
+// `blocked(x, z)` says whether something stands there.
+export function leave(put, ways, ground, blocked = () => false) {
   let best = null
   for (const [u, v, a] of ways) {
     const [x, z] = put(u, v),
@@ -301,8 +307,10 @@ export function leave(put, ways, ground) {
       dz = Z - z,
       steps = [0, 6, 12, 18, 24].map((d) => ground(x + dx * d, z + dz * d)),
       steep = max(...steps.slice(1).map((y, i) => abs(y - steps[i]) / 6), abs(steps[0] - ground(...put(0, 0))) / hypot(u, v))
-    if (!best || steep < best.steep - 0.05) best = { x, z, yaw: atan2(dx, dz), steep }
-    if (steep < 0.5) break
+    const shut = [0, 4, 8, 12, 16, 20, 24, 28, 32].some((d) => blocked(x + dx * d, z + dz * d)),
+      worth = steep + (shut ? 9 : 0)
+    if (!best || worth < best.worth - 0.05) best = { x, z, yaw: atan2(dx, dz), steep, worth }
+    if (worth < 0.5) break
   }
   return best
 }
@@ -336,3 +344,54 @@ export const cleared = (strips, x, z) =>
     const t = clamp((u * s.dx + v * s.dz) / (s.dx * s.dx + s.dz * s.dz || 1), -0.5, 0.5)
     return hypot(u - s.dx * t, v - s.dz * t) < s.w
   })
+
+// Two houses cannot stand in one another, and nobody may ski out of one into the next. So the end of a lift that is too close to
+// one that is there already is moved in along its own line. `ends` has the houses that are there, as the strip that each one and
+// the way out of it take up. The answer has the points of the lift.
+const CLOSE = 18
+export function settled({ kind, points }, ends, ground) {
+  let pts = points
+  if (kind !== 'cable') return pts // the others are small, and people leave them on whichever side is free
+  for (const back of [false, true]) {
+    if (back) pts = [...pts].reverse()
+    const from = pts
+    for (let s = 0; s <= 150; s += 5) {
+      pts = s ? shorter(from, s, ground) : from
+      const mine = house(pts)
+      if (!ends.some((e) => apart(e, mine) < CLOSE)) break
+    }
+    if (back) pts = [...pts].reverse()
+  }
+  return pts
+}
+// The strip of ground from the front of the house at the first point of a line to well past the end of its lane.
+export function house(pts) {
+  const [a, b] = [pts[0], pts[1]],
+    l = hypot(b[0] - a[0], b[2] - a[2]),
+    at = (d) => [a[0] + ((b[0] - a[0]) / l) * d, a[2] + ((b[2] - a[2]) / l) * d]
+  return [at(5), at(-46)]
+}
+function shorter(pts, s, ground) {
+  for (let i = 1, d = 0; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]],
+      l = hypot(b[0] - a[0], b[2] - a[2])
+    if (d + l > s) {
+      const f = (s - d) / l,
+        [x, z] = [mix(a[0], b[0], f), mix(a[2], b[2], f)]
+      return [[x, ground(x, z), z, 5], ...pts.slice(i)]
+    }
+    d += l
+  }
+  return pts
+}
+// The least distance between two short lines, near enough.
+function apart([a, b], [c, d]) {
+  let least = 1e9
+  for (let i = 0; i <= 20; i++)
+    for (let j = 0; j <= 20; j++)
+      least = min(
+        least,
+        hypot(mix(a[0], b[0], i / 20) - mix(c[0], d[0], j / 20), mix(a[1], b[1], i / 20) - mix(c[1], d[1], j / 20)),
+      )
+  return least
+}

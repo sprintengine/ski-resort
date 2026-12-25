@@ -3,6 +3,7 @@
 // nothing ever has to be moved or made bigger. Beyond the square lies the coarse map of the far mountains, and the one gives way
 // to the other over a whole piece, so that there is never a step or a hole.
 import { area } from './areas.js'
+import { coarse } from './maps.js'
 import { CELL, obstacles, S } from './world.js'
 const { west, north } = area(),
   N = 256, // heights along one side of a piece
@@ -61,23 +62,11 @@ export function open({ about, lines, far, worker }) {
     changed = true
   const keyAt = (c, r) => `${c}_${r}`,
     slotOf = (c, r) => mod(r, SIDE) * SIDE + mod(c, SIDE),
+    // The map has one more row of pieces all round it, which the worker makes up, so that the last real ones have neighbours too.
+    exists = (c, r) => c >= -1 && r >= -1 && c <= about.columns && r <= about.rows,
     within = (c, r) => c >= origin[0] && r >= origin[1] && c < origin[0] + SIDE && r < origin[1] + SIDE
 
-  const on = ({ x: fx, z: fz, cell, w, h, H: A }, x, z) => {
-    const u = clamp((x - fx) / cell, 0, w - 1.001),
-      v = clamp((z - fz) / cell, 0, h - 1.001),
-      i = (v | 0) * w + (u | 0),
-      a = u % 1,
-      b = v % 1
-    return (A[i] * (1 - a) + A[i + 1] * a) * (1 - b) + (A[i + w] * (1 - a) + A[i + w + 1] * a) * b
-  }
-  // The map of the valley gives way to the coarser one of the land round it over its last 400 m. The painter does the same.
-  const farAt = (x, z) => {
-    const [a, b] = far,
-      in_ = Math.min(x - a.x, z - a.z, a.x + (a.w - 1) * a.cell - x, a.z + (a.h - 1) * a.cell - z) / 400
-    if (in_ >= 1) return on(a, x, z)
-    return in_ <= 0 ? on(b, x, z) : on(b, x, z) * (1 - in_) + on(a, x, z) * in_
-  }
+  const farAt = coarse(far)
   // How much of the near ground there is at a place, from 0 to 1.
   const near = (x, z) => {
     const u = (x - west) / LONG,
@@ -130,15 +119,15 @@ export function open({ about, lines, far, worker }) {
       const l = 1 / Math.hypot(u, 1, v)
       return [u * l, l, v * l]
     },
-    // Whether the ground itself is there, and not only the coarse map of it.
-    sure: (x, z) => near(x, z) >= 1,
+    // Whether the ground itself is there, and not only the coarse map of it. Past the edge of play there is nothing to wait for.
+    sure: (x, z) => near(clamp(x, world.edge[0], world.edge[1]), clamp(z, world.edge[2], world.edge[3])) >= 1,
     // Everything that is still on its way, for the tests.
     waiting: () => slots.filter((s) => !s || s.todo.length || s.level < 1).length,
     follow,
     settle,
     attach: (p) => (painter = p),
   }
-  const m = 1.3 * LONG
+  const m = 40
   world.edge = [west + m, west + about.columns * LONG - m, north + m, north + about.rows * LONG - m]
 
   worker.onmessage = ({ data }) => {
@@ -159,7 +148,7 @@ export function open({ about, lines, far, worker }) {
       for (let c = origin[0] - 1; c <= origin[0] + SIDE; c++) {
         const key = keyAt(c, r)
         if (absent.has(key) || here.has(key) || slots[slotOf(c, r)]?.key === key) continue
-        if (c < 0 || r < 0 || c >= about.columns || r >= about.rows) continue
+        if (!exists(c, r)) continue
         all.push({ key, inside: within(c, r), far: Math.hypot(c - u, r - v) })
       }
     all.sort((a, b) => a.far - b.far)
@@ -280,8 +269,10 @@ export function open({ about, lines, far, worker }) {
     }
   }
   const far2 = (s) => (west + (s.c + 0.5) * LONG - you.x) ** 2 + (north + (s.r + 0.5) * LONG - you.z) ** 2
-  // Brings the ground round a place before anybody sees it, and is done when everything within `reach` metres is there.
-  async function settle(x, z, reach = 700) {
+  // Brings the ground round a place before anybody sees it, and is done when everything within `reach` metres is there. It answers
+  // false if that takes more than `limit` seconds.
+  async function settle(x, z, reach = 700, limit = 15) {
+    const late = performance.now() + limit * 1000
     Object.assign(you, { x, z })
     centre(x, z, 0.01)
     level.fill(0)
@@ -290,12 +281,13 @@ export function open({ about, lines, far, worker }) {
     const wanted = []
     for (let r = Math.floor((z - reach - north) / LONG); r <= Math.floor((z + reach - north) / LONG); r++)
       for (let c = Math.floor((x - reach - west) / LONG); c <= Math.floor((x + reach - west) / LONG); c++)
-        if (within(c, r)) wanted.push([c, r])
+        if (within(c, r) && exists(c, r)) wanted.push([c, r])
     const done = ([c, r]) => {
       const s = slots[slotOf(c, r)]
       return absent.has(keyAt(c, r)) || (s?.key === keyAt(c, r) && !s.todo.length)
     }
     while (!wanted.every(done)) {
+      if (performance.now() > late) return false
       fill()
       ask(x, z)
       const until = performance.now() + 8
@@ -303,6 +295,7 @@ export function open({ about, lines, far, worker }) {
       await rest()
     }
     painter.expect(true)
+    return true
     // The caller now makes the shadows, and then calls `show(1)` through `arrive`.
   }
   world.arrive = () => {

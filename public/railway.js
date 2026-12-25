@@ -1,7 +1,7 @@
 // Where the trains are, at any moment, from the shared clock. A train goes to and fro between each station and the next one. When
 // somebody wants to leave and no train is due, one is called, which everyone sees as well. Nothing here draws.
 import { clamp, frame, mix, pace, smooth } from './ropeway.js'
-const { floor, hypot, max, min } = Math
+const { abs, floor, hypot, max, min } = Math
 export const STAND = 26 // seconds that a train stands at a station, at least
 export const SPEED = 15 // metres a second
 export const COME = 7 // seconds that a called train takes to roll in
@@ -46,7 +46,21 @@ function measure(pts) {
     }
     return best
   }
-  return { pts, whole, spot, ahead, nearest }
+  return { pts, far, whole, spot, ahead, nearest }
+}
+// Cuts a line wherever it turns back on itself, as it does at a station that trains leave the way that they came.
+export function unfold(pts) {
+  const { far, whole, spot } = measure(pts)
+  let cut = 0,
+    least = 7
+  for (let d = 12; d < whole - 12 && !(cut && d > cut + 12); d++) {
+    const [a, b] = [spot(d - 6), spot(d + 6)],
+      l = hypot(a[0] - b[0], a[1] - b[1])
+    if (l < least) [least, cut] = [l, d]
+  }
+  if (!cut) return [pts]
+  const i = far.findIndex((d) => d > cut)
+  return [[...pts.slice(0, i), spot(cut)], ...unfold([spot(cut), ...pts.slice(i)])]
 }
 // Joins pieces whose ends meet, the longest first.
 export function join(pieces) {
@@ -94,6 +108,7 @@ export function railway({ stations: named = [], lines: pieces = [] } = {}, groun
   }
   const lines = [...railways.values()]
     .flatMap(join)
+    .flatMap(unfold)
     .map(measure)
     .filter((l) => l.whole > 60)
   const stations = named
@@ -135,11 +150,18 @@ export function railway({ stations: named = [], lines: pieces = [] } = {}, groun
       line = lines[stop.line],
       [x, z] = line.spot(stop.d),
       [fx, fz] = line.ahead(stop.d)
-    // The platform is on the side where the ground is more level.
+    // The platform is on the side where no other track is and where the ground is more level.
     const rough = [1, -1].map((side) => {
       const put = frame(x, z, fx * side, fz * side),
         ys = [-8, 0, 8].flatMap((v) => [3, 9, 16, 24].map((u) => ground(...put(u, v))))
-      return max(...ys) - min(...ys)
+      const [mx, mz] = put(11, 0),
+        track = lines.some((l) =>
+          l.pts.some(([a, b]) => {
+            const [u, v] = [(a - x) * -fz * side + (b - z) * fx * side, (a - x) * fx * side + (b - z) * fz * side]
+            return hypot(a - mx, b - mz) < 40 && u > 3 && u < 22 && abs(v) < 18
+          }),
+        )
+      return max(...ys) - min(...ys) + (track ? 1e3 : 0)
     })
     const side = rough[0] <= rough[1] + 0.5 ? 1 : -1
     Object.assign(s, {

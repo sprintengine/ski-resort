@@ -37,66 +37,77 @@ const YARD = 24 // metres from the end of the rope to the back of the snow that 
 // Everything that can be worked out before there is a picture. `ground` must be the same for every player, so on a mountain whose
 // ground streams in it is the coarse map that is always there. `boxes` stop skiers and cast shadows. `pads` are the places where
 // the snow has to be level, as { x, z, w, d, a, y }. `stands` is all that whoever makes the ground has to know, as plain numbers.
-export function plan({ lifts = [], rail, stops } = {}, ground) {
+// `edge` is how far people can ski, and whatever would leave them without room before it is left out, in `without`.
+export function plan({ lifts = [], rail, stops, edge } = {}, ground) {
   const boxes = [],
     pads = []
   const add = (put, a, foot, u, v, w, d, top, stops = true) => {
     const [x, z] = put(u, v)
     boxes.push({ x, z, w, d, a, top: foot + top, reach: hypot(w, d) / 2 + 1, stops })
   }
-  const all = lifts
-    .filter((l) => R.KINDS[l.kind] && l.points?.length > 1)
-    .map((l) => R.route(l, ground))
-    .filter((w) => w.whole > 60)
-    .map((way, id) => {
-      const lift = { id, way, kind: way.kind }
-      lift.ends = [way.posts[0], way.posts.at(-1)].map((p, e) => {
-        // Each end looks out along the rope, towards the other one.
-        const s = e ? -1 : 1,
-          put = R.frame(p.x, p.z, p.fx * s, p.fz * s),
-          yaw = R.turnTo(p.fx * s, p.fz * s)
-        const [x, z] = put(0, way.kind === 'cable' ? -9 : 0)
-        pads.push({ x, z, a: yaw, y: p.foot, ...(way.kind === 'cable' ? { w: 20, d: 36 } : { w: 18, d: 30 }) })
-        return { ...p, s, put, yaw }
-      })
-      const [low, high] = lift.ends
-      if (way.kind === 'cable') {
-        lift.cable = R.shuttle(way)
-        const { w, front, back, h, r, door } = M.HALL
-        for (const e of lift.ends) {
-          e.lane = R.straight(e.put, LANE)
-          e.out = { x: e.lane.pts[3][0], z: e.lane.pts[3][1] }
-          for (const s of [-1, 1]) {
-            add(e.put, e.yaw, e.foot, s * (w / 2 - 0.2), -(front + back) / 2, 0.6, back - front, h)
-            add(e.put, e.yaw, e.foot, s * (w / 4 + door / 2), -back + 0.2, w / 2 - door, 0.6, h)
-          }
-          add(e.put, e.yaw, e.foot, 0, -front, w, 0.6, 1.4)
-          add(e.put, e.yaw, e.foot, 0, -(front + back) / 2, w, back - front, h + r * 0.6, false)
-        }
-        for (const p of way.posts.slice(1, -1)) add(R.frame(p.x, p.z, p.fx, p.fz), p.yaw, p.foot, 0, 0, 7, 7, p.top - p.foot)
-      } else {
-        lift.loop = R.loop(way)
-        lift.lanes = R.lanes(way)
-        high.out = R.leave(high.put, R.EXITS, ground)
-        for (const e of lift.ends) {
-          add(
-            e.put,
-            e.yaw,
-            e.foot,
-            0,
-            way.kind === 'drag' ? 0 : -7.5,
-            way.kind === 'drag' ? 1 : 3,
-            way.kind === 'drag' ? 1 : 3,
-            5,
-          )
-          if (way.kind !== 'drag') add(e.put, e.yaw, e.foot, 0, -2.7, 9, 13, 6.5, false)
-        }
-        for (const p of way.posts.slice(1, -1)) add(R.frame(p.x, p.z, 0, -1), 0, p.foot, 0, 0, 0.8, 0.8, p.top - p.foot)
-      }
-      lift.low = low
-      return lift
+  const without = [],
+    room = (x, z, r) => !edge || min(x - edge[0], edge[1] - x, z - edge[2], edge[3] - z) > r,
+    there = [], // the houses of the cable cars so far
+    ends = [], // the first and the last place of every lift so far
+    same = (p, q) => hypot(p[0] - q[0], p[2] - q[2]) < 12
+  const ways = []
+  for (const l of lifts) {
+    if (!R.KINDS[l.kind] || !(l.points?.length > 1)) continue
+    const [a, b] = [l.points[0], l.points.at(-1)]
+    // Some lifts stand twice in the survey.
+    if (ends.some(([c, d]) => (same(a, c) && same(b, d)) || (same(a, d) && same(b, c)))) continue
+    const far = l.kind === 'cable' ? 56 : 46
+    if (![a, b].every((p) => room(p[0], p[2], far))) {
+      without.push(l.name)
+      continue
+    }
+    const points = R.settled(l, there, ground),
+      way = R.route({ ...l, points }, ground)
+    if (way.whole <= 60) continue
+    if (l.kind === 'cable') there.push(R.house(points), R.house([...points].reverse()))
+    ends.push([a, b])
+    ways.push(way)
+  }
+  const all = ways.map((way, id) => {
+    const lift = { id, way, kind: way.kind }
+    lift.ends = [way.posts[0], way.posts.at(-1)].map((p, e) => {
+      // Each end looks out along the rope, towards the other one.
+      const s = e ? -1 : 1,
+        put = R.frame(p.x, p.z, p.fx * s, p.fz * s),
+        yaw = R.turnTo(p.fx * s, p.fz * s)
+      const [x, z] = put(0, way.kind === 'cable' ? -9 : 0)
+      pads.push({ x, z, a: yaw, y: p.foot, ...(way.kind === 'cable' ? { w: 20, d: 36 } : { w: 18, d: 30 }) })
+      return { ...p, s, put, yaw }
     })
-  const trains = railway(rail, ground, stops)
+    const [low, high] = lift.ends
+    if (way.kind === 'cable') {
+      lift.cable = R.shuttle(way)
+      const { w, front, back, h, r, door } = M.HALL
+      for (const e of lift.ends) {
+        e.lane = R.straight(e.put, LANE)
+        e.out = { x: e.lane.pts[3][0], z: e.lane.pts[3][1] }
+        for (const s of [-1, 1]) {
+          add(e.put, e.yaw, e.foot, s * (w / 2 - 0.2), -(front + back) / 2, 0.6, back - front, h)
+          add(e.put, e.yaw, e.foot, s * (w / 4 + door / 2), -back + 0.2, w / 2 - door, 0.6, h)
+        }
+        add(e.put, e.yaw, e.foot, 0, -front, w, 0.6, 1.4)
+        add(e.put, e.yaw, e.foot, 0, -(front + back) / 2, w, back - front, h + r * 0.6, false)
+      }
+      for (const p of way.posts.slice(1, -1)) add(R.frame(p.x, p.z, p.fx, p.fz), p.yaw, p.foot, 0, 0, 7, 7, p.top - p.foot)
+    } else {
+      lift.loop = R.loop(way)
+      lift.lanes = R.lanes(way)
+      for (const e of lift.ends) {
+        add(e.put, e.yaw, e.foot, 0, way.kind === 'drag' ? 0 : -7.5, way.kind === 'drag' ? 1 : 3, way.kind === 'drag' ? 1 : 3, 5)
+        if (way.kind !== 'drag') add(e.put, e.yaw, e.foot, 0, -2.7, 9, 13, 6.5, false)
+      }
+      for (const p of way.posts.slice(1, -1)) add(R.frame(p.x, p.z, 0, -1), 0, p.foot, 0, 0, 0.8, 0.8, p.top - p.foot)
+    }
+    lift.low = low
+    return lift
+  })
+  const known = (rail?.stations || []).filter((s) => room(s.x, s.z, 62) || (without.push(s.name), false)),
+    trains = railway({ ...rail, stations: known }, ground, stops)
   for (const s of trains.stations) {
     s.foot = trains.lines[s.line].spot(s.d)[2] // which is not a number where nobody knows it
     if (s.foot !== s.foot) s.foot = ground(s.x, s.z)
@@ -117,6 +128,15 @@ export function plan({ lifts = [], rail, stops } = {}, ground) {
     const [x, z] = s.put(9, 0)
     pads.push({ x, z, a: s.yaw, y: s.foot, w: 22, d: 32 })
   }
+  // People leave a lift at the top on a side where nothing stands in their way.
+  const blocked = (x, z) =>
+    boxes.some(({ x: bx, z: bz, w, d, a, reach, stops }) => {
+      const dx = x - bx,
+        dz = z - bz
+      if (!stops || dx * dx + dz * dz > (reach + 2) ** 2) return false
+      return abs(dx * cos(a) - dz * sin(a)) < w / 2 + 1.5 && abs(dx * sin(a) + dz * cos(a)) < d / 2 + 1.5
+    })
+  for (const { loop, ends } of all) if (loop) ends[1].out = R.leave(ends[1].put, R.EXITS, ground, blocked)
   // No tree stands under a rope that is low, in a queue, in front of a station or on the track.
   const clear = [],
     path = (pts, w) => pts.forEach((p, i) => i && clear.push(R.strip(pts[i - 1], p, w)))
@@ -146,7 +166,7 @@ export function plan({ lifts = [], rail, stops } = {}, ground) {
     for (let d = 0; d < l.whole; d += 30) if (!l.spot(d)[3]) path([l.spot(d), l.spot(min(l.whole, d + 30))], 6)
   for (const s of trains.stations) path([s.put(10, -22), s.put(10, 22)], 17)
   const flat = boxes.map(({ x, z, w, d, a, top }) => ({ x, z, w, d, a, top }))
-  return { lifts: all, trains, boxes, pads, stands: { pads, boxes: flat, clear } }
+  return { lifts: all, trains, boxes, pads, without, stands: { pads, boxes: flat, clear } }
 }
 // Puts the buildings and the pylons in the way of skiers and of the sun. It has to happen before the ground is painted. Where the
 // ground comes in pieces, a worker makes the shadows, from `stands`.
@@ -448,6 +468,9 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     out = null
   const ran = () => liftSeconds(sec),
     halted = () => sec % (DAY + NIGHT) > EMPTIES - 0.1
+  // Whether nobody can leave with a lift any more today.
+  const SHUT = 'The lift is shut until 8:00',
+    shut = (l) => !!l && (l.cable ? R.gone(l.cable, sec) : !R.arrives(l.loop.secs, sec))
   // Everyone who has a ticket for a lift, in the left lane and the right one.
   function crowd(l) {
     const now = l.loop.count(ran()),
@@ -691,7 +714,9 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       if (on?.mode === 'pull' && on.section === i) d += on.away * 0.75 * (sec - on.t1) ** 2
       drawTrain(s.line, d)
     })
-    calls = calls.filter((c) => c.who || sec - c.t0 < 400)
+    // A called train leaves by itself when whoever called it has gone or takes too long.
+    for (const c of calls) if (!c.t1 && (sec - c.t0 > 60 || (c.who !== 'me' && sec - c.seen > 2))) c.t1 = max(sec, c.t0 + COME)
+    calls = calls.filter((c) => c.t0 < sec + 5) // the clock is put back when you join your friends
     for (const c of calls) {
       const st = trains.stations[c.station],
         d = st && called({ ...c, from: trains.from(c.station) }, sec)
@@ -757,7 +782,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       }
     for (const l of lifts) {
       if (l.kind === 'cable') {
-        if (untilLast(sec) <= 0) continue
+        if (R.gone(l.cable, sec)) continue
         for (const end of l.ends) {
           const s = R.entered(end.lane, 2, x, z, 1.4)
           if (s > 0) return start({ lift: l, end, lane: end.lane, s })
@@ -792,7 +817,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     sec = at
     if (on.mode === 'leap' || on.mode === 'pull') return fade(me, dt, rig)
     if (on.mode === 'lane') return walk(me, dt, ask)
-    if (on.mode === 'board') return board(me, dt)
+    if (on.mode === 'board') return board(me, dt, ask)
     if (on.mode === 'out') {
       // You ski out of the house by yourself, and then it is up to you.
       on.s += 5 * dt
@@ -854,7 +879,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       me.v.set(0, 0, 0)
       on = null
     } else if (l?.loop) {
-      if (left <= 0 && s < 1) {
+      if (left <= 0 && s < 1 && R.arrives(l.loop.secs, sec)) {
         on = { mode: 'ride', lift: l, i: l.loop.chairFor(on.ticket), side: lane.side, seat: lane.side * queue.SEAT }
         me.v.set(0, 0, 0)
       } else if (left <= 0) {
@@ -869,7 +894,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     else if (s > 5.5) hide()
   }
   // From the platform into the cabin or the train.
-  function board(me, dt) {
+  function board(me, dt, ask) {
     const at = queue.spot(on.lane, max(0, on.s)),
       from = [at.x, deck(on.end, on.s, at.x, at.z), at.z]
     if (on.lift) {
@@ -897,7 +922,18 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     // The train has to be standing here first. You move up to the edge while it rolls in.
     const s = on.station,
       due = trains.due(s.i, sec),
-      here = due.stays > 1 || (on.call && sec > on.call.t0 + COME)
+      waits = on.call && !on.call.t1,
+      here = due.stays > 1 || (waits && sec > on.call.t0 + COME)
+    if (!here && !on.t) {
+      if (ask.back) {
+        // You have changed your mind.
+        away()
+        Object.assign(on, { mode: 'lane', v: 0 })
+        return
+      }
+      // One is called, unless the next one is nearly here.
+      if (!waits && due.comes > COME + 3) calls.push((on.call = { station: s.i, t0: sec, t1: 0, who: 'me' }))
+    }
     on.s = max(0, on.s - 2.5 * dt)
     if (here && on.s < 0.1) on.t = min(1, on.t + dt / 0.9)
     const [x, z] = s.put(M.CAR.w / 2 - 0.4, DOCK.along)
@@ -923,7 +959,16 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
   }
   // A leap takes you somewhere else while the picture is dark, for as long as the ground there needs.
   function leap(me, end) {
-    on = { mode: 'leap', end, lift: on.lift, lane: end.lane, from: on, dim: 0 }
+    const { cable, ends, lanes: queues } = on.lift
+    on = {
+      mode: 'leap',
+      left: cable ? ends[1 - ends.indexOf(end)].lane : queues[0],
+      end,
+      lift: on.lift,
+      lane: end.lane,
+      from: on,
+      dim: 0,
+    }
     me.v.set(0, 0, 0)
   }
   function fade(me, dt, rig) {
@@ -937,7 +982,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       dark = smooth(2.6, 4.4, t)
       if (dark < 1) return
       const to = trains.stations[on.to]
-      on = { mode: 'leap', end: to, lane: to.lane, station: to, dim: 1, inside: true }
+      on = { mode: 'leap', left: s.lane, end: to, lane: to.lane, station: to, dim: 1, inside: true }
     }
     if (!on.arrived) {
       on.dim = dark = min(1, on.dim + dt * 3.2)
@@ -948,8 +993,17 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
           mine = on
         on.asked = true
         me.p.set(spot[0], world.height(...spot), spot[1])
-        // The ground is fetched for the place where you now are. If that fails, the coarse ground has to do.
-        Promise.resolve(ready(...spot))
+        // The ground is fetched for the place where you now are. If it does not come, you are back where you left.
+        const go = async (x, z) => ready(x, z)
+        go(...spot)
+          .catch(() => {
+            const [p, q] = [mine.left.pts[2], mine.left.pts[3]],
+              yaw = atan2(q[0] - p[0], q[1] - p[1])
+            mine.end = { out: { x: q[0] + 2 * sin(yaw), z: q[1] + 2 * cos(yaw), yaw } }
+            mine.station = null
+            me.p.set(mine.end.out.x, me.p.y, mine.end.out.z)
+            return go(mine.end.out.x, mine.end.out.z)
+          })
           .catch(() => {})
           .then(() => (mine.there = true))
         on.since = 0
@@ -1141,13 +1195,13 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     hint(me, hurry) {
       if (on?.mode === 'ride')
         return on.lift.cable && !on.trip.to ? 'Press <b>E</b> to skip to the bottom' : 'Press <b>E</b> to skip to the top'
-      if (on?.mode === 'lane') return !names.hidden ? '' : on.move ? hurry : on.next
+      if (on?.mode === 'lane') return !names.hidden ? '' : shut(on.lift) ? SHUT : on.move ? hurry : on.next
       if (on) return ''
       const by = (l) => hypot(me.p.x - l.pts[3][0], me.p.z - l.pts[3][1]) < 30,
         into = 'Ski into the queue, between the ropes'
       for (const l of lifts) {
-        const shut = l.cable ? untilLast(sec) <= 0 : !R.open(l.loop.secs, sec)
-        if (l.cable ? l.ends.some((e) => by(e.lane)) : by(l.lanes[0])) return shut ? 'The lift is shut until 8:00' : into
+        if (l.cable ? l.ends.some((e) => by(e.lane)) : by(l.lanes[0]))
+          return shut(l) || !(l.cable || R.open(l.loop.secs, sec)) ? SHUT : into
       }
       return trains.stations.some((s) => s.reach.length && by(s.lane)) ? into : ''
     },
@@ -1194,7 +1248,8 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       if (what === 3) {
         const c =
           calls.find((c) => c.who === id && c.t0 === a) || (calls.push({ who: id, station: i, t0: a, t1: 0 }), calls.at(-1))
-        c.t1 = b
+        c.t1 ||= b
+        c.seen = sec
         return inside_ ? null : false
       }
       if (what !== 2 || !lifts[i]) return null

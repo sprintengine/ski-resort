@@ -14,6 +14,23 @@ export function half(v) {
   if (e < -14) return sign | ((0x400 >> (-e - 14)) + (bits >> (-e - 1)))
   return sign | (((e + 15) << 10) + (bits >> 13))
 }
+// The height of the far mountains at a place. The map of the valley gives way to the coarser one of the land round it over its last
+// 400 m. The painter does the same.
+export function coarse([a, b]) {
+  const on = ({ x: fx, z: fz, cell, w, h, H }, x, z) => {
+    const u = Math.max(0, Math.min(w - 1.001, (x - fx) / cell)),
+      v = Math.max(0, Math.min(h - 1.001, (z - fz) / cell)),
+      i = (v | 0) * w + (u | 0),
+      s = u % 1,
+      t = v % 1
+    return (H[i] * (1 - s) + H[i + 1] * s) * (1 - t) + (H[i + w] * (1 - s) + H[i + w + 1] * s) * t
+  }
+  return (x, z) => {
+    const k = Math.min(x - a.x, z - a.z, a.x + (a.w - 1) * a.cell - x, a.z + (a.h - 1) * a.cell - z) / 400
+    if (k >= 1) return on(a, x, z)
+    return k <= 0 ? on(b, x, z) : on(b, x, z) * (1 - k) + on(a, x, z) * k
+  }
+}
 // A square of smooth noise that meets itself at its edges, `n` cells wide. It has its own seed, because `rnd` is shared.
 let grit = 11
 const quilt = (n) => {
