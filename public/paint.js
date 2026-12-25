@@ -974,7 +974,7 @@ export function forest(scene, trees, most = trees.length) {
       if (!groves.has(key)) groves.set(key, { box: new THREE.Box3(), trees: [] })
       const grove = groves.get(key)
       fresh.add(grove)
-      grove.trees.push([...t, (WRAPS ? t[5] : k < 0.05) ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1])
+      grove.trees.push([...t.slice(0, 5), (WRAPS ? t[5] : k < 0.05) ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1])
       for (const y of [0, t[3]]) for (const e of [-3, 3]) grove.box.expandByPoint(V3(t[0] + e, t[1] + y, t[2] + e))
     }
     for (const g of fresh) g.mid = g.box.getBoundingSphere(new THREE.Sphere())
