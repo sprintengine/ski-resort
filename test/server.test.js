@@ -111,8 +111,8 @@ test('only a player who really moves counts as moving', () => {
     id = g.add(() => {}, 1, { id: 1 }, 5),
     report = (x) => g.hear(id, JSON.stringify({ s: [x, 0, 0, 0, 0, 0, 0, 0, 0, 0] }))
   report(100)
-  report(100.4)
+  report(108)
   assert.equal(g.players.get(id).moved, 5)
-  report(102)
+  report(111)
   assert.ok(Date.now() - g.players.get(id).moved < 1000)
 })

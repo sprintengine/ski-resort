@@ -442,6 +442,7 @@ const join = (name) =>
         idle: () => {
           net = null
           tell('You stood still for a long time, so you are skiing alone now')
+          notice.until = Infinity // nobody is looking, so it stays until they are back
         },
         move: ([id, s]) => {
           const f = friends.get(id)
@@ -588,6 +589,7 @@ let said = '',
   intro = 0,
   notice = { text: '', until: 0 }
 const tell = (text) => (notice = { text, until: performance.now() + 7e3 })
+for (const back of ['keydown', 'pointerdown']) addEventListener(back, () => notice.until === Infinity && tell(notice.text), true)
 const say = (h) => {
   if (h === said) return
   said = h

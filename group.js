@@ -3,6 +3,7 @@ export const MOST = 16 // players at once
 export const KEEP = 10 * 60e3 // how long the time of day is remembered when nobody is there
 export const FULL = 1013 // what a player is told when there is no room
 export const IDLE = 20 * 60e3 // how long a player may stand still before they are let go
+const STIR = 10 // metres. A skier left alone on a slope can creep a little, and that is not skiing.
 export const LEFT = 4000 // what a player is told when that happens
 const FIELDS = 10 // numbers in one report of where a skier is
 const RATE = 40 // messages that one player may send in a second
@@ -55,7 +56,7 @@ export class Group {
       const [x, , z] = m.s
       if (!me.at)
         me.at = [x, z] // where they are when they are first heard is not a move
-      else if (Math.hypot(x - me.at[0], z - me.at[1]) > 1) Object.assign(me, { at: [x, z], moved: Date.now() })
+      else if (Math.hypot(x - me.at[0], z - me.at[1]) > STIR) Object.assign(me, { at: [x, z], moved: Date.now() })
       this.tell(me, { move: [id, m.s] })
     }
   }
