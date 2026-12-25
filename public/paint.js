@@ -1,6 +1,6 @@
 // Everything is painted with strokes that belong to the thing they paint.
 import * as THREE from 'three'
-import { S, HALF, rnd } from './world.js'
+import { S, HALF, SMOOTH, rnd } from './world.js'
 import { REACH } from './lines.js'
 const V3 = (...a) => new THREE.Vector3(...a),
   hex = (h) => {
@@ -151,7 +151,7 @@ float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fr
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float hgt(vec2 p){vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i,0).r,texelFetch(hT,i+ivec2(1,0),0).r,f.x),mix(texelFetch(hT,i+ivec2(0,1),0).r,texelFetch(hT,i+ivec2(1,1),0).r,f.x),f.y);return h-.3*length(max(abs(p)-${HALF - 4}.,0.));}
-float dip,touch=0.;vec4 nz;
+float dip,touch=0.,icy=0.;vec4 nz;
 vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
 vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(960.,1015.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}
 vec4 ground(vec2 p,float l){vec2 st=(p+${HALF}.5)/${S}.;return laid(p,textureLod(bT,st,l),mix(textureLod(shA,st,l).r,textureLod(shB,st,l).r,shMix),l);}
@@ -159,7 +159,7 @@ vec3 snow(vec2 p,vec4 g){vec2 st=(p+${HALF}.5)/${S}.;float off=1.-g.w;vec2 big=(
  float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,1.25,off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
  float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
  float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,1.);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1)));}
- vec4 k=textureLod(trk,st,0.);if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+ vec4 k=textureLod(trk,st,0.);icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,(1.-k.g)*${REACH.toFixed(1)})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  return c;}
@@ -262,11 +262,11 @@ function carve(world, ground) {
   for (let j = r; j < S - r; j++)
     for (let i = j * S + r; i < j * S + S - r; i++)
       d[i * 4 + 2] = 127.5 + 90 * (H[i] - (H[i - r] + H[i + r] + H[i - r * S] + H[i + r * S]) / 4)
-  for (const { pts, w, name } of runs)
+  for (const { pts, wide, far, moguls } of runs)
     for (let i = 1; i < pts.length - 1; i++) {
-      if (name === 'black' && i > 280 && i < 767) continue // nobody grooms the moguls
+      const bumpy = moguls && far[i] > moguls[0] && far[i] < moguls[1] // nobody grooms the moguls
       const [x, z] = pts[i],
-        R = w + 4,
+        R = wide[i] + 4,
         tx = pts[i + 1][0] - pts[i - 1][0],
         tz = pts[i + 1][1] - pts[i - 1][1],
         l = Math.hypot(tx, tz)
@@ -275,7 +275,7 @@ function carve(world, ground) {
           if (Math.abs((a - x) * tx + (c - z) * tz) > l * 1.1) continue
           const across = ((a - x) * tz - (c - z) * tx) / l,
             k = (c + HALF) * S + a + HALF
-          if (Math.abs(across) >= best[k]) continue
+          if (Math.abs(across) >= best[k] || (bumpy && across > -SMOOTH)) continue
           best[k] = Math.abs(across)
           lane[k] = THREE.DataUtils.toHalfFloat(across)
         }
@@ -604,7 +604,7 @@ export function terrain(scene, world) {
      float e=cs*1.5;vec2 z=along(w,vec3(dn.x*e,hgt(p+dn*e)-w.y,dn.y*e));float zl=length(z);vec2 d=zl>.01?z/zl:vec2(1.,0.);
      vec2 sz=vec2(px*3.7,px*.7)*(.7+.6*r.w)*(.35+.65*f);sz.x*=mix(.55,1.,clamp(zl/(px*1.5),0.,1.))*(1.+.5*K);sz=clamp(sz,vec2(4.,1.7),vec2(96.,15.));
      vec3 col=snow(p,gd);col+=(r.z-.5)*.05+vec3(1.,.1,-.9)*(r.w-.5)*.035;col=mix(col,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);col=mix(col,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*gd.z);
-     col=mix(col,mix(c_deep,c_shade,.25+.6*gd.z),K*trough*(.28+.35*r.x));
+     col=mix(col,mix(c_deep,c_shade,.25+.6*gd.z),(1.-icy)*K*trough*(.28+.35*r.x));
      c=vec4(fogc(col,w),.93*smoothstep(0.,.3,f));u=vec2(position.x,position.y*.5+.5);
      gl_Position=place(w,d*(position.x-.5)*sz.x+vec2(-d.y,d.x)*position.y*sz.y*.5,.2+.006*k.w);}`,
         BRUSHF,

@@ -15,6 +15,7 @@ export const newRig = () => ({
   turn: 0,
   arm: 6,
   rise: 0,
+  dip: 0,
   over: 0,
   eye: V(),
   at: V(),
@@ -36,7 +37,7 @@ export function drag(rig, yaw, up) {
 export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0) {
   const { mid, eye, look } = rig
   if (!rig.on || mid.distanceTo(body) > 12) {
-    Object.assign(rig, { on: true, yaw, turn: 0, arm: 6, rise: 0 })
+    Object.assign(rig, { on: true, yaw, turn: 0, arm: 6, rise: 0, dip: 0 })
     look.yaw = 0
     mid.copy(body)
   }
@@ -71,9 +72,12 @@ export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0)
     need = Math.max(0, hill + 1.7 - eye.y)
   rig.rise += (need - rig.rise) * ease(3, dt || 9)
   eye.y = Math.max(eye.y + rig.rise, height(eye.x, eye.z) + 0.6)
+  // Where the next 14 m are steeper than the other runs ever are for long, it looks further down, or every slope looks alike.
+  const fall = (height(mid.x, mid.z) - height(mid.x + d.x * 14, mid.z + d.z * 14)) / 14
+  rig.dip += (clamp(fall - 0.42, 0, 0.3) * 9 - rig.dip) * ease(2, dt)
   rig.at
     .copy(mid)
     .addScaledVector(d, 7 * ahead)
-    .add(V(0, 0.9 - ahead, 0))
+    .add(V(0, 0.9 - ahead * (1 + rig.dip), 0))
   return rig
 }

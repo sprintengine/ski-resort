@@ -70,14 +70,15 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, slip, side, edge, liftNear, riding }) {
+export function hear({ hour, speed, onSnow, piste, slip, ice, side, edge, liftNear, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
     on = onSnow ? Math.sqrt(s) : 0,
     turn = clamp(slip * 0.8 + side / 9 + edge * 0.35, 0, 1)
   set('glide', on * piste * 0.55 * (1 - turn * 0.5), 2500 + 6500 * s)
-  set('carve', on * turn * (0.25 + 0.75 * piste) * 0.8, 4000 + 9000 * s)
+  // Edges that find no hold on ice scrape loudly and high.
+  set('carve', on * Math.max(turn * (0.25 + 0.75 * piste) * 0.8, Math.min(1.3, ice * 4)), ice ? 15000 : 4000 + 9000 * s)
   set('powder', on * (1 - piste) * 0.8, 1200 + 2600 * s)
   set('wind', 0.06 + s * s * 0.4 + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
   set('lift', liftNear * 0.7)

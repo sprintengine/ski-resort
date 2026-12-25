@@ -18,12 +18,13 @@ const css = (c) =>
 
 // `way` is -1 for an arrow to the left of someone looking down the hill, and 1 for the right.
 export function plan(world) {
-  const [blue, red, black] = world.runs,
+  const [blue, red, black, shelf] = world.runs,
     run = (r, way) => ({ text: r.title, colour: css(r.c), way }),
     lift = { text: 'To the lift', colour: '#4d4a8a', way: 1 }
   return [
     { x: 21, z: -781, a: -0.35, rows: [run(blue, -1), run(red, 1), run(black, 1)] },
     { x: -36, z: -781, a: 0.3, rows: [run(blue, -1), run(red, -1), run(black, 1)] },
+    { x: 49, z: -66, a: 0, rows: [run(shelf, -1), run(red, 1)] },
     { x: -46, z: 806, a: 0.35, rows: [lift] },
   ].map((s) => {
     const y = world.height(s.x, s.z),

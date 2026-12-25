@@ -23,6 +23,7 @@ export const newSkier = (x, z, world) => ({
   flick: 0, // how many seconds of a flick of the tails are left
   whip: 0, // how far that flick turns the skis
   light: 0, // how much weight is off the snow, from 0 to 1
+  lost: 0, // how many seconds the skis have been slipping on ice
   halt: 0, // the side of a parallel stop, or 0
   last: 1, // the side that was last turned to
   pace: 0, // how much of a turn is stepped round on the spot, from -1 to 1, and positive to the left
@@ -30,6 +31,7 @@ export const newSkier = (x, z, world) => ({
   air: false,
   airTime: 0,
   top: 0,
+  left: V(x, 0, z), // where the snow was last left
   tuck: false,
   charge: 0,
   plough: 0,
@@ -100,9 +102,35 @@ export function tapped(tap, x, y, dt, soon) {
 export const PACE = 0.5 // how far one step round on the spot turns you, in radians
 const FLICK = 0.33 // how many seconds the tails take to swing round
 
+// Ice holds you up for as long as you ask nothing of it. Skis that turn or brake on it slip away, and after `BALANCE` seconds
+// you fall. Straightening up brings them back, and so does snow. `lost` is how long they have been slipping, and `side` how
+// fast they are going sideways: they only come back once they run straight.
+export const BALANCE = 1
+export function slipping(lost, ice, asks, side, dt) {
+  if (ice > 0.5) return asks ? lost + dt : side > 2 ? lost : Math.max(0, lost - 2.5 * dt)
+  return Math.max(0, lost - 2.5 * dt)
+}
+
+// Whether there is a cliff on the way from one place to another, and not only a steep slope. On the steepest pitch a long jump
+// falls just as far as one from a cliff does. The ground is measured in every direction, because someone who leaves a shelf at a
+// slant also crosses the face of the cliff at a slant.
+export function sheer(height, a, b) {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)) + 1
+  for (let i = 0; i <= n; i++) {
+    const x = mix(a.x, b.x, i / n),
+      z = mix(a.z, b.z, i / n)
+    for (let way = 0; way < 8; way++) {
+      const u = 2.5 * Math.sin((way * Math.PI) / 4),
+        v = 2.5 * Math.cos((way * Math.PI) / 4)
+      if (height(x - u, z - v) - height(x + u, z + v) > 12) return true
+    }
+  }
+  return false
+}
+
 // `input` holds turn (from -1 to 1, left is positive), forward, back, tuck and `quick`, which is what `tapped` answered. A
 // little turn is a carve, and more of it is a skid.
-// `emit(name, strength, cause)` hears about landings, boosts, hops, pole plants and crashes.
+// `emit(name, strength, cause)` hears about landings, boosts, hops, pole plants, slips on ice and crashes.
 export function step(me, input, world, dt, emit = () => {}) {
   me.time += dt
   const { turn, forward, back, tuck } = input
@@ -130,6 +158,18 @@ export function step(me, input, world, dt, emit = () => {}) {
           : 'carve'
   me.plough += ((me.mode === 'plough' ? 1 : 0) - me.plough) * ease(8, dt)
 
+  const ice = me.air ? 0 : world.ice?.(p.x, p.z) || 0,
+    asks = speed > 3 && (Math.abs(turn) > 0.3 || back || !!me.halt || me.flick > 0),
+    held = me.lost
+  me.lost = slipping(held, ice, asks, me.side, dt)
+  if (me.lost && !held) emit('slip', speed)
+  if (me.lost > BALANCE) {
+    me.lost = 0
+    return emit('crash', speed, 'ice')
+  }
+  const slick = ice * Math.min(1, me.lost * 6) // how little the snow holds
+
+  if (!me.air) me.left.copy(p)
   me.top = me.air ? Math.max(me.top, p.y) : p.y // how high this jump has been
   if (me.air) {
     me.airTime += dt
@@ -238,6 +278,7 @@ export function step(me, input, world, dt, emit = () => {}) {
     if (me.pace) me.stride += Math.abs(round) / PACE
     if (Math.floor(me.stride) !== before) emit('pole', 1)
 
+    if (slick && !asks) me.yaw += wrap(heading - me.yaw) * ease(6 * slick, dt)
     const f = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     // In a flick the tails swing round the tips, so the feet go with them.
     if (me.flick) p.addScaledVector(was.sub(f), 0.4)
@@ -249,7 +290,7 @@ export function step(me, input, world, dt, emit = () => {}) {
     const along = v.dot(f),
       lat = v.clone().addScaledVector(f, -along),
       loose = Math.max(mix(4.2, 8, slow), steep * 1.3),
-      hold = (stop ? 11 + steep : mix(grip, loose, me.slide)) * (1 - 0.7 * me.light)
+      hold = (stop ? 11 + steep : mix(grip, loose, me.slide)) * (1 - 0.7 * me.light) * (1 - 0.9 * slick)
     me.side = lat.length()
     me.drift = me.side * Math.sign(lat.x * Math.cos(me.yaw) - lat.z * Math.sin(me.yaw))
     const lost = Math.min(me.side, hold * dt)
@@ -263,7 +304,7 @@ export function step(me, input, world, dt, emit = () => {}) {
 
     speed = v.length()
     let drag = mix(0.085, 0.035, me.piste) * G + (tuck ? 0.0028 : 0.005) * speed * speed
-    drag += me.plough * 6.5 + (me.mode === 'stop' ? 11 : 0)
+    drag += (me.plough * 6.5 + (me.mode === 'stop' ? 11 : 0)) * (1 - 0.9 * slick)
     if (speed > 0.001) v.multiplyScalar(Math.max(0, 1 - (drag * dt) / speed))
 
     // Pushing with the poles: quick enough on the flat, and slow work uphill.

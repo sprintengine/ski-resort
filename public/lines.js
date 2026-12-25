@@ -62,21 +62,23 @@ export function offPiste(world, most = 400) {
     const l = wander(world, x, z, a)
     if (l.pts.length < 90) continue
     l.born = 8 + 7.6 * rnd()
-    if (l.joins) l.path = whole(world, q, from, l.pts)
+    if (l.joins) l.path = whole(world, run.line, from, l.pts)
     out.push(l)
   }
   return out
 }
+// There is no way for a line that ends on the shelf, because the computer skiers keep off it.
 function whole(world, q, from, pts) {
   const [x, z] = pts.at(-1)
   let best = 1e9,
     next = null,
     at = 0
-  for (const r of world.runs)
-    r.pts.forEach((p, i) => {
+  for (const r of world.runs.slice(0, 3))
+    r.line.forEach((p, i) => {
       const d = (p[0] - x) ** 2 + (p[1] - z) ** 2
-      if (d < best) [best, next, at] = [d, r.pts, i]
+      if (d < best) [best, next, at] = [d, r.line, i]
     })
+  if (best > 25 ** 2) return null
   const bridge = (a, b) => {
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP))
     return Array.from({ length: n - 1 }, (_, i) => [mix(a[0], b[0], (i + 1) / n), mix(a[1], b[1], (i + 1) / n)])
@@ -88,8 +90,9 @@ function whole(world, q, from, pts) {
   const end = path.length - (next.length - on)
   return { pts: path, free: (i) => clamp(Math.max(off - i, i - end) / 20, 0, 1) }
 }
-// One picture of every track: how far to its left or right each spot is, how near, and when it was made.
-export function tracks(lines) {
+// One picture of every track: how far to its left or right each spot is, how near, and when it was made. Its last part has
+// nothing to do with tracks, and says where the ice is.
+export function tracks(lines, { patches, ice }) {
   const T = new Uint8Array(S * S * 4),
     near = new Float32Array(S * S).fill(REACH)
   for (let i = 0; i < T.length; i += 4) T[i] = 128
@@ -111,6 +114,12 @@ export function tracks(lines) {
           T[k * 4 + 2] = ((born - 8) / 9) * 255
         }
     }
+  for (const { x, z, long } of patches)
+    for (let c = Math.ceil(z - long * 1.5); c <= z + long * 1.5; c++)
+      for (let a = Math.ceil(x - long * 1.5); a <= x + long * 1.5; a++) {
+        const k = ((c + HALF) * S + a + HALF) * 4 + 3
+        T[k] = Math.max(T[k], ice(a, c) * 255)
+      }
   return T
 }
 export { REACH }
