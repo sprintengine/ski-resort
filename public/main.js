@@ -30,8 +30,8 @@ paint.setup(world)
 const lines = offPiste(world)
 paint.setTracks(tracks(lines))
 paint.sky(scene)
-const snow = paint.terrain(scene, world),
-  forest = paint.forest(scene, world.trees)
+const snow = paint.terrain(scene, world)
+paint.forest(scene, world.trees)
 let sharp = Math.min(devicePixelRatio, 1.25)
 const size = () => {
   gl.setPixelRatio(sharp)
@@ -228,41 +228,55 @@ let playing = false, // until then there is a painting behind the title
   fov = 60
 const rig = newRig(),
   held = new Set() // the tickets that players have had, less than zero for the left lane
-const spray = paint.dabs(scene, 1400, 40, 0),
-  marks = paint.dabs(scene, 3000, 22, 1),
-  bits = Array(1400).fill(null)
+const MOST = 2400,
+  spray = paint.dabs(scene, MOST, 40),
+  grooves = [0, 1].map(() => paint.grooves(scene, 1500, 22)), // one for each ski
+  bits = Array(MOST).fill(null)
+let flying = 0
+// One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall.
+function fling(p, d, size, life, soft) {
+  const k = spray.put(
+    [p.x, p.y, p.z],
+    [d.x, d.y, d.z],
+    soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25,
+  )
+  if (!bits[k]) flying++
+  bits[k] = { d, life, age: 0, soft, z: size }
+}
 function puff(p, v, n, spread, size = 1, life = 1) {
+  const any = () => Math.random() - 0.5
   for (let i = 0; i < n; i++) {
-    const d = V(v.x + (Math.random() - 0.5) * spread, v.y + Math.random() * spread * 0.7, v.z + (Math.random() - 0.5) * spread)
-    const k = spray.put(
-      [p.x + (Math.random() - 0.5) * 0.5, p.y + 0.05, p.z + (Math.random() - 0.5) * 0.5],
-      [d.x, d.y, d.z],
-      0.3,
-      0.1,
-      1,
-      0.9,
+    const soft = i % 4 === 0
+    fling(
+      V(p.x + any() * 0.5, p.y + 0.05, p.z + any() * 0.5),
+      V(v.x + any() * spread, v.y + Math.random() * spread * 0.7, v.z + any() * spread),
+      (soft ? 0.25 + Math.random() * 0.3 : 0.05 + Math.random() * 0.09) * size,
+      (0.45 + Math.random() * 0.6) * life,
+      soft,
     )
-    bits[k] = { d, life: (0.45 + Math.random() * 0.6) * life, age: 0, z: (0.13 + Math.random() * 0.26) * size }
   }
 }
 function drift(dt) {
-  for (let i = 0; i < bits.length; i++) {
+  if (!flying) return
+  const { P, D, Z, C } = spray
+  for (let i = 0; i < MOST; i++) {
     const b = bits[i]
     if (!b) continue
     b.age += dt
     if (b.age > b.life) {
       bits[i] = null
-      spray.C.setXY(i, 0, 0)
+      flying--
+      C.setY(i, 0)
       continue
     }
-    b.d.y -= 6 * dt
-    b.d.multiplyScalar(1 - 1.8 * dt)
+    b.d.y -= (b.soft ? 1.6 : 8) * dt
+    b.d.multiplyScalar(1 - (b.soft ? 2.6 : 1.3) * dt)
     const f = b.age / b.life,
-      P = spray.P
+      wide = b.z * (b.soft ? 1 + f * 2.2 : 1 - f * 0.4)
     P.setXYZ(i, P.getX(i) + b.d.x * dt, P.getY(i) + b.d.y * dt, P.getZ(i) + b.d.z * dt)
-    spray.D.setXYZ(i, b.d.x, b.d.y, b.d.z)
-    spray.Z.setXY(i, b.z * (1 + f * 1.6), b.z * 0.45 * (1 + f))
-    spray.C.setXY(i, 0.8 + 0.03 * (i % 7), 0.85 * (1 - f * f))
+    D.setXYZ(i, b.d.x, b.d.y, b.d.z)
+    Z.setXY(i, b.soft ? wide : wide * 1.5 + b.d.length() * 0.008, wide * (b.soft ? 1 : 0.8))
+    C.setY(i, b.soft ? 0.6 * (1 - f) * Math.min(1, f * 8) : 0.95 * (1 - f ** 4))
   }
   spray.flush()
 }
@@ -286,47 +300,63 @@ function heard(what, how, cause) {
     tread(0.6)
   } else if (what === 'pole') tread(0.35)
 }
-let since = 0,
-  owed = 0
+let flecks = 0,
+  puffs = 0,
+  cut = null // where the last piece of the tracks ended
 function trails(dt) {
-  if (me.air || me.v.lengthSq() < 0.5) return
+  if (me.air || me.v.lengthSq() < 0.5) return void (cut = null)
   const speed = me.v.length(),
     deep = 1 - me.piste,
-    right = V(Math.cos(me.yaw), 0, -Math.sin(me.yaw)),
-    push = clamp((me.side - 2.5) / 7, 0, 1) + me.plough * 0.6 + (me.mode === 'stop' ? 1 : 0)
-  // A groomed run is packed hard, so only a hard edge throws snow. Powder flies whenever you move.
-  owed += dt * clamp(speed / 12, 0, 1.6) * (me.piste * (push * 70 + Math.abs(me.edge) * 14) + deep * (45 + push * 170))
-  const out = right.clone().multiplyScalar(Math.sign(me.drift) * push * speed * 0.3)
-  while (owed > 1) {
-    owed--
-    puff(
-      me.p,
-      me.v.clone().multiplyScalar(0.35).add(out),
-      1,
-      1 + speed * mix(0.05, 0.13, deep),
-      mix(0.75, 1.35, deep),
-      mix(0.8, 1.3, deep),
+    ahead = V(Math.sin(me.yaw), 0, Math.cos(me.yaw)),
+    right = V(ahead.z, 0, -ahead.x),
+    fast = clamp(speed / 12, 0, 1.6),
+    bite = clamp((me.side - 2.2) / 6, 0, 1) + me.plough * 0.35 + (me.mode === 'stop' ? 0.6 : 0),
+    carve = Math.abs(me.edge) * clamp((speed - 7) / 12, 0, 1),
+    way = Math.abs(me.drift) > 0.5 ? Math.sign(me.drift) : -Math.sign(me.edge) || 1
+  // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
+  flecks += dt * fast * (me.piste * (bite * 1200 + carve * 130) + deep * (110 * fast + bite * 1000 + carve * 220))
+  puffs += dt * fast * (me.piste * (bite * 170 + carve * 5) + deep * (55 * fast + bite * 210 + carve * 45))
+  while (flecks > 1 || puffs > 1) {
+    const soft = puffs > 1
+    soft ? puffs-- : flecks--
+    // It leaves the edge anywhere along the ski, and fans out to the outside of the turn.
+    const out = me.plough > 0.4 || (bite + carve < 0.1 && deep > 0.5) ? (Math.random() < 0.5 ? -1 : 1) : way,
+      from = me.p
+        .clone()
+        .addScaledVector(right, out * (0.2 + 0.1 * Math.random()) * (Math.random() < 0.7 ? 1 : -1))
+        .addScaledVector(ahead, Math.random() * 1.3 - 0.75),
+      rise = 0.15 + 0.95 * Math.random(),
+      push = (0.6 + speed * (0.06 + 0.42 * Math.min(1, bite) + 0.14 * carve)) * (0.25 + 0.75 * Math.random()) * (soft ? 0.7 : 1)
+    from.y = world.height(from.x, from.z) + 0.03
+    fling(
+      from,
+      me.v
+        .clone()
+        .multiplyScalar(0.45 + 0.35 * Math.random())
+        .addScaledVector(right, out * push * Math.cos(rise))
+        .add(V(0, push * Math.sin(rise) + 0.4 + deep * 0.5, 0)),
+      soft ? (0.16 + 0.24 * Math.random()) * mix(1, 1.5, deep) : 0.024 + 0.075 * Math.random() ** 3 * (0.6 + bite),
+      (soft ? 0.5 : 0.35) + 0.6 * Math.random() * mix(1, 1.4, deep),
+      soft,
     )
   }
-  since += speed * dt
-  if (since > 0.5) {
-    since = 0
-    const d = me.v.clone().normalize(),
-      wide = 0.09 + 0.07 * deep + me.slip * 0.4
-    for (const s of [-1, 1]) {
-      const x = me.p.x + right.x * s * 0.16,
-        z = me.p.z + right.z * s * 0.16
-      marks.put(
-        [x, world.height(x, z) + 0.03, z],
-        [d.x, d.y, d.z],
-        0.9,
+  if (cut && me.p.distanceTo(cut.p) < 0.4) return
+  // The more the skis go sideways, the wider they sweep.
+  const d = me.v.clone().normalize(),
+    wide = mix(0.05, 0.075, deep) + 0.55 * clamp(me.side / speed - 0.12, 0, 1),
+    side = [d.z, -d.x],
+    next = {
+      p: me.p.clone(),
+      side,
+      skis: [-1, 1].map((s) => [
+        me.p.x + right.x * s * 0.17,
+        me.p.z + right.z * s * 0.17,
         wide,
-        0.3 + me.slip * 0.25 + Math.random() * 0.12,
-        0.75 - me.slip * 0.3,
-      )
+        mix(0.85, 1, deep) - me.slip * 0.25,
+      ]),
     }
-    marks.flush()
-  }
+  if (cut && me.p.distanceTo(cut.p) < 2) next.skis.forEach((at, i) => grooves[i](cut.skis[i], at, [...cut.side, ...side]))
+  cut = next
 }
 // Nobody walks away from a cliff. You come round beside the lift, with whatever is left of the day.
 function wake() {
@@ -931,7 +961,6 @@ function draw() {
   U.foc.value = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
-  forest(cam.position)
   gl.render(scene, cam)
 }
 gl.compile(scene, cam)
