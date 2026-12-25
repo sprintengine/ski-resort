@@ -262,9 +262,8 @@ function carve(world, ground) {
   for (let j = r; j < S - r; j++)
     for (let i = j * S + r; i < j * S + S - r; i++)
       d[i * 4 + 2] = 127.5 + 90 * (H[i] - (H[i - r] + H[i + r] + H[i - r * S] + H[i + r * S]) / 4)
-  for (const { pts, w, name } of runs)
+  for (const { pts, w } of runs)
     for (let i = 1; i < pts.length - 1; i++) {
-      if (name === 'black' && i > 280 && i < 767) continue // nobody grooms the moguls
       const [x, z] = pts[i],
         R = w + 4,
         tx = pts[i + 1][0] - pts[i - 1][0],

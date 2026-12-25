@@ -30,6 +30,7 @@ export const newSkier = (x, z, world) => ({
   air: false,
   airTime: 0,
   top: 0,
+  left: V(x, 0, z), // where the snow was last left
   tuck: false,
   charge: 0,
   plough: 0,
@@ -100,6 +101,15 @@ export function tapped(tap, x, y, dt, soon) {
 export const PACE = 0.5 // how far one step round on the spot turns you, in radians
 const FLICK = 0.33 // how many seconds the tails take to swing round
 
+// Whether there is a cliff on the way from one place to another, and not only a steep slope. On the steepest pitch a long jump
+// falls just as far as one from a cliff does.
+export function sheer(height, a, b) {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)) + 1,
+    at = (i) => height(mix(a.x, b.x, i / n), mix(a.z, b.z, i / n))
+  for (let i = 0; i < n; i++) if (at(i) - at(i + 5) > 13) return true
+  return false
+}
+
 // `input` holds turn (from -1 to 1, left is positive), forward, back, tuck and `quick`, which is what `tapped` answered. A
 // little turn is a carve, and more of it is a skid.
 // `emit(name, strength, cause)` hears about landings, boosts, hops, pole plants and crashes.
@@ -130,6 +140,7 @@ export function step(me, input, world, dt, emit = () => {}) {
           : 'carve'
   me.plough += ((me.mode === 'plough' ? 1 : 0) - me.plough) * ease(8, dt)
 
+  if (!me.air) me.left.copy(p)
   me.top = me.air ? Math.max(me.top, p.y) : p.y // how high this jump has been
   if (me.air) {
     me.airTime += dt

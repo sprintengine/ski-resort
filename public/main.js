@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { build, LIFT, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
-import { newSkier, press as pressFor, SOON, step, tapped, way } from './ski.js'
+import { newSkier, press as pressFor, sheer, SOON, step, tapped, way } from './ski.js'
 import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
@@ -811,7 +811,8 @@ function frame(now) {
     if (doll.speed > 3 && Math.random() < 0.6 && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
       puff(doll.hip, V(0, 1, 0), 2, 3)
     // The whole drop counts, because the first knock is often against the face of the cliff.
-    if (doll.fell && !dead && doll.age < 3 && me.top - doll.hip.y > 16) dead = performance.now()
+    if (doll.fell && !dead && doll.age < 3 && me.top - doll.hip.y > 16 && sheer(world.height, me.left, doll.hip))
+      dead = performance.now()
     const gone = dead ? (now - dead) / 1000 : 0
     $('#dark').style.opacity = clamp((gone - 2.2) / 1.2, 0, 1)
     if (dead) {
