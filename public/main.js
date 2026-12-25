@@ -1081,7 +1081,7 @@ function draw() {
   U.foc.value = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
-  around?.(cam, U.stars.value)
+  around?.draw(cam, U.stars.value)
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
@@ -1111,6 +1111,7 @@ export const ready = (async () => {
 $('#c').addEventListener('webglcontextrestored', async () => {
   if (WIDE) {
     world.forget()
+    around?.again()
     await travel(me.p.x, me.p.z)
   } else {
     await atHome()

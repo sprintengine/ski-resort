@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { bake, choose, lamps, MADE, pieces, SHAPES } from '../public/homes.js'
+import { inside, solids } from '../public/houses.js'
 
 test('a house takes a shape that is near to it in size, and is stretched to its own footprint', () => {
   for (const [w, d, wall] of [
@@ -40,4 +41,25 @@ test('a baked shape has every corner that it asks for, and keeps what its pieces
   assert.ok(b.at.every(Number.isFinite))
   const made = new Set(Array.from({ length: corners }, (_, i) => b.col[i * 4 + 3] % 8))
   for (const k of ['wood', 'base', 'glass', 'snow', 'shutter']) assert.ok(made.has(MADE[k]), k)
+})
+test('the tower of a church is solid where it is drawn', () => {
+  const church = { x: 40, y: 100, z: -70, w: 19, d: 27, wall: 7, a: 0.7, low: 1, far: 0, kind: 2 },
+    { shape, size, turn } = choose(church),
+    b = bake(pieces(shape, 3)),
+    [nave, tower] = solids(church),
+    { h } = SHAPES[shape],
+    base = Array.from({ length: b.at.length / 3 }, (_, i) => i).filter((i) => b.col[i * 4 + 3] % 8 === MADE.base)
+  assert.equal(solids({ ...church, kind: 0 }).length, 1)
+  let high = 0
+  for (const i of base) {
+    const [x, y, z] = b.at.subarray(i * 3, i * 3 + 3),
+      [u, v] = [x * size[0], z * size[2]],
+      spot = [church.x + u * Math.cos(turn) + v * Math.sin(turn), church.z - u * Math.sin(turn) + v * Math.cos(turn)]
+    assert.ok(
+      [nave, tower].some((s) => inside(s, ...spot, 0.2)),
+      `${x} ${y} ${z}`,
+    )
+    if (inside(tower, ...spot, 0.2)) high = Math.max(high, church.y + h * size[1] + (y - h) * size[3])
+  }
+  assert.ok(Math.abs(high - tower.top) < 0.1, `${high} is not ${tower.top}`)
 })

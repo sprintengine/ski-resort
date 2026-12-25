@@ -249,9 +249,16 @@ export const unpackVillage = ({ houses, poles, signs }) => ({
 export const readVillage = async (bytes) =>
   unpackVillage(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).json())
 
+// How high the roof that is drawn rises over its walls. A wide one is flatter.
+export const roof = (w) => Math.max(1.2, Math.min(w * 0.36, 1.3 + w * 0.24, 7))
+// The church is drawn in this size and then stretched to its footprint. Its tower stands in front of the footprint: `wide` is one side
+// of it, `z` is its middle, and `up` is how far its walls rise over those of the church.
+export const NAVE = { w: 9, d: 16, h: 6 }
+export const TOWER = { wide: NAVE.w * 0.42, z: -NAVE.d / 2 - NAVE.w * 0.42 * 0.3, up: NAVE.w * 0.55 + 4.5 }
+
 // What skiers run into. The roof is as good as solid up to half its height, so that nobody stands inside it.
 export const rise = (h) => clamp(Math.min(h.w, h.d) * 0.36, 1.2, 6)
-export const solid = (h) => ({
+const body = (h) => ({
   x: h.x,
   z: h.z,
   w: h.w,
@@ -260,3 +267,14 @@ export const solid = (h) => ({
   top: h.y + h.wall + rise(h) * 0.6,
   reach: Math.hypot(h.w, h.d) / 2 + 1,
 })
+function tower(h) {
+  const w = (TOWER.wide * h.w) / NAVE.w,
+    d = (TOWER.wide * h.d) / NAVE.d,
+    off = (TOWER.z * h.d) / NAVE.d
+  return {
+    ...{ x: h.x + Math.sin(h.a) * off, z: h.z + Math.cos(h.a) * off, w, d, a: h.a },
+    top: h.y + h.wall + (TOWER.up * roof(h.w)) / roof(NAVE.w),
+    reach: Math.hypot(w, d) / 2 + 1,
+  }
+}
+export const solids = (h) => (h.kind === KIND.church ? [body(h), tower(h)] : [body(h)])

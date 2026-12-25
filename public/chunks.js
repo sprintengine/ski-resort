@@ -3,7 +3,7 @@
 import { area } from './areas.js'
 import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
-import { atlas, inside as covers, readVillage, solid } from './houses.js'
+import { atlas, inside as covers, readVillage, solids } from './houses.js'
 import { COVER, unpack, unpackFar } from './unpack.js'
 import { cleared, level } from './ropeway.js'
 const N = 256, // heights along one side of a piece
@@ -231,7 +231,7 @@ async function begin() {
   lines = about.runs.map((r) => trace(r.points))
   index()
   const village = await readVillage(homes)
-  built = atlas(village.houses.map(solid), LONG, (b) => b.reach, west, north)
+  built = atlas(village.houses.flatMap(solids), LONG, (b) => b.reach, west, north)
   const maps = await unpackFar(bytes),
     far = [maps.near, maps.rim].map(distant),
     pictures = { drifts: drifts(), range: range(), brush: brush() },

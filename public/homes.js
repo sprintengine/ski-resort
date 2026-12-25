@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin } from './shapes.js'
 import { tint } from './paint.js'
+import { NAVE, roof, TOWER } from './houses.js'
 const { PI, abs, floor, max, min, round, sign, sin, sqrt } = Math
 const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0'],
   PLANK = ['b5764f', 'c18458', 'a96b47', 'c98e62', 'b27350'],
@@ -240,8 +241,6 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
 const box3 = (x0, x1, y0, y1, deep, c) =>
   tint(box(x1 - x0, y1 - y0, deep, (x0 + x1) / 2, (y0 + y1) / 2, -deep / 2), c, 0, [1, 0, 0])
 const turn = (g, [x, z]) => spin(g.translate(-x, 0, -z), PI / 2).translate(x, 0, z)
-// How high the roof rises over its walls. A wide one is flatter.
-export const roof = (w) => max(1.2, min(w * 0.36, 1.3 + w * 0.24, 7))
 export const chimney = ({ w, d, h }) => [w * 0.2, h + roof(w) * 0.62 + 1.75, d * 0.18]
 
 function cover(out, { w, d, h, r, level, barn, roll }) {
@@ -425,10 +424,10 @@ export function church({ w, d, h }, level) {
         { brush } = g
       add('glass', Object.assign(spin(g.translate((i - 1.5) * d * 0.21, 0, -w / 2), (s * PI) / 2), { brush }), 1, i * 3 + s)
     }
-  const T = w * 0.42,
-    top = h + r + 4.5,
+  const T = TOWER.wide,
+    top = h + TOWER.up,
     tip = top + T * 2.5,
-    z = -d / 2 - T * 0.3
+    z = TOWER.z
   walls(T, T, -FOOT, top, 0, z)
   add('shutter', brushed(tint(box(1.5, 2.5, 0.3, 0, 1.25, z - T / 2), 'd0b8a8'), 0.8, 0.14, bare ? 0 : 1.6), 1)
   for (let k = 0; k < 4; k++) {
@@ -485,7 +484,7 @@ export const SHAPES = [
   { w: 15, d: 32, h: 10.5, floors: 4, front: 1, style: 'hotel', rows: [4, 9] },
   { w: 26, d: 27, h: 7.1, floors: 3, rows: [8, 8] },
   { w: 15, d: 30, h: 3.4, floors: 1, front: 1, rows: [4, 9] },
-  { w: 9, d: 16, h: 6, style: 'church' },
+  { ...NAVE, style: 'church' },
 ]
 export const CHURCH = SHAPES.length - 1
 // Which shape a house gets, how it is stretched, and which way it is turned. The ridge of a shape lies along its z.

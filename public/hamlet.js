@@ -3,8 +3,8 @@
 // near, dot by dot, so that nothing ever pops in.
 import * as THREE from 'three'
 import { BRUSHF, LIGHT, mat, poster, wet } from './paint.js'
-import { bake, CHURCH, chimney, choose, FOOT, lamps, MADE, pieces, roof, SHAPES, speck } from './homes.js'
-import { rise, solid } from './houses.js'
+import { bake, CHURCH, chimney, choose, FOOT, lamps, MADE, pieces, SHAPES, speck } from './homes.js'
+import { rise, roof, solids } from './houses.js'
 import { face, frame, letters, TALL, WIDE } from './boards.js'
 const REC = 16, // numbers for each house
   // Where each level begins and ends, in metres from the eye.
@@ -49,8 +49,10 @@ const SOFT = `uniform sampler2D brush;varying vec2 u,melt;varying vec4 c;void ma
 const HARD = `varying vec2 u,melt;varying vec4 c;void main(){${DOTS}gl_FragColor=vec4(c.rgb,1.);}`
 
 // One shape that many things share. `begin`, `put` and `end` say which of them are drawn in the next picture.
-function stock(scene, baked, most, { from = 0, to = 1e9, tall = 1e6, soft = true, snug = false }) {
+// `make` bakes the shape.
+function stock(scene, make, most, { from = 0, to = 1e9, tall = 1e6, soft = true, snug = false }) {
   const g = new THREE.InstancedBufferGeometry(),
+    baked = make(),
     list = new Float32Array(most * REC),
     data = new THREE.InstancedInterleavedBuffer(list, REC, 1)
   data.setUsage(THREE.DynamicDrawUsage)
@@ -64,9 +66,11 @@ function stock(scene, baked, most, { from = 0, to = 1e9, tall = 1e6, soft = true
     g.setAttribute(k, new THREE.BufferAttribute(baked[k], s, true))
   g.setAttribute('cor', new THREE.BufferAttribute(baked.cor, 4))
   ;['here', 'size', 'more', 'tone'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(data, 4, i * 4)))
-  // The page needs no copy of a shape once it is on the graphics card.
+  // The page keeps no copy of a shape once it is on the graphics card, because all of them take 60 MB. `again` bakes it once more
+  // after the graphics card has been lost.
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9)
-  for (const k of ['position', 'nor', 'dir', 'col', 'siz', 'cor'])
+  const parts = ['position', 'nor', 'dir', 'col', 'siz', 'cor']
+  for (const k of parts)
     g.attributes[k].onUpload(function () {
       this.array = null
     })
@@ -87,6 +91,11 @@ function stock(scene, baked, most, { from = 0, to = 1e9, tall = 1e6, soft = true
   return {
     o,
     list,
+    again() {
+      const b = make()
+      for (const k of parts) g.attributes[k].array = b[k === 'position' ? 'at' : k]
+      first = true
+    },
     begin: () => (n = 0),
     put(rec) {
       if (n < most) list.set(rec, n++ * REC)
@@ -268,7 +277,7 @@ const SEEN = 420 // metres
 function posts(scene, world, signs) {
   const near = { soft: true, from: 0, to: 90, snug: true },
     far = { soft: false, from: 90, to: SEEN, snug: true },
-    kit = (make, most) => [stock(scene, bake(make(true)), most, near), stock(scene, bake(make(false)), most, far)],
+    kit = (make, most) => [stock(scene, () => bake(make(true)), most, near), stock(scene, () => bake(make(false)), most, far)],
     frames = [1, 2, 3, 4].map((n) => kit((fine) => frame(n, fine), 12)),
     faces = [-1, 0, 1].map((way) => kit((fine) => face(way, fine), 24)),
     list = signs.map((s) => ({
@@ -290,9 +299,9 @@ function posts(scene, world, signs) {
     scene.add(o)
     return { c, o, of: null }
   })
-  const up = new THREE.Vector3(0, 1, 0)
-  return (eye, sees, height) => {
-    const all = [...frames, ...faces].flat()
+  const up = new THREE.Vector3(0, 1, 0),
+    all = [...frames, ...faces].flat()
+  const show = (eye, sees, height) => {
     for (const k of all) k.begin()
     const read = []
     for (const s of list) {
@@ -331,11 +340,16 @@ function posts(scene, world, signs) {
       p.o.position.lerp(eye, Math.min(0.5, 0.12 / p.o.position.distanceTo(eye) + 0.006))
     }
   }
+  // The words may be lost with the graphics card too, so every poster is painted once more.
+  const forget = () => sheets.forEach((p) => (p.of = null))
+  return { all, show, forget }
 }
 
-// Builds everything. `breathe` lets the page draw and listen between two pieces of work. The answer is called for every frame.
+// Builds everything. `breathe` lets the page draw and listen between two pieces of work. The answer has `draw`, which is called for
+// every frame, and `again`, which is called when the graphics card has been lost and is back.
 export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
-  world.build(houses.map(solid))
+  const before = new Set(scene.children)
+  world.build(houses.flatMap(solids))
   world.build(
     signs.map(({ x, y, z, a, rows }) => ({
       x,
@@ -362,13 +376,15 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
         { from, to } = bands[i][l],
         broad = l === 1 ? 1.5 : l === 2 ? 1.9 : s.w * s.d > 400 ? 1.35 : 1,
         forever = i === CHURCH && l === 3 // there are few churches, and their towers show from far away
-      levels[l].push(stock(scene, bake(pieces(i, l), broad), most, { from, to: forever ? 1e9 : to, tall: s.h, soft: l < 2 }))
+      levels[l].push(
+        stock(scene, () => bake(pieces(i, l), broad), most, { from, to: forever ? 1e9 : to, tall: s.h, soft: l < 2 }),
+      )
       await breathe()
     }
   }
   // Every house of the valley, all of the time, in a few big squares.
   const plain = { w: 9, d: 10, h: 5.5 },
-    shape = bake(speck(plain), 1, lamps(plain)),
+    shape = () => bake(speck(plain), 1, lamps(plain)),
     big = new Map()
   for (const h of all) {
     if (h.shape === CHURCH) continue
@@ -413,7 +429,21 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
     m = new THREE.Matrix4(),
     ball = new THREE.Sphere(),
     sees = (x, y, z, r) => view.intersectsSphere((ball.center.set(x, y, z), (ball.radius = r), ball))
-  return (cam, night) => {
+  const mine = scene.children.filter((o) => !before.has(o)),
+    shapes = [...levels.flat(), ...specks, ...boards.all]
+  let baking = 0
+  const again = async () => {
+    baking++
+    for (const o of mine) o.visible = false
+    boards.forget()
+    for (const s of shapes) {
+      s.again()
+      await breathe()
+    }
+    baking--
+  }
+  const draw = (cam, night) => {
+    if (baking) return
     view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     const eye = cam.position
     for (const l of levels) for (const s of l) s.begin()
@@ -465,6 +495,7 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
     for (const s of specks)
       s.o.visible = s.mid.distanceTo(eye) + s.r > LEVELS[4].from * (1 - MELT) && sees(s.mid.x, s.mid.y, s.mid.z, s.r)
     marks(eye, sees, world.height)
-    boards(eye, sees, world.height)
+    boards.show(eye, sees, world.height)
   }
+  return { draw, again }
 }
