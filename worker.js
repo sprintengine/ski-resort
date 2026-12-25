@@ -1,6 +1,7 @@
 // The game on Cloudflare. The files are served by themselves, and one small server, which
 // sleeps when nobody needs it, joins up the people who ski together.
 import { DurableObject } from 'cloudflare:workers'
+import { roomOf } from './public/areas.js'
 import { beganAt, FULL, Group, IDLE, KEEP, LEFT, MOST } from './group.js'
 
 export default {
@@ -10,9 +11,13 @@ export default {
     // Other people's pages may not use this one's allowance.
     const from = req.headers.get('origin')
     if (from && new URL(from).host !== new URL(req.url).host) return new Response('Not from here', { status: 403 })
-    return env.ROOMS.get(env.ROOMS.idFromName('MOUNTAIN')).fetch(req)
+    const room = roomOf(req.url)
+    if (!room) return new Response('There is no such place', { status: 404 })
+    return env.ROOMS.get(env.ROOMS.idFromName(ROOM(room.id))).fetch(req)
   },
 }
+// The first place keeps the name that its room had when it was the only one, so that nobody there is cut off.
+const ROOM = (id) => (id === 'home' ? 'MOUNTAIN' : id)
 const CHECK = 60e3 // how often to look for players who have silently gone
 const SILENT = 150e3 // a page in the background may only speak once a minute
 

@@ -1,3 +1,4 @@
+import { area } from './areas.js'
 // Playing together. Each player skis on their own computer and tells the others where they are.
 // `on.refused` hears why the first try failed. After that first try, a lost connection is made again.
 export function connect(me, on) {
@@ -7,7 +8,7 @@ export function connect(me, on) {
     closed = false,
     wait = 1000
   const open = () => {
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play?at=${on.at()}`)
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play?area=${area().id}&at=${on.at()}`)
     const late = setTimeout(() => ws.close(), 10e3)
     ws.onopen = () => {
       ws.send(JSON.stringify({ hi: me }))
