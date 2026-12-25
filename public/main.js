@@ -454,7 +454,7 @@ function getUp() {
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
   me.air = me.tuck = false
-  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.flick = me.light = me.halt = me.pace = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.drive = me.flick = me.light = me.halt = me.pace = 0
   me.n.set(...n)
   doll = null
   look.crouch = 1
@@ -725,6 +725,7 @@ const touch = thumbs({ press, release })
 // What the one big button does now, by name. It has none when there is nothing for it to do.
 const does = () =>
   ride || rides?.skips ? 'Skip' : dead || wait || rides?.on ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : ''
+if (pad.on) touch.hide() // it has been in use since the title
 pad.heard(() => {
   touch.hide()
   if (notice.until === Infinity) tell(notice.text)
@@ -797,7 +798,9 @@ function begin(name) {
     release,
     act: () => ({ '': '', Skip: 'KeyE' })[does()] ?? 'Space',
     // With the stick in the middle, it goes to the other side from last time.
-    flick: (side) => (flick = (side || -me.last) > 0 ? 'left' : 'right'),
+    flick(side) {
+      if (!wait && !ride && !doll && !rides?.on) flick = (side || -me.last) > 0 ? 'left' : 'right'
+    },
     together: () => !b.hidden && !b.disabled && b.click(),
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
@@ -825,7 +828,19 @@ function enterQueue(now, sec) {
   wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
   held.add(wait.ticket * l.side)
   me.air = me.tuck = false
-  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = me.flick = me.light = me.halt = me.pace = 0
+  me.edge =
+    me.slip =
+    me.slide =
+    me.spin =
+    me.over =
+    me.charge =
+    me.plough =
+    me.drive =
+    me.flick =
+    me.light =
+    me.halt =
+    me.pace =
+      0
 }
 function stepQueue(now, dt) {
   const { l } = wait,

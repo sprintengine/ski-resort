@@ -84,7 +84,8 @@ export function hear({ hour, speed, onSnow, piste, slip, ice, side, edge, liftNe
   set('lift', liftNear * 0.7)
 }
 function play(name, volume, at, length) {
-  if (!buf[name] || !loops.lift) return
+  // While the browser holds the sound back, they would pile up and all be heard at once afterwards.
+  if (!buf[name] || !loops.lift || silent()) return
   const s = ctx.createBufferSource(),
     g = ctx.createGain()
   s.buffer = buf[name]
