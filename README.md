@@ -62,6 +62,10 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 
 A browser holds the sound back until you click or press a key once.
 
+The first time that you ski, short lessons show these moves one at a time, with the control that you are using. Each one goes once
+you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. An address with
+`?lessons` in it shows them again.
+
 The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
@@ -85,6 +89,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
 - `public/touch.js` is the stick for a thumb, and `public/pads.js` does the same for a game pad and moves through the menus with it.
+- `public/lessons.js` knows the first lessons and when each one has been done, and `public/teacher.js` draws them.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
