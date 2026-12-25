@@ -9,6 +9,8 @@ const mix = (a, b, t) => a + (b - a) * t
 const smooth = (t) => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t))
 export const SEAT = 0.55 // how far each seat is from the middle of the chair
 export const LOAD = 2.4 // how far past the end of the cable people get on
+// Where people ski off at the top, from the middle of the wheel. It is far enough out for the view behind them to be clear of the roof.
+export const OFF = { x: 11, z: 7, yaw: 0.9 }
 const GATE = [LIFT.x + 9.3, LIFT.z0 + 7.6],
   END = LIFT.z0 + 27,
   GAP = 1.9 // between one person and the next

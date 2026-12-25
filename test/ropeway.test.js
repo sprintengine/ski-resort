@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { DAY, EMPTIES, liftSeconds, NIGHT, untilLast } from '../public/clock.js'
+import { lane, PACE } from '../public/queue.js'
+import { build, LIFT } from '../public/world.js'
+import * as rope from '../public/ropeway.js'
+
+const slope = (x, z) => 900 - 0.45 * z + 20 * Math.sin(x / 90) + 14 * Math.sin(z / 70)
+const line = (kind, long, turn, pylons = 0, ground = slope) => {
+  const at = (d) => [d * Math.sin(turn), 600 - d * Math.cos(turn)]
+  const points = Array.from({ length: pylons + 2 }, (_, i) => at((long * i) / (pylons + 1)))
+  return rope.route({ kind, name: 'x', points: points.map(([x, z]) => [x, ground(x, z), z]) }, ground)
+}
+const cliff = (x, z) => 100 + (z < 100 ? 380 : 0) + (600 - z) * 0.2
+const ALL = [
+  line('chair', 1500, 0.3, 12),
+  line('chair', 400, 1.2, 0),
+  line('chair', 2400, -1.1, 18),
+  line('drag', 600, 0.9, 5),
+  line('gondola', 6400, 0.4, 40),
+  line('gondola', 3000, -0.9, 0),
+]
+
+test('chairs, gondolas and bars clear the snow all the way, on pylons of a sensible height', () => {
+  for (const way of ALL) {
+    for (let d = 30; d < way.whole - 30; d += 5) {
+      const room = way.height(d) - slope(...way.plan(d))
+      assert.ok(room > way.k.clear - 1.2, `${way.kind} of ${way.whole | 0} m has ${room} m of room at ${d}`)
+    }
+    for (const p of way.posts.slice(1, -1)) {
+      assert.ok(p.top - p.foot <= (way.kind === 'gondola' ? 72 : rope.HIGHEST + 2) && p.top - p.foot >= way.k.tall)
+      assert.equal(Math.round(p.top - p.foot) % 2, 0)
+    }
+  }
+})
+test('a lift that is made like the one at home goes round like the one at home', () => {
+  const world = build(),
+    points = [LIFT.z0, LIFT.z1].map((z) => [LIFT.x, world.height(LIFT.x, z), z]),
+    way = rope.route({ kind: 'chair', name: '', points }, world.height),
+    p = rope.loop(way).carrier(0, 0.01)
+  assert.ok(Math.abs(p.x - LIFT.x - 2.9) < 0.1 && p.z < LIFT.z0 + 0.1)
+  rope.lanes(way).forEach((l, i) =>
+    l.pts.forEach((q, j) => {
+      const h = lane(i ? 1 : -1).pts[j]
+      assert.ok(Math.hypot(q[0] - h[0], q[1] - h[1]) < 1e-6)
+    }),
+  )
+})
+test('the carriers keep their distance, never jump, and take every ticket in turn', () => {
+  for (const way of ALL) {
+    const l = rope.loop(way)
+    assert.ok(l.secs > 12 && l.secs < way.k.most + 25, `${way.kind} takes ${l.secs}`)
+    let was = l.carrier(3, 1000)
+    for (let t = 1000; t < 1000 + l.n / PACE; t += 0.1) {
+      const c = l.carrier(3, t),
+        gone = Math.hypot(c.x - was.x, c.y - was.y, c.z - was.z)
+      assert.ok(gone < 9.5, `${way.kind} jumped ${gone} m at ${c.d}`)
+      was = c
+    }
+    const now = l.count(5000),
+      next = Math.ceil(now),
+      c = l.carrier(l.chairFor(next), 5000 + (next - now) / PACE)
+    assert.equal(c.ticket, next)
+    assert.ok(Math.abs(c.d - 2.4) < 0.3, `the chair for a ticket is at ${c.d}`)
+  }
+})
+test('whoever gets on before a lift shuts is at the top before it stands still', () => {
+  for (const way of ALL) {
+    const { secs } = rope.loop(way)
+    let sec = 0
+    while (rope.open(secs, sec)) sec++
+    assert.ok(sec + 95 + secs < EMPTIES, `${way.kind} ${sec} ${secs}`)
+  }
+  assert.equal(liftSeconds(DAY + NIGHT - 1), EMPTIES)
+})
+
+const high = rope.route(
+    {
+      kind: 'cable',
+      name: 'x',
+      points: [
+        [-300, cliff(-300, 600), 600],
+        [300, cliff(300, 60), 60],
+        [900, cliff(900, -500), -500],
+      ],
+    },
+    cliff,
+  ),
+  cars = rope.shuttle(high)
+test('the cable car clears the cliffs, and its mast is not taller than a mast can be', () => {
+  for (let d = 60; d < high.whole - 60; d += 5) {
+    const under = high.height(d) - high.k.hang - cliff(...high.plan(d))
+    assert.ok(under > 1.5, `${under} m under the floor at ${d}`)
+  }
+  assert.ok(high.posts[1].top - high.posts[1].foot <= 95)
+})
+test('the two cabins pass half way, and are at opposite ends when the doors are open', () => {
+  let met = 0,
+    was = null
+  for (let sec = 0; sec < 2 * (DAY + NIGHT); sec += 0.25) {
+    const [a, b] = [0, 1].map((c) => cars.cabin(c, sec))
+    assert.ok(Math.abs(a.d + b.d - high.whole) < 1e-6)
+    if (was) {
+      assert.ok(Math.abs(a.d - was.d) < 14, `a cabin jumped at ${sec}`)
+      if ((a.d - high.whole / 2) * (was.d - high.whole / 2) < 0) met++
+    }
+    if (cars.doors(sec) > 0) assert.ok(a.d < 0.01 || a.d > high.whole - 0.01)
+    assert.ok(Math.abs(a.swing) < 0.12)
+    was = a
+  }
+  assert.equal(met, 2 * rope.TRIPS)
+})
+test('a ride takes about a minute, the doors stay open long enough, and the last cabin leaves after the lifts shut', () => {
+  assert.ok(cars.ride >= 60 && cars.ride <= 75)
+  assert.ok(cars.wait > 11, `${cars.wait}`)
+  const shut = untilLast(0),
+    { leaves } = cars.when(shut - 0.5)
+  assert.ok(leaves < 2 && cars.when(shut + 2).moving)
+  assert.ok(!cars.when(DAY + NIGHT - 1).moving)
+})
+test('nobody is let in when the doors are closing or the cabin is on its way', () => {
+  for (let sec = 0; sec < DAY; sec += 0.2)
+    if (rope.canBoard(cars, sec)) assert.ok(cars.doors(sec + 1.6) > 0 && !cars.when(sec + 1.6).moving)
+  assert.ok(
+    [0, 100, 200, 300].every((from) => Array.from({ length: 90 }, (_, i) => from + i).some((s) => rope.canBoard(cars, s))),
+  )
+})
+test('you join a lane only between its ropes, and leave the top on snow that is not too steep', () => {
+  const put = rope.frame(10, 20, 0, -1),
+    l = rope.straight(put, [0, 6, 12, 24])
+  assert.ok(Math.abs(rope.entered(l, 2, 10, 20 + 20, 1.4) - 20) < 1e-6)
+  assert.equal(rope.entered(l, 2, 13, 40, 1.4), -1)
+  assert.equal(rope.entered(l, 2, 10, 60, 1.4), -1)
+  const out = (ground) => rope.leave(put, rope.EXITS, ground)
+  assert.ok(Math.abs(Math.sin(out(() => 0).yaw) + Math.sin(0.9)) < 1e-6, 'on level snow it is the way that it is at home')
+  assert.ok(out((x) => (x < 4 ? -100 : 0)).x > 20)
+})
+test('wherever you get off a chairlift, the view that begins behind you is clear of the roof', () => {
+  for (const [u, v, a] of rope.EXITS)
+    for (let back = 0; back < 6.6; back += 0.2) {
+      const [x, y] = [u - Math.sin(a) * back, v - Math.cos(a) * back]
+      assert.ok(Math.abs(x) > 5.2 || y > 4.7 || y < -10, `${x.toFixed(1)} ${y.toFixed(1)} is under it`)
+    }
+})
+test('the snow is level where a station stands, and untouched away from it', () => {
+  const pads = [{ x: 100, z: 50, w: 20, d: 40, a: 0.6, y: 7 }]
+  assert.equal(rope.level(pads, 100, 50, 3), 7)
+  assert.equal(rope.level(pads, 100 + 15 * Math.sin(0.6), 50 + 15 * Math.cos(0.6), 3), 7)
+  assert.equal(rope.level(pads, 160, 50, 3), 3)
+  const edge = rope.level(pads, 100 + 16 * Math.cos(0.6), 50 - 16 * Math.sin(0.6), 3)
+  assert.ok(edge > 3 && edge < 7)
+})
+test('no tree may stand in a strip, and those beside it and past its ends may', () => {
+  const all = [rope.strip([0, 0], [100, 0], 5), rope.strip([0, 50], [0, 50], 3)]
+  for (const [x, z] of [
+    [50, 4],
+    [0, -4],
+    [103, 0],
+    [0, 52],
+  ])
+    assert.ok(rope.cleared(all, x, z), `${x}, ${z}`)
+  for (const [x, z] of [
+    [50, 6],
+    [106, 0],
+    [-6, 0],
+    [4, 50],
+  ])
+    assert.ok(!rope.cleared(all, x, z), `${x}, ${z}`)
+})

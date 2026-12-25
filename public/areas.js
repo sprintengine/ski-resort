@@ -2,10 +2,13 @@
 // this list too, so it knows nothing about the page and loads nothing.
 // `size` is how many heights lie along each side of the ground that is kept ready, and `cell` is how many metres lie between
 // two of them. A place with `data` is bigger than that. Its ground is fetched from there in pieces, as you come near them, and
-// it begins at `west` and `north`.
+// it begins at `west` and `north`. Trains go to its `stops` from every station of their railway.
 export const AREAS = [
   { id: 'home', name: 'Fresh Paint Mountain', size: 2048, cell: 1 },
-  { id: 'wengen', name: 'Wengen', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
+  {
+    ...{ id: 'wengen', name: 'Wengen', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
+    stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Grindelwald'],
+  },
 ]
 const find = (id) => AREAS.find((a) => a.id === id)
 // An address that ends in ?area=wengen has chosen already, so that friends can share it.
