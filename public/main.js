@@ -382,7 +382,7 @@ function getUp() {
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
   me.air = me.tuck = false
-  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.flick = me.light = me.halt = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.flick = me.light = me.halt = me.pace = 0
   me.n.set(...n)
   doll = null
   look.crouch = 1
@@ -466,7 +466,9 @@ const RIDING = 1,
   FALLEN = 2,
   AIR = 4,
   TUCK = 8,
-  QUEUE = 16
+  QUEUE = 16,
+  LEFT = 32,
+  RIGHT = 64 // stepping round on the spot, when the number for the poles says how much
 function report(now) {
   if (!net || now - sent < 66) return
   sent = now
@@ -482,8 +484,13 @@ function report(now) {
       look.lean,
       look.roll,
       ride ? ride.i : wait ? wait.ticket : me.stride,
-      ride ? ride.seat : wait ? wait.l.side * queue.SEAT : me.poling,
-      (ride ? RIDING : 0) | (wait ? QUEUE : 0) | (doll ? FALLEN : 0) | (me.air ? AIR : 0) | (me.tuck ? TUCK : 0),
+      ride ? ride.seat : wait ? wait.l.side * queue.SEAT : Math.abs(me.pace) || me.poling,
+      (ride ? RIDING : 0) |
+        (wait ? QUEUE : 0) |
+        (doll ? FALLEN : 0) |
+        (me.air ? AIR : 0) |
+        (me.tuck ? TUCK : 0) |
+        (ride || wait || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
     ].map(r),
   )
 }
@@ -524,7 +531,8 @@ function showFriends(now, dt) {
                 roll,
                 air: flags & AIR ? 1 : 0,
                 stride,
-                pole,
+                pole: flags & (LEFT | RIGHT) ? 0 : pole,
+                pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
               },
         )
@@ -713,7 +721,7 @@ function enterQueue(now, sec) {
   wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
   held.add(wait.ticket * l.side)
   me.air = me.tuck = false
-  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = me.flick = me.light = me.halt = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = me.flick = me.light = me.halt = me.pace = 0
 }
 function stepQueue(now, dt) {
   const { l } = wait,
@@ -872,7 +880,8 @@ function frame(now) {
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
-      over: look.over,
+      over: look.over * (1 - Math.abs(me.pace)),
+      pace: me.pace,
       stride: me.stride,
     })
   }

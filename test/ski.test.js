@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newSkier, press, SOON, step, tapped, way } from '../public/ski.js'
+import { newSkier, PACE, press, SOON, step, tapped, way } from '../public/ski.js'
 import { build } from '../public/world.js'
 import { facing, joints, statue } from '../public/skier.js'
 
@@ -138,6 +138,37 @@ test('a parallel stop holds without a key, and steering, pushing or crouching en
   assert.equal(halt({}).mode, 'stop')
   assert.equal(halt({ back: true }).mode, 'stop', 'the second tap may be held')
   for (const more of [{ turn: 0.45 }, { forward: true }, { tuck: true }]) assert.notEqual(halt(more).mode, 'stop')
+})
+test('someone who stands still steps round, one ski after the other', () => {
+  const world = slope(0),
+    me = newSkier(0, 0, world),
+    turned = []
+  me.v.set(0, 0, 0)
+  for (let i = 0; i < 240; i++) {
+    const { yaw, stride } = me
+    step(me, { ...still, turn: 1 }, world, 1 / 120)
+    if (i > 60) turned.push([(stride * 2) % 1, (me.yaw - yaw) * 120])
+  }
+  assert.ok(me.yaw > 2.8 && me.yaw < 4, `about as fast as ever: ${me.yaw}`)
+  assert.ok(Math.abs(me.yaw / PACE - me.stride) < 0.4, 'the feet go round as far as the body does')
+  for (const [foot, rate] of turned) {
+    if (foot < 0.05 || foot > 0.95) assert.ok(rate < 0.6, `a foot is coming down: ${rate}`)
+    if (foot > 0.4 && foot < 0.6) assert.ok(rate > 1.9, `a foot is in the air: ${rate}`)
+  }
+  assert.ok(ski(slope(0), { turn: 1 }, 0.3, 4).pace === 0, 'but not while gliding')
+  for (let i = 0; i < 120; i++) step(me, still, world, 1 / 120)
+  assert.equal(me.pace, 0)
+})
+test('a step round lifts the inside ski and opens it, and then closes the other one up to it', () => {
+  const angle = (d) => Math.atan2(d.x, d.z)
+  for (const pace of [-1, 1]) {
+    const inside = pace > 0 ? 1 : 0,
+      [first, middle, second] = [0.25, 0.5, 0.75].map((stride) => joints({ pace, stride }))
+    assert.ok(first.skiAt[inside].y > first.skiAt[1 - inside].y + 0.05)
+    assert.ok(second.skiAt[1 - inside].y > second.skiAt[inside].y + 0.05)
+    assert.ok(Math.abs(angle(middle.skiDir[1]) - angle(middle.skiDir[0]) - PACE) < 0.01, 'the tips are apart')
+    assert.ok(Math.abs(angle(joints({ pace, stride: 1 }).skiDir[1])) < 0.01, 'and together again')
+  }
 })
 test('back and turn stops hard', () => {
   const stop = ski(slope(0.2), { turn: 1, back: true }, 2),

@@ -1,5 +1,6 @@
 // The painted skier: a set of joints, the parts drawn between them, and what happens in a fall.
 import * as THREE from 'three'
+import { PACE } from './ski.js'
 import { figure, fromRows, scatter, shuffle } from './paint.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const mix = (a, b, t) => a + (b - a) * t
@@ -729,10 +730,20 @@ export function joints({
   pole = 0,
   stride = 0,
   over = 0,
+  pace = 0,
 }) {
   const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
   crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
   const hip = sit ? V(0, 0.5, -0.17) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch) + over * 0.16)
+  // Stepping round on the spot, the ski on the inside opens first, and the other one closes up to it.
+  const at = (stride - Math.floor(stride)) * 2,
+    much = Math.abs(pace),
+    part = at % 1,
+    open = (at < 1 ? 1 : -1) * part * part * (3 - 2 * part) + (at < 1 ? 0 : 1),
+    vee = (much * PACE * open) / 2,
+    raised = much * Math.sin(part * Math.PI),
+    mover = Math.sign(pace) * (at < 1 ? 1 : -1)
+  hip.x -= mover * raised * 0.05
   const tilt = sit ? 0.05 : mix(0.32, 1.15, crouch)
   // The body can face another way than the skis, and turns over the hips.
   const face = -turn * 0.3 - skid,
@@ -775,10 +786,11 @@ export function joints({
   for (const s of SIDES) {
     const step = pole * Math.sin(stride * Math.PI * 2 + (s > 0 ? Math.PI : 0))
     // Both skis stay on the snow when the body tips over, so the inside knee bends and the outside leg reaches.
-    const wide = s * (0.15 + spread * 0.1 + Math.abs(roll) * 0.05),
+    const lift = s === mover ? raised : 0
+    const wide = s * (0.15 + spread * 0.1 + Math.abs(roll) * 0.05 + vee * 0.6),
       tip = clamp(roll + lean * 0.5, -1.1, 1.1),
       up = V(-Math.sin(tip - roll), Math.cos(tip - roll), 0),
-      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07 + (sit ? 0.09 : 0)
+      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07 + lift * 0.09 + (sit ? 0.09 : 0)
     const ski = V(
       wide * Math.cos(roll) + high * Math.sin(roll),
       high * Math.cos(roll) - wide * Math.sin(roll),
@@ -788,9 +800,9 @@ export function joints({
     J.skiAt.push(ski)
     J.foot.push(foot)
     J.knee.push(bend(J.hipSide[(s + 1) / 2], foot, 0.46, 0.46, V(s * 0.15 + lean * 0.4, 0.2, 1)))
-    const open = -s * (spread * 0.28) + s * pole * 0.22
+    const out = -s * (spread * 0.28) + s * pole * 0.22 + s * vee
     // On the lift the tips hang a little high, which keeps them out of the snow where the chair sets off.
-    J.skiDir.push(V(Math.sin(open), sit ? 0.2 : air * 0.12, Math.cos(open)).normalize())
+    J.skiDir.push(V(Math.sin(out), sit ? 0.2 : air * 0.12, Math.cos(out)).normalize())
     J.skiUp.push(up)
     const shoulder = J.shoulder[(s + 1) / 2]
     const rest = V(
@@ -798,13 +810,16 @@ export function joints({
       mix(-0.29 + air * 0.23 + s * lean * 0.12, -0.12, crouch),
       mix(0.32, 0.42, crouch),
     )
-    const push = V(s * 0.3, -0.22 - 0.12 * (1 - swing) * 0.5, 0.05 + 0.42 * swing)
-    const hand = sit ? V(s * 0.27, 0.96, 0.12) : chest.clone().add(round(rest.lerp(push, pole)))
+    // On the spot, the poles take turns: one plants while the other pushes.
+    const arm = mix(swing, s * Math.sign(pace) * swing, much),
+      arms = Math.max(pole, much * 0.55)
+    const push = V(s * 0.3, -0.22 - 0.12 * (1 - arm) * 0.5, 0.05 + 0.42 * arm)
+    const hand = sit ? V(s * 0.27, 0.96, 0.12) : chest.clone().add(round(rest.lerp(push, arms)))
     J.hand.push(hand)
     J.elbow.push(bend(shoulder, hand, 0.3, 0.3, round(V(s * 0.8, -0.9, -0.3))))
     const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(
-      V(s * 0.08, -1, -0.25 + 0.2 * swing - 0.4),
-      pole,
+      V(s * 0.08, -1, -0.25 + 0.2 * arm - 0.4),
+      arms,
     )
     J.tip.push(hand.clone().add(sit ? V(0, -0.95, 0.2) : round(lie.setLength(1.1))))
   }

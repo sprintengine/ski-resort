@@ -25,6 +25,7 @@ export const newSkier = (x, z, world) => ({
   light: 0, // how much weight is off the snow, from 0 to 1
   halt: 0, // the side of a parallel stop, or 0
   last: 1, // the side that was last turned to
+  pace: 0, // how much of a turn is stepped round on the spot, from -1 to 1, and positive to the left
   mode: 'glide',
   air: false,
   airTime: 0,
@@ -95,6 +96,7 @@ export function tapped(tap, x, y, dt, soon) {
   tap.at = tap.time
   return twice ? tap.held : ''
 }
+export const PACE = 0.5 // how far one step round on the spot turns you, in radians
 const FLICK = 0.33 // how many seconds the tails take to swing round
 
 // `input` holds turn (from -1 to 1, left is positive), forward, back, tuck and `quick`, which is what `tapped` answered. A
@@ -132,7 +134,7 @@ export function step(me, input, world, dt, emit = () => {}) {
     me.airTime += dt
     me.spin = turn * 1.6
     me.yaw += me.spin * dt
-    me.over = me.flick = me.light = me.halt = 0
+    me.over = me.flick = me.light = me.halt = me.pace = 0
     me.edge += (turn * 0.3 - me.edge) * ease(4, dt)
     v.y -= G * dt
     v.multiplyScalar(1 - (tuck ? 0.0012 : 0.0032) * speed * dt)
@@ -200,8 +202,8 @@ export function step(me, input, world, dt, emit = () => {}) {
       room = speed > 1 ? clamp((reach - wrap(me.yaw - heading) * dir) / 0.5, -1, 1) : 0.9,
       fall = wrap(me.yaw - Math.atan2(n.x, n.z)) * dir,
       past = forward || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
-    const round = dir * want * mix(stop ? 4.5 : 3.4, 2.2 * past, slow) * room
-    me.spin += (arc * (1 - want) + round - me.spin) * ease(want ? 7 : 9, dt)
+    const swung = dir * want * mix(stop ? 4.5 : 3.4, 2.2 * past, slow) * room
+    me.spin += (arc * (1 - want) + swung - me.spin) * ease(want ? 7 : 9, dt)
     const was = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     if (me.flick) {
       const done = (left) => smooth(0, 1, 1 - left / FLICK),
@@ -215,7 +217,22 @@ export function step(me, input, world, dt, emit = () => {}) {
       if (speed < 0.3 && Math.abs(rest) < 0.1) me.halt = 0
     }
     me.light = Math.sin((Math.PI * me.flick) / FLICK)
-    me.yaw += me.spin * dt
+
+    // Someone who stands still steps round instead: one ski, and then the other. `stride` counts the pairs of steps, and
+    // goes on just as fast as the turn does, so that the feet always match it.
+    const stand = dir && !forward && !me.flick && !me.halt ? 1 - smooth(0.5, 1.8, speed) : 0,
+      pace = stand * clamp(me.spin, -1, 1)
+    if (pace && Math.abs(me.pace) < 0.02 && !me.poling) me.stride = Math.floor(me.stride)
+    me.pace += (pace - me.pace) * ease(10, dt)
+    if (Math.abs(me.pace) < 0.001) me.pace = 0
+    const much = Math.abs(me.pace),
+      foot = (me.stride * 2) % 1,
+      before = Math.floor(me.stride)
+    // Feet need a moment longer than skis that swing.
+    const round = me.spin * dt * mix(1, 0.85, much)
+    me.yaw += round * mix(1, 6 * foot * (1 - foot), much)
+    if (me.pace) me.stride += Math.abs(round) / PACE
+    if (Math.floor(me.stride) !== before) emit('pole', 1)
 
     const f = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     // In a flick the tails swing round the tips, so the feet go with them.
