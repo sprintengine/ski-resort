@@ -11,7 +11,8 @@ export const LONG = 27 // metres from one end of a train to the other
 const JOINED = 25 // metres between the ends of two pieces of the same line
 const BESIDE = 70 // metres. A station belongs to every line that passes this close.
 
-const xz = (p) => (p.length > 2 ? [p[0], p[2], p[1]] : p)
+// A place on a line as [x, z, y, 1 in a tunnel], from [x, y, z, 1 in a tunnel] or from [x, z].
+const xz = (p) => (p.length > 2 ? [p[0], p[2], p[1], p[3] || 0] : p)
 // A line as places every few metres apart, with how far along each of them is.
 function measure(pts) {
   const far = [0]
@@ -23,7 +24,8 @@ function measure(pts) {
       b = far.length - 1
     while (b - a > 1) far[(a + b) >> 1] <= d ? (a = (a + b) >> 1) : (b = (a + b) >> 1)
     const f = (d - far[a]) / (far[b] - far[a] || 1)
-    return [mix(pts[a][0], pts[b][0], f), mix(pts[a][1], pts[b][1], f), mix(pts[a][2], pts[b][2], f)] // the height may be unknown
+    const [p, q] = [pts[a], pts[b]]
+    return [mix(p[0], q[0], f), mix(p[1], q[1], f), mix(p[2], q[2], f), p[3] && q[3]] // the height may be unknown
   }
   // The way that the line goes there, taken over the length of a carriage, so that a corner of the survey is a bend.
   const ahead = (d) => {
@@ -80,9 +82,17 @@ export function join(pieces) {
   return out
 }
 
-// `rail` holds the stations, `{ name, x, z }`, and the lines, which are lists of places. A place is [x, z] or [x, y, z].
+// `rail` holds the stations, `{ name, x, z }`, and the lines, which are lists of places. A place is [x, y, z, 1 in a tunnel] or [x, z].
 export function railway({ stations: named = [], lines: pieces = [] } = {}, ground) {
-  const lines = join(pieces.map((l) => (Array.isArray(l) ? l : l.points).map(xz)))
+  // Only pieces of the same railway are joined, because trains do not go on from one railway to another.
+  const railways = new Map()
+  for (const l of pieces) {
+    const name = l.name || ''
+    if (!railways.has(name)) railways.set(name, [])
+    railways.get(name).push((Array.isArray(l) ? l : l.points).map(xz))
+  }
+  const lines = [...railways.values()]
+    .flatMap(join)
     .map(measure)
     .filter((l) => l.whole > 60)
   const stations = named

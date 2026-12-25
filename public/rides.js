@@ -98,7 +98,8 @@ export function plan({ lifts = [], rail } = {}, ground) {
     })
   const trains = railway(rail, ground)
   for (const s of trains.stations) {
-    s.foot = ground(s.x, s.z)
+    s.foot = trains.lines[s.line].spot(s.d)[2] // which is not a number where nobody knows it
+    if (s.foot !== s.foot) s.foot = ground(s.x, s.z)
     s.put = R.frame(s.x, s.z, s.fx, s.fz)
     s.yaw = R.turnTo(s.fx, s.fz)
     const { from, to, half } = M.PLATFORM,
@@ -230,21 +231,19 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
   if (coarse.length) scene.add(coatOnly(fromRows(coarse)))
   // The track from far away is one thin dark line.
   const railY = (line, d) => {
-    const s = trains.lines[line].spot(d),
-      g = world.height(s[0], s[1])
-    return (s[2] === s[2] && abs(s[2] - g) > 2.5 ? s[2] : g) + 0.12 // on a bridge or in a tunnel, the survey knows better
+    const [x, z, y] = trains.lines[line].spot(d)
+    return (y === y ? y : world.height(x, z)) + 0.15 // the survey has the height of the rails, if anybody has
   }
   const lines = trains.lines.flatMap((l, i) => {
-    const n = ceil(l.whole / 14)
-    return M.rope(
-      Array.from({ length: n + 1 }, (_, k) => {
-        const d = (l.whole * k) / n,
-          [x, z] = l.spot(d)
-        return [x, railY(i, d) + 0.25, z]
-      }),
-      1.1,
-      [0.42, 0.38, 0.56],
-    )
+    const n = ceil(l.whole / 14),
+      parts = [[]]
+    for (let k = 0; k <= n; k++) {
+      const d = (l.whole * k) / n,
+        [x, z, , under] = l.spot(d)
+      if (!under) parts.at(-1).push([x, railY(i, d) + 0.25, z])
+      else if (parts.at(-1).length) parts.push([])
+    }
+    return parts.flatMap((p) => M.rope(p, 1.1, [0.42, 0.38, 0.56]))
   })
   if (lines.length) scene.add(coatOnly(fromRows(lines)))
 
@@ -343,9 +342,9 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     trains.lines.forEach((l, i) => {
       for (let k = 0; k * PIECE < l.whole; k++) {
         const key = i * 1000 + k,
-          [x, z] = l.spot(min((k + 0.5) * PIECE, l.whole)),
+          [x, z, , under] = l.spot(min((k + 0.5) * PIECE, l.whole)),
           away = hypot(x - cam.x, z - cam.z)
-        if (away > 330) continue
+        if (away > 330 || under) continue
         seen.add(key)
         if (laid.has(key) || made || away > 270) continue
         made++
@@ -636,7 +635,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
         x = (a.x + b.x) / 2,
         z = (a.z + b.z) / 2,
         away = hypot(x - cam.x, z - cam.z)
-      if (away > SEEN) return
+      if (away > SEEN || l.spot(mid)[3]) continue
       const o = near.car.next(),
         dir = b.sub(a).normalize().multiplyScalar(s)
       o.position.set(x, a.y + (dir.y * s * 8.8) / 2 + 0.28, z)

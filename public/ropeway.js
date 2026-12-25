@@ -10,13 +10,13 @@ export const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v 
 
 // `side` is how far each rope is from the middle. `hang` is how high the rope is above the floor of a station, and `tall` how high
 // a pylon holds it at least. `clear` is how much room it needs above the snow. A rope hangs in the shape of a parabola, and `slack`
-// says how tight it is: the more, the straighter. `every` is how far apart pylons stand where the survey has none. `speed` is in
+// says how tight it is: the more, the straighter. `every` is how far apart pylons stand on a line that the survey has none for. `speed` is in
 // metres a second, and nobody rides for longer than `most` seconds.
 export const KINDS = {
   chair: { side: 2.9, hang: 3.2, tall: 10, clear: 6.5, slack: 500, every: 110, speed: 20, most: 85 },
   gondola: { side: 2.9, hang: 3.2, tall: 14, clear: 7, slack: 900, every: 160, speed: 22, most: 140 },
   drag: { side: 2.9, hang: 3.2, tall: 6, clear: 4.6, slack: 500, every: 90, speed: 9, most: 85 },
-  cable: { side: 4, hang: 5.75, tall: 26, clear: 11, slack: 2600, every: 1e9, speed: 30, most: 67 },
+  cable: { side: 4, hang: 5.75, tall: 14, clear: 11, slack: 2600, every: 1e9, speed: 30, most: 67 },
 }
 export const HIGHEST = 44 // metres, for an ordinary pylon
 export const FLOOR = 0.35 // how high the floor of a cable car station is above the snow
@@ -28,7 +28,8 @@ export const frame = (x, z, fx, fz) => (u, v) => [x - fz * u + fx * v, z + fx * 
 // How far to turn something that was made to look towards negative z.
 export const turnTo = (fx, fz) => atan2(-fx, -fz)
 
-// The line of a lift: where its pylons stand and how its rope hangs between them. `points` go from the bottom to the top.
+// The line of a lift: where its pylons stand and how its rope hangs between them. `points` go from the bottom to the top, each as
+// [x, y, z, h], where y is the ground and h is how high the rope is above it. The last two may be missing.
 // `ground` must give everyone the same answer, so it is asked once, when the area opens, and never while the ground streams in.
 export function route({ kind, name, points }, ground) {
   const k = KINDS[kind],
@@ -42,18 +43,18 @@ export function route({ kind, name, points }, ground) {
     const f = (d - far[i - 1]) / (far[i] - far[i - 1] || 1)
     return [mix(points[i - 1][0], points[i][0], f), mix(points[i - 1][2], points[i][2], f)]
   }
-  const posts = points.map((p, i) => ({ d: far[i], foot: p[1] ?? ground(p[0], p[2]) }))
+  const posts = points.map((p, i) => ({ d: far[i], foot: p[1] ?? ground(p[0], p[2]), h: p[3] || 0 }))
   // A pylon right beside a station is a part of the station.
   for (let i = posts.length - 2; i > 0; i--) if (min(posts[i].d, whole - posts[i].d) < HOUSE) posts.splice(i, 1)
   for (let i = posts.length - 1; i > 0; i--) {
     const a = posts[i - 1].d,
       gap = posts[i].d - a,
-      n = gap > k.every * 2 ? ceil(gap / k.every) : 1
+      n = points.length < 3 && gap > k.every * 2 ? ceil(gap / k.every) : 1
     for (let j = n - 1; j > 0; j--) posts.splice(i, 0, { d: a + (gap * j) / n, foot: ground(...plan(a + (gap * j) / n)) })
   }
   const last = posts.length - 1,
     fixed = (i) => i === 0 || i === last
-  posts.forEach((p, i) => (p.top = p.foot + (fixed(i) ? (kind === 'cable' ? k.hang : 5.2) : k.tall)))
+  posts.forEach((p, i) => (p.top = p.foot + (fixed(i) ? (kind === 'cable' ? k.hang : 5.2) : max(k.tall, p.h || 0))))
   // No pylon may stand so low that the rope would lift off it.
   for (let n = 0; n < 40; n++)
     for (let i = 1; i < last; i++) {
@@ -64,11 +65,12 @@ export function route({ kind, name, points }, ground) {
   const level = kind === 'cable' ? LEVEL : 0,
     spans = posts.slice(1).map((b, i) => {
       const from = posts[i].d + (i ? 0 : level)
-      return { a: posts[i], b, from, long: b.d - (i + 1 === last ? level : 0) - from, slack: k.slack }
+      const long = b.d - (i + 1 === last ? level : 0) - from
+      return { a: posts[i], b, from, long, slack: max(k.slack, long * 3) } // a long rope never sags by more than a 24th of its length
     })
   const hung = (s, f) => mix(s.a.top, s.b.top, f) - ((s.long * s.long) / (2 * s.slack)) * f * (1 - f)
   // Every span is lifted until whatever hangs from it clears the snow. Where neither end can go up, the rope is pulled tighter.
-  const most = kind === 'cable' ? 95 : HIGHEST
+  const most = { cable: 95, gondola: 70 }[kind] || HIGHEST
   for (let n = 0; n < 60; n++)
     spans.forEach((s, i) => {
       const many = ceil(s.long / 10)
@@ -303,4 +305,19 @@ export function leave(put, ways, ground) {
     if (steep < 0.5) break
   }
   return best
+}
+
+// The height of the snow at a place where the survey says `y`, once the pads that the stations stand on have been made level. Whatever
+// makes the ground of an area should put every height that is near a pad through this. The edges are a slope of up to `rim` metres.
+export function level(pads, x, z, y, rim = 16) {
+  for (const p of pads) {
+    const dx = x - p.x,
+      dz = z - p.z
+    if (abs(dx) + abs(dz) > p.w + p.d + 2 * rim) continue
+    const c = cos(p.a),
+      s = sin(p.a),
+      off = hypot(max(0, abs(dx * c - dz * s) - p.w / 2), max(0, abs(dx * s + dz * c) - p.d / 2))
+    if (off < rim) y = mix(y, p.y, 1 - smooth(0, rim, off))
+  }
+  return y
 }

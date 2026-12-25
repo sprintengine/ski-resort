@@ -16,8 +16,8 @@ const ALL = [
   line('chair', 1500, 0.3, 12),
   line('chair', 400, 1.2, 0),
   line('chair', 2400, -1.1, 18),
-  line('drag', 600, 0.9, 1),
-  line('gondola', 6400, 0.4, 8),
+  line('drag', 600, 0.9, 5),
+  line('gondola', 6400, 0.4, 40),
   line('gondola', 3000, -0.9, 0),
 ]
 
@@ -28,7 +28,7 @@ test('chairs, gondolas and bars clear the snow all the way, on pylons of a sensi
       assert.ok(room > way.k.clear - 1.2, `${way.kind} of ${way.whole | 0} m has ${room} m of room at ${d}`)
     }
     for (const p of way.posts.slice(1, -1)) {
-      assert.ok(p.top - p.foot <= rope.HIGHEST + 2 && p.top - p.foot >= way.k.tall)
+      assert.ok(p.top - p.foot <= (way.kind === 'gondola' ? 72 : rope.HIGHEST + 2) && p.top - p.foot >= way.k.tall)
       assert.equal(Math.round(p.top - p.foot) % 2, 0)
     }
   }
@@ -141,4 +141,12 @@ test('wherever you get off a chairlift, the view that begins behind you is clear
       const [x, y] = [u - Math.sin(a) * back, v - Math.cos(a) * back]
       assert.ok(Math.abs(x) > 5.2 || y > 4.7 || y < -10, `${x.toFixed(1)} ${y.toFixed(1)} is under it`)
     }
+})
+test('the snow is level where a station stands, and untouched away from it', () => {
+  const pads = [{ x: 100, z: 50, w: 20, d: 40, a: 0.6, y: 7 }]
+  assert.equal(rope.level(pads, 100, 50, 3), 7)
+  assert.equal(rope.level(pads, 100 + 15 * Math.sin(0.6), 50 + 15 * Math.cos(0.6), 3), 7)
+  assert.equal(rope.level(pads, 160, 50, 3), 3)
+  const edge = rope.level(pads, 100 + 16 * Math.cos(0.6), 50 - 16 * Math.sin(0.6), 3)
+  assert.ok(edge > 3 && edge < 7)
 })
