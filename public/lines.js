@@ -90,8 +90,9 @@ function whole(world, q, from, pts) {
   const end = path.length - (next.length - on)
   return { pts: path, free: (i) => clamp(Math.max(off - i, i - end) / 20, 0, 1) }
 }
-// One picture of every track: how far to its left or right each spot is, how near, and when it was made.
-export function tracks(lines) {
+// One picture of every track: how far to its left or right each spot is, how near, and when it was made. Its last part has
+// nothing to do with tracks, and says where the ice is.
+export function tracks(lines, { patches, ice }) {
   const T = new Uint8Array(S * S * 4),
     near = new Float32Array(S * S).fill(REACH)
   for (let i = 0; i < T.length; i += 4) T[i] = 128
@@ -113,6 +114,12 @@ export function tracks(lines) {
           T[k * 4 + 2] = ((born - 8) / 9) * 255
         }
     }
+  for (const { x, z, long } of patches)
+    for (let c = Math.ceil(z - long * 1.5); c <= z + long * 1.5; c++)
+      for (let a = Math.ceil(x - long * 1.5); a <= x + long * 1.5; a++) {
+        const k = ((c + HALF) * S + a + HALF) * 4 + 3
+        T[k] = Math.max(T[k], ice(a, c) * 255)
+      }
   return T
 }
 export { REACH }

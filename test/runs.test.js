@@ -117,7 +117,7 @@ test('a fall on the steepest pitch is not taken for a cliff', () => {
     assert.ok(!sheer(world.height, p, q))
   }
 })
-test('the blue run is where it always was', () => {
+test('the blue run is where it always was, and has no ice', () => {
   const was = [
     [546.41, 544.58, 542.14],
     [523.33, 523.3, 522.4],
@@ -136,7 +136,22 @@ test('the blue run is where it always was', () => {
     const [x, z] = blue.pts[40 + k * 100]
     ys.forEach((y, j) => assert.ok(Math.abs(world.height(x + (j - 1) * 15, z) - y) < 0.02, `${x} ${z}`))
   })
+  for (const [x, z] of blue.pts) for (let u = -24; u <= 24; u += 4) assert.equal(world.ice(x + u, z) + world.ice(x, z + u), 0)
   assert.deepEqual(down(blue, 40, 1900, skiers.fast).falls, [])
+})
+test('ice lies on the black run and on the steep parts of the red one, with a way round every patch', () => {
+  assert.equal(world.patches.length, 7)
+  for (const run of [red, black])
+    for (const [m, lat] of run.ice) {
+      const i = place(run, m),
+        [x, z] = run.pts[i],
+        a = Math.atan2(run.pts[i + 1][0] - x, run.pts[i + 1][1] - z),
+        at = (u) => world.ice(x - Math.cos(a) * u, z + Math.sin(a) * u)
+      assert.ok(at(lat) > 0.9 && steep(run, m - 15, m + 15) > 20)
+      let free = 0
+      for (let u = -run.w; u <= run.w; u++) free += at(u) < 0.1
+      assert.ok(free > 12, `${free} m beside it`)
+    }
 })
 test('on a black pitch, doing nothing or carving gets much too fast, and flicks and long skids do not', () => {
   const [a, b] = black.pitches[2],

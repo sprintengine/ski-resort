@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newSkier, PACE, press, SOON, step, tapped, way } from '../public/ski.js'
+import { BALANCE, newSkier, PACE, press, slipping, SOON, step, tapped, way } from '../public/ski.js'
 import { build } from '../public/world.js'
 import { facing, joints, statue } from '../public/skier.js'
 
@@ -285,3 +285,46 @@ test('a skier is whole in every pose, and the outfits share one shape', () => {
     assert.equal(statue(1, pose).g.attributes.position, position)
   }
 })
+
+// A steep slope with ice on it between two lines across the hill.
+const icy = (from, to) => ({ ...slope(0.5), ice: (x, z) => (z > from && z < to ? 1 : 0) })
+const over = (world, input, seconds = 4, speed = 12) => {
+  const heard = [],
+    me = ski(world, input, seconds, speed, heard)
+  return {
+    me,
+    fell: heard.some(([what, , why]) => what === 'crash' && why === 'ice'),
+    slipped: heard.some(([w]) => w === 'slip'),
+  }
+}
+test('ice only counts against skis that ask something of it', () => {
+  assert.equal(slipping(0, 1, false, 0, 0.1), 0)
+  assert.equal(slipping(0.4, 1, true, 5, 0.1), 0.5)
+  assert.equal(slipping(0.4, 1, false, 5, 0.1), 0.4, 'still sideways')
+  assert.ok(slipping(0.4, 1, false, 0, 0.1) < 0.2 && slipping(0.4, 0, true, 5, 0.1) < 0.2)
+  assert.equal(slipping(0, 0.4, true, 5, 0.1), 0, 'the ragged edge is only snow')
+})
+test('straight over ice is safe, and a turn, a skid or a brake on it slips and then falls', () => {
+  const ice = icy(3, 200)
+  for (const input of [{}, { tuck: true }]) assert.deepEqual([over(ice, input).slipped, over(ice, input).fell], [false, false])
+  for (const input of [{ turn: 0.45 }, { turn: -1 }, { back: true }, { back: true, turn: 1 }]) {
+    assert.ok(over(ice, input).fell, JSON.stringify(input))
+    assert.ok(!over(slope(0.5), input).fell)
+  }
+})
+test('straightening up in time saves you, and so does a carve that ends soon after it meets the ice', () => {
+  const ice = icy(0.1, 500)
+  for (const turn of [0.45, 1]) {
+    const { me, fell, slipped } = over(ice, (t) => ({ turn: t < BALANCE * 0.85 ? turn : 0 }), 4)
+    assert.ok(slipped && !fell, String(turn))
+    assert.ok(Math.abs(wrapped(me.yaw - path(me))) < 0.1 && me.lost === 0, 'and the skis run straight again')
+  }
+  assert.ok(over(ice, (t) => ({ turn: t < BALANCE * 1.15 ? 1 : 0 })).fell)
+})
+test('a turn that only clips a patch does not end in a fall', () => {
+  for (const turn of [0.45, 1]) {
+    const { fell, slipped } = over(icy(6, 12), { turn }, 4, 12)
+    assert.ok(slipped && !fell)
+  }
+})
+const wrapped = (a) => Math.atan2(Math.sin(a), Math.cos(a))

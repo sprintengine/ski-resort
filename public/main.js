@@ -28,7 +28,7 @@ const world = build(),
   built = plan(world)
 paint.setup(world)
 const lines = offPiste(world)
-paint.setTracks(tracks(lines))
+paint.setTracks(tracks(lines, world))
 paint.sky(scene)
 const snow = paint.terrain(scene, world)
 paint.forest(scene, world.trees)
@@ -290,6 +290,7 @@ function heard(what, how, cause) {
     doll = ragdoll(hero, v, world)
     me.v.set(0, 0, 0)
     doll.fell = cause === 'fall'
+    doll.iced = cause === 'ice'
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
     look.squash = clamp(how / 9, 0, 1)
@@ -299,6 +300,7 @@ function heard(what, how, cause) {
     puff(me.p, v.multiplyScalar(0.5), 26, 4)
     tread(0.6)
   } else if (what === 'pole') tread(0.35)
+  else if (what === 'slip') tread(0.9)
 }
 let flecks = 0,
   puffs = 0,
@@ -595,6 +597,7 @@ function hint(sec) {
   const left = clock.untilLast(sec)
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
   if (dead) return 'That was a cliff'
+  if (doll?.iced) return 'Go straight over the ice, and turn after it'
   if (doll) return doll.age > 1.2 && !touch.on ? 'Press <b>space</b> to get up' : ''
   if (wait) return wait.hint
   if (performance.now() < notice.until) return notice.text
@@ -857,6 +860,8 @@ function frame(now) {
     const across = me.n.x * Math.cos(me.yaw) - me.n.z * Math.sin(me.yaw),
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
+    // On ice you totter from side to side, more and more until you fall.
+    look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15)
     // The body keeps facing down the run while the skis turn under it.
     const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed)
     look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
@@ -911,6 +916,7 @@ function frame(now) {
     onSnow: !me.air && !ride && !doll && !wait,
     piste: me.piste,
     slip: me.slip,
+    ice: me.lost,
     side: me.side,
     edge: Math.abs(me.edge),
     liftNear: clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0,

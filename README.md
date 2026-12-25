@@ -51,7 +51,9 @@ of it the faster you go. Turn further than that and the edges let go: the skis s
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
 
-On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another.
+On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
+blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
+straighten up before you fall.
 
 ## How it is painted
 

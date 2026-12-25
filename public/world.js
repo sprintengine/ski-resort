@@ -58,7 +58,7 @@ function base(x, z) {
 }
 // Metres are counted along a run from its top, and across it to the right of someone who skis down. A run that has `pitches`
 // is dug again between `from` and `to`: each pitch is [from, to, degrees], and the ground between them gets what is left of the
-// drop.
+// drop. A patch of ice is [metres down, metres across, half its length, half its width].
 const RUNS = [
   {
     name: 'blue',
@@ -131,6 +131,10 @@ const RUNS = [
       [1020, 1160, 27.5],
       [1240, 1600, 18],
     ],
+    ice: [
+      [800, 6, 15, 6],
+      [1105, -5, 17, 6],
+    ],
   },
   {
     name: 'black',
@@ -161,6 +165,13 @@ const RUNS = [
       [1255, 1415, 32],
     ],
     moguls: [690, 845],
+    ice: [
+      [515, 7, 17, 7],
+      [1005, -7, 16, 7],
+      [1080, 8, 17, 6],
+      [1325, 6, 20, 7],
+      [1390, -9, 14, 6],
+    ],
   },
 ]
 // A short cut beside the red run, along a shelf with a bank on the right and nothing on the left.
@@ -285,6 +296,27 @@ const mogul = ({ moguls: [a, b], w }, d, lat) =>
   (1 - ss(b - 12, b, d)) *
   ss(-w - 3, -w + 2, lat) *
   (1 - ss(SMOOTH - 2, SMOOTH + 2, lat))
+// Where the ice lies: `on` is 1 in the middle of a patch, and less than 0.5 outside its ragged edge.
+const patches = () =>
+  RUNS.flatMap(({ pts, far, ice = [] }) =>
+    ice.map(([d, lat, long, wide]) => {
+      const i = far.findIndex((m) => m >= d),
+        [x, z] = pts[i],
+        a = Math.atan2(pts[i + 1][0] - x, pts[i + 1][1] - z)
+      return { x: x - Math.cos(a) * lat, z: z + Math.sin(a) * lat, s: Math.sin(a), c: Math.cos(a), long, wide }
+    }),
+  )
+const frozen = (all, x, z) => {
+  let on = 0
+  for (const p of all) {
+    const u = x - p.x,
+      v = z - p.z
+    if (Math.abs(u) > p.long * 1.5 || Math.abs(v) > p.long * 1.5) continue
+    const r = Math.hypot((u * p.s + v * p.c) / p.long, (u * p.c - v * p.s) / p.wide)
+    on = Math.max(on, 1 - ss(0.75, 1.25, r + (noise(x / 5, z / 5) - 0.5) * 0.4))
+  }
+  return on
+}
 export function build() {
   const H = new Float32Array(S * S),
     M = new Float32Array(S * S)
@@ -454,6 +486,7 @@ export function build() {
     })
   trees = trees.filter((t) => stands(M, t[0], t[2]))
   for (const t of trees) t[1] = H[(Math.round(t[2]) + HALF) * S + Math.round(t[0]) + HALF] - 0.3
+  const ice = patches()
   // The mountain with its trees and buildings standing on it, which is what casts the shadows.
   const T = H.slice()
   const raise = (x, z, y) => {
@@ -483,6 +516,8 @@ export function build() {
     B,
     trees,
     runs: [...RUNS, SHELF],
+    patches: ice,
+    ice: (x, z) => frozen(ice, x, z),
     height: (x, z) => at(H, x, z),
     piste: (x, z) => at(M, x, z),
     normal: (x, z) => {
