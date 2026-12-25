@@ -163,6 +163,7 @@
     .touch #lesson { bottom: max(20px, env(safe-area-inset-bottom)) }
     @media (max-height: 500px) { #lesson { font-size: 9.6px } #lesson .all { padding-block: 0.3em } .touch #lesson { bottom: max(6px, env(safe-area-inset-bottom)) } }
     @media (max-width: 900px) and (min-height: 501px) { #lesson { font-size: 13.5px } }
+    @media (max-width: 520px) { #lesson .all { flex-wrap: wrap; justify-content: center; gap: 0.5em 1.3em; width: 20em } #lesson p { width: 100%; text-align: center } }
     @media (max-width: 700px) and (min-height: 501px) { #lesson, .touch #lesson { bottom: auto; top: 84px } .touch #lesson { top: calc(var(--t) + 114px) } }
     :focus-visible { outline: 2px solid #ffd257 !important; outline-offset: 2px }
     button:focus-visible { outline-offset: -6px }
