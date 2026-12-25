@@ -598,13 +598,19 @@ const coat = mat(
   BRUSHF,
   { p: wet },
 )
-export const tint = (g, c, em = 0) => {
+// Gives a shape its colour. `em` makes it glow, and `along` is the way that its brush strokes run.
+export const tint = (g, c, em = 0, along = [0, 1, 0]) => {
   g = g.index ? g.toNonIndexed() : g
   const n = g.attributes.position.count,
     k = hex(c),
-    a = new Float32Array(n * 4)
-  for (let i = 0; i < n; i++) a.set([k.x, k.y, k.z, em], i * 4)
+    a = new Float32Array(n * 4),
+    w = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) {
+    a.set([k.x, k.y, k.z, em], i * 4)
+    w.set(along, i * 3)
+  }
   g.setAttribute('col', new THREE.BufferAttribute(a, 4))
+  g.setAttribute('along', new THREE.BufferAttribute(w, 3))
   g.deleteAttribute('uv')
   return g
 }
@@ -614,6 +620,7 @@ export const join = (l) => {
     ['position', 3],
     ['normal', 3],
     ['col', 4],
+    ['along', 3],
   ]) {
     const n = l.reduce((a, b) => a + b.attributes[k].array.length, 0),
       a = new Float32Array(n)
@@ -629,14 +636,15 @@ export const join = (l) => {
 export function coatGeo(g, len, wid, cover = 2.4) {
   const p = g.attributes.position.array,
     c = g.attributes.col.array,
+    w = g.attributes.along.array,
     A = V3(),
     B = V3(),
     C = V3(),
     n = V3(),
     t = V3(),
     q = V3(),
-    out = [],
-    up = V3(0, 1, 0)
+    way = V3(),
+    out = []
   for (let i = 0; i < p.length; i += 9) {
     A.fromArray(p, i)
     B.fromArray(p, i + 3).sub(A)
@@ -655,8 +663,10 @@ export function coatGeo(g, len, wid, cover = 2.4) {
         v = 1 - v
       }
       q.copy(A).addScaledVector(B, u).addScaledVector(C, v)
-      t.copy(Math.abs(n.y) > 0.9 ? V3(1, 0, 0) : up)
-        .addScaledVector(n, -(Math.abs(n.y) > 0.9 ? n.x : n.y))
+      way.fromArray(w, i)
+      if (Math.abs(way.dot(n)) > 0.9) way.set(way.y, way.z, way.x) // the end of a shape has no such way, so any will do
+      t.copy(way)
+        .addScaledVector(n, -way.dot(n))
         .normalize()
         .applyAxisAngle(n, (rnd() - 0.5) * 0.8)
       const z = 0.7 + 0.6 * rnd()

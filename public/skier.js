@@ -34,8 +34,8 @@ function kit(i) {
     head: part(join([tint(new THREE.SphereGeometry(0.135, 12, 9), hat), tint(box(0.2, 0.075, 0.06, 0, 0, 0.11), '2b2350')])),
     ski: part(
       join([
-        tint(box(0.1, 0.03, 1.5, 0, 0, 0.05), ski),
-        tint(box(0.09, 0.03, 0.24).rotateX(-0.45).translate(0, 0.05, 0.9), ski),
+        tint(box(0.1, 0.03, 1.5, 0, 0, 0.05), ski, 0, [0, 0, 1]),
+        tint(box(0.09, 0.03, 0.24).rotateX(-0.45).translate(0, 0.05, 0.9), ski, 0, [0, 0, 1]),
         tint(box(0.12, 0.17, 0.29, 0, 0.1, 0), '3a2f63'),
       ]),
       [0.16, 0.03],
@@ -199,7 +199,9 @@ export function statue(outfit, pose) {
   o.pose(pose)
   for (const c of o.children) {
     c.updateMatrix()
-    list.push(c.part.g.clone().applyMatrix4(c.matrix))
+    const g = c.part.g.clone().applyMatrix4(c.matrix)
+    g.attributes.along.transformDirection(c.matrix)
+    list.push(g)
   }
   const g = join(list)
   return { g, coat: coatGeo(g, 0.2, 0.06, 2) }
