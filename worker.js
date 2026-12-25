@@ -1,7 +1,7 @@
 // The game on Cloudflare. The files are served by themselves, and one small server, which
 // sleeps when nobody needs it, joins up the people who ski together.
 import { DurableObject } from 'cloudflare:workers'
-import { beganAt, FULL, Group, KEEP, MOST } from './group.js'
+import { beganAt, FULL, Group, IDLE, KEEP, LEFT, MOST } from './group.js'
 
 export default {
   async fetch(req, env) {
@@ -28,7 +28,7 @@ export class Room extends DurableObject {
       this.group = new Group(began)
       for (const ws of ctx.getWebSockets()) {
         const a = ws.deserializeAttachment()
-        if (a && !a.gone) this.group.add(this.sender(ws), a.id, a.hi)
+        if (a && !a.gone) this.group.add(this.sender(ws), a.id, a.hi, a.moved ?? a.since)
       }
     })
   }
@@ -69,13 +69,13 @@ export class Room extends DurableObject {
   async webSocketError(ws) {
     await this.gone(ws)
   }
-  async gone(ws) {
+  async gone(ws, why = 1000) {
     const a = ws.deserializeAttachment()
     // A computer that was asleep finishes closing long after it was dropped, when its number may be someone else's.
     if (!a || a.gone) return
     ws.serializeAttachment({ ...a, gone: true })
     try {
-      ws.close(1000)
+      ws.close(why)
     } catch {} // it has closed already
     if (!this.group) return
     this.group.drop(a.id)
@@ -89,8 +89,13 @@ export class Room extends DurableObject {
     }
     await this.ctx.storage.setAlarm(Date.now() + CHECK)
     for (const ws of this.ctx.getWebSockets()) {
-      const heard = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? ws.deserializeAttachment()?.since ?? 0
+      const a = ws.deserializeAttachment(),
+        heard = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? a?.since ?? 0,
+        moved = this.group.players.get(a?.id)?.moved
       if (Date.now() - heard > SILENT) await this.gone(ws)
+      else if (!a.gone && Date.now() - moved > IDLE) await this.gone(ws, LEFT)
+      // The group forgets this when it goes to sleep, so the connection remembers it.
+      else if (!a.gone && moved !== a.moved) ws.serializeAttachment({ ...a, moved })
     }
   }
 }
