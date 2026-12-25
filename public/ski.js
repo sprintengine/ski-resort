@@ -1,5 +1,6 @@
 // How a skier moves. Nothing here draws or makes a sound, so it can be tested on its own.
 import * as THREE from 'three'
+import { pieces } from './along.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
@@ -45,9 +46,9 @@ export const newSkier = (x, z, world) => ({
 })
 
 // The way that a skier's body faces, which is where they are going next. On a run it is the way that the run goes there, and
-// off the runs it is the way down the snow within 20 m. A smaller patch would follow every bump, and the last little bit
-// towards the valley keeps it steady on flat snow. The one gives way to the other over the first 15 m beside the run, so that
-// the body does not twist whenever you cross the edge.
+// off the runs it is the way down the snow within 20 m. A smaller patch would follow every bump, and on a mountain with a
+// `lean` the last little bit towards the valley keeps it steady on flat snow. The one gives way to the other over the first
+// 15 m beside the run, so that the body does not twist whenever you cross the edge.
 const BESIDE = 15
 // How far the snow falls away to the left and down the mountain, over the 40 m around a place.
 const falls = ({ height }, x, z) => [height(x - 20, z) - height(x + 20, z), height(x, z - 20) - height(x, z + 20)]
@@ -56,21 +57,17 @@ export function way(world, x, z) {
   let along = 0,
     down = 0,
     on = 0
-  for (const { pts, w } of world.runs || []) {
-    const reach = (w + BESIDE + 2) ** 2
-    let least = reach
-    for (let i = 1; i < pts.length; i++) {
-      const far = (pts[i][0] - x) ** 2 + (pts[i][1] - z) ** 2
-      if (far >= reach) continue
-      least = Math.min(least, far)
-      along += (pts[i][0] - pts[i - 1][0]) * (1 - far / reach) ** 2
-      down += (pts[i][1] - pts[i - 1][1]) * (1 - far / reach) ** 2
-    }
-    on = Math.max(on, 1 - smooth(w, w + BESIDE, Math.sqrt(least)))
+  for (const p of world.runs ? pieces(world.runs).near(x, z) : []) {
+    const reach = (p.w + BESIDE + 2) ** 2,
+      far = (p.x - x) ** 2 + (p.z - z) ** 2
+    if (far >= reach) continue
+    along += p.dx * (1 - far / reach) ** 2
+    down += p.dz * (1 - far / reach) ** 2
+    on = Math.max(on, 1 - smooth(p.w, p.w + BESIDE, Math.sqrt(far)))
   }
   const [a, level] = falls(world, x, z),
-    b = level + 6,
-    run = on && on / Math.hypot(along, down),
+    b = level + 24 * (world.lean || 0),
+    run = on / (Math.hypot(along, down) || 1),
     hill = (1 - on) / (Math.hypot(a, b) || 1)
   return Math.atan2(along * run + a * hill, down * run + b * hill)
 }
@@ -182,8 +179,10 @@ export function step(me, input, world, dt, emit = () => {}) {
   } else onSnow()
 
   p.addScaledVector(v, dt)
-  p.x = clamp(p.x, -1000, 1000)
-  p.z = clamp(p.z, -850, 990)
+  if (world.edge) {
+    p.x = clamp(p.x, world.edge[0], world.edge[1])
+    p.z = clamp(p.z, world.edge[2], world.edge[3])
+  }
 
   const wall = world.wall(p, 0.4)
   if (wall) {
