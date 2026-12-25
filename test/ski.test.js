@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newSkier, press, step } from '../public/ski.js'
+import { newSkier, PACE, press, SOON, step, tapped, way } from '../public/ski.js'
+import { build } from '../public/world.js'
 import { facing, joints, statue } from '../public/skier.js'
 
 // A plain slope that falls away towards positive z.
@@ -49,6 +50,125 @@ test('the body faces down the hill while the skis point across it', () => {
   assert.ok(Math.abs(facing(3.1, 0)) < 0.05, 'but not when you are climbing')
   const J = joints({ skid: 1 })
   assert.ok(J.hand[0].distanceTo(J.shoulder[0]) < 0.6 && J.knee[0].distanceTo(J.hipSide[0]) < 0.47)
+})
+const turnOf = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
+test('the body faces along a run that crosses the mountain, and nothing jumps on the way off it', () => {
+  const world = build(),
+    { pts, w } = world.runs[0],
+    i = pts.findIndex(([x, z]) => z > -20 && x > 280),
+    [x, z] = pts[i],
+    along = Math.atan2(pts[i + 1][0] - pts[i - 1][0], pts[i + 1][1] - pts[i - 1][1])
+  assert.ok(along > 0.7, 'the run crosses the mountain here')
+  for (const side of [-1, -0.5, 0, 0.5, 1])
+    assert.ok(turnOf(way(world, x + Math.cos(along) * w * side, z - Math.sin(along) * w * side), along) < 0.15)
+  // Straight across all three runs, and through the place at the top where they part.
+  for (const z of [-790, -740, -600, -300, 0, 400, 780])
+    for (let x = -400, was = way(world, x, z); x < 450; x += 0.5) {
+      const now = way(world, x, z)
+      assert.ok(turnOf(now, was) < 0.25, `${x} ${z}: ${was} and then ${now}`)
+      was = now
+    }
+})
+// What comes of holding the stick or the keys at each place for so many seconds.
+const taps = (soon, ...moves) => {
+  const tap = { held: '', last: '', at: 0, time: 0 },
+    got = []
+  for (const [seconds, x = 0, y = 0] of moves)
+    for (let i = 0; i < Math.round(seconds * 120); i++) got.push(tapped(tap, x, y, 1 / 120, soon))
+  return got.filter(Boolean).join()
+}
+test('two quick taps are a double tap, and slow or single ones are not', () => {
+  const { keys, stick } = SOON
+  assert.equal(taps(keys, [0.08, 1], [0.08], [0.08, 1]), 'left')
+  assert.equal(taps(keys, [0.08, -1], [0.08], [0.5, -1]), 'right', 'the second one may be held')
+  assert.equal(taps(keys, [0.08, 0, 1], [0.08], [0.08, 0, 1]), 'back')
+  assert.equal(taps(keys, [0.08, 1], [1]), '')
+  assert.equal(taps(keys, [0.1, 1], [0.3], [0.1, 1], [0.3], [0.1, 1]), '', 'steady little steering taps')
+  assert.equal(taps(keys, [0.4, 1], [0.05], [0.4, 1]), '', 'a long press and then another')
+  assert.equal(taps(keys, [0.08, 1], [0.05], [0.08, -1]), '', 'one to each side')
+  assert.equal(taps(keys, [0.08, 1], [0.05], [0.08, 1], [0.05], [0.08, 1]), 'left', 'three taps are one flick')
+  assert.equal(taps(keys, [0.1, 1], [0.05], [0.1, 1], [0.05], [0.1, -1], [0.05], [0.1, -1]), 'left,right')
+  assert.equal(taps(keys, [0.5, 0, 1], [0.08, 1, 1], [0.08, 0, 1], [0.08, 1, 1]), '', 'turns while S is held are hard stops')
+  assert.equal(taps(stick, [0.05, 0.4], [0.1, 0.9], [0.05, 0.4], [0.1, 0.1], [0.1, 0.8]), 'left')
+  assert.equal(taps(stick, [0.1, 0.4], [0.1], [0.1, 0.4]), '', 'little pushes only steer')
+  assert.equal(taps(stick, [0.1, 0, 0.65], [0.05, 0, 0.5], [0.1, 0, 0.65]), '', 'a thumb that trembles')
+})
+const flick =
+  (quick, at = 0) =>
+  (t) => ({ quick: Math.abs(t - at) < 1e-6 ? quick : '' })
+test('a slow flick brings the skis round from one side of the hill to the other', () => {
+  for (const [quick, side] of [
+    ['left', 1],
+    ['right', -1],
+  ]) {
+    const world = slope(0.25),
+      me = newSkier(0, 0, world)
+    me.yaw = -side * 1.25
+    me.v.set(Math.sin(me.yaw) * 2, 0, Math.cos(me.yaw) * 2)
+    for (let i = 0; i < 42; i++) step(me, { ...still, quick: i ? '' : quick }, world, 1 / 120)
+    assert.ok(me.yaw * side > 1.1 && me.yaw * side < 1.4, String(me.yaw))
+    for (let i = 0; i < 180; i++) step(me, still, world, 1 / 120)
+    assert.ok(path(me) * side > 1 && Math.abs(me.yaw) < 1.6, `and off that way: ${path(me)}`)
+  }
+})
+test('a flick at speed kicks the tails out, and neither stops you nor throws you over', () => {
+  const heard = [],
+    me = ski(slope(0.25), flick('left'), 0.35, 16, heard),
+    after = ski(slope(0.25), flick('left'), 1.5, 16, heard)
+  assert.ok(me.yaw > 0.45 && me.yaw < 0.7, String(me.yaw))
+  assert.ok(after.v.length() > 13, String(after.v.length()))
+  assert.ok(!after.air && !heard.length)
+})
+test('two taps of S stop you with both skis across the hill, on the side that they lean to', () => {
+  for (const [turn, side] of [
+    [0.45, 1],
+    [-0.45, -1],
+  ]) {
+    const start = { turn: (t) => (t < 0.5 ? turn : 0), quick: flick('back', 0.75) },
+      input = (t) => ({ turn: start.turn(t), ...start.quick(t) }),
+      swung = ski(slope(0.25), input, 1.2),
+      stopped = ski(slope(0.25), input, 3.5)
+    assert.ok(swung.yaw * side > 1.2 && swung.plough < 0.05, String(swung.yaw))
+    assert.ok(stopped.v.length() < 0.1 && !stopped.halt, String(stopped.v.length()))
+    assert.ok(Math.abs(stopped.yaw * side - 1.55) < 0.15, String(stopped.yaw))
+  }
+})
+test('a parallel stop holds without a key, and steering, pushing or crouching ends it', () => {
+  const halt = (more) => ski(slope(0.25), (t) => ({ ...flick('back')(t), ...(t > 0.4 && more) }), 0.5)
+  assert.equal(halt({}).mode, 'stop')
+  assert.equal(halt({ back: true }).mode, 'stop', 'the second tap may be held')
+  for (const more of [{ turn: 0.45 }, { forward: true }, { tuck: true }]) assert.notEqual(halt(more).mode, 'stop')
+})
+test('someone who stands still steps round, one ski after the other', () => {
+  const world = slope(0),
+    me = newSkier(0, 0, world),
+    turned = []
+  me.v.set(0, 0, 0)
+  for (let i = 0; i < 240; i++) {
+    const { yaw, stride } = me
+    step(me, { ...still, turn: 1 }, world, 1 / 120)
+    if (i > 60) turned.push([(stride * 2) % 1, (me.yaw - yaw) * 120])
+  }
+  assert.ok(me.yaw > 2.8 && me.yaw < 4, `about as fast as ever: ${me.yaw}`)
+  assert.ok(Math.abs(me.yaw / PACE - me.stride) < 0.4, 'the feet go round as far as the body does')
+  for (const [foot, rate] of turned) {
+    if (foot < 0.05 || foot > 0.95) assert.ok(rate < 0.6, `a foot is coming down: ${rate}`)
+    if (foot > 0.4 && foot < 0.6) assert.ok(rate > 1.9, `a foot is in the air: ${rate}`)
+  }
+  assert.ok(ski(slope(0), { turn: 1 }, 0.3, 4).pace === 0, 'but not while gliding')
+  for (let i = 0; i < 120; i++) step(me, still, world, 1 / 120)
+  assert.equal(me.pace, 0)
+})
+test('a step round lifts the inside ski and opens it, and then closes the other one up to it', () => {
+  const angle = (d) => Math.atan2(d.x, d.z)
+  for (const pace of [-1, 1]) {
+    const inside = pace > 0 ? 1 : 0,
+      [first, middle, second] = [0.25, 0.5, 0.75].map((stride) => joints({ pace, stride }))
+    assert.ok(first.skiAt[inside].y > first.skiAt[1 - inside].y + 0.05)
+    assert.ok(second.skiAt[1 - inside].y > second.skiAt[inside].y + 0.05)
+    assert.ok(Math.abs(angle(middle.skiDir[1]) - angle(middle.skiDir[0]) - PACE) < 0.01, 'the tips are apart')
+    assert.ok(Math.abs(angle(joints({ pace, stride: 1 }).skiDir[1])) < 0.01, 'and together again')
+  }
 })
 test('back and turn stops hard', () => {
   const stop = ski(slope(0.2), { turn: 1, back: true }, 2),
@@ -107,6 +227,37 @@ test('bumps throw you into the air at speed, but not when you are slow', () => {
   assert.ok(flown({}, 13) > 40, String(flown({}, 13)))
 })
 test('crouching soaks up the bumps', () => assert.ok(flown({ tuck: true }, 10) < flown({}, 10)))
+
+test('a parallel stop outlives the bumps that throw you into the air, and can be asked for up there', () => {
+  for (const above of [false, true]) {
+    const me = newSkier(0, 0, bumps)
+    me.v.set(0, 0, 16)
+    let asked = false,
+      flew = false
+    for (let i = 0; i < 1200; i++) {
+      const now = !asked && i > 12 && me.air === above
+      step(me, { ...still, quick: now ? 'back' : '' }, bumps, 1 / 120)
+      asked ||= now
+      flew ||= asked && me.air
+    }
+    assert.ok(asked && flew)
+    assert.ok(me.v.length() < 0.5 && !me.halt, `${above}: ${me.v.length()}`)
+  }
+  const me = newSkier(0, 0, bumps)
+  me.v.set(0, 0, 16)
+  for (let i = 0; i < 240 && !me.air; i++) step(me, still, bumps, 1 / 120)
+  step(me, { ...still, quick: 'back' }, bumps, 1 / 120)
+  assert.ok(me.air && me.halt)
+  step(me, { ...still, turn: 0.45 }, bumps, 1 / 120)
+  assert.equal(me.halt, 0, 'steering in the air ends it')
+})
+test('a parallel stop among the moguls ends across the hill, and stays there', () => {
+  const world = build(),
+    me = newSkier(-294, -329, world)
+  me.v.set(0, 0, 6)
+  for (let i = 0; i < 840; i++) step(me, { ...still, quick: i === 30 ? 'back' : '' }, world, 1 / 120)
+  assert.ok(me.v.length() < 0.5 && !me.halt, String(me.v.length()))
+})
 
 test('letting go of a skid sends you off the way the skis point', () => {
   const me = ski(slope(0.28), (t) => ({ turn: t < 1.2 ? 1 : 0 }), 3)

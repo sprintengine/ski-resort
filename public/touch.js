@@ -21,7 +21,7 @@ export function thumbs({ press, release }) {
     stick = $('#stick'),
     knob = $('#stick i'),
     act = $('#act')
-  const me = { on: matchMedia('(pointer: coarse)').matches, turn: 0, forward: false, back: false }
+  const me = { on: matchMedia('(pointer: coarse)').matches, turn: 0, forward: false, back: false, x: 0, y: 0 }
   let finger = null,
     mid = null,
     does = ''
@@ -37,12 +37,12 @@ export function thumbs({ press, release }) {
       x = (e.clientX - mid.x) / r,
       y = (e.clientY - mid.y) / r,
       l = Math.max(1, Math.hypot(x, y))
-    Object.assign(me, steer(x, y))
+    Object.assign(me, steer(x, y), { x, y })
     knob.style.transform = `translate(${(x / l) * r * 0.6}px,${(y / l) * r * 0.6}px)`
   }
   const letGo = () => {
     finger = null
-    Object.assign(me, steer(0, 0))
+    Object.assign(me, steer(0, 0), { x: 0, y: 0 })
     knob.style.transform = ''
     stick.classList.remove('held')
   }

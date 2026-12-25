@@ -28,8 +28,9 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Carve on your edges | tap A or D |
 | Make a long carve | hold W, and turn with A or D |
 | Skid | keep holding A or D |
+| Flick the tails round to one side | tap A or D twice |
 | Slow down in a snowplough | hold S |
-| Stop hard, sideways | hold S and turn |
+| Stop hard, sideways | hold S and turn, or tap S twice |
 | Push with your poles on the flat, or climb | hold W |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
@@ -39,7 +40,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Turn the sound and music off and on | M |
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
-little to the side to carve, further to skid, up to use your poles, and down to stop. Drag on the right to move the camera.
+little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
+pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
 
 The camera looks down the hill by itself. If you turn it to the side, it comes back once you are moving.
 

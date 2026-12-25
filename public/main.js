@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { build, LIFT, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
-import { newSkier, press as pressFor, step } from './ski.js'
+import { newSkier, press as pressFor, SOON, step, tapped, way } from './ski.js'
 import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
@@ -382,7 +382,7 @@ function getUp() {
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
   me.air = me.tuck = false
-  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.flick = me.light = me.halt = me.pace = 0
   me.n.set(...n)
   doll = null
   look.crouch = 1
@@ -461,11 +461,14 @@ const ticketOf = (f) => {
   const s = f.reports.at(-1)?.s
   return s && s[9] & QUEUE && Number.isInteger(s[7]) ? s[7] * Math.sign(s[8]) : 0
 }
+const HOP = 0.1 // how far the skis come off the snow in a flick
 const RIDING = 1,
   FALLEN = 2,
   AIR = 4,
   TUCK = 8,
-  QUEUE = 16
+  QUEUE = 16,
+  LEFT = 32,
+  RIGHT = 64 // stepping round on the spot, when the number for the poles says how much
 function report(now) {
   if (!net || now - sent < 66) return
   sent = now
@@ -474,15 +477,20 @@ function report(now) {
   net.send(
     [
       p.x,
-      p.y,
+      p.y + (doll ? 0 : HOP * me.light),
       p.z,
       me.yaw,
       look.crouch,
       look.lean,
       look.roll,
       ride ? ride.i : wait ? wait.ticket : me.stride,
-      ride ? ride.seat : wait ? wait.l.side * queue.SEAT : me.poling,
-      (ride ? RIDING : 0) | (wait ? QUEUE : 0) | (doll ? FALLEN : 0) | (me.air ? AIR : 0) | (me.tuck ? TUCK : 0),
+      ride ? ride.seat : wait ? wait.l.side * queue.SEAT : Math.abs(me.pace) || me.poling,
+      (ride ? RIDING : 0) |
+        (wait ? QUEUE : 0) |
+        (doll ? FALLEN : 0) |
+        (me.air ? AIR : 0) |
+        (me.tuck ? TUCK : 0) |
+        (ride || wait || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
     ].map(r),
   )
 }
@@ -523,7 +531,8 @@ function showFriends(now, dt) {
                 roll,
                 air: flags & AIR ? 1 : 0,
                 stride,
-                pole,
+                pole: flags & (LEFT | RIGHT) ? 0 : pole,
+                pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
               },
         )
@@ -568,9 +577,9 @@ function point() {
 
 /* ---------- the words and the keys ---------- */
 const HOW =
-  'Tap <b>A</b> or <b>D</b> to carve, and keep holding to skid. Hold <b>W</b> as well for a long carve.<br>Hold <b>S</b> to slow down, or S and turn to stop hard.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
+  'Tap <b>A</b> or <b>D</b> to carve, and keep holding to skid. Hold <b>W</b> as well for a long carve.<br>Tap either <b>twice</b> to flick the tails round.<br>Hold <b>S</b> to slow down, or S and turn to stop hard. Tap S <b>twice</b> to stop sideways.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
 const HOW_TOUCH =
-  'Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Pull it <b>down</b> to stop.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
+  'Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Push it to one side <b>twice</b> to flick the tails round.<br>Pull it <b>down</b> to stop, or <b>twice</b> to stop sideways.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
 let said = '',
   intro = 0,
   notice = { text: '', until: 0 }
@@ -613,14 +622,17 @@ function press(code) {
 }
 const touch = thumbs({ press, release: (code) => (key[code] = false) })
 // What the keys and the thumbs ask for between them.
-const turning = { dir: 0, held: 0 }
+const turning = { dir: 0, held: 0 },
+  tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
-  const back = !!key.KeyS || touch.back
+  const back = !!key.KeyS || touch.back,
+    side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0)
   return {
-    turn: touch.turn || pressFor(turning, (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0), !!key.KeyW, dt),
+    turn: touch.turn || pressFor(turning, side, !!key.KeyW, dt),
     forward: (!!key.KeyW || touch.forward) && !(touch.on && back),
     back,
     tuck: !!key.Space,
+    quick: touch.on ? tapped(tap, -touch.x, touch.y, dt, SOON.stick) : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys),
   }
 }
 // Dragging looks round. The view goes back to the way down the hill once you are moving.
@@ -709,7 +721,7 @@ function enterQueue(now, sec) {
   wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
   held.add(wait.ticket * l.side)
   me.air = me.tuck = false
-  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = 0
+  me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = me.flick = me.light = me.halt = me.pace = 0
 }
 function stepQueue(now, dt) {
   const { l } = wait,
@@ -766,11 +778,11 @@ function tick(now) {
   if (now - last < gap - 3) return
   frame(now)
 }
-// How far a skier's body is turned from the skis to face down the hill. Someone who is crossing flat snow looks ahead.
+// How far a skier's body is turned from the skis to face the way that they are going. Someone who is crossing flat snow looks ahead.
 function turned(x, z, yaw, speed) {
   const h = world.height,
     steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
-  return facing(yaw, downhill(h, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
+  return facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
 }
 const herd = wildlife(scene, world)
 function frame(now) {
@@ -844,21 +856,22 @@ function frame(now) {
     const across = me.n.x * Math.cos(me.yaw) - me.n.z * Math.sin(me.yaw),
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
-    // The body keeps facing down the hill while the skis turn under it.
+    // The body keeps facing down the run while the skis turn under it.
     const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed)
-    look.skid += (face - look.skid) * ease(8, dt)
+    look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
     look.over += (me.over - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
     const crouch = clamp(
       (me.tuck ? 0.95 : 0.2 + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
         look.squash * 0.6 -
-        (me.time - me.released < 0.25 ? 0.2 : 0),
+        (me.time - me.released < 0.25 ? 0.2 : 0) -
+        0.25 * me.light,
       0,
       1,
     )
     look.crouch += (crouch - look.crouch) * ease(13, dt)
     look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
-    stand(hero, shown().add(V(0, look.lift, 0)), me.n, me.yaw, look.roll)
+    stand(hero, shown().add(V(0, look.lift + HOP * me.light, 0)), me.n, me.yaw, look.roll)
     hero.pose({
       crouch: look.crouch,
       lean: look.lean,
@@ -867,7 +880,8 @@ function frame(now) {
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
-      over: look.over,
+      over: look.over * (1 - Math.abs(me.pace)),
+      pace: me.pace,
       stride: me.stride,
     })
   }
