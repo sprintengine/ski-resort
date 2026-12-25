@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { EDGE, SIDE, SIZE, unpack, unpackFar } from '../public/unpack.js'
+import { COLUMNS, DEEP, EDGE, FIRST, nearest, ROWS, SIDE, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
 const folder = new URL('../public/wengen/', import.meta.url)
 const area = JSON.parse(readFileSync(new URL('area.json', folder)))
 const names = new Set(readdirSync(folder))
@@ -26,12 +26,53 @@ test('neighbours have the same ground where they meet', async () => {
       assert.equal(a.H[(SIDE + k) * WIDE + i], south.H[k * WIDE + i])
     }
 })
+test('the map has every piece that it says it has, and no other', () => {
+  const pieces = []
+  for (let c = FIRST; c < COLUMNS; c++) for (let r = 0; r < (c < 0 ? DEEP : ROWS); r++) pieces.push(`${c}_${r}.bin`)
+  assert.deepEqual([...names].filter((n) => n.includes('_')).sort(), pieces.sort())
+  assert.deepEqual([area.first, area.columns, area.rows, area.deep, area.west], [FIRST, COLUMNS, ROWS, DEEP, WEST])
+  for (let c = FIRST - 3; c < COLUMNS + 3; c++)
+    for (let r = -3; r < ROWS + 3; r++) {
+      const [a, b] = nearest(c, r)
+      assert.ok(names.has(`${a}_${b}.bin`), `${a}_${b} is not a piece`)
+      if (names.has(`${c}_${r}.bin`)) assert.deepEqual([a, b], [c, r])
+    }
+})
+test('the west side joins the older ground without a step, all the way down', async () => {
+  for (let r = 0; r < DEEP; r++) {
+    const [a, b] = await Promise.all([load(-1, r), load(0, r)])
+    assert.equal(a.x + SIZE, b.x)
+    for (let i = 0; i < WIDE; i++)
+      for (let k = 0; k < 2 * EDGE; k++) {
+        const d = Math.abs(a.H[i * WIDE + SIDE + k] - b.H[i * WIDE + k])
+        assert.ok(d <= 1 / 32, `a step of ${d} m in row ${r}`)
+      }
+  }
+})
+test('runs go on across the old west edge', () => {
+  const across = area.runs.filter((r) => r.points.some((p) => p[0] < WEST) && r.points.some((p) => p[0] > WEST))
+  assert.ok(across.length >= 3)
+  for (const run of area.runs) {
+    // One that ends right at the old edge does so because it meets another run there.
+    for (const [x, z] of [run.points[0], run.points.at(-1)])
+      if (Math.abs(x - WEST) < 8) {
+        const meets = area.runs.some((o) => o !== run && o.points.some((p) => Math.hypot(p[0] - x, p[1] - z) < 5))
+        assert.ok(meets, `${run.number} ${run.name} is cut off at ${x}, ${z}`)
+      }
+    for (let i = 1; i < run.points.length; i++) {
+      const [a, b] = [run.points[i - 1], run.points[i]]
+      assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 12, `${run.number} ${run.name} has a gap`)
+    }
+  }
+})
 test('trees stand in their own chunk and never on a run', async () => {
   let many = 0
   for (const [c, r] of [
     [4, 6],
     [11, 10],
     [12, 10],
+    [-1, 15],
+    [-3, 20],
   ]) {
     const { trees, cover, x, z } = await load(c, r)
     many += trees.length / 5

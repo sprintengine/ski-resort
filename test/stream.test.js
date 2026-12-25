@@ -209,6 +209,29 @@ test('the ground goes on to the edge of play, and you can arrive there', async (
     assert.ok(c >= -10 && r >= -1 && c <= 25 && r <= 27, `${key} is too far outside the map`)
   }
 })
+test('the corner that the map does not have keeps you out, and you can go back', async () => {
+  const { world, arrive } = place(),
+    south = NORTH + 24 * LONG, // where the pieces before column 0 end
+    x = WEST - 900,
+    p = { x, y: 0, z: south - 100 },
+    v = { x: 0, z: 20 }
+  await arrive(p.x, p.z)
+  for (let i = 0; i < 4000; i++) {
+    const from = { ...p }
+    p.z += v.z / 120
+    world.hold({ p, v }, from, 1 / 120)
+    assert.ok(world.sure(p.x, p.z))
+  }
+  assert.ok(p.z > south - 60 && p.z < south, `stopped at ${p.z - south}`)
+  const edge = p.z
+  v.z = -10
+  for (let i = 0; i < 240; i++) {
+    const from = { ...p }
+    p.z += v.z / 120
+    world.hold({ p, v }, from, 1 / 120)
+  }
+  assert.ok(p.z < edge - 19)
+})
 test('a journey to ground that does not come ends, and the way back works', async () => {
   const { world, shaded, arrive, answer } = place()
   await arrive(-1400, -2000)

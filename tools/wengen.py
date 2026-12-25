@@ -370,6 +370,23 @@ def find_runs(S, tracks):
             kept.append(r)
         else:
             print('dropped as a double:', r['number'], r['name'], r['colour'], round(length(r['p'])), 'm')
+    # A run that comes down under a cable car ends before the house at its foot, which would stand in the way.
+    for e in read('valley'):
+        if tag(e, 'aerialway') != 'cable_car':
+            continue
+        a, b = line_of(e['geometry'])[[0, -1]]
+        if at(S, *a) > at(S, *b):
+            a, b = b, a
+        way = (b - a) / math.dist(a, b)
+        for r in kept:
+            along, across = (r['p'] - a) @ way, np.abs((r['p'] - a) @ [-way[1], way[0]])
+            on = (along > -20) & (along < 85) & (across < 12)
+            if on[-1]:
+                n = len(on) - int(np.argmin(on[::-1]))
+                if (len(on) - n) * STEP < 40:
+                    continue  # it only comes past
+                print('ends', round((len(on) - n) * STEP), 'm earlier, before a cable car:', r['number'], r['name'], r['colour'])
+                r['p'] = r['p'][:n]
     kept.sort(key=lambda r: (int(''.join(filter(str.isdigit, r['number'])) or 999), r['number'], -len(r['p'])))
     for run in kept:
         # Half the width, from the shape that the map gives the run, or what is usual for one that has none.

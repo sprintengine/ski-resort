@@ -10,7 +10,9 @@ const { near, rim } = await unpackFar(await (await fetch('wengen/far.bin')).arra
 
 ## Where things are
 
-The map is 12.8 km from west to east and 13.8 km from north to south, cut into 25 columns and 27 rows of chunks of 512 m.
+The map is 17.4 km from west to east and 13.8 km from north to south, cut into 34 columns and 27 rows of chunks of 512 m. The columns
+count from -9 to 24, because the map grew to the west after the first ones had their names. The columns before 0 have only the rows 0 to
+23, because nobody can get to the corner that is left out.
 
 - In the game x is east and z is south, in metres: x = E - 2640501 and z = 1158011 - N, where E and N are Swiss coordinates (LV95).
 - Heights are metres above the sea, less 1200. The valley floor is therefore below zero.
@@ -64,13 +66,14 @@ byte 64. A head is the number of columns and of rows (2 bytes each), and then fi
 between two heights, the lowest height, and the size of a step. After byte 64 each map has its heights and then its cover, written like
 those of a chunk but without any edge.
 
-- The first map is the valley at 16 m, 800 x 864. Its samples stand on the samples of the chunks. Named peaks keep their real height.
-- The second is 25.6 by 26.6 km at 64 m, 400 x 416, with the valley in the middle. Its cover outside the valley is only a guess from
+- The first map is the valley at 16 m, 1088 x 864. Its samples stand on the samples of the chunks. Named peaks keep their real height.
+- The second is 32 by 26.6 km at 64 m, 500 x 416, with the valley in the middle. Its cover outside the valley is only a guess from
   how high and how steep the land is.
 
 ## `area.json`
 
-- `base`, `chunk`, `cell`, `west`, `north`, `columns` and `rows` are the numbers above. `start` is a place to begin, with `yaw`, for which
+- `base`, `chunk`, `cell`, `west`, `north` and `rows` are the numbers above. `first` is the first column, `columns` is the number after
+  the last one, and `deep` is how many rows the columns before 0 have. `west` is where column 0 begins. `start` is a place to begin, with `yaw`, for which
   (sin yaw, cos yaw) in x and z is the way that a skier faces.
 - `runs`: `number`, `name`, `colour` (blue, red or black) and `points`, each [x, z, half the width], in the direction of skiing and
   about 6 m apart. A run that has no number or name on the map has an empty one here.
@@ -79,6 +82,7 @@ those of a chunk but without any edge.
   is above it. Where the pylons stand comes from the map. How tall they are is worked out, so that the rope clears the ground. A few
   drag lifts had no pylons on the map, and these have been added.
 - `rail`: `stations` (`name`, `x`, `y`, `z`) and `lines` (`name`, `kind`, and `points`, each [x, y, z, t], where t is 1 in a tunnel).
+- `lodges`: the houses on the tops that the game draws itself, a `lookout` or a `chalet`, with `x`, `y` and `z`.
 - `places`: villages, hamlets, peaks, passes and churches, with `name`, `kind`, `x`, `y` and `z`.
 
 ## `village.bin`
@@ -100,9 +104,9 @@ Run `node tools/village.js` again whenever the chunks or `area.json` have change
 
 ## Making it again
 
-Run `python3 -I tools/wengen.py <folder> [where to put it]`. It needs numpy, scipy and Pillow, about 1.4 GB of memory and a minute. The folder holds
+Run `python3 -I tools/wengen.py <folder> [where to put it]`. It needs numpy, scipy and Pillow, about 3 GB of memory and two minutes. The folder holds
 
-- `tiles/<E>-<N>.tif`: swissALTI3D at 2 m, one for each square kilometre from E 2634 to 2646 and N 1151 to 1164,
+- `tiles/<E>-<N>.tif`: swissALTI3D at 2 m, one for each square kilometre from E 2629 to 2646 and N 1151 to 1164,
 - `rim/E007.tif` and `rim/E008.tif`: the Copernicus GLO-30 squares that begin at 46° N, 7° E and 8° E,
 - `osm/`: answers of the Overpass API with `out geom` (`valley.json` has the runs, lifts, railways and villages, `pistes.json` the
   relations of runs, `land.json` woods, rock, scree, ice and water, `build.json` buildings, `ways.json` roads), and with `out body`
@@ -117,6 +121,7 @@ What it does to the ground, apart from levelling the runs:
   4 m deep. The script lists the hollows that it leaves.
 - Where the railway crosses a run on a bridge or in a tunnel, the run passes at least 4 m under or over the rails. On the level, the rails
   meet the snow.
+- A run that comes down under the rope of a cable car, into the house at its foot, ends in front of that house.
 - A house is left out if it stands on a run or where a lift ends, because the game builds its own stations. A house under a rope is made
   lower, or left out, so that there are 7 m from the rope to the roof.
 

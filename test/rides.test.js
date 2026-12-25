@@ -270,3 +270,15 @@ test('when the ground at the other end does not come, you are back where you lef
     skisOn(me, 'back again')
   }
 })
+test('from every station you can go to Mürren, and the houses on the tops are solid', () => {
+  const at = planned.trains.stations,
+    there = at.findIndex((s) => s.name === 'Mürren')
+  assert.ok(there >= 0)
+  at.forEach((s, i) => assert.ok(i === there || s.reach.includes(there), `${s.name} has no way to Mürren`))
+  assert.deepEqual(planned.lodges.map((l) => l.kind).sort(), ['chalet', 'lookout'])
+  for (const l of planned.lodges)
+    assert.ok(
+      planned.boxes.some((b) => b.stops && Math.hypot(b.x - l.x, b.z - l.z) < 6),
+      l.kind,
+    )
+})
