@@ -37,15 +37,18 @@ export function chalet({ w, d, h, r, ground }, seed) {
     wall = [],
     lit = [],
     base = h * 0.4,
-    big = h > 6.8
+    big = h > 6.8,
+    // On a slope the stone goes on down to the lowest snow round the walls.
+    low = min(0, ...[-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => ground((a * w) / 2, (b * d) / 2) - 0.4)))
   const bare = (g) => wall.push(brushed(g, 1, 1, 0)) // it shows only in the gaps, so it needs no strokes
-  bare(tint(box(w, base, d, 0, base / 2, 0), '7d7590'))
+  bare(tint(box(w, base - low, d, 0, (base + low) / 2, 0), '7d7590'))
   bare(tint(box(w, h - base, d, 0, (h + base) / 2, 0), '5e3230'))
   // The four sides. Each is made as if it were the front, and then turned into its place.
   const face = (k) => {
     const W = k % 2 ? d : w,
       D = (k % 2 ? w : d) / 2,
-      snow = (u) => (k % 2 ? ground(k === 1 ? -D : D, k === 1 ? u : -u) : ground(k ? -u : u, k ? D : -D))
+      snow = (u, out = 0) =>
+        k % 2 ? ground(k === 1 ? -D - out : D + out, k === 1 ? -u : u) : ground(k ? -u : u, k ? D + out : -D - out)
     const put = (list) => (g) => (list.push(Object.assign(spin(g.translate(0, 0, -D), (k * PI) / 2), { brush: g.brush })), g)
     return { W, snow, on: put(wall), shine: put(lit) }
   }
@@ -78,7 +81,7 @@ export function chalet({ w, d, h, r, ground }, seed) {
     const f = face(k),
       { W, on } = f,
       gable = k % 2 === 0
-    masonry(W, 0, base, 0.05, roll, (y) => 0.3 * max(0, (y - base + 1.2) / 1.2)).forEach(on)
+    masonry(W, low, base, 0.05, roll, (y) => 0.3 * max(0, (y - base + 1.2) / 1.2)).forEach(on)
     for (let y = base; y < (gable ? h + r - 0.6 : h) - 0.1; y += 0.42) {
       const half = y < h ? W / 2 : (W / 2) * (1 - (y + 0.3 - h) / r),
         under = gable ? min(1, max(0, (y - h * 0.8) / (r * 1.2))) * 0.45 : 0.5 * max(0, (y - h + 1.9) / 1.9)
@@ -108,16 +111,19 @@ export function chalet({ w, d, h, r, ground }, seed) {
     }
     if (gable && n === 2 && big) for (const s of [-1, 1]) window(f, s * 1.35, h * 0.71, 1.3, 1.5)
     if (gable && r > 4.4) window(f, 0, h + r * 0.2, 1.3, 1.2)
-    // Snow has blown up against the walls.
+    // Snow has blown up against the walls. It follows the ground, and stays between the wall and where a skier stops.
     for (let u = -W / 2; u <= W / 2; u += 1.5 + roll() * 1.2) {
       if (k === 0 && abs(u - (n > 2 ? 0 : place(0))) < 2.1) continue
-      const s = 1.7 + roll() * 1.8
-      on(
-        dye(
-          pillow(s * 2, s * 0.42, 1.5 + roll() * 1.3, DRIFT, 1, [1, 0, 0], 14).translate(u, f.snow(u) + 0.02, -0.35),
-          (_, __, ___, n) => blend(DRIFT, BLUE, max(0, 0.5 - n) * 0.8),
+      const s = 1.7 + roll() * 1.8,
+        end = W / 2 + 0.3
+      const bank = pillow(s * 2, 0.26 + s * 0.1, 0.75 + roll() * 0.25, DRIFT, 1, [1, 0, 0], 14).translate(
+          max(s - end, min(end - s, u)),
+          0,
+          0,
         ),
-      )
+        p = bank.attributes.position
+      for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + f.snow(p.getX(i), -p.getZ(i)) + 0.02)
+      on(dye(bank, (_, __, ___, n) => blend(DRIFT, BLUE, max(0, 0.5 - n) * 0.8)))
     }
     if (k === 0) {
       const u = n > 2 ? 0 : place(0),
