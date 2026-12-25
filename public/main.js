@@ -8,8 +8,9 @@ import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
-import { hear, mute, startSound, thud, tread } from './sound.js'
+import { hear, mute, silent, startSound, thud, tread } from './sound.js'
 import { thumbs } from './touch.js'
+import { inUse, pad } from './pads.js'
 import { chase, drag, newRig } from './camera.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
@@ -668,6 +669,9 @@ const HOW =
   'Tap <b>A</b> or <b>D</b> to carve, and keep holding to skid. Hold <b>W</b> as well for a long carve.<br>Tap either <b>twice</b> to flick the tails round.<br>Hold <b>S</b> to slow down, or S and turn to stop hard. Tap S <b>twice</b> to stop sideways.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
 const HOW_TOUCH =
   'Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Push it to one side <b>twice</b> to flick the tails round.<br>Pull it <b>down</b> to stop, or <b>twice</b> to stop sideways.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
+// The names of the buttons differ from one pad to another.
+const HOW_PAD = () =>
+  `Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Press <b>${pad.names.flick}</b> to flick the tails round.<br>Pull the stick <b>down</b> to stop, or <b>twice</b> to stop sideways.<br>Hold <b>${pad.names.act}</b> to crouch, and let go to jump, or to speed up on the far side of a bump.<br>Look around with the <b>right stick</b>.${net ? '' : ` Press <b>${pad.names.together}</b> to ski together.`}${silent() ? '<br>Click once, or press any key, to hear the game.' : ''}`
 let said = '',
   intro = 0,
   notice = { text: '', until: 0 }
@@ -683,18 +687,18 @@ const atLift = () => built && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.
 function hint(sec) {
   const left = clock.untilLast(sec)
   const other = rides?.hint(me, hurry())
-  if (rides?.on) return touch.on && rides.riding ? '' : other
-  if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
+  if (rides?.on) return touch.on && rides.riding ? '' : pad.on ? other?.replace('<b>E</b>', `<b>${pad.names.act}</b>`) : other
+  if (ride) return touch.on ? '' : `Press <b>${pad.on ? pad.names.act : 'E'}</b> to skip to the top`
   if (dead) return 'That was a cliff'
   if (doll?.iced) return 'Go straight over the ice, and turn after it'
-  if (doll) return doll.age > 1.2 && !touch.on ? 'Press <b>space</b> to get up' : ''
+  if (doll) return doll.age > 1.2 && !touch.on ? `Press <b>${pad.on ? pad.names.act : 'space'}</b> to get up` : ''
   if (wait) return wait.hint
   if (performance.now() - late < 1500) return 'The mountain ahead is still loading'
   if (performance.now() < notice.until) return notice.text
   if (atLift())
     return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
   if (other) return other
-  if (performance.now() < intro) return touch.on ? HOW_TOUCH : HOW
+  if (performance.now() < intro) return pad.on ? HOW_PAD() : touch.on ? HOW_TOUCH : HOW
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
   return ''
@@ -715,19 +719,34 @@ function press(code) {
   if (code === 'KeyM') mute()
   if (code === 'KeyE' && ride) ride.done = true
 }
-const touch = thumbs({ press, release: (code) => (key[code] = false) })
-// What the keys and the thumbs ask for between them.
+const release = (code) => (key[code] = false)
+const touch = thumbs({ press, release })
+// What the one big button does now, by name. It has none when there is nothing for it to do.
+const does = () =>
+  ride || rides?.skips ? 'Skip' : dead || wait || rides?.on ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : ''
+pad.heard(() => {
+  touch.hide()
+  if (notice.until === Infinity) tell(notice.text)
+})
+// What the keys, and the thumbs or a game pad, ask for between them.
+let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
-  const back = !!key.KeyS || touch.back,
-    side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0)
+  const thumb = pad.on ? pad : touch,
+    back = !!key.KeyS || thumb.back,
+    side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
+    now = flick
+  if (dt) flick = ''
   return {
-    turn: touch.turn || pressFor(turning, side, !!key.KeyW, dt),
-    forward: (!!key.KeyW || touch.forward) && !(touch.on && back),
+    turn: thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
+    forward: (!!key.KeyW || thumb.forward) && !(thumb.on && back),
     back,
     tuck: !!key.Space,
-    quick: touch.on ? tapped(tap, -touch.x, touch.y, dt, SOON.stick) : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys),
+    quick:
+      (thumb.on
+        ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
+        : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys)) || now,
   }
 }
 // Dragging looks round. The view goes back to the way ahead once you are moving.
@@ -772,6 +791,14 @@ function begin(name) {
     await together(name)
     b.disabled = false
   }
+  pad.game = {
+    press,
+    release,
+    act: () => ({ '': '', Skip: 'KeyE' })[does()] ?? 'Space',
+    // With the stick in the middle, it goes to the other side from last time.
+    flick: (side) => (flick = (side || -me.last) > 0 ? 'left' : 'right'),
+    together: () => !b.hidden && !b.disabled && b.click(),
+  }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()
   frame(last)
@@ -786,7 +813,7 @@ export async function play({ name, together: company }) {
 }
 
 /* ---------- the queue for the lift ---------- */
-const hurry = () => (touch.on ? 'Push the stick <b>up</b> to move up' : 'Hold <b>W</b> to move up')
+const hurry = () => (touch.on || pad.on ? 'Push the stick <b>up</b> to move up' : 'Hold <b>W</b> to move up')
 function enterQueue(now, sec) {
   const { x, z } = me.p,
     { MOUTH, GATES } = queue
@@ -865,8 +892,6 @@ let last = performance.now(),
 const FRAME = 1000 / 60
 // The skier moves in fixed steps, so a frame that falls between two of them is carried on by what is left over.
 const shown = () => me.p.clone().addScaledVector(me.v, acc)
-// A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
-const inUse = () => touch.on || document.hasFocus()
 function tick(now) {
   if (travelling) return
   // A fast screen gains nothing from more than 60 frames a second, and a window that nobody is using needs far fewer.
@@ -885,6 +910,7 @@ function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05)
   last = now
   frames++
+  pad.poll()
   const sec = seconds(),
     hour = clock.hourAt(sec)
   U.t.value = now / 1000
@@ -1012,7 +1038,7 @@ function frame(now) {
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
   say(hint(sec))
-  touch.offer(ride || rides?.skips ? 'Skip' : dead || wait || rides?.on ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : '')
+  touch.offer(does())
   const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({
     hour,
@@ -1031,8 +1057,8 @@ const pan = { yaw: 0, up: 0 }
 function aim(body, speed, dt) {
   // The arrow keys move the camera round you and up and down, and it starts and stops gently.
   const want = {
-    yaw: (key.ArrowLeft ? 1 : 0) - (key.ArrowRight ? 1 : 0),
-    up: (key.ArrowUp ? 1 : 0) - (key.ArrowDown ? 1 : 0),
+    yaw: (key.ArrowLeft ? 1 : 0) - (key.ArrowRight ? 1 : 0) - pad.look.x,
+    up: (key.ArrowUp ? 1 : 0) - (key.ArrowDown ? 1 : 0) + pad.look.y,
   }
   for (const k in pan) pan[k] += (want[k] - pan[k]) * ease(8, dt)
   if (want.yaw || want.up || Math.abs(pan.yaw) + Math.abs(pan.up) > 0.02) drag(rig, pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)

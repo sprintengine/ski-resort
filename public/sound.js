@@ -97,6 +97,8 @@ function play(name, volume, at, length) {
 const take = (name, takes, gap) => (volume) => play(name, volume, Math.floor(Math.random() * takes) * gap, gap)
 export const tread = take('step', 8, 0.7)
 export const thud = take('fall', 4, 1.2)
+// Whether the browser still holds the sound back. It waits for a key or a click, and a game pad does not count.
+export const silent = () => !!ctx && ctx.state !== 'running'
 export const mute = () => {
   if (!ctx) return false
   out.gain.value = out.gain.value ? 0 : 0.9

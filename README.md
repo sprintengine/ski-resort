@@ -44,6 +44,22 @@ On a tablet or a phone, a stick on the left steers and a button on the right cro
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
 
+A game pad works from the title onwards. Press any of its buttons to begin.
+
+| Do this | With a game pad |
+| --- | --- |
+| Steer, push with your poles and stop | the left stick, as on a tablet, or the cross |
+| Push on, or slow down | the right trigger, or the left one |
+| Crouch, and let go to jump | the lowest button or the left one (A or X on many pads) |
+| Get up, or skip to the top of a lift | the same buttons |
+| Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
+| Move the camera, or turn the model | the right stick |
+| Choose from a list | the left stick or the cross, and then the lowest button |
+| Ski with the others | the highest button (Y on many pads) |
+| Turn the sound and music off and on | View, Share or minus |
+
+A browser holds the sound back until you click or press a key once.
+
 The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
@@ -66,6 +82,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
+- `public/touch.js` is the stick for a thumb, and `public/pads.js` does the same for a game pad and moves through the menus with it.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.

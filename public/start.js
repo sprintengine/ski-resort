@@ -1,5 +1,6 @@
 // What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
 import { choose, linked } from './areas.js'
+import { pad } from './pads.js'
 import { startSound } from './sound.js'
 
 const $ = (s) => document.querySelector(s),
@@ -41,6 +42,7 @@ async function choice() {
   stage.inert = true // so that the second tap of a double tap on the title does not choose a mountain
   stage.hidden = false
   model.show()
+  pad.model = model
   await next()
   await next()
   stage.style.opacity = 1
@@ -50,6 +52,7 @@ async function choice() {
   const { id, arrived } = await model.picked
   choose(id)
   await arrived
+  pad.model = null
   // The page may stand still for a moment while the game starts. The browser moves a finished picture by itself, so the
   // camera seems to drift on however busy the page is.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
