@@ -435,7 +435,7 @@ function wideShadows() {
   castFar = (gl, from, to) => own.forEach((draw) => draw(gl, from, to))
 }
 // Keeps the sky and the shadows up with the sun. A new set of shadows is drawn out of sight, and then faded in.
-export function follow(gl, now, all) {
+function prepare() {
   if (!paintSky) {
     paintSky = plate(
       HEAVEN +
@@ -452,26 +452,47 @@ export function follow(gl, now, all) {
     front = shade()
     behind = shade()
   }
+}
+// Paints one strip of the shadows and of the sky.
+function draw(gl, k) {
   // The small copies of the picture are only needed once it is finished.
-  const draw = (k) => {
-    behind.texture.generateMipmaps = k === STRIPS - 1
-    castShadow(gl, behind, k / STRIPS, (k + 1) / STRIPS)
-    castFar?.(gl, k / STRIPS, (k + 1) / STRIPS)
-    paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS)
+  behind.texture.generateMipmaps = k === STRIPS - 1
+  castShadow(gl, behind, k / STRIPS, (k + 1) / STRIPS)
+  castFar?.(gl, k / STRIPS, (k + 1) / STRIPS)
+  paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS)
+}
+// Both pictures of the shadows are painted, so there is nothing left to blend.
+function settled(now) {
+  U.shA.value = behind.texture
+  U.shB.value = front.texture
+  U.shMix.value = 1
+  strip = 0
+  moved = now
+  shadows.done = ++shadows.begun
+}
+// Paints all of the shadows and the sky before the picture is shown, a few strips at a time, so that the page can draw and
+// listen in between.
+export async function develop(gl, breathe) {
+  prepare()
+  castSun.value.copy(U.sun.value)
+  for (let n = 0; n < 2; n++) {
+    for (let k = 0; k < STRIPS; k++) {
+      draw(gl, k)
+      if (k % 4 === 3) await breathe()
+    }
+    ;[front, behind] = [behind, front]
   }
+  settled(performance.now())
+}
+export function follow(gl, now, all) {
+  prepare()
   if (all) {
     castSun.value.copy(U.sun.value)
     for (let n = 0; n < 2; n++) {
-      for (let k = 0; k < STRIPS; k++) draw(k)
+      for (let k = 0; k < STRIPS; k++) draw(gl, k)
       ;[front, behind] = [behind, front]
     }
-    U.shA.value = behind.texture
-    U.shB.value = front.texture
-    U.shMix.value = 1
-    strip = 0
-    moved = now
-    shadows.done = ++shadows.begun
-    return
+    return settled(now)
   }
   U.shMix.value = Math.min(1, (now - moved) / 900)
   if (U.shMix.value < 1) return
@@ -482,7 +503,7 @@ export function follow(gl, now, all) {
     castSun.value.copy(U.sun.value)
     shadows.begun++
   }
-  draw(strip++)
+  draw(gl, strip++)
   if (strip === STRIPS) {
     strip = 0
     moved = now

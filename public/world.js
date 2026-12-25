@@ -521,9 +521,24 @@ export const build = () => open(make())
 export function obstacles() {
   const solids = [],
     hash = new Map(),
-    key = (t) => (t[0] >> 3) + ',' + (t[2] >> 3)
+    key = (t) => (t[0] >> 3) + ',' + (t[2] >> 3),
+    blocks = new Map() // the same as solids, by squares of 16 m
+  // Whether `hit` says yes to any building near a spot.
+  const hits = (x, z, r, hit) => {
+    for (let a = (x - r) >> 4; a <= (x + r) >> 4; a++)
+      for (let b = (z - r) >> 4; b <= (z + r) >> 4; b++) for (const s of blocks.get(a + ',' + b) || []) if (hit(s)) return s
+  }
   return {
     solids,
+    // Adds buildings to a place that has thousands of them. They are like those in `solids`, but only the near ones are looked at.
+    build(list) {
+      for (const s of list)
+        for (let a = (s.x - s.reach) >> 4; a <= (s.x + s.reach) >> 4; a++)
+          for (let b = (s.z - s.reach) >> 4; b <= (s.z + s.reach) >> 4; b++) {
+            const k = a + ',' + b
+            blocks.has(k) ? blocks.get(k).push(s) : blocks.set(k, [s])
+          }
+    },
     plant(trees) {
       for (const t of trees) (hash.get(key(t)) || hash.set(key(t), []).get(key(t))).push(t)
     },
@@ -537,28 +552,32 @@ export function obstacles() {
         for (let b = -1; b < 2; b++)
           for (const t of hash.get((x >> 3) + a + ',' + ((z >> 3) + b)) || [])
             if (Math.hypot(x - t[0], z - t[2]) < r) return false
-      return !solids.some((b) => Math.hypot(x - b.x, z - b.z) < b.reach + r)
+      const close = (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r
+      return !solids.some(close) && !hits(x, z, r, close)
     },
     // Pushes a point out of any tree or building that it is inside, and returns the way out.
     wall(p, r = 0.3) {
-      for (const b of solids) {
+      let out = null
+      const push = (b) => {
         const dx = p.x - b.x,
           dz = p.z - b.z
-        if (dx * dx + dz * dz > b.reach * b.reach || p.y > b.top) continue
+        if (dx * dx + dz * dz > b.reach * b.reach || p.y > b.top) return false
         const c = Math.cos(b.a),
           s = Math.sin(b.a),
           u = dx * c - dz * s,
           v = dx * s + dz * c,
           ou = b.w / 2 + r - Math.abs(u),
           ov = b.d / 2 + r - Math.abs(v)
-        if (ou <= 0 || ov <= 0) continue
+        if (ou <= 0 || ov <= 0) return false
         const n = ou < ov ? [Math.sign(u) || 1, 0, ou] : [0, Math.sign(v) || 1, ov],
           nx = n[0] * c + n[1] * s,
           nz = -n[0] * s + n[1] * c
         p.x += nx * n[2]
         p.z += nz * n[2]
-        return { x: nx, y: 0, z: nz }
+        out = { x: nx, y: 0, z: nz }
+        return true
       }
+      if (solids.some(push) || hits(p.x, p.z, 0, push)) return out
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++)
           for (const t of hash.get((p.x >> 3) + a + ',' + ((p.z >> 3) + b)) || []) {

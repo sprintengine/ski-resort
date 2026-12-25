@@ -22,7 +22,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
-await new Promise((r) => setTimeout(r, 40)) // lets the title show before the mountain is worked out
+// Lets the page draw and listen between two pieces of work.
+const breathe = () => new Promise((r) => setTimeout(r))
 
 // A worker makes the first mountain. The village is built on it here, and what stands in the way goes back to the worker.
 async function atHome() {
@@ -65,10 +66,7 @@ const size = () => {
   U.res.value.set(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
 }
-addEventListener('resize', () => {
-  size()
-  if (!playing) paintTitle()
-})
+addEventListener('resize', size)
 size()
 
 /* ---------- people ---------- */
@@ -255,10 +253,11 @@ function moveCrowd(sec, taken) {
 }
 
 /* ---------- you ---------- */
-const start = WIDE ? world.about.start : { x: 10, z: -792 }
+// The top of the Lauberhorn, facing down its run.
+const start = WIDE ? { x: -1414, z: -2060, yaw: -0.21 } : { x: 10, z: -792 }
 const me = newSkier(start.x, start.z, world),
   key = {}
-let playing = false, // until then there is a painting behind the title
+let playing = false, // until then the title or the model is in front
   ride = null,
   wait = null, // your place in the queue
   doll = null,
@@ -722,9 +721,6 @@ function begin(name) {
   playing = true
   toTop()
   intro = performance.now() + 14e3
-  $('#start').style.opacity = 0
-  $('#start').inert = true
-  setTimeout(() => $('#start').remove(), 700)
   document.activeElement?.blur()
   startSound()
   $('#thumbs').hidden = false
@@ -736,31 +732,15 @@ function begin(name) {
     await together(name)
     b.disabled = false
   }
-  // The first frame draws the sky and the shadows afresh. It is drawn here, behind the painting, and not in play.
-  frames = 0
+  // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()
   frame(last)
   gl.setAnimationLoop(tick)
 }
-const form = $('#start form')
-try {
-  form.elements.name.value = localStorage.getItem('name') || ''
-} catch {}
-const buttons = [...form.querySelectorAll('button')]
-// Safari only shows a button going down on a page that listens for touches.
-addEventListener('touchstart', () => {}, { passive: true })
-form.onsubmit = async (e) => {
-  e.preventDefault()
-  const name = form.elements.name.value.trim() || 'Skier'
-  try {
-    localStorage.setItem('name', name)
-  } catch {}
-  startSound() // a tablet only allows this straight after a touch
+// start.js calls this once a mountain has been chosen and is ready.
+export async function play({ name, together: company }) {
   baseAt = performance.now() // the day begins now, however long the title was up
-  if (e.submitter?.value === 'together') {
-    for (const b of buttons) b.disabled = true
-    await together(name)
-  }
+  if (company) await together(name)
   begin(name)
   intro = Math.max(intro, notice.until + 14e3)
 }
@@ -820,7 +800,7 @@ function stepQueue(now, dt) {
 let last = performance.now(),
   acc = 0,
   shot = null,
-  frames = 0,
+  frames = 1, // `ready` has painted the light already
   slow = 0,
   wasRunning = null
 const FRAME = 1000 / 60
@@ -961,7 +941,7 @@ function frame(now) {
   showFriends(now, dt)
   report(now)
   draw()
-  if (!playing) return // a test can ask for frames while the title is still up
+  if (!playing) return // a test can ask for frames before play begins
   $('#speed').innerHTML = ride || wait || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
   $('#clock').textContent = clock.face(hour)
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
@@ -1035,57 +1015,22 @@ function draw() {
   snow(cam)
   gl.render(scene, cam)
 }
-gl.compile(scene, cam)
-
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
 async function travel(x, z) {
   await world.settle(x, z)
   paint.move(world.origin)
-  paint.follow(gl, performance.now(), true)
+  await paint.develop(gl, breathe)
   world.arrive()
-  frames = Math.max(frames, 1)
 }
-
-/* ---------- the painting behind the title ---------- */
-// The mountain from behind the village, in the warm light of the afternoon. It has a time of its own, which play never sees.
-const PICTURE = WIDE
-  ? {
-      sec: 330,
-      eye: V(start.x, world.height(start.x, start.z) + 60, start.z),
-      skyline: 0.1,
-      at: [2949, -630],
-    }
-  : { sec: 507, eye: V(150, 46, 1120), skyline: 0.244 } // the last is how far up the top of the slopes is, in radians
-function paintTitle() {
-  // It is as wide as the lift and the village need, and the slopes begin just under the title on any shape of screen.
-  const half = Math.max(0.51, 0.42 / cam.aspect),
-    line = $('#start h1').getBoundingClientRect().bottom / innerHeight + 0.07,
-    up = PICTURE.skyline - Math.atan((1 - 2 * line) * half),
-    [x, z] = PICTURE.at || [cam.aspect < 1 ? -115 : -10, 200],
-    at = V(x, PICTURE.eye.y, z)
-  at.y += Math.hypot(at.x - PICTURE.eye.x, at.z - PICTURE.eye.z) * Math.tan(up)
-  cam.fov = (Math.atan(half) * 360) / Math.PI
-  cam.lookAt(at)
-  cam.updateProjectionMatrix()
-  cam.updateMatrixWorld()
-  draw()
-}
-cam.position.copy(PICTURE.eye)
-paint.light(clock.hourAt(PICTURE.sec))
-if (WIDE) {
-  await travel(start.x, start.z)
-  Object.assign(me, newSkier(start.x, start.z, world))
-  PICTURE.eye.y = cam.position.y = me.p.y + 60
-} else paint.follow(gl, 0, true)
-lift.update(clock.liftSeconds(PICTURE.sec), 0)
-moveQueue(lift.count(clock.liftSeconds(PICTURE.sec)), 0.05)
-moveCrowd(PICTURE.sec, new Set())
-paintTitle()
-// Some browsers throw a still picture away while the page is out of sight.
-addEventListener('visibilitychange', () => {
-  if (!playing && !document.hidden) paintTitle()
-})
-for (const b of buttons) b.disabled = false
+// The game is ready once its shaders are compiled, its ground is on the graphics card and its light is painted.
+export const ready = (async () => {
+  await gl.compileAsync(scene, cam)
+  paint.light(clock.hourAt(seconds()))
+  if (WIDE) {
+    await travel(start.x, start.z)
+    Object.assign(me, newSkier(start.x, start.z, world))
+  } else await paint.develop(gl, breathe)
+})()
 // Handles for the tests and for the browser's console.
 window.G = {
   put: (x, z, yaw = 0, speed = 0) => {
