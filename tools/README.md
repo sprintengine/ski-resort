@@ -91,6 +91,18 @@ Run `python3 -I tools/wengen.py <folder> [where to put it]`. It needs numpy, sci
   relations of runs, `land.json` woods, rock, scree, ice and water, `build.json` buildings, `ways.json` roads), and with `out body`
   (`pylons.json` the nodes of the lifts, `nodes.json` stations, peaks and passes).
 
+The script keeps the trees of the chunks that are already in the folder that it writes to, except those that a run has reached. A small
+change to a run therefore changes only the chunks that it goes through. To plant every wood again, empty that folder first.
+
+What it does to the ground, apart from levelling the runs:
+
+- Where a run drops into a ditch and climbs out again within 60 m, snow fills the ditch if there is a stream in it or if it is more than
+  4 m deep. The script lists the hollows that it leaves.
+- Where the railway crosses a run on a bridge or in a tunnel, the run passes at least 4 m under or over the rails. On the level, the rails
+  meet the snow.
+- A house is left out if it stands on a run or where a lift ends, because the game builds its own stations. A house under a rope is made
+  lower, or left out, so that there are 7 m from the rope to the roof.
+
 ## Sources
 
 - Heights: [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d), © swisstopo.
