@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { build, LIFT, rnd } from './world.js'
+import { area } from './areas.js'
+import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
 import { newSkier, press as pressFor, sheer, SOON, step, tapped, way } from './ski.js'
@@ -11,7 +12,8 @@ import { hear, mute, startSound, thud, tread } from './sound.js'
 import { thumbs } from './touch.js'
 import { chase, downhill, drag, newRig } from './camera.js'
 import * as queue from './queue.js'
-import { offPiste, tracks } from './lines.js'
+import { free } from './lines.js'
+import * as stream from './stream.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -21,17 +23,40 @@ const mix = (a, b, t) => a + (b - a) * t
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 await new Promise((r) => setTimeout(r, 40)) // lets the title show before the mountain is worked out
 
+// A worker makes the first mountain. The village is built on it here, and what stands in the way goes back to the worker.
+async function atHome() {
+  const worker = new Worker(new URL('./maker.js', import.meta.url), { type: 'module' }),
+    next = () =>
+      new Promise((yes, no) => {
+        worker.onmessage = (e) => yes(e.data)
+        worker.onerror = (e) => no(new Error(e.message || 'the worker did not start'))
+      }),
+    world = open((await next()).ground),
+    built = plan(world)
+  worker.postMessage(world.solids)
+  const { lines, pictures, trodden, B, drawn } = await next()
+  worker.terminate()
+  world.B = B
+  drawOn(drawn)
+  return { world, built, lines, pictures, trodden }
+}
+async function elsewhere() {
+  const place = await stream.fetchPlace(),
+    world = stream.open(place)
+  drawOn(place.drawn)
+  return { world, built: null, lines: [], pictures: place.pictures }
+}
 const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
-  cam = new THREE.PerspectiveCamera(62, 1, 0.3, 7000)
-const world = build(),
-  built = plan(world)
-paint.setup(world)
-const lines = offPiste(world)
-paint.setTracks(tracks(lines, world))
+  WIDE = !!area().data, // a place whose ground is fetched as you come near it
+  cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 16000 : 7000)
+const { world, built, lines, pictures, trodden } = await (WIDE ? elsewhere() : atHome())
+paint.setup(world, pictures)
+if (trodden) paint.setTracks(trodden)
 paint.sky(scene)
 const snow = paint.terrain(scene, world)
-paint.forest(scene, world.trees)
+const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
+if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 let sharp = Math.min(devicePixelRatio, 1.25)
 const size = () => {
   gl.setPixelRatio(sharp)
@@ -46,26 +71,37 @@ addEventListener('resize', () => {
 size()
 
 /* ---------- people ---------- */
-const lift = village(
-  scene,
-  world,
-  built,
-  OUTFITS.map((_, i) => statue(i, { sit: 1 })),
-)
+// A place without a lift has one with no chairs, which nobody can get on.
+const lift = built
+  ? village(
+      scene,
+      world,
+      built,
+      OUTFITS.map((_, i) => statue(i, { sit: 1 })),
+    )
+  : { chairs: [], update() {}, count: () => 0, chairFor: () => 0, gate() {} }
 let outfit = Math.floor(Math.random() * OUTFITS.length)
 let hero = skier(outfit)
 scene.add(hero)
 // The other skiers follow the shared clock, so that friends see the same people in the same places.
 // A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts.
-const CROWD = 800,
+const CROWD = WIDE ? 2400 : 800,
   ways = lines.filter((l) => l.path)
+// Where there are many runs, each of them gets as many people as it is long.
+const long = [...world.runs].filter((r) => r.pts.length > 200),
+  whole = long.reduce((n, r) => n + r.pts.length, 0)
+function runFor(i) {
+  if (!WIDE) return world.runs[[0, 1, 0, 2, 1][i % 5]]
+  let at = ((i * 0.618034) % 1) * whole
+  return long.find((r) => (at -= r.pts.length) < 0) || long[0]
+}
 const crowd = Array.from({ length: CROWD }, (_, i) => {
   const line = i % 4 === 3 && ways.length ? ways[i % ways.length] : null,
     comes = 8 + 5 * Math.max(0, i / CROWD - 0.08) ** 0.8
   return {
     near: null,
     outfit: i % OUTFITS.length,
-    path: line ? line.path : { pts: world.runs[[0, 1, 0, 2, 1][i % 5]].line },
+    path: line ? line.path : { pts: runFor(i).line },
     comes: line ? Math.max(comes, line.born - 0.3) : comes,
     goes: 14.8 + rnd() * 2,
     from: rnd(),
@@ -92,6 +128,7 @@ let lanes = [[], []]
 function moveQueue(now, dt) {
   const seen = new Set(),
     gates = [false, false]
+  if (!built) return
   lanes = [-1, 1].map((side) => queue.people(now, side, held))
   lanes.forEach((all, i) => {
     const l = queue.lane(i ? 1 : -1)
@@ -161,7 +198,7 @@ function moveCrowd(sec, taken) {
         a = q[i],
         b = q[i + 1],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        w = Math.sin(s * o.beat + o.ph) * o.wide * (o.path.free ? o.path.free(s) : 1) * (a[2] ?? 1)
+        w = Math.sin(s * o.beat + o.ph) * o.wide * free(o.path, s) * (a[2] ?? 1)
       return [mix(a[0], b[0], f) - ((b[1] - a[1]) / l) * w, mix(a[1], b[1], f) + ((b[0] - a[0]) / l) * w]
     }
     const a = at(s)
@@ -217,7 +254,8 @@ function moveCrowd(sec, taken) {
 }
 
 /* ---------- you ---------- */
-const me = newSkier(10, -792, world),
+const start = WIDE ? world.about.start : { x: 10, z: -792 }
+const me = newSkier(start.x, start.z, world),
   key = {}
 let playing = false, // until then there is a painting behind the title
   ride = null,
@@ -362,16 +400,23 @@ function trails(dt) {
 }
 // Nobody walks away from a cliff. You come round beside the lift, with whatever is left of the day.
 function wake() {
-  Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
-  me.v.set(0, 0, 0)
+  if (built) {
+    Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
+    me.v.set(0, 0, 0)
+  } else toTop()
   dead = 0
   doll = null
   rig.on = false
   Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
 }
 function toTop() {
-  const r = world.runs[1].pts[6]
-  Object.assign(me, newSkier(r[0], r[1], world))
+  if (WIDE) {
+    Object.assign(me, newSkier(start.x, start.z, world), { yaw: start.yaw })
+    me.v.set(2 * Math.sin(start.yaw), 0, 2 * Math.cos(start.yaw))
+  } else {
+    const r = world.runs[1].pts[6]
+    Object.assign(me, newSkier(r[0], r[1], world))
+  }
   ride = wait = doll = null
   rig.on = false
 }
@@ -598,7 +643,7 @@ const say = (h) => {
   if (h) $('#say').innerHTML = h
   $('#say').style.opacity = h ? 1 : 0
 }
-const atLift = () => Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
+const atLift = () => built && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {
   const left = clock.untilLast(sec)
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
@@ -723,7 +768,7 @@ const hurry = () => (touch.on ? 'Push the stick <b>up</b> to move up' : 'Hold <b
 function enterQueue(now, sec) {
   const { x, z } = me.p,
     { MOUTH, GATES } = queue
-  if (me.air || Math.abs(x - MOUTH.x) > 1.5 || z > MOUTH.z + 0.2 || z < GATES[1] + 1 || !clock.liftOpen(sec)) return
+  if (!built || me.air || Math.abs(x - MOUTH.x) > 1.5 || z > MOUTH.z + 0.2 || z < GATES[1] + 1 || !clock.liftOpen(sec)) return
   const l = queue.lane(x < MOUTH.x ? -1 : 1),
     s = queue.gateAt(l) + z - GATES[1]
   wait = { l, s, v: Math.min(3, me.v.length()), ticket: 0, hint: hurry() }
@@ -793,7 +838,7 @@ function turned(x, z, yaw, speed) {
     steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
   return facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
 }
-const herd = wildlife(scene, world)
+const herd = WIDE ? () => {} : wildlife(scene, world)
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05)
   last = now
@@ -831,6 +876,8 @@ function frame(now) {
       }
     } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5)) getUp()
   } else if (wait) stepQueue(chair, dt)
+  // Nobody skis on ground that has not come yet. It is asked for long before, so this only happens when the network has gone.
+  else if (WIDE && !world.sure(me.p.x + me.v.x, me.p.z + me.v.z)) acc = 0
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
@@ -901,6 +948,10 @@ function frame(now) {
     ground = world.height(body.x, body.z)
   U.me.value.set(body.x, ride ? 9 : Math.max(0, body.y - ground), body.z)
   drift(dt)
+  if (WIDE) {
+    world.follow(body.x, body.z, me.v.x, me.v.z, dt)
+    paint.move(world.origin)
+  }
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${s.seat > 0 ? 1 : 0}`)))
   herd(body, now / 1000, dt)
@@ -915,7 +966,7 @@ function frame(now) {
   $('#invite').hidden = !!(net || wait || ride)
   say(hint(sec))
   touch.offer(ride ? 'Skip' : dead || wait ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : '')
-  const liftFar = Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
+  const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({
     hour,
     speed: ride ? 6 : doll ? doll.speed * 0.6 : speed,
@@ -994,13 +1045,21 @@ gl.compile(scene, cam)
 
 /* ---------- the painting behind the title ---------- */
 // The mountain from behind the village, in the warm light of the afternoon. It has a time of its own, which play never sees.
-const PICTURE = { sec: 507, eye: V(150, 46, 1120), skyline: 0.244 } // the last is how far up the top of the slopes is, in radians
+const PICTURE = WIDE
+  ? {
+      sec: 330,
+      eye: V(start.x, world.height(start.x, start.z) + 60, start.z),
+      skyline: 0.1,
+      at: world.about.view || [start.x, start.z + 900],
+    }
+  : { sec: 507, eye: V(150, 46, 1120), skyline: 0.244 } // the last is how far up the top of the slopes is, in radians
 function paintTitle() {
   // It is as wide as the lift and the village need, and the slopes begin just under the title on any shape of screen.
   const half = Math.max(0.51, 0.42 / cam.aspect),
     line = $('#start h1').getBoundingClientRect().bottom / innerHeight + 0.07,
     up = PICTURE.skyline - Math.atan((1 - 2 * line) * half),
-    at = V(cam.aspect < 1 ? -115 : -10, PICTURE.eye.y, 200)
+    [x, z] = PICTURE.at || [cam.aspect < 1 ? -115 : -10, 200],
+    at = V(x, PICTURE.eye.y, z)
   at.y += Math.hypot(at.x - PICTURE.eye.x, at.z - PICTURE.eye.z) * Math.tan(up)
   cam.fov = (Math.atan(half) * 360) / Math.PI
   cam.lookAt(at)
@@ -1008,9 +1067,15 @@ function paintTitle() {
   cam.updateMatrixWorld()
   draw()
 }
+if (WIDE) {
+  await world.settle(start.x, start.z)
+  paint.move(world.origin)
+  Object.assign(me, newSkier(start.x, start.z, world))
+}
 cam.position.copy(PICTURE.eye)
 paint.light(clock.hourAt(PICTURE.sec))
 paint.follow(gl, 0, true)
+if (WIDE) world.arrive()
 lift.update(clock.liftSeconds(PICTURE.sec), 0)
 moveQueue(lift.count(clock.liftSeconds(PICTURE.sec)), 0.05)
 moveCrowd(PICTURE.sec, new Set())

@@ -182,8 +182,10 @@ export function step(me, input, world, dt, emit = () => {}) {
   } else onSnow()
 
   p.addScaledVector(v, dt)
-  p.x = clamp(p.x, -1000, 1000)
-  p.z = clamp(p.z, -850, 990)
+  if (world.edge) {
+    p.x = clamp(p.x, world.edge[0], world.edge[1])
+    p.z = clamp(p.z, world.edge[2], world.edge[3])
+  }
 
   const wall = world.wall(p, 0.4)
   if (wall) {

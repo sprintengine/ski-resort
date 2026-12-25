@@ -1,0 +1,243 @@
+// The worker for a place that is too big to load at once. It fetches the ground in pieces of 512 m, unpacks them, and works
+// out everything that the painter needs to know about each one, so that the page only has to pass it on.
+import { area } from './areas.js'
+import { brush, drifts, half, range } from './maps.js'
+import { CELL, drawn } from './world.js'
+import { far as unpackFar, unpack } from './unpack.js'
+const N = 256, // heights along one side of a piece
+  PAD = 4, // and how many more there are on every side, from its neighbours
+  W = N + 2 * PAD,
+  LONG = N * CELL,
+  { west, north, data } = area(),
+  from = new URL(data, import.meta.url)
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  ss = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
+const get = async (name) => {
+  const r = await fetch(new URL(name, from))
+  if (r.status === 404) return null
+  if (!r.ok) throw new Error(`${name}: ${r.status}`)
+  return new Uint8Array(await r.arrayBuffer())
+}
+// A smooth line through the points of a run, as [x, z, half the width] at least a metre and a half apart, one after another.
+function trace(q) {
+  const out = []
+  let x = 1e9,
+    z = 1e9
+  for (let i = 0; i < q.length - 1; i++) {
+    const [a, b, c, d] = [-1, 0, 1, 2].map((k) => q[clamp(i + k, 0, q.length - 1)]),
+      n = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.3))
+    for (let k = 0; k < n; k++) {
+      const t = k / n,
+        at = (j) =>
+          0.5 *
+          (2 * b[j] +
+            (c[j] - a[j]) * t +
+            (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t +
+            (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t),
+        u = at(0),
+        v = at(1)
+      if (Math.hypot(u - x, v - z) < 1.5) continue
+      out.push((x = u), (z = v), b[2] + (c[2] - b[2]) * t)
+    }
+  }
+  return new Float32Array(out)
+}
+// Which points of which runs lie in a piece or beside it.
+const beside = new Map()
+let lines = []
+function index() {
+  lines.forEach((p, r) => {
+    for (let i = 3; i < p.length - 3; i += 3) {
+      const R = p[i + 2] + 6
+      for (const c of new Set([p[i] - R, p[i] + R].map((x) => Math.floor((x - west) / LONG))))
+        for (const w of new Set([p[i + 1] - R, p[i + 1] + R].map((z) => Math.floor((z - north) / LONG)))) {
+          const key = `${c}_${w}`
+          if (!beside.has(key)) beside.set(key, [])
+          beside.get(key).push(r, i)
+        }
+    }
+  })
+}
+// The same picture at half the size, for as many sizes as are asked for.
+function smaller(d, n, sizes) {
+  const out = []
+  for (let k = 0; k < sizes; k++) {
+    const m = n / 2,
+      e = new Uint8Array(m * m * 4)
+    for (let y = 0; y < m; y++)
+      for (let x = 0; x < m; x++)
+        for (let j = 0; j < 4; j++) {
+          const i = (y * 2 * n + x * 2) * 4 + j
+          e[(y * m + x) * 4 + j] = (d[i] + d[i + 4] + d[i + n * 4] + d[i + n * 4 + 4] + 2) >> 2
+        }
+    out.push(e)
+    d = e
+    n = m
+  }
+  return out
+}
+// How big a tree is, and a number that makes it differ from the others, both from where it stands.
+const chance = (x, z) => {
+  const v = Math.sin(x * 12.99 + z * 78.23) * 43758.5
+  return v - Math.floor(v)
+}
+function piece(key, { heights, trees, houses = [] }) {
+  const [c, r] = key.split('_').map(Number),
+    x0 = west + c * LONG,
+    z0 = north + r * LONG,
+    H = new Float32Array(N * N),
+    ground = new Uint8Array(N * N * 4),
+    M = new Uint8Array(N * N),
+    lane = new Uint16Array(N * N),
+    best = new Float32Array(N * N).fill(99)
+  const near = beside.get(key) || []
+  for (let k = 0; k < near.length; k += 2) {
+    const p = lines[near[k]],
+      i = near[k + 1],
+      x = (p[i] - x0) / CELL,
+      z = (p[i + 1] - z0) / CELL,
+      wide = p[i + 2],
+      R = (wide + 4) / CELL,
+      tx = p[i + 3] - p[i - 3],
+      tz = p[i + 4] - p[i - 2],
+      l = Math.hypot(tx, tz)
+    for (let b = Math.max(0, Math.ceil(z - R)); b <= Math.min(N - 1, z + R); b++)
+      for (let a = Math.max(0, Math.ceil(x - R)); a <= Math.min(N - 1, x + R); a++) {
+        const u = (a - x) * CELL,
+          v = (b - z) * CELL
+        if (Math.abs(u * tx + v * tz) > l * (l * 0.6 + CELL * 0.5)) continue
+        const across = (u * tz - v * tx) / l,
+          id = b * N + a
+        if (Math.abs(across) >= best[id]) continue
+        best[id] = Math.abs(across)
+        lane[id] = half(across)
+        M[id] = 255 * (1 - ss(wide - 1, wide + 2, best[id]))
+      }
+  }
+  const e = 4 / CELL // the hollows of the ground are measured over 4 m
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const k = (j + PAD) * W + i + PAD,
+        id = j * N + i,
+        h = heights[k],
+        u = (heights[k - 1] - heights[k + 1]) / (2 * CELL),
+        v = (heights[k - W] - heights[k + W]) / (2 * CELL),
+        l = 1 / Math.hypot(u, 1, v)
+      H[id] = h
+      ground[id * 4] = u * l * 127 + 128
+      ground[id * 4 + 1] = v * l * 127 + 128
+      ground[id * 4 + 2] = clamp(
+        127.5 + 90 * (h - (heights[k - e] + heights[k + e] + heights[k - e * W] + heights[k + e * W]) / 4),
+        0,
+        255,
+      )
+      ground[id * 4 + 3] = M[id]
+    }
+  // What casts the shadows: the ground, with the trees and the buildings on it.
+  const tall = H.slice(),
+    stand = new Float32Array((trees.length / 2) * 5)
+  const raise = (a, b, y) => {
+    if (a >= 0 && b >= 0 && a < N && b < N) tall[b * N + a] = Math.max(tall[b * N + a], y)
+  }
+  for (let i = 0; i < trees.length / 2; i++) {
+    const x = trees[i * 2],
+      z = trees[i * 2 + 1],
+      a = Math.min(N - 1, Math.round(x / CELL)),
+      b = Math.min(N - 1, Math.round(z / CELL)),
+      y = H[b * N + a] - 0.3,
+      sd = chance(x0 + x, z0 + z),
+      // The forest gets smaller towards the height at which it stops.
+      h = (5.5 + 7 * chance(z, x)) * (1 - 0.4 * ss(300, 800, y))
+    stand.set([x0 + x, y, z0 + z, h, sd], i * 5)
+    raise(a, b, y + h * 0.8)
+  }
+  const track = new Uint8Array(N * N * 4)
+  for (let i = 0; i < track.length; i += 4) track[i] = 128
+  return {
+    key,
+    H,
+    M,
+    trees: stand,
+    houses,
+    pictures: { tall, lane, ground: [ground, ...smaller(ground, N, 6)], track: [track, ...smaller(track, N, 3)] },
+  }
+}
+const buffers = (o) => (ArrayBuffer.isView(o) ? [o.buffer] : o && typeof o === 'object' ? Object.values(o).flatMap(buffers) : [])
+
+// The far mountains, on one coarse map: their heights, and which way they slope and where forest grows.
+function distant({ heights, cover }, { w, h, cell }) {
+  const slopes = new Uint8Array(w * h * 4)
+  for (let j = 0, i = 0; j < h; j++)
+    for (let k = 0; k < w; k++, i++) {
+      const u = (heights[j * w + Math.max(0, k - 1)] - heights[j * w + Math.min(w - 1, k + 1)]) / (2 * cell),
+        v = (heights[Math.max(0, j - 1) * w + k] - heights[Math.min(h - 1, j + 1) * w + k]) / (2 * cell),
+        l = 1 / Math.hypot(u, 1, v)
+      slopes.set([u * l * 127 + 128, v * l * 127 + 128, cover[i] === 1 ? 255 : 0, 255], i * 4)
+    }
+  return { H: heights, slopes }
+}
+async function begin() {
+  const [json, bytes] = await Promise.all([get('area.json'), get('far.bin')]),
+    about = JSON.parse(new TextDecoder().decode(json))
+  lines = about.runs.map((r) => trace(r.points))
+  index()
+  const far = distant(await unpackFar(bytes, about), about.far),
+    pictures = { drifts: drifts(), range: range(), brush: brush() },
+    first = { about, lines: lines.map((l) => l.slice()), far, pictures, drawn: drawn() }
+  postMessage({ first }, buffers([first.lines, far, pictures]))
+}
+
+// The page sends the pieces that it needs, the nearest first, and then the ones that it may need soon. A new list takes the
+// place of the last one.
+const packed = new Map(), // pieces as they came, by name, or the promise of one
+  AT_ONCE = 4,
+  KEEP = 60
+let need = [],
+  soon = [],
+  working = false,
+  loading = 0
+function load() {
+  for (const key of [...need, ...soon]) {
+    if (loading >= AT_ONCE) return
+    if (packed.has(key)) continue
+    loading++
+    packed.set(
+      key,
+      get(`${key}.bin`)
+        .catch(() => (setTimeout(() => (packed.delete(key), load(), work()), 1000), undefined)) // the network may come back
+        .then((b) => {
+          loading--
+          if (b !== undefined) packed.set(key, b)
+          load()
+          work()
+          return b
+        }),
+    )
+  }
+}
+async function work() {
+  if (working) return
+  working = true
+  for (;;) {
+    const key = need.find((k) => packed.has(k) && !packed.get(k)?.then)
+    if (!key) break
+    need = need.filter((k) => k !== key)
+    const bytes = packed.get(key)
+    if (bytes) {
+      const p = piece(key, await unpack(bytes, key))
+      postMessage({ piece: p }, buffers(p))
+    } else postMessage({ missing: key })
+    // Whatever has not been asked for lately is let go.
+    for (const k of packed.keys()) {
+      if (packed.size <= KEEP) break
+      if (!need.includes(k) && !soon.includes(k) && !packed.get(k)?.then) packed.delete(k)
+    }
+  }
+  working = false
+}
+onmessage = ({ data: m }) => {
+  ;({ need, soon } = m)
+  load()
+  work()
+}
+begin().catch((e) => postMessage({ failed: String(e) }))
