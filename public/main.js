@@ -434,6 +434,7 @@ async function wake() {
     Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
     me.v.set(0, 0, 0)
   } else toTop()
+  map?.model?.wake()
   dead = 0
   doll = null
   rig.on = false
@@ -827,8 +828,8 @@ function toggleMap() {
   stage.className = 'model'
   stage.append(document.createElement('canvas'), Object.assign(document.createElement('small'), { textContent: credit }))
   for (const [text, f] of [
-    ['Start somewhere else', () => location.assign(location.pathname)],
     ['Back to skiing', toggleMap],
+    ['Start somewhere else', () => location.assign(location.pathname)],
   ]) {
     const b = document.createElement('button')
     b.textContent = text
@@ -837,9 +838,15 @@ function toggleMap() {
   }
   el.append(stage, row)
   document.body.append(el)
+  row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
   el.offsetWidth // so that it fades in
   el.style.opacity = 1
-  setTimeout(() => (mine.covers = true), 350)
+  // The second click of a double one must not press what is under it now.
+  row.style.pointerEvents = 'none'
+  setTimeout(() => {
+    mine.covers = true
+    row.style.pointerEvents = ''
+  }, 350)
   import('./model.js')
     .then((m) => m.model(stage, { only: area().id, you: () => ({ x: me.p.x, z: me.p.z, yaw: me.yaw }) }))
     .then((model) => {

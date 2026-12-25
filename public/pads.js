@@ -71,7 +71,7 @@ pad.heard = (f) => heard.push(f)
 // The buttons that can be chosen now, if there is a choice to make.
 function menu() {
   const at = ['#map', '#where', '#model', '#start'].map((q) => document.querySelector(q)).find((o) => o && !o.hidden && !o.inert)
-  return at ? [...at.querySelectorAll('button:not(:disabled)')] : null
+  return at ? [...at.querySelectorAll(at.id === 'map' ? 'p button' : 'button:not(:disabled)')] : null
 }
 function use(on) {
   if (pad.on === on) return
