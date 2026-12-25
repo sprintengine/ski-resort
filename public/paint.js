@@ -112,6 +112,7 @@ export const U = {
     ]),
   ),
   corner: { value: null },
+  square: { value: new THREE.Vector2() }, // the first height of the ground that is kept ready
 }
 for (const k of KEYS) U['c_' + k] = { value: hex(LOOKS[0][k]) }
 // The light through the day. Each hour names the look it has, and the hours between are blended.
@@ -180,12 +181,18 @@ const coarse = (
 vec2 st${n}(vec2 p){return ((p-fAt${n}.xy)*fAt${n}.z+.5)/vec2(textureSize(fH${n},0));}
 `
 const DISTANT = `uniform highp sampler2D fH0,fH1;uniform sampler2D fN0,fN1,fS0,fS1,corner;uniform vec4 fAt0,fAt1;vec4 away=vec4(0.);
-float nearby(vec2 p){return textureLod(corner,((p-vec2(${AREA.west}.,${AREA.north}.))/${256 * CELL}.+.5)/${S / 256}.,0.).r;}
+uniform vec2 square;float nearby(vec2 p){vec2 k=(p-vec2(${AREA.west}.,${AREA.north}.)-square*${CELL}.)/${256 * CELL}.;if(min(k.x,k.y)<0.||max(k.x,k.y)>${S / 256}.)return 0.;return textureLod(corner,((p-vec2(${AREA.west}.,${AREA.north}.))/${256 * CELL}.+.5)/${S / 256}.,0.).r;}
 ${coarse(0)}${coarse(1)}float valley(vec2 p){vec2 a=p-fAt0.xy,b=fAt0.xy+(vec2(textureSize(fH0,0))-1.)/fAt0.z-p;return clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.);}
 float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1(p):mix(far1(p),far0(p),k);}
 vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS0,st0(p),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS1,st1(p),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
 `
 const FORESTS = `float wood=smoothstep(.25,.6,away.z+(nz.z-.5)*.7+touch*.25)*smoothstep(${TREES - 500}.,${TREES - 50}.,length(p-cameraPosition.xz));if(wood>0.)c=mix(c,mix(mix(c_treeB,c_treeA,.15+.5*l+.5*(nz.w-.5)),c,.12+.25*smoothstep(.5,.8,nz.w+touch*.4)),wood);`
+// Rock that stands nearly upright. The pattern of the slopes is drawn as if from above, and would lie on a wall in level bands. A
+// wall has a pattern of its own, which hangs down it, with snow only in a few of its gullies. Its strokes hang from where
+// they start, and are as long as the drop between two of them, so that they cover it and do not stick out over its top.
+const WALLS = `float wall(vec2 g){return smoothstep(.3,.55,1.-sqrt(max(.02,1.-dot(g,g))));}
+vec4 hanging(vec2 p,vec2 g){vec2 a=abs(g)/max(.01,abs(g.x)+abs(g.y));float y=hgt(p)*.13,l=max(1.,faint+2.6);return textureLod(nT,vec2(p.y+31.,y)/90.,l)*a.x+textureLod(nT,vec2(p.x,y)/90.,l)*a.y;}
+`
 const COMMON = `precision highp float;precision highp int;
 uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,shA,shB,trk,nT;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,stars,t;uniform vec3 sun,me;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
@@ -194,13 +201,13 @@ vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 ${WRAPS ? DISTANT : ''}float hgt(vec2 p){${WRAPS ? `float near=nearby(p),away=near<1.?farhgt(p):0.;if(near<=0.)return away;vec2 q=${GRID('p')};ivec2 i=ivec2(floor(q));` : `vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);`}vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i${W},0).r,texelFetch(hT,(i+ivec2(1,0))${W},0).r,f.x),mix(texelFetch(hT,(i+ivec2(0,1))${W},0).r,texelFetch(hT,(i+ivec2(1,1))${W},0).r,f.x),f.y);${WRAPS ? 'return mix(away,h,near);' : `return h-.3*length(max(abs(p)-${HALF - 4}.,0.));`}}
 float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.;' : ''}vec4 nz;
-vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
+${WRAPS ? WALLS : ''}vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
 ${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=mix(away.w,s,k);b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shA,st,l${LESS}).r,textureLod(shB,st,l${LESS}).r,shMix),l);}
 vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,${WRAPS ? 'max(0.,faint+.2)' : '0.'});
  float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,${RIPPLES},off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
  float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
- float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4)' : '1.'});float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1)));}
+ float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){${WRAPS ? 'float up=wall(g.xy);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g.xy),up);' : ''}float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1${WRAPS ? '-.13*up' : ''})));}
  ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
@@ -414,9 +421,8 @@ const shade = () =>
     format: THREE.RedFormat,
   })
 // Which pictures of the shadows have been begun and which are being shown, and whether somebody waits for the next one.
-const shadows = { begun: 0, done: 0, wanted: false },
-  square = { value: new THREE.Vector2() } // the first height of the ground that is kept ready
-export const move = ([c, r]) => square.value.set(c * 256, r * 256)
+const shadows = { begun: 0, done: 0, wanted: false }
+export const move = ([c, r]) => U.square.value.set(c * 256, r * 256)
 let paintSky, castShadow, castFar, front, behind
 const STRIPS = 96
 let strip = 0,
@@ -431,12 +437,12 @@ const FARRAY = `float farray(vec3 o,vec2 d,float up,float s){float lit=1.;for(in
 function wideShadows() {
   castShadow = plate(
     FARRAY +
-      `uniform highp sampler2D tall;uniform vec3 from;uniform vec2 square;varying vec2 v;float at(ivec2 i){return texelFetch(tall,i&${S - 1},0).r;}
+      `uniform highp sampler2D tall;uniform vec3 from;varying vec2 v;float at(ivec2 i){return texelFetch(tall,i&${S - 1},0).r;}
       float blended(vec2 q){ivec2 i=ivec2(floor(q));vec2 f=fract(q);return mix(mix(at(i),at(i+ivec2(1,0)),f.x),mix(at(i+ivec2(0,1)),at(i+ivec2(1,1)),f.x),f.y);}void main(){vec2 c=v*${S}.-.5,p=square+mod(c-square,${S}.);float y=texelFetch(hT,ivec2(c),0).r+.25;float l=max(length(from.xz),.001);vec2 d=from.xz/l;float up=max(from.y,.05)/l,lit=1.,s=1.2;
       for(int i=0;i<64;i++){vec2 q=p+d*s;if(q.x<square.x+1.||q.y<square.y+1.||q.x>square.x+${S - 2}.||q.y>square.y+${S - 2}.)break;float h=s<16.?blended(q):texelFetch(tall,ivec2(floor(q+.5))&${S - 1},0).r;
       lit=min(lit,clamp((y+s*${f1(CELL)}*up-h)/(.25+s*${f1(CELL)}*.03)+.4,0.,1.));if(lit<=0.)break;s+=max(.7,s*.055);}
       vec2 w=(p-vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))*${f1(CELL)};if(lit>0.)lit=min(lit,farray(vec3(w.x,y,w.y),d,up,260.));gl_FragColor=vec4(lit,0.,0.,1.);}`,
-    { from: castSun, tall: U.tall, square },
+    { from: castSun, tall: U.tall },
   )
   // The coarse maps have shadows of their own, which are worked out a strip at a time in the picture that is being shown. The
   // sun moves so little between two of them that nobody sees the strips.
@@ -643,13 +649,13 @@ export function terrain(scene, world) {
       float ph=at/pitch*2.,to=floor(ph+.5);trough=mod(to,2.);p+=x*(to-ph)*min(pitch*.5,cs*1.1)*smoothstep(0.,.25,K);trough*=smoothstep(.12,.3,nz.w*.7+r.x*.45-.1);run=vec2(-x.y,x.x);}
      vec3 w=vec3(p.x,hgt(p),p.y);vec4 k=projectionMatrix*viewMatrix*vec4(w,1.);if(k.w<.5||abs(k.x)>k.w*1.15||abs(k.y)>k.w*1.2)return;
      float px=cs*foc/k.w;vec2 dn=normalize(gd.xy+vec2(.05,.11));
-     float an=(nz.w-.5)*mix(3.,.7,gd.w)+(r.z-.5)*mix(.8,.3,gd.w);dn=mat2(cos(an),sin(an),-sin(an),cos(an))*dn;if(K>.01)dn=normalize(mix(dn,run*(dot(run,dn)<0.?-1.:1.)+(r.z-.5)*.12*dn.yx,min(1.,K*3.)));
+     float an=(nz.w-.5)*mix(3.,.7,gd.w)+(r.z-.5)*mix(.8,.3,gd.w);${WRAPS ? 'float steep=wall(gd.xy);an*=1.-.85*steep;' : ''}dn=mat2(cos(an),sin(an),-sin(an),cos(an))*dn;if(K>.01)dn=normalize(mix(dn,run*(dot(run,dn)<0.?-1.:1.)+(r.z-.5)*.12*dn.yx,min(1.,K*3.)));
      float e=cs*1.5;vec2 z=along(w,vec3(dn.x*e,hgt(p+dn*e)-w.y,dn.y*e));float zl=length(z);vec2 d=zl>.01?z/zl:vec2(1.,0.);
-     vec2 sz=vec2(px*3.7,px*.7)*(.7+.6*r.w)*(.35+.65*f);sz.x*=mix(.55,1.,clamp(zl/(px*1.5),0.,1.))*(1.+.5*K);sz=clamp(sz,vec2(4.,1.7),vec2(96.,15.));
+     vec2 sz=vec2(px*3.7,px*.7)*(.7+.6*r.w)*(.35+.65*f);sz.x*=mix(.55,1.,clamp(zl/(px*1.5),0.,1.))*(1.+.5*K);${WRAPS ? 'sz.x=max(sz.x,min(zl*1.7,96.)*steep*(.6+.8*r.y));' : ''}sz=clamp(sz,vec2(4.,1.7),vec2(96.,15.));
      vec3 col=snow(p,gd);col+=(r.z-.5)*.05+vec3(1.,.1,-.9)*(r.w-.5)*.035;col=mix(col,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);col=mix(col,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*gd.z);
      col=mix(col,mix(c_deep,c_shade,.25+.6*gd.z),(1.-icy)*K*trough*(.28+.35*r.x));
      c=vec4(fogc(col,w),.93*smoothstep(0.,.3,f));u=vec2(position.x,position.y*.5+.5);
-     gl_Position=place(w,d*(position.x-.5)*sz.x+vec2(-d.y,d.x)*position.y*sz.y*.5,.2+.006*k.w);}`,
+     gl_Position=place(w,d*(position.x-${WRAPS ? 'mix(.5,.15,steep)' : '.5'})*sz.x+vec2(-d.y,d.x)*position.y*sz.y*.5,.2+.006*k.w);}`,
         BRUSHF,
         { u: { mid: u.mid, inn: u.inn, cs: u.s, first: u.first }, p: wet },
       ),

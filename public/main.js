@@ -416,14 +416,19 @@ function trails(dt) {
   cut = next
 }
 // Nobody walks away from a cliff. You come round beside the lift, with whatever is left of the day.
-function wake() {
-  if (built) {
+async function wake() {
+  // It stays dark until the ground at the top is there. If it cannot be fetched, you get up where you are.
+  let there = true
+  if (WIDE) await travel(start.x, start.z, 15).catch(() => (there = false))
+  if (!there) getUp()
+  else if (built) {
     Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
     me.v.set(0, 0, 0)
   } else toTop()
   dead = 0
   doll = null
   rig.on = false
+  $('#dark').style.opacity = 0
   Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
 }
 function toTop() {
@@ -682,6 +687,7 @@ function hint(sec) {
   if (doll?.iced) return 'Go straight over the ice, and turn after it'
   if (doll) return doll.age > 1.2 && !touch.on ? 'Press <b>space</b> to get up' : ''
   if (wait) return wait.hint
+  if (performance.now() - late < 1500) return 'The mountain ahead is still loading'
   if (performance.now() < notice.until) return notice.text
   if (atLift())
     return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
@@ -850,6 +856,7 @@ let last = performance.now(),
   acc = 0,
   shot = null,
   travelling = false,
+  late = -1e9, // when somebody last had to wait for the ground in front of them
   frames = 1, // `ready` has painted the light already
   slow = 0,
   wasRunning = null
@@ -903,21 +910,19 @@ function frame(now) {
     const gone = dead ? (now - dead) / 1000 : 0
     $('#dark').style.opacity = clamp((gone - 2.2) / 1.2, 0, 1)
     if (dead) {
-      if (gone > 4.2) {
-        wake()
-        $('#dark').style.opacity = 0
-      }
+      if (gone > 4.2 && !travelling) wake()
     } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5)) getUp()
   } else if (rides?.on) {
     rides.step(me, sec, dt, asked(), rig)
     acc = 0
   } else if (wait) stepQueue(chair, dt)
-  // Nobody skis on ground that has not come yet. It is asked for long before, so this only happens when the network has gone.
-  else if (WIDE && !world.sure(me.p.x + me.v.x, me.p.z + me.v.z)) acc = 0
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
+      const { x, z } = me.p
       step(me, asked(1 / 120), world, 1 / 120, heard)
+      // Nobody skis on ground that has not come yet. It is asked for long before, so this only happens when the network has gone.
+      if (WIDE && !doll && world.hold(me, { x, z }, 1 / 120)) late = now
       if (!doll) trails(1 / 120)
       acc -= 1 / 120
     }

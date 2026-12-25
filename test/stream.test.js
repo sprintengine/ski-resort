@@ -80,6 +80,65 @@ test('the ground is there when you arrive, and the coarse map lies beyond it', a
     assert.ok(near(world.height(x, z), real(x, z)))
   assert.equal(world.height(5000, 5000), FAR)
 })
+// Stays there for a while, until everything in the square has come.
+async function stay({ world, shaded, answer }, x, z, frames = 1500) {
+  for (let f = 0; f < frames; f++) {
+    answer(1)
+    if (f % 60 === 0) shaded.done = shaded.begun++
+    world.follow(x, z, 0, 0, 1 / 60, 50)
+  }
+}
+test('the ground near by is not shown a second time far away, and gives way to the coarse map without a step', async () => {
+  const it = place(),
+    { world, arrive } = it
+  await arrive(-1400, -2000)
+  await stay(it, -1400, -2000)
+  for (const [a, b] of [
+    [4096, 0],
+    [0, 4096],
+    [-4096, 0],
+    [0, -4096],
+    [4096, 4096],
+  ]) {
+    assert.equal(world.height(-1400 + a, -2000 + b), FAR)
+    assert.ok(!world.sure(-1400 + a, -2000 + b))
+  }
+  assert.ok(world.sure(0, -2000)) // so the square is full
+  // Across the whole of the edge, also while the square moves.
+  const smooth = () => {
+    for (let x = -4400; x < 1600; x += 4)
+      assert.ok(Math.abs(world.height(x + 4, -2000) - world.height(x, -2000)) < 9, `a step at ${x}`)
+  }
+  smooth()
+  for (let f = 0; f < 400; f++) {
+    it.answer(1)
+    if (f % 60 === 0) it.shaded.done = it.shaded.begun++
+    world.follow(-1400 + f * 2, -2000, 0, 0, 1 / 60, 50)
+    if (f % 10 === 0) smooth()
+  }
+})
+test('somebody who comes to the end of the ground is slowed down, stops, and can go back', async () => {
+  const { world, arrive } = place({ missing: ['11_9'] }),
+    p = { x: -1400, y: 0, z: -2000 },
+    v = { x: 20, z: 0 }
+  await arrive(-1400, -2000)
+  const go = (n) => {
+    let waited = false
+    for (let i = 0; i < n; i++) {
+      const from = { ...p }
+      p.x += v.x / 120
+      waited = world.hold({ p, v }, from, 1 / 120) || waited
+      assert.ok(world.sure(p.x, p.z))
+    }
+    return waited
+  }
+  assert.ok(go(4000))
+  assert.ok(p.x > -1390 && Math.abs(v.x) < 0.5)
+  const edge = p.x
+  v.x = -10
+  assert.ok(!go(240))
+  assert.ok(p.x < edge - 19)
+})
 test('the ground is always there under somebody who skis fast for miles, and is right wherever it shows', async () => {
   const { world, card, shaded, answer, arrive, planted } = place()
   await arrive(-1400, -2000)

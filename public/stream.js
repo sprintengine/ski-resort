@@ -55,6 +55,7 @@ export function open({ about, lines, far, worker }) {
     here = new Map(), // pieces that have come and wait for their place, by name
     absent = new Set(),
     origin = [-99, -99], // the piece at the north-west corner of the square
+    next = [-99, -99], // and where that corner is about to be
     things = obstacles(),
     you = { x: 0, z: 0 }
   let painter,
@@ -68,7 +69,8 @@ export function open({ about, lines, far, worker }) {
     within = (c, r) => c >= origin[0] && r >= origin[1] && c < origin[0] + SIDE && r < origin[1] + SIDE
 
   const farAt = coarse(far)
-  // How much of the near ground there is at a place, from 0 to 1.
+  // How much of the near ground there is at a place, from 0 to 1. The fields wrap round, so beyond the square they would show the
+  // same ground again. The corners along its edge are always at 0, so that nothing jumps there. The painter does the same.
   const near = (x, z) => {
     const u = (x - west) / LONG,
       v = (z - north) / LONG,
@@ -77,6 +79,7 @@ export function open({ about, lines, far, worker }) {
       at = (a, b) => level[slotOf(c + a, r + b)],
       f = u - c,
       g = v - r
+    if (!within(c, r)) return 0
     return (at(0, 0) * (1 - f) + at(1, 0) * f) * (1 - g) + (at(0, 1) * (1 - f) + at(1, 1) * f) * g
   }
   // Calls `f` with the four spots of the fields round a place, and blends what it answers.
@@ -122,6 +125,21 @@ export function open({ about, lines, far, worker }) {
     },
     // Whether the ground itself is there, and not only the coarse map of it. Past the edge of play there is nothing to wait for.
     sure: (x, z) => near(clamp(x, world.edge[0], world.edge[1]), clamp(z, world.edge[2], world.edge[3])) >= 1,
+    // Slows somebody down who is about to come to ground that has not arrived, and stops them where it begins. They can still turn
+    // and go back. `from` is where they were a moment ago. It says whether it had to do anything.
+    hold({ p, v }, from, dt) {
+      if (!world.sure(from.x, from.z) || world.sure(p.x + v.x, p.z + v.z)) return false
+      const slow = Math.exp(-3 * dt)
+      v.x *= slow
+      v.z *= slow
+      if (!world.sure(p.x, p.z)) {
+        p.x = from.x
+        p.z = from.z
+        p.y = Math.max(p.y, height(p.x, p.z))
+        v.x = v.z = 0
+      }
+      return true
+    },
     // Everything that is still on its way, for the tests.
     waiting: () => slots.filter((s) => !s || s.todo.length || s.level < 1).length,
     follow,
@@ -218,11 +236,19 @@ export function open({ about, lines, far, worker }) {
   // Moves the square when you are well past its middle, so that turning round at a border costs nothing.
   function centre(x, z, slack) {
     const u = [(x - west) / LONG, (z - north) / LONG]
-    for (const k of [0, 1])
-      if (Math.abs(u[k] - origin[k] - SIDE / 2) > slack) {
-        origin[k] = Math.round(u[k]) - SIDE / 2
-        asked = ''
-      }
+    for (const k of [0, 1]) if (Math.abs(u[k] - next[k] - SIDE / 2) > slack) next[k] = Math.round(u[k]) - SIDE / 2
+  }
+  const moving = () => next[0] !== origin[0] || next[1] !== origin[1],
+    stays = (c, r) => c >= next[0] && r >= next[1] && c < next[0] + SIDE && r < next[1] + SIDE
+  // The square only moves once what it leaves behind has given way to the far map, because it cannot be shown any more after that.
+  function shift() {
+    for (let i = 0; i < SIDE * SIDE; i++) {
+      const c = origin[0] + (i % SIDE),
+        r = origin[1] + ((i / SIDE) | 0)
+      if (level[slotOf(c, r)] > 0 && !(stays(c, r) && stays(c - 1, r - 1))) return
+    }
+    origin.splice(0, 2, ...next)
+    asked = ''
   }
   function fill() {
     for (const [key, p] of here) {
@@ -233,7 +259,7 @@ export function open({ about, lines, far, worker }) {
   }
   const lit = (c, r) => {
     const s = slots[slotOf(c, r)]
-    return s && s.key === keyAt(c, r) && within(c, r) && !s.todo.length && painter.shaded().done >= s.after
+    return s && s.key === keyAt(c, r) && within(c, r) && stays(c, r) && !s.todo.length && painter.shaded().done >= s.after
   }
   // The near ground shows at a corner once all four pieces round it are finished.
   function show(step) {
@@ -265,6 +291,7 @@ export function open({ about, lines, far, worker }) {
     Object.assign(you, { x, z })
     centre(x, z, 0.7)
     show(dt / FADE)
+    if (moving()) shift()
     fill()
     ask(x + vx * 5, z + vz * 5)
     const until = performance.now() + budget
@@ -291,6 +318,7 @@ export function open({ about, lines, far, worker }) {
     centre(x, z, 0.01)
     level.fill(0)
     corners.fill(0)
+    shift()
     slots.forEach((s, i) => s && !within(s.c, s.r) && clear(i))
     const wanted = []
     for (let r = Math.floor((z - reach - north) / LONG); r <= Math.floor((z + reach - north) / LONG); r++)
