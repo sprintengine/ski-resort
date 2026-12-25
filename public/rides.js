@@ -383,7 +383,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
           away = hypot(x - cam.x, z - cam.z)
         if (away > 330 || under) continue
         seen.add(key)
-        if (laid.has(key) || made || away > 270) continue
+        if (laid.has(key) || made || away > 270 || (world.sure && !world.sure(x, z))) continue
         made++
         const from = k * PIECE,
           long = min(PIECE, l.whole - from),
@@ -393,7 +393,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
             const d = from + (long * j) / n,
               [a, b] = l.spot(d),
               [fx, fz] = l.ahead(d)
-            return { p: [a, railY(i, d), b], r: [-fz, fx] }
+            return { p: [a, railY(i, d), b], r: [-fz, fx], low: world.height(a, b) }
           }),
           22,
           25,

@@ -598,6 +598,21 @@ export function track(n, at) {
       parts.push(brushed(beam(on(i, x, 0.22), on(i + 1, x, 0.22), 0.09, 0.14, '7d7aa8'), 1.6, 0.07, 2))
     parts.push(brushed(beam(on(i, 0, 0.2), on(i + 1, 0, 0.2), 0.12, 0.1, '4d4a78'), 0.5, 0.06, 2))
   }
+  // A bridge wherever the snow is well below the rails: a deck on two timber beams, and a stone pier where it meets the hill.
+  const high = P.map(({ p, low = p[1] }) => p[1] - low)
+  for (let i = 0; i < n; i++) {
+    if (max(high[i], high[i + 1]) < 1) continue
+    parts.push(brushed(beam(on(i, 0, -0.32), on(i + 1, 0, -0.32), 5.4, 0.3, 'd9cfe6'), 1.2, 0.2, 1.6))
+    for (const x of [-1.9, 1.9]) parts.push(brushed(beam(on(i, x, -0.9), on(i + 1, x, -0.9), 0.45, 0.9, BEAM), 1.2, 0.16, 1.7))
+    for (const [k, other] of [
+      [i, i - 1],
+      [i + 1, i + 2],
+    ])
+      if (high[k] >= 1 && high[other] < 1) {
+        const [x, y, z] = on(k, 0, -0.45)
+        parts.push(brushed(beam([x, y, z], [x, y - high[k] - 1.2, z], 4.6, 1.8, '9a92b4', 0), 1.1, 0.3, 1.8))
+      }
+  }
   return model(parts, 0.7, 0.1, 1.6)
 }
 // The platform, beside a track that runs along z on its left. `half` is half its length.
