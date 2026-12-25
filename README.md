@@ -2,7 +2,7 @@
 
 A mountain made of brush strokes, and a day to ski it with your friends.
 
-You start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
+First you choose a mountain on a small model of them, which you can turn round. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
 tight turns. India Ink drops down four pitches of more than 30 degrees, one of them full of bumps. Palette Knife is a short
 cut off Vermilion, along a narrow shelf over a cliff. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
 the last chair goes at 16:30. After that you have one run left.
@@ -60,6 +60,9 @@ straighten up before you fall.
 There is no filter over the picture. Every stroke belongs to something in the world: a patch of snow, a
 branch, a sleeve or a part of the sky. The paint therefore stays where it is as you ski past it.
 
+- `public/start.js` shows the title and then the model of the mountains, and loads the game once you have chosen one from
+  `public/areas.js`. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
+  and flies into it. An address that ends in `?area=wengen` skips the model.
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
@@ -83,4 +86,5 @@ The songs in `public/music` were made with Suno.
 The ground of the Wengen valley comes from [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) (© swisstopo).
 Its runs, lifts, railways, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
 contributors, ODbL), and the land round it from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
+`tools/relief.js` makes the small model of Wengen from the same survey and map.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

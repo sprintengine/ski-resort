@@ -1,0 +1,182 @@
+// Paints the model that carve.js has made the shape of, and lights it.
+import * as THREE from 'three'
+import { LAYOUT, lay, ROSE, TABLE } from './carve.js'
+
+const LIGHT = `
+uniform vec3 sun;uniform vec4 roseA,roseB;uniform float lit,dim;uniform vec2 mid;
+attribute vec3 at,n;attribute vec4 more,horA,horB,paint;
+const vec3 LIT=vec3(1.,.94,.885),WARM=vec3(1.,.70,.53),SHADE=vec3(.535,.52,.87),DEEP=vec3(.325,.30,.69),ROCKA=vec3(.87,.575,.51),ROCKB=vec3(.235,.205,.455),GOLD=vec3(1.,.83,.56);
+vec3 lightOn(vec3 p,float r){
+  vec3 big=vec3(more.x,sqrt(max(.02,1.-dot(more.xy,more.xy))),more.y);
+  float d=dot(n,sun),b=dot(big,sun),hor=dot(horA,roseA)+dot(horB,roseB);
+  float open=smoothstep(-.06,.05,sun.y/length(sun.xz)-hor+(fract(r*5.1)-.5)*.16);
+  float x=min(b,.4+.1*b)+(d-b)*1.5+more.z*.12+(r-.5)*.2;
+  float l=smoothstep(.13,.27,x)*open;
+  // Pointing at a mountain sends the light over it, from the side that the sun is on.
+  float way=.5+dot(p.xz-mid,normalize(sun.xz))/1.7,w=smoothstep(0.,1.,lit*1.7-(1.-way)*.7);
+  l=min(1.,l+w*(.16+.2*smoothstep(-.35,.3,x)));
+  vec3 c=mix(mix(DEEP,SHADE,smoothstep(-.5,.36,x-.2*(1.-open))),mix(vec3(.86,.77,.93),LIT,smoothstep(.22,.62,x+(r-.5)*.5)),l);
+  c=mix(c,WARM,.75*l*(1.-l)*2.4*(.5+.5*r));
+  // The ridges have a warm edge on the side that the sun is on.
+  c=mix(c,WARM,.75*l*smoothstep(.3,.95,more.z+(r-.5)*.4));
+  float rock=smoothstep(.38,.56,more.w+(fract(r*3.7)-.5)*.6)*(1.-min(1.,paint.a)*.6);
+  float bit=fract(r*7.3);
+  vec3 stone=mix(mix(ROCKB,vec3(.36,.29,.56),bit*(.35+.65*smoothstep(-.7,.1,x))),mix(ROCKA*mix(vec3(.72,.70,.86),vec3(1.06),bit),WARM,.35*r),smoothstep(-.02,.34,x)*(.12+.88*open));
+  c=mix(c,stone,rock*.94);
+  vec3 own=paint.rgb*mix(vec3(.62,.58,.92),vec3(1.22,1.1,.98),l);
+  if(paint.a>2.5)c=mix(mix(SHADE,WARM,.35),LIT,smoothstep(-.35,.6,d));
+  else c=paint.a>1.5?paint.rgb:mix(c,own,min(1.,paint.a));
+  c=mix(c,c*mix(vec3(1.2,1.03,.94),vec3(1.06,.99,.93),l)+GOLD*.03,w);
+  c+=(fract(r*11.)-.5)*.085;
+  return mix(c,c*vec3(.62,.58,.78),dim);
+}`
+const EDGE = `varying vec4 c;void main(){gl_FragColor=c;}`
+const FLAT = `varying vec4 c;${LIGHT}void main(){c=vec4(lightOn(at,.5),1.);gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
+const STROKE = `uniform float foc,drift;uniform vec2 res;varying vec4 c;varying vec2 u;attribute vec3 dir;attribute vec4 size;${LIGHT}
+void main(){
+  float r=size.z;vec3 p=at;if(paint.a>2.5)p.x+=.07*sin(drift*.12+paint.a*9.);vec4 v=viewMatrix*vec4(p,1.),k=projectionMatrix*v;
+  vec3 eye=normalize(cameraPosition-p);
+  // Where the two ends are on the screen gives the way that the stroke runs, and how long it looks from here.
+  vec4 a=projectionMatrix*viewMatrix*vec4(p-dir,1.),b=projectionMatrix*viewMatrix*vec4(p+dir,1.);
+  vec2 d=(b.xy/max(b.w,.05)-a.xy/max(a.w,.05))*res*.25;float l=length(d),px=foc/max(k.w,.05);
+  bool thin=size.w<0.;
+  float broad=max(size.y*px*(thin||dir.x==0.?1.:mix(.45,1.,abs(dot(n,eye)))),thin?1.1:1.6)*.5;
+  // A stroke on the far side of a ridge would stick out over the top of it. A tree gets narrower towards its tip.
+  if(dir.x!=0.&&paint.a<1.5&&!thin)broad*=smoothstep(-.06,.1,dot(n,eye));
+  if(dir.x==0.&&size.w==1.)broad*=1.2-position.x;
+  vec2 e=l>.01?d/l:vec2(1.,0.);l=max(l,thin?0.:broad);
+  c=vec4(lightOn(p,r),abs(size.w));u=vec2(position.x*.5+.5,position.y*.5+.5);if(thin)u=vec2(-1.);
+  vec4 near=projectionMatrix*vec4(v.xyz+normalize(-v.xyz)*(.004+size.y*.5),1.);
+  k.z=near.z/near.w*k.w;
+  gl_Position=k;gl_Position.xy+=(e*position.x*l+vec2(-e.y,e.x)*position.y*broad)/res*2.*k.w;
+}`
+const BRUSHED = `uniform sampler2D brush;varying vec4 c;varying vec2 u;void main(){
+  if(u.x<0.){gl_FragColor=c;return;}
+  vec4 b=texture2D(brush,u);float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;gl_FragColor=vec4(c.rgb+(b.r-.5)*.085+h*.14,b.a*c.a);}`
+const GLOW = `varying vec2 q;void main(){float d=length(q);gl_FragColor=vec4(.09,.055,.24,.72*smoothstep(1.,.45,d));}`
+// A calm evening, in the colours of the picture behind the title: indigo above, and the last light low down behind the peaks.
+const SKY = `uniform vec2 res;uniform float horizon;varying vec2 q;
+float h1(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+void main(){vec2 p=(q-vec2(.5,horizon))*vec2(res.x/res.y,1.),s=mat2(.985,.174,-.174,.985)*p;
+  float soft=vn(s*vec2(2.2,15.)+3.)*.6+vn(s*vec2(5.,34.))*.4,y=p.y+(soft-.5)*.05;
+  vec3 c=mix(vec3(.40,.27,.60),vec3(.215,.18,.53),smoothstep(.02,.2,y));c=mix(c,vec3(.12,.105,.41),smoothstep(.14,.5,y));c=mix(c,vec3(.075,.065,.29),smoothstep(.4,.9,y));
+  c=mix(c,vec3(.90,.46,.45),.5*exp(-pow((y-.012)/.062,2.)));
+  float lean=p.y-p.x*.05,streak=smoothstep(.57,.74,vn(vec2(p.x*2.3+1.7,lean*44.))*.5+vn(vec2(p.x*5.+9.,lean*105.))*.3+vn(vec2(p.x*16.,lean*260.))*.2);
+  c=mix(c,vec3(1.,.47,.30),streak*.72*smoothstep(.0,.05,p.y)*smoothstep(.24,.05,p.y));
+  c=mix(c,vec3(.10,.08,.31),smoothstep(.0,-.12,p.y));
+  vec2 fine=s*1000.;c+=(vn(fine/vec2(210.,5.))-.5)*.022+(vn(fine/vec2(330.,26.))-.5)*.022;
+  gl_FragColor=vec4(c,1.);}`
+
+let seed = 3
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+  clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+function bristles() {
+  const w = 128,
+    h = 48,
+    d = new Uint8Array(w * h * 4),
+    lane = Array.from({ length: h }, () => [rnd(), rnd(), rnd()])
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = x / w,
+        v = (y / h) * 2 - 1,
+        [p, q, r] = lane[y],
+        b = (p + lane[Math.min(h - 1, y + 1)][0]) / 2,
+        i = (y * w + x) * 4,
+        ends = clamp((u - 0.03 - q * 0.1) * 20, 0, 1) * clamp((0.78 + r * 0.2 - v * v * 0.12 - u) * 8, 0, 1)
+      d[i] = 255 * clamp(0.5 + (b - 0.5) * 0.8 + (Math.abs(v) > 0.72 ? 0.16 : 0), 0, 1)
+      d[i + 3] = 255 * ends * clamp((1 - Math.abs(v)) * 5, 0, 1) * (0.7 + 0.3 * b)
+    }
+  const t = new THREE.DataTexture(d, w, h)
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.magFilter = THREE.LinearFilter
+  t.generateMipmaps = true
+  t.needsUpdate = true
+  return t
+}
+
+// A surface is drawn from corner to corner, and a stroke is drawn as a small square that faces you.
+function geometry({ count, index, ...data }) {
+  const g = index ? new THREE.BufferGeometry() : new THREE.InstancedBufferGeometry(),
+    Kind = index ? THREE.BufferAttribute : THREE.InstancedBufferAttribute
+  for (const [k, n] of Object.entries(LAYOUT)) g.setAttribute(k, new Kind(data[k], n))
+  if (index) g.setIndex(new THREE.BufferAttribute(index, 1))
+  else {
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
+    g.setIndex([0, 1, 2, 0, 2, 3])
+    g.instanceCount = count
+  }
+  return g
+}
+// Builds the whole model, with one thing to light up for each mountain.
+export function relief({ maps, made, tall }) {
+  const scene = new THREE.Scene(),
+    blocks = lay(maps, tall),
+    brush = { value: bristles() },
+    shared = {
+      brush,
+      sun: { value: new THREE.Vector3() },
+      roseA: { value: new THREE.Vector4() },
+      roseB: { value: new THREE.Vector4() },
+      foc: { value: 1 },
+      drift: { value: 0 },
+      horizon: { value: 0.6 }, // how far up the screen the sky begins
+      res: { value: new THREE.Vector2(1, 1) },
+    }
+  const add = (g, vertexShader, fragmentShader, uniforms, order, more = {}) => {
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, ...more }))
+    m.frustumCulled = false
+    m.renderOrder = order
+    scene.add(m)
+    return m
+  }
+  const wet = { transparent: true, depthWrite: false, side: THREE.DoubleSide },
+    own = (x, z) => ({ ...shared, lit: { value: 0 }, dim: { value: 0 }, mid: { value: new THREE.Vector2(x, z) } }),
+    flat = new THREE.PlaneGeometry(2, 2)
+  add(flat, `varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}`, SKY, shared, -3, {
+    depthWrite: false,
+    depthTest: false,
+  })
+  const floor = `varying vec2 q;uniform vec3 sun;void main(){q=position.xy;vec3 p=vec3(position.x*2.3-sun.x*.35,-.3,position.y*2.3-sun.z*.35);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`
+  // It must be drawn before the table is, so it does not count as something that can be seen through.
+  add(flat, floor, GLOW, shared, -2, {
+    blending: THREE.CustomBlending,
+    depthWrite: false,
+    depthTest: false,
+    side: THREE.DoubleSide,
+  })
+  const both = { side: THREE.DoubleSide },
+    wood = own(0, 0)
+  add(geometry(made.table.surface), FLAT, EDGE, wood, 0, both)
+  add(geometry(made.table.strokes), STROKE, BRUSHED, wood, 1, wet)
+  blocks.forEach((b, i) => {
+    b.light = own(b.x, b.z)
+    add(geometry(made.mountains[i].surface), FLAT, EDGE, b.light, 0, both)
+    add(geometry(made.mountains[i].strokes), STROKE, BRUSHED, b.light, 2, wet)
+  })
+  const { sun, roseA, roseB } = shared
+  return {
+    scene,
+    tall,
+    far: TABLE,
+    blocks,
+    shared,
+    // The lamp stands to the left of whoever is looking, so that the light moves over the slopes as the table turns.
+    shine(yaw) {
+      const a = yaw - 1.62,
+        up = 0.42
+      sun.value.set(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up))
+      const f = ((((Math.atan2(sun.value.z, sun.value.x) / 2 / Math.PI) * ROSE) % ROSE) + ROSE) % ROSE,
+        w = Array.from({ length: ROSE }, (_, k) => Math.max(0, 1 - Math.min(Math.abs(f - k), ROSE - Math.abs(f - k))))
+      roseA.value.fromArray(w, 0)
+      roseB.value.fromArray(w, 4)
+    },
+    free() {
+      scene.traverse((o) => {
+        o.geometry?.dispose()
+        o.material?.dispose()
+      })
+      brush.value.dispose()
+    },
+  }
+}
