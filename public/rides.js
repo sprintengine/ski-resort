@@ -38,7 +38,7 @@ const YARD = 24 // metres from the end of the rope to the back of the snow that 
 // ground streams in it is the coarse map that is always there. `boxes` stop skiers and cast shadows. `pads` are the places where
 // the snow has to be level, as { x, z, w, d, a, y }. `stands` is all that whoever makes the ground has to know, as plain numbers.
 // `edge` is how far people can ski, and whatever would leave them without room before it is left out, in `without`.
-export function plan({ lifts = [], rail, stops, edge } = {}, ground) {
+export function plan({ lifts = [], rail, lodges = [], stops, edge } = {}, ground) {
   const boxes = [],
     pads = []
   const add = (put, a, foot, u, v, w, d, top, stops = true) => {
@@ -128,6 +128,10 @@ export function plan({ lifts = [], rail, stops, edge } = {}, ground) {
     const [x, z] = s.put(9, 0)
     pads.push({ x, z, a: s.yaw, y: s.foot, w: 22, d: 32 })
   }
+  for (const { kind, x, y, z } of lodges) {
+    const { w, d, h } = M.LODGE[kind]
+    add((u, v) => [x + u, z + v], 0, y, 0, 0, w, d, h)
+  }
   // People leave a lift at the top on a side where nothing stands in their way.
   const blocked = (x, z) =>
     boxes.some(({ x: bx, z: bz, w, d, a, reach, stops }) => {
@@ -166,7 +170,7 @@ export function plan({ lifts = [], rail, stops, edge } = {}, ground) {
     for (let d = 0; d < l.whole; d += 30) if (!l.spot(d)[3]) path([l.spot(d), l.spot(min(l.whole, d + 30))], 6)
   for (const s of trains.stations) path([s.put(10, -22), s.put(10, 22)], 17)
   const flat = boxes.map(({ x, z, w, d, a, top }) => ({ x, z, w, d, a, top }))
-  return { lifts: all, trains, boxes, pads, without, stands: { pads, boxes: flat, clear } }
+  return { lifts: all, trains, lodges, boxes, pads, without, stands: { pads, boxes: flat, clear } }
 }
 // Puts the buildings and the pylons in the way of skiers and of the sun. It has to happen before the ground is painted. Where the
 // ground comes in pieces, a worker makes the shadows, from `stands`.
@@ -181,7 +185,12 @@ export function stand({ boxes }, world) {
 
 // `ready(x, z, limit)` gives a promise that the ground around a place is there. It fails if that takes more than `limit` seconds.
 // `sound` has the sounds of a step.
-export function rides(scene, world, { lifts, trains }, { ready = async () => {}, sound = () => {}, menu = document.body } = {}) {
+export function rides(
+  scene,
+  world,
+  { lifts, trains, lodges = [] },
+  { ready = async () => {}, sound = () => {}, menu = document.body } = {},
+) {
   const once = (make) => {
     let made
     return () => (made ??= make())
@@ -391,6 +400,10 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
   // Everything that stands still is made before play begins, so that nothing has to be made while you ski.
   lifts.forEach(build)
   trains.stations.forEach(raise)
+  for (const { kind, x, y, z } of lodges)
+    (kind === 'chalet' ? chalet({ ...M.LODGE.chalet, ground: () => -1.6 }, 6) : M.lookout()).forEach((m, k) =>
+      put(m, x, y, z, 0, k ? 1e9 : 60, 26 + k),
+    )
   // Pieces of track, which are laid as you come near to them and taken up again far behind you.
   const PIECE = 96,
     laid = new Map()

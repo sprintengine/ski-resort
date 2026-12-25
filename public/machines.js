@@ -372,6 +372,78 @@ export function hall(side, floorY, low, seed) {
   return [model([...all[0], ...all[1]], 0.95, 0.12, 1.3), model(all[2], 0.6, 0.1, 1.8)]
 }
 
+// The houses on the summits. The chalet is one of the usual kind, only bigger. The other one is eight-sided: a tall base of stone, a room
+// with windows all round it, and a small lantern with a flagpole on top of its roof.
+export const LODGE = { chalet: { w: 18, d: 12, h: 7.4, r: 5.4 }, lookout: { w: 18, d: 18, h: 9, r: 10 } }
+export function lookout() {
+  const roll = dice(4211),
+    { r } = LODGE.lookout,
+    turn = PI / 8,
+    // The outline, with so many panels to a side.
+    ring = (size, each) =>
+      Array.from({ length: 8 * each }, (_, i) => {
+        const at = (k) => [cos((k * PI) / 4 + turn), sin((k * PI) / 4 + turn)],
+          [k, t] = [floor(i / each), (i % each) / each],
+          [a, b] = [at(k), at(k + 1)],
+          [nx, nz] = [mix(a[0], b[0], t), mix(a[1], b[1], t)]
+        return { x: nx * size, z: nz * size, nx, nz, post: !t }
+      }),
+    walls = ring(r, 4),
+    top = ring(2.3, 2),
+    plank = () => blend(pick(PLANK, roll), NIGHT, roll() * 0.12),
+    glass = () => blend('ffb340', 'ffe08a', roll()),
+    stone = () => blend(pick(['b9aeb4', 'a097aa', 'cbbdba', '9088a0'], roll), NIGHT, 0.08),
+    wall = [
+      ...shell(
+        walls,
+        [-7, -5.4, -3.8, -2.2, -0.6, 1, 2.6].map((y, i) => [y, y + 1.6, 1.3 - i * 0.18, 1.12 - i * 0.18, stone]),
+      ),
+      ...shell(walls, [
+        [4.2, 4.5, 0.35, 0.35, BEAM],
+        [6.7, 7.1, 0.3, 0.3, BEAM],
+        [7.1, 7.9, 0.1, 0.9, plank],
+      ]),
+      ...shell(top, [
+        [11, 11.7, 0.1, 0.1, plank],
+        [12.9, 13.2, 0.1, 0.4, BEAM],
+      ]),
+      beam([0, 14.4, 0], [0, 18.6, 0], 0.16, 0.16, BEAM),
+      sheet(1, 1, (u, v) => [0.1 + u * 2, 17 + v * 1.3 - u * 0.15, u * 0.25], 'd0432c'),
+      sheet(1, 1, (u, v) => [0.1 + (1 - u) * 2, 17 + v * 1.3 - (1 - u) * 0.15, (1 - u) * 0.25], 'd0432c'),
+    ],
+    lit = [
+      ...shell(walls, [[4.5, 6.7, 0.05, 0.05, glass, 1]], undefined, [0.6, 0.18, 3]),
+      ...shell(top, [[11.7, 12.9, 0, 0, glass, 1]], undefined, [0.4, 0.14, 3]),
+    ]
+  for (const p of walls) lit.push(beam([p.x, 4.5, p.z], [p.x, 6.7, p.z], p.post ? 0.42 : 0.2, p.post ? 0.42 : 0.2, 'c9743f'))
+  // A roof of snow, from its outer edge at `y0` up to `y1`.
+  const roof = (from, to, y0, y1) =>
+    wall.push(
+      brushed(
+        snowy(
+          sheet(
+            48,
+            8,
+            (u, v) => {
+              const a = -u * 2 * PI,
+                side = cos(PI / 8) / cos(((((a - turn) % (PI / 4)) + PI / 4) % (PI / 4)) - PI / 8),
+                [out, y] = v ? [mix(from, to, (v - 0.125) / 0.875), mix(y0 + 0.7, y1, (v - 0.125) / 0.875)] : [from - 0.15, y0]
+              return [cos(a) * out * side, y + 0.12 * sin(a * 9 + v * 4) * (1 - v), sin(a) * out * side, [-cos(a), 0.4, -sin(a)]]
+            },
+            SNOW,
+          ),
+          0.7,
+        ),
+        1.4,
+        0.28,
+        2,
+      ),
+    )
+  roof(r + 1.7, 2.1, 7.7, 11.3)
+  roof(3.2, 0.05, 13.1, 15)
+  return [model(wall, 0.9, 0.14, 1.7), model(lit, 0.6, 0.1, 1.8)]
+}
+
 // The mast of the cable car: four legs that lean together, with braces between them. The ropes lie at the middle of the shape, and the snow
 // is `tall` below it.
 export function mast(side, tall) {

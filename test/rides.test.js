@@ -153,7 +153,7 @@ const name = (l) => `${l.id} ${l.way.name}`
 test('nothing on the map is too near its edge, and a lift that stands twice in the survey is there once', () => {
   assert.deepEqual(planned.without, [])
   assert.equal(planned.lifts.filter((l) => /^Bodmi/.test(l.way.name)).length, 1)
-  assert.deepEqual(plan({ ...about, edge: [-6300, 6300, -6600, 6800] }, far).without, ['Zweilütschinen'])
+  assert.deepEqual(plan({ ...about, edge: [edge[0], 6300, -6600, 6800] }, far).without, ['Zweilütschinen'])
 })
 test('every lane can be skied into, and none goes through a wall or across another one', () => {
   const lanes = [

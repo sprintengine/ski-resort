@@ -49,7 +49,7 @@ test('trees stand in their own chunk and never on a run', async () => {
 test('the far map agrees with the chunks', async () => {
   const { near, rim } = await unpackFar(readFileSync(new URL('far.bin', folder))),
     chunk = await load(11, 10)
-  assert.deepEqual([near.w, near.h, near.cell, rim.w, rim.h, rim.cell], [800, 864, 16, 400, 416, 64])
+  assert.deepEqual([near.w, near.h, near.cell, rim.w, rim.h, rim.cell], [1088, 864, 16, 500, 416, 64])
   for (let i = 2; i < 30; i++) {
     const x = chunk.x + i * 16,
       z = chunk.z + 256,

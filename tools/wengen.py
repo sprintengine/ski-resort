@@ -685,6 +685,11 @@ def climb(H, pts):
 LEVEL = 32  # metres of level track that a train needs at a station
 
 
+# Houses that the game has made up, because every summit wants one: a round one on the Schilthorn and a chalet at Birg. Each stands
+# where the snow is most level, clear of the runs and of the ways out of the cable cars.
+LODGES = [('lookout', -10138, 1696), ('chalet', -8462, 1201)]
+
+
 def find_rail(S, H, off, tracks):
     lines = [{**t, 'points': climb(H, t['points']) if t['kind'] == 'funicular' else rail_to_snow(H, off, lay(S, H, t['points']))} for t in tracks]
     served, stops = [], find_stops()
@@ -1097,6 +1102,7 @@ def main():
         ],
         lifts=lifts,
         rail=rail,
+        lodges=[dict(kind=k, x=x, y=one(at(H, x, z)), z=z) for k, x, z in LODGES],
         places=places,
     )
     (OUT / 'area.json').write_text(json.dumps(area, ensure_ascii=False, separators=(',', ':')) + '\n')
