@@ -76,6 +76,7 @@ export async function model(el) {
     view = { yaw: 0, up: 0, spin: 0, tip: 0 },
     fit = { away: 6, x: 0, y: 0 }, // how the camera stands so that the mountains fill the screen
     keys = new Set(),
+    push = { x: 0, y: 0 }, // the same from the stick of a game pad, from -1 to 1
     finger = hand()
   let idle = true, // until somebody touches it
     lit = null,
@@ -93,7 +94,7 @@ export async function model(el) {
     const mine = () => blocks.find((b) => b.id === id)
     const o = document.createElement('button')
     o.textContent = AREAS.find((a) => a.id === id).name
-    o.onfocus = () => o.matches(':focus-visible') && light(mine())
+    o.onfocus = () => (o.matches(':focus-visible') || document.body.classList.contains('pad')) && light(mine())
     o.onblur = () => lit === mine() && !flight && light(null)
     o.onclick = (e) => (e.detail === 0 || !dragged) && go(mine()) // from the keyboard or a screen reader
     el.append(o)
@@ -245,8 +246,8 @@ export async function model(el) {
       busy = t < 1
       if (!busy) flight.done()
     } else {
-      const turn = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0),
-        tip = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0),
+      const turn = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0) + push.x,
+        tip = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0) + push.y,
         slow = idle && !calm.matches ? IDLE : 0
       if (!finger.down) {
         view.spin += ((turn ? turn * 1.5 : slow) - view.spin) * ease(turn ? 9 : 3.2, dt)
@@ -402,6 +403,12 @@ export async function model(el) {
     show() {
       open = true
       name()
+      wake()
+    },
+    spin(x, y) {
+      if (!x && !y && !push.x && !push.y) return
+      Object.assign(push, { x, y })
+      idle = false
       wake()
     },
     // Lets go of everything. The canvas must be out of sight by then.

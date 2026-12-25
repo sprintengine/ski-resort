@@ -21,7 +21,8 @@ their head, and an arrow at the edge of the screen points to the ones you cannot
 To let other computers reach the game, start it with `HOST=0.0.0.0 npm start`, or put it behind a web
 server that passes WebSockets through. `PORT` changes the port.
 
-To put it on Cloudflare, run `npm run deploy`. One small server then joins up the people who
+The game is on <https://freshpaint.gamedog.dev>. To put a copy on your own Cloudflare account, change `routes` in
+`wrangler.jsonc` to your own domain or take it out, and run `npm run deploy`. One small server then joins up the people who
 ski together, and sleeps when there are none. Anyone who has the address can join them.
 
 | Do this | With |
@@ -32,7 +33,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Flick the tails round to one side | tap A or D twice |
 | Slow down in a snowplough | hold S |
 | Stop hard, sideways | hold S and turn, or tap S twice |
-| Push with your poles on the flat, or climb | hold W |
+| Push with your poles, kick off from your skis, or climb | hold W when you are slow |
+| Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
 | Move the camera | the arrow keys, or drag |
@@ -43,6 +45,22 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
+
+A game pad works from the title onwards. Press any of its buttons to begin.
+
+| Do this | With a game pad |
+| --- | --- |
+| Steer, push with your poles and stop | the left stick, as on a tablet, or the cross |
+| Push on, or slow down | the right trigger, or the left one |
+| Crouch, and let go to jump | the lowest button or the left one (A or X on many pads) |
+| Get up, or skip to the top of a lift | the same buttons |
+| Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
+| Move the camera, or turn the model | the right stick |
+| Choose from a list | the left stick or the cross, and then the lowest button |
+| Ski with the others | the highest button (Y on many pads) |
+| Turn the sound and music off and on | View, Share or minus |
+
+A browser holds the sound back until you click or press a key once.
 
 The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
 
@@ -66,6 +84,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
+- `public/touch.js` is the stick for a thumb, and `public/pads.js` does the same for a game pad and moves through the menus with it.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.

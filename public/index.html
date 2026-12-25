@@ -88,7 +88,8 @@
     }
     :focus-visible { outline: 2px solid #ffd257 !important; outline-offset: 2px }
     button:focus-visible { outline-offset: -6px }
-    #start :focus-visible { outline-color: #fff6e6 !important; outline-offset: -6px }
+    .pad button:focus { outline: 3px solid #ffd257 !important; outline-offset: -6px }
+    #start :focus-visible, .pad #start button:focus { outline-color: #fff6e6 !important; outline-offset: -6px }
     [hidden] { display: none !important }
   </style>
   <canvas id="c"></canvas>

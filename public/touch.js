@@ -73,6 +73,7 @@ export function thumbs({ press, release }) {
     press(held)
   }
   act.onpointerup = act.onpointercancel = unpress
+  me.hide = () => use(false)
   me.drop = () => {
     letGo()
     unpress()
