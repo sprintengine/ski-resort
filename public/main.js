@@ -826,8 +826,8 @@ const openRides = (data, ready, planned = riding.plan(data, world.height)) =>
 if (planned)
   openRides(
     world.about,
-    (x, z) =>
-      travel(x, z).catch((e) => {
+    (x, z, limit) =>
+      travel(x, z, limit).catch((e) => {
         tell('The ground there did not load. Try again in a while')
         throw e
       }),
@@ -1066,10 +1066,11 @@ function draw() {
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
-async function travel(x, z) {
+async function travel(x, z, limit) {
   travelling = true // nothing else may paint the light meanwhile
   try {
-    if (!(await world.settle(x, z))) throw new Error('The ground did not come')
+    if (!world.sure(x, z) && !(await world.reachable(limit))) throw new Error('The server is away')
+    if (!(await world.settle(x, z, 700, limit))) throw new Error('The ground did not come')
     paint.move(world.origin)
     await paint.develop(gl, breathe)
     world.arrive()

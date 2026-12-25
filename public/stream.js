@@ -269,6 +269,12 @@ export function open({ about, lines, far, worker }) {
     }
   }
   const far2 = (s) => (west + (s.c + 0.5) * LONG - you.x) ** 2 + (north + (s.r + 0.5) * LONG - you.z) ** 2
+  // Whether the server can be reached now. `settle` gives up the ground that is there, so this is asked before it.
+  world.reachable = (limit = 15) =>
+    fetch(import.meta.url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(limit * 1000) }).then(
+      () => true,
+      () => false,
+    )
   // Brings the ground round a place before anybody sees it, and is done when everything within `reach` metres is there. It answers
   // false if that takes more than `limit` seconds.
   async function settle(x, z, reach = 700, limit = 15) {

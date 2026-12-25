@@ -179,7 +179,8 @@ export function stand({ boxes }, world) {
   }
 }
 
-// `ready(x, z)` gives a promise that the ground around a place is there. `sound` has the sounds of a step.
+// `ready(x, z, limit)` gives a promise that the ground around a place is there. It fails if that takes more than `limit` seconds.
+// `sound` has the sounds of a step.
 export function rides(scene, world, { lifts, trains }, { ready = async () => {}, sound = () => {}, menu = document.body } = {}) {
   const once = (make) => {
     let made
@@ -994,7 +995,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
         on.asked = true
         me.p.set(spot[0], world.height(...spot), spot[1])
         // The ground is fetched for the place where you now are. If it does not come, you are back where you left.
-        const go = async (x, z) => ready(x, z)
+        const go = async (x, z, limit) => ready(x, z, limit)
         go(...spot)
           .catch(() => {
             const [p, q] = [mine.left.pts[2], mine.left.pts[3]],
@@ -1002,7 +1003,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
             mine.end = { out: { x: q[0] + 2 * sin(yaw), z: q[1] + 2 * cos(yaw), yaw } }
             mine.station = null
             me.p.set(mine.end.out.x, me.p.y, mine.end.out.z)
-            return go(mine.end.out.x, mine.end.out.z)
+            return go(mine.end.out.x, mine.end.out.z, 3) // most of it is still in memory
           })
           .catch(() => {})
           .then(() => (mine.there = true))
