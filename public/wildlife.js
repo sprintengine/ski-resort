@@ -1,42 +1,173 @@
 // The deer that live away from the runs. They graze until someone comes close, and then they bound away.
 import * as THREE from 'three'
 import { rnd } from './world.js'
-import { coatGeo, join, thing, tint } from './paint.js'
+import { blend, brushed, dye, model, pillow, pipe, place } from './shapes.js'
 import { stand } from './skier.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
-const COAT = '9a6a48',
-  PALE = 'd9b691',
-  DARK = '4a3340'
-const rod = (r, l, c, from, to) => {
-  const a = V(...from),
-    b = V(...to),
-    g = tint(new THREE.CapsuleGeometry(r, Math.max(0.01, a.distanceTo(b) * l), 3, 7), c)
-  return g
-    .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()))
-    .translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
-}
+const COAT = 'cb8049',
+  BACK = 'a5653a',
+  PALE = 'ecd3b2',
+  WHITE = 'fff3e4',
+  HORN = '8b6040',
+  DARK = '3a2a34'
+// The coat is darker along the back and pale underneath.
+const fur = (g, low, high) =>
+  dye(g, (_, y, __, n) =>
+    n < -0.25
+      ? blend(COAT, PALE, Math.min(1, (-n - 0.25) * 2))
+      : blend(COAT, BACK, Math.max(0, Math.min(1, (y - low) / (high - low)))),
+  )
+const small = (g) => brushed(g, 0.03, 0.014, 3, true)
+// A leg hangs from the hip, and narrows down to the hoof.
+const leg = (points, thick) => [
+  pipe(points, thick, COAT, { flat: 0.75, sides: 7 }),
+  small(pillow(0.055, 0.075, 0.085, DARK, 0.7, [0, 1, 0], 8).translate(0, -0.82, points.at(-1)[2] + 0.015)),
+]
 export function wildlife(scene, world) {
   const horns = [-1, 1].flatMap((s) => [
-    rod(0.018, 1, PALE, [s * 0.05, 0.14, 0], [s * 0.2, 0.46, -0.1]),
-    rod(0.014, 1, PALE, [s * 0.12, 0.3, -0.05], [s * 0.16, 0.45, 0.1]),
+    pipe(
+      [
+        [s * 0.045, 0.56, 0.17],
+        [s * 0.11, 0.7, 0.08],
+        [s * 0.2, 0.86, 0.06],
+        [s * 0.19, 1.04, 0.14],
+      ],
+      [0.022, 0.02, 0.016, 0.006],
+      HORN,
+    ),
+    pipe(
+      [
+        [s * 0.09, 0.66, 0.1],
+        [s * 0.1, 0.76, 0.2],
+        [s * 0.09, 0.84, 0.24],
+      ],
+      [0.015, 0.012, 0.005],
+      HORN,
+    ),
+    pipe(
+      [
+        [s * 0.19, 0.83, 0.06],
+        [s * 0.27, 0.93, 0.02],
+        [s * 0.29, 1.03, 0.03],
+      ],
+      [0.014, 0.011, 0.005],
+      HORN,
+    ),
   ])
+  const doe = [
+    fur(
+      pipe(
+        [
+          [0, -0.03, -0.05],
+          [0, 0.08, 0],
+          [0, 0.28, 0.1],
+          [0, 0.46, 0.17],
+        ],
+        [0.13, 0.125, 0.09, 0.075],
+        COAT,
+        { sides: 9, flat: 0.8 },
+      ),
+      0.3,
+      1.2,
+    ),
+    fur(
+      pipe(
+        [
+          [0, 0.47, 0.1],
+          [0, 0.5, 0.2],
+          [0, 0.465, 0.33],
+          [0, 0.42, 0.45],
+          [0, 0.405, 0.5],
+        ],
+        [0.06, 0.092, 0.075, 0.05, 0.036],
+        COAT,
+        { sides: 9, flat: 0.85 },
+      ),
+      0.45,
+      0.65,
+    ),
+    small(pillow(0.05, 0.045, 0.04, DARK, 0.8, [1, 0, 0], 8).translate(0, 0.42, 0.515)),
+    pillow(0.075, 0.05, 0.12, PALE, 0.9, [0, 0, 1], 8).translate(0, 0.378, 0.44),
+    ...[-1, 1].flatMap((s) => [
+      small(pillow(0.024, 0.04, 0.05, DARK, 1, [0, 0, 1], 8).translate(s * 0.074, 0.52, 0.27)),
+      pipe(
+        [
+          [s * 0.055, 0.55, 0.13],
+          [s * 0.13, 0.63, 0.1],
+          [s * 0.2, 0.7, 0.08],
+        ],
+        [0.025, 0.05, 0.008],
+        BACK,
+        { sides: 6 },
+      ),
+      pipe(
+        [
+          [s * 0.08, 0.565, 0.15],
+          [s * 0.135, 0.625, 0.135],
+          [s * 0.18, 0.67, 0.11],
+        ],
+        [0.012, 0.028, 0.005],
+        PALE,
+        { sides: 5 },
+      ),
+    ]),
+  ]
   const parts = {
-    body: join([
-      rod(0.2, 0.8, COAT, [0, 0.95, -0.42], [0, 1, 0.38]),
-      rod(0.07, 0.6, 'fff0dd', [0, 1.02, -0.62], [0, 0.94, -0.68]),
-    ]),
-    leg: join([rod(0.055, 1, COAT, [0, 0, 0], [0, -0.42, 0]), rod(0.032, 1, DARK, [0, -0.42, 0.02], [0, -0.84, 0])]),
-    doe: join([
-      rod(0.085, 1, COAT, [0, 0, 0], [0, 0.42, 0.2]),
-      rod(0.075, 0.8, COAT, [0, 0.46, 0.2], [0, 0.4, 0.46]),
-      rod(0.03, 1, PALE, [-0.06, 0.52, 0.17], [-0.17, 0.6, 0.12]),
-      rod(0.03, 1, PALE, [0.06, 0.52, 0.17], [0.17, 0.6, 0.12]),
-    ]),
+    body: [
+      fur(
+        pipe(
+          [
+            [0, 0.96, -0.58],
+            [0, 1.0, -0.46],
+            [0, 0.99, -0.2],
+            [0, 0.96, 0.12],
+            [0, 0.98, 0.36],
+            [0, 1.02, 0.56],
+          ],
+          [0.1, 0.195, 0.175, 0.185, 0.2, 0.13],
+          COAT,
+          { sides: 11, flat: 0.8, steps: 14 },
+        ),
+        0.95,
+        1.2,
+      ),
+      pillow(0.21, 0.28, 0.12, WHITE, 0.95, [0, 1, 0], 9).translate(0, 0.97, -0.6),
+      pipe(
+        [
+          [0, 1.1, -0.6],
+          [0, 1.06, -0.68],
+          [0, 0.96, -0.71],
+        ],
+        [0.03, 0.04, 0.012],
+        WHITE,
+      ),
+    ],
+    fore: leg(
+      [
+        [0, 0.1, 0],
+        [0, -0.12, 0],
+        [0, -0.4, 0.02],
+        [0, -0.68, 0],
+        [0, -0.8, 0.02],
+      ],
+      [0.06, 0.068, 0.034, 0.022, 0.027],
+    ),
+    hind: leg(
+      [
+        [0, 0.12, 0.02],
+        [0, -0.1, 0.07],
+        [0, -0.36, -0.09],
+        [0, -0.66, -0.03],
+        [0, -0.8, 0],
+      ],
+      [0.08, 0.115, 0.04, 0.024, 0.028],
+    ),
+    doe,
+    stag: [...doe, ...horns],
   }
-  parts.stag = join([parts.doe, ...horns.map((g) => g.clone().translate(0, 0.42, 0.2))])
-  const coats = Object.fromEntries(Object.entries(parts).map(([k, g]) => [k, coatGeo(g, 0.14, 0.035, 2.6)]))
+  const models = Object.fromEntries(Object.entries(parts).map(([k, l]) => [k, model(l, 0.11, 0.022, 2)]))
   const make = (k, at) => {
-    const o = thing(parts[k], coats[k])
+    const o = place(models[k], 9)
     o.position.set(...at)
     return o
   }
@@ -60,7 +191,7 @@ export function wildlife(scene, world) {
           [0.11, 0.86, 0.36],
           [-0.11, 0.86, -0.4],
           [0.11, 0.86, -0.4],
-        ].map((at) => make('leg', at)),
+        ].map((at, k) => make(k < 2 ? 'fore' : 'hind', at)),
         neck = make(i ? 'doe' : 'stag', [0, 1.05, 0.46])
       o.add(make('body', [0, 0, 0]), neck, ...legs)
       o.scale.setScalar(i ? 0.95 + rnd() * 0.12 : 1.22)
