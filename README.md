@@ -72,6 +72,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
 - `public/signs.js` puts up signposts where the ways part.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
+- `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
+  at any time, and `public/machines.js` builds them.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own

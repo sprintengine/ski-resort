@@ -1112,7 +1112,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     hint(me, hurry) {
       if (on?.mode === 'ride')
         return on.lift.cable && !on.trip.to ? 'Press <b>E</b> to skip to the bottom' : 'Press <b>E</b> to skip to the top'
-      if (on?.mode === 'lane') return on.move ? hurry : on.next
+      if (on?.mode === 'lane') return !names.hidden ? '' : on.move ? hurry : on.next
       if (on) return ''
       const by = (l) => hypot(me.p.x - l.pts[3][0], me.p.z - l.pts[3][1]) < 30,
         into = 'Ski into the queue, between the ropes'
