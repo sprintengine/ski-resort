@@ -30,8 +30,8 @@ paint.setup(world)
 const lines = offPiste(world)
 paint.setTracks(tracks(lines))
 paint.sky(scene)
-const snow = paint.terrain(scene, world),
-  forest = paint.forest(scene, world.trees)
+const snow = paint.terrain(scene, world)
+paint.forest(scene, world.trees)
 let sharp = Math.min(devicePixelRatio, 1.25)
 const size = () => {
   gl.setPixelRatio(sharp)
@@ -961,7 +961,6 @@ function draw() {
   U.foc.value = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
-  forest(cam.position)
   gl.render(scene, cam)
 }
 gl.compile(scene, cam)

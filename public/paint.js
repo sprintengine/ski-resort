@@ -955,7 +955,6 @@ export function forest(scene, trees) {
         }
       }
   }
-  return () => {}
 }
 // Solid things: a plain shape underneath, and strokes laid over its surface.
 const LIGHT = `vec3 lamp(vec3 col,vec3 n,float em){float l=smoothstep(-.25,.75,dot(n,sun));vec3 s=col*mix(c_deep,vec3(.75),.35)*1.05;return mix(mix(s,col*mix(vec3(1.),c_lit,.7)*1.06,l),col,em);}`
