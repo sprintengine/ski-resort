@@ -1,6 +1,6 @@
 // Makes public/relief.json, which holds the small copies of the mountains that you choose from before you ski. Run it with
 //   node tools/relief.js <folder>
-// The folder holds H.npy, the heights of swissALTI3D every 4 metres from E 2634000 to 2647000 and from N 1165000 down to 1151000,
+// The folder holds H.npy, the heights of swissALTI3D every 4 metres from E 2629000 to 2647000 and from N 1165000 down to 1151000,
 // and osm.json, the runs, the lifts and the railways from OpenStreetMap.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -171,14 +171,12 @@ function wengen() {
       .slice(1)
       .map(Number),
     H = new Float32Array(raw.buffer.slice(raw.byteOffset + start, raw.byteOffset + start + rows * cols * 4)),
-    x0 = 2634100,
+    x0 = 2629492,
     z0 = -1164924,
-    wide = 12800,
+    wide = 17408,
     deep = 13824
   const height = (e, z) => {
-    // There is no survey of the far south-west corner, so the ground beside it is mirrored there.
-    if (e < 2635010 && z > -1155010) e = 2 * 2635010 - e
-    const x = clamp((e - 2634000) / 4 - 0.5, 0, cols - 1.001),
+    const x = clamp((e - 2629000) / 4 - 0.5, 0, cols - 1.001),
       y = clamp((z + 1165000) / 4 - 0.5, 0, rows - 1.001),
       i = x | 0,
       j = y | 0,
@@ -231,7 +229,7 @@ function wengen() {
     taken = new Set()
   for (const r of runs) for (let i = 1; i < r.length; i += 2) taken.add(box(r[i], r[i + 1]))
   const trees = []
-  for (let k = 0; k < 90000 && trees.length < 9000; k++) {
+  for (let k = 0; k < 120000 && trees.length < 12000; k++) {
     const e = x0 + rnd() * wide,
       s = z0 + rnd() * deep,
       [x, z] = to(e, s),
@@ -247,6 +245,7 @@ function wengen() {
     [46.6244, 8.0413, 60, 800], // Grindelwald
     [46.5937, 7.908, 34, 520], // Lauterbrunnen
     [46.559, 7.8925, 26, 330], // Mürren
+    [46.5465, 7.892, 8, 130], // Gimmelwald
     [46.5853, 7.9611, 7, 130], // Kleine Scheidegg
     [46.6129, 7.941, 3, 70], // Männlichen
   ].flatMap(([lat, lon, many, metres]) =>
@@ -258,7 +257,7 @@ function wengen() {
     }),
   )
   // Like most models of high mountains this one is taller than it should be, or it would look flat from above.
-  return pack('wengen', { span: 1.51, raise: 1.7 }, grid(turned, x0, z0, wide, deep, 300), {
+  return pack('wengen', { span: 1.3, raise: 1.7 }, grid(turned, x0, z0, wide, deep, 380), {
     runs,
     lifts,
     rails,
