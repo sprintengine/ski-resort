@@ -9,8 +9,8 @@ beforeEach(async () => {
   server = await start({ port: 0, pulse: 60 })
 })
 afterEach(() => server.close())
-function join(name, at = 0) {
-  const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play?at=${at}`),
+function join(name, at = 0, where = '') {
+  const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play?at=${at}${where}`),
     got = [],
     waiting = []
   ws.on('message', (d) => {
@@ -115,4 +115,31 @@ test('only a player who really moves counts as moving', () => {
   assert.equal(g.players.get(id).moved, 5)
   report(111)
   assert.ok(Date.now() - g.players.get(id).moved < 1000)
+})
+
+test('people meet only those who chose the same place, and a page that names no place is at home', async () => {
+  const old = join('Ada', 100)
+  assert.ok(Math.abs((await old.until((m) => m.all)).clock - 100) < 1)
+  const far = join('Ben', 300, '&area=wengen')
+  const first = await far.until((m) => m.all)
+  assert.deepEqual(first.all, [])
+  assert.ok(Math.abs(first.clock - 300) < 1, 'each place has a time of its own')
+  const near = join('Cleo', 0, '&area=home')
+  assert.deepEqual(
+    (await near.until((m) => m.all)).all.map((p) => p.name),
+    ['Ada'],
+  )
+  assert.equal(far.got.filter((m) => m.join).length, 0)
+  for (const p of [old, far, near]) p.ws.close()
+})
+test('a place that does not exist is refused', async () => {
+  for (const id of ['atlantis', '', '__proto__', 'constructor'])
+    await assert.rejects(
+      new Promise((yes, no) => {
+        const { ws } = join('Ada', 0, `&area=${id}`)
+        ws.on('open', yes)
+        ws.on('error', no)
+      }),
+      /404/,
+    )
 })

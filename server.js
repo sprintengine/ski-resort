@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
+import { roomOf } from './public/areas.js'
 import { beganAt, FULL, Group, KEEP, MOST } from './group.js'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), 'public')
@@ -16,7 +17,7 @@ const TYPES = {
 }
 
 export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
-  let group = null
+  const groups = new Map() // one for each place that somebody is in
   const http = createServer(async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
@@ -32,7 +33,12 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
       res.writeHead(404).end('Not found')
     }
   })
-  const wss = new WebSocketServer({ server: http, path: '/play', maxPayload: 1024 })
+  const wss = new WebSocketServer({
+    server: http,
+    path: '/play',
+    maxPayload: 1024,
+    verifyClient: ({ req }, answer) => (roomOf(req.url) ? answer(true) : answer(false, 404, 'There is no such place')),
+  })
   // Drops anyone who has silently gone, keeps quiet connections open, and forgets the time once nobody has been there for a while.
   const round = setInterval(() => {
     for (const c of wss.clients) {
@@ -42,14 +48,16 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
         c.ping()
       }
     }
-    if (group && !group.players.size && Date.now() - group.emptied > KEEP) group = null
+    for (const [id, g] of groups) if (!g.players.size && Date.now() - g.emptied > KEEP) groups.delete(id)
   }, pulse)
   wss.on('connection', (ws, req) => {
     ws.on('error', () => {})
     ws.on('pong', () => {
       ws.quiet = false
     })
-    group ??= new Group(beganAt(req.url))
+    const { id: place } = roomOf(req.url)
+    if (!groups.has(place)) groups.set(place, new Group(beganAt(req.url)))
+    const group = groups.get(place)
     if (group.players.size >= MOST) return ws.close(FULL, 'full')
     const id = group.add((s) => ws.readyState === 1 && ws.send(s))
     ws.on('message', (data) => (String(data) === 'ping' ? ws.send('pong') : group.hear(id, data)))
