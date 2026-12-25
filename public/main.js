@@ -10,7 +10,8 @@ import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
 import { hear, mute, startSound, thud, tread } from './sound.js'
 import { thumbs } from './touch.js'
-import { chase, downhill, drag, newRig } from './camera.js'
+import { chase, drag, newRig } from './camera.js'
+import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
 import { free } from './lines.js'
 import * as stream from './stream.js'
@@ -49,7 +50,7 @@ async function elsewhere() {
 const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
-  cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 16000 : 7000)
+  cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
 const { world, built, lines, pictures, trodden } = await (WIDE ? elsewhere() : atHome())
 paint.setup(world, pictures)
 if (trodden) paint.setTracks(trodden)
@@ -265,6 +266,7 @@ let playing = false, // until then there is a painting behind the title
   look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0 },
   fov = 60
 const rig = newRig(),
+  course = newCourse(), // the way that you have been going, which the view follows
   held = new Set() // the tickets that players have had, less than zero for the left lane
 const MOST = 2400,
   spray = paint.dabs(scene, MOST, 40),
@@ -689,7 +691,7 @@ function asked(dt = 0) {
     quick: touch.on ? tapped(tap, -touch.x, touch.y, dt, SOON.stick) : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys),
   }
 }
-// Dragging looks round. The view goes back to the way down the hill once you are moving.
+// Dragging looks round. The view goes back to the way ahead once you are moving.
 const canvas = $('#c')
 let hold = null
 canvas.onpointerdown = (e) => {
@@ -1007,20 +1009,12 @@ function aim(body, speed, dt) {
       .multiplyScalar(1 - turn)
       .add(body)
   } else {
-    // It looks down the hill, whatever the skis are doing. Only someone who is walking is seen from behind.
+    if (!rig.on) Object.assign(course, newCourse())
+    // It looks along the run, whatever the skis are doing, and down the hill beside it. Only someone who is
+    // walking is seen from behind. The view stays where it is while they are slow, unless they have only just set off.
     const walking = me.poling > 0.2 && speed < 4.5,
-      hill = downhill(world.height, body.x, body.z),
-      yaw = wait
-        ? Math.PI
-        : walking
-          ? me.yaw
-          : doll || speed > 4.5
-            ? hill
-            : rig.on
-              ? rig.yaw
-              : Math.abs(me.yaw) > 2
-                ? me.yaw
-                : hill
+      ahead = follow(course, world, body.x, body.z, dt, me.yaw).view,
+      yaw = wait ? Math.PI : walking ? me.yaw : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw
     chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0)
   }
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
@@ -1043,6 +1037,15 @@ function draw() {
 }
 gl.compile(scene, cam)
 
+// Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
+async function travel(x, z) {
+  await world.settle(x, z)
+  paint.move(world.origin)
+  paint.follow(gl, performance.now(), true)
+  world.arrive()
+  frames = Math.max(frames, 1)
+}
+
 /* ---------- the painting behind the title ---------- */
 // The mountain from behind the village, in the warm light of the afternoon. It has a time of its own, which play never sees.
 const PICTURE = WIDE
@@ -1050,7 +1053,7 @@ const PICTURE = WIDE
       sec: 330,
       eye: V(start.x, world.height(start.x, start.z) + 60, start.z),
       skyline: 0.1,
-      at: world.about.view || [start.x, start.z + 900],
+      at: [2949, -630],
     }
   : { sec: 507, eye: V(150, 46, 1120), skyline: 0.244 } // the last is how far up the top of the slopes is, in radians
 function paintTitle() {
@@ -1067,15 +1070,13 @@ function paintTitle() {
   cam.updateMatrixWorld()
   draw()
 }
-if (WIDE) {
-  await world.settle(start.x, start.z)
-  paint.move(world.origin)
-  Object.assign(me, newSkier(start.x, start.z, world))
-}
 cam.position.copy(PICTURE.eye)
 paint.light(clock.hourAt(PICTURE.sec))
-paint.follow(gl, 0, true)
-if (WIDE) world.arrive()
+if (WIDE) {
+  await travel(start.x, start.z)
+  Object.assign(me, newSkier(start.x, start.z, world))
+  PICTURE.eye.y = cam.position.y = me.p.y + 60
+} else paint.follow(gl, 0, true)
 lift.update(clock.liftSeconds(PICTURE.sec), 0)
 moveQueue(lift.count(clock.liftSeconds(PICTURE.sec)), 0.05)
 moveCrowd(PICTURE.sec, new Set())
@@ -1095,6 +1096,7 @@ window.G = {
     me.yaw = yaw
     me.v.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed)
   },
+  travel,
   me,
   key,
   world,

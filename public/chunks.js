@@ -3,20 +3,22 @@
 import { area } from './areas.js'
 import { brush, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
-import { far as unpackFar, unpack } from './unpack.js'
+import { COVER, unpack, unpackFar } from './unpack.js'
 const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
   W = N + 2 * PAD,
   LONG = N * CELL,
   { west, north, data } = area(),
   from = new URL(data, import.meta.url)
+const SIZE = 6 // numbers for each tree: where it stands, how tall it is, a number of its own, and whether it is bare
+const WOOD = 0.4 // the part of the trees that is drawn, which makes a wood as thick as it is on the first mountain
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   ss = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 const get = async (name) => {
   const r = await fetch(new URL(name, from))
   if (r.status === 404) return null
   if (!r.ok) throw new Error(`${name}: ${r.status}`)
-  return new Uint8Array(await r.arrayBuffer())
+  return r.arrayBuffer()
 }
 // A smooth line through the points of a run, as [x, z, half the width] at least a metre and a half apart, one after another.
 function trace(q) {
@@ -76,12 +78,12 @@ function smaller(d, n, sizes) {
   }
   return out
 }
-// How big a tree is, and a number that makes it differ from the others, both from where it stands.
+// A number that makes a tree differ from the others, from where it stands.
 const chance = (x, z) => {
   const v = Math.sin(x * 12.99 + z * 78.23) * 43758.5
   return v - Math.floor(v)
 }
-function piece(key, { heights, trees, houses = [] }) {
+function piece(key, { H: heights, trees, houses }) {
   const [c, r] = key.split('_').map(Number),
     x0 = west + c * LONG,
     z0 = north + r * LONG,
@@ -135,21 +137,15 @@ function piece(key, { heights, trees, houses = [] }) {
     }
   // What casts the shadows: the ground, with the trees and the buildings on it.
   const tall = H.slice(),
-    stand = new Float32Array((trees.length / 2) * 5)
+    many = Math.round((trees.length / 5) * WOOD),
+    stand = new Float32Array(many * SIZE)
   const raise = (a, b, y) => {
     if (a >= 0 && b >= 0 && a < N && b < N) tall[b * N + a] = Math.max(tall[b * N + a], y)
   }
-  for (let i = 0; i < trees.length / 2; i++) {
-    const x = trees[i * 2],
-      z = trees[i * 2 + 1],
-      a = Math.min(N - 1, Math.round(x / CELL)),
-      b = Math.min(N - 1, Math.round(z / CELL)),
-      y = H[b * N + a] - 0.3,
-      sd = chance(x0 + x, z0 + z),
-      // The forest gets smaller towards the height at which it stops.
-      h = (5.5 + 7 * chance(z, x)) * (1 - 0.4 * ss(300, 800, y))
-    stand.set([x0 + x, y, z0 + z, h, sd], i * 5)
-    raise(a, b, y + h * 0.8)
+  for (let i = 0; i < many; i++) {
+    const [x, y, z, h, bare] = trees.subarray(i * 5, i * 5 + 5)
+    stand.set([x, y - 0.3, z, h, chance(x, z), bare], i * SIZE)
+    raise(Math.round((x - x0) / CELL), Math.round((z - z0) / CELL), y + h * 0.8)
   }
   const track = new Uint8Array(N * N * 4)
   for (let i = 0; i < track.length; i += 4) track[i] = 128
@@ -164,24 +160,26 @@ function piece(key, { heights, trees, houses = [] }) {
 }
 const buffers = (o) => (ArrayBuffer.isView(o) ? [o.buffer] : o && typeof o === 'object' ? Object.values(o).flatMap(buffers) : [])
 
-// The far mountains, on one coarse map: their heights, and which way they slope and where forest grows.
-function distant({ heights, cover }, { w, h, cell }) {
+// The far mountains, on two coarse maps: the valley, and the land round it. Each has its heights, and a picture that says which
+// way they slope and where forest grows.
+function distant({ w, h, x, z, cell, H, cover }) {
   const slopes = new Uint8Array(w * h * 4)
   for (let j = 0, i = 0; j < h; j++)
     for (let k = 0; k < w; k++, i++) {
-      const u = (heights[j * w + Math.max(0, k - 1)] - heights[j * w + Math.min(w - 1, k + 1)]) / (2 * cell),
-        v = (heights[Math.max(0, j - 1) * w + k] - heights[Math.min(h - 1, j + 1) * w + k]) / (2 * cell),
+      const u = (H[j * w + Math.max(0, k - 1)] - H[j * w + Math.min(w - 1, k + 1)]) / (2 * cell),
+        v = (H[Math.max(0, j - 1) * w + k] - H[Math.min(h - 1, j + 1) * w + k]) / (2 * cell),
         l = 1 / Math.hypot(u, 1, v)
-      slopes.set([u * l * 127 + 128, v * l * 127 + 128, cover[i] === 1 ? 255 : 0, 255], i * 4)
+      slopes.set([u * l * 127 + 128, v * l * 127 + 128, cover[i] === COVER.forest ? 255 : 0, 255], i * 4)
     }
-  return { H: heights, slopes }
+  return { w, h, x, z, cell, H, slopes }
 }
 async function begin() {
   const [json, bytes] = await Promise.all([get('area.json'), get('far.bin')]),
     about = JSON.parse(new TextDecoder().decode(json))
   lines = about.runs.map((r) => trace(r.points))
   index()
-  const far = distant(await unpackFar(bytes, about), about.far),
+  const maps = await unpackFar(bytes),
+    far = [maps.near, maps.rim].map(distant),
     pictures = { drifts: drifts(), range: range(), brush: brush() },
     first = { about, lines: lines.map((l) => l.slice()), far, pictures, drawn: drawn() }
   postMessage({ first }, buffers([first.lines, far, pictures]))
@@ -195,6 +193,7 @@ const packed = new Map(), // pieces as they came, by name, or the promise of one
 let need = [],
   soon = [],
   working = false,
+  busy = '',
   loading = 0
 function load() {
   for (const key of [...need, ...soon]) {
@@ -222,9 +221,10 @@ async function work() {
     const key = need.find((k) => packed.has(k) && !packed.get(k)?.then)
     if (!key) break
     need = need.filter((k) => k !== key)
+    busy = key
     const bytes = packed.get(key)
     if (bytes) {
-      const p = piece(key, await unpack(bytes, key))
+      const p = piece(key, await unpack(bytes, ...key.split('_').map(Number)))
       postMessage({ piece: p }, buffers(p))
     } else postMessage({ missing: key })
     // Whatever has not been asked for lately is let go.
@@ -233,10 +233,12 @@ async function work() {
       if (!need.includes(k) && !soon.includes(k) && !packed.get(k)?.then) packed.delete(k)
     }
   }
+  busy = ''
   working = false
 }
 onmessage = ({ data: m }) => {
-  ;({ need, soon } = m)
+  soon = m.soon
+  need = m.need.filter((k) => k !== busy)
   load()
   work()
 }

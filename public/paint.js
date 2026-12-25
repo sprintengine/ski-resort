@@ -99,10 +99,14 @@ export const U = {
   trk: { value: null },
   trkH: { value: 8 },
   trkF: { value: 1 },
-  fH: { value: null },
-  fN: { value: null },
-  fS: { value: null },
-  fAt: { value: new THREE.Vector4() },
+  ...Object.fromEntries(
+    [0, 1].flatMap((n) => [
+      ['fH' + n, { value: null }],
+      ['fN' + n, { value: null }],
+      ['fS' + n, { value: null }],
+      ['fAt' + n, { value: new THREE.Vector4() }],
+    ]),
+  ),
   corner: { value: null },
 }
 for (const k of KEYS) U['c_' + k] = { value: hex(LOOKS[0][k]) }
@@ -164,11 +168,18 @@ export function light(hour) {
 }
 
 const W = WRAPS ? `&${S - 1}` : ''
-// The coarse map, and how much of the near ground there is at a place. Forest that is too far away for trees is painted on.
-const DISTANT = `uniform highp sampler2D fH;uniform sampler2D fN,fS,corner;uniform vec4 fAt;vec4 away=vec4(0.);
+// The coarse maps of the valley and of the land round it, and how much of the near ground there is at a place. Where there is
+// neither a piece of ground nor a tree, forest is painted on.
+const coarse = (
+  n,
+) => `float far${n}(vec2 p){vec2 m=vec2(textureSize(fH${n},0)),q=clamp((p-fAt${n}.xy)*fAt${n}.z,vec2(0.),m-1.01);ivec2 i=ivec2(q);vec2 f=fract(q);return mix(mix(texelFetch(fH${n},i,0).r,texelFetch(fH${n},i+ivec2(1,0),0).r,f.x),mix(texelFetch(fH${n},i+ivec2(0,1),0).r,texelFetch(fH${n},i+ivec2(1,1),0).r,f.x),f.y);}
+vec2 st${n}(vec2 p){return ((p-fAt${n}.xy)*fAt${n}.z+.5)/vec2(textureSize(fH${n},0));}
+`
+const DISTANT = `uniform highp sampler2D fH0,fH1;uniform sampler2D fN0,fN1,fS0,fS1,corner;uniform vec4 fAt0,fAt1;vec4 away=vec4(0.);
 float nearby(vec2 p){return textureLod(corner,((p-vec2(${AREA.west}.,${AREA.north}.))/${256 * CELL}.+.5)/${S / 256}.,0.).r;}
-float farhgt(vec2 p){vec2 m=vec2(textureSize(fH,0)),q=clamp((p-fAt.xy)*fAt.z,vec2(0.),m-1.01);ivec2 i=ivec2(q);vec2 f=fract(q);return mix(mix(texelFetch(fH,i,0).r,texelFetch(fH,i+ivec2(1,0),0).r,f.x),mix(texelFetch(fH,i+ivec2(0,1),0).r,texelFetch(fH,i+ivec2(1,1),0).r,f.x),f.y);}
-vec4 farslope(vec2 p,float l){vec2 st=((p-fAt.xy)*fAt.z+.5)/vec2(textureSize(fH,0));vec4 b=textureLod(fN,st,max(0.,l-4.));return vec4((b.xy*255.-128.)/127.,b.z,textureLod(fS,st,0.).r);}
+${coarse(0)}${coarse(1)}float valley(vec2 p){vec2 a=p-fAt0.xy,b=fAt0.xy+(vec2(textureSize(fH0,0))-1.)/fAt0.z-p;return clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.);}
+float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1(p):mix(far1(p),far0(p),k);}
+vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS0,st0(p),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS1,st1(p),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
 `
 const FORESTS = `float wood=smoothstep(.25,.6,away.z+(nz.z-.5)*.7+touch*.25)*smoothstep(${TREES - 500}.,${TREES - 50}.,length(p-cameraPosition.xz));if(wood>0.)c=mix(c,mix(mix(c_treeB,c_treeA,.15+.5*l+.5*(nz.w-.5)),c,.12+.25*smoothstep(.5,.8,nz.w+touch*.4)),wood);`
 const COMMON = `precision highp float;precision highp int;
@@ -261,8 +272,7 @@ const field = (format, type, sizes = 1) => {
   return t
 }
 let fields
-function wide({ far, corners, about }) {
-  const { w, h, x, z, cell } = about.far
+function wide({ far, corners }) {
   fields = {
     height: field(THREE.RedFormat, THREE.FloatType),
     tall: field(THREE.RedFormat, THREE.FloatType),
@@ -276,16 +286,17 @@ function wide({ far, corners, about }) {
   U.bT.value = fields.ground
   U.lane.value = fields.lane
   U.trk.value = fields.track
-  const heights = new THREE.DataTexture(far.H, w, h, THREE.RedFormat, THREE.FloatType)
-  heights.needsUpdate = true
-  U.fH.value = heights
-  U.fN.value = picture(far.slopes, w, h)
-  U.fN.value.minFilter = THREE.LinearMipmapLinearFilter
-  U.fN.value.generateMipmaps = true
-  U.fAt.value.set(x, z, 1 / cell, 0)
+  far.forEach(({ w, h, x, z, cell, H, slopes }, n) => {
+    const heights = new THREE.DataTexture(H, w, h, THREE.RedFormat, THREE.FloatType)
+    heights.needsUpdate = true
+    U['fH' + n].value = heights
+    U['fN' + n].value = picture(slopes, w, h)
+    U['fN' + n].value.minFilter = THREE.LinearMipmapLinearFilter
+    U['fN' + n].value.generateMipmaps = true
+    U['fAt' + n].value.set(x, z, 1 / cell, 0)
+  })
   U.corner.value = picture(corners, S / 256, S / 256, THREE.RedFormat)
   U.corner.value.wrapS = U.corner.value.wrapT = THREE.RepeatWrapping
-  U.fS.value = null
 }
 // What the ground that follows you needs from here.
 export const tiles = (gl, plant, fell) => {
@@ -408,13 +419,20 @@ function wideShadows() {
       vec2 w=(p-vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))*${f1(CELL)};if(lit>0.)lit=min(lit,farray(vec3(w.x,y,w.y),d,up,260.));gl_FragColor=vec4(lit,0.,0.,1.);}`,
     { from: castSun, tall: U.tall, square },
   )
-  castFar = plate(
-    FARRAY +
-      `uniform vec3 from;varying vec2 v;void main(){vec2 p=fAt.xy+(v*vec2(textureSize(fH,0))-.5)/fAt.z;float l=max(length(from.xz),.001);gl_FragColor=vec4(farray(vec3(p.x,farhgt(p)+4.,p.y),from.xz/l,max(from.y,.05)/l,40.),0.,0.,1.);}`,
-    { from: castSun },
-  )
-  const { width, height } = U.fH.value.image
-  U.farShade = new THREE.WebGLRenderTarget(width, height, { depthBuffer: false, format: THREE.RedFormat })
+  // The coarse maps have shadows of their own, which are worked out a strip at a time in the picture that is being shown. The
+  // sun moves so little between two of them that nobody sees the strips.
+  const own = [0, 1].map((n) => {
+    const { width, height } = U['fH' + n].value.image,
+      target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: false, format: THREE.RedFormat }),
+      draw = plate(
+        FARRAY +
+          `uniform vec3 from;varying vec2 v;void main(){vec2 p=fAt${n}.xy+(v*vec2(textureSize(fH${n},0))-.5)/fAt${n}.z;float l=max(length(from.xz),.001);gl_FragColor=vec4(farray(vec3(p.x,farhgt(p)+4.,p.y),from.xz/l,max(from.y,.05)/l,${n ? 90 : 40}.),0.,0.,1.);}`,
+        { from: castSun, ['fS' + n]: { value: null } },
+      )
+    U['fS' + n].value = target.texture
+    return (gl, from, to) => draw(gl, target, from, to)
+  })
+  castFar = (gl, from, to) => own.forEach((draw) => draw(gl, from, to))
 }
 // Keeps the sky and the shadows up with the sun. A new set of shadows is drawn out of sight, and then faded in.
 export function follow(gl, now, all) {
@@ -438,11 +456,7 @@ export function follow(gl, now, all) {
   const draw = (k) => {
     behind.texture.generateMipmaps = k === STRIPS - 1
     castShadow(gl, behind, k / STRIPS, (k + 1) / STRIPS)
-    if (castFar) {
-      U.fS.value = null
-      castFar(gl, U.farShade, k / STRIPS, (k + 1) / STRIPS)
-      U.fS.value = U.farShade.texture
-    }
+    castFar?.(gl, k / STRIPS, (k + 1) / STRIPS)
     paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS)
   }
   if (all) {
@@ -527,7 +541,7 @@ export function terrain(scene, world) {
     rings = [],
     pg = new THREE.PlaneGeometry(n, n, n, n)
   pg.rotateX(-Math.PI / 2)
-  for (let k = 0; k < (WRAPS ? 8 : 7); k++) {
+  for (let k = 0; k < (WRAPS ? 9 : 7); k++) {
     const s = 2 ** k,
       u = { mid: { value: new THREE.Vector2() }, s: { value: s }, hole: { value: k ? ((n / 2 - 5) * s) / 2 : 0 } }
     add(
@@ -568,7 +582,7 @@ export function terrain(scene, world) {
     return g
   }
   const bands = []
-  for (let k = 0; k < (WRAPS ? 12 : 11); k++) {
+  for (let k = 0; k < (WRAPS ? 13 : 11); k++) {
     const u = {
       mid: { value: new THREE.Vector2() },
       inn: { value: new THREE.Vector2() },
@@ -620,7 +634,7 @@ export function terrain(scene, world) {
     bands.forEach((b, k) => {
       const s = s0 * 2 ** k,
         R = (N / 2) * s
-      b.m.visible = R < (WRAPS ? 14000 : 5200)
+      b.m.visible = R < (WRAPS ? 30000 : 5200)
       b.u.s.value = s
       b.u.mid.value.set(cam.position.x + f.x * R * 0.55, cam.position.z + f.z * R * 0.55)
       b.u.inn.value.set(cam.position.x + f.x * R * 0.275, cam.position.z + f.z * R * 0.275)
@@ -911,7 +925,7 @@ export function forest(scene, trees, most = trees.length) {
       if (!groves.has(key)) groves.set(key, { box: new THREE.Box3(), trees: [] })
       const grove = groves.get(key)
       fresh.add(grove)
-      grove.trees.push([...t, k < 0.05 ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1])
+      grove.trees.push([...t, (WRAPS ? t[5] : k < 0.05) ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1])
       for (const y of [0, t[3]]) for (const e of [-3, 3]) grove.box.expandByPoint(V3(t[0] + e, t[1] + y, t[2] + e))
     }
     for (const g of fresh) g.mid = g.box.getBoundingSphere(new THREE.Sphere())

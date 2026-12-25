@@ -29,17 +29,25 @@ const runOf = (r, flat) => {
   const pts = [],
     wide = []
   for (let i = 0; i < flat.length; i += 3) {
-    pts.push([flat[i], flat[i + 1]])
+    pts.push([flat[i], flat[i + 1], flat[i + 2]])
     wide.push(flat[i + 2])
   }
   const w = wide.reduce((a, b) => a + b, 0) / wide.length
-  return { name: r.name || r.number || '', number: r.number, colour: r.colour, c: COLOUR[r.colour], pts, line: pts, wide, w }
+  return {
+    name: r.name || r.number || '',
+    number: r.number,
+    colour: r.colour,
+    c: COLOUR[r.colour],
+    pts,
+    line: pts.map(([x, z]) => [x, z]),
+    wide,
+    w,
+  }
 }
 
 export function open({ about, lines, far, worker }) {
   const H = new Float32Array(S * S),
     M = new Uint8Array(S * S),
-    { x: fx, z: fz, cell, w: fw, h: fh } = about.far,
     corners = new Uint8Array(SIDE * SIDE), // how much of the near ground shows at the corners of the pieces, up to 255
     level = new Float32Array(SIDE * SIDE),
     slots = Array(SIDE * SIDE).fill(null),
@@ -55,14 +63,20 @@ export function open({ about, lines, far, worker }) {
     slotOf = (c, r) => mod(r, SIDE) * SIDE + mod(c, SIDE),
     within = (c, r) => c >= origin[0] && r >= origin[1] && c < origin[0] + SIDE && r < origin[1] + SIDE
 
-  const farAt = (x, z) => {
-    const u = clamp((x - fx) / cell, 0, fw - 1.001),
-      v = clamp((z - fz) / cell, 0, fh - 1.001),
-      i = (v | 0) * fw + (u | 0),
+  const on = ({ x: fx, z: fz, cell, w, h, H: A }, x, z) => {
+    const u = clamp((x - fx) / cell, 0, w - 1.001),
+      v = clamp((z - fz) / cell, 0, h - 1.001),
+      i = (v | 0) * w + (u | 0),
       a = u % 1,
-      b = v % 1,
-      A = far.H
-    return (A[i] * (1 - a) + A[i + 1] * a) * (1 - b) + (A[i + fw] * (1 - a) + A[i + fw + 1] * a) * b
+      b = v % 1
+    return (A[i] * (1 - a) + A[i + 1] * a) * (1 - b) + (A[i + w] * (1 - a) + A[i + w + 1] * a) * b
+  }
+  // The map of the valley gives way to the coarser one of the land round it over its last 400 m. The painter does the same.
+  const farAt = (x, z) => {
+    const [a, b] = far,
+      in_ = Math.min(x - a.x, z - a.z, a.x + (a.w - 1) * a.cell - x, a.z + (a.h - 1) * a.cell - z) / 400
+    if (in_ >= 1) return on(a, x, z)
+    return in_ <= 0 ? on(b, x, z) : on(b, x, z) * (1 - in_) + on(a, x, z) * in_
   }
   // How much of the near ground there is at a place, from 0 to 1.
   const near = (x, z) => {
@@ -129,7 +143,11 @@ export function open({ about, lines, far, worker }) {
 
   worker.onmessage = ({ data }) => {
     if (data.missing) absent.add(data.missing)
-    else if (data.piece) here.set(data.piece.key, data.piece)
+    else if (data.piece) {
+      // A list that was sent while this piece was on its way asks for it once more, so it can come twice.
+      const { key } = data.piece
+      if (!slots.some((s) => s?.key === key)) here.set(key, data.piece)
+    }
     asked = ''
   }
   // Asks for what is missing, the nearest to where you will soon be first, and for the pieces just outside the square.
@@ -177,7 +195,7 @@ export function open({ about, lines, far, worker }) {
       send(name, pictures[name][0], 4, 64)
       out.push(() => pictures[name].forEach((d, k) => k && painter.upload(name, k, X >> k, Y >> k, N >> k, N >> k, d, 0)))
     }
-    const list = Array.from({ length: trees.length / 5 }, (_, i) => Array.from(trees.subarray(i * 5, i * 5 + 5)))
+    const list = Array.from({ length: trees.length / 6 }, (_, i) => Array.from(trees.subarray(i * 6, i * 6 + 6)))
     slot.trees = list
     out.push(() => things.plant(list))
     out.push(() => painter.plant(list))

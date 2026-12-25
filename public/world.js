@@ -587,6 +587,7 @@ export function open({ H, M, NX, NZ, T, B, trees, runs, patches }) {
     runs,
     patches,
     ...things,
+    lean: 0.25, // every run here goes towards positive z, and so does the view beside them
     edge: [-1000, 1000, -850, 990],
     ice: (x, z) => frozen(patches, x, z),
     height: (x, z) => at(H, x, z),

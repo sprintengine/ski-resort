@@ -1,30 +1,108 @@
-// A stand-in, until the data piece brings the real one.
-const inflate = async (b) =>
-  new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
-function heights(b, w, h, unit) {
+// Reads the files in public/wengen. The bytes are written down in tools/README.md. It needs nothing but a browser or Node.
+const inflate = async (data) =>
+  new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
+// Each height is stored as how far it is from what the three before it make you expect: all the low bytes, and then the high ones.
+function heights(bytes, at, w, h, low, step) {
   const n = w * h,
     q = new Int32Array(n),
-    out = new Float32Array(n)
-  for (let j = 0, i = 0; j < h; j++)
-    for (let k = 0; k < w; k++, i++) {
-      const v = b[i] | (b[n + i] << 8),
-        d = (v >>> 1) ^ -(v & 1)
-      q[i] = d + (j ? q[i - w] : 0) + (k ? q[i - 1] : 0) - (j && k ? q[i - w - 1] : 0)
-      out[i] = q[i] * unit
+    H = new Float32Array(n)
+  for (let i = 0, r = 0; r < h; r++)
+    for (let c = 0; c < w; c++, i++) {
+      const v = bytes[at + i] | (bytes[at + n + i] << 8),
+        left = c ? q[i - 1] : 0,
+        up = r ? q[i - w] : 0,
+        both = c && r ? q[i - w - 1] : 0
+      q[i] = left + up - both + ((v >> 1) ^ -(v & 1))
+      H[i] = low + q[i] * step
     }
-  return out
+  return H
 }
-export async function unpack(bytes) {
-  const b = await inflate(bytes),
-    n = 264 * 264,
-    t = b.slice(n * 2 + 65536)
-  return {
-    heights: heights(b, 264, 264, 0.05),
-    cover: b.subarray(n * 2, n * 2 + 65536),
-    trees: Float32Array.from(new Uint16Array(t.buffer), (v) => v / 100),
+export const SIZE = 512, // metres along a side of a chunk
+  CELL = 2, // metres between two heights
+  SIDE = 256, // heights along a side, without the edge
+  EDGE = 4, // heights that are copied from the neighbours on each side
+  WEST = -6400, // where column 0 begins
+  NORTH = -6912, // where row 0 begins
+  COLUMNS = 25,
+  ROWS = 27
+export const COVER = {
+  open: 0,
+  piste: 1,
+  forest: 2,
+  rock: 3,
+  water: 4,
+  building: 5,
+  road: 6,
+  rail: 7,
+  scree: 8,
+  glacier: 9,
+}
+// One chunk, from the bytes of <column>_<row>.bin.
+export async function unpack(data, column, row) {
+  const buffer = await inflate(data),
+    view = new DataView(buffer),
+    bytes = new Uint8Array(buffer)
+  if (view.getUint32(0, true) !== 0x32434757) throw new Error('This is not a chunk of the valley')
+  const wide = view.getUint16(4, true),
+    side = view.getUint16(6, true),
+    low = view.getFloat32(8, true),
+    step = view.getFloat32(12, true),
+    many = view.getUint16(16, true),
+    built = view.getUint16(18, true),
+    x0 = WEST + column * SIZE,
+    z0 = NORTH + row * SIZE,
+    H = heights(bytes, 32, wide, wide, low, step)
+  let at = 32 + wide * wide * 2
+  const cover = bytes.slice(at, (at += side * side))
+  const height = (x, z) => {
+    const u = (x - x0) / CELL + EDGE,
+      v = (z - z0) / CELL + EDGE,
+      i = Math.min(u | 0, wide - 2),
+      j = Math.min(v | 0, wide - 2),
+      a = u - i,
+      b = v - j,
+      k = j * wide + i
+    return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + wide] * (1 - a) + H[k + wide + 1] * a) * b
   }
+  // Each tree is x, y, z, height and kind (0 is a conifer, 1 is a tree that has lost its leaves).
+  const trees = new Float32Array(many * 5)
+  for (let i = 0; i < many; i++) {
+    const x = x0 + view.getUint16(at + i * 2, true) / 128,
+      z = z0 + view.getUint16(at + (many + i) * 2, true) / 128
+    trees.set([x, height(x, z), z, bytes[at + many * 4 + i] / 4, bytes[at + many * 5 + i]], i * 5)
+  }
+  at += many * 6
+  const houses = []
+  for (let i = 0; i < built; i++, at += 16) {
+    const g = (k) => view.getUint16(at + k * 2, true)
+    houses.push({
+      x: x0 + g(0) / 128,
+      y: low + g(5) * step,
+      z: z0 + g(1) / 128,
+      w: g(2) / 64,
+      d: g(3) / 64,
+      a: (g(4) / 65536) * Math.PI * 2,
+      h: g(6) / 16,
+      kind: g(7),
+    })
+  }
+  return { column, row, x: x0, z: z0, H, cover, trees, houses, height }
 }
-export async function far(bytes, { far: { w, h } }) {
-  const b = await inflate(bytes)
-  return { heights: heights(b, w, h, 0.5), cover: b.subarray(w * h * 2) }
+// The two maps in far.bin: `near` is the valley, and `rim` is the land for some kilometres round it. In both, height i of a
+// row stands at x + i * cell.
+export async function unpackFar(data) {
+  const buffer = await inflate(data),
+    view = new DataView(buffer),
+    bytes = new Uint8Array(buffer)
+  if (view.getUint32(0, true) !== 0x32464757) throw new Error('This is not the far map of the valley')
+  let at = 64
+  const read = (head) => {
+    const w = view.getUint16(head, true),
+      h = view.getUint16(head + 2, true),
+      f = (k) => view.getFloat32(head + 4 + k * 4, true),
+      H = heights(bytes, at, w, h, f(3), f(4))
+    at += w * h * 2
+    return { w, h, x: f(0), z: f(1), cell: f(2), H, cover: bytes.slice(at, (at += w * h)) }
+  }
+  return { near: read(8), rim: read(32) }
 }

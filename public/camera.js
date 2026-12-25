@@ -1,5 +1,5 @@
-// The camera stays uphill of the skier and looks down the mountain. Turning the skis does not turn it. It only
-// comes round, slowly, when the hill itself does, and it can be dragged to look anywhere.
+// The camera stays behind the skier and looks along the run, or down the mountain beside it. Turning the skis does not turn it.
+// It only comes round, slowly, when the run or the hill does, and it can be dragged to look anywhere.
 import * as THREE from 'three'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -13,6 +13,7 @@ export const newRig = () => ({
   mid: V(),
   yaw: 0,
   turn: 0,
+  gather: 0, // how fast that turning is speeding up
   arm: 6,
   rise: 0,
   dip: 0,
@@ -21,12 +22,6 @@ export const newRig = () => ({
   at: V(),
   look: { yaw: 0, up: 0, held: false, idle: 9 },
 })
-// The way down the mountain as a whole, and not over the bump that you happen to be on.
-export function downhill(height, x, z, r = 45) {
-  const across = (height(x - r, z) - height(x + r, z)) / (2 * r),
-    down = (height(x, z - r) - height(x, z + r)) / (2 * r)
-  return Math.atan2(across * 0.8, down + 0.25)
-}
 // Someone has dragged the view by this much, in radians.
 export function drag(rig, yaw, up) {
   rig.look.yaw = wrap(rig.look.yaw + yaw)
@@ -37,14 +32,17 @@ export function drag(rig, yaw, up) {
 export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0) {
   const { mid, eye, look } = rig
   if (!rig.on || mid.distanceTo(body) > 12) {
-    Object.assign(rig, { on: true, yaw, turn: 0, arm: 6, rise: 0, dip: 0 })
+    Object.assign(rig, { on: true, yaw, turn: 0, gather: 0, arm: 6, rise: 0, dip: 0 })
     look.yaw = 0
     mid.copy(body)
   }
   const k = foot ? 1.8 : 0.8,
     most = foot ? ON_FOOT : FASTEST,
-    pull = k * k * wrap(yaw - rig.yaw) - 2 * k * rig.turn
-  rig.turn = clamp(rig.turn + pull * dt, -most, most)
+    want = clamp((k / 2) * wrap(yaw - rig.yaw), -most, most)
+  // It is drawn towards the speed that it wants, and the pull itself comes on gently, so the turning never starts or stops with
+  // a jerk.
+  rig.gather += (2 * k * (want - rig.turn) - rig.gather) * (foot ? 1 : ease(4, dt))
+  rig.turn = clamp(rig.turn + rig.gather * dt, -most, most)
   rig.yaw = wrap(rig.yaw + rig.turn * dt)
   // It only ever closes the gap, so it cannot swing past you and back again.
   const f = V(Math.sin(rig.yaw), 0, Math.cos(rig.yaw)),
