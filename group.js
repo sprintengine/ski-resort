@@ -1,4 +1,4 @@
-// The rules of the mountain that everyone shares. The Node server and the Cloudflare one both keep to these.
+// The rules of a place that everyone there shares. The Node server and the Cloudflare one both keep to these.
 export const MOST = 16 // players at once
 export const KEEP = 10 * 60e3 // how long the time of day is remembered when nobody is there
 export const FULL = 1013 // what a player is told when there is no room
@@ -8,7 +8,7 @@ export const LEFT = 4000 // what a player is told when that happens
 const FIELDS = 10 // numbers in one report of where a skier is
 const RATE = 40 // messages that one player may send in a second
 
-// Everyone skis on the same mountain. The first to arrive brings the time on their own clock, in seconds, with them.
+// Everyone who chose the same place skis together there. The first to arrive brings the time on their own clock, in seconds, with them.
 export function beganAt(url) {
   const at = Number(new URL(url, 'http://x').searchParams.get('at'))
   return Date.now() - (at > 0 && at < 1e6 ? at * 1000 : 0)
