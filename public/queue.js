@@ -57,11 +57,18 @@ const chance = (n, side, k) => {
   return v - Math.floor(v)
 }
 const DAYS = EMPTIES * PACE
+// How many people come for each chair, by the hour. More than one makes the queue grow. It is busy twice a day and quiet in between,
+// so that the queue gets shorter again. Every player who takes a chair leaves one more person waiting.
 const BUSY = [
   [8, 0.35],
   [9, 0.7],
   [10, 1.15],
-  [14.5, 1.05],
+  [10.7, 1.1],
+  [11, 0.7],
+  [11.9, 0.7],
+  [12.2, 1.15],
+  [12.9, 1.1],
+  [13.2, 0.7],
   [16.5, 0.6],
 ]
 const busy = (h) => {

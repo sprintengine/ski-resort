@@ -87,3 +87,22 @@ test('everyone who joins before the lift shuts gets to the top', () => {
   const strangers = Math.max(...[-1, 1].flatMap((side) => people(chairAt(untilLast(0) - 7), side, none).map((c) => c.ticket)))
   assert.ok(strangers / PACE + 90 < EMPTIES)
 })
+test('the queue stays between the ropes and the lane, however often a group comes back', () => {
+  for (const [many, lap, most] of [
+    [1, 120, 17],
+    [4, 180, 30],
+  ]) {
+    const held = new Set(),
+      l = lane(-1)
+    let longest = 0
+    for (let sec = DAY / 9; liftOpen(sec); sec += lap / many) {
+      const now = chairAt(sec),
+        crowd = people(now, -1, held)
+      longest = Math.max(longest, crowd.filter((c) => c.ticket > now).length)
+      held.add(-ticketFor(l, mouthAt(l), now, crowd, held))
+    }
+    assert.ok(longest <= most, `${longest} people wait when ${many} come back every ${lap} seconds`)
+    const late = people(chairAt(EMPTIES), -1, held).filter((c) => c.ticket > chairAt(EMPTIES) - 40)
+    assert.equal(late.length, 0, 'and nobody hangs on a chair at night')
+  }
+})
