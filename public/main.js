@@ -3,7 +3,7 @@ import { area, start as chosen } from './areas.js'
 import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
-import { newSkier, pitch, press as pressFor, ROCK, sheer, SOON, step, tapped, way } from './ski.js'
+import { newSkier, press as pressFor, rocky, sheer, SOON, step, tapped, way } from './ski.js'
 import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
@@ -452,10 +452,17 @@ function toTop() {
   ride = wait = doll = null
   rig.on = false
 }
-const onRock = () => pitch(world.height, doll.hip.x, doll.hip.z) > ROCK * 0.95
+const onRock = () => doll.still < 1 && rocky(world, doll.hip.x, doll.hip.z)
 const canRise = () => !!doll && !dead && !doll.flail && doll.since > 1.2 && !onRock()
 function getUp() {
-  const { x, z } = doll.hip
+  let { x, z } = doll.hip
+  // Whoever lies on rock gets up at the foot of it.
+  for (let i = 0; i < 60 && rocky(world, x, z); i++) {
+    const n = world.normal(x, z),
+      l = Math.hypot(n[0], n[2])
+    x += (n[0] / l) * 1.5
+    z += (n[2] / l) * 1.5
+  }
   me.p.set(x, 0, z)
   world.wall(me.p, 0.8)
   me.p.y = world.height(me.p.x, me.p.z)

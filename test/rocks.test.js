@@ -72,6 +72,16 @@ test('skis do not hold on bare rock, and a run is never rock', () => {
     'steep snow',
   )
 })
+test('whoever skis into the foot of a wall comes to a stop there, and does not fall', () => {
+  const { me, why } = ski(
+    ground((z) => (z < 8 ? 0 : (z - 8) * tan(58))),
+    {},
+    6,
+    9,
+  )
+  assert.equal(why, undefined)
+  assert.ok(me.p.z < 12 && me.v.length() < 2, `${me.p.z} at ${me.v.length()}`)
+})
 test('over a high cliff there is no way back, and a jump that ends well is left alone', () => {
   const edge = (drop, below) => ground((z) => (z < 5 ? 0 : z < 6 ? -drop * (z - 5) : -drop - (z - 6) * tan(below)))
   assert.equal(ski(edge(80, 10), {}, 4, 12).why, 'drop')

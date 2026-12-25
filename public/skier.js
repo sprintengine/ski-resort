@@ -1007,6 +1007,7 @@ export function ragdoll(o, vel, world, falling = false) {
     speed: 9,
     flail: falling, // whether the arms and legs beat the air, until the ground comes
     since: 0, // seconds since the first knock
+    still: 0, // seconds that they have been lying still
     step(dt) {
       doll.age += dt
       if (doll.flail) {
@@ -1064,6 +1065,7 @@ export function ragdoll(o, vel, world, falling = false) {
         }
       }
       doll.speed = pts[hip].p.distanceTo(pts[hip].o) / dt
+      doll.still = doll.speed < 0.6 ? doll.still + dt : 0
     },
     draw() {
       o.position.set(0, 0, 0)

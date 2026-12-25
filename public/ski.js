@@ -134,6 +134,8 @@ export function pitch(height, x, z) {
 // Steeper than this, about 50 degrees, no snow stays on the ground, and skis do not hold on bare rock. No run is nearly as steep.
 export const ROCK = 1.2
 const HOLD = 0.3 // seconds on rock before the skis go
+// Whether a place is bare rock. The snow at the foot of a wall is not, although the ground round it is steep.
+export const rocky = (world, x, z) => pitch(world.height, x, z) > ROCK && world.normal(x, z)[1] < 0.7
 // Whether someone who has just left the ground is on the way to a crash far below, with nothing to be done about it.
 function doomed(me, height) {
   const p = me.p.clone(),
@@ -195,7 +197,8 @@ export function step(me, input, world, dt, emit = () => {}) {
   }
   const slick = ice * Math.min(1, me.lost * 6) // how little the snow holds
 
-  const bare = !me.air && me.piste < 0.5 && pitch(world.height, p.x, p.z) > ROCK
+  // Someone who runs into the foot of a wall comes to a stop there, and only the way down throws them.
+  const bare = !me.air && me.piste < 0.5 && speed > 2.5 && v.y < 0 && rocky(world, p.x, p.z)
   me.bare = bare ? (me.bare || 0) + dt : 0
   if (me.bare > HOLD) {
     me.bare = 0
