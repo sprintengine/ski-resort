@@ -1,7 +1,9 @@
 // Everything is painted with strokes that belong to the thing they paint.
 import * as THREE from 'three'
-import { S, HALF, SMOOTH, rnd } from './world.js'
+import { area } from './areas.js'
+import { CELL, S, HALF, rnd } from './world.js'
 import { REACH } from './lines.js'
+import { TILE } from './maps.js'
 const V3 = (...a) => new THREE.Vector3(...a),
   hex = (h) => {
     const c = parseInt(h, 16)
@@ -63,6 +65,17 @@ export const LOOKS = [
     stars: 1,
   },
 ]
+// A place that is bigger than the ground kept ready has its ground in fields that wrap round, and a coarse map beyond them.
+const AREA = area(),
+  WRAPS = !!AREA.data,
+  EDGE = HALF - 64,
+  f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`),
+  // Where a place lies in the fields, counted in heights.
+  GRID = WRAPS ? (p) => `(${p}*${1 / CELL}+vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))` : (p) => `(${p}+${HALF}.)`,
+  UV = WRAPS ? (p) => `((${GRID(p)}+.5)/${S}.)` : (p) => `((${p}+${HALF}.5)/${S}.)`,
+  LESS = CELL > 1 ? `-${f1(Math.log2(CELL))}` : '', // the sharper copy of a picture to use where its dots are bigger
+  HAZE = WRAPS ? 8500 : 1500 // metres. The real mountains are far away, and have to be seen.
+const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 export const U = {
   hT: { value: null },
@@ -86,6 +99,15 @@ export const U = {
   trk: { value: null },
   trkH: { value: 8 },
   trkF: { value: 1 },
+  ...Object.fromEntries(
+    [0, 1].flatMap((n) => [
+      ['fH' + n, { value: null }],
+      ['fN' + n, { value: null }],
+      ['fS' + n, { value: null }],
+      ['fAt' + n, { value: new THREE.Vector4() }],
+    ]),
+  ),
+  corner: { value: null },
 }
 for (const k of KEYS) U['c_' + k] = { value: hex(LOOKS[0][k]) }
 // The light through the day. Each hour names the look it has, and the hours between are blended.
@@ -135,7 +157,9 @@ export function light(hour) {
     up = high * (0.36 + 0.27 * high), // low for most of the morning and the afternoon, so that shadows are long
     moon = hour > 18 || hour < 6.4
   const e = moon ? 0.42 : up,
-    z = moon ? -0.45 : 1.75 - 2.75 * day
+    // The real sun of late winter comes up in the east-south-east, stands in the south at half past twelve, and goes down in the
+    // west-south-west.
+    z = moon ? -0.45 : WRAPS ? 1.25 - 2.37 * day : 1.75 - 2.75 * day
   U.sun.value.set(Math.sin(z) * Math.cos(e), Math.sin(e), Math.cos(z) * Math.cos(e))
   U.glow.value = moon
     ? Math.max(sm(18, 18.7, hour), 1 - sm(5.8, 6.4, hour)) * (hour > 18 || hour < 6.4 ? 1 : 0)
@@ -143,27 +167,41 @@ export function light(hour) {
   U.disc.value = moon ? U.glow.value : 1
 }
 
-const TILE = 96 // the picture of what the wind does to snow repeats every so many metres
+const W = WRAPS ? `&${S - 1}` : ''
+// The coarse maps of the valley and of the land round it, and how much of the near ground there is at a place. Where there is
+// neither a piece of ground nor a tree, forest is painted on.
+const coarse = (
+  n,
+) => `float far${n}(vec2 p){vec2 m=vec2(textureSize(fH${n},0)),q=clamp((p-fAt${n}.xy)*fAt${n}.z,vec2(0.),m-1.01);ivec2 i=ivec2(q);vec2 f=fract(q);return mix(mix(texelFetch(fH${n},i,0).r,texelFetch(fH${n},i+ivec2(1,0),0).r,f.x),mix(texelFetch(fH${n},i+ivec2(0,1),0).r,texelFetch(fH${n},i+ivec2(1,1),0).r,f.x),f.y);}
+vec2 st${n}(vec2 p){return ((p-fAt${n}.xy)*fAt${n}.z+.5)/vec2(textureSize(fH${n},0));}
+`
+const DISTANT = `uniform highp sampler2D fH0,fH1;uniform sampler2D fN0,fN1,fS0,fS1,corner;uniform vec4 fAt0,fAt1;vec4 away=vec4(0.);
+float nearby(vec2 p){return textureLod(corner,((p-vec2(${AREA.west}.,${AREA.north}.))/${256 * CELL}.+.5)/${S / 256}.,0.).r;}
+${coarse(0)}${coarse(1)}float valley(vec2 p){vec2 a=p-fAt0.xy,b=fAt0.xy+(vec2(textureSize(fH0,0))-1.)/fAt0.z-p;return clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.);}
+float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1(p):mix(far1(p),far0(p),k);}
+vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS0,st0(p),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS1,st1(p),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
+`
+const FORESTS = `float wood=smoothstep(.25,.6,away.z+(nz.z-.5)*.7+touch*.25)*smoothstep(${TREES - 500}.,${TREES - 50}.,length(p-cameraPosition.xz));if(wood>0.)c=mix(c,mix(mix(c_treeB,c_treeA,.15+.5*l+.5*(nz.w-.5)),c,.12+.25*smoothstep(.5,.8,nz.w+touch*.4)),wood);`
 const COMMON = `precision highp float;precision highp int;
 uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,shA,shB,trk,nT;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,stars,t;uniform vec3 sun,me;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-float hgt(vec2 p){vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i,0).r,texelFetch(hT,i+ivec2(1,0),0).r,f.x),mix(texelFetch(hT,i+ivec2(0,1),0).r,texelFetch(hT,i+ivec2(1,1),0).r,f.x),f.y);return h-.3*length(max(abs(p)-${HALF - 4}.,0.));}
+${WRAPS ? DISTANT : ''}float hgt(vec2 p){${WRAPS ? `float near=nearby(p),away=near<1.?farhgt(p):0.;if(near<=0.)return away;vec2 q=${GRID('p')};ivec2 i=ivec2(floor(q));` : `vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);`}vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i${W},0).r,texelFetch(hT,(i+ivec2(1,0))${W},0).r,f.x),mix(texelFetch(hT,(i+ivec2(0,1))${W},0).r,texelFetch(hT,(i+ivec2(1,1))${W},0).r,f.x),f.y);${WRAPS ? 'return mix(away,h,near);' : `return h-.3*length(max(abs(p)-${HALF - 4}.,0.));`}}
 float dip,touch=0.,icy=0.;vec4 nz;
 vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
-vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(960.,1015.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}
-vec4 ground(vec2 p,float l){vec2 st=(p+${HALF}.5)/${S}.;return laid(p,textureLod(bT,st,l),mix(textureLod(shA,st,l).r,textureLod(shB,st,l).r,shMix),l);}
-vec3 snow(vec2 p,vec4 g){vec2 st=(p+${HALF}.5)/${S}.;float off=1.-g.w;vec2 big=(textureLod(bT,st,5.).xy*255.-128.)/127.;vec4 wide=textureLod(nT,p/431.,0.);
+${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=mix(away.w,s,k);b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
+vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shA,st,l${LESS}).r,textureLod(shB,st,l${LESS}).r,shMix),l);}
+vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,0.);
  float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,1.25,off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
  float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
  float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,1.);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1)));}
- vec4 k=textureLod(trk,st,0.);icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
-  float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,(1.-k.g)*${REACH.toFixed(1)})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
+ ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+  float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  return c;}
-vec3 fogc(vec3 c,vec3 p){vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));return mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/1500.,1.35)));}
+vec3 fogc(vec3 c,vec3 p){vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));return mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/${HAZE}.,1.35)));}
 `
 const PLACE = `vec4 place(vec3 w,vec2 o,float bias){vec4 v=viewMatrix*vec4(w,1.);vec4 c=projectionMatrix*v;float z=min(v.z+bias,-.31);if(v.z>-.35)return vec4(2.,2.,2.,1.);c.z=(projectionMatrix[2][2]*z+projectionMatrix[3][2])/(-z)*c.w;c.xy+=o/res*2.*c.w;return c;}
 vec2 along(vec3 w,vec3 d){vec3 v=(viewMatrix*vec4(w,1.)).xyz,e=mat3(viewMatrix)*d;float z=max(-v.z,.5);return foc*(e.xy/z+v.xy*e.z/(z*z));}
@@ -204,141 +242,7 @@ const picture = (data, w, h, format = THREE.RGBAFormat, type = THREE.UnsignedByt
   t.needsUpdate = true
   return t
 }
-// A square of smooth noise that meets itself at its edges, `n` cells wide. It has its own seed, because `rnd` is shared.
-let grit = 11
-const quilt = (n) => {
-  const a = Float32Array.from({ length: n * n }, () => (grit = (grit * 16807) % 2147483647) / 2147483647)
-  return (x, y) => {
-    const i = Math.floor(x),
-      j = Math.floor(y),
-      u = x - i,
-      v = y - j,
-      s = u * u * (3 - 2 * u),
-      t = v * v * (3 - 2 * v),
-      l = ((i % n) + n) % n,
-      r = (l + 1) % n,
-      p = (((j % n) + n) % n) * n,
-      q = (p + n) % (n * n)
-    return (a[p + l] * (1 - s) + a[p + r] * s) * (1 - t) + (a[q + l] * (1 - s) + a[q + r] * s) * t
-  }
-}
-// What the wind does to snow: which way it slopes, and two kinds of blotches.
-function drifts() {
-  const n = 512,
-    h = new Float32Array(n * n),
-    d = new Uint8Array(n * n * 4),
-    [A, B, C, D, E] = [9, 20, 6, 12, 25].map(quilt)
-  for (let y = 0, i = 0; y < n; y++)
-    for (let x = 0; x < n; x++, i++) {
-      const u = x / n,
-        v = y / n,
-        a = A(u * 9, v * 9),
-        b = B(u * 20, v * 20),
-        e = E(u * 25, v * 25),
-        w = Math.sin(6.2832 * (13 * u + 41 * v) + a * 15 + b * 5)
-      h[i] = a * 0.9 + b * 0.28 + 0.055 * (w + 0.3 * w * w) * sm(0.4, 0.8, C(u * 6, v * 6))
-      d[i * 4 + 2] = 255 * (D(u * 12, v * 12) * 0.6 + e * 0.4)
-      d[i * 4 + 3] = 255 * (C(u * 6 + 2.5, v * 6 + 1.5) * 0.6 + B(u * 20 + 7, v * 20) * 0.4)
-    }
-  for (let y = 0, i = 0; y < n; y++)
-    for (let x = 0; x < n; x++, i++) {
-      const k = (n / TILE) * 255 * 0.5
-      d[i * 4] = 127.5 + k * (h[y * n + ((x + n - 1) % n)] - h[y * n + ((x + 1) % n)])
-      d[i * 4 + 1] = 127.5 + k * (h[((y + n - 1) % n) * n + x] - h[((y + 1) % n) * n + x])
-    }
-  const t = picture(d, n, n)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.minFilter = THREE.LinearMipmapLinearFilter
-  t.generateMipmaps = true
-  return t
-}
-// Adds the hollows of the ground to its picture, and works out how far across its run each groomed spot is.
-function carve(world, ground) {
-  const { H, runs } = world,
-    d = ground.image.data,
-    lane = new Uint16Array(S * S),
-    best = new Float32Array(S * S).fill(99),
-    r = 4
-  for (let j = r; j < S - r; j++)
-    for (let i = j * S + r; i < j * S + S - r; i++)
-      d[i * 4 + 2] = 127.5 + 90 * (H[i] - (H[i - r] + H[i + r] + H[i - r * S] + H[i + r * S]) / 4)
-  for (const { pts, wide, far, moguls } of runs)
-    for (let i = 1; i < pts.length - 1; i++) {
-      const bumpy = moguls && far[i] > moguls[0] && far[i] < moguls[1] // nobody grooms the moguls
-      const [x, z] = pts[i],
-        R = wide[i] + 4,
-        tx = pts[i + 1][0] - pts[i - 1][0],
-        tz = pts[i + 1][1] - pts[i - 1][1],
-        l = Math.hypot(tx, tz)
-      for (let c = Math.ceil(z - R); c <= z + R; c++)
-        for (let a = Math.ceil(x - R); a <= x + R; a++) {
-          if (Math.abs((a - x) * tx + (c - z) * tz) > l * 1.1) continue
-          const across = ((a - x) * tz - (c - z) * tx) / l,
-            k = (c + HALF) * S + a + HALF
-          if (Math.abs(across) >= best[k] || (bumpy && across > -SMOOTH)) continue
-          best[k] = Math.abs(across)
-          lane[k] = THREE.DataUtils.toHalfFloat(across)
-        }
-    }
-  U.lane.value = picture(lane, S, S, THREE.RedFormat, THREE.HalfFloatType)
-}
-// The far mountains, seen all the way round from the middle of the resort. Each column of the picture walks outwards over
-// a land of ridges, and keeps the slope and the distance of whatever shows above the land in front of it.
-function range() {
-  const W = 2048,
-    T = 384,
-    N = 200,
-    land = quilt(64),
-    d = new Uint8Array(W * T * 4),
-    h = new Float32Array((W + 1) * N),
-    far = Array.from({ length: N }, (_, k) => 3.5 * (16 / 3.5) ** (k / (N - 1)))
-  for (let i = 0; i <= W; i++) {
-    const a = (i / W - 0.5) * 2 * Math.PI,
-      s = Math.sin(a),
-      c = Math.cos(a)
-    for (let k = 0; k < N; k++) {
-      const r = far[k],
-        x = s * r + 40,
-        z = c * r + 40
-      let v = 0,
-        w = 0.68,
-        f = 0.25,
-        g = 1
-      for (let o = 0; o < 4; o++) {
-        const q = 1 - Math.abs(2 * land(x * f + o * 7, z * f + o * 3) - 1)
-        v += q * w * g
-        g = 0.3 + 0.7 * q
-        w *= 0.4
-        f *= 2.1
-      }
-      h[i * N + k] = v * (0.5 + 2.3 * sm(4.5, 10, r) - 0.4 * sm(12, 16, r))
-    }
-  }
-  for (let i = 0; i < W; i++) {
-    const a = (i / W - 0.5) * 2 * Math.PI,
-      s = Math.sin(a),
-      c = Math.cos(a)
-    let y = 0
-    for (let k = 1; k < N && y < T; k++) {
-      const r = far[k],
-        o = i * N + k,
-        e = (h[o] - 1.5) / r,
-        top = Math.min(T, Math.ceil(((e / Math.hypot(1, e) + 0.4) / 0.75) * T))
-      if (top <= y) continue
-      const out = (h[o - 1] - h[o]) / (r - far[k - 1]),
-        side = (h[o] - h[o + N]) / ((r * 2 * Math.PI) / W),
-        l = 1 / Math.hypot(out, side, 1),
-        nx = (out * s + side * c) * l,
-        nz = (out * c - side * s) * l
-      for (; y < top; y++) d.set([127.5 + 127 * nx, 127.5 + 127 * nz, (255 * (r - 3.5)) / 12.5, 255], (y * W + i) * 4)
-    }
-    for (const n = Math.max(0, y - 1); y < T; y++) for (let j = 0; j < 3; j++) d[(y * W + i) * 4 + j] = d[(n * W + i) * 4 + j]
-  }
-  const t = picture(d, W, T)
-  t.wrapS = THREE.RepeatWrapping
-  return t
-}
-export function setup(world) {
+function narrow(world, pictures) {
   const h = new THREE.DataTexture(world.H, S, S, THREE.RedFormat, THREE.FloatType)
   h.needsUpdate = true
   U.hT.value = h
@@ -352,28 +256,86 @@ export function setup(world) {
   b.anisotropy = 8
   b.needsUpdate = true
   U.bT.value = b
-  carve(world, b)
-  U.nT.value = drifts()
-  U.mT.value = range()
-  const w = 128,
-    hh = 48,
-    d = new Uint8Array(w * hh * 4),
-    cl = (v) => Math.max(0, Math.min(1, v)),
-    lane = Array.from({ length: hh }, () => [rnd(), rnd(), rnd()])
-  for (let y = 0; y < hh; y++)
-    for (let x = 0; x < w; x++) {
-      const u = x / w,
-        v = (y / hh) * 2 - 1,
-        L = lane[y],
-        b = (L[0] + lane[Math.min(hh - 1, y + 1)][0]) / 2,
-        s = 0.03 + L[1] * 0.1,
-        e = 0.78 + L[2] * 0.2 - v * v * 0.12
-      const a = cl((u - s) * 20) * cl((e - u) * 8) * cl((1 - Math.abs(v)) * 5) * (0.7 + 0.3 * b),
-        i = (y * w + x) * 4
-      d[i] = 255 * cl(0.5 + (b - 0.5) * 0.8 + (Math.abs(v) > 0.72 ? 0.16 : 0))
-      d[i + 3] = 255 * a
+  U.lane.value = picture(pictures.lane, S, S, THREE.RedFormat, THREE.HalfFloatType)
+}
+// A field on the graphics card that starts out empty, and is filled in pieces. `sizes` is how many smaller copies it has room for.
+const field = (format, type, sizes = 1) => {
+  const t = new THREE.DataTexture(null, S, S, format, type)
+  if (sizes > 1) t.mipmaps = Array.from({ length: sizes }, (_, k) => ({ data: null, width: S >> k, height: S >> k }))
+  t.source.dataReady = false
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  if (type !== THREE.FloatType) {
+    t.magFilter = THREE.LinearFilter
+    t.minFilter = sizes > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter
+  }
+  t.needsUpdate = true
+  return t
+}
+let fields
+function wide({ far, corners }) {
+  fields = {
+    height: field(THREE.RedFormat, THREE.FloatType),
+    tall: field(THREE.RedFormat, THREE.FloatType),
+    lane: field(THREE.RedFormat, THREE.HalfFloatType),
+    ground: field(THREE.RGBAFormat, THREE.UnsignedByteType, 7),
+    track: field(THREE.RGBAFormat, THREE.UnsignedByteType, 4),
+  }
+  fields.ground.anisotropy = 8
+  U.hT.value = fields.height
+  U.tall = { value: fields.tall }
+  U.bT.value = fields.ground
+  U.lane.value = fields.lane
+  U.trk.value = fields.track
+  far.forEach(({ w, h, x, z, cell, H, slopes }, n) => {
+    const heights = new THREE.DataTexture(H, w, h, THREE.RedFormat, THREE.FloatType)
+    heights.needsUpdate = true
+    U['fH' + n].value = heights
+    U['fN' + n].value = picture(slopes, w, h)
+    U['fN' + n].value.minFilter = THREE.LinearMipmapLinearFilter
+    U['fN' + n].value.generateMipmaps = true
+    U['fAt' + n].value.set(x, z, 1 / cell, 0)
+  })
+  U.corner.value = picture(corners, S / 256, S / 256, THREE.RedFormat)
+  U.corner.value.wrapS = U.corner.value.wrapT = THREE.RepeatWrapping
+}
+// What the ground that follows you needs from here.
+export const tiles = (gl, plant, fell) => {
+  const c = gl.getContext(),
+    kinds = {
+      height: [c.RED, c.FLOAT],
+      tall: [c.RED, c.FLOAT],
+      lane: [c.RED, c.HALF_FLOAT],
+      ground: [c.RGBA, c.UNSIGNED_BYTE],
+      track: [c.RGBA, c.UNSIGNED_BYTE],
     }
-  const br = new THREE.DataTexture(d, w, hh)
+  for (const f of Object.values(fields)) gl.initTexture(f)
+  return {
+    plant,
+    fell,
+    // Straight to the graphics card, because three.js would ask it questions first, and wait for the answers.
+    upload(name, level, x, y, w, h, data, from) {
+      gl.state.activeTexture(c.TEXTURE0)
+      gl.state.bindTexture(c.TEXTURE_2D, gl.properties.get(fields[name]).__webglTexture)
+      c.pixelStorei(c.UNPACK_FLIP_Y_WEBGL, false)
+      c.pixelStorei(c.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+      c.pixelStorei(c.UNPACK_ALIGNMENT, 1)
+      c.texSubImage2D(c.TEXTURE_2D, level, x, y, w, h, ...kinds[name], data, from)
+    },
+    corners: () => (U.corner.value.needsUpdate = true),
+    shaded: () => shadows,
+    expect: (more) => (shadows.wanted = more),
+  }
+}
+export function setup(world, pictures) {
+  if (WRAPS) wide(world)
+  else narrow(world, pictures)
+  U.nT.value = picture(pictures.drifts, 512, 512)
+  U.nT.value.wrapS = U.nT.value.wrapT = THREE.RepeatWrapping
+  U.nT.value.minFilter = THREE.LinearMipmapLinearFilter
+  U.nT.value.generateMipmaps = true
+  U.mT.value = picture(pictures.range, 2048, 384)
+  U.mT.value.wrapS = THREE.RepeatWrapping
+  const br = new THREE.DataTexture(pictures.brush, 128, 48)
   br.minFilter = THREE.LinearMipmapLinearFilter
   br.magFilter = THREE.LinearFilter
   br.generateMipmaps = true
@@ -392,7 +354,7 @@ vec4 skyc(vec3 d){float e=d.y,turn=atan(d.x,d.z)/6.2831853+.5;vec2 round=vec2(9.
  vec2 many=vec2(18.,21.),q=vec2(turn*18.+t*.004,e*11.+turn*21.);float puff=pf(q,many),over=pf(q+vec2(.12,.42),many);
  float k=smoothstep(.565,.625,puff)*smoothstep(.1,.19,e)*(1.-smoothstep(.6,.85,e));c=mix(c,mix(c_cloudA,c_cloudB,smoothstep(-.02,.13,over-puff+.05)*.85),k*.95);
  c=mix(c,c_sun,(1.-smoothstep(.043,.047,a))*disc);
- vec4 g=texture2D(mT,vec2(turn,(e+.4)/.75));if(e<.34){vec2 m=g.xy*2.-1.;vec3 n=vec3(m.x,sqrt(max(.02,1.-dot(m,m))),m.y);vec2 away=normalize(d.xz);float far=g.z,high=1.5+e*mix(3.5,16.,far),f=pf(vec2(turn*160.,e*46.),vec2(160.,0.));
+ vec4 g=texture2D(mT,vec2(turn,(e${WRAPS ? '*2.4' : ''}+.4)/.75));if(e<.34){vec2 m=g.xy*2.-1.;vec3 n=vec3(m.x,sqrt(max(.02,1.-dot(m,m))),m.y);vec2 away=normalize(d.xz);float far=g.z,high=1.5+e*mix(3.5,16.,far),f=pf(vec2(turn*160.,e*46.),vec2(160.,0.));
   float li=smoothstep(-.12,.04,dot(n-vec3(0.,1.,0.),normalize(sun+vec3(clamp(sun.x*4.,-1.,1.)*1.2,0.,-.3)))+.05+(f-.5)*.1);vec3 mc=mix(mix(c_deep,c_shade,.45),mix(c_lit,c_warm,.3),li*max(glow,.3));
   mc=mix(mc,mix(c_rockB,c_rockA,li*.8),smoothstep(.25,.33,1.-n.y+(pf(vec2(turn*400.,e*22.),vec2(400.,0.))-.5)*.5)*.8);mc=mix(mc,mix(c_treeB,c_deep,.45+.25*li),smoothstep(.62,.3,high+(f-.5)*.7)*.55);
   mc=mix(mc,c_haze,clamp(.1+far*.5+smoothstep(.03,-.12,e)*.4,0.,.92));c=mix(c,mc,smoothstep(.35,.65,g.w));
@@ -429,57 +391,119 @@ function plate(fragment, extra = {}) {
 const blank = new THREE.Camera()
 const shade = () =>
   new THREE.WebGLRenderTarget(S, S, {
+    ...(WRAPS && { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }),
     depthBuffer: false,
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
     format: THREE.RedFormat,
   })
-let paintSky, castShadow, front, behind
+// Which pictures of the shadows have been begun and which are being shown, and whether somebody waits for the next one.
+const shadows = { begun: 0, done: 0, wanted: false },
+  square = { value: new THREE.Vector2() } // the first height of the ground that is kept ready
+export const move = ([c, r]) => square.value.set(c * 256, r * 256)
+let paintSky, castShadow, castFar, front, behind
 const STRIPS = 96
 let strip = 0,
   moved = 0
 const castSun = { value: V3(0, 1, 0) }
+// Where the ground wraps round, a ray is followed over the ground near by, and then over the coarse map, because a mountain can
+// shade a valley that is miles away.
+const FARRAY = `float farray(vec3 o,vec2 d,float up,float s){float lit=1.;for(int i=0;i<44;i++){vec2 q=o.xz+d*s;lit=min(lit,clamp((o.y+s*up-farhgt(q))/(9.+s*.02)+.6,0.,1.));if(lit<=0.)break;s*=1.085;}return lit;}
+`
+function wideShadows() {
+  castShadow = plate(
+    FARRAY +
+      `uniform highp sampler2D tall;uniform vec3 from;uniform vec2 square;varying vec2 v;void main(){vec2 at=v*${S}.-.5,p=square+mod(at-square,${S}.);float y=texelFetch(hT,ivec2(at),0).r+.25;float l=max(length(from.xz),.001);vec2 d=from.xz/l;float up=max(from.y,.05)/l,lit=1.,s=1.2;
+      for(int i=0;i<64;i++){vec2 q=p+d*s;if(q.x<square.x+1.||q.y<square.y+1.||q.x>square.x+${S - 2}.||q.y>square.y+${S - 2}.)break;float h=texelFetch(tall,ivec2(floor(q+.5))&${S - 1},0).r;
+      lit=min(lit,clamp((y+s*${f1(CELL)}*up-h)/(.25+s*${f1(CELL)}*.03)+.4,0.,1.));if(lit<=0.)break;s+=max(.7,s*.055);}
+      vec2 w=(p-vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))*${f1(CELL)};if(lit>0.)lit=min(lit,farray(vec3(w.x,y,w.y),d,up,260.));gl_FragColor=vec4(lit,0.,0.,1.);}`,
+    { from: castSun, tall: U.tall, square },
+  )
+  // The coarse maps have shadows of their own, which are worked out a strip at a time in the picture that is being shown. The
+  // sun moves so little between two of them that nobody sees the strips.
+  const own = [0, 1].map((n) => {
+    const { width, height } = U['fH' + n].value.image,
+      target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: false, format: THREE.RedFormat }),
+      draw = plate(
+        FARRAY +
+          `uniform vec3 from;varying vec2 v;void main(){vec2 p=fAt${n}.xy+(v*vec2(textureSize(fH${n},0))-.5)/fAt${n}.z;float l=max(length(from.xz),.001);gl_FragColor=vec4(farray(vec3(p.x,farhgt(p)+4.,p.y),from.xz/l,max(from.y,.05)/l,${n ? 90 : 40}.),0.,0.,1.);}`,
+        { from: castSun, ['fS' + n]: { value: null } },
+      )
+    U['fS' + n].value = target.texture
+    return (gl, from, to) => draw(gl, target, from, to)
+  })
+  castFar = (gl, from, to) => own.forEach((draw) => draw(gl, from, to))
+}
 // Keeps the sky and the shadows up with the sun. A new set of shadows is drawn out of sight, and then faded in.
-export function follow(gl, now, all) {
+function prepare() {
   if (!paintSky) {
     paintSky = plate(
       HEAVEN +
         'varying vec2 v;void main(){float a=(v.x-.5)*6.2831853,y=min(.9999,v.y*1.4-.4),r=sqrt(1.-y*y);gl_FragColor=skyc(vec3(sin(a)*r,y,cos(a)*r));}',
     )
-    castShadow = plate(
-      `uniform highp sampler2D tall;uniform vec3 from;varying vec2 v;void main(){vec2 p=v*${S}.-.5;float y=texelFetch(hT,ivec2(p),0).r+.25;float l=max(length(from.xz),.001);vec2 d=from.xz/l;float up=max(from.y,.05)/l,lit=1.,s=1.2;
+    if (WRAPS) wideShadows()
+    else
+      castShadow = plate(
+        `uniform highp sampler2D tall;uniform vec3 from;varying vec2 v;void main(){vec2 p=v*${S}.-.5;float y=texelFetch(hT,ivec2(p),0).r+.25;float l=max(length(from.xz),.001);vec2 d=from.xz/l;float up=max(from.y,.05)/l,lit=1.,s=1.2;
       for(int i=0;i<72;i++){vec2 q=p+d*s;if(q.x<1.||q.y<1.||q.x>${S - 2}.||q.y>${S - 2}.)break;ivec2 k=ivec2(q+.5);float h=texelFetch(tall,k,0).r;
       lit=min(lit,clamp((y+s*up-h)/(.25+s*.03)+.4,0.,1.));if(lit<=0.)break;s+=max(.9,s*.055);}gl_FragColor=vec4(lit,0.,0.,1.);}`,
-      { from: castSun, tall: U.tall },
-    )
+        { from: castSun, tall: U.tall },
+      )
     front = shade()
     behind = shade()
   }
+}
+// Paints one strip of the shadows and of the sky.
+function draw(gl, k) {
   // The small copies of the picture are only needed once it is finished.
-  const draw = (k) => {
-    behind.texture.generateMipmaps = k === STRIPS - 1
-    castShadow(gl, behind, k / STRIPS, (k + 1) / STRIPS)
-    paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS)
+  behind.texture.generateMipmaps = k === STRIPS - 1
+  castShadow(gl, behind, k / STRIPS, (k + 1) / STRIPS)
+  castFar?.(gl, k / STRIPS, (k + 1) / STRIPS)
+  paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS)
+}
+// Both pictures of the shadows are painted, so there is nothing left to blend.
+function settled(now) {
+  U.shA.value = behind.texture
+  U.shB.value = front.texture
+  U.shMix.value = 1
+  strip = 0
+  moved = now
+  shadows.done = ++shadows.begun
+}
+// Paints all of the shadows and the sky before the picture is shown, a few strips at a time, so that the page can draw and
+// listen in between.
+export async function develop(gl, breathe) {
+  prepare()
+  castSun.value.copy(U.sun.value)
+  for (let n = 0; n < 2; n++) {
+    for (let k = 0; k < STRIPS; k++) {
+      draw(gl, k)
+      if (k % 4 === 3) await breathe()
+    }
+    ;[front, behind] = [behind, front]
   }
+  settled(performance.now())
+}
+export function follow(gl, now, all) {
+  prepare()
   if (all) {
     castSun.value.copy(U.sun.value)
     for (let n = 0; n < 2; n++) {
-      for (let k = 0; k < STRIPS; k++) draw(k)
+      for (let k = 0; k < STRIPS; k++) draw(gl, k)
       ;[front, behind] = [behind, front]
     }
-    U.shA.value = behind.texture
-    U.shB.value = front.texture
-    U.shMix.value = 1
-    strip = 0
-    moved = now
-    return
+    return settled(now)
   }
   U.shMix.value = Math.min(1, (now - moved) / 900)
   if (U.shMix.value < 1) return
+  if (strip === 0) shadows.done = shadows.begun
   // Nothing is worked out again until the sun has moved far enough to see.
-  if (strip === 0 && castSun.value.angleTo(U.sun.value) < 0.008) return
-  if (strip === 0) castSun.value.copy(U.sun.value)
-  draw(strip++)
+  if (strip === 0 && !shadows.wanted && castSun.value.angleTo(U.sun.value) < 0.008) return
+  if (strip === 0) {
+    castSun.value.copy(U.sun.value)
+    shadows.begun++
+  }
+  draw(gl, strip++)
   if (strip === STRIPS) {
     strip = 0
     moved = now
@@ -538,7 +562,7 @@ export function terrain(scene, world) {
     rings = [],
     pg = new THREE.PlaneGeometry(n, n, n, n)
   pg.rotateX(-Math.PI / 2)
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < (WRAPS ? 9 : 7); k++) {
     const s = 2 ** k,
       u = { mid: { value: new THREE.Vector2() }, s: { value: s }, hole: { value: k ? ((n / 2 - 5) * s) / 2 : 0 } }
     add(
@@ -547,7 +571,7 @@ export function terrain(scene, world) {
       mat(
         `uniform vec2 mid;uniform float s;varying vec3 w;varying vec2 l;void main(){l=position.xz*s;vec2 p=mid+l;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
         COMMON +
-          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=(w.xz+${HALF}.5)/${S}.;vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
+          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=${UV('w.xz')};vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
         { u },
       ),
       0,
@@ -579,7 +603,7 @@ export function terrain(scene, world) {
     return g
   }
   const bands = []
-  for (let k = 0; k < 11; k++) {
+  for (let k = 0; k < (WRAPS ? 13 : 11); k++) {
     const u = {
       mid: { value: new THREE.Vector2() },
       inn: { value: new THREE.Vector2() },
@@ -595,7 +619,7 @@ export function terrain(scene, world) {
           `void main(){gl_Position=vec4(2.,2.,2.,1.);
      vec2 q=s+tile*${C}.;vec4 r=h4(q);vec2 p=(q+r.xy)*cs;float R=${N / 2}.*cs;vec2 a=abs(p-mid),b=abs(p-inn);float o=1.-smoothstep(.76,.9,max(a.x,a.y)/R);float i=first>.5?1.:smoothstep(.72,.86,max(b.x,b.y)/(R*.5));float f=min(o,i);if(f<.02)return;
      touch=r.z-.5;vec4 gd=ground(p,log2(cs));float K=0.,trough=0.;vec2 run=vec2(0.,1.);
-     if(gd.w>.5&&cs<4.){vec2 st=(p+${HALF}.5)/${S}.;float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;float sure=length(x);x/=max(sure,.01);
+     if(gd.w>.5&&cs<4.){vec2 st=${UV('p')};float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;${CELL > 1 ? `x*=${1 / CELL};` : ''}float sure=length(x);x/=max(sure,.01);
       float pitch=.25*max(1.,exp2(floor(log2(cs/.16)+.5)));K=smoothstep(.7,.95,gd.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*smoothstep(4.,10.,length(along(vec3(p.x,hgt(p),p.y),vec3(x.x,0.,x.y)*pitch)))*min(1.,.55/sqrt(pitch));
       float ph=at/pitch*2.,to=floor(ph+.5);trough=mod(to,2.);p+=x*(to-ph)*min(pitch*.5,cs*1.1)*smoothstep(0.,.25,K);trough*=smoothstep(.12,.3,nz.w*.7+r.x*.45-.1);run=vec2(-x.y,x.x);}
      vec3 w=vec3(p.x,hgt(p),p.y);vec4 k=projectionMatrix*viewMatrix*vec4(w,1.);if(k.w<.5||abs(k.x)>k.w*1.15||abs(k.y)>k.w*1.2)return;
@@ -631,7 +655,7 @@ export function terrain(scene, world) {
     bands.forEach((b, k) => {
       const s = s0 * 2 ** k,
         R = (N / 2) * s
-      b.m.visible = R < 5200
+      b.m.visible = R < (WRAPS ? 30000 : 5200)
       b.u.s.value = s
       b.u.mid.value.set(cam.position.x + f.x * R * 0.55, cam.position.z + f.z * R * 0.55)
       b.u.inn.value.set(cam.position.x + f.x * R * 0.275, cam.position.z + f.z * R * 0.275)
@@ -657,7 +681,9 @@ export function terrain(scene, world) {
           if (k && Math.max(Math.abs(cx - ix), Math.abs(cz - iz)) + w / 2 < R * 0.36) continue
           ball.center.set(
             cx,
-            world.height(cx, cz) - 0.3 * Math.hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)),
+            WRAPS
+              ? world.height(cx, cz)
+              : world.height(cx, cz) - 0.3 * Math.hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)),
             cz,
           )
           ball.radius = w * 1.25 + 2
@@ -867,10 +893,11 @@ function treeShape(kind, level) {
   g.setIndex(ix)
   return g
 }
-export function forest(scene, trees) {
+// `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
+export function forest(scene, trees, most = trees.length) {
   const shape =
     LIGHT +
-    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;varying vec2 u;varying vec4 c;void main(){float h=tree.w;
+    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;varying vec2 u;varying vec4 c;void main(){float h=tree.w${WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''};
    float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
    o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
    o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
@@ -896,8 +923,8 @@ export function forest(scene, trees) {
   const kinds = [0, 1, 2, 3].map((kind) =>
     [0, 1, 2, 3].map((level) => {
       const g = treeShape(kind, level),
-        a = new THREE.InstancedBufferAttribute(new Float32Array(trees.length * 4), 4),
-        b = new THREE.InstancedBufferAttribute(new Float32Array(trees.length), 1)
+        a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4),
+        b = new THREE.InstancedBufferAttribute(new Float32Array(most), 1)
       a.setUsage(THREE.DynamicDrawUsage)
       b.setUsage(THREE.DynamicDrawUsage)
       g.setAttribute('tree', a)
@@ -907,18 +934,25 @@ export function forest(scene, trees) {
     }),
   )
   // Trees that stand together are kept together. The place of a tree decides what kind it is.
-  const CELL = 60,
-    groves = new Map()
-  for (const t of trees) {
-    const v = Math.sin(t[0] * 12.99 + t[2] * 78.23) * 43758.5,
-      k = v - Math.floor(v),
-      key = [t[0], t[2]].map((a) => Math.floor(a / CELL)).join()
-    if (!groves.has(key)) groves.set(key, { box: new THREE.Box3(), trees: [] })
-    const grove = groves.get(key)
-    grove.trees.push([...t, k < 0.05 ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1])
-    for (const y of [0, t[3]]) for (const e of [-3, 3]) grove.box.expandByPoint(V3(t[0] + e, t[1] + y, t[2] + e))
+  const GROVE = WRAPS ? 64 : 60,
+    groves = new Map(),
+    fresh = new Set(),
+    keyOf = (t) => [t[0], t[2]].map((a) => Math.floor(a / GROVE)).join()
+  const plant = (trees) => {
+    for (const t of trees) {
+      const v = Math.sin(t[0] * 12.99 + t[2] * 78.23) * 43758.5,
+        k = v - Math.floor(v),
+        key = keyOf(t)
+      if (!groves.has(key)) groves.set(key, { box: new THREE.Box3(), trees: [] })
+      const grove = groves.get(key)
+      fresh.add(grove)
+      grove.trees.push([...t, (WRAPS ? t[5] : k < 0.05) ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1])
+      for (const y of [0, t[3]]) for (const e of [-3, 3]) grove.box.expandByPoint(V3(t[0] + e, t[1] + y, t[2] + e))
+    }
+    for (const g of fresh) g.mid = g.box.getBoundingSphere(new THREE.Sphere())
+    fresh.clear()
   }
-  for (const g of groves.values()) g.mid = g.box.getBoundingSphere(new THREE.Sphere())
+  plant(trees)
   const view = new THREE.Frustum(),
     m = new THREE.Matrix4(),
     ball = new THREE.Sphere(),
@@ -929,13 +963,14 @@ export function forest(scene, trees) {
     for (const k of kinds) for (const d of k) d.g.instanceCount = 0
     const { x, y, z } = cam.position
     for (const { mid, trees } of groves.values()) {
-      if (!view.intersectsSphere(mid)) continue
+      if (!view.intersectsSphere(mid) || (WRAPS && mid.center.distanceTo(cam.position) - mid.radius > TREES)) continue
       const near = mid.center.distanceTo(cam.position) - mid.radius < FAR[0]
       for (const [a, b, c, h, sd, kind] of trees) {
         if (near && !view.intersectsSphere(ball.set(spot.set(a, b + h / 2, c), h * 0.62))) continue
         const far = Math.hypot(a - x, b - y, c - z),
-          d = kinds[kind][far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3],
-          i = d.g.instanceCount++,
+          d = kinds[kind][far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]
+        if ((WRAPS && far > TREES) || d.g.instanceCount === most) continue
+        const i = d.g.instanceCount++,
           to = d.a.array
         to[i * 4] = a
         to[i * 4 + 1] = b
@@ -955,6 +990,8 @@ export function forest(scene, trees) {
         }
       }
   }
+  // Where the ground follows you, no grove belongs to two pieces of it.
+  return { plant, fell: (trees) => trees.forEach((t) => groves.delete(keyOf(t))) }
 }
 // Solid things: a plain shape underneath, and strokes laid over its surface.
 const LIGHT = `vec3 lamp(vec3 col,vec3 n,float em){float l=smoothstep(-.25,.75,dot(n,sun));vec3 s=col*mix(c_deep,vec3(.75),.35)*1.05;return mix(mix(s,col*mix(vec3(1.),c_lit,.7)*1.06,l),col,em);}`

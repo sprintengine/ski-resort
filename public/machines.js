@@ -547,13 +547,6 @@ export function carriageOfTrain() {
     parts.push(brushed(tint(box(0.3, 0.2, 0.12, x, y, -l / 2 - 0.02), 'fff6d8', 1, [1, 0, 0]), 0.2, 0.08, 3, true))
   for (const s of [-1, 1]) parts.push(beam([0, 0.42, -l / 2 - 0.35], [s * 1.2, 0.42, -l / 2 + 0.25], 0.1, 0.55, ORANGE))
   parts.push(tint(box(1.5, 1.9, 0.6, 0, 1.85, l / 2 + 0.2), NIGHT, 0, [0, 1, 0])) // the way through to the next carriage
-  // The arm that takes the current from the wire.
-  for (const x of [-0.45, 0.45])
-    parts.push(
-      beam([x, h + 0.2, 1.2], [x, h + 0.85, 0.2], 0.06, 0.06, DARK),
-      beam([x, h + 0.85, 0.2], [x, h + 1.35, 1], 0.05, 0.05, DARK),
-    )
-  parts.push(beam([-0.8, h + 1.36, 1], [0.8, h + 1.36, 1], 0.09, 0.07, DARK))
   return model(parts, 0.7, 0.09, 1.8)
 }
 // A piece of the track. `at(i)` gives a place on it and the way to the right of it, for each of `n` + 1 places.

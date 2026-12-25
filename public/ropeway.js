@@ -321,3 +321,18 @@ export function level(pads, x, z, y, rim = 16) {
   }
   return y
 }
+
+// A strip of the ground where no tree may stand: `w` metres to each side of a line from one place to another.
+export const strip = ([ax, az], [bx, bz], w) => {
+  const dx = bx - ax,
+    dz = bz - az
+  return { x: (ax + bx) / 2, z: (az + bz) / 2, dx, dz, w, r: hypot(dx, dz) / 2 + w }
+}
+export const cleared = (strips, x, z) =>
+  strips.some((s) => {
+    const u = x - s.x,
+      v = z - s.z
+    if (u * u + v * v > s.r * s.r) return false
+    const t = clamp((u * s.dx + v * s.dz) / (s.dx * s.dx + s.dz * s.dz || 1), -0.5, 0.5)
+    return hypot(u - s.dx * t, v - s.dz * t) < s.w
+  })

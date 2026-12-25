@@ -1,7 +1,9 @@
-// The mountain: its heights, its runs and its trees.
-import * as THREE from 'three'
-export const S = 2048,
-  HALF = S / 2
+// The first mountain: its heights, its runs and its trees. A worker makes it, and workers cannot find three.js, so nothing
+// here may need that.
+import { area } from './areas.js'
+export const S = area().size, // how many heights lie along each side of the ground that is kept ready
+  HALF = S / 2,
+  CELL = area().cell // metres from one of them to the next
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   ss = (a, b, v) => {
     v = clamp((v - a) / (b - a), 0, 1)
@@ -13,6 +15,9 @@ export const rnd = () => {
   seed = (seed * 16807) % 2147483647
   return seed / 2147483647
 }
+// Where the sequence has got to, for a worker that hands it on to the page.
+export const drawn = () => seed
+export const drawOn = (from) => (seed = from)
 const P = new Float32Array(65536)
 for (let i = 0; i < 65536; i++) P[i] = rnd()
 const noise = (x, y) => {
@@ -317,20 +322,27 @@ const frozen = (all, x, z) => {
   }
   return on
 }
-export function build() {
+// Lifts a spot of the ground that casts the shadows.
+const raise = (T, x, z, y) => {
+  const c = Math.round(x) + HALF,
+    r = Math.round(z) + HALF
+  if (c > 0 && r > 0 && c < S && r < S) T[r * S + c] = Math.max(T[r * S + c], y)
+}
+const at = (A, x, z) => {
+  x = clamp(x + HALF, 0, S - 1.001)
+  z = clamp(z + HALF, 0, S - 1.001)
+  const xi = x | 0,
+    zi = z | 0,
+    u = x - xi,
+    v = z - zi,
+    i = zi * S + xi
+  return (A[i] * (1 - u) + A[i + 1] * u) * (1 - v) + (A[i + S] * (1 - u) + A[i + S + 1] * u) * v
+}
+// Works everything out, and answers with plain numbers that can be handed from a worker to the page.
+export function make() {
   const H = new Float32Array(S * S),
     M = new Float32Array(S * S)
   for (let j = 0, i = 0; j < S; j++) for (let k = 0; k < S; k++, i++) H[i] = base(k - HALF, j - HALF)
-  const at = (A, x, z) => {
-    x = clamp(x + HALF, 0, S - 1.001)
-    z = clamp(z + HALF, 0, S - 1.001)
-    const xi = x | 0,
-      zi = z | 0,
-      u = x - xi,
-      v = z - zi,
-      i = zi * S + xi
-    return (A[i] * (1 - u) + A[i + 1] * u) * (1 - v) + (A[i + S] * (1 - u) + A[i + S + 1] * u) * v
-  }
   // Calls `each` for every spot within `reach(i)` metres of point i of a line, with its place in the maps, how far off the line
   // it is, the point that it is next to, and how far across it is.
   const near = new Float32Array(S * S),
@@ -489,15 +501,10 @@ export function build() {
   const ice = patches()
   // The mountain with its trees and buildings standing on it, which is what casts the shadows.
   const T = H.slice()
-  const raise = (x, z, y) => {
-    const c = Math.round(x) + HALF,
-      r = Math.round(z) + HALF
-    if (c > 0 && r > 0 && c < S && r < S) T[r * S + c] = Math.max(T[r * S + c], y)
-  }
   for (const [x, y, z, h] of trees) {
     const r = h * 0.22
     for (let a = -Math.ceil(r); a <= r; a++)
-      for (let b = -Math.ceil(r); b <= r; b++) raise(x + a, z + b, y + h * Math.max(0, 1 - Math.hypot(a, b) / r))
+      for (let b = -Math.ceil(r); b <= r; b++) raise(T, x + a, z + b, y + h * Math.max(0, 1 - Math.hypot(a, b) / r))
   }
   const B = new Uint8Array(S * S * 4)
   for (let i = 0; i < S * S; i++) {
@@ -506,57 +513,71 @@ export function build() {
     B[i * 4 + 2] = 255
     B[i * 4 + 3] = M[i] * 255
   }
-  const hash = new Map()
-  for (const t of trees) {
-    const k = (t[0] >> 3) + ',' + (t[2] >> 3)
-    ;(hash.get(k) || hash.set(k, []).get(k)).push(t)
+  return { H, M, NX, NZ, T, B, trees, runs: [...RUNS, SHELF], patches: ice }
+}
+export const build = () => open(make())
+
+// Everything that you can run into. Trees are [x, y, z, height, a number of its own].
+export function obstacles() {
+  const solids = [],
+    hash = new Map(),
+    key = (t) => (t[0] >> 3) + ',' + (t[2] >> 3),
+    blocks = new Map() // the same as solids, by squares of 16 m
+  // Whether `hit` says yes to any building near a spot.
+  const hits = (x, z, r, hit) => {
+    for (let a = (x - r) >> 4; a <= (x + r) >> 4; a++)
+      for (let b = (z - r) >> 4; b <= (z + r) >> 4; b++) for (const s of blocks.get(a + ',' + b) || []) if (hit(s)) return s
   }
   return {
-    H,
-    B,
-    trees,
-    runs: [...RUNS, SHELF],
-    lean: 0.25, // every run here goes towards positive z, and so does the view beside them
-    patches: ice,
-    ice: (x, z) => frozen(ice, x, z),
-    height: (x, z) => at(H, x, z),
-    piste: (x, z) => at(M, x, z),
-    normal: (x, z) => {
-      const a = at(NX, x, z),
-        b = at(NZ, x, z)
-      return [a, Math.sqrt(Math.max(0.01, 1 - a * a - b * b)), b]
+    solids,
+    // Adds buildings to a place that has thousands of them. They are like those in `solids`, but only the near ones are looked at.
+    build(list) {
+      for (const s of list)
+        for (let a = (s.x - s.reach) >> 4; a <= (s.x + s.reach) >> 4; a++)
+          for (let b = (s.z - s.reach) >> 4; b <= (s.z + s.reach) >> 4; b++) {
+            const k = a + ',' + b
+            blocks.has(k) ? blocks.get(k).push(s) : blocks.set(k, [s])
+          }
     },
-    T,
-    raise,
-    solids: [],
+    plant(trees) {
+      for (const t of trees) (hash.get(key(t)) || hash.set(key(t), []).get(key(t))).push(t)
+    },
+    // Only for trees that share no corner of 8 m with any others.
+    fell(trees) {
+      for (const t of trees) hash.delete(key(t))
+    },
     // Whether there is no tree or building within `r` of a spot.
     clear(x, z, r) {
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++)
           for (const t of hash.get((x >> 3) + a + ',' + ((z >> 3) + b)) || [])
             if (Math.hypot(x - t[0], z - t[2]) < r) return false
-      return !this.solids.some((b) => Math.hypot(x - b.x, z - b.z) < b.reach + r)
+      const close = (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r
+      return !solids.some(close) && !hits(x, z, r, close)
     },
     // Pushes a point out of any tree or building that it is inside, and returns the way out.
     wall(p, r = 0.3) {
-      for (const b of this.solids) {
+      let out = null
+      const push = (b) => {
         const dx = p.x - b.x,
           dz = p.z - b.z
-        if (dx * dx + dz * dz > b.reach * b.reach || p.y > b.top) continue
+        if (dx * dx + dz * dz > b.reach * b.reach || p.y > b.top) return false
         const c = Math.cos(b.a),
           s = Math.sin(b.a),
           u = dx * c - dz * s,
           v = dx * s + dz * c,
           ou = b.w / 2 + r - Math.abs(u),
           ov = b.d / 2 + r - Math.abs(v)
-        if (ou <= 0 || ov <= 0) continue
+        if (ou <= 0 || ov <= 0) return false
         const n = ou < ov ? [Math.sign(u) || 1, 0, ou] : [0, Math.sign(v) || 1, ov],
           nx = n[0] * c + n[1] * s,
           nz = -n[0] * s + n[1] * c
         p.x += nx * n[2]
         p.z += nz * n[2]
-        return new THREE.Vector3(nx, 0, nz)
+        out = { x: nx, y: 0, z: nz }
+        return true
       }
+      if (solids.some(push) || hits(p.x, p.z, 0, push)) return out
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++)
           for (const t of hash.get((p.x >> 3) + a + ',' + ((p.z >> 3) + b)) || []) {
@@ -567,10 +588,35 @@ export function build() {
             if (d > R || p.y > t[1] + t[3] * 0.8) continue
             p.x = t[0] + (dx / d) * R
             p.z = t[2] + (dz / d) * R
-            return new THREE.Vector3(dx / d, 0, dz / d)
+            return { x: dx / d, y: 0, z: dz / d }
           }
       return null
     },
+  }
+}
+// The numbers of a mountain, with the questions that the game asks about them.
+export function open({ H, M, NX, NZ, T, B, trees, runs, patches }) {
+  const things = obstacles()
+  things.plant(trees)
+  return {
+    H,
+    B,
+    T,
+    trees,
+    runs,
+    patches,
+    ...things,
+    lean: 0.25, // every run here goes towards positive z, and so does the view beside them
+    edge: [-1000, 1000, -850, 990],
+    ice: (x, z) => frozen(patches, x, z),
+    height: (x, z) => at(H, x, z),
+    piste: (x, z) => at(M, x, z),
+    normal: (x, z) => {
+      const a = at(NX, x, z),
+        b = at(NZ, x, z)
+      return [a, Math.sqrt(Math.max(0.01, 1 - a * a - b * b)), b]
+    },
+    raise: (x, z, y) => raise(T, x, z, y),
   }
 }
 export const LIFT = { x: -62, z0: 822, z1: -806 }

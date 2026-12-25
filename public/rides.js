@@ -36,8 +36,8 @@ const YARD = 24 // metres from the end of the rope to the back of the snow that 
 
 // Everything that can be worked out before there is a picture. `ground` must be the same for every player, so on a mountain whose
 // ground streams in it is the coarse map that is always there. `boxes` stop skiers and cast shadows. `pads` are the places where
-// the snow has to be level, as { x, z, w, d, a, y }.
-export function plan({ lifts = [], rail } = {}, ground) {
+// the snow has to be level, as { x, z, w, d, a, y }. `stands` is all that whoever makes the ground has to know, as plain numbers.
+export function plan({ lifts = [], rail, stops } = {}, ground) {
   const boxes = [],
     pads = []
   const add = (put, a, foot, u, v, w, d, top, stops = true) => {
@@ -96,7 +96,7 @@ export function plan({ lifts = [], rail } = {}, ground) {
       lift.low = low
       return lift
     })
-  const trains = railway(rail, ground)
+  const trains = railway(rail, ground, stops)
   for (const s of trains.stations) {
     s.foot = trains.lines[s.line].spot(s.d)[2] // which is not a number where nobody knows it
     if (s.foot !== s.foot) s.foot = ground(s.x, s.z)
@@ -117,10 +117,41 @@ export function plan({ lifts = [], rail } = {}, ground) {
     const [x, z] = s.put(9, 0)
     pads.push({ x, z, a: s.yaw, y: s.foot, w: 22, d: 32 })
   }
-  return { lifts: all, trains, boxes, pads }
+  // No tree stands under a rope that is low, in a queue, in front of a station or on the track.
+  const clear = [],
+    path = (pts, w) => pts.forEach((p, i) => i && clear.push(R.strip(pts[i - 1], p, w)))
+  for (const { way, lanes: queues, ends, kind } of all) {
+    const n = ceil(way.whole / 30),
+      wide = way.k.side + (kind === 'cable' ? 7 : 5)
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i, i + 1].map((k) => (way.whole * k) / n),
+        [p, q] = [way.plan(a), way.plan(b)]
+      if (min(way.height(a) - ground(...p), way.height(b) - ground(...q)) < 32) clear.push(R.strip(p, q, wide))
+    }
+    for (const e of ends) {
+      path([e.put(0, -20), e.put(0, 34)], 15)
+      if (e.lane) path([e.lane.pts[0], e.lane.pts[3]], 8)
+      else if (e.out)
+        path(
+          [
+            [e.x, e.z],
+            [e.out.x, e.out.z],
+          ],
+          9,
+        )
+    }
+    if (queues) path(queues[0].pts, 7)
+  }
+  for (const l of trains.lines)
+    for (let d = 0; d < l.whole; d += 30) if (!l.spot(d)[3]) path([l.spot(d), l.spot(min(l.whole, d + 30))], 6)
+  for (const s of trains.stations) path([s.put(10, -22), s.put(10, 22)], 17)
+  const flat = boxes.map(({ x, z, w, d, a, top }) => ({ x, z, w, d, a, top }))
+  return { lifts: all, trains, boxes, pads, stands: { pads, boxes: flat, clear } }
 }
-// Puts the buildings and the pylons in the way of skiers and of the sun. It has to happen before the ground is painted.
+// Puts the buildings and the pylons in the way of skiers and of the sun. It has to happen before the ground is painted. Where the
+// ground comes in pieces, a worker makes the shadows, from `stands`.
 export function stand({ boxes }, world) {
+  if (!world.raise) return world.build(boxes.filter((b) => b.stops))
   for (const { x, z, w, d, a, top, reach, stops } of boxes) {
     if (stops) world.solids.push({ x, z, w, d, a, top, reach })
     for (let u = -w / 2; u <= w / 2; u += 0.5)
@@ -139,6 +170,9 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     gondola: once(() => M.cabin(M.SMALL)),
     drag: once(M.pull),
     station: once(() => station({ y: 0, low: -1.6, s: 1 })),
+    halls: [1, 2].map((seed) => once(() => M.hall(R.KINDS.cable.side, R.FLOOR, -1.2, seed))),
+    platform: once(() => M.platform(M.PLATFORM.half, -1.2)),
+    homes: [3, 4, 5].map((seed) => once(() => chalet({ ...DOCK.home, ground: () => 0.3 }, seed))),
     post: once(M.post),
     wheel: once(bigWheel),
     big: once(() => M.cabin(M.BIG)),
@@ -260,17 +294,24 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
         return [x, world.height(x, z), z]
       })
     })
-  const lowest = (at, foot, us, vs) =>
-    max(-14, min(0, ...us.flatMap((u) => vs.map((v) => world.height(...at(u, v)) - foot))) - 0.8)
+  // The ropes of a queue follow the snow, so they are put up once the snow is there, one at a time.
+  const fences = []
+  const fence = (lane, wide) => fences.push({ lane, wide, at: lane.pts[2] })
+  function putUp(eye) {
+    const i = fences.findIndex(
+      ({ at: [x, z], lane }) =>
+        hypot(x - eye.x, z - eye.z) < 700 && (!world.sure || (world.sure(x, z) && world.sure(...lane.pts[3]))),
+    )
+    if (i < 0) return
+    const [{ lane, wide }] = fences.splice(i, 1)
+    scene.add(place(M.gates(snowLine(lane, 2, wide)), 25))
+  }
   function build(lift) {
     const { way, kind, ends } = lift
     if (kind === 'cable') {
-      const { w, front, back } = M.HALL
       ends.forEach((e, i) => {
-        const low = lowest(e.put, e.foot, [-w / 2, 0, w / 2], [-front, -4, -back])
-        for (const [k, m] of M.hall(way.k.side, R.FLOOR, low, lift.id * 2 + i + 1).entries())
-          put(m, e.x, e.foot, e.z, e.yaw, k ? 1e9 : 45, 26 + k)
-        scene.add(place(M.gates(snowLine(e.lane, 2, 1.4)), 25))
+        shapes.halls[i]().forEach((m, k) => put(m, e.x, e.foot, e.z, e.yaw, k ? 1e9 : 45, 26 + k))
+        fence(e.lane, 1.4)
       })
       for (const p of way.posts.slice(1, -1)) put(M.mast(way.k.side, p.top - p.foot), p.x, p.top, p.z, p.yaw, 90, 26)
       return
@@ -283,29 +324,22 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     const [a, b] = lift.lanes,
       both = { far: a.far, pts: a.pts.map((p, i) => [(p[0] + b.pts[i][0]) / 2, (p[1] + b.pts[i][1]) / 2]) }
     lift.gate = both.pts[2]
-    scene.add(place(M.gates(snowLine(both, 2, 1.5)), 25))
+    fence(both, 1.5)
     const yaw = lift.low.yaw
     lift.arms = [-1, 1].map((side) => ({
       side,
       open: 0,
       yaw,
-      o: put(shapes.arm(), lift.gate[0], world.height(...lift.gate) + 1, lift.gate[1], yaw, 1e9, 30),
+      o: put(shapes.arm(), lift.gate[0], lift.low.foot + 1, lift.gate[1], yaw, 1e9, 30),
     }))
   }
   function raise(s) {
-    const { half } = M.PLATFORM,
-      { w, d, h, r } = DOCK.home,
-      foot = railY(s.line, s.d)
+    const foot = railY(s.line, s.d)
     s.level = foot
-    put(M.platform(half, lowest(s.put, foot, [2, 5], [-half, 0, half])), s.x, foot, s.z, s.yaw)
-    const [x, z] = s.put(s.home.u, s.home.v),
-      yaw = R.turnTo(s.fz, -s.fx),
-      y = min(foot, world.height(x, z)) - 0.3,
-      c = cos(yaw),
-      q = sin(yaw),
-      ground = (u, v) => world.height(x + u * c + v * q, z - u * q + v * c) - y
-    chalet({ w, d, h, r, ground }, s.i + 3).forEach((m, k) => put(m, x, y, z, yaw, k ? 1e9 : 45, 26 + k))
-    scene.add(place(M.gates(snowLine(s.lane, 2, 1.4)), 25))
+    put(shapes.platform(), s.x, foot, s.z, s.yaw)
+    const [x, z] = s.put(s.home.u, s.home.v)
+    shapes.homes[s.i % 3]().forEach((m, k) => put(m, x, s.foot - 0.3, z, R.turnTo(s.fz, -s.fx), k ? 1e9 : 45, 26 + k))
+    fence(s.lane, 1.4)
     // The name, on a board that can be read from both sides.
     const [bx, bz] = s.put(M.PLATFORM.to - 0.35, DOCK.along + 5.2),
       by = foot + M.PLATFORM.y,
@@ -333,6 +367,9 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       scene.add(o)
     }
   }
+  // Everything that stands still is made before play begins, so that nothing has to be made while you ski.
+  lifts.forEach(build)
+  trains.stations.forEach(raise)
   // Pieces of track, which are laid as you come near to them and taken up again far behind you.
   const PIECE = 96,
     laid = new Map()
@@ -984,10 +1021,6 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
           }
         }
         const ends = min(...l.ends.map((e) => hypot(e.x - eye.x, e.z - eye.z)))
-        if (!l.built && (ends < 1400 || (l.kind === 'cable' && away < 2500))) {
-          l.built = true
-          build(l)
-        }
         const span = max(...way.spans.map((s) => s.long)) / 2
         if (away < 340 + span && !l.rope) {
           l.rope = coatOnly(fromRows(ropes(l, l.kind === 'cable' ? 3 : 2)))
@@ -1004,11 +1037,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       }
       if (queueAt) drawQueue(queueAt.l, dt)
       else sweep(new Set())
-      for (const s of trains.stations)
-        if (!s.built && hypot(s.x - eye.x, s.z - eye.z) < 1200) {
-          s.built = true
-          raise(s)
-        }
+      putUp(eye)
       if (trains.lines.length) {
         lay(eye)
         drawTrains()

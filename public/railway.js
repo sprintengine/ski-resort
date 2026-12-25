@@ -83,7 +83,8 @@ export function join(pieces) {
 }
 
 // `rail` holds the stations, `{ name, x, z }`, and the lines, which are lists of places. A place is [x, y, z, 1 in a tunnel] or [x, z].
-export function railway({ stations: named = [], lines: pieces = [] } = {}, ground) {
+// `stops` names the stations that a train goes to from everywhere on its railway. From each one it also goes to the next one each way.
+export function railway({ stations: named = [], lines: pieces = [] } = {}, ground, stops = []) {
   // Only pieces of the same railway are joined, because trains do not go on from one railway to another.
   const railways = new Map()
   for (const l of pieces) {
@@ -127,6 +128,8 @@ export function railway({ stations: named = [], lines: pieces = [] } = {}, groun
     const on = stations.flatMap((s, k) => (s.stops.some((q) => q.line === i) ? [k] : []))
     for (const k of on) group[head(k)] = head(on[0])
   })
+  const few = (i, k) =>
+    stops.includes(stations[k].name) || sections.some((s) => (s.from === i && s.to === k) || (s.from === k && s.to === i))
   stations.forEach((s, i) => {
     const stop = s.stops.reduce((a, b) => (a.off <= b.off ? a : b)),
       line = lines[stop.line],
@@ -141,7 +144,11 @@ export function railway({ stations: named = [], lines: pieces = [] } = {}, groun
     const side = rough[0] <= rough[1] + 0.5 ? 1 : -1
     Object.assign(s, {
       ...{ i, line: stop.line, d: stop.d, x, z, side, fx: fx * side, fz: fz * side },
-      reach: stations.flatMap((_, k) => (k !== i && head(k) === head(i) ? [k] : [])),
+      reach: stations.flatMap((_, k) =>
+        k !== i && head(k) === head(i) && (few(i, k) || !stations.some((s, j) => head(j) === head(i) && stops.includes(s.name)))
+          ? [k]
+          : [],
+      ),
     })
   })
   // Where the middle of the train of a section is. All of them go up together, and then all of them come down, so that no two are

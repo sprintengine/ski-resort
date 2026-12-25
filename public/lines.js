@@ -88,8 +88,9 @@ function whole(world, q, from, pts) {
     path = [...q.slice(0, off), ...bridge(q[off - 1], pts[0]), ...pts, ...bridge([x, z], next[on]), ...next.slice(on)]
   // People swing from side to side on a run, but off it they keep to their line.
   const end = path.length - (next.length - on)
-  return { pts: path, free: (i) => clamp(Math.max(off - i, i - end) / 20, 0, 1) }
+  return { pts: path, off, end }
 }
+export const free = ({ off, end }, i) => (off === undefined ? 1 : clamp(Math.max(off - i, i - end) / 20, 0, 1))
 // One picture of every track: how far to its left or right each spot is, how near, and when it was made. Its last part has
 // nothing to do with tracks, and says where the ice is.
 export function tracks(lines, { patches, ice }) {
