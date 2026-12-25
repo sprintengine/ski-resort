@@ -1046,10 +1046,11 @@ function frame(now) {
       thud(1)
       puff(doll.hip, V(0, 2, 0), 70, 8, 1.4)
     }
+    // Someone who slides down a few metres of rock gets up at the foot of it and skis on.
     if (
       (doll.rock || (doll.fell && !doll.flail && doll.since < 3)) &&
       !dead &&
-      me.top - doll.hip.y > 16 &&
+      me.top - doll.hip.y > (doll.rock ? 45 : 16) &&
       sheer(world.height, me.left, doll.hip)
     )
       dead = performance.now()
