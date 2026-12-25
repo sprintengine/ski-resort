@@ -428,11 +428,12 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
   // How long the line of a bar is, and where the skier that it pulls is.
   const pulled = (l, c) => {
     const up = c.d > queue.LOAD - 1 && c.d < l.way.whole - 2,
-      tilt = up ? 0.22 : 0,
-      x = c.x - c.fx * sin(tilt) * 4,
-      z = c.z - c.fz * sin(tilt) * 4,
-      ground = world.height(x, z)
-    return { tilt, long: up ? max(1.2, (c.y - ground - 0.72) / cos(tilt)) : 1.5, x, z, ground }
+      tilt = up ? 0.3 : 0,
+      high = max(1.2, c.y - world.height(c.x, c.z) - 0.72),
+      back = Math.tan(tilt) * high,
+      x = c.x - c.fx * (back - 0.12), // the bar is just behind the legs
+      z = c.z - c.fz * (back - 0.12)
+    return { tilt, long: up ? max(1.2, c.y - world.height(x, z) - 0.72) / cos(tilt) : 1.5, x, z, ground: world.height(x, z) }
   }
   function drawLoop(l, away) {
     const { loop, way, kind } = l,
@@ -451,9 +452,9 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       if (rich && d < RICH) {
         o = near[kind].next()
         o.position.set(c.x, c.y, c.z)
-        o.rotation.set(kind === 'drag' ? bar.tilt : tilt * 0.6, yaw, kind === 'drag' ? 0 : tilt)
+        o.rotation.set(kind === 'drag' ? -bar.tilt : tilt * 0.6, yaw, kind === 'drag' ? 0 : tilt)
         o.scale.y = bar ? bar.long : 1
-      } else far[kind].put(c.x, c.y, c.z, yaw, bar ? bar.tilt : 0, bar ? bar.long : 1)
+      } else far[kind].put(c.x, c.y, c.z, yaw, bar ? -bar.tilt : 0, bar ? bar.long : 1)
       if (!c.up || halted() || d > 800) continue
       for (const side of [0, 1]) {
         const outfit = l.seats?.[side].get(c.ticket)
@@ -529,8 +530,8 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
           aboard(outfit)
           continue
         }
-        const left = w.trip < 0 ? 99 : w.since - 1.9 - j * 0.6,
-          boards = w.leaves > cable.wait + 1 ? -99 : w.since - 5.6 - j * 0.6
+        const left = w.trip < 0 ? 99 : w.since - 3.2 - j * 0.6,
+          boards = w.leaves > cable.wait + 1 ? -99 : w.since - 6.4 - j * 0.6
         if (left < 0) aboard(outfit)
         else if (left < 12) walks(e, o, j, left, 1, outfit)
         if (boards > 1.3) aboard(later)
@@ -541,7 +542,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     if (w.moving && w.trip < R.TRIPS - 1)
       ends.forEach((e, i) => {
         for (let j = 0; j < STRANGERS; j++)
-          walks(e, null, j, -(cable.ride * (1 - w.u) + 5.6 + j * 0.6), -1, who(j, w.trip + 1, i))
+          walks(e, null, j, -(cable.ride * (1 - w.u) + 6.4 + j * 0.6), -1, who(j, w.trip + 1, i))
       })
   }
   // Somebody who walks out of a cabin, or waits for it and walks in. `t` is how long ago the doors let them.
@@ -712,6 +713,8 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     if (on || me.air) return
     const { x, z } = me.p,
       start = (more) => {
+        const at = queue.spot(more.lane, more.s)
+        if (me.v.x * sin(at.yaw) + me.v.z * cos(at.yaw) < -0.3) return // on the way out
         still(me)
         on = { mode: 'lane', v: min(3, me.v.length()), ...more }
       }
@@ -727,6 +730,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
           const s = R.entered(lane, 2, x, z, 0.76)
           if (s < 0) continue
           start({ lift: l, lane, s })
+          if (!on) return
           on.ticket = queue.ticketFor(lane, s, l.loop.count(ran()), crowd(l)[lane.side > 0 ? 1 : 0], held[l.id])
           held[l.id].add(on.ticket * lane.side)
           return
@@ -736,7 +740,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       const at = s.reach.length ? R.entered(s.lane, 2, x, z, 1.4) : -1
       if (at < 0) continue
       start({ station: s, lane: s.lane, end: s, s: at })
-      if (!needed(trains.due(s.i, sec))) return
+      if (!on || !needed(trains.due(s.i, sec))) return
       on.call = { station: s.i, t0: sec, t1: 0, who: 'me' }
       calls.push(on.call)
       return
@@ -757,7 +761,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       const at = queue.spot(on.lane, on.s)
       steady(me, at.x, deck(on.end, on.s, at.x, at.z), at.z, at.yaw + PI, dt, 9)
       me.v.set(-sin(at.yaw), 0, -cos(at.yaw)).multiplyScalar(4)
-      if (on.s > on.lane.far[3] - 0.5) on = null
+      if (on.s > on.lane.far[3] + 1.5) on = null
       return
     }
     // On a chair, on a bar or in a cabin.
@@ -1037,7 +1041,8 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
         kind = on.lift?.kind || 'rail',
         body = me.p
       let f = [0, -1],
-        side = 1
+        side = 1,
+        about = 0.7
       if (on.mode === 'leap' || on.mode === 'pull') {
         rig.on = false
         if (on.mode === 'leap') return true
@@ -1053,6 +1058,8 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
           s = p.up ? 1 : -1
         f = [p.fx * s, p.fz * s]
         side = p.side * s
+        // On the way up the view is behind you, so the camera goes round to the front once you are in the air, and back before the top.
+        if (p.up) about += 1.75 * smooth(0.06, 0.3, p.u) * (1 - smooth(0.78, 0.93, p.u))
       } else {
         const c = on.lift.loop.carrier(on.i, ran())
         f = [c.fx, c.fz]
@@ -1063,7 +1070,7 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
         chair: [local(6.4, -1.6, 2.3), local(-1, 2.6, 0.5), 0.9],
         drag: [local(3.4, -5, 2.4), local(-0.6, 5, 0.6), 0.9],
         gondola: [local(6.6, -7, 3), local(-1.5, 5, 0.4), 0.7],
-        cable: [local(side * 11, -13, 5.2), local(-side * 1.5, 6, -1.6), 0.55],
+        cable: [local(side * 17 * sin(about), -17 * cos(about), 5), local(-side * 3 * sin(about), 7 * cos(about), -1.4), 0.7],
       }[kind]
       if (!on.eye) Object.assign(on, { eye: eye.clone().sub(body), at: at.clone().sub(body) })
       on.eye.lerp(e, ease(rate, dt))

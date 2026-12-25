@@ -20,6 +20,7 @@ export const KINDS = {
 }
 export const HIGHEST = 44 // metres, for an ordinary pylon
 export const FLOOR = 0.35 // how high the floor of a cable car station is above the snow
+const LEVEL = 7 // metres. The ropes of a cable car run level until they are out of the house, under its gable.
 const HOUSE = 22 // metres. A rope comes down from its first pylon to the station over this far.
 
 // The way from a place that faces along (fx, fz): `u` is to the right of it and `v` is ahead.
@@ -60,7 +61,11 @@ export function route({ kind, name, points }, ground) {
         low = mix(a.top, b.top, (p.d - a.d) / (b.d - a.d)) - (kind === 'cable' ? 0 : 5)
       if (p.top < low) p.top += (low - p.top) * 0.5
     }
-  const spans = posts.slice(1).map((b, i) => ({ a: posts[i], b, long: b.d - posts[i].d, slack: k.slack }))
+  const level = kind === 'cable' ? LEVEL : 0,
+    spans = posts.slice(1).map((b, i) => {
+      const from = posts[i].d + (i ? 0 : level)
+      return { a: posts[i], b, from, long: b.d - (i + 1 === last ? level : 0) - from, slack: k.slack }
+    })
   const hung = (s, f) => mix(s.a.top, s.b.top, f) - ((s.long * s.long) / (2 * s.slack)) * f * (1 - f)
   // Every span is lifted until whatever hangs from it clears the snow. Where neither end can go up, the rope is pulled tighter.
   const most = kind === 'cable' ? 95 : HIGHEST
@@ -69,7 +74,7 @@ export function route({ kind, name, points }, ground) {
       const many = ceil(s.long / 10)
       for (let j = 1; j < many; j++) {
         const f = j / many,
-          d = s.a.d + f * s.long,
+          d = s.from + f * s.long,
           end = min(d, whole - d),
           need = kind === 'cable' ? min(k.clear, k.hang + end * 0.05) : k.clear * smooth(0, HOUSE, end)
         const short = ground(...plan(d)) + need - hung(s, f)
@@ -86,7 +91,7 @@ export function route({ kind, name, points }, ground) {
     d = clamp(d, 0, whole)
     let i = 0
     while (i < spans.length - 1 && spans[i].b.d < d) i++
-    return hung(spans[i], (d - spans[i].a.d) / spans[i].long)
+    return hung(spans[i], clamp((d - spans[i].from) / spans[i].long, 0, 1))
   }
   // Wheels carry the rope round the top of a pylon in a gentle bend.
   const bend = { chair: 1, drag: 1, gondola: 4, cable: 11 }[kind]
