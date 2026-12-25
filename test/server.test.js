@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import { afterEach, beforeEach, test } from 'node:test'
 import WebSocket from 'ws'
+import { Group } from '../group.js'
 import { start } from '../server.js'
 let server
 beforeEach(async () => {
@@ -103,4 +104,15 @@ test('a full mountain turns people away', async () => {
   await Promise.all(all.map((p) => p.until((m) => m.all)))
   assert.equal(await new Promise((r) => join('Late').ws.on('close', r)), 1013)
   all.forEach((p) => p.ws.close())
+})
+
+test('only a player who really moves counts as moving', () => {
+  const g = new Group(0),
+    id = g.add(() => {}, 1, { id: 1 }, 5),
+    report = (x) => g.hear(id, JSON.stringify({ s: [x, 0, 0, 0, 0, 0, 0, 0, 0, 0] }))
+  report(100)
+  report(108)
+  assert.equal(g.players.get(id).moved, 5)
+  report(111)
+  assert.ok(Date.now() - g.players.get(id).moved < 1000)
 })
