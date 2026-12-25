@@ -958,21 +958,12 @@ function aim(body, speed, dt) {
       .multiplyScalar(1 - turn)
       .add(body)
   } else {
+    if (!rig.on) Object.assign(course, newCourse())
     // It looks along the run, whatever the skis are doing, and down the hill beside it. Only someone who is
-    // walking is seen from behind.
+    // walking is seen from behind. The view stays where it is while they are slow, unless they have only just set off.
     const walking = me.poling > 0.2 && speed < 4.5,
       ahead = follow(course, world, body.x, body.z, dt, me.yaw).view,
-      yaw = wait
-        ? Math.PI
-        : walking
-          ? me.yaw
-          : doll || speed > 4.5
-            ? ahead
-            : rig.on
-              ? rig.yaw
-              : Math.cos(me.yaw - ahead) < -0.4
-                ? me.yaw
-                : ahead
+      yaw = wait ? Math.PI : walking ? me.yaw : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw
     chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0)
   }
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)

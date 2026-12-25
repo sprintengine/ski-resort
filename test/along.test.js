@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { along, downhill, follow, newCourse } from '../public/along.js'
 import { chase, newRig } from '../public/camera.js'
 import { way } from '../public/ski.js'
-import { build } from '../public/world.js'
+import { build, LIFT } from '../public/world.js'
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const apart = (a, b) => Math.abs(wrap(a - b))
@@ -27,13 +27,13 @@ function on(pts, m, aside = 0) {
   }
 }
 // Someone who moves from place to place at 60 frames a second, and what the camera does.
-function film(world, at, seconds, speed = 12) {
+function film(world, at, seconds, speed = 12, facing = 0) {
   const course = newCourse(),
     rig = newRig(),
     seen = []
   for (let i = 0, turn = 0; i < seconds * 60; i++) {
     const [x, z] = at((i / 60) * speed, i / 60),
-      { view, at: place } = follow(course, world, x, z, 1 / 60)
+      { view, at: place } = follow(course, world, x, z, 1 / 60, facing)
     chase(rig, new THREE.Vector3(x, world.height(x, z), z), view, speed, 1 / 60, world.height)
     seen.push({ x, z, place, view, yaw: rig.yaw, turn: Math.abs(rig.turn), gather: Math.abs(rig.turn - turn) * 60 })
     turn = rig.turn
@@ -60,8 +60,9 @@ test('the view and the body look along a straight run in every direction, across
           [Math.sin(to) * 900, Math.cos(to) * 900],
         ],
         world = slope(fall, [line], steep),
-        seen = film(world, (m) => on(line, m, 12 * Math.sin(m / 12)), 30)
-      for (const s of seen) assert.ok(apart(s.yaw, to) < 0.01, `${s.yaw} and not ${to}`)
+        seen = film(world, (m) => on(line, m, 12 * Math.sin(m / 12)), 30, 12, to)
+      // Until it is clear that they follow the run, the wide turns may draw the view a little to the side.
+      seen.forEach((s, i) => assert.ok(apart(s.yaw, to) < (i < 900 ? 0.3 : 0.01), `${s.yaw} and not ${to}`))
       const { x, z } = seen.at(-1)
       assert.ok(apart(way(world, x, z), to) < 0.01)
     }
@@ -69,7 +70,7 @@ test('the view and the body look along a straight run in every direction, across
 test('beside the runs it looks down the hill in every direction, and only a mountain that leans is pulled to one side', () => {
   for (const to of compass) assert.ok(apart(downhill(slope(to, []), 5, 5), to) < 0.001)
   assert.ok(apart(downhill({ ...slope(Math.PI / 2, []), lean: 0.25 }, 5, 5), Math.PI / 2) > 0.5)
-  const flat = along(slope(0, [], 0), 0, 0, [9, 0], { at: -1, view: 2 })
+  const flat = along(slope(0, [], 0), 0, 0, [9, 0], { at: -1, view: 2, sure: 1 })
   assert.ok(apart(flat.view, 2) < 0.001, 'where there is no way down, the view stays as it was')
 })
 test('it begins to turn before a bend, and turns with it', () => {
@@ -113,6 +114,43 @@ test('where a run forks it stays with the one that you take, and changes at most
       gentle(seen)
     }
 })
+test('where runs start together, the view begins the way that you face, and how you move decides which one it follows', () => {
+  // Like the top of the lift at home: three runs part within a few metres, and the nearest one is not the one that you take.
+  const ways = [-0.95, -0.1, 0.85],
+    world = slope(
+      0,
+      ways.map((a, i) => [
+        [10 * i - 10, 0],
+        [10 * i - 10 + Math.sin(a) * 600, Math.cos(a) * 600],
+      ]),
+    )
+  ways.forEach((a, i) => {
+    const seen = film(world, (m) => [-15 + Math.sin(a) * m, 5 + Math.cos(a) * m], 25, 6, 0.9),
+      after = (s) => apart(seen[s * 60].yaw, a)
+    assert.ok(apart(seen[0].yaw, 0.9) < 0.01, 'the way that they face')
+    for (let s = 1; s < 25; s++) assert.ok(after(s) < after(s - 1) + 0.12, `run ${i}: ${after(s)} after ${s} seconds`)
+    assert.ok(after(10) < 0.35 && after(24) < 0.1, `run ${i}: ${after(10)} and then ${after(24)}`)
+    assert.ok(ways.every((b, j) => i === j || apart(seen.at(-1).view, b) > 0.5))
+    gentle(seen)
+  })
+  // Someone who gets off and stands there keeps the view that they had.
+  for (const s of film(world, () => [-15, 5], 10, 0, 0.9)) assert.ok(apart(s.view, 0.9) < 0.01)
+})
+test('getting off the lift at home, the view begins ahead and no run turns it away from where you go', () => {
+  const world = build()
+  for (const [x, z] of [
+    [-20, -700],
+    [130, -715],
+    [-150, -720],
+  ]) {
+    const [u, v] = [LIFT.x + 5, LIFT.z1 + 3],
+      to = Math.atan2(x - u, z - v),
+      seen = film(world, (m) => [u + Math.sin(to) * m, v + Math.cos(to) * m], 14, 5, 0.9)
+    assert.ok(apart(seen[0].yaw, 0.9) < 0.01)
+    for (const s of seen.slice(8 * 60)) assert.ok(apart(s.yaw, to) < 0.5, `${s.yaw} and not ${to}`)
+    gentle(seen)
+  }
+})
 test('a run that crosses yours does not turn the view, and one that yours ends on does', () => {
   const mine = [
       [0, 0],
@@ -126,7 +164,8 @@ test('a run that crosses yours does not turn the view, and one that yours ends o
       [-400, 610],
       [400, 610],
     ]
-  for (const s of film(slope(0.5, [mine, other]), (m) => on(mine, m, 8 * Math.sin(m / 12)), 45)) assert.ok(Math.abs(s.yaw) < 0.01)
+  for (const s of film(slope(0.5, [mine, other]), (m) => on(mine, m, 8 * Math.sin(m / 12)), 45).slice(900))
+    assert.ok(Math.abs(s.yaw) < 0.01)
   const seen = film(slope(0.8, [mine, end]), (m) => (m < 600 ? on(mine, m) : [m - 600, 605]), 70)
   assert.ok(apart(seen.at(-1).yaw, Math.PI / 2) < 0.05)
   gentle(seen)

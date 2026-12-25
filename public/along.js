@@ -115,13 +115,17 @@ const survey = once((runs) => {
 const NONE = []
 // The run that someone is on, and which way it goes. `moved` is how they have been moving, in metres a second and over the last
 // few seconds, and `was` is the last answer. In the new answer `at` is the place along the runs, or -1. `view` is the way to
-// look, which is further ahead the faster they go, because the camera comes round slowly.
-export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0 }) {
+// look, which is further ahead the faster they go, because the camera comes round slowly. `sure` is how clear it is which run
+// they are taking, from 0 to 1. Until it is, they look the way that they are moving, and no run holds on to them. `clear` says
+// how much better one run fits than the others and how well they go along it, also from 0 to 1.
+export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure: 1 }) {
   const runs = survey(world.runs || NONE),
     pace = Math.hypot(...moved),
     // How far they are moving the way that a run goes, from -1 to 1. Someone who hardly moves is going neither way.
     agrees = (i) => (moved[0] * Math.sin(runs.bear[i]) + moved[1] * Math.cos(runs.bear[i])) / Math.max(pace, 3)
-  let best = null
+  let best = null,
+    first = Infinity, // how well the best run fits, and the next one, without the hold that the last one has
+    next = Infinity
   for (const i of runs.grid.near(x, z)) {
     // Only the nearest point of each stretch counts. A run that comes back past itself has more than one.
     const far = (k) => (k < runs.first[i] || k > runs.last[i] ? Infinity : Math.hypot(runs.x[k] - x, runs.z[k] - z)),
@@ -131,7 +135,9 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0 }) {
     // end lets go early, so that the view turns with the way on.
     const same = was.at >= runs.first[i] && was.at <= runs.last[i] && Math.abs(was.at - i) < 12,
       ends = 1 - smooth(0, 50, (runs.last[i] - i) * STEP),
-      cost = d / 25 - 0.8 * agrees(i) + 0.5 * ends - (same ? 0.6 : 0)
+      fit = d / 25 - 0.8 * agrees(i) + 0.5 * ends,
+      cost = fit - (same ? 0.2 + 0.4 * was.sure : 0)
+    ;[first, next] = fit < first ? [fit, first] : [first, Math.min(next, fit)]
     if (!best || cost < best.cost) best = { i, d, cost }
   }
   let at = -1,
@@ -156,22 +162,28 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0 }) {
       [from, to] = [runs.bear[i], runs.bear[Math.min(i + 1, runs.last[i])]]
     run = from + (to - from) * (k - i)
   }
-  const view = Math.atan2(
-    Math.sin(run) * on + a * hill + Math.sin(was.view) * keep,
-    Math.cos(run) * on + b * hill + Math.cos(was.view) * keep,
-  )
-  return { at, on, view }
+  const sure = smooth(0, 1, was.sure),
+    go = pace ? (1 - sure) / pace : 0,
+    view = Math.atan2(
+      (Math.sin(run) * on + a * hill + Math.sin(was.view) * keep) * sure + moved[0] * go,
+      (Math.cos(run) * on + b * hill + Math.cos(was.view) * keep) * sure + moved[1] * go,
+    )
+  return { at, on, view, clear: best ? smooth(0.1, 0.3, next - first) * smooth(0.75, 0.95, agrees(best.i)) : 1 }
 }
 
 // What is remembered of where someone has been going. It is told where they are in every frame, and never which way their
-// skis point. After a jump to another place it begins again, looking along `yaw` if nothing there says better.
-export const newCourse = () => ({ x: NaN, z: NaN, moved: [0, 0], at: -1, on: 0, view: 0 })
+// skis point. After a jump to another place, such as the end of a lift, it begins again as if they had been moving along `yaw`.
+// They go along a run for 30 m or so before it has the view to itself, and further where several runs start together and all
+// fit, or where they cut across.
+export const newCourse = () => ({ x: NaN, z: NaN, moved: [0, 0], at: -1, on: 0, view: 0, sure: 0, clear: 0 })
 export function follow(course, world, x, z, dt, yaw = 0) {
-  if (!(Math.hypot(x - course.x, z - course.z) < 12)) Object.assign(course, { moved: [0, 0], at: -1, view: yaw })
+  const gone = Math.hypot(x - course.x, z - course.z)
+  if (!(gone < 12)) Object.assign(course, { moved: [4 * Math.sin(yaw), 4 * Math.cos(yaw)], at: -1, view: yaw, sure: 0 })
   else if (dt > 0) {
     const [u, v] = course.moved,
       k = ease(0.3, dt)
     course.moved = [u + ((x - course.x) / dt - u) * k, v + ((z - course.z) / dt - v) * k]
+    course.sure = Math.min(1, course.sure + gone * (1 / 150 + course.clear / 40))
   }
   return Object.assign(course, along(world, x, z, course.moved, course), { x, z })
 }
