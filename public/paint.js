@@ -27,19 +27,19 @@ export const LOOKS = [
     stars: 0.35,
   },
   {
-    lit: 'fdfaf2',
-    warm: 'ffe9c4',
-    shade: 'a3bce8',
-    deep: '7f9cd8',
-    top: '2f6fc4',
-    mid: '6fa9e2',
-    low: 'd8ecf5',
-    haze: 'c3d8ee',
+    lit: 'fff7ea',
+    warm: 'ffdfbe',
+    shade: 'a9b4f0',
+    deep: '6c84de',
+    top: '2f74cf',
+    mid: '64a5ea',
+    low: 'cfe4f8',
+    haze: 'b9cbf2',
     sun: 'fffbe6',
-    cloudA: 'ffffff',
-    cloudB: 'b4c8e8',
-    rockA: 'b3a69f',
-    rockB: '5d6488',
+    cloudA: 'fffaf0',
+    cloudB: 'aebdf0',
+    rockA: 'aa9eb8',
+    rockB: '5d62a4',
     treeA: '5f9080',
     treeB: '1f4358',
     stars: 0,
@@ -67,6 +67,7 @@ const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 export const U = {
   hT: { value: null },
   bT: { value: null },
+  mT: { value: null },
   brush: { value: null },
   res: { value: new THREE.Vector2() },
   foc: { value: 1 },
@@ -128,7 +129,8 @@ export function light(hour) {
   U.stars.value = A.stars + (B.stars - A.stars) * f
   // The sun crosses from one side of the valley to the other, and at night the moon stands over it.
   const day = (hour - 6.7) / 11,
-    up = 0.66 * Math.sin(Math.PI * day),
+    high = Math.sin(Math.PI * day),
+    up = high * (0.36 + 0.27 * high), // low for most of the morning and the afternoon, so that shadows are long
     moon = hour > 18 || hour < 6.4
   const e = moon ? 0.42 : up,
     z = moon ? -0.45 : 1.75 - 2.75 * day
@@ -156,15 +158,6 @@ vec3 snow(vec2 p,vec4 g){vec3 n=vec3(g.x,sqrt(max(.02,1.-dot(g.xy,g.xy))),g.y);f
  vec4 k=textureLod(trk,(p+${HALF}.5)/${S}.,0.);if(k.g>.3){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away);c=mix(c,mix(c_deep,c_shade,.35+.4*l),on*.72*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.5*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float b=dot(e,e);float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.62*exp(-b/(.35+hi*.12))*(1.-hi*.07));return c;}
-vec3 skyc(vec3 d){float e=d.y;vec3 c=mix(c_low,c_mid,smoothstep(-.02,.2,e+.03*(fbm(d.xz*4.)-.5)));c=mix(c,c_top,smoothstep(.14,.62,e));
- float a=acos(clamp(dot(d,sun),-1.,1.));c=mix(c,c_sun,(.55*exp(-a*a*26.)+.2*exp(-a*3.4))*disc);
- vec2 q=vec2(atan(d.x,d.z),e);float k=smoothstep(.56,.74,fbm(vec2(q.x*3.1+t*.004,q.y*15.)+9.))*smoothstep(.07,.2,e)*(1.-smoothstep(.5,.8,e));
- float under=smoothstep(.35,.7,fbm(vec2(q.x*3.1+t*.004,q.y*15.+.7)+9.));c=mix(c,mix(c_cloudA,c_cloudB,under),k*.8);
- c=mix(c,c_sun,(1.-smoothstep(.043,.047,a))*disc);
- vec2 st=floor(q*70.);float sr=h1(st);c=mix(c,c_sun,stars*step(.985,sr)*smoothstep(.12,.4,e)*step(length(fract(q*70.)-.5),.3));
- for(int i=0;i<3;i++){float f=float(i);vec2 m=vec2(q.x*(3.4+f*1.6)+f*17.+4.,f*5.);float rg=1.-abs(fbm(m)*2.-1.);float top=(.150-.055*f)*(.35+.9*rg*rg)+.035*(fbm(m*5.)-.5);top-=.012*f;
-  if(e<top){float dl=fbm(m+vec2(.09,0.))-fbm(m-vec2(.09,0.))+.55*(fbm(vec2(q.x*26.+e*30.,e*22.+f))-.5);float li=smoothstep(-.1,.16,dl);float down=(top-e)/.12;vec3 mc=mix(mix(c_deep,c_shade,.45),mix(c_lit,c_warm,.35),li);mc=mix(mc,mix(c_rockB,c_rockA,li),smoothstep(.6,.75,fbm(vec2(q.x*40.,e*60.)))*.55);c=mix(mc,c_haze,clamp(.62-.13*f+down*.38,0.,.97));}}
- float ms=fbm(vec2(q.x*5.,e*34.));vec3 mist=mix(mix(c_haze,c_shade,.45),mix(c_haze,c_low,.55),smoothstep(.3,.7,ms));return mix(c,mist,smoothstep(.03,-.04,e+.03*(ms-.5)));}
 vec3 fogc(vec3 c,vec3 p){vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));return mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/1500.,1.35)));}
 `
 const PLACE = `vec4 place(vec3 w,vec2 o,float bias){vec4 v=viewMatrix*vec4(w,1.);vec4 c=projectionMatrix*v;float z=min(v.z+bias,-.31);if(v.z>-.35)return vec4(2.,2.,2.,1.);c.z=(projectionMatrix[2][2]*z+projectionMatrix[3][2])/(-z)*c.w;c.xy+=o/res*2.*c.w;return c;}
@@ -195,10 +188,87 @@ const add = (scene, geo, m, order) => {
 }
 
 export function setTracks(data) {
-  const t = new THREE.DataTexture(data, S, S)
+  U.trk.value = picture(data, S, S)
+}
+const picture = (data, w, h, format = THREE.RGBAFormat, type = THREE.UnsignedByteType) => {
+  const t = new THREE.DataTexture(data, w, h, format, type)
   t.minFilter = t.magFilter = THREE.LinearFilter
   t.needsUpdate = true
-  U.trk.value = t
+  return t
+}
+// A square of smooth noise that meets itself at its edges, `n` cells wide. It has its own seed, because `rnd` is shared.
+let grit = 11
+const quilt = (n) => {
+  const a = Float32Array.from({ length: n * n }, () => (grit = (grit * 16807) % 2147483647) / 2147483647)
+  return (x, y) => {
+    const i = Math.floor(x),
+      j = Math.floor(y),
+      u = x - i,
+      v = y - j,
+      s = u * u * (3 - 2 * u),
+      t = v * v * (3 - 2 * v),
+      l = ((i % n) + n) % n,
+      r = (l + 1) % n,
+      p = (((j % n) + n) % n) * n,
+      q = (p + n) % (n * n)
+    return (a[p + l] * (1 - s) + a[p + r] * s) * (1 - t) + (a[q + l] * (1 - s) + a[q + r] * s) * t
+  }
+}
+// The far mountains, seen all the way round from the middle of the resort. Each column of the picture walks outwards over
+// a land of ridges, and keeps the slope and the distance of whatever shows above the land in front of it.
+function range() {
+  const W = 2048,
+    T = 384,
+    N = 200,
+    land = quilt(64),
+    d = new Uint8Array(W * T * 4),
+    h = new Float32Array((W + 1) * N),
+    far = Array.from({ length: N }, (_, k) => 3.5 * (16 / 3.5) ** (k / (N - 1)))
+  for (let i = 0; i <= W; i++) {
+    const a = (i / W - 0.5) * 2 * Math.PI,
+      s = Math.sin(a),
+      c = Math.cos(a)
+    for (let k = 0; k < N; k++) {
+      const r = far[k],
+        x = s * r + 40,
+        z = c * r + 40
+      let v = 0,
+        w = 0.68,
+        f = 0.25,
+        g = 1
+      for (let o = 0; o < 4; o++) {
+        const q = 1 - Math.abs(2 * land(x * f + o * 7, z * f + o * 3) - 1)
+        v += q * w * g
+        g = 0.3 + 0.7 * q
+        w *= 0.4
+        f *= 2.1
+      }
+      h[i * N + k] = v * (0.5 + 2.3 * sm(4.5, 10, r) - 0.4 * sm(12, 16, r))
+    }
+  }
+  for (let i = 0; i < W; i++) {
+    const a = (i / W - 0.5) * 2 * Math.PI,
+      s = Math.sin(a),
+      c = Math.cos(a)
+    let y = 0
+    for (let k = 1; k < N && y < T; k++) {
+      const r = far[k],
+        o = i * N + k,
+        e = (h[o] - 1.5) / r,
+        top = Math.min(T, Math.ceil(((e / Math.hypot(1, e) + 0.4) / 0.75) * T))
+      if (top <= y) continue
+      const out = (h[o - 1] - h[o]) / (r - far[k - 1]),
+        side = (h[o] - h[o + N]) / ((r * 2 * Math.PI) / W),
+        l = 1 / Math.hypot(out, side, 1),
+        nx = (out * s + side * c) * l,
+        nz = (out * c - side * s) * l
+      for (; y < top; y++) d.set([127.5 + 127 * nx, 127.5 + 127 * nz, (255 * (r - 3.5)) / 12.5, 255], (y * W + i) * 4)
+    }
+    for (const n = Math.max(0, y - 1); y < T; y++) for (let j = 0; j < 3; j++) d[(y * W + i) * 4 + j] = d[(n * W + i) * 4 + j]
+  }
+  const t = picture(d, W, T)
+  t.wrapS = THREE.RepeatWrapping
+  return t
 }
 export function setup(world) {
   const h = new THREE.DataTexture(world.H, S, S, THREE.RedFormat, THREE.FloatType)
@@ -214,6 +284,7 @@ export function setup(world) {
   b.anisotropy = 8
   b.needsUpdate = true
   U.bT.value = b
+  U.mT.value = range()
   const w = 128,
     hh = 48,
     d = new Uint8Array(w * hh * 4),
@@ -239,7 +310,26 @@ export function setup(world) {
   br.needsUpdate = true
   U.brush.value = br
 }
-const SKYF = `uniform sampler2D skyT;vec3 skyb(vec3 d){return texture2D(skyT,vec2(atan(d.x,d.z)/6.2831853+.5,(d.y+.4)/1.4)).rgb;}
+// The colour of the sky from the ground up, and in the last number the way that brush strokes run there.
+// Its noise goes round the horizon and meets itself, so that there is no seam.
+const HEAVEN = `uniform sampler2D mT;
+float pv(vec2 p,vec2 n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 x=vec4(i,i+1.),k=floor(x.xzxz/n.x);vec4 X=x.xzxz-k*n.x,Y=x.yyww-k*n.y;return mix(mix(h1(vec2(X.x,Y.x)),h1(vec2(X.y,Y.y)),f.x),mix(h1(vec2(X.z,Y.z)),h1(vec2(X.w,Y.w)),f.x),f.y);}
+float pf(vec2 p,vec2 n){return pv(p,n)*.53+pv(p*2.,n*2.)*.27+pv(p*4.,n*4.)*.13+pv(p*8.,n*8.)*.07;}
+vec4 skyc(vec3 d){float e=d.y,turn=atan(d.x,d.z)/6.2831853+.5;vec2 round=vec2(9.,0.);
+ float sweep=pf(vec2(turn*9.,e*4.),round);vec3 c=mix(c_low,c_mid,smoothstep(-.02,.24,e+.08*(sweep-.5)));c=mix(c,c_top,smoothstep(.16,.7,e+.25*(sweep-.5)));float way=2.82+(sweep-.5)*.5;
+ float a=acos(clamp(dot(d,sun),-1.,1.));c=mix(c,c_sun,(.55*exp(-a*a*26.)+.2*exp(-a*3.4))*disc);
+ vec2 st=floor(vec2(turn*440.,e*70.)),sf=fract(vec2(turn*440.,e*70.));c=mix(c,c_sun,stars*step(.985,h1(st))*smoothstep(.12,.4,e)*step(length(sf-.5),.3));
+ vec2 many=vec2(18.,21.),q=vec2(turn*18.+t*.004,e*11.+turn*21.);float puff=pf(q,many),over=pf(q+vec2(.12,.42),many);
+ float k=smoothstep(.565,.625,puff)*smoothstep(.1,.19,e)*(1.-smoothstep(.6,.85,e));c=mix(c,mix(c_cloudA,c_cloudB,smoothstep(-.02,.13,over-puff+.05)*.85),k*.95);
+ c=mix(c,c_sun,(1.-smoothstep(.043,.047,a))*disc);
+ vec4 g=texture2D(mT,vec2(turn,(e+.4)/.75));if(e<.34){vec2 m=g.xy*2.-1.;vec3 n=vec3(m.x,sqrt(max(.02,1.-dot(m,m))),m.y);vec2 away=normalize(d.xz);float far=g.z,high=1.5+e*mix(3.5,16.,far),f=pf(vec2(turn*160.,e*46.),vec2(160.,0.));
+  float li=smoothstep(-.12,.04,dot(n-vec3(0.,1.,0.),normalize(sun+vec3(clamp(sun.x*4.,-1.,1.)*1.2,0.,-.3)))+.05+(f-.5)*.1);vec3 mc=mix(mix(c_deep,c_shade,.45),mix(c_lit,c_warm,.3),li*max(glow,.3));
+  mc=mix(mc,mix(c_rockB,c_rockA,li*.8),smoothstep(.25,.33,1.-n.y+(pf(vec2(turn*400.,e*22.),vec2(400.,0.))-.5)*.5)*.8);mc=mix(mc,mix(c_treeB,c_deep,.45+.25*li),smoothstep(.62,.3,high+(f-.5)*.7)*.55);
+  mc=mix(mc,c_haze,clamp(.1+far*.5+smoothstep(.03,-.12,e)*.4,0.,.92));c=mix(c,mc,smoothstep(.35,.65,g.w));
+  if(g.w>.5)way=clamp(mod(atan(-dot(m,m)*1.3,dot(m,vec2(away.y,-away.x))*n.y),3.14159),.3,2.85);}
+ return vec4(c,way/3.14159);}
+`
+const SKYF = `uniform sampler2D skyT;vec4 skyb(vec3 d){return texture2D(skyT,vec2(atan(d.x,d.z)/6.2831853+.5,(d.y+.4)/1.4));}
 `
 // The sky is worked out once into a flat picture, and again while the light changes.
 const skyRT = new THREE.WebGLRenderTarget(2048, 700, { depthBuffer: false, wrapS: THREE.RepeatWrapping })
@@ -283,12 +373,13 @@ const castSun = { value: V3(0, 1, 0) }
 export function follow(gl, now, all) {
   if (!paintSky) {
     paintSky = plate(
-      'varying vec2 v;void main(){float a=(v.x-.5)*6.2831853,y=min(.9999,v.y*1.4-.4),r=sqrt(1.-y*y);gl_FragColor=vec4(skyc(vec3(sin(a)*r,y,cos(a)*r)),1.);}',
+      HEAVEN +
+        'varying vec2 v;void main(){float a=(v.x-.5)*6.2831853,y=min(.9999,v.y*1.4-.4),r=sqrt(1.-y*y);gl_FragColor=skyc(vec3(sin(a)*r,y,cos(a)*r));}',
     )
     castShadow = plate(
       `uniform highp sampler2D tall;uniform vec3 from;varying vec2 v;void main(){vec2 p=v*${S}.-.5;float y=texelFetch(hT,ivec2(p),0).r+.25;float l=max(length(from.xz),.001);vec2 d=from.xz/l;float up=max(from.y,.05)/l,lit=1.,s=1.2;
       for(int i=0;i<72;i++){vec2 q=p+d*s;if(q.x<1.||q.y<1.||q.x>${S - 2}.||q.y>${S - 2}.)break;ivec2 k=ivec2(q+.5);float h=texelFetch(tall,k,0).r;
-      lit=min(lit,clamp((y+s*up-h)/(.25+s*.03)+.7,0.,1.));if(lit<=0.)break;s+=max(.9,s*.055);}gl_FragColor=vec4(lit,0.,0.,1.);}`,
+      lit=min(lit,clamp((y+s*up-h)/(.25+s*.03)+.4,0.,1.));if(lit<=0.)break;s+=max(.9,s*.055);}gl_FragColor=vec4(lit,0.,0.,1.);}`,
       { from: castSun, tall: U.tall },
     )
     front = shade()
@@ -334,7 +425,7 @@ export function sky(scene) {
     new THREE.PlaneGeometry(2, 2),
     mat(
       `uniform mat4 inv;varying vec3 d;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=p.xyz/p.w-cameraPosition;gl_Position=vec4(position.xy,.99999,1.);}`,
-      COMMON + SKYF + `varying vec3 d;void main(){gl_FragColor=vec4(skyb(normalize(d)),1.);}`,
+      COMMON + SKYF + `varying vec3 d;void main(){gl_FragColor=vec4(skyb(normalize(d)).rgb,1.);}`,
       { u: { inv: (U.inv = { value: new THREE.Matrix4() }) }, p: { depthWrite: false } },
     ),
     -10,
@@ -345,10 +436,12 @@ export function sky(scene) {
   let step = 61819
   for (let i = 0; i < n; i++) {
     const k = (i * step) % n,
-      y = -0.34 + (1.34 * (k + 0.5)) / n,
+      v = (k + 0.5) / n,
+      y = v < 0.6 ? -0.34 + v : 0.26 + (v - 0.6) * 1.85, // most of them are for the mountains, where they are small
       r = Math.sqrt(1 - Math.min(1, y * y)),
-      p = k * 2.399963
-    a.set([Math.cos(p) * r, y, Math.sin(p) * r, rnd()], i * 4)
+      w = rnd(),
+      p = k * 2.399963 + ((w * 31) % 1) * 0.012
+    a.set([Math.cos(p) * r, y + ((w * 57) % 1) * 0.008, Math.sin(p) * r, w], i * 4)
   }
   g.setAttribute('s', new THREE.InstancedBufferAttribute(a, 4))
   g.instanceCount = n
@@ -359,10 +452,10 @@ export function sky(scene) {
       SKYF +
         `attribute vec4 s;varying vec2 u;varying vec4 c;void main(){vec3 d=normalize(s.xyz);vec3 w=cameraPosition+d*4000.;vec4 q=projectionMatrix*viewMatrix*vec4(w,1.);if(q.w<0.||abs(q.x)>q.w*1.1||abs(q.y)>q.w*1.1){gl_Position=vec4(2.,2.,2.,1.);return;}
    vec3 e=normalize(cross(vec3(0,1,0),d));float a=acos(clamp(dot(d,sun),-1.,1.));vec3 ring=normalize(cross(sun,d));if(dot(ring,e)<0.)ring=-ring;
-   float an=(fbm(vec2(atan(d.x,d.z)*2.5,d.y*6.))-.5)*2.2+(s.w-.5)*.35+.05*sin(t*.5+s.w*40.);vec3 up=cross(d,e);vec3 f=e*cos(an)+up*sin(an);if(d.y<.1)f=mix(e*.5+up*(s.w-.5)*2.,f,smoothstep(.06,.12,d.y));
-   f=normalize(mix(f,ring*(dot(ring,f)<0.?-1.:1.),clamp(1.35*exp(-a*3.2),0.,1.)));
-   vec2 r=normalize(along(w,f));float k=clamp(foc/900.,.6,1.6)*mix(.7,1.,grain);if(d.y<.14)k*=.72;if(a<.065)k*=.45;vec2 z=vec2(30.,6.6)*k*(.75+.5*fract(s.w*7.3));
-   vec3 col=skyb(d)+(s.w-.5)*.055+vec3(fract(s.w*91.)-.5,0.,.5-fract(s.w*91.))*.045;c=vec4(col,.95);u=vec2(position.x,position.y*.5+.5);
+   vec4 sk=skyb(d);float open=smoothstep(.12,.26,d.y),an=sk.a*3.14159+(s.w-.5)*mix(.3,.45,open);vec3 up=cross(d,e);vec3 f=e*cos(an)+up*sin(an);
+   f=normalize(mix(f,ring*(dot(ring,f)<0.?-1.:1.),clamp(1.35*exp(-a*3.2),0.,1.)*open));
+   vec2 r=normalize(along(w,f));float k=clamp(foc/900.,.6,1.6)*mix(.7,1.,grain)*(.75+.5*fract(s.w*7.3));if(a<.065)k*=.45;vec2 z=mix(vec2(22.,5.6),vec2(58.,13.),open)*k;
+   vec3 col=sk.rgb+(s.w-.5)*.05+vec3(fract(s.w*91.)-.5,0.,.5-fract(s.w*91.))*.03;c=vec4(col,mix(.95,.8,open));u=vec2(position.x,position.y*.5+.5);
    gl_Position=place(w,r*(position.x-.5)*z.x+vec2(-r.y,r.x)*position.y*z.y*.5,0.);gl_Position.z=.99995*gl_Position.w;}`,
       BRUSHF,
       { p: wet },
