@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
-import { chase, downhill, drag, newRig } from '../public/camera.js'
+import { downhill } from '../public/along.js'
+import { chase, drag, newRig } from '../public/camera.js'
 
 const hill = (x, z) => -z * 0.35
 // Skis along a path at 60 frames a second, and says how the camera moved.
@@ -14,7 +15,7 @@ function film(yawAt, seconds, speed = 14, rig = newRig()) {
     p.x += (Math.sin(yaw) * speed) / 60
     p.z += (Math.cos(yaw) * speed) / 60
     p.y = hill(p.x, p.z)
-    chase(rig, p, downhill(hill, p.x, p.z), speed, 1 / 60, hill)
+    chase(rig, p, downhill({ height: hill }, p.x, p.z), speed, 1 / 60, hill)
     turned = Math.max(turned, Math.abs(rig.yaw))
     stray = Math.max(stray, Math.abs(p.x - rig.mid.x))
   }

@@ -9,7 +9,8 @@ import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
 import { hear, mute, startSound, thud, tread } from './sound.js'
 import { thumbs } from './touch.js'
-import { chase, downhill, drag, newRig } from './camera.js'
+import { chase, drag, newRig } from './camera.js'
+import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
 import { offPiste, tracks } from './lines.js'
 
@@ -227,6 +228,7 @@ let playing = false, // until then there is a painting behind the title
   look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0 },
   fov = 60
 const rig = newRig(),
+  course = newCourse(), // the way that you have been going, which the view follows
   held = new Set() // the tickets that players have had, less than zero for the left lane
 const MOST = 2400,
   spray = paint.dabs(scene, MOST, 40),
@@ -644,7 +646,7 @@ function asked(dt = 0) {
     quick: touch.on ? tapped(tap, -touch.x, touch.y, dt, SOON.stick) : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys),
   }
 }
-// Dragging looks round. The view goes back to the way down the hill once you are moving.
+// Dragging looks round. The view goes back to the way ahead once you are moving.
 const canvas = $('#c')
 let hold = null
 canvas.onpointerdown = (e) => {
@@ -956,20 +958,12 @@ function aim(body, speed, dt) {
       .multiplyScalar(1 - turn)
       .add(body)
   } else {
-    // It looks down the hill, whatever the skis are doing. Only someone who is walking is seen from behind.
+    if (!rig.on) Object.assign(course, newCourse())
+    // It looks along the run, whatever the skis are doing, and down the hill beside it. Only someone who is
+    // walking is seen from behind. The view stays where it is while they are slow, unless they have only just set off.
     const walking = me.poling > 0.2 && speed < 4.5,
-      hill = downhill(world.height, body.x, body.z),
-      yaw = wait
-        ? Math.PI
-        : walking
-          ? me.yaw
-          : doll || speed > 4.5
-            ? hill
-            : rig.on
-              ? rig.yaw
-              : Math.abs(me.yaw) > 2
-                ? me.yaw
-                : hill
+      ahead = follow(course, world, body.x, body.z, dt, me.yaw).view,
+      yaw = wait ? Math.PI : walking ? me.yaw : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw
     chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0)
   }
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
