@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { build, LIFT, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
-import { newSkier, press as pressFor, step } from './ski.js'
+import { newSkier, press as pressFor, step, way } from './ski.js'
 import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
@@ -766,11 +766,11 @@ function tick(now) {
   if (now - last < gap - 3) return
   frame(now)
 }
-// How far a skier's body is turned from the skis to face down the hill. Someone who is crossing flat snow looks ahead.
+// How far a skier's body is turned from the skis to face the way that they are going. Someone who is crossing flat snow looks ahead.
 function turned(x, z, yaw, speed) {
   const h = world.height,
     steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
-  return facing(yaw, downhill(h, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
+  return facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
 }
 const herd = wildlife(scene, world)
 function frame(now) {
@@ -844,7 +844,7 @@ function frame(now) {
     const across = me.n.x * Math.cos(me.yaw) - me.n.z * Math.sin(me.yaw),
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
-    // The body keeps facing down the hill while the skis turn under it.
+    // The body keeps facing down the run while the skis turn under it.
     const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed)
     look.skid += (face - look.skid) * ease(8, dt)
     look.over += (me.over - look.over) * ease(8, dt)

@@ -36,6 +36,36 @@ export const newSkier = (x, z, world) => ({
   piste: 1,
 })
 
+// The way that a skier's body faces, which is where they are going next. On a run it is the way that the run goes there, and
+// off the runs it is the way down the snow within 20 m. A smaller patch would follow every bump, and the last little bit
+// towards the valley keeps it steady on flat snow. The one gives way to the other over the first 15 m beside the run, so that
+// the body does not twist whenever you cross the edge.
+const BESIDE = 15
+export function way(world, x, z) {
+  // Every piece of a run near by counts, and the nearest ones count the most, so that nothing jumps where runs meet.
+  let along = 0,
+    down = 0,
+    on = 0
+  for (const { pts, w } of world.runs || []) {
+    const reach = (w + BESIDE + 2) ** 2
+    let least = reach
+    for (let i = 1; i < pts.length; i++) {
+      const far = (pts[i][0] - x) ** 2 + (pts[i][1] - z) ** 2
+      if (far >= reach) continue
+      least = Math.min(least, far)
+      along += (pts[i][0] - pts[i - 1][0]) * (1 - far / reach) ** 2
+      down += (pts[i][1] - pts[i - 1][1]) * (1 - far / reach) ** 2
+    }
+    on = Math.max(on, 1 - smooth(w, w + BESIDE, Math.sqrt(least)))
+  }
+  const h = world.height,
+    a = h(x - 20, z) - h(x + 20, z),
+    b = h(x, z - 20) - h(x, z + 20) + 6,
+    run = on && on / Math.hypot(along, down),
+    hill = (1 - on) / (Math.hypot(a, b) || 1)
+  return Math.atan2(along * run + a * hill, down * run + b * hill)
+}
+
 // A key is either up or down, so holding it for longer turns further: first onto the edges, and then into a skid. With
 // forward held as well, it stays on the edges.
 export function press(key, dir, forward, dt) {

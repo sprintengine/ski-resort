@@ -1046,7 +1046,7 @@ export function ragdoll(o, vel, world) {
   }
   return doll
 }
-// How far the body is turned from the skis so that it keeps facing down the hill, for skis that point along `yaw`.
+// How far the body is turned from the skis so that it keeps facing along `hill`, for skis that point along `yaw`.
 export function facing(yaw, hill) {
   const a = Math.atan2(Math.sin(yaw - hill), Math.cos(yaw - hill)),
     uphill = clamp((Math.abs(a) - 1.9) / 0.6, 0, 1) // someone who is climbing looks where they are going

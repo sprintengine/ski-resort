@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newSkier, press, step } from '../public/ski.js'
+import { newSkier, press, step, way } from '../public/ski.js'
+import { build } from '../public/world.js'
 import { facing, joints, statue } from '../public/skier.js'
 
 // A plain slope that falls away towards positive z.
@@ -49,6 +50,24 @@ test('the body faces down the hill while the skis point across it', () => {
   assert.ok(Math.abs(facing(3.1, 0)) < 0.05, 'but not when you are climbing')
   const J = joints({ skid: 1 })
   assert.ok(J.hand[0].distanceTo(J.shoulder[0]) < 0.6 && J.knee[0].distanceTo(J.hipSide[0]) < 0.47)
+})
+const turnOf = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
+test('the body faces along a run that crosses the mountain, and nothing jumps on the way off it', () => {
+  const world = build(),
+    { pts, w } = world.runs[0],
+    i = pts.findIndex(([x, z]) => z > -20 && x > 280),
+    [x, z] = pts[i],
+    along = Math.atan2(pts[i + 1][0] - pts[i - 1][0], pts[i + 1][1] - pts[i - 1][1])
+  assert.ok(along > 0.7, 'the run crosses the mountain here')
+  for (const side of [-1, -0.5, 0, 0.5, 1])
+    assert.ok(turnOf(way(world, x + Math.cos(along) * w * side, z - Math.sin(along) * w * side), along) < 0.15)
+  // Straight across all three runs, and through the place at the top where they part.
+  for (const z of [-790, -740, -600, -300, 0, 400, 780])
+    for (let x = -400, was = way(world, x, z); x < 450; x += 0.5) {
+      const now = way(world, x, z)
+      assert.ok(turnOf(now, was) < 0.25, `${x} ${z}: ${was} and then ${now}`)
+      was = now
+    }
 })
 test('back and turn stops hard', () => {
   const stop = ski(slope(0.2), { turn: 1, back: true }, 2),
