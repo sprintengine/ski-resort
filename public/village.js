@@ -351,30 +351,40 @@ function smoke(scene, homes) {
   }
 }
 
-export function village(scene, world, { posts, pylons, ends, homes, thin, signs: boards }, sitters) {
+// It is a lot of work, so `breathe` is awaited now and then, for the page to draw and listen.
+export async function village(scene, world, { posts, pylons, ends, homes, thin, signs: boards }, sitters, breathe) {
   // Windows are painted after the walls, so that no stroke of the wall ever crosses the light.
-  homes.forEach((h, i) =>
+  for (const [i, h] of homes.entries()) {
     chalet(h, i + 1).forEach((m, k) => {
       const o = place(m, k ? 1e9 : 45, 26 + k)
       o.position.set(h.x, h.y, h.z)
       o.rotation.y = h.a
       scene.add(o)
-    }),
-  )
-  const puff = smoke(scene, homes)
-  for (let i = 0; i < pylons.length; i += 3) scene.add(place(model(pylons.slice(i, i + 3).flat(), 0.7, 0.1, 1.6), 60))
-  const spokes = bigWheel(),
-    wheels = ends.map((e) => {
-      const o = place(station(e), 45, 26),
-        w = place(spokes, 45, 26)
-      o.position.set(LIFT.x, e.y, e.z)
-      w.position.set(LIFT.x, e.y + LOW, e.z)
-      scene.add(o, w)
-      return w
     })
+    await breathe()
+  }
+  const puff = smoke(scene, homes)
+  for (let i = 0; i < pylons.length; i += 3) {
+    scene.add(place(model(pylons.slice(i, i + 3).flat(), 0.7, 0.1, 1.6), 60))
+    await breathe()
+  }
+  const spokes = bigWheel(),
+    wheels = []
+  for (const e of ends) {
+    const o = place(station(e), 45, 26),
+      w = place(spokes, 45, 26)
+    o.position.set(LIFT.x, e.y, e.z)
+    w.position.set(LIFT.x, e.y + LOW, e.z)
+    scene.add(o, w)
+    wheels.push(w)
+    await breathe()
+  }
   signs.wood(boards).forEach((pieces, k) => scene.add(place(model(pieces, 0.6, 0.1, 1.8), 1e9, 26 + k)))
+  await breathe()
   signs.letter(scene, boards)
+  await breathe()
   scene.add(place(model(thin, 0.3, 0.05, 1.6), 25))
+  await breathe()
   const cable = (t) => {
     t = clamp(t, 0, 1) * SPANS
     const i = Math.min(SPANS - 1, t | 0),
@@ -405,6 +415,7 @@ export function village(scene, world, { posts, pylons, ends, homes, thin, signs:
         )
       }
     }
+    await breathe()
   }
   scene.add(place(model(marks, 0.5, 0.1, 1.3)))
   // The loop that the chairs go round: up, about the top wheel, down, and about the bottom one.
