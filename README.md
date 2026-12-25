@@ -40,7 +40,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Move the camera | the arrow keys, or drag |
 | Take the lift | ski into the queue, and hold W to move up |
 | Skip to the top, once you are on it | E |
-| Turn the sound and music off and on | M |
+| Open the map, to see where you are | M |
+| Turn the sound and music off and on | N |
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
@@ -58,7 +59,8 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | Move the camera, or turn the model | the right stick |
 | Choose from a list | the left stick or the cross, and then the lowest button |
 | Ski with the others | the highest button (Y on many pads) |
-| Turn the sound and music off and on | View, Share or minus |
+| Open the map | View, Share or minus |
+| Turn the sound and music off and on | press the right stick |
 
 A browser holds the sound back until you click or press a key once.
 
@@ -84,7 +86,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 
 - `public/start.js` shows the title and then the model of the mountains, and loads the game once you have chosen one from
   `public/areas.js`. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
-  and flies into it. An address that ends in `?area=wengen` skips the model.
+  and flies into it. An address that ends in `?area=wengen` skips the model, and `&from=murren` says where to start. The game shows the
+  same model as its map.
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
