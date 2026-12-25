@@ -19,7 +19,6 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
-await new Promise((r) => setTimeout(r, 40)) // lets the title show before the mountain is worked out
 
 const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
@@ -39,10 +38,7 @@ const size = () => {
   U.res.value.set(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
 }
-addEventListener('resize', () => {
-  size()
-  if (!playing) paintTitle()
-})
+addEventListener('resize', size)
 size()
 
 /* ---------- people ---------- */
@@ -219,7 +215,7 @@ function moveCrowd(sec, taken) {
 /* ---------- you ---------- */
 const me = newSkier(10, -792, world),
   key = {}
-let playing = false, // until then there is a painting behind the title
+let playing = false, // until then the title or the model is in front
   ride = null,
   wait = null, // your place in the queue
   doll = null,
@@ -675,9 +671,6 @@ function begin(name) {
   playing = true
   toTop()
   intro = performance.now() + 14e3
-  $('#start').style.opacity = 0
-  $('#start').inert = true
-  setTimeout(() => $('#start').remove(), 700)
   document.activeElement?.blur()
   startSound()
   $('#thumbs').hidden = false
@@ -689,31 +682,16 @@ function begin(name) {
     await together(name)
     b.disabled = false
   }
-  // The first frame draws the sky and the shadows afresh. It is drawn here, behind the painting, and not in play.
+  // The first frame draws the sky and the shadows afresh. It is drawn here, behind the model, and not in play.
   frames = 0
   last = performance.now()
   frame(last)
   gl.setAnimationLoop(tick)
 }
-const form = $('#start form')
-try {
-  form.elements.name.value = localStorage.getItem('name') || ''
-} catch {}
-const buttons = [...form.querySelectorAll('button')]
-// Safari only shows a button going down on a page that listens for touches.
-addEventListener('touchstart', () => {}, { passive: true })
-form.onsubmit = async (e) => {
-  e.preventDefault()
-  const name = form.elements.name.value.trim() || 'Skier'
-  try {
-    localStorage.setItem('name', name)
-  } catch {}
-  startSound() // a tablet only allows this straight after a touch
+// start.js calls this once a mountain has been chosen and is ready.
+export async function play({ name, together: company }) {
   baseAt = performance.now() // the day begins now, however long the title was up
-  if (e.submitter?.value === 'together') {
-    for (const b of buttons) b.disabled = true
-    await together(name)
-  }
+  if (company) await together(name)
   begin(name)
   intro = Math.max(intro, notice.until + 14e3)
 }
@@ -908,7 +886,7 @@ function frame(now) {
   showFriends(now, dt)
   report(now)
   draw()
-  if (!playing) return // a test can ask for frames while the title is still up
+  if (!playing) return // a test can ask for frames before play begins
   $('#speed').innerHTML = ride || wait || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
   $('#clock').textContent = clock.face(hour)
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
@@ -990,36 +968,7 @@ function draw() {
   snow(cam)
   gl.render(scene, cam)
 }
-gl.compile(scene, cam)
-
-/* ---------- the painting behind the title ---------- */
-// The mountain from behind the village, in the warm light of the afternoon. It has a time of its own, which play never sees.
-const PICTURE = { sec: 507, eye: V(150, 46, 1120), skyline: 0.244 } // the last is how far up the top of the slopes is, in radians
-function paintTitle() {
-  // It is as wide as the lift and the village need, and the slopes begin just under the title on any shape of screen.
-  const half = Math.max(0.51, 0.42 / cam.aspect),
-    line = $('#start h1').getBoundingClientRect().bottom / innerHeight + 0.07,
-    up = PICTURE.skyline - Math.atan((1 - 2 * line) * half),
-    at = V(cam.aspect < 1 ? -115 : -10, PICTURE.eye.y, 200)
-  at.y += Math.hypot(at.x - PICTURE.eye.x, at.z - PICTURE.eye.z) * Math.tan(up)
-  cam.fov = (Math.atan(half) * 360) / Math.PI
-  cam.lookAt(at)
-  cam.updateProjectionMatrix()
-  cam.updateMatrixWorld()
-  draw()
-}
-cam.position.copy(PICTURE.eye)
-paint.light(clock.hourAt(PICTURE.sec))
-paint.follow(gl, 0, true)
-lift.update(clock.liftSeconds(PICTURE.sec), 0)
-moveQueue(lift.count(clock.liftSeconds(PICTURE.sec)), 0.05)
-moveCrowd(PICTURE.sec, new Set())
-paintTitle()
-// Some browsers throw a still picture away while the page is out of sight.
-addEventListener('visibilitychange', () => {
-  if (!playing && !document.hidden) paintTitle()
-})
-for (const b of buttons) b.disabled = false
+export const ready = gl.compileAsync(scene, cam)
 // Handles for the tests and for the browser's console.
 window.G = {
   put: (x, z, yaw = 0, speed = 0) => {
