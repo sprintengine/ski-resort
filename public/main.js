@@ -858,7 +858,7 @@ function frame(now) {
       }
     } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5)) getUp()
   } else if (rides?.on) {
-    rides.step(me, dt, asked(), rig)
+    rides.step(me, sec, dt, asked(), rig)
     acc = 0
   } else if (wait) stepQueue(chair, dt)
   else if (!ride) {
@@ -870,7 +870,7 @@ function frame(now) {
     }
   }
   if (!wait && !ride && !doll) enterQueue(chair, sec)
-  if (!wait && !ride && !doll) rides?.enter(me)
+  if (!wait && !ride && !doll) rides?.enter(me, sec)
   rides?.update(sec, cam.position, dt)
   lift.update(clock.liftSeconds(sec), now)
   moveQueue(chair, dt)

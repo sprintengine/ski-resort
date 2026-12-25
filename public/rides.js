@@ -12,7 +12,7 @@ import { beam, box, brushed, model, pillow, place } from './shapes.js'
 import { OUTFITS, statue } from './skier.js'
 import { bigWheel, chair, pylon, station } from './village.js'
 const { clamp, mix, smooth } = R
-const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, round, sin } = Math
+const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt } = Math
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const UP = V(0, 1, 0)
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
@@ -708,7 +708,8 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     me.yaw += atan2(sin(yaw - me.yaw), cos(yaw - me.yaw)) * ease(rate, dt)
   }
   // Whether you have skied into one of the lanes.
-  function enter(me) {
+  function enter(me, at) {
+    sec = at
     if (on || me.air) return
     const { x, z } = me.p,
       start = (more) => {
@@ -750,7 +751,8 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
     hide()
   }
   // Moves you by one frame. `ask` is what the keys and the thumbs ask for, and `rig` is the camera.
-  function step(me, dt, ask, rig) {
+  function step(me, at, dt, ask, rig) {
+    sec = at
     if (on.mode === 'leap' || on.mode === 'pull') return fade(me, dt, rig)
     if (on.mode === 'lane') return walk(me, dt, ask)
     if (on.mode === 'board') return board(me, dt)
@@ -1041,7 +1043,9 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
         body = me.p
       let f = [0, -1],
         side = 1,
-        about = 0.7
+        about = 0.7,
+        housed = 0,
+        dock
       if (on.mode === 'leap' || on.mode === 'pull') {
         rig.on = false
         if (on.mode === 'leap') return true
@@ -1054,11 +1058,20 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
       }
       if (kind === 'cable') {
         const { p } = on.lift.cabins[on.i],
-          s = p.up ? 1 : -1
+          up = on.trip.to === 1,
+          s = up ? 1 : -1,
+          [a, b] = [1 - on.trip.to, on.trip.to].map((e) => {
+            const [x, z] = on.lift.ends[e].put(0, 0)
+            return hypot(body.x - x, body.z - z)
+          }),
+          t = a / (a + b)
         f = [p.fx * s, p.fz * s]
         side = p.side * s
-        // On the way up the view is behind you, so the camera goes round to the front once you are in the air, and back before the top.
-        if (p.up) about += 1.75 * smooth(0.06, 0.3, p.u) * (1 - smooth(0.78, 0.93, p.u))
+        // It waits out in front of the house while people climb in, and backs away as the cabin comes out. On the way up it stays in
+        // front, where the valley is behind you, until shortly before the top. On the way down it soon goes round behind you.
+        about += 1.75 * (up ? 1 - smooth(0.78, 0.93, t) : 1 - smooth(0.05, 0.25, t))
+        housed = 1 - smooth(8, 40, a)
+        dock = on.lift.ends[1 - on.trip.to].put(0, 0)
       } else {
         const c = on.lift.loop.carrier(on.i, ran())
         f = [c.fx, c.fz]
@@ -1069,15 +1082,25 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
         chair: [local(6.4, -1.6, 2.3), local(-1, 2.6, 0.5), 0.9],
         drag: [local(3.4, -5, 2.4), local(-0.6, 5, 0.6), 0.9],
         gondola: [local(6.6, -7, 3), local(-1.5, 5, 0.4), 0.7],
-        cable: [local(side * 17 * sin(about), -17 * cos(about), 5), local(-side * 3 * sin(about), 7 * cos(about), -1.4), 0.7],
+        cable: [
+          local(side * 17 * sin(about), -17 * cos(about), 5),
+          local(-side * 3 * sin(about), 7 * cos(about), -1.4),
+          0.7 - 0.25 * housed,
+        ],
       }[kind]
+      e.lerp(local(0, 13, 1.4), housed)
+      a.lerp(local(0, -5, 0.4), housed)
       if (!on.eye) Object.assign(on, { eye: eye.clone().sub(body), at: at.clone().sub(body) })
       on.eye.lerp(e, ease(rate, dt))
       on.at.lerp(a, ease(rate, dt))
       rig.on = false
       const { yaw, up } = look,
         turned = clamp(abs(yaw) + abs(up), 0, 1)
-      eye.copy(on.eye).applyAxisAngle(UP, yaw).add(body)
+      eye.copy(on.eye)
+      // On its way from behind you to the front it goes round over the platform, and not through the cabin.
+      const near = 6 ** 2 - eye.x ** 2 - eye.z ** 2
+      if (dock && near > 0) eye.add(V(dock[0] - body.x, 0, dock[1] - body.z).setLength(sqrt(near)))
+      eye.applyAxisAngle(UP, yaw).add(body)
       eye.y = max(eye.y + up * (kind === 'cable' ? 16 : 8), world.height(eye.x, eye.z) + 1.1)
       at.copy(on.at)
         .multiplyScalar(1 - turned)
