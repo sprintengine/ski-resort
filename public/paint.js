@@ -67,6 +67,8 @@ const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 export const U = {
   hT: { value: null },
   bT: { value: null },
+  nT: { value: null },
+  lane: { value: null },
   mT: { value: null },
   brush: { value: null },
   res: { value: new THREE.Vector2() },
@@ -141,23 +143,28 @@ export function light(hour) {
   U.disc.value = moon ? U.glow.value : 1
 }
 
+const TILE = 96 // the picture of what the wind does to snow repeats every so many metres
 const COMMON = `precision highp float;precision highp int;
-uniform highp sampler2D hT;uniform sampler2D bT,shA,shB,trk;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,stars,t;uniform vec3 sun,me;
+uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,shA,shB,trk,nT;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,stars,t;uniform vec3 sun,me;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){return vn(p)*.53+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.13+vn(p*8.7)*.07;}
 float hgt(vec2 p){vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i,0).r,texelFetch(hT,i+ivec2(1,0),0).r,f.x),mix(texelFetch(hT,i+ivec2(0,1),0).r,texelFetch(hT,i+ivec2(1,1),0).r,f.x),f.y);return h-.3*length(max(abs(p)-${HALF - 4}.,0.));}
-vec4 ground(vec2 p,float l){vec4 b=textureLod(bT,(p+${HALF}.5)/${S}.,l);float o=smoothstep(960.,1015.,max(abs(p.x),abs(p.y)));b.xy=(b.xy*255.-128.)/127.*(1.-o);vec2 st=(p+${HALF}.)/${S}.;b.z=mix(mix(textureLod(shA,st,l).r,textureLod(shB,st,l).r,shMix),1.,o)*glow;return b;}
-vec3 snow(vec2 p,vec4 g){vec3 n=vec3(g.x,sqrt(max(.02,1.-dot(g.xy,g.xy))),g.y);float d=dot(n,sun);float broad=fbm(p/38.);
- float l=smoothstep(.1,.46,d+(broad-.5)*.2)*g.z;
- vec3 s=mix(c_deep,c_shade,smoothstep(-.2,.35,d+(broad-.5)*.5));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.62*l*(1.-l)*4.*.55);
- c=mix(c,c_shade,.16*(1.-g.w)*smoothstep(.45,.7,vn(p/9.)));
- float r=smoothstep(.2,.27,1.-n.y+(fbm(p/7.)-.5)*.2)*(1.-g.w);c=mix(c,mix(c_rockB,c_rockA,l*.8+.2*vn(p/2.)),r);
- vec4 k=textureLod(trk,(p+${HALF}.5)/${S}.,0.);if(k.g>.3){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
-  float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away);c=mix(c,mix(c_deep,c_shade,.35+.4*l),on*.72*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.5*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
- vec2 e=p-me.xz;float b=dot(e,e);float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.62*exp(-b/(.35+hi*.12))*(1.-hi*.07));return c;}
+float dip,touch=0.;vec4 nz;
+vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
+vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(960.,1015.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}
+vec4 ground(vec2 p,float l){vec2 st=(p+${HALF}.5)/${S}.;return laid(p,textureLod(bT,st,l),mix(textureLod(shA,st,l).r,textureLod(shB,st,l).r,shMix),l);}
+vec3 snow(vec2 p,vec4 g){vec2 st=(p+${HALF}.5)/${S}.;float off=1.-g.w;vec2 big=(textureLod(bT,st,5.).xy*255.-128.)/127.;vec4 wide=textureLod(nT,p/431.,0.);
+ float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,1.25,off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
+ float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
+ float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,1.);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1)));}
+ vec4 k=textureLod(trk,st,0.);if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+  float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,(1.-k.g)*${REACH.toFixed(1)})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
+ vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<400.){c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
+  float sl=max(length(sun.xz),.01);vec2 to=-sun.xz/sl;float rise=max(.2,sun.y/sl-dot(g.xy,to)),a=dot(e,to)-hi/rise,w=abs(dot(e,vec2(-to.y,to.x))),t=a*rise/1.7;
+  c=mix(c,mix(c_deep,c_shade,.15),.8*g.z*smoothstep(-.08,.02,t)*smoothstep(1.02,.92,t)*smoothstep(.06,-.04,w-mix(.2,.3,smoothstep(.35,.6,t))*(1.-.5*smoothstep(.78,.86,t)))*(1.-hi*.11));}
+ return c;}
 vec3 fogc(vec3 c,vec3 p){vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));return mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/1500.,1.35)));}
 `
 const PLACE = `vec4 place(vec3 w,vec2 o,float bias){vec4 v=viewMatrix*vec4(w,1.);vec4 c=projectionMatrix*v;float z=min(v.z+bias,-.31);if(v.z>-.35)return vec4(2.,2.,2.,1.);c.z=(projectionMatrix[2][2]*z+projectionMatrix[3][2])/(-z)*c.w;c.xy+=o/res*2.*c.w;return c;}
@@ -189,6 +196,9 @@ const add = (scene, geo, m, order) => {
 
 export function setTracks(data) {
   U.trk.value = picture(data, S, S)
+  // The small copies tell where a place is crossed so often that the tracks run into each other.
+  U.trk.value.minFilter = THREE.LinearMipmapLinearFilter
+  U.trk.value.generateMipmaps = true
 }
 const picture = (data, w, h, format = THREE.RGBAFormat, type = THREE.UnsignedByteType) => {
   const t = new THREE.DataTexture(data, w, h, format, type)
@@ -213,6 +223,66 @@ const quilt = (n) => {
       q = (p + n) % (n * n)
     return (a[p + l] * (1 - s) + a[p + r] * s) * (1 - t) + (a[q + l] * (1 - s) + a[q + r] * s) * t
   }
+}
+// What the wind does to snow: which way it slopes, and two kinds of blotches.
+function drifts() {
+  const n = 512,
+    h = new Float32Array(n * n),
+    d = new Uint8Array(n * n * 4),
+    [A, B, C, D, E] = [9, 20, 6, 12, 25].map(quilt)
+  for (let y = 0, i = 0; y < n; y++)
+    for (let x = 0; x < n; x++, i++) {
+      const u = x / n,
+        v = y / n,
+        a = A(u * 9, v * 9),
+        b = B(u * 20, v * 20),
+        e = E(u * 25, v * 25),
+        w = Math.sin(6.2832 * (13 * u + 41 * v) + a * 15 + b * 5)
+      h[i] = a * 0.9 + b * 0.28 + 0.055 * (w + 0.3 * w * w) * sm(0.4, 0.8, C(u * 6, v * 6))
+      d[i * 4 + 2] = 255 * (D(u * 12, v * 12) * 0.6 + e * 0.4)
+      d[i * 4 + 3] = 255 * (C(u * 6 + 2.5, v * 6 + 1.5) * 0.6 + B(u * 20 + 7, v * 20) * 0.4)
+    }
+  for (let y = 0, i = 0; y < n; y++)
+    for (let x = 0; x < n; x++, i++) {
+      const k = (n / TILE) * 255 * 0.5
+      d[i * 4] = 127.5 + k * (h[y * n + ((x + n - 1) % n)] - h[y * n + ((x + 1) % n)])
+      d[i * 4 + 1] = 127.5 + k * (h[((y + n - 1) % n) * n + x] - h[((y + 1) % n) * n + x])
+    }
+  const t = picture(d, n, n)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = true
+  return t
+}
+// Adds the hollows of the ground to its picture, and works out how far across its run each groomed spot is.
+function carve(world, ground) {
+  const { H, runs } = world,
+    d = ground.image.data,
+    lane = new Uint16Array(S * S),
+    best = new Float32Array(S * S).fill(99),
+    r = 4
+  for (let j = r; j < S - r; j++)
+    for (let i = j * S + r; i < j * S + S - r; i++)
+      d[i * 4 + 2] = 127.5 + 90 * (H[i] - (H[i - r] + H[i + r] + H[i - r * S] + H[i + r * S]) / 4)
+  for (const { pts, w, name } of runs)
+    for (let i = 1; i < pts.length - 1; i++) {
+      if (name === 'black' && i > 280 && i < 767) continue // nobody grooms the moguls
+      const [x, z] = pts[i],
+        R = w + 4,
+        tx = pts[i + 1][0] - pts[i - 1][0],
+        tz = pts[i + 1][1] - pts[i - 1][1],
+        l = Math.hypot(tx, tz)
+      for (let c = Math.ceil(z - R); c <= z + R; c++)
+        for (let a = Math.ceil(x - R); a <= x + R; a++) {
+          if (Math.abs((a - x) * tx + (c - z) * tz) > l * 1.1) continue
+          const across = ((a - x) * tz - (c - z) * tx) / l,
+            k = (c + HALF) * S + a + HALF
+          if (Math.abs(across) >= best[k]) continue
+          best[k] = Math.abs(across)
+          lane[k] = THREE.DataUtils.toHalfFloat(across)
+        }
+    }
+  U.lane.value = picture(lane, S, S, THREE.RedFormat, THREE.HalfFloatType)
 }
 // The far mountains, seen all the way round from the middle of the resort. Each column of the picture walks outwards over
 // a land of ridges, and keeps the slope and the distance of whatever shows above the land in front of it.
@@ -284,6 +354,8 @@ export function setup(world) {
   b.anisotropy = 8
   b.needsUpdate = true
   U.bT.value = b
+  carve(world, b)
+  U.nT.value = drifts()
   U.mT.value = range()
   const w = 128,
     hh = 48,
@@ -477,7 +549,7 @@ export function terrain(scene, world) {
       mat(
         `uniform vec2 mid;uniform float s;varying vec3 w;varying vec2 l;void main(){l=position.xz*s;vec2 p=mid+l;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
         COMMON +
-          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec4 g=texture2D(bT,(w.xz+${HALF}.5)/${S}.);float o=smoothstep(960.,1015.,max(abs(w.x),abs(w.z)));g.xy=(g.xy*255.-128.)/127.*(1.-o);vec2 st=(w.xz+${HALF}.)/${S}.;g.z=mix(mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),1.,o)*glow;vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
+          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=(w.xz+${HALF}.5)/${S}.;vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
         { u },
       ),
       0,
@@ -524,12 +596,17 @@ export function terrain(scene, world) {
         `attribute vec2 s,tile;uniform vec2 mid,inn;uniform float s_,first;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
           `void main(){gl_Position=vec4(2.,2.,2.,1.);
      vec2 q=s+tile*${C}.;vec4 r=h4(q);vec2 p=(q+r.xy)*cs;float R=${N / 2}.*cs;vec2 a=abs(p-mid),b=abs(p-inn);float o=1.-smoothstep(.76,.9,max(a.x,a.y)/R);float i=first>.5?1.:smoothstep(.72,.86,max(b.x,b.y)/(R*.5));float f=min(o,i);if(f<.02)return;
+     touch=r.z-.5;vec4 gd=ground(p,log2(cs));float K=0.,trough=0.;vec2 run=vec2(0.,1.);
+     if(gd.w>.5&&cs<4.){vec2 st=(p+${HALF}.5)/${S}.;float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;float sure=length(x);x/=max(sure,.01);
+      float pitch=.25*max(1.,exp2(floor(log2(cs/.16)+.5)));K=smoothstep(.7,.95,gd.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*smoothstep(4.,10.,length(along(vec3(p.x,hgt(p),p.y),vec3(x.x,0.,x.y)*pitch)))*min(1.,.55/sqrt(pitch));
+      float ph=at/pitch*2.,to=floor(ph+.5);trough=mod(to,2.);p+=x*(to-ph)*min(pitch*.5,cs*1.1)*smoothstep(0.,.25,K);trough*=smoothstep(.12,.3,nz.w*.7+r.x*.45-.1);run=vec2(-x.y,x.x);}
      vec3 w=vec3(p.x,hgt(p),p.y);vec4 k=projectionMatrix*viewMatrix*vec4(w,1.);if(k.w<.5||abs(k.x)>k.w*1.15||abs(k.y)>k.w*1.2)return;
-     float px=cs*foc/k.w;float lod=log2(max(1.,cs));vec4 gd=ground(p,lod);vec2 dn=gd.xy;float dl=length(dn);dn=dl>.02?dn/dl:vec2(0.,1.);
-     float an=(vn(p/21.)-.5)*mix(3.4,.7,gd.w)+(r.z-.5)*mix(.8,.3,gd.w);dn=mat2(cos(an),sin(an),-sin(an),cos(an))*dn;
+     float px=cs*foc/k.w;vec2 dn=normalize(gd.xy+vec2(.05,.11));
+     float an=(nz.w-.5)*mix(3.,.7,gd.w)+(r.z-.5)*mix(.8,.3,gd.w);dn=mat2(cos(an),sin(an),-sin(an),cos(an))*dn;if(K>.01)dn=normalize(mix(dn,run*(dot(run,dn)<0.?-1.:1.)+(r.z-.5)*.12*dn.yx,min(1.,K*3.)));
      float e=cs*1.5;vec2 z=along(w,vec3(dn.x*e,hgt(p+dn*e)-w.y,dn.y*e));float zl=length(z);vec2 d=zl>.01?z/zl:vec2(1.,0.);
-     vec2 sz=vec2(px*3.7,px*.66)*(.7+.6*r.w)*(.35+.65*f);sz.x*=mix(.55,1.,clamp(zl/(px*1.5),0.,1.));sz=clamp(sz,vec2(4.,1.7),vec2(84.,14.));
-     vec3 col=snow(p,gd);float v=r.z-.5;float pt=vn(p/vec2(5.,5.)+40.);col+=v*.05+vec3(1.,.1,-.9)*(r.w-.5)*.035;col=mix(col,c_shade,smoothstep(.55,1.,pt*.75+r.x*.4)*.3);col=mix(col,c_warm,smoothstep(.6,1.,(1.-pt)*.75+r.y*.4)*.28);
+     vec2 sz=vec2(px*3.7,px*.7)*(.7+.6*r.w)*(.35+.65*f);sz.x*=mix(.55,1.,clamp(zl/(px*1.5),0.,1.))*(1.+.5*K);sz=clamp(sz,vec2(4.,1.7),vec2(96.,15.));
+     vec3 col=snow(p,gd);col+=(r.z-.5)*.05+vec3(1.,.1,-.9)*(r.w-.5)*.035;col=mix(col,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);col=mix(col,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*gd.z);
+     col=mix(col,mix(c_deep,c_shade,.25+.6*gd.z),K*trough*(.28+.35*r.x));
      c=vec4(fogc(col,w),.93*smoothstep(0.,.3,f));u=vec2(position.x,position.y*.5+.5);
      gl_Position=place(w,d*(position.x-.5)*sz.x+vec2(-d.y,d.x)*position.y*sz.y*.5,.2+.006*k.w);}`,
         BRUSHF,
