@@ -81,6 +81,23 @@ those of a chunk but without any edge.
 - `rail`: `stations` (`name`, `x`, `y`, `z`) and `lines` (`name`, `kind`, and `points`, each [x, y, z, t], where t is 1 in a tunnel).
 - `places`: villages, hamlets, peaks, passes and churches, with `name`, `kind`, `x`, `y` and `z`.
 
+## `village.bin`
+
+`village.js` makes this file from the chunks and from `area.json`. It is one zlib stream of JSON, which `readVillage` in `public/houses.js`
+reads. The game loads it at the start, so that every village can be seen from across the valley.
+
+- `houses`: the houses of the chunks, turned so that the front looks down into the valley, with a base that reaches the ground on every
+  side. The stations are left out, because the lifts and the railway build them, and so is every house that stands on a run or where
+  people queue. There are ten lists, one for each number of a house: x, z, the ground at the middle, how much higher `far.bin` is there,
+  how far down the base goes, width, depth, the height of the walls, the turn and the kind.
+- `poles`: x and z in 1/8 m, and the colour (0 is blue, 1 is red, 2 is black). They stand every 33 m down both edges of the runs. Where
+  runs lie side by side, only the outer edges have any.
+- `signs`: a signpost for every top of a lift and for every place where one run leaves another. Each has a place, a turn, and a row for
+  each run with its number, its name and the way that its arrow points (-1 is left, 0 is ahead, 1 is right). A run that has neither a
+  number nor a name on the map is not on any sign.
+
+Run `node tools/village.js` again whenever the chunks or `area.json` have changed.
+
 ## Making it again
 
 Run `python3 -I tools/wengen.py <folder> [where to put it]`. It needs numpy, scipy and Pillow, about 1.4 GB of memory and a minute. The folder holds

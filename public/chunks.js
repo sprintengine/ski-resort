@@ -3,6 +3,7 @@
 import { area } from './areas.js'
 import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
+import { atlas, inside as covers, readVillage, solids } from './houses.js'
 import { COVER, unpack, unpackFar } from './unpack.js'
 import { cleared, level } from './ropeway.js'
 const N = 256, // heights along one side of a piece
@@ -83,9 +84,10 @@ const chance = (x, z) => {
   const v = Math.sin(x * 12.99 + z * 78.23) * 43758.5
   return v - Math.floor(v)
 }
+let built = null // the houses of the whole valley, by the piece that they touch
 // Where the lifts and the stations stand: the snow that is level for them, what throws a shadow, and where no tree may be.
 let stands = { pads: [], boxes: [], clear: [] }
-function piece(key, { H: heights, trees, houses }) {
+function piece(key, { H: heights, trees }) {
   const [c, r] = key.split('_').map(Number),
     x0 = west + c * LONG,
     z0 = north + r * LONG,
@@ -157,6 +159,14 @@ function piece(key, { H: heights, trees, houses }) {
     stand.push(x, level(pads, x, z, y) - 0.3, z, h, chance(x, z), bare)
     raise(Math.round((x - x0) / CELL), Math.round((z - z0) / CELL), y + h * 0.8)
   }
+  // A house at the edge of a piece stands on the next one too.
+  for (const b of built.at(x0, z0)) {
+    const u = (b.x - x0) / CELL,
+      v = (b.z - z0) / CELL,
+      R = b.reach / CELL
+    for (let j = Math.ceil(v - R); j <= v + R; j++)
+      for (let i = Math.ceil(u - R); i <= u + R; i++) if (covers(b, x0 + i * CELL, z0 + j * CELL)) raise(i, j, b.top)
+  }
   for (const { x, z, w, d, a, top } of stands.boxes.filter((b) => by(b, 20)))
     for (let u = -w / 2; u <= w / 2; u++)
       for (let v = -d / 2; v <= d / 2; v++)
@@ -172,7 +182,6 @@ function piece(key, { H: heights, trees, houses }) {
     H,
     M,
     trees: new Float32Array(stand),
-    houses,
     pictures: { tall, lane, ground: [ground, ...smaller(ground, N, 6)], track: [track, ...smaller(track, N, 3)] },
   }
 }
@@ -217,14 +226,16 @@ function distant({ w, h, x, z, cell, H, cover }) {
   return { w, h, x, z, cell, H, slopes }
 }
 async function begin() {
-  const [json, bytes] = await Promise.all([get('area.json'), get('far.bin')]),
+  const [json, bytes, homes] = await Promise.all(['area.json', 'far.bin', 'village.bin'].map(get)),
     about = JSON.parse(new TextDecoder().decode(json))
   lines = about.runs.map((r) => trace(r.points))
   index()
+  const village = await readVillage(homes)
+  built = atlas(village.houses.flatMap(solids), LONG, (b) => b.reach, west, north)
   const maps = await unpackFar(bytes),
     far = [maps.near, maps.rim].map(distant),
     pictures = { drifts: drifts(), range: range(), brush: brush() },
-    first = { about, lines: lines.map((l) => l.slice()), far, pictures, drawn: drawn() }
+    first = { about, village, lines: lines.map((l) => l.slice()), far, pictures, drawn: drawn() }
   size = [about.columns, about.rows]
   farAt = coarse(far.map((m) => ({ ...m, H: m.H.slice() }))) // the page is given the other copy
   postMessage({ first }, buffers([first.lines, far, pictures]))

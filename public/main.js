@@ -59,13 +59,13 @@ async function elsewhere() {
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
   drawOn(place.drawn)
-  return { world, built: null, lines: [], planned }
+  return { world, built: null, lines: [], planned, homes: place.village }
 }
 const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
-const { world, built, lines, planned } = await (WIDE ? elsewhere() : atHome())
+const { world, built, lines, planned, homes } = await (WIDE ? elsewhere() : atHome())
 await breathe()
 paint.sky(scene)
 await breathe()
@@ -73,6 +73,8 @@ const snow = paint.terrain(scene, world)
 await breathe()
 const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
+// The houses, the poles and the signposts of a place that is made from a map.
+const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
 let sharp = Math.min(devicePixelRatio, 1.25)
 const size = () => {
   gl.setPixelRatio(sharp)
@@ -1079,6 +1081,7 @@ function draw() {
   U.foc.value = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
+  around?.draw(cam, U.stars.value)
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
@@ -1108,6 +1111,7 @@ export const ready = (async () => {
 $('#c').addEventListener('webglcontextrestored', async () => {
   if (WIDE) {
     world.forget()
+    around?.again()
     await travel(me.p.x, me.p.z)
   } else {
     await atHome()
