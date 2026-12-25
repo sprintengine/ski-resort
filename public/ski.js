@@ -20,6 +20,9 @@ export const newSkier = (x, z, world) => ({
   side: 0, // sideways speed over the snow
   drift: 0, // the same, and positive to the left of the skis
   over: 0, // how far the weight is over the tips, to swing the tails round
+  flick: 0, // how many seconds of a flick of the tails are left
+  whip: 0, // how far that flick turns the skis
+  light: 0, // how much weight is off the snow, from 0 to 1
   mode: 'glide',
   air: false,
   airTime: 0,
@@ -74,8 +77,26 @@ export function press(key, dir, forward, dt) {
   key.held = forward ? Math.min(key.held + dt, 0.3) : key.held + dt
   return dir * mix(0.45, 1, smooth(0.5, 0.95, key.held))
 }
-// `input` holds turn (from -1 to 1, left is positive), forward, back and tuck. A little turn is a carve, and more of it
-// is a skid.
+// Tells a double tap of a key, or two flicks of the stick, from ordinary steering, and answers 'left', 'right', 'back' or ''.
+// `x` is how far left is asked for and `y` how far back, up to 1. The second push has to begin within `soon` seconds of the
+// first, so a long first push does not count, and neither does a long pause. A push begins well out and ends well in, so a
+// thumb that trembles half way does nothing. While one way is held, the others do not count.
+export const SOON = { keys: 0.28, stick: 0.4 }
+export function tapped(tap, x, y, dt, soon) {
+  tap.time += dt
+  const far = { left: x, right: -x, back: y }
+  if (far[tap.held] > 0.3) return ''
+  tap.held = Object.keys(far).find((k) => far[k] > 0.6 && far[k] >= Math.abs(x) && far[k] >= Math.abs(y)) || ''
+  if (!tap.held) return ''
+  const twice = tap.held === tap.last && tap.time - tap.at < soon
+  tap.last = twice ? '' : tap.held // a third tap begins again
+  tap.at = tap.time
+  return twice ? tap.held : ''
+}
+const FLICK = 0.33 // how many seconds the tails take to swing round
+
+// `input` holds turn (from -1 to 1, left is positive), forward, back, tuck and `quick`, which is what `tapped` answered. A
+// little turn is a carve, and more of it is a skid.
 // `emit(name, strength, cause)` hears about landings, boosts, hops, pole plants and crashes.
 export function step(me, input, world, dt, emit = () => {}) {
   me.time += dt
@@ -96,7 +117,7 @@ export function step(me, input, world, dt, emit = () => {}) {
     me.airTime += dt
     me.spin = turn * 1.6
     me.yaw += me.spin * dt
-    me.over = 0
+    me.over = me.flick = me.light = 0
     me.edge += (turn * 0.3 - me.edge) * ease(4, dt)
     v.y -= G * dt
     v.multiplyScalar(1 - (tuck ? 0.0012 : 0.0032) * speed * dt)
@@ -147,8 +168,9 @@ export function step(me, input, world, dt, emit = () => {}) {
       stop = me.mode === 'stop'
     // Too slow to be held up on an edge, the skis can only be swung round, with your weight over the tips.
     const slow = 1 - smooth(3.5, 7.5, speed)
-    me.over = slow * Math.min(1, a / 0.4)
-    const want = stop ? 1 : Math.max(smooth(0.5, 0.9, a), me.over)
+    me.over = Math.max(slow * Math.min(1, a / 0.4), me.light)
+    if (input.quick === 'left' || input.quick === 'right') flick(input.quick === 'left' ? 1 : -1)
+    const want = stop || me.flick ? 1 : Math.max(smooth(0.5, 0.9, a), me.over)
     me.slide += (want - me.slide) * ease(want > me.slide ? 7 : 4.5, dt)
     me.edge += (dir * Math.min(1, a / 0.45) * (1 - want) - me.edge) * ease(2.6, dt)
 
@@ -164,9 +186,19 @@ export function step(me, input, world, dt, emit = () => {}) {
       past = forward || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
     const swing = dir * want * mix(stop ? 4.5 : 3.4, 2.2 * past, slow) * room
     me.spin += (arc * (1 - want) + swing - me.spin) * ease(want ? 7 : 9, dt)
+    const was = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
+    if (me.flick) {
+      const done = (left) => smooth(0, 1, 1 - left / FLICK),
+        left = Math.max(0, me.flick - dt)
+      me.spin = (me.whip * (done(left) - done(me.flick))) / dt
+      me.flick = left
+    }
+    me.light = Math.sin((Math.PI * me.flick) / FLICK)
     me.yaw += me.spin * dt
 
     const f = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
+    // In a flick the tails swing round the tips, so the feet go with them.
+    if (me.flick) p.addScaledVector(was.sub(f), 0.4)
     f.addScaledVector(n, -f.dot(n)).normalize()
     v.addScaledVector(n, -v.dot(n))
     v.addScaledVector(V(0, -G, 0).addScaledVector(n, G * n.y), dt)
@@ -175,7 +207,7 @@ export function step(me, input, world, dt, emit = () => {}) {
     const along = v.dot(f),
       lat = v.clone().addScaledVector(f, -along),
       loose = Math.max(mix(4.2, 8, slow), steep * 1.3),
-      hold = stop ? 11 + steep : mix(grip, loose, me.slide)
+      hold = (stop ? 11 + steep : mix(grip, loose, me.slide)) * (1 - 0.7 * me.light)
     me.side = lat.length()
     me.drift = me.side * Math.sign(lat.x * Math.cos(me.yaw) - lat.z * Math.sin(me.yaw))
     const lost = Math.min(me.side, hold * dt)
@@ -225,5 +257,18 @@ export function step(me, input, world, dt, emit = () => {}) {
       me.landHit = 0
     }
     if (me.time - me.landed > 0.25) me.landHit = 0
+
+    // Slow skis go right round until they are well across the hill on that side. The faster you go, the less they leave the
+    // way that you are going, so that a flick at speed is only a kick of the tails.
+    function flick(side) {
+      const hill = slow * smooth(0.4, 1.2, steep),
+        fallLine = Math.atan2(n.x, n.z),
+        mid = Math.atan2(mix(Math.sin(heading), Math.sin(fallLine), hill), mix(Math.cos(heading), Math.cos(fallLine), hill)),
+        round = (mid - me.yaw) * side + mix(0.6, 1.25, slow),
+        whole = Math.PI * 2,
+        turn = ((round % whole) + whole) % whole
+      me.whip = turn > 4 ? 0 : side * turn // skis that are there already only hop
+      me.flick = FLICK
+    }
   }
 }
