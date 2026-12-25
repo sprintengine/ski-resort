@@ -1,7 +1,7 @@
 // Where everything that hangs from a rope is, at any moment: chairs, gondolas, the bars that pull you, and the two big
 // cabins. It all follows the shared clock, so that everyone on the mountain sees the same. Nothing here draws.
 import { DAY, NIGHT, untilLast } from './clock.js'
-import { lane, LOAD, PACE } from './queue.js'
+import { lane, LOAD, OFF, PACE } from './queue.js'
 import { LIFT } from './world.js'
 const { PI, abs, atan2, ceil, cos, exp, floor, hypot, max, min, round, sin } = Math
 export const clamp = (v, a, b) => max(a, min(b, v))
@@ -277,15 +277,23 @@ export function entered(l, i, x, z, wide) {
   return abs(across) <= wide && along > 1 && along < long + 0.2 ? l.far[i] + along : -1
 }
 // Where somebody sets off from the top. It is the way that people leave the lift at home, unless the snow there falls away too fast.
-export function leave(put, from, angles, ground) {
-  const [x, z] = put(...from)
+// Each way out is [u, v, turn], in the frame of an end that looks out along its rope. All of them keep the view clear of the roof.
+export const EXITS = [
+  [-OFF.x, OFF.z, -OFF.yaw],
+  [-12, 0, -PI / 2],
+  [-11, -4, -2.24],
+  [12, 0, PI / 2],
+  [11, -4, 2.24],
+]
+export function leave(put, ways, ground) {
   let best = null
-  for (const a of angles) {
-    const [X, Z] = put(from[0] + sin(a), from[1] + cos(a)),
+  for (const [u, v, a] of ways) {
+    const [x, z] = put(u, v),
+      [X, Z] = put(u + sin(a), v + cos(a)),
       dx = X - x,
       dz = Z - z,
-      steps = [6, 12, 18, 24].map((d) => ground(x + dx * d, z + dz * d)),
-      steep = max(...steps.map((y, i) => abs(y - (i ? steps[i - 1] : ground(x, z))) / 6))
+      steps = [0, 6, 12, 18, 24].map((d) => ground(x + dx * d, z + dz * d)),
+      steep = max(...steps.slice(1).map((y, i) => abs(y - steps[i]) / 6), abs(steps[0] - ground(...put(0, 0))) / hypot(u, v))
     if (!best || steep < best.steep - 0.05) best = { x, z, yaw: atan2(dx, dz), steep }
     if (steep < 0.5) break
   }

@@ -77,7 +77,7 @@ export function plan({ lifts = [], rail } = {}, ground) {
       } else {
         lift.loop = R.loop(way)
         lift.lanes = R.lanes(way)
-        high.out = R.leave(high.put, [-5, 3], [-2.24, 2.24, PI, -1.57, 1.57, 0], ground)
+        high.out = R.leave(high.put, R.EXITS, ground)
         for (const e of lift.ends) {
           add(
             e.put,

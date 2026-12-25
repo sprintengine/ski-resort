@@ -131,7 +131,14 @@ test('you join a lane only between its ropes, and leave the top on snow that is 
   assert.ok(Math.abs(rope.entered(l, 2, 10, 20 + 20, 1.4) - 20) < 1e-6)
   assert.equal(rope.entered(l, 2, 13, 40, 1.4), -1)
   assert.equal(rope.entered(l, 2, 10, 60, 1.4), -1)
-  const drop = (x, z) => (x > 14 ? -100 : 0),
-    out = rope.leave(put, [0, 0], [Math.PI / 2, -Math.PI / 2], drop)
-  assert.ok(Math.sin(out.yaw) < -0.9)
+  const out = (ground) => rope.leave(put, rope.EXITS, ground)
+  assert.ok(Math.abs(Math.sin(out(() => 0).yaw) + Math.sin(0.9)) < 1e-6, 'on level snow it is the way that it is at home')
+  assert.ok(out((x) => (x < 4 ? -100 : 0)).x > 20)
+})
+test('wherever you get off a chairlift, the view that begins behind you is clear of the roof', () => {
+  for (const [u, v, a] of rope.EXITS)
+    for (let back = 0; back < 6.6; back += 0.2) {
+      const [x, y] = [u - Math.sin(a) * back, v - Math.cos(a) * back]
+      assert.ok(Math.abs(x) > 5.2 || y > 4.7 || y < -10, `${x.toFixed(1)} ${y.toFixed(1)} is under it`)
+    }
 })
