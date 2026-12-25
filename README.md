@@ -18,8 +18,10 @@ Then open <http://localhost:8080>. **Ski alone** runs only on your own computer.
 puts you on the one mountain that everyone else is on, at the same time of day. Every player has their name over
 their head, and an arrow at the edge of the screen points to the ones you cannot see. There is room for 16.
 
-To let other computers reach the game, start it with `HOST=0.0.0.0 npm start`, or put it behind a web
-server that passes WebSockets through. `PORT` changes the port.
+To ski together on one network, without the internet, one person runs `npm run host`. It shows the address that everybody
+opens in a browser. The others install nothing. If nobody else can open it, let Node through the firewall of that computer.
+Any laptop is fast enough, and a network cable helps more than a fast computer does. On the internet, put the game behind a
+web server that passes WebSockets through. `PORT` changes the port.
 
 The game is on <https://freshpaint.gamedog.dev>. To put a copy on your own Cloudflare account, change `routes` in
 `wrangler.jsonc` to your own domain or take it out, and run `npm run deploy`. One small server then joins up the people who

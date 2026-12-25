@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
+    "host": "node server.js --lan",
     "deploy": "npx wrangler@4 deploy",
     "test": "node --test"
   },

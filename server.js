@@ -1,6 +1,7 @@
 // Serves the game, and passes each skier's position on to the others.
 import { createReadStream, promises as fs } from 'node:fs'
 import { createServer } from 'node:http'
+import { networkInterfaces } from 'node:os'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
@@ -85,6 +86,14 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
   )
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { port } = await start({ port: Number(process.env.PORT) || 8080, host: process.env.HOST || '127.0.0.1' })
-  console.log(`Fresh Paint is open at http://localhost:${port}`)
+  // Lets everybody on the same network in.
+  const lan = process.argv.includes('--lan')
+  const { port } = await start({ port: Number(process.env.PORT) || 8080, host: process.env.HOST || (lan ? '0.0.0.0' : '127.0.0.1') })
+  const near = lan
+    ? Object.values(networkInterfaces())
+        .flat()
+        .filter((a) => a.family === 'IPv4' && !a.internal && /^(10|172|192)\./.test(a.address))
+    : []
+  if (near.length) console.log(`Everybody on this network can ski at\n${near.map((a) => `  http://${a.address}:${port}`).join('\n')}`)
+  else console.log(`Fresh Paint is open at http://localhost:${port}`)
 }
