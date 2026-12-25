@@ -439,6 +439,10 @@ const join = (name) =>
         join: welcome,
         leave: goodbye,
         lost: () => [...friends.keys()].forEach(goodbye),
+        idle: () => {
+          net = null
+          tell('You stood still for a long time, so you are skiing alone now')
+        },
         move: ([id, s]) => {
           const f = friends.get(id)
           if (f) f.reports.push({ t: performance.now(), s })

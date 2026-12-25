@@ -29,6 +29,7 @@ export function connect(me, on) {
       if (closed) return
       if (!met) return on.refused(e.code)
       on.lost()
+      if (e.code === 4000) return on.idle() // a page that nobody is using must not come back by itself
       if (e.code === 1013) {
         on.full()
         wait = 15000 // a place may come free
