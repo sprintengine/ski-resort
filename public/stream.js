@@ -136,6 +136,11 @@ export function open({ about, lines, far, worker }) {
     waiting: () => slots.filter((s) => !s || s.todo.length || s.level < 1).length,
     follow,
     settle,
+    // The graphics card has lost everything, so all of the ground has to come again.
+    forget() {
+      painter.begin()
+      slots.forEach((s, i) => s && clear(i))
+    },
     attach: (p) => (painter = p),
   }
   const m = 1.3 * LONG
