@@ -161,9 +161,7 @@ vec3 snow(vec2 p,vec4 g){vec2 st=(p+${HALF}.5)/${S}.;float off=1.-g.w;vec2 big=(
  float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,1.);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1)));}
  vec4 k=textureLod(trk,st,0.);if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,(1.-k.g)*${REACH.toFixed(1)})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
- vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<400.){c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
-  float sl=max(length(sun.xz),.01);vec2 to=-sun.xz/sl;float rise=max(.2,sun.y/sl-dot(g.xy,to)),a=dot(e,to)-hi/rise,w=abs(dot(e,vec2(-to.y,to.x))),t=a*rise/1.7;
-  c=mix(c,mix(c_deep,c_shade,.15),.8*g.z*smoothstep(-.08,.02,t)*smoothstep(1.02,.92,t)*smoothstep(.06,-.04,w-mix(.2,.3,smoothstep(.35,.6,t))*(1.-.5*smoothstep(.78,.86,t)))*(1.-hi*.11));}
+ vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  return c;}
 vec3 fogc(vec3 c,vec3 p){vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));return mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/1500.,1.35)));}
 `
