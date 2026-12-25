@@ -59,12 +59,26 @@ test('a second finger is left out', () => {
 })
 test('a ray finds the mountain that it points at', () => {
   const [home, wengen] = lay(maps)
-  assert.ok(hit(home, [home.x, 3, 0], [0, -1, 0]) > 2)
-  assert.equal(hit(wengen, [home.x, 3, 0], [0, -1, 0]), undefined)
+  assert.ok(hit(home, [home.x, 3, home.z], [0, -1, 0]) > 2)
+  assert.equal(hit(wengen, [home.x, 3, home.z], [0, -1, 0]), undefined)
   assert.equal(hit(home, [(home.x + home.half + wengen.x - wengen.half) / 2, 3, 0], [0, -1, 0]), undefined)
 })
+test('the strokes lie all over a mountain', () => {
+  const blocks = lay(maps),
+    { mountains } = carve(maps)
+  mountains.forEach(({ strokes }, i) => {
+    const { x, z, half, deep } = blocks[i],
+      parts = new Set()
+    for (let k = 0; k < strokes.count; k++) {
+      const u = (strokes.at[k * 3] - x) / half,
+        v = (strokes.at[k * 3 + 2] - z) / deep
+      if (strokes.dir[k * 3]) parts.add(`${Math.floor(u * 5)} ${Math.floor(v * 5)}`)
+    }
+    assert.ok(parts.size >= 100, `${blocks[i].id} is bare`)
+  })
+})
 test('every stroke of the model is a real place on it', () => {
-  const { table, mountains } = carve(maps)
+  const { table, mountains } = carve(maps, true)
   for (const part of [table, ...mountains].flatMap((m) => [m.surface, m.strokes]))
     for (const [k, n] of Object.entries(LAYOUT)) {
       assert.equal(part[k].length, part.count * n)

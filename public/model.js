@@ -10,6 +10,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
 const IDLE = 0.07, // how fast it turns by itself, in radians a second
   FLIGHT = 2.2, // seconds
   FOV = 26,
+  NAMES = 60, // pixels that are kept free for a name above the mountains and below them
   DOTS = 2.4e6 // the most that it draws, so that it stays smooth and small on a big tablet
 
 // Tells a press from a drag. A finger is less steady than a mouse, so it may move further.
@@ -56,22 +57,27 @@ export function hand() {
 
 // `el` holds the canvas, and gets a button for each mountain.
 export async function model(el) {
-  const carver = new Worker(new URL('./carve.js', import.meta.url), { type: 'module' }),
-    shape = await new Promise((done, failed) => {
+  const upright = () => (el.clientWidth || innerWidth) < (el.clientHeight || innerHeight)
+  // The mountains stand side by side on a wide screen, and one behind the other on a tall one.
+  const shape = (tall) => {
+    const carver = new Worker(new URL('./carve.js', import.meta.url), { type: 'module' })
+    return new Promise((done, failed) => {
       carver.onmessage = ({ data }) => (data.failed ? failed(new Error(data.failed)) : done(data))
       carver.onerror = (e) => failed(new Error(e.message || 'The model did not load'))
-      carver.postMessage('')
+      carver.postMessage(tall)
     }).finally(() => carver.terminate())
+  }
+  let made = relief(await shape(upright())),
+    { blocks } = made
   const canvas = el.querySelector('canvas'),
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }),
-    { scene, blocks, shared, shine, free } = relief(shape),
     cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 40),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
-    view = { yaw: 0, up: 0.5, spin: 0, tip: 0 },
+    view = { yaw: 0, up: 0, spin: 0, tip: 0 },
+    fit = { away: 6, x: 0, y: 0 }, // how the camera stands so that the mountains fill the screen
     keys = new Set(),
     finger = hand()
-  let far = 6,
-    idle = true, // until somebody touches it
+  let idle = true, // until somebody touches it
     lit = null,
     pressed = null, // the mountain whose name the finger went down on
     dragged = false,
@@ -83,50 +89,123 @@ export async function model(el) {
     picked
   const pick = new Promise((done) => (picked = done))
 
-  const buttons = blocks.map((b) => {
+  const buttons = blocks.map(({ id }) => {
+    const mine = () => blocks.find((b) => b.id === id)
     const o = document.createElement('button')
-    o.textContent = AREAS.find((a) => a.id === b.id).name
-    o.onfocus = () => o.matches(':focus-visible') && light(b)
-    o.onblur = () => lit === b && !flight && light(null)
-    o.onclick = (e) => (e.detail === 0 || !dragged) && go(b) // from the keyboard or a screen reader
+    o.textContent = AREAS.find((a) => a.id === id).name
+    o.onfocus = () => o.matches(':focus-visible') && light(mine())
+    o.onblur = () => lit === mine() && !flight && light(null)
+    o.onclick = (e) => (e.detail === 0 || !dragged) && go(mine()) // from the keyboard or a screen reader
     el.append(o)
-    return o
+    return { o, below: false, moving: 0 }
   })
   function size() {
     const w = el.clientWidth || innerWidth,
       h = el.clientHeight || innerHeight
     gl.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(DOTS / w / h)))
     gl.setSize(w, h, false)
-    gl.getDrawingBufferSize(shared.res.value)
     cam.aspect = w / h
-    // The whole table fits across the screen, except that a narrow one cuts a little off its edges.
-    const half = Math.tan((FOV * Math.PI) / 360)
-    far = Math.max(1.0 / half, 1.29 / (half * cam.aspect) / (cam.aspect < 1 ? 1.3 : 1))
+  }
+  // Enough spots on the blocks to know how much of the screen they take up.
+  let spots = []
+  const look = () => {
+    spots = blocks.map((b) => {
+      const all = [],
+        N = 28 // close enough together that no peak falls between two of them
+      for (let i = 0; i <= N; i++)
+        for (let j = 0; j <= N; j++) {
+          const x = b.x + ((i / N) * 2 - 1) * b.half,
+            z = b.z + ((j / N) * 2 - 1) * b.deep
+          all.push([x, b.height(x, z), z])
+          if (i % N === 0 || j % N === 0) all.push([x, 0, z])
+        }
+      return all
+    })
+  }
+  // Works out how near the camera can stand, and which way it must move, for every spot to be on the screen with room for the names.
+  function best() {
+    const high = Math.tan((FOV * Math.PI) / 360),
+      ty = high * (1 - (2 * NAMES) / (el.clientHeight || innerHeight)),
+      tx = high * cam.aspect * 0.97,
+      [c, s, cu, su] = [Math.cos(view.yaw), Math.sin(view.yaw), Math.cos(view.up), Math.sin(view.up)]
+    let [left, right, low, top] = [-9, -9, -9, -9]
+    for (const [x, y, z] of spots.flat()) {
+      const across = x * c - z * s,
+        out = x * s + z * c,
+        up = y * cu - out * su,
+        near = out * cu + y * su
+      left = Math.max(left, near - across / tx)
+      right = Math.max(right, near + across / tx)
+      low = Math.max(low, near - up / ty)
+      top = Math.max(top, near + up / ty)
+    }
+    return { away: Math.max(left + right, low + top) / 2, x: ((right - left) * tx) / 2, y: ((top - low) * ty) / 2 }
   }
   const target = new THREE.Vector3()
   function place() {
-    const f = flight?.f ?? 0,
+    const { shared, shine } = made,
+      f = flight?.f ?? 0,
       up = mix(view.up, 0.42, f),
-      away = far * (0.62 / far) ** f,
-      side = Math.cos(up) * away
-    target.set(0, 0.08, 0)
+      away = fit.away * (0.7 / fit.away) ** f,
+      [c, s, cu, su] = [Math.cos(view.yaw), Math.sin(view.yaw), Math.cos(up), Math.sin(up)]
+    target.set(fit.x * c - fit.y * su * s, fit.y * cu, -fit.x * s - fit.y * su * c)
     // It turns towards the mountain sooner than it comes near, so that the mountain is in front all the way.
     if (flight) target.lerp(flight.to, 1 - (1 - f) ** 2.2)
-    cam.position.set(target.x + Math.sin(view.yaw) * side, target.y + Math.sin(up) * away, target.z + Math.cos(view.yaw) * side)
+    cam.position.set(target.x + s * cu * away, target.y + su * away, target.z + c * cu * away)
     cam.lookAt(target)
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
+    gl.getDrawingBufferSize(shared.res.value)
     shared.foc.value = shared.res.value.y / 2 / Math.tan((cam.fov * Math.PI) / 360)
     shine(view.yaw)
   }
+  // Stands the camera where it belongs at once, and lets the sky begin behind the far edge of the table.
+  function settle() {
+    Object.assign(fit, best())
+    place()
+    const y = spot.set(-Math.sin(view.yaw) * made.far, 0, -Math.cos(view.yaw) * made.far).project(cam).y
+    made.shared.horizon.value = clamp(y * 0.5 + 0.5, 0.45, 0.8)
+  }
   const spot = new THREE.Vector3()
+  // Each name stands just over its mountain, or just under it when it would cover something there.
   function name() {
+    const w = el.clientWidth,
+      h = el.clientHeight,
+      seen = spots.map((all) =>
+        all.map((p) => {
+          spot.fromArray(p).project(cam)
+          return [(spot.x * 0.5 + 0.5) * w, (0.5 - spot.y * 0.5) * h]
+        }),
+      )
     blocks.forEach((b, i) => {
-      spot.fromArray(b.label).project(cam)
-      const wide = buttons[i].offsetWidth / 2 + 12,
-        x = clamp((spot.x * 0.5 + 0.5) * el.clientWidth, wide, el.clientWidth - wide),
-        y = Math.max(60, (0.5 - spot.y * 0.5) * el.clientHeight - 14)
-      buttons[i].style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`
+      const label = buttons[i],
+        { o } = label,
+        half = o.offsetWidth / 2,
+        tall = o.offsetHeight,
+        mid = clamp(seen[i].reduce((s, p) => s + p[0], 0) / seen[i].length, half + 8, w - half - 8),
+        over = seen[i].filter((p) => Math.abs(p[0] - mid) < half + 22),
+        // It keeps clear of whatever part of its own mountain is above or below it.
+        at = (below) =>
+          below
+            ? Math.min(h - tall - 4, Math.max(...over.map((p) => p[1])) + 10)
+            : Math.max(4, Math.min(...over.map((p) => p[1])) - tall - 14),
+        covers = (y) =>
+          seen.some((all, k) => k !== i && all.some((p) => Math.abs(p[0] - mid) < half && p[1] > y && p[1] < y + tall)),
+        want = covers(at(label.below)) && !covers(at(!label.below)) ? !label.below : label.below
+      // It fades out before it goes to the other side.
+      if (want !== label.below && !label.moving) {
+        o.classList.add('away')
+        label.moving = setTimeout(
+          () => {
+            label.below = !label.below
+            label.moving = 0
+            o.classList.remove('away')
+            name()
+          },
+          open ? 250 : 0,
+        )
+      }
+      o.style.transform = `translate(${mid}px,${at(label.below)}px) translate(-50%,0)`
     })
   }
   const ray = new THREE.Raycaster()
@@ -147,7 +226,7 @@ export async function model(el) {
     if (lit === b) return
     lit = b
     if (b) idle = false
-    blocks.forEach((o, i) => buttons[i].classList.toggle('lit', o === b))
+    blocks.forEach((k, i) => buttons[i].o.classList.toggle('lit', k === b))
     el.classList.toggle('over', !!b)
     wake()
   }
@@ -158,7 +237,7 @@ export async function model(el) {
     const dt = Math.min((now - last) / 1000, 0.05)
     last = now
     let busy = false
-    shared.drift.value += dt
+    made.shared.drift.value += dt
     if (flight) {
       flight.t += dt / FLIGHT
       const t = Math.min(1, flight.t)
@@ -175,7 +254,7 @@ export async function model(el) {
         if (!turn && !slow && Math.abs(view.spin) < 0.004) view.spin = 0
         if (!tip && Math.abs(view.tip) < 0.004) view.tip = 0
         view.yaw += view.spin * dt
-        view.up = clamp(view.up + view.tip * dt, 0.2, 1.15)
+        view.up = clamp(view.up + view.tip * dt, 0.25, 1.15)
       }
       busy = !!(view.spin || view.tip)
     }
@@ -190,9 +269,17 @@ export async function model(el) {
         busy ||= u.value !== to
       }
     }
+    if (!flight) {
+      const to = best()
+      for (const k in fit) {
+        const left = to[k] - fit[k]
+        fit[k] = Math.abs(left) < 0.0005 ? to[k] : fit[k] + left * ease(7, dt)
+        busy ||= fit[k] !== to[k]
+      }
+    }
     place()
     if (!flight) name()
-    gl.render(scene, cam)
+    gl.render(made.scene, cam)
     if (busy) {
       if (view.spin && !flight) point()
       wake()
@@ -225,7 +312,7 @@ export async function model(el) {
     el.setPointerCapture(e.pointerId)
     idle = dragged = false
     view.spin = view.tip = 0
-    pressed = blocks[buttons.indexOf(e.target)]
+    pressed = blocks[buttons.findIndex((b) => b.o === e.target)]
     if (e.pointerType !== 'mouse') light(pressed || under(e.clientX, e.clientY))
   })
   on(el, 'pointermove', (e) => {
@@ -235,7 +322,7 @@ export async function model(el) {
     if (by) {
       if (e.pointerType !== 'mouse') light(null)
       view.yaw -= by.dx * 0.0062
-      view.up = clamp(view.up + by.dy * 0.004, 0.2, 1.15)
+      view.up = clamp(view.up + by.dy * 0.004, 0.25, 1.15)
       wake()
     } else if (!finger.down) point()
   })
@@ -264,20 +351,43 @@ export async function model(el) {
   })
   on(window, 'keyup', (e) => keys.delete(e.key))
   on(window, 'blur', () => keys.clear())
+  const lookAt = () => {
+    look()
+    // A tall screen looks down more steeply, so that the mountain at the back is not hidden.
+    view.up = made.tall ? 0.88 : 0.5
+    view.yaw = made.tall ? 0.12 : 0.17
+  }
+  let turning = null
   on(window, 'resize', () => {
-    if (flight?.t >= 1) return // the picture is stretched for the moment that is left
+    if (flight) return // the picture is stretched for the moment that is left
     size()
+    settle()
     if (open) wake()
+    // A tablet that is turned round has the mountains set out again.
+    if (upright() === made.tall || turning) return
+    turning = shape(upright())
+      .then((s) => {
+        if (flight || stop.signal.aborted) return
+        const old = made
+        made = relief(s)
+        blocks = made.blocks
+        light(null)
+        lookAt()
+        settle()
+        old.free()
+        wake()
+      })
+      .catch(console.error) // the mountains stay as they were
+      .finally(() => (turning = null))
   })
   // Some browsers throw a still picture away while the page is out of sight.
   on(document, 'visibilitychange', () => !document.hidden && wake())
 
   size()
-  // On a tall screen the mountains stand one behind the other, so that both of them are large.
-  view.yaw = cam.aspect < 0.8 ? 0.95 : 0.3
-  place()
-  await gl.compileAsync(scene, cam)
-  gl.render(scene, cam)
+  lookAt()
+  settle()
+  await gl.compileAsync(made.scene, cam)
+  gl.render(made.scene, cam)
   return {
     picked: pick,
     show() {
@@ -290,7 +400,7 @@ export async function model(el) {
       open = false
       stop.abort()
       cancelAnimationFrame(going)
-      free()
+      made.free()
       gl.dispose()
       gl.forceContextLoss()
     },
@@ -299,7 +409,7 @@ export async function model(el) {
     gl,
     at: (id) => {
       const b = blocks.find((o) => o.id === id),
-        p = new THREE.Vector3(b.x, b.height(b.x, 0), 0).project(cam)
+        p = new THREE.Vector3(b.x, b.height(b.x, b.z), b.z).project(cam)
       return [(p.x * 0.5 + 0.5) * el.clientWidth, (0.5 - p.y * 0.5) * el.clientHeight]
     },
   }

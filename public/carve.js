@@ -1,11 +1,12 @@
-// The shape of the model that you choose a mountain from: true copies of the mountains, as carved blocks on a table. This works out
-// where every stroke of paint goes. It runs in a worker, so that the title never stands still, and relief.js does the painting.
+// The shape of the model that you choose a mountain from: the mountains as carved blocks on a table. Wengen stands 1.7 times
+// as high as it really is, so that its peaks tower as they do when you are there. The ground that you ski on is not changed. This works
+// out where every stroke of paint goes. It runs in a worker, so that the title never stands still, and relief.js does the painting.
 
-const GAP = 0.13 // between two blocks, whose longer sides are 1 long
+const GAP = 0.13 // between two blocks
 const FOOT = 0.05 // how much of a block is under its lowest ground
 const ROUND = 0.09 // the radius of the corners of a block
-const TABLE = 1.22,
-  THICK = 0.06
+export const TABLE = 1.62
+const THICK = 0.07
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
   ss = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
@@ -26,14 +27,16 @@ const noise = (x, y) => {
 
 /* ---------- the shape of a block ---------- */
 // Turns the stored heights of a mountain into a block that stands at `x` on the table.
-export function block({ id, per, cols, rows, wide: broad, tall, heights, top }, x) {
-  const raw = Uint8Array.from(atob(heights), (c) => c.charCodeAt(0)),
-    H = Float32Array.from(new Uint16Array(raw.buffer), (v) => FOOT + (v / 65535) * tall),
+export function block({ id, per, span, cols, rows, wide: ratio, tall, heights, top }, x, z) {
+  const broad = ratio * span,
+    raw = Uint8Array.from(atob(heights), (c) => c.charCodeAt(0)),
+    H = Float32Array.from(new Uint16Array(raw.buffer), (v) => FOOT + (v / 65535) * tall * span),
     n = cols,
     half = broad / 2,
+    deep = span / 2,
     at = (G) => (px, pz) => {
       const u = clamp(((px - x + half) / broad) * (n - 1), 0, n - 1.001),
-        v = clamp((pz + 0.5) * (rows - 1), 0, rows - 1.001),
+        v = clamp(((pz - z + deep) / span) * (rows - 1), 0, rows - 1.001),
         i = u | 0,
         j = v | 0,
         a = j * n + i
@@ -54,31 +57,32 @@ export function block({ id, per, cols, rows, wide: broad, tall, heights, top }, 
     }
   const height = at(H),
     peak = H.reduce((a, b) => Math.max(a, b)),
-    summit = H.indexOf(peak),
-    spot = (u, v) => [x - half + u, height(x - half + u, v - 0.5), v - 0.5]
+    spot = (u, v) => [x - half + u, height(x - half + u, z - deep + v), z - deep + v]
   return {
     id,
     x,
+    z,
     half,
+    deep,
     peak,
+    bare: id === 'home' ? 1.02 : 1.22, // how steep the ground is where snow no longer stays on it
     height,
     wide: at(wide),
-    top: spot(top[0] / per, top[1] / per),
-    label: spot(((summit % n) / n) * broad, summit / n / rows),
+    top: spot((top[0] / per) * span, (top[1] / per) * span),
   }
 }
 // How far a spot is outside a block, or less than nothing when it is inside.
 const outside = (b, x, z) => {
   const u = Math.abs(x - b.x) - b.half + ROUND,
-    v = Math.abs(z) - 0.5 + ROUND
+    v = Math.abs(z - b.z) - b.deep + ROUND
   return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - ROUND
 }
 // How far along a ray it is to the first ground of a block, or nothing if the ray goes past it.
 export function hit(b, from, way) {
   let near = 0,
     far = 1e9
-  const low = [b.x - b.half, 0, -0.5],
-    high = [b.x + b.half, b.peak + 0.01, 0.5]
+  const low = [b.x - b.half, 0, b.z - b.deep],
+    high = [b.x + b.half, b.peak + 0.01, b.z + b.deep]
   for (let k = 0; k < 3; k++) {
     const d = Math.abs(way[k]) < 1e-9 ? 1e-9 : way[k],
       p = (low[k] - from[k]) / d,
@@ -95,9 +99,9 @@ export function hit(b, from, way) {
 /* ---------- the paint ---------- */
 const SNOW = hex('#fff0dd'),
   ROCKS = ['#8d6b8e', '#6a5490', '#4d4180', '#a9788c', '#57488c'].map(hex),
-  RUNS = ['#2f62d6', '#e0352a', '#1d1730'].map(hex),
+  RUNS = ['#2a5fd8', '#dc3328', '#1b1530'].map(hex),
   TREES = ['#4f7480', '#3c5a78', '#2f4270', '#5f7f86'].map(hex),
-  WOOD = ['#4d4296', '#463b8b', '#564aa2', '#40367f'].map(hex)
+  WOOD = ['#2b2461', '#282159', '#302968', '#262055'].map(hex)
 export const ROSE = 8 // the number of ways round in which the skyline is known
 // How steeply you look up from a spot to the skyline, each way round. The sun is hidden when it is lower than that.
 function skyline(blocks, x, y, z, out) {
@@ -108,36 +112,47 @@ function skyline(blocks, x, y, z, out) {
     for (let d = 0.012; d < 0.9; d *= 1.32) {
       const u = x + c * d,
         v = z + s * d
-      for (const b of blocks) if (Math.abs(u - b.x) < b.half && Math.abs(v) < 0.5) most = Math.max(most, (b.height(u, v) - y) / d)
+      for (const b of blocks)
+        if (Math.abs(u - b.x) < b.half && Math.abs(v - b.z) < b.deep) most = Math.max(most, (b.height(u, v) - y) / d)
     }
     out.push(most)
   }
 }
 // The numbers that the light needs to know about each point, and how many there are of each. A point is the corner of a surface or
 // the middle of a stroke. `dir` is half of the stroke, `size` is its length, its breadth, a number of its own and how much it covers,
-// and `more` is the wider ground (x and z) and how much of a hollow it is. `paint` is a colour, and how much of it hides the snow.
+// and `more` is the wider ground (x and z) how much of a ridge it is, and how much of it is bare rock. `paint` is a colour, and how much of it hides the snow.
 export const LAYOUT = { at: 3, dir: 3, size: 4, n: 3, more: 4, horA: 4, horB: 4, paint: 4 }
 function pot(blocks) {
-  const data = Object.fromEntries(Object.keys(LAYOUT).map((k) => [k, []])),
+  const kinds = Object.entries(LAYOUT),
+    data = Object.fromEntries(kinds.map(([k, n]) => [k, new Float32Array(4096 * n)])),
     sky = []
-  let count = 0
+  let count = 0,
+    room = 4096
   return {
     add(p, { dir = [0, 0, 0], size = [0, 0, 0, 1], n = [0, 1, 0], more = [n[0], n[2], 0, 0], paint = [0, 0, 0, 0] }) {
+      if (count === room) {
+        room *= 2
+        for (const [k, n] of kinds) {
+          const old = data[k]
+          data[k] = new Float32Array(room * n)
+          data[k].set(old)
+        }
+      }
       sky.length = 0
       skyline(blocks, ...p, sky)
       const point = { at: p, dir, size, n, more, paint, horA: sky.slice(0, 4), horB: sky.slice(4) }
-      for (const k in data) data[k].push(...point[k])
+      for (const [k, n] of kinds) data[k].set(point[k], count * n)
       return count++
     },
     done: (index) => ({
       count,
       index: index && Uint32Array.from(index),
-      ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, new Float32Array(v)])),
+      ...Object.fromEntries(kinds.map(([k, n]) => [k, data[k].slice(0, count * n)])),
     }),
   }
 }
-// What the ground of a block is like at a spot: which way it faces, which way it falls, and how much of a hollow it is.
-function ground(b, x, z, e = 0.008) {
+// What the ground of a block is like at a spot: which way it faces, which way it falls, how much of a ridge it is, and how bare it is.
+function ground(b, x, z, e = 0.006) {
   const slope = (h, e) => [(h(x - e, z) - h(x + e, z)) / 2 / e, (h(x, z - e) - h(x, z + e)) / 2 / e],
     [u, v] = slope(b.height, e),
     [p, q] = slope(b.wide, 0.03),
@@ -149,7 +164,7 @@ function ground(b, x, z, e = 0.008) {
     n: [u / l, 1 / l, v / l],
     fall: [u, -(u * u + v * v), v],
     steep: Math.hypot(u, v),
-    more: [p / m, q / m, clamp((y - b.wide(x, z)) * 28, -1, 1), 0],
+    more: [p / m, q / m, clamp((y - b.wide(x, z)) * 24, -1, 1), ss(b.bare * 0.8, b.bare * 1.35, Math.hypot(u, v))],
   }
 }
 const along = (d, l) => {
@@ -159,14 +174,14 @@ const along = (d, l) => {
 // The outline of a block from above, as a point and the way out of the block for each part of the way round.
 const outline = (b, f) => {
   let k = 0,
-    d = (((f % 1) + 1) % 1) * (4 * b.half + 2 - 8 * ROUND + 2 * Math.PI * ROUND)
+    d = (((f % 1) + 1) % 1) * (4 * b.half + 4 * b.deep - 8 * ROUND + 2 * Math.PI * ROUND)
   const bend = (Math.PI / 2) * ROUND,
-    sides = [2 * b.half, 1].map((l) => l - 2 * ROUND)
+    sides = [2 * b.half, 2 * b.deep].map((l) => l - 2 * ROUND)
   while (k < 3 && d > sides[k % 2] + bend) d -= sides[k++ % 2] + bend
   const side = sides[k % 2],
     a = clamp((d - side) / ROUND, 0, Math.PI / 2),
     u = Math.min(d, side) - side / 2 + Math.sin(a) * ROUND,
-    v = (k % 2 ? b.half : 0.5) - ROUND + Math.cos(a) * ROUND,
+    v = (k % 2 ? b.half : b.deep) - ROUND + Math.cos(a) * ROUND,
     turn = (x, z) =>
       [
         [x, z],
@@ -176,31 +191,31 @@ const outline = (b, f) => {
       ][k],
     [x, z] = turn(u, v),
     [nx, nz] = turn(Math.sin(a), Math.cos(a))
-  return { x: b.x + x, z, nx, nz }
+  return { x: b.x + x, z: b.z + z, nx, nz }
 }
 
 function carved(blocks, b) {
   const paint = pot(blocks),
     index = [],
-    N = 170
+    N = Math.round(170 * Math.sqrt(4 * b.half * b.deep))
   for (let j = 0; j <= N; j++)
     for (let i = 0; i <= N; i++) {
       // The corners of the square are pulled in to the round corners of the block.
       let x = (i / N - 0.5) * 2 * b.half,
-        z = j / N - 0.5
+        z = (j / N - 0.5) * 2 * b.deep
       const u = Math.abs(x) - b.half + ROUND,
-        v = Math.abs(z) - 0.5 + ROUND,
+        v = Math.abs(z) - b.deep + ROUND,
         l = Math.hypot(u, v)
       if (u > 0 && v > 0 && l > ROUND) {
         x = Math.sign(x) * (b.half - ROUND + (u / l) * ROUND)
-        z = Math.sign(z) * (0.5 - ROUND + (v / l) * ROUND)
+        z = Math.sign(z) * (b.deep - ROUND + (v / l) * ROUND)
       }
-      const g = ground(b, b.x + x, z)
+      const g = ground(b, b.x + x, b.z + z)
       paint.add(g.p, g)
       const k = j * (N + 1) + i
       if (i < N && j < N) index.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2)
     }
-  const M = 360
+  const M = 480
   for (let i = 0; i <= M; i++) {
     const { x, z, nx, nz } = outline(b, i / M),
       h = b.height(x, z)
@@ -213,25 +228,29 @@ function carved(blocks, b) {
 
 function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
   const paint = pot(blocks),
-    to = (x, z) => [b.x - b.half + x / per, z / per - 0.5],
+    area = 4 * b.half * b.deep,
+    big = area > 1.5, // a big country has finer strokes and smaller trees
+    long = 2 * b.deep,
+    to = (x, z) => [b.x - b.half + (x / per) * long, b.z - b.deep + (z / per) * long],
     list = (l) => Array.from({ length: l.length / 2 }, (_, i) => to(l[i * 2], l[i * 2 + 1]))
   // How thick the forest is, so that the snow under it is dark.
-  const W = 50,
+  const W = 70,
     wood = new Float32Array(W * W),
-    forest = (x, z) => wood[clamp(((z + 0.5) * W) | 0, 0, W - 1) * W + clamp(((x - b.x + 0.5) * W) | 0, 0, W - 1)]
-  for (const [x, z] of list(trees))
-    wood[clamp(((z + 0.5) * W) | 0, 0, W - 1) * W + clamp(((x - b.x + 0.5) * W) | 0, 0, W - 1)] += 0.3
+    cell = (x, z) =>
+      clamp((((z - b.z) / long + 0.5) * W) | 0, 0, W - 1) * W + clamp((((x - b.x) / long + 0.5) * W) | 0, 0, W - 1),
+    forest = (x, z) => wood[cell(x, z)]
+  for (const p of list(trees)) wood[cell(...p)] += 0.35
   // The ground: a few broad strokes, and then finer ones over them. They follow the way that the slope falls.
-  for (const [many, long, broad, alpha] of [
-    [2600, 0.075, 0.021, 0.95],
-    [9000, 0.036, 0.0088, 0.92],
-    [4600, 0.023, 0.0046, 0.85],
+  for (const [many, length, broad, alpha] of [
+    [2600 * area, 0.07, 0.019, 0.95],
+    [(big ? 11000 : 9000) * area, big ? 0.03 : 0.036, big ? 0.0068 : 0.0085, 0.92],
+    [(big ? 8000 : 5000) * area, big ? 0.018 : 0.023, big ? 0.0034 : 0.0044, 0.88],
   ]) {
     const n = Math.ceil(Math.sqrt(many))
     for (let k = 0, all = n * n; k < all; k++) {
       const c = (k * 7919) % all,
         x = b.x - b.half + (((c % n) + rnd()) / n) * 2 * b.half,
-        z = -0.5 + (Math.floor(c / n) + rnd()) / n
+        z = b.z - b.deep + ((Math.floor(c / n) + rnd()) / n) * long
       if (outside(b, x, z) > -0.004) continue
       const g = ground(b, x, z),
         a = (noise(x * 9 + 7, z * 9) - 0.5) * 1.6 * ss(0.5, 0.1, g.steep) + (rnd() - 0.5) * 0.5,
@@ -241,7 +260,7 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
         step = 0.008 / l
       d[1] = (b.height(x + d[0] * step, z + d[2] * step) - b.height(x - d[0] * step, z - d[2] * step)) / 2 / step
       const steep = ss(0.8, 1.5, g.steep),
-        size = long * mix(1, 0.62, steep) * (0.6 + 0.7 * rnd()),
+        size = length * mix(1, 0.62, steep) * (0.6 + 0.7 * rnd()),
         reach = size / 2 / Math.hypot(...d)
       if (Math.max(outside(b, x + d[0] * reach, z + d[2] * reach), outside(b, x - d[0] * reach, z - d[2] * reach)) > 0.004)
         continue
@@ -254,7 +273,7 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
     }
   }
   // The sides, where the block was cut: bands of rock, with the snow lying over the edge of them.
-  for (let k = 0; k < 2600; k++) {
+  for (let k = 0; k < 2600 * area; k++) {
     const { x, z, nx, nz } = outline(b, rnd()),
       h = b.height(x, z),
       y = h * (1 - rnd() ** 1.15),
@@ -268,7 +287,7 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
       paint: [...ROCKS[(((band * 7) % 5) + 5) % 5].map((v) => v * mix(0.62, 1, ss(0, 0.13, y))), 1],
     })
   }
-  for (let k = 0; k < 900; k++) {
+  for (let k = 0; k < 900 * area; k++) {
     const f = rnd(),
       { x, z, nx, nz } = outline(b, f),
       next = outline(b, f + 0.003),
@@ -290,12 +309,12 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
         [s, e] = [above(p), above(q)],
         d = e.map((v, k) => v - s[k]),
         size = Math.hypot(...d) * 2.3,
-        broad = runs.length < 20 ? 0.0115 : 0.0052
+        broad = big ? 0.0052 : 0.0105
       paint.add([x, g.p[1] + 0.002, z], {
         ...g,
         dir: along(d, size),
         size: [size, broad * (0.8 + 0.4 * rnd()), rnd(), 0.96],
-        paint: [...RUNS[c], 0.93],
+        paint: [...RUNS[c], 0.95],
       })
     })
   const thread = (l, up, broad, colour) =>
@@ -308,7 +327,7 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
         { dir: along(d, size), size: [size, broad, 0.5, -1], paint: [...colour, 2] },
       )
     })
-  for (const l of rails) thread(list(l), 0.003, 0.0026, hex('#7a3b52'))
+  for (const l of rails) thread(list(l), 0.003, 0.0017, hex('#6d3350'))
   // A tree is one upright stroke. The ones at the back are painted first, whichever side that is, because they are all as dark.
   const upright = ([x, z], up, tall, broad, colour, alpha = 1) => {
     const g = ground(b, x, z)
@@ -322,16 +341,20 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
   }
   for (const p of list(trees)) {
     if (outside(b, ...p) > -0.012) continue
-    const tall = (trees.length > 8000 ? 0.008 : 0.012) + 0.006 * rnd()
-    upright(p, tall * 0.42, tall, tall * 0.55, [...TREES[(rnd() * 4) | 0], 0.94])
+    // In a big country one tree stands for a clump of them.
+    for (let k = 0; k < (big ? 2 : 1); k++) {
+      const tall = (big ? 0.0062 : 0.012) + (big ? 0.004 : 0.006) * rnd(),
+        q = k ? p.map((v) => v + (rnd() - 0.5) * 0.02) : p
+      if (outside(b, ...q) < -0.008) upright(q, tall * 0.42, tall, tall * 0.55, [...TREES[(rnd() * 4) | 0], 0.94])
+    }
   }
   for (const l of lifts) {
     const posts = list(l)
-    thread(posts, 0.014, 0.0017, hex('#2a2152'))
-    if (runs.length < 20) posts.forEach((p, i) => i % 3 === 0 && upright(p, 0.007, 0.016, 0.0022, [...hex('#2a2152'), 2], -1))
+    thread(posts, big ? 0.009 : 0.014, big ? 0.0011 : 0.0017, hex('#2a2152'))
+    if (!big) posts.forEach((p, i) => i % 3 === 0 && upright(p, 0.007, 0.016, 0.0022, [...hex('#2a2152'), 2], -1))
   }
   // The houses, each with a roof of snow and a light in its window.
-  const cosy = houses.length < 40 ? 1.2 : 0.8
+  const cosy = big ? 0.72 : 1.2
   for (const p of list(houses)) {
     upright(p, 0.004 * cosy, 0.009 * cosy, 0.01 * cosy, [...hex('#5a3350'), 0.9], 0.98)
     upright(p, 0.0085 * cosy, 0.0035 * cosy, 0.011 * cosy, [...SNOW, 0.5], 0.98)
@@ -344,17 +367,21 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
     [0.7, 0.2, 0.8],
     [0.8, 0.62, 0.66],
   ])
-    for (let k = 0; k < 34; k++) {
+    for (let k = 0; k < 60; k++) {
       const a = rnd() * 2 * Math.PI,
         f = Math.sqrt(rnd()),
         up = rnd() * (1 - f * f),
-        size = 0.05 + 0.035 * rnd()
+        size = 0.032 + 0.03 * rnd()
       paint.add(
-        [b.x + (u * 2 - 1) * b.half + Math.cos(a) * f * 0.12, b.peak * y + 0.06 + up * 0.035, v - 0.5 + Math.sin(a) * f * 0.045],
+        [
+          b.x + (u * 2 - 1) * b.half + Math.cos(a) * f * 0.12,
+          b.peak * y + 0.04 + up * 0.035,
+          b.z - b.deep + v * long + Math.sin(a) * f * 0.045,
+        ],
         {
           n: [Math.cos(a) * f, 0.25 + up, Math.sin(a) * f],
           dir: along([1, 0.1 * (rnd() - 0.5), 0.2 * (rnd() - 0.5)], size),
-          size: [size, 0.017 + 0.012 * rnd(), rnd(), 0.34],
+          size: [size, 0.02 + 0.016 * rnd(), rnd(), 0.32],
           paint: [1, 1, 1, 3 + u],
         },
       )
@@ -382,7 +409,7 @@ function table(blocks) {
     if (i < A) index.push(k - 1, k + 1, k, k, k + 1, k + 2)
   }
   // It was painted while it was turning, so the strokes run round it.
-  for (let k = 0; k < 3400; k++) {
+  for (let k = 0; k < 3000; k++) {
     const r = TABLE * Math.sqrt(rnd()) * 0.985,
       a = rnd() * 2 * Math.PI,
       [c, s] = [Math.cos(a), Math.sin(a)],
@@ -390,7 +417,7 @@ function table(blocks) {
     if (blocks.some((b) => outside(b, c * r, s * r) < -0.02)) continue
     over.add([c * r, 0, s * r], {
       dir: along([-s, 0, c], Math.min(size, r)),
-      size: [size, 0.012 + 0.014 * rnd(), rnd(), 0.8],
+      size: [size, 0.012 + 0.014 * rnd(), rnd(), 0.6],
       paint: [...WOOD[(rnd() * 4) | 0], 1],
     })
   }
@@ -402,42 +429,45 @@ function table(blocks) {
       n: lip ? [c * 0.6, 0.8, s * 0.6] : [c, 0, s],
       dir: along([-s, 0, c], 0.12),
       size: [0.12, lip ? 0.008 : 0.014 + 0.012 * rnd(), rnd(), 0.9],
-      paint: [...(lip ? hex('#8f7cc8') : WOOD[(rnd() * 4) | 0].map((v) => v * 0.9)), 1],
+      paint: [...(lip ? hex('#5b4f9c') : WOOD[(rnd() * 4) | 0].map((v) => v * 0.9)), 1],
     })
   }
   return { surface: under.done(index), strokes: over.done() }
 }
 
-// Stands the mountains side by side.
-export function lay(maps) {
-  const all = maps.reduce((s, m) => s + m.wide + GAP, -GAP)
-  return maps.map((m, i) =>
-    block(
-      m,
-      maps.slice(0, i).reduce((s, m) => s + m.wide + GAP, m.wide / 2 - all / 2),
-    ),
-  )
+// Stands the mountains side by side with their front edges in line, or on a tall screen one behind the other.
+export function lay(maps, tall) {
+  const long = (m) => (tall ? m.span : m.wide * m.span),
+    all = maps.reduce((s, m) => s + long(m) + GAP, -GAP),
+    front = Math.max(...maps.map((m) => m.span)) / 2
+  let from = -all / 2
+  return maps.map((m) => {
+    const mid = from + long(m) / 2
+    from += long(m) + GAP
+    return tall ? block(m, 0, -mid) : block(m, mid, front - m.span / 2)
+  })
 }
-export function carve(maps) {
-  const blocks = lay(maps)
+export function carve(maps, tall) {
+  const blocks = lay(maps, tall)
   return {
     table: table(blocks),
     mountains: blocks.map((b, i) => ({ surface: carved(blocks, b), strokes: strokes(blocks, b, maps[i]) })),
   }
 }
-async function answer() {
+async function answer(tall) {
   const r = await fetch('relief.json')
   if (!r.ok) throw new Error(`relief.json ${r.status}`)
   const maps = await r.json(),
-    made = carve(maps),
+    made = carve(maps, tall),
     parts = [made.table, ...made.mountains].flatMap((m) => [m.surface, m.strokes])
   postMessage(
     {
-      maps: maps.map(({ id, per, cols, rows, wide, tall, heights, top }) => ({ id, per, cols, rows, wide, tall, heights, top })),
+      maps: maps.map(({ runs, lifts, rails, trees, houses, ...m }) => m), // what the page needs to know where the ground is
       made,
+      tall,
     },
     parts.flatMap((p) => Object.values(p).flatMap((v) => v?.buffer || [])),
   )
 }
 // The page hears nothing of a promise that fails in here, so it has to be told.
-if (globalThis.WorkerGlobalScope) onmessage = () => answer().catch((e) => postMessage({ failed: e.message }))
+if (globalThis.WorkerGlobalScope) onmessage = ({ data }) => answer(data).catch((e) => postMessage({ failed: e.message }))
