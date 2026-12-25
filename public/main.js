@@ -11,6 +11,7 @@ import { wildlife } from './wildlife.js'
 import { hear, mute, silent, startSound, thud, tread } from './sound.js'
 import { thumbs } from './touch.js'
 import { inUse, pad } from './pads.js'
+import { wanted } from './lessons.js'
 import { chase, drag, newRig } from './camera.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
@@ -666,13 +667,22 @@ function point() {
 }
 
 /* ---------- the words and the keys ---------- */
-const HOW =
-  'Tap <b>A</b> or <b>D</b> to carve, and keep holding to skid. Hold <b>W</b> as well for a long carve.<br>Tap either <b>twice</b> to flick the tails round.<br>Hold <b>S</b> to slow down, or S and turn to stop hard. Tap S <b>twice</b> to stop sideways.<br>Hold <b>space</b> to crouch, or to tuck in the air. Let go on the far side of a bump to speed up.<br>Move the camera with the <b>arrow keys</b>.'
-const HOW_TOUCH =
-  'Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Push it to one side <b>twice</b> to flick the tails round.<br>Pull it <b>down</b> to stop, or <b>twice</b> to stop sideways.<br>Hold <b>Crouch</b>, and let go on the far side of a bump to speed up.<br>Drag on the right to look around.'
-// The names of the buttons differ from one pad to another.
-const HOW_PAD = () =>
-  `Push the stick <b>a little</b> to the side to carve, and <b>further</b> to skid. Push it up to use your poles.<br>Press <b>${pad.names.flick}</b> to flick the tails round.<br>Pull the stick <b>down</b> to stop, or <b>twice</b> to stop sideways.<br>Hold <b>${pad.names.act}</b> to crouch, and let go to jump, or to speed up on the far side of a bump.<br>Look around with the <b>right stick</b>.${net ? '' : ` Press <b>${pad.names.together}</b> to ski together.`}${silent() ? '<br>Click once, or press any key, to hear the game.' : ''}`
+// The lessons show how to move. How to look round is only said, once they are over.
+const looking = () =>
+  pad.on
+    ? `Look around with the <b>right stick</b>.${net ? '' : ` Press <b>${pad.names.together}</b> to ski together.`}`
+    : touch.on
+      ? 'Drag on the right to look around'
+      : 'Look around with the <b>arrow keys</b>'
+let lessons = null
+const teach = async () => {
+  if (!wanted()) return
+  const { teacher } = await import('./teacher.js')
+  lessons = teacher(() => {
+    lessons = null
+    tell(looking())
+  })
+}
 let said = '',
   intro = 0,
   notice = { text: '', until: 0 }
@@ -699,7 +709,7 @@ function hint(sec) {
   if (atLift())
     return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
   if (other) return other
-  if (performance.now() < intro) return pad.on ? HOW_PAD() : touch.on ? HOW_TOUCH : HOW
+  if (pad.on && silent() && performance.now() < intro) return 'Click once, or press any key, to hear the game'
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
   return ''
@@ -780,7 +790,8 @@ addEventListener('blur', () => {
 function begin(name) {
   playing = true
   toTop()
-  intro = performance.now() + 14e3
+  intro = performance.now() + 8e3
+  teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
   document.activeElement?.blur()
   startSound()
   $('#thumbs').hidden = false
@@ -799,6 +810,7 @@ function begin(name) {
     // With the stick in the middle, it goes to the other side from last time.
     flick: (side) => (flick = (side || -me.last) > 0 ? 'left' : 'right'),
     together: () => !b.hidden && !b.disabled && b.click(),
+    away: () => lessons?.close(),
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()
@@ -810,7 +822,7 @@ export async function play({ name, together: company }) {
   baseAt = performance.now() // the day begins now, however long the title was up
   if (company) await together(name)
   begin(name)
-  intro = Math.max(intro, notice.until + 14e3)
+  intro = Math.max(intro, notice.until + 8e3)
 }
 
 /* ---------- the queue for the lift ---------- */
@@ -1041,7 +1053,9 @@ function frame(now) {
   $('#clock').textContent = clock.face(hour)
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
-  say(hint(sec))
+  const words = hint(sec)
+  say(words)
+  lessons?.step(me, dt, !!(words || doll || ride || wait || rides?.on), pad.on ? 'pad' : touch.on ? 'touch' : 'keys', pad.names)
   touch.offer(does())
   const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({

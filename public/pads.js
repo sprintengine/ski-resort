@@ -29,6 +29,7 @@ export function read({ axes, buttons, mapping }) {
       brake: b(6),
       together: b(3),
       mute: b(8),
+      away: b(9),
       up: b(12),
       down: b(13),
       left: b(14),
@@ -128,6 +129,7 @@ function poll() {
     if (hit('flick')) pad.game.flick(Math.abs(now.x) > 0.2 ? -Math.sign(now.x) : 0)
     if (hit('together')) pad.game.together()
     if (hit('mute')) pad.game.press('KeyM')
+    if (hit('away')) pad.game.away()
   }
   moved = to
   was = held
