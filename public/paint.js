@@ -863,8 +863,8 @@ export function flock(scene, max, outfits) {
     count: () => g.instanceCount,
   }
 }
-// Loose dabs of paint: the spray off the skis, and the tracks they leave.
-export function dabs(scene, max, order, bias) {
+// Loose dabs of paint, for the snow that flies off the skis: small flecks, and soft puffs, which are the ones that are round.
+export function dabs(scene, max, order) {
   const g = quadGeo(),
     at = (k, s) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s)
@@ -881,8 +881,9 @@ export function dabs(scene, max, order, bias) {
     scene,
     g,
     mat(
-      `attribute vec3 iPos,iTan;attribute vec2 iSize,iCol;varying vec2 u;varying vec4 c;void main(){gl_Position=vec4(2.,2.,2.,1.);if(iCol.y<.01)return;float vz=-(viewMatrix*vec4(iPos,1.)).z;if(vz<2.)return;float px=foc/vz;vec2 z=along(iPos,iTan*.2);float l=length(z);vec2 e=l>.001?z/l:vec2(1.,0.);vec2 sz=vec2(${bias ? 'max(iSize.x*l/.2,2.)' : 'iSize.x*px'},max(iSize.y*px*${bias ? 'mix(.4,1.,smoothstep(30.,2.,vz))' : '1.'},1.));c=vec4(fogc(mix(c_deep,c_lit,iCol.x),iPos),iCol.y*smoothstep(2.,5.,vz));u=vec2(position.x,position.y*.5+.5);gl_Position=place(iPos,e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5,${bias}.+.05);}`,
-      BRUSHF,
+      `attribute vec3 iPos,iTan;attribute vec2 iSize,iCol;varying vec2 u;varying vec4 c;varying float soft;void main(){gl_Position=vec4(2.,2.,2.,1.);if(iCol.y<.01)return;float vz=-(viewMatrix*vec4(iPos,1.)).z;if(vz<2.)return;float px=foc/vz;vec2 z=along(iPos,iTan*.2);float l=length(z);vec2 e=l>.001?z/l:vec2(1.,0.);vec2 sz=max(iSize*px,vec2(1.));soft=step(iSize.x,iSize.y*1.3);
+   vec3 k=mix(mix(c_deep,c_shade,smoothstep(0.,.5,iCol.x)),c_lit,smoothstep(.45,1.,iCol.x)*(.35+.65*glow));c=vec4(fogc(k,iPos),iCol.y*smoothstep(2.,5.,vz));u=vec2(position.x,position.y*.5+.5);gl_Position=place(iPos,e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5,.05);}`,
+      `uniform sampler2D brush;varying vec2 u;varying vec4 c;varying float soft;void main(){vec4 b=texture2D(brush,u);float r=length(u-.5)*2.+(b.r-.5)*.35;float a=mix(b.a,smoothstep(1.,.3,r),soft);gl_FragColor=vec4(c.rgb+(b.r-.5)*.09,a*c.a);}`,
       { p: wet },
     ),
     order,
@@ -892,18 +893,54 @@ export function dabs(scene, max, order, bias) {
     D,
     Z,
     C,
-    max,
     i: 0,
-    put(p, d, l, w, c, a) {
+    put(p, d, tone) {
       const i = (this.i = (this.i + 1) % max)
       P.setXYZ(i, ...p)
       D.setXYZ(i, ...d)
-      Z.setXY(i, l, w)
-      C.setXY(i, c, a)
+      Z.setXY(i, 0, 0)
+      C.setXY(i, tone, 0)
       return i
     },
     flush() {
       for (const a of [P, D, Z, C]) a.needsUpdate = true
     },
+  }
+}
+// The lines that skis leave: a trough in the shade, with a light edge where the snow is pushed up. Each piece joins two
+// places, which are given as [x, z, half the width, how deep] and the way across.
+export function grooves(scene, max, order) {
+  const g = quadGeo(),
+    parts = ['from', 'to', 'across'].map((k) => {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4)
+      a.setUsage(THREE.DynamicDrawUsage)
+      g.setAttribute(k, a)
+      return a
+    })
+  g.instanceCount = 0
+  add(
+    scene,
+    g,
+    mat(
+      `attribute vec4 from,to,across;varying vec2 w;varying float q,deep,lit,side,near;void main(){vec4 k=mix(from,to,position.x);vec2 r=normalize(mix(across.xy,across.zw,position.x));float vz=max(1.,-(viewMatrix*vec4(k.x,hgt(k.xy),k.y,1.)).z);float wide=max(k.z,.8*vz/foc);
+   q=position.y*2.;w=k.xy+r*q*wide;near=smoothstep(45.,8.,vz);deep=k.w*sqrt(k.z/wide)*smoothstep(260.,120.,vz);vec4 gd=ground(k.xy,0.);lit=gd.z*smoothstep(.1,.46,dot(vec3(gd.x,sqrt(max(.02,1.-dot(gd.xy,gd.xy))),gd.y),sun));side=dot(r,sun.xz);
+   gl_Position=place(vec3(w.x,hgt(w)+.02,w.y),vec2(0.),.1+.004*vz);}`,
+      COMMON +
+        `varying vec2 w;varying float q,deep,lit,side,near;void main(){float n=mix(.5,vn(w*9.)*.6+vn(w*23.)*.4,near),a=abs(q)+(n-.5)*.5,s=side*sign(q),t=smoothstep(1.12,.88,a),e=smoothstep(.95,1.12,a)*smoothstep(1.95,1.4,a+(n-.5)*.5);
+   vec3 low=mix(c_deep,c_shade,clamp(.45-side*q*.5+(n-.5)*.7,0.,1.)),up=mix(c_shade,c_lit,lit*clamp(.75-s*.6+(n-.5)*.5,0.,1.));up=mix(up,c_warm,.2*lit*n);
+   gl_FragColor=vec4(fogc(mix(up,low,t),vec3(w.x,cameraPosition.y,w.y)),deep*max(t*(.62+.25*lit),e*.8));}`,
+      { p: wet },
+    ),
+    order,
+  )
+  let i = -1
+  return (from, to, across) => {
+    i = (i + 1) % max
+    ;[from, to, across].forEach((v, k) => {
+      parts[k].setXYZW(i, ...v)
+      parts[k].addUpdateRange(i * 4, 4)
+      parts[k].needsUpdate = true
+    })
+    g.instanceCount = Math.max(g.instanceCount, i + 1)
   }
 }
