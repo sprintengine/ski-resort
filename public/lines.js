@@ -62,7 +62,7 @@ export function offPiste(world, most = 400) {
     const l = wander(world, x, z, a)
     if (l.pts.length < 90) continue
     l.born = 8 + 7.6 * rnd()
-    if (l.joins) l.path = whole(world, q, from, l.pts)
+    if (l.joins) l.path = whole(world, run.line, from, l.pts)
     out.push(l)
   }
   return out
@@ -73,9 +73,9 @@ function whole(world, q, from, pts) {
     next = null,
     at = 0
   for (const r of world.runs)
-    r.pts.forEach((p, i) => {
+    r.line.forEach((p, i) => {
       const d = (p[0] - x) ** 2 + (p[1] - z) ** 2
-      if (d < best) [best, next, at] = [d, r.pts, i]
+      if (d < best) [best, next, at] = [d, r.line, i]
     })
   const bridge = (a, b) => {
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP))

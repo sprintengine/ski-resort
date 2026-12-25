@@ -131,6 +131,7 @@ const RUNS = [
       [960, 1115, 34],
       [1255, 1415, 32],
     ],
+    moguls: [690, 845],
   },
 ]
 const cr = (a, b, c, d, t) =>
@@ -192,7 +193,7 @@ const pitch = (run, height) => {
 // The bumps, jumps and banks of a run, at a point along it and so many metres across it.
 function feature(run, s, lat) {
   const m = s * 1.5,
-    { name, curve, len, w } = run
+    { name, far, curve, len, w } = run
   let f = 0
   if (name === 'blue') {
     const c = m % 330
@@ -205,9 +206,24 @@ function feature(run, s, lat) {
       f += e < 15 ? 3.1 * (e / 15) ** 2 : e < 17 ? 3.1 : e < 27 ? 3.1 - 0.7 * ss(17, 20, e) : 2.4 * (1 - ss(27, 50, e))
     } // a jump with a table and a landing
     f += clamp(curve[clamp(Math.round(s), 0, curve.length - 1)] * -lat * 0.55, -3, 4) // banked corners
-  } else return 0
+  } else if (far) {
+    const i = s | 0,
+      d = mix(far[i], far[i + 1] ?? far[i], s - i)
+    return mogul(run, d, lat)
+  }
   return f * ss(60, 90, m) * (1 - ss(len - 260, len - 200, m)) * (1 - ss(w - 3, w + 6, Math.abs(lat)))
 }
+// The bumps stand in rows, each one behind the gap between two others, so that the way through winds from side to side. A
+// strip along the right of the run is left smooth.
+export const SMOOTH = 7 // metres across the run at which the bumps end
+const mogul = ({ moguls: [a, b], w }, d, lat) =>
+  1.2 *
+  Math.sin(((d - a) / 12) * 2 * Math.PI) *
+  Math.sin((lat / 9) * 2 * Math.PI) *
+  ss(a, a + 12, d) *
+  (1 - ss(b - 12, b, d)) *
+  ss(-w - 3, -w + 2, lat) *
+  (1 - ss(SMOOTH - 2, SMOOTH + 2, lat))
 export function build() {
   const H = new Float32Array(S * S),
     M = new Float32Array(S * S)
@@ -337,6 +353,16 @@ export function build() {
       NX[i] = x * l
       NZ[i] = z * l
     }
+  // The line that the other skiers swing about, and how much room they have for it: they go round the bumps.
+  for (const run of RUNS)
+    run.line = run.pts.map((p, i) => {
+      const [a, b] = run.moguls || [1e9, 1e9],
+        d = run.far[i],
+        aside = ss(a - 50, a - 5, d) * (1 - ss(b + 5, b + 50, d)),
+        [u, v] = [run.pts[Math.max(i - 1, 0)], run.pts[Math.min(i + 1, run.pts.length - 1)]],
+        k = (aside * (SMOOTH + run.w)) / 2 / Math.hypot(v[0] - u[0], v[1] - u[1])
+      return [p[0] - (v[1] - u[1]) * k, p[1] + (v[0] - u[0]) * k, 1 - 0.75 * aside]
+    })
   trees = trees.filter((t) => stands(M, t[0], t[2]))
   for (const t of trees) t[1] = H[(Math.round(t[2]) + HALF) * S + Math.round(t[0]) + HALF] - 0.3
   // The mountain with its trees and buildings standing on it, which is what casts the shadows.

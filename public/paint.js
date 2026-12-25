@@ -1,6 +1,6 @@
 // Everything is painted with strokes that belong to the thing they paint.
 import * as THREE from 'three'
-import { S, HALF, rnd } from './world.js'
+import { S, HALF, SMOOTH, rnd } from './world.js'
 import { REACH } from './lines.js'
 const V3 = (...a) => new THREE.Vector3(...a),
   hex = (h) => {
@@ -262,10 +262,11 @@ function carve(world, ground) {
   for (let j = r; j < S - r; j++)
     for (let i = j * S + r; i < j * S + S - r; i++)
       d[i * 4 + 2] = 127.5 + 90 * (H[i] - (H[i - r] + H[i + r] + H[i - r * S] + H[i + r * S]) / 4)
-  for (const { pts, w } of runs)
+  for (const { pts, wide, far, moguls } of runs)
     for (let i = 1; i < pts.length - 1; i++) {
+      const bumpy = moguls && far[i] > moguls[0] && far[i] < moguls[1] // nobody grooms the moguls
       const [x, z] = pts[i],
-        R = w + 4,
+        R = wide[i] + 4,
         tx = pts[i + 1][0] - pts[i - 1][0],
         tz = pts[i + 1][1] - pts[i - 1][1],
         l = Math.hypot(tx, tz)
@@ -274,7 +275,7 @@ function carve(world, ground) {
           if (Math.abs((a - x) * tx + (c - z) * tz) > l * 1.1) continue
           const across = ((a - x) * tz - (c - z) * tx) / l,
             k = (c + HALF) * S + a + HALF
-          if (Math.abs(across) >= best[k]) continue
+          if (Math.abs(across) >= best[k] || (bumpy && across > -SMOOTH)) continue
           best[k] = Math.abs(across)
           lane[k] = THREE.DataUtils.toHalfFloat(across)
         }

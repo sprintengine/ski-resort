@@ -65,7 +65,7 @@ const crowd = Array.from({ length: CROWD }, (_, i) => {
   return {
     near: null,
     outfit: i % OUTFITS.length,
-    path: line ? line.path : world.runs[[0, 1, 0, 2, 1][i % 5]],
+    path: line ? line.path : { pts: world.runs[[0, 1, 0, 2, 1][i % 5]].line },
     comes: line ? Math.max(comes, line.born - 0.3) : comes,
     goes: 14.8 + rnd() * 2,
     from: rnd(),
@@ -161,7 +161,7 @@ function moveCrowd(sec, taken) {
         a = q[i],
         b = q[i + 1],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        w = Math.sin(s * o.beat + o.ph) * o.wide * (o.path.free ? o.path.free(s) : 1)
+        w = Math.sin(s * o.beat + o.ph) * o.wide * (o.path.free ? o.path.free(s) : 1) * (a[2] ?? 1)
       return [mix(a[0], b[0], f) - ((b[1] - a[1]) / l) * w, mix(a[1], b[1], f) + ((b[0] - a[0]) / l) * w]
     }
     const a = at(s)

@@ -118,6 +118,14 @@ test('on a black pitch, doing nothing or carving gets much too fast, and flicks 
   )
   assert.ok(flicks.top < 16 && skid.top < 16, `${flicks.top} ${skid.top}`)
 })
+test('the bumps throw anyone who goes straight and fast, and let slow flicks through', () => {
+  const [a, b] = black.moguls,
+    fast = down(black, a, b, skiers.fast, 14),
+    slow = down(black, a, b, skiers.flicks, 5)
+  assert.deepEqual(fast.falls, ['fall'])
+  assert.deepEqual(slow.falls, [])
+  assert.ok(slow.mean > 2.5 && slow.top < 15, `${slow.mean} ${slow.top}`)
+})
 test('the chairs hang clear of the snow, all the way up', () => {
   const { posts } = plan(world),
     n = posts.length - 1
