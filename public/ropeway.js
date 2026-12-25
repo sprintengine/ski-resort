@@ -1,0 +1,293 @@
+// Where everything that hangs from a rope is, at any moment: chairs, gondolas, the bars that pull you, and the two big
+// cabins. It all follows the shared clock, so that everyone on the mountain sees the same. Nothing here draws.
+import { DAY, NIGHT, untilLast } from './clock.js'
+import { lane, LOAD, PACE } from './queue.js'
+import { LIFT } from './world.js'
+const { PI, abs, atan2, ceil, cos, exp, floor, hypot, max, min, round, sin } = Math
+export const clamp = (v, a, b) => max(a, min(b, v))
+export const mix = (a, b, t) => a + (b - a) * t
+export const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
+
+// `side` is how far each rope is from the middle. `hang` is how high the rope is above the floor of a station, and `tall` how high
+// a pylon holds it at least. `clear` is how much room it needs above the snow. A rope hangs in the shape of a parabola, and `slack`
+// says how tight it is: the more, the straighter. `every` is how far apart pylons stand where the survey has none. `speed` is in
+// metres a second, and nobody rides for longer than `most` seconds.
+export const KINDS = {
+  chair: { side: 2.9, hang: 3.2, tall: 10, clear: 6.5, slack: 500, every: 110, speed: 20, most: 85 },
+  gondola: { side: 2.9, hang: 3.2, tall: 14, clear: 7, slack: 900, every: 160, speed: 22, most: 140 },
+  drag: { side: 2.9, hang: 3.2, tall: 6, clear: 4.6, slack: 500, every: 90, speed: 9, most: 85 },
+  cable: { side: 4, hang: 5.75, tall: 26, clear: 11, slack: 2600, every: 1e9, speed: 30, most: 67 },
+}
+export const HIGHEST = 44 // metres, for an ordinary pylon
+export const FLOOR = 0.35 // how high the floor of a cable car station is above the snow
+const HOUSE = 22 // metres. A rope comes down from its first pylon to the station over this far.
+
+// The way from a place that faces along (fx, fz): `u` is to the right of it and `v` is ahead.
+export const frame = (x, z, fx, fz) => (u, v) => [x - fz * u + fx * v, z + fx * u + fz * v]
+// How far to turn something that was made to look towards negative z.
+export const turnTo = (fx, fz) => atan2(-fx, -fz)
+
+// The line of a lift: where its pylons stand and how its rope hangs between them. `points` go from the bottom to the top.
+// `ground` must give everyone the same answer, so it is asked once, when the area opens, and never while the ground streams in.
+export function route({ kind, name, points }, ground) {
+  const k = KINDS[kind],
+    far = [0]
+  for (let i = 1; i < points.length; i++)
+    far.push(far[i - 1] + hypot(points[i][0] - points[i - 1][0], points[i][2] - points[i - 1][2]))
+  const whole = far.at(-1)
+  const plan = (d) => {
+    let i = 1
+    while (i < points.length - 1 && far[i] < d) i++
+    const f = (d - far[i - 1]) / (far[i] - far[i - 1] || 1)
+    return [mix(points[i - 1][0], points[i][0], f), mix(points[i - 1][2], points[i][2], f)]
+  }
+  const posts = points.map((p, i) => ({ d: far[i], foot: p[1] ?? ground(p[0], p[2]) }))
+  // A pylon right beside a station is a part of the station.
+  for (let i = posts.length - 2; i > 0; i--) if (min(posts[i].d, whole - posts[i].d) < HOUSE) posts.splice(i, 1)
+  for (let i = posts.length - 1; i > 0; i--) {
+    const a = posts[i - 1].d,
+      gap = posts[i].d - a,
+      n = gap > k.every * 2 ? ceil(gap / k.every) : 1
+    for (let j = n - 1; j > 0; j--) posts.splice(i, 0, { d: a + (gap * j) / n, foot: ground(...plan(a + (gap * j) / n)) })
+  }
+  const last = posts.length - 1,
+    fixed = (i) => i === 0 || i === last
+  posts.forEach((p, i) => (p.top = p.foot + (fixed(i) ? (kind === 'cable' ? k.hang : 5.2) : k.tall)))
+  // No pylon may stand so low that the rope would lift off it.
+  for (let n = 0; n < 40; n++)
+    for (let i = 1; i < last; i++) {
+      const [a, p, b] = [posts[i - 1], posts[i], posts[i + 1]],
+        low = mix(a.top, b.top, (p.d - a.d) / (b.d - a.d)) - (kind === 'cable' ? 0 : 5)
+      if (p.top < low) p.top += (low - p.top) * 0.5
+    }
+  const spans = posts.slice(1).map((b, i) => ({ a: posts[i], b, long: b.d - posts[i].d, slack: k.slack }))
+  const hung = (s, f) => mix(s.a.top, s.b.top, f) - ((s.long * s.long) / (2 * s.slack)) * f * (1 - f)
+  // Every span is lifted until whatever hangs from it clears the snow. Where neither end can go up, the rope is pulled tighter.
+  const most = kind === 'cable' ? 95 : HIGHEST
+  for (let n = 0; n < 60; n++)
+    spans.forEach((s, i) => {
+      const many = ceil(s.long / 10)
+      for (let j = 1; j < many; j++) {
+        const f = j / many,
+          d = s.a.d + f * s.long,
+          end = min(d, whole - d),
+          need = kind === 'cable' ? min(k.clear, k.hang + end * 0.05) : k.clear * smooth(0, HOUSE, end)
+        const short = ground(...plan(d)) + need - hung(s, f)
+        if (short <= 0) continue
+        const lift = (p, by) => (p.top = max(p.top, min(p.foot + most, p.top + by)))
+        if (!fixed(i)) lift(s.a, short * (fixed(i + 1) ? 1.05 : 0.55))
+        if (!fixed(i + 1)) lift(s.b, short * (fixed(i) ? 1.05 : 0.55))
+        if (kind === 'cable' || (fixed(i) && fixed(i + 1))) s.slack = min(s.slack * 1.05, 40000)
+      }
+    })
+  // Pylons come in steps of two metres, so that all the lifts can share a few shapes.
+  if (kind !== 'cable') for (const p of posts.slice(1, -1)) p.top = p.foot + 2 * ceil((p.top - p.foot) / 2)
+  const cable = (d) => {
+    d = clamp(d, 0, whole)
+    let i = 0
+    while (i < spans.length - 1 && spans[i].b.d < d) i++
+    return hung(spans[i], (d - spans[i].a.d) / spans[i].long)
+  }
+  // Wheels carry the rope round the top of a pylon in a gentle bend.
+  const bend = { chair: 1, drag: 1, gondola: 4, cable: 11 }[kind]
+  const rope = (d) => (cable(d - bend) + cable(d - bend / 2) + cable(d) + cable(d + bend / 2) + cable(d + bend)) / 5
+  const ahead = (d) => {
+    const a = plan(clamp(d - 6, 0, whole)),
+      b = plan(clamp(d + 6, 0, whole)),
+      l = hypot(b[0] - a[0], b[1] - a[1])
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+  }
+  for (const p of posts) {
+    ;[p.x, p.z] = plan(p.d)
+    ;[p.fx, p.fz] = ahead(p.d)
+    p.yaw = turnTo(p.fx, p.fz)
+  }
+  // A place on one of the two ropes: `side` is 1 for the right one, seen from the bottom, and -1 for the left.
+  const at = (d, side) => {
+    const [x, z] = plan(d),
+      [fx, fz] = ahead(d)
+    return { x: x - fz * side * k.side, y: height(d), z: z + fx * side * k.side, fx, fz }
+  }
+  const height = (d) => {
+    const y = rope(d)
+    if (kind === 'cable') return y
+    const end = min(d, whole - d),
+      into = smooth(4, HOUSE, end)
+    return into < 1 ? mix(posts[d < whole / 2 ? 0 : last].foot + k.hang, y, into) : y
+  }
+  const mid = plan(whole / 2)
+  return {
+    ...{ kind, name, k, whole, posts, spans, plan, ahead, height, at },
+    mid: [mid[0], cable(whole / 2), mid[1]],
+    reach: max(...posts.map((p) => hypot(p.x - mid[0], p.top - cable(whole / 2), p.z - mid[1]))) + 30,
+  }
+}
+
+// How long it takes to go `long` metres when the speed is different along the way. `reach` turns a share of the whole time into metres.
+export function pace(long, speed, steps = 800) {
+  const t = [0]
+  for (let i = 0; i < steps; i++) t.push(t[i] + long / steps / speed(((i + 0.5) * long) / steps))
+  const total = t[steps]
+  return {
+    total,
+    reach(u) {
+      u = clamp(u, 0, 1) * total
+      let a = 0,
+        b = steps
+      while (b - a > 1) t[(a + b) >> 1] <= u ? (a = (a + b) >> 1) : (b = (a + b) >> 1)
+      return ((a + (u - t[a]) / (t[b] - t[a])) * long) / steps
+    },
+    when(d) {
+      const i = clamp((d / long) * steps, 0, steps),
+        a = min(steps - 1, floor(i))
+      return mix(t[a], t[a + 1], i - a) / total
+    },
+  }
+}
+
+// Chairs, gondolas and bars go round and round. One of them leaves every so often, as at home, so that the queue there works here
+// too. `ran` is how long the lifts have been running.
+export function loop(way) {
+  const { whole: run, k } = way,
+    bend = PI * k.side,
+    whole = 2 * (run + bend),
+    creep = way.kind === 'drag' ? 4 : 2,
+    out = (d) => ((d %= run + bend), min(max(0, d - 5), max(0, run - 4 - d))),
+    drive = (fast) => pace(whole, (d) => mix(creep, fast, clamp(out(d) / 35, 0, 1)), 1200)
+  const wish = drive(max(4, run / clamp(run / k.speed, 28, k.most))),
+    n = max(4, round(wish.total * PACE))
+  let lo = 2,
+    hi = 200
+  for (let i = 0; i < 26; i++) drive((lo + hi) / 2).total > n / PACE ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2)
+  const times = drive(hi),
+    loadAt = times.when(LOAD),
+    count = (ran) => ran * PACE - loadAt * n
+  // A place that is `d` metres round: up on the right, about the top wheel, down on the left, and about the bottom wheel.
+  const along = (d) => {
+    if (d < run) return { ...way.at(d, 1), a: 0 }
+    if (d >= run + bend && d < 2 * run + bend) return { ...way.at(2 * run + bend - d, -1), a: PI }
+    const top = d < run + bend,
+      a = top ? (d - run) / k.side : PI + (d - 2 * run - bend) / k.side,
+      p = way.posts.at(top ? -1 : 0),
+      [x, z] = frame(p.x, p.z, p.fx, p.fz)(k.side * cos(a), k.side * sin(a))
+    return { x, y: p.foot + k.hang, z, fx: p.fx, fz: p.fz, a }
+  }
+  return {
+    n,
+    count,
+    secs: (times.when(run) - loadAt) * times.total,
+    chairFor: (ticket) => ((-ticket % n) + n) % n,
+    // Number `i` of them. `up` is true while people are on it, and `off` where they get off.
+    carrier(i, ran) {
+      const u = (((i / n + (ran * PACE) / n) % 1) + 1) % 1,
+        d = times.reach(u)
+      return {
+        ...along(d),
+        d,
+        up: d >= LOAD - 0.01 && d < run - 2,
+        off: d >= run - 2,
+        ticket: round(count(ran) - (u - loadAt) * n),
+      }
+    },
+  }
+}
+// The last one to get on must be at the top before the lifts stand still for the night, so a long lift shuts a little earlier.
+export const open = (secs, sec) => untilLast(sec) > max(0, secs - 85)
+
+// The two big cabins. When one goes up the other comes down, and they pass each other half way. They leave at the same times on every
+// day, the last time just after the lifts shut, and an even number of times, so that each one spends the night where it began.
+export const TRIPS = 8
+export function shuttle(way) {
+  const { whole } = way,
+    ride = clamp(50 + whole / 125, 60, 67),
+    wait = (untilLast(0) + 1 - (TRIPS - 1) * ride) / TRIPS,
+    masts = way.posts.slice(1, -1).map((p) => p.d),
+    ease = min(90, whole * 0.15),
+    run = pace(whole, (d) => {
+      // They hang on the same rope, so when one slows down for a mast the other one slows down too.
+      const near = min(...masts.map((m) => min(abs(d - m), abs(whole - d - m))), 1e9)
+      return mix(0.05, 1, smooth(-ease * 0.1, ease, min(d, whole - d))) * mix(0.45, 1, smooth(8, 60, near))
+    })
+  // `trip` is the one that is under way or just over, `u` how much of it is done, and `leaves` how long until the next one.
+  const when = (sec) => {
+    const t = sec % (DAY + NIGHT),
+      beat = ride + wait,
+      trip = min(TRIPS - 1, floor((t - wait) / beat)),
+      since = t - wait - trip * beat,
+      moving = trip >= 0 && since < ride
+    return {
+      trip,
+      moving,
+      u: trip < 0 ? 1 : clamp(since / ride, 0, 1),
+      since: trip < 0 ? t : since - ride,
+      leaves: moving ? 0 : trip === TRIPS - 1 ? DAY + NIGHT - t + wait : wait + (trip + 1) * beat - t,
+    }
+  }
+  const rises = (c, trip) => (trip + c) % 2 === 0
+  return {
+    ...{ ride, wait, when, rises },
+    // Where cabin `c` is. The first one is always on the right, seen from the bottom.
+    cabin(c, sec) {
+      const w = when(sec),
+        up = rises(c, w.trip + 2),
+        gone = run.reach(w.u),
+        d = up ? gone : whole - gone,
+        side = c ? -1 : 1,
+        a = way.height(max(0, d - 2)),
+        b = way.height(min(whole, d + 2))
+      return { ...way.at(d, side), ...w, up, d, side, slope: (b - a) / 4, swing: sway(w, up) }
+    },
+    doors: (sec) => {
+      const { moving, since, leaves } = when(sec)
+      return moving ? 0 : smooth(0.6, 2, since) * smooth(0.8, 2.2, leaves)
+    },
+  }
+  // It swings a little when it sets off, more as it goes over a mast, and comes to rest before the doors open.
+  function sway({ moving, u, since }, up) {
+    const t = moving ? u * ride : ride + since,
+      kick = (at, much) => (t > at ? much * exp((at - t) / 5) * sin(((t - at) * 2 * PI) / 4.6) : 0)
+    return (
+      (kick(0.5, 0.03) + masts.reduce((s, m) => s + kick(run.when(up ? m : whole - m) * ride, -0.11), 0)) *
+      (moving ? 1 : exp(-since * 2))
+    )
+  }
+}
+// Someone can walk in while the doors are open, if they will still be open when they get there.
+export const canBoard = (cable, sec, walk = 1.6) => cable.doors(sec) > 0.9 && cable.when(sec).leaves > walk + 1
+
+// The two lanes of the queue at the bottom of a lift, which are the ones from home, moved to where this lift is.
+export function lanes(way) {
+  const p = way.posts[0],
+    put = frame(p.x, p.z, p.fx, p.fz)
+  return [-1, 1].map((side) => {
+    const l = lane(side)
+    return { side, far: l.far, pts: l.pts.map(([x, z]) => put(x - LIFT.x, LIFT.z0 - z)) }
+  })
+}
+// A lane that goes straight, from the place where you wait back to where you ski in.
+export function straight(put, along) {
+  return { side: 1, far: along.map((v) => v - along[0]), pts: along.map((v) => put(0, -v)) }
+}
+// How far along a lane somebody is who has skied in between its ropes, or -1. The ropes go from one of its corners to the next.
+export function entered(l, i, x, z, wide) {
+  const [a, b] = [l.pts[i], l.pts[i + 1]],
+    long = l.far[i + 1] - l.far[i],
+    along = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / long,
+    across = ((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / long
+  return abs(across) <= wide && along > 1 && along < long + 0.2 ? l.far[i] + along : -1
+}
+// Where somebody sets off from the top. It is the way that people leave the lift at home, unless the snow there falls away too fast.
+export function leave(put, from, angles, ground) {
+  const [x, z] = put(...from)
+  let best = null
+  for (const a of angles) {
+    const [X, Z] = put(from[0] + sin(a), from[1] + cos(a)),
+      dx = X - x,
+      dz = Z - z,
+      steps = [6, 12, 18, 24].map((d) => ground(x + dx * d, z + dz * d)),
+      steep = max(...steps.map((y, i) => abs(y - (i ? steps[i - 1] : ground(x, z))) / 6))
+    if (!best || steep < best.steep - 0.05) best = { x, z, yaw: atan2(dx, dz), steep }
+    if (steep < 0.5) break
+  }
+  return best
+}
