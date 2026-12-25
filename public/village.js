@@ -3,18 +3,31 @@ import * as THREE from 'three'
 import { LIFT } from './world.js'
 import * as signs from './signs.js'
 import { CHAIRS, GATES, LOAD, MOUTH, PACE, SEAT } from './queue.js'
-import { coatGeo, coatOnly, fromRows, join, thing, tint } from './paint.js'
+import { coatOnly, fromRows, thing, tint } from './paint.js'
+import { chalet, smokeAt } from './chalet.js'
+import { beam, box, brushed, dice, dye, blend, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
-const mix = (a, b, t) => a + (b - a) * t
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
-const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)
 const SPANS = 16
 const WHEEL = 2.9 // how far the cable is from the middle, on each side
 const LOW = 3.2 // how high a chair hangs where people get on and off
+const STEEL = '4d4a8a',
+  DARK = '3d3a72',
+  ORANGE = 'e2552f',
+  SNOW = 'fdf4e8',
+  BLUE = 'b3b4ea'
+// A small grey wheel that the cable runs over.
+const roller = (x, y, z, r = 0.24) =>
+  [
+    tint(new THREE.CylinderGeometry(r, r, 0.16, 12).rotateZ(Math.PI / 2).translate(x, y, z), 'a9a7c4', 0, [0, 0, 1]),
+    tint(new THREE.CylinderGeometry(r * 0.4, r * 0.4, 0.22, 8).rotateZ(Math.PI / 2).translate(x, y, z), '5f5c86', 0, [0, 0, 1]),
+  ].map((g) => brushed(g, r * 0.6, r * 0.25, 2.5, true))
 
 export function plan(world) {
   const posts = [],
-    parts = [],
+    pylons = [],
+    ends = [],
+    homes = [],
     thin = []
   // A solid is a box that stands on the ground, turned by `a`. It stops skiers and casts a shadow.
   const solid = (x, z, w, d, top, a = 0) => {
@@ -45,62 +58,45 @@ export function plan(world) {
         if (i + 1 < SPANS) posts[i + 1][1] += short * (i === 0 ? 1.05 : 0.55)
       }
   posts.forEach(([z, y], i) => {
+    if (i % SPANS === 0) return
     const g = world.height(LIFT.x, z),
-      h = y - g + 1
-    parts.push(
-      tint(new THREE.CylinderGeometry(0.24, 0.42, h, 8).translate(LIFT.x, g - 1 + h / 2, z), '4d4a8a'),
-      tint(box(6.4, 0.3, 0.4, LIFT.x, y + 0.1, z), '4d4a8a'),
-    )
-    if (i % SPANS) solid(LIFT.x, z, 0.8, 0.8, y)
+      h = y - g + 1.4,
+      parts = [
+        brushed(tint(new THREE.CylinderGeometry(0.26, 0.5, h, 8).translate(LIFT.x, g - 1 + h / 2, z), STEEL), 1.3, 0.16, 2),
+        tint(new THREE.CylinderGeometry(0.62, 0.75, 1.3, 8).translate(LIFT.x, g - 0.2, z), '9a93a8', 0, [1, 0, 0]),
+        dye(pillow(2.6, 0.7, 2.4, SNOW, 0.9).translate(LIFT.x, g, z), (_, __, ___, n) => blend(SNOW, BLUE, Math.max(0, 0.5 - n))),
+        pillow(6, 0.16, 0.8, SNOW, 0.4).translate(LIFT.x, y + 0.98, z),
+      ]
+    const bar = (a, b, wide, tall, c = STEEL) =>
+      parts.push(beam([LIFT.x + a[0], y + a[1], z + a[2]], [LIFT.x + b[0], y + b[1], z + b[2]], wide, tall, c))
+    for (const t of [-0.32, 0.32]) bar([-3.5, 0.78, t], [3.5, 0.78, t], 0.16, 0.34)
+    for (const x of [-3.5, -1.8, 1.8, 3.5]) bar([x, 0.78, -0.45], [x, 0.78, 0.45], 0.14, 0.26)
+    for (const s of [-1, 1]) {
+      bar([s * 0.2, -0.9, 0], [s * 1.8, 0.65, 0], 0.18, 0.2)
+      bar([s * WHEEL, 0.7, 0], [s * WHEEL, 0.4, 0], 0.2, 0.3)
+      bar([s * WHEEL, 0.42, -1], [s * WHEEL, 0.42, 1], 0.1, 0.18, DARK)
+      for (const t of [-0.9, -0.3, 0.3, 0.9]) parts.push(...roller(LIFT.x + s * WHEEL, y + 0.29, z + t))
+    }
+    pylons.push(parts)
+    solid(LIFT.x, z, 0.8, 0.8, y)
   })
   for (const [z, s] of [
-    [LIFT.z0 + 5, 1],
-    [LIFT.z1 - 5, -1],
+    [LIFT.z0, 1],
+    [LIFT.z1, -1],
   ]) {
-    const y = world.height(LIFT.x, z)
-    parts.push(
-      tint(box(9, 1.4, 9, LIFT.x, y + 6.6, z), 'd8512f'),
-      tint(box(9.6, 0.5, 9.6, LIFT.x, y + 7.5, z), 'fff3e2'),
-      tint(box(3, 6.5, 3, LIFT.x, y + 3, z + s * 2.5), '6b4a5e'),
-    )
-    solid(LIFT.x, z + s * 2.5, 3, 3, y + 6)
+    ends.push({ y: world.height(LIFT.x, z), low: world.height(LIFT.x, z + s * 7.5), z, s })
+    solid(LIFT.x, z + s * 7.5, 3, 3, world.height(LIFT.x, z + s * 5) + 6)
+    // The roof of the station shades the snow under it.
+    for (let u = -4.5; u <= 4.5; u++)
+      for (let v = -4; v <= 9.5; v += 0.5) world.raise(LIFT.x + u, z + s * v, world.height(LIFT.x, z) + 6.5)
   }
-  const chalet = (x, z, w, d, h, a) => {
+  const home = (x, z, w, d, h, a) => {
     const y = world.height(x, z) - 0.8,
-      p = [],
       r = w * 0.42,
-      wood = '8a4a38',
-      slope = Math.hypot(w / 2, r) + 1.3,
-      tilt = Math.atan2(r, w / 2)
-    p.push(tint(box(w, h * 0.4, d, 0, h * 0.2, 0), 'b9a5a8'), tint(box(w, h * 0.62, d, 0, h * 0.7, 0), wood))
-    const gable = new THREE.Shape(
-      [
-        [-w / 2, 0],
-        [w / 2, 0],
-        [0, r],
-      ].map((q) => new THREE.Vector2(...q)),
-    )
-    p.push(tint(new THREE.ExtrudeGeometry(gable, { depth: d, bevelEnabled: false }).translate(0, h, -d / 2), wood))
-    for (const q of [-1, 1])
-      p.push(
-        tint(
-          box(slope, 0.75, d + 2.4)
-            .rotateZ(-q * tilt)
-            .translate(q * (w / 4 + 0.35), h + r / 2 + 0.15, 0),
-          'fdf4e8',
-        ),
-      )
-    for (const f of [-1, 1])
-      for (let i = -1; i < 2; i++) {
-        for (let j = 0; j < 2; j++)
-          p.push(tint(box(1.2, 1.3, 0.16, i * w * 0.28, h * (0.25 + j * 0.45), (f * d) / 2), 'ffc765', 1))
-        p.push(tint(box(0.16, 1.3, 1.2, (f * w) / 2, h * 0.7, i * d * 0.28), 'ffc765', 1))
-      }
-    p.push(
-      tint(box(w + 0.4, 0.22, 1.8, 0, h * 0.46, -d / 2 - 0.8), '6b3a34'),
-      tint(box(1, 2.4, 1, w * 0.22, h + r * 0.85, d * 0.2), 'a08a92'),
-    )
-    parts.push(join(p).rotateY(a).translate(x, y, z))
+      turn = z < 0 ? a + Math.PI : a, // the front looks at the people who are skiing down to it
+      c = Math.cos(turn),
+      s = Math.sin(turn)
+    homes.push({ x, y, z, w, d, h, r, a: turn, ground: (u, v) => world.height(x + u * c + v * s, z - u * s + v * c) - y })
     solid(x, z, w, d, y + h + r * 0.6, a)
   }
   // The ropes of the queue, and the posts of its gates.
@@ -112,21 +108,22 @@ export function plan(world) {
     for (let i = 0; i <= 6; i++) {
       const z = from + (long * i) / 6,
         y = world.height(X, z)
-      thin.push(tint(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 6).translate(X, y + 0.45, z), '4d4a8a'))
-      if (was) {
-        const l = Math.hypot(z - was[0], y - was[1])
+      thin.push(
+        tint(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 7).translate(X, y + 0.45, z), STEEL),
+        pillow(0.2, 0.12, 0.2, SNOW, 0.8).translate(X, y + 1.13, z),
+      )
+      if (was)
         thin.push(
-          tint(
-            box(0.06, 0.06, l)
-              .rotateX(-Math.atan2(y - was[1], z - was[0]))
-              .translate(X, (y + was[1]) / 2 + 0.95, (z + was[0]) / 2),
-            'e2603a',
-          ),
+          beam([X, was[1] + 0.95, was[0]], [X, y + 0.95, z], 0.07, 0.07, ORANGE),
+          beam([X, was[1] + 0.5, was[0]], [X, y + 0.5, z], 0.05, 0.05, ORANGE),
         )
-      }
       was = [z, y]
     }
-    thin.push(tint(box(0.24, 1.5, 0.5, X, world.height(X, GATES[1]) + 0.6, GATES[1]), 'd8512f'))
+    const g = world.height(X, GATES[1])
+    thin.push(
+      brushed(tint(box(0.24, 1.5, 0.5, X, g + 0.6, GATES[1]), ORANGE), 0.5, 0.09, 2),
+      pillow(0.34, 0.2, 0.6, SNOW, 0.6).translate(X, g + 1.38, GATES[1]),
+    )
     world.solids.push({
       x: X,
       z: (GATES[1] + MOUTH.z) / 2,
@@ -137,25 +134,243 @@ export function plan(world) {
       reach: long,
     })
   }
-  chalet(85, 850, 15, 12, 8, 0.25)
-  chalet(118, 822, 11, 9, 6.5, -0.5)
-  chalet(-105, 862, 13, 11, 7, -0.3)
-  chalet(-135, 828, 11, 10, 7, 0.5)
-  chalet(55, 900, 18, 13, 10, 0.05)
-  chalet(-60, 905, 14, 11, 8, -0.1)
-  chalet(150, 870, 12, 10, 7, 0.3)
-  chalet(42, -838, 12, 9, 5.5, 0.4)
-  return { posts, parts, thin, signs: signs.plan(world) }
+  home(85, 850, 15, 12, 8, 0.25)
+  home(118, 822, 11, 9, 6.5, -0.5)
+  home(-105, 862, 13, 11, 7, -0.3)
+  home(-135, 828, 11, 10, 7, 0.5)
+  home(55, 900, 18, 13, 10, 0.05)
+  home(-60, 905, 14, 11, 8, -0.1)
+  home(150, 870, 12, 10, 7, 0.3)
+  home(42, -838, 12, 9, 5.5, 0.4)
+  return { posts, pylons, ends, homes, thin, signs: signs.plan(world) }
 }
 
-export function village(scene, world, { posts, parts, thin, signs: boards }, sitters) {
-  const all = join(parts)
-  scene.add(thing(all, coatGeo(all, 1.25, 0.3, 2.2)))
-  const planks = join(signs.wood(boards))
-  scene.add(thing(planks, coatGeo(planks, 0.42, 0.1, 2)))
+// The end of the lift: a wheel under a snowy orange roof, on a base that narrows towards the top. The wheel is at the
+// middle, and `s` is the way from it to the base.
+function station({ y, low, s }) {
+  const g = low - y,
+    parts = [
+      tint(
+        new THREE.CylinderGeometry(1.75, 2.1, 2.2, 4, 1).rotateY(Math.PI / 4).translate(0, g - 0.2, s * 7.5),
+        '9a93a8',
+        0,
+        [1, 0, 0],
+      ),
+      brushed(
+        tint(
+          new THREE.CylinderGeometry(1.35, 2.0, 5 - g, 4, 1).rotateY(Math.PI / 4).translate(0, (g + 5.6) / 2 + 0.2, s * 7.5),
+          STEEL,
+        ),
+        1.3,
+        0.2,
+        2,
+      ),
+      brushed(tint(new THREE.CylinderGeometry(0.3, 0.42, 6.4, 10).translate(0, 2.4, 0), STEEL), 1, 0.13, 2),
+      beam([0, 5.3, -s * 3.2], [0, 5.3, s * 8.4], 0.7, 0.5, DARK),
+      beam([0, 3.1, s * 6.4], [0, 5.1, s * 3.6], 0.36, 0.4, STEEL),
+    ]
+  for (const z of [-2.6, 0, 2.6, 5.6]) parts.push(beam([-3.6, 5.35, s * z], [3.6, 5.35, s * z], 0.24, 0.34, STEEL))
+  // The cable runs in and out under a row of rollers on each side.
+  for (const x of [-WHEEL, WHEEL]) {
+    parts.push(beam([x, LOW + 0.5, -s * 0.4], [x, LOW + 0.5, -s * 3.6], 0.16, 0.3, DARK))
+    for (const z of [0.8, 3]) parts.push(beam([x, LOW + 0.5, -s * z], [x, 5.3, -s * z], 0.16, 0.16, STEEL))
+    for (const z of [0.7, 1.4, 2.1, 2.8, 3.5]) parts.push(...roller(x, LOW + 0.34, -s * z, 0.27))
+  }
+  // The outline of the roof is a box with very round corners.
+  const rim = (a, out) => {
+    const c = Math.cos(a),
+      q = Math.sin(a),
+      k = (Math.abs(c) ** 3.6 + Math.abs(q) ** 3.6) ** (-1 / 3.6)
+    return [c * k * (4.3 + out), s * 2.7 + q * k * (6.5 + out)]
+  }
+  const SIDES = 40,
+    ring = (levels, c) =>
+      sheet(
+        SIDES,
+        levels.length - 1,
+        (u, v) => {
+          const a = u * 2 * Math.PI,
+            [out, up, wavy = 0] = levels[Math.round(v * (levels.length - 1))],
+            [x, z] = rim(a, out)
+          return [x, up + wavy * (Math.sin(a * 7) + 0.7 * Math.sin(a * 17 + 1)), z, [(s * 2.7 - z) / 6.5, 0, x / 4.3]]
+        },
+        c,
+      )
+  // The orange edge is made of flat panels, each a little different.
+  const pane = dice(5)
+  for (let i = 0; i < SIDES; i++) {
+    const c = blend(ORANGE, pane() < 0.5 ? 'f0703c' : 'c8431f', pane() * 0.7),
+      [a, b] = [i, i + 1].map((k) => (k / SIDES) * 2 * Math.PI)
+    for (const [[o0, y0], [o1, y1]] of [
+      [
+        [-0.5, 5.5],
+        [0, 5.72],
+      ],
+      [
+        [0, 5.72],
+        [0.08, 6.95],
+      ],
+    ]) {
+      const edge = (u, v) => {
+        const [x, z] = rim(u ? b : a, v ? o1 : o0)
+        return [x, v ? y1 : y0, z]
+      }
+      parts.push(brushed(sheet(1, 1, edge, c), 0.8, 0.14, 2.2))
+    }
+  }
+  const under = ring(
+      [
+        [-4.2, 5.52],
+        [-0.5, 5.52],
+      ],
+      '8e3a34',
+    ),
+    snow = dye(
+      ring(
+        [
+          [0.05, 6.62, 0.12],
+          [0.3, 6.7, 0.1],
+          [0.36, 6.98, 0.03],
+          [0.12, 7.32],
+          [-0.6, 7.6],
+          [-2, 7.82],
+          [-4.29, 7.9],
+        ],
+        SNOW,
+      ),
+      (_, __, ___, n) => blend(SNOW, BLUE, Math.max(0, 0.6 - n)),
+    )
+  parts.push(brushed(under, 1, 0.25, 1), brushed(snow, 1.2, 0.28, 2))
+  parts.push(
+    dye(pillow(6.5, 1.3, 5.5, SNOW, 0.95, [1, 0, 0], 18).translate(0, g - 0.1, s * 7.7), (_, __, ___, n) =>
+      blend(SNOW, BLUE, Math.max(0, 0.5 - n)),
+    ),
+  )
+  return model(parts, 0.9, 0.12, 1.8)
+}
+function bigWheel() {
+  const turn = (r, y) =>
+      Array.from({ length: 25 }, (_, i) => [r * Math.cos((i * Math.PI) / 12), y, r * Math.sin((i * Math.PI) / 12)]),
+    parts = [
+      pipe(turn(WHEEL - 0.12, 0.12), 0.15, '6a67a6', { steps: 48 }),
+      pipe(turn(WHEEL - 0.12, -0.14), 0.1, STEEL, { steps: 48 }),
+      tint(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 14), '6a67a6', 0, [1, 0, 0]),
+    ]
+  for (let i = 0; i < 8; i++) parts.push(spin(beam([0.5, 0.02, 0], [WHEEL - 0.2, 0.02, 0], 0.2, 0.18, STEEL), (i * Math.PI) / 4))
+  return model(parts, 0.6, 0.09, 1.8)
+}
+// Two padded seats in a bent frame. The cable is at the middle, and people sit facing the other way from the backrest.
+function chair() {
+  const R = 0.055,
+    parts = [
+      ...roller(0, 0.02, -0.17, 0.13),
+      ...roller(0, 0.02, 0.17, 0.13),
+      pipe(
+        [
+          [0, 0.02, 0],
+          [0, -0.35, 0],
+          [0, -0.8, 0.12],
+          [0, -1.15, 0.42],
+          [0, -1.45, 0.52],
+        ],
+        0.065,
+        DARK,
+        { sides: 8 },
+      ),
+      pipe(
+        [
+          [0, -1.46, 0.52],
+          [0.9, -1.46, 0.52],
+          [1.17, -1.55, 0.52],
+          [1.24, -1.85, 0.52],
+          [1.24, -2.6, 0.48],
+          [1.24, -2.86, 0.3],
+          [1.24, -2.9, -0.2],
+        ],
+        R,
+        DARK,
+        { sides: 7 },
+      ),
+      beam([-1.24, -2.86, 0.2], [1.24, -2.86, 0.2], 0.08, 0.08, DARK),
+      beam([-1.24, -2.88, -0.16], [1.24, -2.88, -0.16], 0.08, 0.08, DARK),
+      // The safety bar.
+      pipe(
+        [
+          [-1.24, -2.12, 0.5],
+          [-1.24, -2.16, 0],
+          [-1.16, -2.2, -0.34],
+          [0, -2.2, -0.38],
+          [1.16, -2.2, -0.34],
+          [1.24, -2.16, 0],
+          [1.24, -2.12, 0.5],
+        ],
+        0.042,
+        STEEL,
+      ),
+    ]
+  parts.push(spin(parts[5].clone(), 0).scale(-1, 1, 1))
+  for (const x of [-SEAT, SEAT])
+    parts.push(
+      brushed(pillow(1.06, 0.2, 0.64, ORANGE, 0.35).translate(x, -2.73, 0.02), 0.34, 0.08, 2),
+      brushed(pillow(1.06, 0.82, 0.17, 'ea6236', 0.35).rotateX(0.1).translate(x, -2.27, 0.4), 0.34, 0.08, 2),
+    )
+  return model(parts, 0.3, 0.045, 1.8)
+}
+// Smoke from the chimneys: a few soft strokes that rise, drift and thin out.
+function smoke(scene, homes) {
+  const PUFFS = 16,
+    rows = homes.flatMap((h, k) => {
+      const [u, y, v] = smokeAt(h),
+        c = Math.cos(h.a),
+        s = Math.sin(h.a),
+        pale = k % 2 ? [0.93, 0.89, 0.95] : [0.97, 0.92, 0.92]
+      h.top = [h.x + u * c + v * s, h.y + y, h.z - u * s + v * c]
+      return Array.from({ length: PUFFS }, () => [...h.top, 2.5, 0, 0.8, 0.6, 0, 1, 0, ...pale, 0.12, 0, 0])
+    }),
+    g = fromRows(rows),
+    { iPos, iTan, iSize } = g.attributes
+  for (const a of [iPos, iTan, iSize]) a.setUsage(THREE.DynamicDrawUsage)
+  scene.add(coatOnly(g))
+  return (now) => {
+    homes.forEach((h, k) => {
+      for (let i = 0; i < PUFFS; i++) {
+        const j = k * PUFFS + i,
+          t = (i / PUFFS + now / 15000 + k * 0.37) % 1,
+          bend = (e) => Math.sin(e * 9 - now / 2600 + k * 2) * e * 0.9 + e * e * 2.6,
+          size = Math.max(0, Math.sin(Math.PI * Math.min(1, t + 0.08))) ** 0.7
+        iPos.setXYZ(j, h.top[0] + bend(t), size > 0.25 ? h.top[1] + t * 7 : -999, h.top[2] + 0.4 * bend(t + 0.3))
+        iTan.setXYZ(j, (bend(t + 0.06) - bend(t)) / 0.06 / 7, 1, 0)
+        iSize.setXY(j, 1.5 * size, 0.75 * size * (0.7 + t))
+      }
+    })
+    for (const a of [iPos, iTan, iSize]) a.needsUpdate = true
+  }
+}
+
+export function village(scene, world, { posts, pylons, ends, homes, thin, signs: boards }, sitters) {
+  // Windows are painted after the walls, so that no stroke of the wall ever crosses the light.
+  homes.forEach((h, i) =>
+    chalet(h, i + 1).forEach((m, k) => {
+      const o = place(m, k ? 1e9 : 45, 26 + k)
+      o.position.set(h.x, h.y, h.z)
+      o.rotation.y = h.a
+      scene.add(o)
+    }),
+  )
+  const puff = smoke(scene, homes)
+  for (let i = 0; i < pylons.length; i += 3) scene.add(place(model(pylons.slice(i, i + 3).flat(), 0.7, 0.1, 1.6), 60))
+  const spokes = bigWheel(),
+    wheels = ends.map((e) => {
+      const o = place(station(e), 45, 26),
+        w = place(spokes, 45, 26)
+      o.position.set(LIFT.x, e.y, e.z)
+      w.position.set(LIFT.x, e.y + LOW, e.z)
+      scene.add(o, w)
+      return w
+    })
+  signs.wood(boards).forEach((pieces, k) => scene.add(place(model(pieces, 0.6, 0.1, 1.8), 1e9, 26 + k)))
   signs.letter(scene, boards)
-  const ropes = join(thin)
-  scene.add(thing(ropes, coatGeo(ropes, 0.09, 0.05, 1.4)))
+  scene.add(place(model(thin, 0.3, 0.05, 1.6), 25))
   const cable = (t) => {
     t = clamp(t, 0, 1) * SPANS
     const i = Math.min(SPANS - 1, t | 0),
@@ -181,14 +396,13 @@ export function village(scene, world, { posts, parts, thin, signs: boards }, sit
         if (world.runs.some((o) => o !== r && o.pts.some((p, k) => k % 6 === 0 && Math.hypot(p[0] - X, p[1] - Z) < o.w))) continue
         const y = world.height(X, Z)
         marks.push(
-          tint(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 5).translate(X, y + 0.8, Z), c),
-          tint(new THREE.SphereGeometry(0.13, 8, 6).translate(X, y + 1.8, Z), 'ff7a3c'),
+          tint(new THREE.CylinderGeometry(0.075, 0.075, 1.9, 7).translate(X, y + 0.8, Z), c),
+          tint(new THREE.CylinderGeometry(0.095, 0.095, 0.3, 8).translate(X, y + 1.72, Z), 'ff7a3c', 0, [1, 0, 0]),
         )
       }
     }
   }
-  const poles = join(marks)
-  scene.add(thing(poles, coatGeo(poles, 0.4, 0.1, 1.6)))
+  scene.add(place(model(marks, 0.5, 0.1, 1.3)))
   // The loop that the chairs go round: up, about the top wheel, down, and about the bottom one.
   const run = LIFT.z0 - LIFT.z1,
     bend = Math.PI * WHEEL,
@@ -266,15 +480,9 @@ export function village(scene, world, { posts, parts, thin, signs: boards }, sit
   }
   const at = (LOAD * STEPS) / whole,
     loadAt = mix(times[at | 0], times[(at | 0) + 1], at % 1)
-  const seat = join([
-    tint(box(0.09, 2.6, 0.09, 0, -1.3, 0), '3d3a72'),
-    tint(box(2.2, 0.12, 0.6, 0, -2.75, 0), '3d3a72'),
-    tint(box(2.2, 0.75, 0.12, 0, -2.35, 0.34), 'e2603a'),
-    tint(box(2.2, 0.07, 0.07, 0, -2.2, -0.35), 'fff0d8'),
-  ])
-  const paint = coatGeo(seat, 0.34, 0.09, 2.2)
+  const seat = chair()
   const chairs = Array.from({ length: CHAIRS }, () => {
-    const o = thing(seat, paint)
+    const o = place(seat, 9)
     scene.add(o)
     const riders = [-1, 1].map((side) => {
       const r = thing(sitters[0].g, sitters[0].coat)
@@ -288,8 +496,7 @@ export function village(scene, world, { posts, parts, thin, signs: boards }, sit
   })
   // One arm across each lane, which swings away when somebody goes through.
   const arms = [-1, 1].map((side) => {
-    const g = tint(box(1.15, 0.09, 0.09, 0.6 * side, 0, 0), 'fff0d8'),
-      o = thing(g, coatGeo(g, 0.3, 0.06, 2))
+    const o = place(model([tint(box(1.15, 0.09, 0.09, 0.6 * side, 0, 0), 'fff0d8', 0, [1, 0, 0])], 0.3, 0.05, 2))
     o.position.set(GATES[0], world.height(...GATES) + 1, GATES[1])
     scene.add(o)
     return o
@@ -300,7 +507,9 @@ export function village(scene, world, { posts, parts, thin, signs: boards }, sit
   }
   // The number of the chair that is at the loading line. It is a whole number just as the chair gets there.
   const count = (ran) => ran * PACE - loadAt * CHAIRS
-  const update = (ran, now) =>
+  const update = (ran, now) => {
+    puff(now)
+    for (const w of wheels) w.rotation.y = ((ran * 2) / WHEEL) % (2 * Math.PI)
     chairs.forEach((c, i) => {
       const u = (i / CHAIRS + ran * (PACE / CHAIRS)) % 1,
         d = reach(u),
@@ -312,6 +521,7 @@ export function village(scene, world, { posts, parts, thin, signs: boards }, sit
       c.o.position.set(p.x, p.y, p.z)
       c.o.rotation.set(0, p.a, d > 30 && d < run - 30 ? 0.03 * Math.sin(now / 900 + i) : 0)
     })
+  }
   // The chair that takes a ticket.
   const chairFor = (ticket) => ((-ticket % CHAIRS) + CHAIRS) % CHAIRS
   return { chairs, update, count, chairFor, gate, sitters }
