@@ -22,20 +22,21 @@ export function apart(b, x, z) {
     v = Math.abs(dx * s + dz * c) - b.d / 2
   return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(0, Math.max(u, v))
 }
-// Things kept by where they are, so that the ones near a spot are found at once. `reach` is how far a thing goes from its middle.
-export function atlas(list, cell = 32, reach = () => 0) {
+// Things kept by where they are, so that the ones near a spot are found at once. `reach` is how far a thing goes from its middle,
+// and the squares begin at `west` and `north`.
+export function atlas(list, cell = 32, reach = () => 0, west = 0, north = 0) {
   const all = new Map()
   const put = (o) => {
     const r = reach(o)
-    for (let i = Math.floor((o.x - r) / cell); i <= Math.floor((o.x + r) / cell); i++)
-      for (let j = Math.floor((o.z - r) / cell); j <= Math.floor((o.z + r) / cell); j++) {
+    for (let i = Math.floor((o.x - west - r) / cell); i <= Math.floor((o.x - west + r) / cell); i++)
+      for (let j = Math.floor((o.z - north - r) / cell); j <= Math.floor((o.z - north + r) / cell); j++) {
         const key = i * 100003 + j
         if (!all.has(key)) all.set(key, [])
         all.get(key).push(o)
       }
   }
   list.forEach(put)
-  return { put, at: (x, z) => all.get(Math.floor(x / cell) * 100003 + Math.floor(z / cell)) || [] }
+  return { put, at: (x, z) => all.get(Math.floor((x - west) / cell) * 100003 + Math.floor((z - north) / cell)) || [] }
 }
 // Every point of every run, at most `gap` metres apart.
 export function dots(runs, gap = 3) {
@@ -163,7 +164,14 @@ export function boards(runs, lifts, houses, height) {
   }
   runs.forEach(({ points: q }, r) => {
     const [x, z] = q[0],
-      on = all.filter((p) => p.run !== r && Math.hypot(p.x - x, p.z - z) < p.w + 8 && left[p.run][p.i] > 70)
+      // You come down the run that you are already on, and not one that begins here as well.
+      on = all.filter(
+        (p) =>
+          p.run !== r &&
+          Math.hypot(p.x - x, p.z - z) < p.w + 8 &&
+          left[p.run][p.i] > 70 &&
+          left[p.run][0] - left[p.run][p.i] > 30,
+      )
     if (!on.length) return
     const o = on.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b)),
       l = runs[o.run].points,

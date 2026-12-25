@@ -206,14 +206,14 @@ vec3 fogc(vec3 c,vec3 p){vec3 v=p-cameraPosition;float d=length(v);float a=max(0
 const PLACE = `vec4 place(vec3 w,vec2 o,float bias){vec4 v=viewMatrix*vec4(w,1.);vec4 c=projectionMatrix*v;float z=min(v.z+bias,-.31);if(v.z>-.35)return vec4(2.,2.,2.,1.);c.z=(projectionMatrix[2][2]*z+projectionMatrix[3][2])/(-z)*c.w;c.xy+=o/res*2.*c.w;return c;}
 vec2 along(vec3 w,vec3 d){vec3 v=(viewMatrix*vec4(w,1.)).xyz,e=mat3(viewMatrix)*d;float z=max(-v.z,.5);return foc*(e.xy/z+v.xy*e.z/(z*z));}
 `
-const BRUSHF = `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;gl_FragColor=vec4(c.rgb+(b.r-.5)*.085+h*.14,b.a*c.a);}`
+export const BRUSHF = `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;gl_FragColor=vec4(c.rgb+(b.r-.5)*.085+h*.14,b.a*c.a);}`
 const quadGeo = () => {
   const g = new THREE.InstancedBufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3))
   g.setIndex([0, 1, 2, 0, 2, 3])
   return g
 }
-const mat = (vs, fs, o = {}) =>
+export const mat = (vs, fs, o = {}) =>
   new THREE.ShaderMaterial({
     uniforms: { ...U, ...(o.u || {}) },
     vertexShader: COMMON + PLACE + vs,
@@ -221,7 +221,7 @@ const mat = (vs, fs, o = {}) =>
     side: THREE.DoubleSide,
     ...(o.p || {}),
   })
-const wet = { transparent: true, depthWrite: false }
+export const wet = { transparent: true, depthWrite: false }
 const add = (scene, geo, m, order) => {
   const o = new THREE.Mesh(geo, m)
   o.frustumCulled = false
@@ -994,7 +994,7 @@ export function forest(scene, trees, most = trees.length) {
   return { plant, fell: (trees) => trees.forEach((t) => groves.delete(keyOf(t))) }
 }
 // Solid things: a plain shape underneath, and strokes laid over its surface.
-const LIGHT = `vec3 lamp(vec3 col,vec3 n,float em){float l=smoothstep(-.25,.75,dot(n,sun));vec3 s=col*mix(c_deep,vec3(.75),.35)*1.05;return mix(mix(s,col*mix(vec3(1.),c_lit,.7)*1.06,l),col,em);}`
+export const LIGHT = `vec3 lamp(vec3 col,vec3 n,float em){float l=smoothstep(-.25,.75,dot(n,sun));vec3 s=col*mix(c_deep,vec3(.75),.35)*1.05;return mix(mix(s,col*mix(vec3(1.),c_lit,.7)*1.06,l),col,em);}`
 const SOLID = (at) => [
   LIGHT +
     `attribute vec4 col;varying vec4 c;void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);c=vec4(fogc(lamp(col.rgb,n,col.a),w.xyz),1.);gl_Position=${at};}`,

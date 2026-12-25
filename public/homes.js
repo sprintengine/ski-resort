@@ -13,13 +13,13 @@ const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0'],
   LIME = ['f3e9dc', 'e9dcd2', 'f7eee2', 'e4d8d6']
 // What a piece is made of. Each house has a tone of its own for its wood, its shutters and the walls of its ground floor, and says
 // which of its windows are lit.
-export const MADE = { plain: 0, wood: 1, base: 2, shutter: 3, glass: 4, snow: 5, drape: 6 }
+export const MADE = { plain: 0, wood: 1, base: 2, shutter: 3, glass: 4, snow: 5, board: 6 }
 export const FOOT = 2 // metres of base under every shape, which are stretched until they reach the ground
 const pick = (l, r) => l[floor(r() * l.length)]
 const tile = (u0, u1, y0, y1, out, c, along = [1, 0, 0]) =>
   tint(new THREE.PlaneGeometry(u1 - u0, y1 - y0).rotateY(PI).translate((u0 + u1) / 2, (y0 + y1) / 2, -out - 0.025), c, 0, along)
 // Marks what a piece is made of. `over` paints it over the wall behind it, and `id` tells one window from the next.
-const of = (kind, g, over = 0, id = 0) => {
+export const of = (kind, g, over = 0, id = 0) => {
   const a = g.attributes.col
   for (let i = 0; i < a.count; i++) a.setW(i, MADE[kind] + 8 * over + 16 * (id % 16))
   return g
@@ -162,7 +162,11 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
         for (const x of [a, b]) bar([x, lo], [x, hi], 0.12, 0.14)
         bar([a - 0.06, hi], [b + 0.06, hi], 0.14, 0.15)
         bar([a - 0.1, lo], [b + 0.1, lo], 0.14, 0.18)
-        on('snow', pillow(W + 0.3, 0.14, 0.26, SNOW, 0.5, [1, 0, 0], fine ? 10 : 6).translate(u, lo + 0.12, -0.2), 1)
+        on(
+          'snow',
+          brushed(pillow(W + 0.3, 0.14, 0.26, SNOW, 0.5, [1, 0, 0], fine ? 10 : 6).translate(u, lo + 0.12, -0.2), 1, 1, 0),
+          1,
+        )
       }
       const wide = min(0.55, (gap - W) / 2 - 0.1)
       for (const [x0, x1] of [
@@ -312,8 +316,8 @@ function cover(out, { w, d, h, r, level, barn, roll }) {
         ),
         (_, __, ___, n) => blend(SNOW, BLUE, max(0, 0.62 - n) * 1.1),
       ),
-      fine ? 1.5 : 2.2,
-      fine ? 0.32 : 0.55,
+      fine ? 1.15 : 1.9,
+      fine ? 0.28 : 0.5,
       1.7,
     ),
   )
@@ -371,6 +375,13 @@ export function speck({ w, d, h }) {
   }
   return out
 }
+export const lamps = ({ w, d, h }) => [
+  [-w * 0.22, h * 0.7, -d / 2 - 0.1, 0, -1],
+  [w * 0.22, h * 0.35, -d / 2 - 0.1, 0, -1],
+  [w / 2 + 0.1, h * 0.5, -d * 0.2, 1, 0],
+  [-w / 2 - 0.1, h * 0.5, d * 0.15, -1, 0],
+  [w * 0.1, h * 0.6, d / 2 + 0.1, 0, 1],
+]
 // The church: a white nave, and a tower with a steep pointed roof beside its door.
 export function church({ w, d, h }, level) {
   const r = w * 0.55,
@@ -472,6 +483,8 @@ export const SHAPES = [
   { w: 14, d: 13.5, h: 7.1, floors: 3, rows: [4, 4] },
   { w: 12.5, d: 21, h: 7.1, floors: 3, front: 1, rows: [3, 6] },
   { w: 15, d: 32, h: 10.5, floors: 4, front: 1, style: 'hotel', rows: [4, 9] },
+  { w: 26, d: 27, h: 7.1, floors: 3, rows: [8, 8] },
+  { w: 15, d: 30, h: 3.4, floors: 1, front: 1, rows: [4, 9] },
   { w: 9, d: 16, h: 6, style: 'church' },
 ]
 export const CHURCH = SHAPES.length - 1
@@ -485,18 +498,24 @@ export function choose({ w, d, wall, a, kind }) {
       of = [span / s.w, long / s.d, wall / s.h],
       cost = of.reduce((n, v) => n + Math.log(v) ** 2, 0)
     if (!best || cost < best.cost)
-      best = { cost, shape: i, x: of[0], y: of[2], z: of[1], up: roof(span) / roof(s.w), a: s.front ? a - PI / 2 : a }
+      best = { cost, shape: i, size: [of[0], of[2], of[1], roof(span) / roof(s.w)], turn: s.front ? a - PI / 2 : a }
   })
   return best
 }
 export const pieces = (shape, level) => (shape === CHURCH ? church(SHAPES[shape], level) : home(SHAPES[shape], level))
 
 // All the corners of a shape and of the strokes on it, in one list that many copies can share.
-export function bake(list, [len, wid, cover] = [0.95, 0.15, 1.3]) {
-  const { g, coat } = model(list, len, wid, cover),
+// `broad` makes every stroke so many times as big, for a shape that is seen from further away. `lamps` are lights that are too far
+// away to be windows.
+export function bake(list, broad = 1, lamps = []) {
+  for (const g of list) {
+    const [len, wid, cover, last] = g.brush || [0.95, 0.15, 1.3]
+    g.brush = [len * broad, wid * broad, cover, last]
+  }
+  const { g, coat } = model(list, 0.95, 0.15, 1.3),
     p = g.attributes.position,
     n = coat.instanceCount,
-    corners = p.count + n * 4,
+    corners = p.count + (n + lamps.length) * 4,
     at = new Float32Array(corners * 3),
     nor = new Int8Array(corners * 4),
     dir = new Int8Array(corners * 4),
@@ -532,5 +551,17 @@ export function bake(list, [len, wid, cover] = [0.95, 0.15, 1.3]) {
     }
     ix.push(b, b + 1, b + 2, b, b + 2, b + 3)
   }
+  lamps.forEach(([x, y, z, u, v], i) => {
+    const b = p.count + (n + i) * 4
+    for (let k = 0; k < 4; k++) {
+      at.set([x, y, z], (b + k) * 3)
+      nor.set([u * 127, 0, v * 127], (b + k) * 4)
+      dir.set([v * 127, 0, -u * 127], (b + k) * 4)
+      col.set([255, 198, 90, MADE.glass + 16 * i], (b + k) * 4)
+      cor.set([k === 1 || k === 2 ? 1 : 0, k < 2 ? -1 : 1, 1, 64], (b + k) * 4)
+      siz.set([12000, 9000], (b + k) * 2)
+    }
+    ix.push(b, b + 1, b + 2, b, b + 2, b + 3)
+  })
   return { at, nor, dir, col, cor, siz, ix, solid: p.count / 3, strokes: n }
 }
