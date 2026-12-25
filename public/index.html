@@ -25,6 +25,11 @@
     #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; max-width: 90vw; pointer-events: none }
     #say b { font-weight: 600; color: #ffb27a }
     #invite { position: fixed; right: 28px; top: 24px; border-radius: 12px; padding: 10px 16px; --deep: 5px }
+    #where { position: fixed; inset: 0; display: flex; flex-flow: column wrap; place-content: flex-end center; gap: 14px; padding: 28px 6vw; pointer-events: none }
+    #where button { position: relative; min-width: 210px; padding: 12px 22px; border-radius: 14px; font-size: 19px; pointer-events: auto; --face: #4a3870f2 }
+    #where button:focus { --face: #ff5a2e; --lip: #b5321a }
+    @media (max-height: 500px) { #where { padding-block: 14px; gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
+    @media (max-aspect-ratio: 1) { #where { place-content: center flex-start; padding: 76px 20px; gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
     #tags span { position: fixed; left: 0; top: 0; padding: 2px 9px; border-radius: 9px; background: #241a3899; font-size: 14px; white-space: nowrap; pointer-events: none }
     #tags small { margin-left: 6px; font-size: 12px; opacity: 0.75 }
     #tags small:empty { display: none }

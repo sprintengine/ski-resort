@@ -3,19 +3,19 @@ import * as THREE from 'three'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin } from './shapes.js'
 import { tint } from './paint.js'
 const { PI, abs, floor, hypot, max, min, round, sign, sin, sqrt } = Math
-const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0', 'aaa0ab'],
+export const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0', 'aaa0ab'],
   PLANK = ['a85a38', 'b8673f', '9a4f31', 'c07045', 'a35535'],
   BEAM = 'c0703f',
   DEEP = '3b2247',
   SNOW = 'fdf4e8',
   BLUE = 'a9b1ee',
   DRIFT = 'eaecfb'
-const pick = (l, r) => l[floor(r() * l.length)]
+export const pick = (l, r) => l[floor(r() * l.length)]
 // A flat piece on the front of something, from (u0, y0) to (u1, y1), and `out` in front of it.
-const tile = (u0, u1, y0, y1, out, c, em = 0, along = [1, 0, 0]) =>
+export const tile = (u0, u1, y0, y1, out, c, em = 0, along = [1, 0, 0]) =>
   tint(new THREE.PlaneGeometry(u1 - u0, y1 - y0).rotateY(PI).translate((u0 + u1) / 2, (y0 + y1) / 2, -out - 0.025), c, em, along)
 // Courses of stone on a wall that is `W` wide.
-function masonry(W, y0, y1, out, r, dark = () => 0) {
+export function masonry(W, y0, y1, out, r, dark = () => 0) {
   const all = [],
     rows = max(1, round((y1 - y0) / 0.5)),
     H = (y1 - y0) / rows
@@ -28,6 +28,38 @@ function masonry(W, y0, y1, out, r, dark = () => 0) {
       u += wide
     }
   return all
+}
+// The snow on a roof over a house that is `w` wide and `d` deep. `lump` makes every roof a little different.
+export function snowCap({ w, d, h, r }, lump) {
+  const ease = (t) => sin(((t * 2 - 1) * PI) / 2),
+    over = d / 2 + 1.2,
+    pitch = r / (w / 2),
+    ex = w / 2 + 0.95
+  return brushed(
+    dye(
+      sheet(
+        26,
+        16,
+        (u, v) => {
+          const a = ease(u),
+            b = ease(v),
+            x = a * (ex + 0.18),
+            soft = sqrt(x * x + 0.5) - 0.3,
+            full = sqrt(max(0, 1 - abs(a) ** 9)) * sqrt(max(0, 1 - abs(b) ** 11)),
+            wave = 0.13 * sin(x * 1.7 + lump) + 0.09 * sin(x * 3.9 + lump * 2),
+            thick = 1.3 + 0.18 * sin(x * 0.9 + lump) * sin(b * 5 + lump),
+            tall = h + r - soft * pitch + 0.14 + full * thick - (1 - full) * (0.08 + 0.1 * sin(b * 11 + lump + x))
+          const l = hypot(1, pitch)
+          return [x, tall, b * (over + 0.24 + wave * abs(b) ** 6), [sign(x || 1) / l, -pitch / l, 0]]
+        },
+        SNOW,
+      ),
+      (_, __, ___, n) => blend(SNOW, BLUE, max(0, 0.62 - n) * 1.1),
+    ),
+    1.5,
+    0.3,
+    2,
+  )
 }
 export const smokeAt = ({ w, d, h, r }) => [w * 0.22, h + r * 0.85 + 1.75, d * 0.2]
 
@@ -192,35 +224,7 @@ export function chalet({ w, d, h, r, ground }, seed) {
     for (const s of [-1, 1])
       wall.push(beam([s * (w / 2 - 0.1), h - 1.5, (sign(z) * d) / 2], [s * (w / 2 - 0.1), h - 0.3, z], 0.24, 0.24, BEAM))
   }
-  const ease = (t) => sin(((t * 2 - 1) * PI) / 2),
-    lump = roll() * 9
-  wall.push(
-    brushed(
-      dye(
-        sheet(
-          26,
-          16,
-          (u, v) => {
-            const a = ease(u),
-              b = ease(v),
-              x = a * (ex + 0.18),
-              soft = sqrt(x * x + 0.5) - 0.3,
-              full = sqrt(max(0, 1 - abs(a) ** 9)) * sqrt(max(0, 1 - abs(b) ** 11)),
-              wave = 0.13 * sin(x * 1.7 + lump) + 0.09 * sin(x * 3.9 + lump * 2),
-              thick = 1.3 + 0.18 * sin(x * 0.9 + lump) * sin(b * 5 + lump),
-              tall = h + r - soft * pitch + 0.14 + full * thick - (1 - full) * (0.08 + 0.1 * sin(b * 11 + lump + x))
-            const l = hypot(1, pitch)
-            return [x, tall, b * (over + 0.24 + wave * abs(b) ** 6), [sign(x || 1) / l, -pitch / l, 0]]
-          },
-          SNOW,
-        ),
-        (_, __, ___, n) => blend(SNOW, BLUE, max(0, 0.62 - n) * 1.1),
-      ),
-      1.5,
-      0.3,
-      2,
-    ),
-  )
+  wall.push(snowCap({ w, d, h, r }, roll() * 9))
   // The chimney.
   const [cx, cy, cz] = smokeAt({ w, d, h, r })
   bare(tint(box(1.1, 3.1, 1.1, cx, cy - 1.75, cz), '7d7590'))

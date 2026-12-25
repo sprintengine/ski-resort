@@ -187,3 +187,38 @@ test('you can go to another place while the picture still shows the first one', 
   assert.ok(world.sure(3400, 2600))
   assert.ok(near(world.height(3400, 2600), real(3400, 2600)))
 })
+test('the ground goes on to the edge of play, and you can arrive there', async () => {
+  const { world, arrive, answer, asked } = place()
+  const [west, east, north, south] = world.edge
+  for (const [x, z] of [
+    [west, north],
+    [east, south],
+    [east, 0],
+  ]) {
+    await arrive(x, z)
+    assert.ok(world.sure(x, z), `no ground at ${x}, ${z}`)
+    assert.ok(near(world.height(x, z), real(x, z)))
+    for (let f = 0; f < 120; f++) {
+      answer(1)
+      world.follow(x, z, 0, 0, 1 / 60, 50)
+    }
+    assert.ok(world.sure(x, z))
+  }
+  for (const key of asked.flatMap((m) => [...m.need, ...m.soon])) {
+    const [c, r] = key.split('_').map(Number)
+    assert.ok(c >= -1 && r >= -1 && c <= 25 && r <= 27, `${key} is too far outside the map`)
+  }
+})
+test('a journey to ground that does not come ends, and the way back works', async () => {
+  const { world, shaded, arrive, answer } = place()
+  await arrive(-1400, -2000)
+  assert.equal(await world.settle(3400, 2600, 700, 0.1), false)
+  // The square follows the skier again.
+  for (let f = 0; f < 600 && !world.sure(-1400, -2000); f++) {
+    answer(4)
+    if (f % 30 === 0) shaded.done = shaded.begun++
+    world.follow(-1400, -2000, 0, 0, 1 / 60, 50)
+  }
+  assert.ok(world.sure(-1400, -2000))
+  assert.ok(near(world.height(-1400, -2000), real(-1400, -2000)))
+})

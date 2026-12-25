@@ -1164,6 +1164,48 @@ export function thing(g, coatG) {
   o.add(a, b)
   return o
 }
+// Many copies of one plain shape in a single go, for things that are too far away for strokes. Each has a place, a way that it is
+// turned and a tilt, and whatever is below the middle of the shape can be stretched, so that a pylon can be of any height.
+export function copies(scene, shape, max) {
+  const g = new THREE.InstancedBufferGeometry(),
+    [at, how] = ['at', 'how'].map((k, i) => {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(max * (4 - 2 * i)), 4 - 2 * i)
+      a.setUsage(THREE.DynamicDrawUsage)
+      return g.setAttribute(k, a) && a
+    })
+  for (const k of ['position', 'normal', 'col']) g.setAttribute(k, shape.attributes[k])
+  g.instanceCount = 0
+  const o = add(
+    scene,
+    g,
+    mat(
+      LIGHT +
+        `attribute vec4 col,at;attribute vec2 how;varying vec4 c;void main(){float ct=cos(how.x),st=sin(how.x),cy=cos(at.w),sy=sin(at.w);mat3 m=mat3(cy,0.,-sy,0.,1.,0.,sy,0.,cy)*mat3(1.,0.,0.,0.,ct,st,0.,-st,ct);
+   vec3 p=position;if(p.y<0.)p.y*=how.y;vec3 w=at.xyz+m*p;c=vec4(fogc(lamp(col.rgb,normalize(m*normal),col.a),w),1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+      `varying vec4 c;void main(){gl_FragColor=c;}`,
+    ),
+    0,
+  )
+  return {
+    begin: () => (g.instanceCount = 0),
+    put(x, y, z, yaw, tilt = 0, stretch = 1) {
+      const i = g.instanceCount
+      if (i === max) return
+      g.instanceCount++
+      at.setXYZW(i, x, y, z, yaw)
+      how.setXY(i, tilt, stretch)
+    },
+    end() {
+      o.visible = g.instanceCount > 0
+      for (const a of [at, how]) {
+        a.clearUpdateRanges()
+        a.addUpdateRange(0, g.instanceCount * a.itemSize)
+        a.needsUpdate = true
+      }
+    },
+    count: () => g.instanceCount,
+  }
+}
 // A body whose parts move: one shape and one coat of strokes for the whole of it. The colour of each corner holds the
 // number of its colour, the light that reaches it, its glow and the number of its part. `plain` is a simpler shape, which
 // throws the shadow.

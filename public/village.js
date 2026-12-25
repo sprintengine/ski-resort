@@ -17,11 +17,33 @@ const STEEL = '4d4a8a',
   SNOW = 'fdf4e8',
   BLUE = 'b3b4ea'
 // A small grey wheel that the cable runs over.
-const roller = (x, y, z, r = 0.24) =>
+export const roller = (x, y, z, r = 0.24) =>
   [
     tint(new THREE.CylinderGeometry(r, r, 0.16, 12).rotateZ(Math.PI / 2).translate(x, y, z), 'a9a7c4', 0, [0, 0, 1]),
     tint(new THREE.CylinderGeometry(r * 0.4, r * 0.4, 0.22, 8).rotateZ(Math.PI / 2).translate(x, y, z), '5f5c86', 0, [0, 0, 1]),
   ].map((g) => brushed(g, r * 0.6, r * 0.25, 2.5, true))
+
+// A pylon that carries the cable at a height of `y`, and stands on snow at a height of `g`.
+export function pylon(x0, y, z, g) {
+  const h = y - g + 1.4,
+    parts = [
+      brushed(tint(new THREE.CylinderGeometry(0.26, 0.5, h, 8).translate(x0, g - 1 + h / 2, z), STEEL), 1.3, 0.16, 2),
+      tint(new THREE.CylinderGeometry(0.62, 0.75, 1.3, 8).translate(x0, g - 0.2, z), '9a93a8', 0, [1, 0, 0]),
+      dye(pillow(2.6, 0.7, 2.4, SNOW, 0.9).translate(x0, g, z), (_, __, ___, n) => blend(SNOW, BLUE, Math.max(0, 0.5 - n))),
+      pillow(6, 0.16, 0.8, SNOW, 0.4).translate(x0, y + 0.98, z),
+    ]
+  const bar = (a, b, wide, tall, c = STEEL) =>
+    parts.push(beam([x0 + a[0], y + a[1], z + a[2]], [x0 + b[0], y + b[1], z + b[2]], wide, tall, c))
+  for (const t of [-0.32, 0.32]) bar([-3.5, 0.78, t], [3.5, 0.78, t], 0.16, 0.34)
+  for (const x of [-3.5, -1.8, 1.8, 3.5]) bar([x, 0.78, -0.45], [x, 0.78, 0.45], 0.14, 0.26)
+  for (const s of [-1, 1]) {
+    bar([s * 0.2, -0.9, 0], [s * 1.8, 0.65, 0], 0.18, 0.2)
+    bar([s * WHEEL, 0.7, 0], [s * WHEEL, 0.4, 0], 0.2, 0.3)
+    bar([s * WHEEL, 0.42, -1], [s * WHEEL, 0.42, 1], 0.1, 0.18, DARK)
+    for (const t of [-0.9, -0.3, 0.3, 0.9]) parts.push(...roller(x0 + s * WHEEL, y + 0.29, z + t))
+  }
+  return parts
+}
 
 export function plan(world) {
   const posts = [],
@@ -59,25 +81,7 @@ export function plan(world) {
       }
   posts.forEach(([z, y], i) => {
     if (i % SPANS === 0) return
-    const g = world.height(LIFT.x, z),
-      h = y - g + 1.4,
-      parts = [
-        brushed(tint(new THREE.CylinderGeometry(0.26, 0.5, h, 8).translate(LIFT.x, g - 1 + h / 2, z), STEEL), 1.3, 0.16, 2),
-        tint(new THREE.CylinderGeometry(0.62, 0.75, 1.3, 8).translate(LIFT.x, g - 0.2, z), '9a93a8', 0, [1, 0, 0]),
-        dye(pillow(2.6, 0.7, 2.4, SNOW, 0.9).translate(LIFT.x, g, z), (_, __, ___, n) => blend(SNOW, BLUE, Math.max(0, 0.5 - n))),
-        pillow(6, 0.16, 0.8, SNOW, 0.4).translate(LIFT.x, y + 0.98, z),
-      ]
-    const bar = (a, b, wide, tall, c = STEEL) =>
-      parts.push(beam([LIFT.x + a[0], y + a[1], z + a[2]], [LIFT.x + b[0], y + b[1], z + b[2]], wide, tall, c))
-    for (const t of [-0.32, 0.32]) bar([-3.5, 0.78, t], [3.5, 0.78, t], 0.16, 0.34)
-    for (const x of [-3.5, -1.8, 1.8, 3.5]) bar([x, 0.78, -0.45], [x, 0.78, 0.45], 0.14, 0.26)
-    for (const s of [-1, 1]) {
-      bar([s * 0.2, -0.9, 0], [s * 1.8, 0.65, 0], 0.18, 0.2)
-      bar([s * WHEEL, 0.7, 0], [s * WHEEL, 0.4, 0], 0.2, 0.3)
-      bar([s * WHEEL, 0.42, -1], [s * WHEEL, 0.42, 1], 0.1, 0.18, DARK)
-      for (const t of [-0.9, -0.3, 0.3, 0.9]) parts.push(...roller(LIFT.x + s * WHEEL, y + 0.29, z + t))
-    }
-    pylons.push(parts)
+    pylons.push(pylon(LIFT.x, y, z, world.height(LIFT.x, z)))
     solid(LIFT.x, z, 0.8, 0.8, y)
   })
   for (const [z, s] of [
@@ -147,7 +151,7 @@ export function plan(world) {
 
 // The end of the lift: a wheel under a snowy orange roof, on a base that narrows towards the top. The wheel is at the
 // middle, and `s` is the way from it to the base.
-function station({ y, low, s }) {
+export function station({ y, low, s }) {
   const g = low - y,
     parts = [
       tint(
@@ -248,7 +252,7 @@ function station({ y, low, s }) {
   )
   return model(parts, 0.9, 0.12, 1.8)
 }
-function bigWheel() {
+export function bigWheel() {
   const turn = (r, y) =>
       Array.from({ length: 25 }, (_, i) => [r * Math.cos((i * Math.PI) / 12), y, r * Math.sin((i * Math.PI) / 12)]),
     parts = [
@@ -260,7 +264,7 @@ function bigWheel() {
   return model(parts, 0.6, 0.09, 1.8)
 }
 // Two padded seats in a bent frame. The cable is at the middle, and people sit facing the other way from the backrest.
-function chair() {
+export function chair() {
   const R = 0.055,
     parts = [
       ...roller(0, 0.02, -0.17, 0.13),

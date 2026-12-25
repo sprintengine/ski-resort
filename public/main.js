@@ -15,6 +15,7 @@ import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
 import { free } from './lines.js'
 import * as stream from './stream.js'
+import * as riding from './rides.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -52,16 +53,19 @@ async function atHome() {
 }
 async function elsewhere() {
   const place = await stream.fetchPlace(),
-    world = stream.open(place)
+    world = stream.open(place),
+    planned = riding.plan({ ...place.about, stops: area().stops, edge: world.edge }, world.height) // from the coarse map, which is all that there is yet
+  riding.stand(planned, world)
+  place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
   drawOn(place.drawn)
-  return { world, built: null, lines: [] }
+  return { world, built: null, lines: [], planned }
 }
 const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
-const { world, built, lines } = await (WIDE ? elsewhere() : atHome())
+const { world, built, lines, planned } = await (WIDE ? elsewhere() : atHome())
 await breathe()
 paint.sky(scene)
 await breathe()
@@ -191,7 +195,8 @@ function moveCrowd(sec, taken) {
   const close = []
   many.begin()
   fillChairs(taken)
-  for (const o of PEOPLE.values())
+  const queueing = [...PEOPLE.values(), ...(rides?.folk || [])]
+  for (const o of queueing)
     if (o.d < 80) close.push(o)
     else if (o.d < 1400) many.put(o.x, o.y, o.z, o.yaw, o.n, 0, o.outfit)
   for (const o of crowd) {
@@ -228,7 +233,7 @@ function moveCrowd(sec, taken) {
   }
   close.sort((a, b) => a.d - (a.near ? 6 : 0) - b.d + (b.near ? 6 : 0))
   const nearest = new Set(close.slice(0, PARTS))
-  for (const o of [...crowd, ...PEOPLE.values()])
+  for (const o of [...crowd, ...queueing])
     if (o.near && !nearest.has(o)) {
       scene.remove(o.near)
       spare.push(o.near)
@@ -264,8 +269,8 @@ function moveCrowd(sec, taken) {
 }
 
 /* ---------- you ---------- */
-// The top of the Lauberhorn, facing down its run.
-const start = WIDE ? { x: -1414, z: -2060, yaw: -0.21 } : { x: 10, z: -792 }
+// Just below the top of the Lauberhorn lift, facing down its run.
+const start = WIDE ? { x: -1419, z: -2036, yaw: -0.21 } : { x: 10, z: -792 }
 const me = newSkier(start.x, start.z, world),
   key = {}
 let playing = false, // until then the title or the model is in front
@@ -414,7 +419,7 @@ function trails(dt) {
 async function wake() {
   // It stays dark until the ground at the top is there. If it cannot be fetched, you get up where you are.
   let there = true
-  if (WIDE) await travel(start.x, start.z).catch(() => (there = false))
+  if (WIDE) await travel(start.x, start.z, 15).catch(() => (there = false))
   if (!there) getUp()
   else if (built) {
     Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
@@ -477,6 +482,7 @@ const goodbye = (id) => {
   const f = friends.get(id)
   if (f) {
     scene.remove(f.o)
+    rides?.gone(id)
     f.tag.remove()
     friends.delete(id)
   }
@@ -537,7 +543,8 @@ const RIDING = 1,
   TUCK = 8,
   QUEUE = 16,
   LEFT = 32,
-  RIGHT = 64 // stepping round on the spot, when the number for the poles says how much
+  RIGHT = 64, // stepping round on the spot, when the number for the poles says how much
+  ELSEWHERE = 128 // on one of the rides in rides.js, which knows what the numbers mean
 function report(now) {
   if (!net || now - sent < 66) return
   sent = now
@@ -549,17 +556,22 @@ function report(now) {
       p.y + (doll ? 0 : HOP * me.light),
       p.z,
       me.yaw,
-      look.crouch,
-      look.lean,
-      look.roll,
-      ride ? ride.i : wait ? wait.ticket : me.stride,
-      ride ? ride.seat : wait ? wait.l.side * queue.SEAT : Math.abs(me.pace) || me.poling,
-      (ride ? RIDING : 0) |
+      ...(rides?.on
+        ? rides.report()
+        : [
+            look.crouch,
+            look.lean,
+            look.roll,
+            ride ? ride.i : wait ? wait.ticket : me.stride,
+            ride ? ride.seat : wait ? wait.l.side * queue.SEAT : Math.abs(me.pace) || me.poling,
+          ]),
+      (rides?.on ? ELSEWHERE : 0) |
+        (ride ? RIDING : 0) |
         (wait ? QUEUE : 0) |
         (doll ? FALLEN : 0) |
         (me.air ? AIR : 0) |
         (me.tuck ? TUCK : 0) |
-        (ride || wait || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
+        (ride || wait || rides?.on || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
     ].map(r),
   )
 }
@@ -574,8 +586,13 @@ function showFriends(now, dt) {
       last = f.p || p
     const chair = onChair(f)
     if (chair) p.copy(lift.chairs[chair.i].o.position).add(V(chair.seat, -3.15, -0.25))
-    f.o.visible = true
-    if (flags & FALLEN) {
+    const seat = flags & ELSEWHERE ? rides?.friend(f.id, f.reports.at(-1).s.slice(4, 9), f.o) : false
+    f.o.visible = seat !== null
+    if (seat) p.copy(f.o.position)
+    else if (flags & ELSEWHERE) {
+      stand(f.o, p, V(0, 1, 0), yaw)
+      f.o.pose({ crouch: 0.08 })
+    } else if (flags & FALLEN) {
       if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world)
       f.doll.hip.lerp(p, 0.02)
       for (let i = 0; i < 2; i++) f.doll.step(1 / 120)
@@ -663,6 +680,8 @@ const say = (h) => {
 const atLift = () => built && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {
   const left = clock.untilLast(sec)
+  const other = rides?.hint(me, hurry())
+  if (rides?.on) return touch.on && rides.riding ? '' : other
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
   if (dead) return 'That was a cliff'
   if (doll?.iced) return 'Go straight over the ice, and turn after it'
@@ -672,6 +691,7 @@ function hint(sec) {
   if (performance.now() < notice.until) return notice.text
   if (atLift())
     return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
+  if (other) return other
   if (performance.now() < intro) return touch.on ? HOW_TOUCH : HOW
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
@@ -684,6 +704,7 @@ addEventListener('keydown', (e) => {
   if (!e.repeat) press(e.code)
 })
 function press(code) {
+  if (rides?.press(code)) return
   key[code] = true
   if (code === 'Space' && !dead && doll?.age > 1.2) {
     getUp()
@@ -813,6 +834,23 @@ function stepQueue(now, dt) {
   }
 }
 
+/* ---------- the lifts and trains of other mountains ---------- */
+// `data` has the lifts and the railway of an area, in the shape of area.json. `ready(x, z)` gives a promise for the ground at a place.
+// The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
+let rides = null
+const openRides = (data, ready, planned = riding.plan(data, world.height)) =>
+  (rides = riding.rides(scene, world, planned, { ready, sound: tread }))
+if (planned)
+  openRides(
+    world.about,
+    (x, z, limit = 15) =>
+      travel(x, z, limit).catch((e) => {
+        tell('The ground there did not load. Try again in a while')
+        throw e
+      }),
+    planned,
+  )
+
 /* ---------- each frame ---------- */
 let last = performance.now(),
   acc = 0,
@@ -874,6 +912,9 @@ function frame(now) {
     if (dead) {
       if (gone > 4.2 && !travelling) wake()
     } else if (doll.age > 6 || (doll.age > 2.4 && doll.speed < 0.5)) getUp()
+  } else if (rides?.on) {
+    rides.step(me, sec, dt, asked(), rig)
+    acc = 0
   } else if (wait) stepQueue(chair, dt)
   else if (!ride) {
     acc += dt
@@ -887,11 +928,15 @@ function frame(now) {
     }
   }
   if (!wait && !ride && !doll) enterQueue(chair, sec)
+  if (!wait && !ride && !doll) rides?.enter(me, sec)
+  rides?.update(sec, cam.position, dt)
   lift.update(clock.liftSeconds(sec), now)
   moveQueue(chair, dt)
   const speed = me.v.length()
   if (doll) doll.draw()
-  else if (ride) {
+  else if (rides?.pose(me, hero)) {
+    // It has put you in your seat.
+  } else if (ride) {
     const c = lift.chairs[ride.i]
     me.p.copy(c.o.position).add(V(ride.seat, -3.15, -0.25))
     hero.position.copy(me.p)
@@ -899,9 +944,9 @@ function frame(now) {
     hero.pose({ sit: 1 })
     if (c.off || ride.done) {
       ride = null
-      Object.assign(me, newSkier(LIFT.x + 5, LIFT.z1 + 3, world))
-      me.yaw = 0.9
-      me.v.set(Math.sin(0.9), 0, Math.cos(0.9)).multiplyScalar(4)
+      Object.assign(me, newSkier(LIFT.x + queue.OFF.x, LIFT.z1 + queue.OFF.z, world))
+      me.yaw = queue.OFF.yaw
+      me.v.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(4)
       rig.on = false
     }
   } else {
@@ -946,7 +991,7 @@ function frame(now) {
   }
   const body = doll ? doll.hip : ride ? me.p : shown(),
     ground = world.height(body.x, body.z)
-  U.me.value.set(body.x, ride ? 9 : Math.max(0, body.y - ground), body.z)
+  U.me.value.set(body.x, ride || rides?.riding ? 9 : Math.max(0, body.y - ground), body.z)
   drift(dt)
   if (WIDE) {
     world.follow(body.x, body.z, me.v.x, me.v.z, dt)
@@ -960,24 +1005,24 @@ function frame(now) {
   report(now)
   draw()
   if (!playing) return // a test can ask for frames before play begins
-  $('#speed').innerHTML = ride || wait || doll ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
+  $('#speed').innerHTML = ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
   $('#clock').textContent = clock.face(hour)
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
-  $('#invite').hidden = !!(net || wait || ride)
+  $('#invite').hidden = !!(net || wait || ride || rides?.on)
   say(hint(sec))
-  touch.offer(ride ? 'Skip' : dead || wait ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : '')
+  touch.offer(ride || rides?.skips ? 'Skip' : dead || wait || rides?.on ? '' : !doll ? 'Crouch' : doll.age > 1.2 ? 'Get up' : '')
   const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({
     hour,
-    speed: ride ? 6 : doll ? doll.speed * 0.6 : speed,
-    onSnow: !me.air && !ride && !doll && !wait,
+    speed: ride || rides?.riding ? 6 : doll ? doll.speed * 0.6 : speed,
+    onSnow: !me.air && !ride && !doll && !wait && !rides?.on,
     piste: me.piste,
     slip: me.slip,
     ice: me.lost,
     side: me.side,
     edge: Math.abs(me.edge),
-    liftNear: clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0,
-    riding: !!ride,
+    liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
+    riding: !!ride || !!rides?.riding,
   })
 }
 const pan = { yaw: 0, up: 0 }
@@ -989,7 +1034,9 @@ function aim(body, speed, dt) {
   }
   for (const k in pan) pan[k] += (want[k] - pan[k]) * ease(8, dt)
   if (want.yaw || want.up || Math.abs(pan.yaw) + Math.abs(pan.up) > 0.02) drag(rig, pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)
-  if (ride) {
+  if (rides?.view(rig, me, dt)) {
+    // It has moved the camera.
+  } else if (ride) {
     // The view drifts out from behind you to the side of the chair, and can be dragged round it.
     if (!ride.eye) Object.assign(ride, { eye: rig.eye.clone().sub(body), at: rig.at.clone().sub(body) })
     ride.eye.lerp(V(6.4, 2.3, 1.6), ease(0.9, dt))
@@ -1013,7 +1060,8 @@ function aim(body, speed, dt) {
     const walking = me.poling > 0.2 && speed < 4.5,
       ahead = follow(course, world, body.x, body.z, dt, me.yaw).view,
       yaw = wait ? Math.PI : walking ? me.yaw : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw
-    chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0)
+    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, 1.9)
+    else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0)
   }
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
   cam.position.copy(rig.eye)
@@ -1034,10 +1082,12 @@ function draw() {
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
-async function travel(x, z) {
+// It takes as long as it must, unless a `limit` in seconds is given, and then it fails when that has passed.
+async function travel(x, z, limit = Infinity) {
   travelling = true // nothing else may paint the light meanwhile
   try {
-    await world.settle(x, z)
+    if (limit < Infinity && !world.sure(x, z) && !(await world.reachable(limit))) throw new Error('The server is away')
+    if (!(await world.settle(x, z, 700, limit))) throw new Error('The ground did not come')
     paint.move(world.origin)
     await paint.develop(gl, rest)
     world.arrive()
@@ -1068,6 +1118,7 @@ $('#c').addEventListener('webglcontextrestored', async () => {
 window.G = {
   put: (x, z, yaw = 0, speed = 0) => {
     ride = wait = doll = null
+    rides?.drop()
     dead = 0
     rig.on = false
     Object.assign(me, newSkier(x, z, world))
@@ -1088,6 +1139,8 @@ window.G = {
   seconds,
   look,
   touch,
+  openRides,
+  rides: () => rides,
   rig,
   crowd,
   lines,

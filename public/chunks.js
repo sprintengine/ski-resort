@@ -1,16 +1,16 @@
 // The worker for a place that is too big to load at once. It fetches the ground in pieces of 512 m, unpacks them, and works
 // out everything that the painter needs to know about each one, so that the page only has to pass it on.
 import { area } from './areas.js'
-import { brush, drifts, half, range } from './maps.js'
+import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { COVER, unpack, unpackFar } from './unpack.js'
+import { cleared, level } from './ropeway.js'
 const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
   W = N + 2 * PAD,
   LONG = N * CELL,
   { west, north, data } = area(),
   from = new URL(data, import.meta.url)
-const SIZE = 6 // numbers for each tree: where it stands, how tall it is, a number of its own, and whether it is bare
 const WOOD = 0.4 // the part of the trees that is drawn, which makes a wood as thick as it is on the first mountain
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   ss = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
@@ -83,6 +83,8 @@ const chance = (x, z) => {
   const v = Math.sin(x * 12.99 + z * 78.23) * 43758.5
   return v - Math.floor(v)
 }
+// Where the lifts and the stations stand: the snow that is level for them, what throws a shadow, and where no tree may be.
+let stands = { pads: [], boxes: [], clear: [] }
 function piece(key, { H: heights, trees, houses }) {
   const [c, r] = key.split('_').map(Number),
     x0 = west + c * LONG,
@@ -91,7 +93,13 @@ function piece(key, { H: heights, trees, houses }) {
     ground = new Uint8Array(N * N * 4),
     M = new Uint8Array(N * N),
     lane = new Uint16Array(N * N),
-    best = new Float32Array(N * N).fill(99)
+    best = new Float32Array(N * N).fill(99),
+    by = (o, r) => o.x > x0 - r && o.z > z0 - r && o.x < x0 + LONG + r && o.z < z0 + LONG + r,
+    pads = stands.pads.filter((p) => by(p, 60))
+  // The edge that is shared with the next piece is made level in both.
+  if (pads.length)
+    for (let i = 0; i < heights.length; i++)
+      heights[i] = level(pads, x0 + ((i % W) - PAD) * CELL, z0 + (Math.floor(i / W) - PAD) * CELL, heights[i])
   const near = beside.get(key) || []
   for (let k = 0; k < near.length; k += 2) {
     const p = lines[near[k]],
@@ -138,25 +146,60 @@ function piece(key, { H: heights, trees, houses }) {
   // What casts the shadows: the ground, with the trees and the buildings on it.
   const tall = H.slice(),
     many = Math.round((trees.length / 5) * WOOD),
-    stand = new Float32Array(many * SIZE)
+    stand = [], // six numbers for each tree: where it stands, how tall it is, a number of its own, and whether it is bare
+    clear = stands.clear.filter((c) => by(c, c.r))
   const raise = (a, b, y) => {
     if (a >= 0 && b >= 0 && a < N && b < N) tall[b * N + a] = Math.max(tall[b * N + a], y)
   }
   for (let i = 0; i < many; i++) {
     const [x, y, z, h, bare] = trees.subarray(i * 5, i * 5 + 5)
-    stand.set([x, y - 0.3, z, h, chance(x, z), bare], i * SIZE)
+    if (cleared(clear, x, z)) continue
+    stand.push(x, level(pads, x, z, y) - 0.3, z, h, chance(x, z), bare)
     raise(Math.round((x - x0) / CELL), Math.round((z - z0) / CELL), y + h * 0.8)
   }
+  for (const { x, z, w, d, a, top } of stands.boxes.filter((b) => by(b, 20)))
+    for (let u = -w / 2; u <= w / 2; u++)
+      for (let v = -d / 2; v <= d / 2; v++)
+        raise(
+          Math.round((x + u * Math.cos(a) + v * Math.sin(a) - x0) / CELL),
+          Math.round((z - u * Math.sin(a) + v * Math.cos(a) - z0) / CELL),
+          top,
+        )
   const track = new Uint8Array(N * N * 4)
   for (let i = 0; i < track.length; i += 4) track[i] = 128
   return {
     key,
     H,
     M,
-    trees: stand,
+    trees: new Float32Array(stand),
     houses,
     pictures: { tall, lane, ground: [ground, ...smaller(ground, N, 6)], track: [track, ...smaller(track, N, 3)] },
   }
+}
+// The map has one more row of pieces all round it. They have no trees and no houses, and their ground goes on from the last of the
+// survey in the shape of the coarse map.
+let size = null, // columns and rows
+  farAt = null
+const inside = (key) =>
+  key
+    .split('_')
+    .map((v, i) => clamp(+v, 0, size[i] - 1))
+    .join('_')
+function beyond(key, { H: last }) {
+  const [c, r, a, b] = `${key}_${inside(key)}`.split('_').map(Number),
+    H = new Float32Array(W * W)
+  for (let j = 0; j < W; j++)
+    for (let i = 0; i < W; i++) {
+      const x = c * N + i - PAD,
+        z = r * N + j - PAD,
+        u = clamp(x, a * N, a * N + N - 1),
+        v = clamp(z, b * N, b * N + N - 1)
+      H[j * W + i] =
+        farAt(west + x * CELL, north + z * CELL) -
+        farAt(west + u * CELL, north + v * CELL) +
+        last[(v - b * N + PAD) * W + u - a * N + PAD]
+    }
+  return { H, trees: new Float32Array(0), houses: [] }
 }
 const buffers = (o) => (ArrayBuffer.isView(o) ? [o.buffer] : o && typeof o === 'object' ? Object.values(o).flatMap(buffers) : [])
 
@@ -182,6 +225,8 @@ async function begin() {
     far = [maps.near, maps.rim].map(distant),
     pictures = { drifts: drifts(), range: range(), brush: brush() },
     first = { about, lines: lines.map((l) => l.slice()), far, pictures, drawn: drawn() }
+  size = [about.columns, about.rows]
+  farAt = coarse(far.map((m) => ({ ...m, H: m.H.slice() }))) // the page is given the other copy
   postMessage({ first }, buffers([first.lines, far, pictures]))
 }
 
@@ -202,7 +247,7 @@ function load() {
     loading++
     packed.set(
       key,
-      get(`${key}.bin`)
+      get(`${inside(key)}.bin`)
         .catch(() => (setTimeout(() => (packed.delete(key), load(), work()), 1000), undefined)) // the network may come back
         .then((b) => {
           loading--
@@ -224,7 +269,9 @@ async function work() {
     busy = key
     const bytes = packed.get(key)
     if (bytes) {
-      const p = piece(key, await unpack(bytes, ...key.split('_').map(Number)))
+      const real = inside(key),
+        came = await unpack(bytes, ...real.split('_').map(Number)),
+        p = piece(key, real === key ? came : beyond(key, came))
       postMessage({ piece: p }, buffers(p))
     } else postMessage({ missing: key })
     // Whatever has not been asked for lately is let go.
@@ -237,6 +284,7 @@ async function work() {
   working = false
 }
 onmessage = ({ data: m }) => {
+  if (m.stands) return (stands = m.stands) // it comes before the first list
   soon = m.soon
   need = m.need.filter((k) => k !== busy)
   load()
