@@ -32,7 +32,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Flick the tails round to one side | tap A or D twice |
 | Slow down in a snowplough | hold S |
 | Stop hard, sideways | hold S and turn, or tap S twice |
-| Push with your poles on the flat, or climb | hold W |
+| Push with your poles, kick off from your skis, or climb | hold W when you are slow |
+| Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
 | Move the camera | the arrow keys, or drag |

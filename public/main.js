@@ -621,6 +621,7 @@ function showFriends(now, dt) {
                 air: flags & AIR ? 1 : 0,
                 stride,
                 pole: flags & (LEFT | RIGHT) ? 0 : pole,
+                kick: kicks(f.v.length()),
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
               },
@@ -905,6 +906,8 @@ function turned(x, z, yaw, speed) {
     steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
   return facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
 }
+// How much they kick off from their skis, and do not only push with the poles.
+const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
 const herd = WIDE ? () => {} : wildlife(scene, world)
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05)
@@ -991,10 +994,10 @@ function frame(now) {
     // The body keeps facing down the run while the skis turn under it.
     const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed)
     look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
-    look.over += (me.over - look.over) * ease(8, dt)
+    look.over += (Math.max(me.over, me.drive) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
     const crouch = clamp(
-      (me.tuck ? 0.95 : 0.2 + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
+      (me.tuck ? 0.95 : 0.2 + 0.42 * me.drive + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
         look.squash * 0.6 -
         (me.time - me.released < 0.25 ? 0.2 : 0) -
         0.25 * me.light,
@@ -1012,6 +1015,7 @@ function frame(now) {
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
+      kick: kicks(speed),
       over: look.over * (1 - Math.abs(me.pace)),
       pace: me.pace,
       stride: me.stride,

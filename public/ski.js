@@ -37,6 +37,7 @@ export const newSkier = (x, z, world) => ({
   charge: 0,
   plough: 0,
   poling: 0,
+  drive: 0, // how far they press forward in their boots to go faster, from 0 to 1
   stride: 0,
   time: 0,
   released: -9,
@@ -97,6 +98,7 @@ export function tapped(tap, x, y, dt, soon) {
   return twice ? tap.held : ''
 }
 export const PACE = 0.5 // how far one step round on the spot turns you, in radians
+const SKATE = 8.5 // metres a second, up to which kicking off from one ski and then the other still helps
 const FLICK = 0.33 // how many seconds the tails take to swing round
 
 // Ice holds you up for as long as you ask nothing of it. Skis that turn or brake on it slip away, and after `BALANCE` seconds
@@ -153,6 +155,9 @@ export function step(me, input, world, dt, emit = () => {}) {
         : me.slide > 0.5
           ? 'slide'
           : 'carve'
+  // Once the skis run too fast to kick, whoever wants to go faster presses forward and gets out of the wind.
+  const drive = forward && !back && !tuck && !me.halt ? smooth(SKATE * 0.7, SKATE, speed) : 0
+  me.drive += (drive - me.drive) * ease(4, dt)
   me.plough += ((me.mode === 'plough' ? 1 : 0) - me.plough) * ease(8, dt)
 
   const ice = me.air ? 0 : world.ice?.(p.x, p.z) || 0,
@@ -302,19 +307,23 @@ export function step(me, input, world, dt, emit = () => {}) {
     if (along < 0) v.addScaledVector(f, -along * ease(5, dt))
 
     speed = v.length()
-    let drag = mix(0.085, 0.035, me.piste) * G + (tuck ? 0.0028 : 0.005) * speed * speed
+    let drag = mix(0.085, 0.035, me.piste) * G + (tuck ? 0.0028 : mix(0.005, 0.0034, me.drive)) * speed * speed
     drag += (me.plough * 6.5 + (me.mode === 'stop' ? 11 : 0)) * (1 - 0.9 * slick)
     if (speed > 0.001) v.multiplyScalar(Math.max(0, 1 - (drag * dt) / speed))
 
     // Pushing with the poles: quick enough on the flat, and slow work uphill.
     const uphill = Math.max(0, f.y)
-    const cruise = Math.max(1, 4.2 - 10 * uphill)
-    if (forward && v.dot(f) < cruise) {
+    // Above that they kick off from their skis as well, which helps less the faster they go, and not at all up a hill or in a turn.
+    const cruise = Math.max(1, 4.2 - 10 * uphill),
+      most = mix(cruise, SKATE, clamp(1 - 12 * uphill, 0, 1) * mix(0.5, 1, me.piste) * (a > 0.3 ? 0 : 1)),
+      going = v.dot(f),
+      help = going < cruise ? 1 : going < most ? 1 - smooth(cruise, most, going) : 0
+    if (forward && help > 0.02) {
       const before = Math.floor(me.stride)
       me.stride += dt / 1.05
       if (Math.floor(me.stride) !== before) emit('pole', 1)
       me.poling = Math.min(1, me.poling + dt * 9)
-      v.addScaledVector(f, (G * uphill + 0.4 + 5 * Math.max(0, Math.sin((me.stride % 1) * Math.PI * 2))) * dt)
+      v.addScaledVector(f, help * (G * uphill + 0.4 + 5 * Math.max(0, Math.sin((me.stride % 1) * Math.PI * 2))) * dt)
     }
 
     // Standing up out of a crouch. Down the back of a bump it drives you on, and anywhere else it is a hop.
