@@ -4,7 +4,7 @@ import { area } from './areas.js'
 import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { atlas, inside as covers, readVillage, solids } from './houses.js'
-import { COVER, unpack, unpackFar } from './unpack.js'
+import { COVER, nearest, unpack, unpackFar } from './unpack.js'
 import { cleared, level } from './ropeway.js'
 const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
@@ -187,13 +187,8 @@ function piece(key, { H: heights, trees }) {
 }
 // The map has one more row of pieces all round it. They have no trees and no houses, and their ground goes on from the last of the
 // survey in the shape of the coarse map.
-let size = null, // columns and rows
-  farAt = null
-const inside = (key) =>
-  key
-    .split('_')
-    .map((v, i) => clamp(+v, 0, size[i] - 1))
-    .join('_')
+let farAt = null
+const inside = (key) => nearest(...key.split('_').map(Number)).join('_')
 function beyond(key, { H: last }) {
   const [c, r, a, b] = `${key}_${inside(key)}`.split('_').map(Number),
     H = new Float32Array(W * W)
@@ -236,7 +231,6 @@ async function begin() {
     far = [maps.near, maps.rim].map(distant),
     pictures = { drifts: drifts(), range: range(), brush: brush() },
     first = { about, village, lines: lines.map((l) => l.slice()), far, pictures, drawn: drawn() }
-  size = [about.columns, about.rows]
   farAt = coarse(far.map((m) => ({ ...m, H: m.H.slice() }))) // the page is given the other copy
   postMessage({ first }, buffers([first.lines, far, pictures]))
 }

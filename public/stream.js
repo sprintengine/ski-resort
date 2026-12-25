@@ -4,6 +4,7 @@
 // to the other over a whole piece, so that there is never a step or a hole.
 import { area } from './areas.js'
 import { coarse } from './maps.js'
+import { nearest } from './unpack.js'
 import { CELL, obstacles, S } from './world.js'
 const { west, north } = area(),
   N = 256, // heights along one side of a piece
@@ -65,7 +66,7 @@ export function open({ about, lines, far, worker }) {
   const keyAt = (c, r) => `${c}_${r}`,
     slotOf = (c, r) => mod(r, SIDE) * SIDE + mod(c, SIDE),
     // The map has one more row of pieces all round it, which the worker makes up, so that the last real ones have neighbours too.
-    exists = (c, r) => c >= -1 && r >= -1 && c <= about.columns && r <= about.rows,
+    exists = (c, r) => (([a, b]) => Math.max(Math.abs(a - c), Math.abs(b - r)) <= 1)(nearest(c, r)),
     within = (c, r) => c >= origin[0] && r >= origin[1] && c < origin[0] + SIDE && r < origin[1] + SIDE
 
   const farAt = coarse(far)
@@ -124,10 +125,13 @@ export function open({ about, lines, far, worker }) {
       return [u * l, l, v * l]
     },
     // Whether the ground itself is there, and not only the coarse map of it. Past the edge of play there is nothing to wait for.
-    sure: (x, z) => near(clamp(x, world.edge[0], world.edge[1]), clamp(z, world.edge[2], world.edge[3])) >= 1,
+    sure: (x, z) => near(...play(x, z)) >= 1,
     // Slows somebody down who is about to come to ground that has not arrived, and stops them where it begins. They can still turn
     // and go back. `from` is where they were a moment ago. It says whether it had to do anything.
     hold({ p, v }, from, dt) {
+      const [x, z] = play(p.x, p.z)
+      if (x !== p.x) p.x = x
+      if (z !== p.z) p.z = z
       if (!world.sure(from.x, from.z) || world.sure(p.x + v.x, p.z + v.z)) return false
       const slow = Math.exp(-3 * dt)
       v.x *= slow
@@ -152,7 +156,16 @@ export function open({ about, lines, far, worker }) {
     attach: (p) => (painter = p),
   }
   const m = 40
-  world.edge = [west + m, west + about.columns * LONG - m, north + m, north + about.rows * LONG - m]
+  world.edge = [west + about.first * LONG + m, west + about.columns * LONG - m, north + m, north + about.rows * LONG - m]
+  // The place on the map that is nearest to another one. The map is a rectangle with a corner missing in the south-west.
+  const [, , , last] = world.edge,
+    [side, deep] = [west + m, north + about.deep * LONG - m]
+  function play(x, z) {
+    x = clamp(x, world.edge[0], world.edge[1])
+    z = clamp(z, world.edge[2], last)
+    if (x >= side || z <= deep) return [x, z]
+    return side - x < z - deep ? [side, z] : [x, deep]
+  }
 
   worker.onmessage = ({ data }) => {
     if (data.missing) absent.add(data.missing)

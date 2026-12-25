@@ -17,9 +17,14 @@ WORK = DATA / 'work'
 BASE = 1200  # metres above the sea at which the game has its zero
 MIDDLE = (2640501, 1158011)  # where x and z are 0
 SIZE, CELL, COLUMNS, ROWS, EDGE = 512, 2, 25, 27, 4
-WEST, NORTH = -COLUMNS * SIZE // 2, -ROWS * SIZE // 2
+WEST, NORTH = -COLUMNS * SIZE // 2, -ROWS * SIZE // 2  # where column 0 and row 0 begin
+# The map has grown to the west since it was first made. The columns there count down from -1, so that no chunk changed its name.
+FIRST = -9
+DEEP = 24  # those columns have only so many rows: nobody gets up the walls that are further south
+LEFT, WIDE = WEST + FIRST * SIZE, (COLUMNS - FIRST) * SIZE  # the west edge of the map, and how far it is to the east edge
 # The survey has a few more pixels than the map on every side. Pixel (0, 0) of it stands at (X0, Z0).
-W, H_, X0, Z0 = 6500, 7000, 2634001 - MIDDLE[0], MIDDLE[1] - 1164999
+E0, TILES = 2629, 18
+W, H_, X0, Z0 = TILES * 500, 7000, E0 * 1000 + 1 - MIDDLE[0], MIDDLE[1] - 1164999
 STEP = 1.5  # metres between two points of a run while it is being groomed
 DIG = 3  # metres that a groomer cuts or fills before the run starts to tilt with the hill
 SNOW, PISTE, FOREST, ROCK, WATER, BUILDING, ROAD, RAIL, SCREE, GLACIER = range(10)
@@ -55,7 +60,7 @@ def line_of(geometry):
 
 read = lambda name: json.load(open(DATA / 'osm' / f'{name}.json'))['elements']
 tag = lambda e, *names: next((e['tags'][n] for n in names if e.get('tags', {}).get(n)), '')
-inside = lambda q, m=0: (np.abs(q[:, 0]) < -WEST - m) & (np.abs(q[:, 1]) < -NORTH - m)
+inside = lambda q, m=0: (q[:, 0] > LEFT + m) & (q[:, 0] < -WEST - m) & (np.abs(q[:, 1]) < -NORTH - m)
 
 
 # ---------- the survey ----------
@@ -64,9 +69,9 @@ def survey():
     f = WORK / 'survey.f4'
     if not f.exists():
         out = np.memmap(f, 'f4', 'w+', shape=(H_, W))
-        for i in range(13):
+        for i in range(TILES):
             for j in range(14):
-                a = np.asarray(Image.open(DATA / 'tiles' / f'{2634 + i}-{1164 - j}.tif'), 'f4')
+                a = np.asarray(Image.open(DATA / 'tiles' / f'{E0 + i}-{1164 - j}.tif'), 'f4')
                 assert a.min() > 0, 'a tile has holes'
                 out[j * 500 : j * 500 + 500, i * 500 : i * 500 + 500] = a - BASE
         out.flush()
@@ -315,7 +320,10 @@ def find_runs(S, tracks):
         loose = bool(tag(e, 'tunnel') or tag(e, 'bridge'))
         if not loose and y[0] < y[-1] - (1 if length(q) < 100 else 3):
             q = q[::-1]
-        name = name.replace('Weltcup-Abfahrt', '').replace('Weltcup ', '').strip()
+        # Some names are those of races, and the game does without them.
+        for race in ('Weltcup-Abfahrt', 'Weltcup ', 'Variante Inferno', 'Fis'):
+            name = name.replace(race, '')
+        name = name.strip()
         if number and name.startswith(number + ' '):
             name = name[len(number) :].strip()
         if name.startswith('Speedcheck') or name.isdigit():
@@ -665,14 +673,32 @@ def trace_rail(S):
     return lines
 
 
+def climb(H, pts):
+    """The points of a funicular. It climbs evenly from one level station to the other, in a tunnel wherever the hill is higher."""
+    d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts[:, :2], axis=0).T))])
+    snow = at(H, pts[:, 0], pts[:, 1])
+    y = np.interp(d, [LEVEL, d[-1] - LEVEL], snow[[0, -1]])
+    under = (snow - y > 3) & (d > LEVEL) & (d < d[-1] - LEVEL)
+    return [[one(x), one(v), one(z), int(t)] for (x, z, _), v, t in zip(pts, y, under)]
+
+
+LEVEL = 32  # metres of level track that a train needs at a station
+
+
 def find_rail(S, H, off, tracks):
-    lines = [{**t, 'points': rail_to_snow(H, off, lay(S, H, t['points']))} for t in tracks]
+    lines = [{**t, 'points': climb(H, t['points']) if t['kind'] == 'funicular' else rail_to_snow(H, off, lay(S, H, t['points']))} for t in tracks]
     served, stops = [], find_stops()
     for name, spots in stops.items():
         for p in spots:
             best = min(((math.dist(p, (v[0], v[2])), v) for l in lines for v in l['points']), key=lambda t: t[0])
             if best[0] < 60 and not any(s['name'] == name and math.dist(p, (s['x'], s['z'])) < 200 for s in served):
                 served.append(dict(name=name, x=best[1][0], y=best[1][1], z=best[1][2]))
+    # The map has no stations for the funicular. The upper one is called after the hill, and the lower one after the railway.
+    for name, kind, through in LINES:
+        for l in lines:
+            if kind == l['kind'] == 'funicular':
+                for s, p in ((name, l['points'][0]), (through[-1], l['points'][-1])):
+                    served.append(dict(name=s, x=p[0], y=p[1], z=p[2]))
     return dict(stations=served, lines=lines)
 
 
@@ -777,7 +803,7 @@ def plant(H, off, cover, wood, bush, clear):
     """Trees for every chunk. Woods are thick inside, open towards their edges and thin out up to the tree line."""
     dice = np.random.default_rng(7)
     GAP = 6.5  # metres between trees where a wood is thickest
-    clump = noise((ROWS * SIZE // 8, COLUMNS * SIZE // 8), 7, dice)
+    clump = noise((ROWS * SIZE // 8, WIDE // 8), 7, dice)
     out = {}
     for row in range(ROWS):
         # The strip has a margin, so that the distance to the edge of the wood is right at the edges of a chunk.
@@ -789,12 +815,12 @@ def plant(H, off, cover, wood, bush, clear):
         gz, gx = np.gradient(h, CELL)
         steep = np.degrees(np.arctan(np.hypot(gx, gz)))
         ok = (clear[lo:hi] == 0) & (np.array(off[lo:hi]) > 3) & (steep < 47) & np.isin(cover[lo:hi], (SNOW, FOREST, SCREE))
-        n, m = int(SIZE / GAP), int(COLUMNS * SIZE / GAP)
+        n, m = int(SIZE / GAP), int(WIDE / GAP)
         z = z0 + (np.arange(n)[:, None] + dice.random((n, m))) * SIZE / n
-        x = WEST + (np.arange(m)[None] + dice.random((n, m))) * COLUMNS * SIZE / m
+        x = LEFT + (np.arange(m)[None] + dice.random((n, m))) * WIDE / m
         i, j = np.round((z - Z0) / CELL).astype(int) - lo, np.round((x - X0) / CELL).astype(int)
         up = h[i, j] + BASE  # metres above the sea
-        lumps = clump[np.clip(((z - NORTH) / 8).astype(int), 0, clump.shape[0] - 1), np.clip(((x - WEST) / 8).astype(int), 0, clump.shape[1] - 1)]
+        lumps = clump[np.clip(((z - NORTH) / 8).astype(int), 0, clump.shape[0] - 1), np.clip(((x - LEFT) / 8).astype(int), 0, clump.shape[1] - 1)]
         high = smooth(1700, 2200, up)
         chance = np.where(w[i, j] > 0, (0.3 + 0.65 * smooth(2, 26, deep[i, j])) * (1 - 0.85 * high) * (0.45 + 1.1 * smooth(0.25, 0.75, lumps)), 0)
         chance = np.maximum(chance, np.where(bush[lo:hi][i, j] > 0, 0.05 * (1 - high), 0))
@@ -804,7 +830,7 @@ def plant(H, off, cover, wood, bush, clear):
         t = np.column_stack([x[yes], z[yes], tall[yes], bare[yes]])
         dice.shuffle(t)  # so that a game that draws only the first half of the trees still draws the whole wood
         c = np.floor((t[:, 0] - WEST) / SIZE).astype(int)
-        for column in range(COLUMNS):
+        for column in range(FIRST, COLUMNS):
             out[column, row] = t[c == column]
     return out
 
@@ -909,9 +935,9 @@ def write_chunk(column, row, H, cover, trees, houses):
 def far_grid(S, H, cover, peaks):
     """The valley at 16 m. A height is the mean of the ground round it, but a peak keeps its real height."""
     k = 8
-    w, h = COLUMNS * SIZE // 16, ROWS * SIZE // 16
+    w, h = WIDE // 16, ROWS * SIZE // 16
     out, most = np.zeros((h, w), 'f4'), np.zeros((h, w), 'u1')
-    c0, r0 = (WEST - X0) // CELL, (NORTH - Z0) // CELL
+    c0, r0 = (LEFT - X0) // CELL, (NORTH - Z0) // CELL
     for r in range(h):
         i = r0 + r * k
         a = np.array(H[i - 6 : i + 7, c0 - 6 : c0 + w * k + 7], 'f8')
@@ -926,16 +952,19 @@ def far_grid(S, H, cover, peaks):
         count[[ROAD, RAIL, BUILDING]] *= 0.8
         most[r] = count.argmax(0)
     for x, z, y in peaks:
-        i, j = round((z - NORTH) / 16), round((x - WEST) / 16)
+        i, j = round((z - NORTH) / 16), round((x - LEFT) / 16)
         if 0 <= i < h and 0 <= j < w:
             out[i, j] = max(out[i, j], y)
     return out, most
 
 
+RIM = -19200, -13312  # the north-west corner of the land round the valley
+
+
 def rim_grid(near, near_cover):
     """The land round the valley at 64 m, from the Copernicus model of the earth, with the survey in the middle."""
-    w, h, cell = 400, 416, 64
-    x, z = -12800 + np.arange(w) * cell, -13312 + np.arange(h) * cell
+    w, h, cell = 500, 416, 64
+    x, z = RIM[0] + np.arange(w) * cell, RIM[1] + np.arange(h) * cell
     xx, zz = np.meshgrid(x, z)
     lat, lon = degrees(xx + MIDDLE[0], MIDDLE[1] - zz)
     out = np.zeros((h, w), 'f4')
@@ -950,7 +979,7 @@ def rim_grid(near, near_cover):
     gz, gx = np.gradient(out, cell)
     steep, up = np.degrees(np.arctan(np.hypot(gx, gz))), out + BASE
     cover = np.where(steep > 42, ROCK, np.where((up < 1850) & (steep > 14), FOREST, np.where((up > 2900) & (steep < 28), GLACIER, SNOW))).astype('u1')
-    i, j = (NORTH + 13312) // cell, (WEST + 12800) // cell
+    i, j = (NORTH - RIM[1]) // cell, (LEFT - RIM[0]) // cell
     a, c = near[::4, ::4], near_cover[::4, ::4]
     # The two sources differ by a few metres, which is spread over the last kilometre before the survey begins.
     gap = a - out[i : i + a.shape[0], j : j + a.shape[1]]
@@ -966,7 +995,7 @@ def rim_grid(near, near_cover):
 
 def write_far(near, near_cover, rim, rim_cover):
     head, body = struct.pack('<II', 0x32464757, 0), b''
-    for h, c, x, z, cell, step in ((near, near_cover, WEST, NORTH, 16, 0.25), (rim, rim_cover, -12800, -13312, 64, 1)):
+    for h, c, x, z, cell, step in ((near, near_cover, LEFT, NORTH, 16, 0.25), (rim, rim_cover, *RIM, 64, 1)):
         low = math.floor(h.min())
         head += struct.pack('<HHfffff', h.shape[1], h.shape[0], x, z, cell, low, step)
         body += planes(h, low, step) + c.tobytes()
@@ -1026,7 +1055,7 @@ def main():
         if kind not in ('village', 'hamlet', 'peak', 'saddle') or not tag(e, 'name'):
             continue
         x, z = place(e['lat'], e['lon'])
-        if abs(x) > -WEST - 20 or abs(z) > -NORTH - 20:
+        if not inside(np.array([[x, z]]), 20)[0]:
             continue
         if kind == 'peak':
             i, j = round((z - Z0) / CELL), round((x - X0) / CELL)
@@ -1038,14 +1067,14 @@ def main():
     for e in read('build'):
         if tag(e, 'building') in ('church', 'chapel') and tag(e, 'name'):
             x, z = next(shapes([e]))[0][0].mean(0)
-            if abs(x) < -WEST and abs(z) < -NORTH:
+            if inside(np.array([[x, z]]))[0]:
                 places.append(dict(name=tag(e, 'name'), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
     near, near_cover = far_grid(S, H, cover, peaks)
     write_far(near, near_cover, *rim_grid(near, near_cover))
     by = {}
     for b in houses:
         by.setdefault((math.floor((b[0] - WEST) / SIZE), math.floor((b[1] - NORTH) / SIZE)), []).append(b)
-    sizes = {(c, r): write_chunk(c, r, H, cover, trees[c, r], by.get((c, r), [])) for r in range(ROWS) for c in range(COLUMNS)}
+    sizes = {(c, r): write_chunk(c, r, H, cover, trees[c, r], by.get((c, r), [])) for r in range(ROWS) for c in range(FIRST, COLUMNS) if c >= 0 or r < DEEP}
     every = round(6 / STEP)
     kept = lambda n: np.unique(np.append(np.arange(0, n - every // 2, every), n - 1))
     first = max((r for r in runs if r['number'] == '36'), key=lambda r: r['y'][0])
@@ -1057,6 +1086,8 @@ def main():
         cell=CELL,
         west=WEST,
         north=NORTH,
+        first=FIRST,
+        deep=DEEP,
         columns=COLUMNS,
         rows=ROWS,
         start=start,

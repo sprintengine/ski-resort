@@ -11,7 +11,7 @@ import { level } from '../public/ropeway.js'
 export function rooms(about, maps) {
   const { west, north, stops } = AREAS.find((a) => a.data),
     far = coarse([maps.near, maps.rim]),
-    edge = [west + 40, west + about.columns * 512 - 40, north + 40, north + about.rows * 512 - 40],
+    edge = [west + about.first * 512 + 40, west + about.columns * 512 - 40, north + 40, north + about.rows * 512 - 40],
     { lifts, trains, boxes, pads } = plan({ ...about, stops, edge }, far),
     list = boxes.map(({ x, z, w, d, a }) => ({ x, z, w, d, a }))
   const strip = ([ax, az], [bx, bz], wide, more) =>

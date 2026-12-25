@@ -45,7 +45,7 @@ const { west, north, stops } = area(),
   about = JSON.parse(file('area.json')),
   maps = await unpackFar(file('far.bin')),
   far = coarse([maps.near, maps.rim]),
-  edge = [west + 40, west + about.columns * LONG - 40, north + 40, north + about.rows * LONG - 40],
+  edge = [west + about.first * LONG + 40, west + about.columns * LONG - 40, north + 40, north + about.rows * LONG - 40],
   planned = plan({ ...about, stops, edge }, far)
 
 // The ground as the worker makes it, with only the pieces near by in memory.
