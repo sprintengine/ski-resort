@@ -559,7 +559,9 @@ def find_lifts(H):
             except ValueError:
                 pass
         lifts.append(lift)
-    return lifts
+    # Players tell each other which lift they are on by its place in this list. The lifts that the map gained when it grew to the west
+    # therefore come after all of those that it had before.
+    return sorted(lifts, key=lambda l: min(p[0] for p in l['points']) < WEST)
 
 
 LINES = [  # name, kind, the stations that it goes through
