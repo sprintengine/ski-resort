@@ -705,6 +705,7 @@ LEVEL = 32  # metres of level track that a train needs at a station
 # Houses that the game has made up, because every summit wants one: a round one on the Schilthorn and a chalet at Birg. Each stands
 # where the snow is most level, clear of the runs and of the ways out of the cable cars.
 LODGES = [('lookout', -10138, 1696), ('chalet', -8462, 1201)]
+MURREN = -4900  # the houses of Mürren and Gimmelwald stand west of this
 
 
 def find_rail(S, H, off, tracks):
@@ -746,6 +747,20 @@ def find_ropes(lifts):
             y = (a[1] + a[3]) * (1 - t) + (b[1] + b[3]) * t - 0.015 * span * 4 * t * (1 - t)
             out.append(np.column_stack([a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t, y]))
     return np.vstack(out)
+
+
+def wings(box, q):
+    """Cuts the box of a big building into parts of at most 16 m, and keeps the ones that its footprint fills."""
+    x, z, w, d, a = box
+    c, s = math.cos(a), math.sin(a)
+    n, m = math.ceil(w / 16), math.ceil(d / 16)
+    shape = Image.new('1', (n * 20, m * 20))
+    u, v = (q[:, 0] - x) * c - (q[:, 1] - z) * s, (q[:, 0] - x) * s + (q[:, 1] - z) * c
+    ImageDraw.Draw(shape).polygon([((i / w + 0.5) * n * 20, (j / d + 0.5) * m * 20) for i, j in zip(u, v)], fill=1)
+    full = np.array(shape).reshape(m, 20, n, 20).mean((1, 3))
+    for j, i in np.argwhere(full > 0.45):
+        u, v = ((i + 0.5) / n - 0.5) * w, ((j + 0.5) / m - 0.5) * d
+        yield x + u * c + v * s, z - u * s + v * c, w / n, d / m, a
 
 
 def find_houses(S, runs, lifts):
@@ -793,7 +808,11 @@ def find_houses(S, runs, lifts):
                     print(f'house under a rope at {best[1]:.0f}, {best[2]:.0f}:', f'made {high:.1f} m high' if high > 2.5 else 'left out')
                     if high <= 2.5:
                         continue
-                houses.append((*best[1:], high, kind, ground, area, q))
+                # One box round a big building with wings would stand on a high wall of stone where the ground is steep, so each wing
+                # gets its own roof and its own ground. The villages on the other side of the valley keep the houses that they have.
+                parts = list(wings(box, q)) if best[1] < MURREN and best[0] > 1000 and area < 0.8 * best[0] and kind != 2 else []
+                for part in parts or [box]:
+                    houses.append((*part, high, kind, float(at(S, part[0], part[1])), area, q))
     print(gone, 'houses left out because they stand on a run or where a lift ends, and', low, 'under a rope')
     return houses
 

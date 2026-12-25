@@ -122,6 +122,8 @@ What it does to the ground, apart from levelling the runs:
 - Where the railway crosses a run on a bridge or in a tunnel, the run passes at least 4 m under or over the rails. On the level, the rails
   meet the snow.
 - A run that comes down under the rope of a cable car, into the house at its foot, ends in front of that house.
+- Each house is one box round its outline. A big building with wings at Mürren is cut into parts of at most 16 m, so that each part follows
+  the slope and has its own roof.
 - A house is left out if it stands on a run or where a lift ends, because the game builds its own stations. A house under a rope is made
   lower, or left out, so that there are 7 m from the rope to the roof.
 
