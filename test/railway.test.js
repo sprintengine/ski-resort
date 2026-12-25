@@ -78,3 +78,13 @@ test('a called train rolls in, waits, and pulls out again the way that it came',
   assert.equal(called(gone, 150), null)
   assert.ok(!needed({ stays: 20, comes: 90 }) && !needed({ stays: 0, comes: 10 }) && needed({ stays: 3, comes: 90 }))
 })
+test('where a railway has important stops, each station offers those and the next one each way', () => {
+  const at = ['A', 'B', 'C', 'D', 'E'].map((name, i) => ({ name, x: 0, z: i * 500 })),
+    lines = [{ points: Array.from({ length: 41 }, (_, i) => [0, 5, i * 50]) }],
+    offers = (stops) => {
+      const { stations } = railway({ stations: at, lines }, flat, stops)
+      return stations.map((s) => s.reach.map((i) => stations[i].name).join(''))
+    }
+  assert.deepEqual(offers(['A']), ['B', 'AC', 'ABD', 'ACE', 'AD'])
+  assert.deepEqual(offers(['Elsewhere']), ['BCDE', 'ACDE', 'ABDE', 'ABCE', 'ABCD'])
+})

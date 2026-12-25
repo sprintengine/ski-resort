@@ -150,3 +150,20 @@ test('the snow is level where a station stands, and untouched away from it', () 
   const edge = rope.level(pads, 100 + 16 * Math.cos(0.6), 50 - 16 * Math.sin(0.6), 3)
   assert.ok(edge > 3 && edge < 7)
 })
+test('no tree may stand in a strip, and those beside it and past its ends may', () => {
+  const all = [rope.strip([0, 0], [100, 0], 5), rope.strip([0, 50], [0, 50], 3)]
+  for (const [x, z] of [
+    [50, 4],
+    [0, -4],
+    [103, 0],
+    [0, 52],
+  ])
+    assert.ok(rope.cleared(all, x, z), `${x}, ${z}`)
+  for (const [x, z] of [
+    [50, 6],
+    [106, 0],
+    [-6, 0],
+    [4, 50],
+  ])
+    assert.ok(!rope.cleared(all, x, z), `${x}, ${z}`)
+})
