@@ -803,7 +803,24 @@ export const join = (l) => {
   }
   return g
 }
-export function coatGeo(g, len, wid, cover = 2.4) {
+// Strokes have a random sequence of their own, so that a new shape never moves anything on the mountain.
+let seed = 7
+const any = () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+export const shuffle = (list) => {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(any() * (i + 1))
+    ;[list[i], list[j]] = [list[j], list[i]]
+  }
+  return list
+}
+export const coatGeo = (g, len, wid, cover = 2.4) => fromRows(shuffle(scatter(g, len, wid, cover)))
+// Lays strokes all over a shape, as a list. `wild` is how far they stray from the way that the shape gives them.
+export function scatter(g, len, wid, cover, wild = 0.8) {
   const p = g.attributes.position.array,
     c = g.attributes.col.array,
     w = g.attributes.along.array,
@@ -824,47 +841,27 @@ export function coatGeo(g, len, wid, cover = 2.4) {
     if (area < 1e-7) continue
     n.normalize()
     let k = (area * cover) / (len * wid)
-    k = Math.floor(k) + (rnd() < k % 1 ? 1 : 0)
+    k = Math.floor(k) + (any() < k % 1 ? 1 : 0)
     for (let j = 0; j < k; j++) {
-      let u = rnd(),
-        v = rnd()
+      let u = any(),
+        v = any()
       if (u + v > 1) {
         u = 1 - u
         v = 1 - v
       }
       q.copy(A).addScaledVector(B, u).addScaledVector(C, v)
       way.fromArray(w, i)
-      if (Math.abs(way.dot(n)) > 0.9) way.set(way.y, way.z, way.x) // the end of a shape has no such way, so any will do
+      if (Math.abs(way.dot(n)) > 0.9 * way.length()) way.set(way.y, way.z, way.x) // the end of a shape has no such way, so any will do
       t.copy(way)
         .addScaledVector(n, -way.dot(n))
         .normalize()
-        .applyAxisAngle(n, (rnd() - 0.5) * 0.8)
-      const z = 0.7 + 0.6 * rnd()
-      out.push([
-        q.x,
-        q.y,
-        q.z,
-        rnd(),
-        n.x,
-        n.y,
-        n.z,
-        t.x,
-        t.y,
-        t.z,
-        c[(i / 9) * 12],
-        c[(i / 9) * 12 + 1],
-        c[(i / 9) * 12 + 2],
-        c[(i / 9) * 12 + 3],
-        len * z,
-        wid * z,
-      ])
+        .applyAxisAngle(n, (any() - 0.5) * wild)
+      const z = 0.7 + 0.6 * any(),
+        at = (i / 9) * 12
+      out.push([q.x, q.y, q.z, any(), n.x, n.y, n.z, t.x, t.y, t.z, c[at], c[at + 1], c[at + 2], c[at + 3], len * z, wid * z])
     }
   }
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1))
-    ;[out[i], out[j]] = [out[j], out[i]]
-  }
-  return fromRows(out)
+  return out
 }
 export function fromRows(out) {
   const h = quadGeo()
@@ -896,6 +893,55 @@ export function thing(g, coatG) {
   o.add(a, b)
   return o
 }
+// A body whose parts move: one shape and one coat of strokes for the whole of it. The colour of each corner holds the
+// number of its colour, the light that reaches it, its glow and the number of its part. `plain` is a simpler shape, which
+// throws the shadow.
+export function figure(g, coatG, plain, bones, dyes) {
+  const u = { bone: { value: bones }, dye: { value: dyes.map(hex) } },
+    body = `uniform mat4 bone[${bones.length}];uniform vec3 dye[${dyes.length}];varying vec4 c;
+ vec3 paint(vec4 k,vec3 n){vec3 d=dye[int(k.x)],a=lamp(d*k.y,n,k.z);float l=smoothstep(-.25,.6,dot(n,sun));a=mix(vec3(dot(a,vec3(.3,.55,.15))),a,mix(1.3,1.12,l)*(1.-k.z)+k.z);return a+d*c_shade*.1*max(0.,-n.y)+c_shade*.05*max(0.,n.y)*(1.-l);}`
+  const o = new THREE.Group(),
+    part = (geo, order, vs, fs, p) => {
+      const m = new THREE.Mesh(geo, mat(LIGHT + body + vs, fs, { u, p }))
+      m.frustumCulled = false
+      m.renderOrder = order
+      o.add(m)
+    }
+  // It is drawn after the strokes of the snow, so that they do not cover the skis.
+  part(
+    g,
+    24,
+    `attribute vec4 col;void main(){mat4 m=modelMatrix*bone[int(col.w)];vec4 w=m*vec4(position,1.);c=vec4(fogc(paint(col,normalize(mat3(m)*normal)),w.xyz),1.);gl_Position=place(w.xyz,vec2(0.),.05);}`,
+    `varying vec4 c;void main(){gl_FragColor=c;}`,
+    { transparent: true },
+  )
+  part(
+    coatG,
+    30,
+    `attribute vec4 iCol,iPos;attribute vec3 iNor,iTan;attribute vec2 iSize;varying vec2 u;void main(){gl_Position=vec4(2.,2.,2.,1.);mat4 m=modelMatrix*bone[int(iCol.w)];vec4 w=m*vec4(iPos.xyz,1.);vec3 n=normalize(mat3(m)*iNor);float edge=dot(n,normalize(cameraPosition-w.xyz));if(edge<.03)return;
+  float vz=-(viewMatrix*w).z;if(vz<.9)return;float px=foc/vz,wide=iSize.y*px,on=smoothstep(.6,1.8,wide)*smoothstep(.03,.3,edge);if(on<.02)return;vec2 z=along(w.xyz,mat3(m)*iTan*iSize.x);float zl=min(length(z),iSize.x*px*1.5);vec2 e=zl>.01?normalize(z):vec2(1.,0.);
+  vec2 sz=vec2(max(zl,wide),wide);c=vec4(fogc(paint(iCol,n)+(fract(iPos.w*7.7)-.5)*.1*on,w.xyz),.95*on);u=vec2(position.x,position.y*.5+.5);
+  gl_Position=place(w.xyz,e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5,.06+.0005*vz);}`,
+    BRUSHF,
+    wet,
+  )
+  // The shadow only ever makes the snow as dark as shade is, however many parts of the body lie over one another.
+  part(
+    plain,
+    23,
+    `attribute vec4 col;void main(){vec3 w=(modelMatrix*bone[int(col.w)]*vec4(position,1.)).xyz;vec2 d=sun.xz/max(sun.y,.36);vec2 q=w.xz-d*max(0.,w.y-hgt(w.xz));q=w.xz-d*max(0.,w.y-hgt(q));
+  float y=hgt(q),lit=ground(q,0.).z*smoothstep(9.,2.,w.y-y)*smoothstep(90.,50.,distance(w,cameraPosition));vec3 p=vec3(q.x,y+.02,q.y);c=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12);}`,
+    `varying vec4 c;void main(){gl_FragColor=c;}`,
+    {
+      ...wet,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.MinEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneFactor,
+    },
+  )
+  return o
+}
 // Something drawn on a canvas, hung in the world under the same light as everything else.
 export function poster(canvas, w, h) {
   const map = new THREE.CanvasTexture(canvas)
@@ -919,15 +965,15 @@ export function coatOnly(g) {
 // A crowd in the distance. Each person is a handful of strokes, and all of them are drawn in one go.
 export function flock(scene, max, outfits) {
   const strokes = [
-    [0, 0.68, -0.22, 0, 1.24, 0.1, 0.38, 0],
-    [-0.08, 0.72, -0.16, -0.1, 1.2, 0.12, 0.2, 0],
-    [0.08, 0.72, -0.16, 0.1, 1.2, 0.12, 0.2, 0],
-    [0, 1.22, 0.12, 0, 1.56, 0.2, 0.27, 2],
+    [0, 0.72, -0.2, 0, 1.3, 0.08, 0.42, 0],
+    [0, 0.92, -0.34, 0, 1.24, -0.18, 0.28, 4],
+    [0, 1.3, 0.1, 0, 1.58, 0.14, 0.32, 2],
+    [-0.13, 1.4, 0.13, 0.13, 1.4, 0.13, 0.08, 5],
     ...[-1, 1].flatMap((s) => [
       [s * 0.14, 0.04, -0.75, s * 0.14, 0.06, 0.95, 0.1, 3],
-      [s * 0.09, 0.76, -0.24, s * 0.15, 0.44, 0.14, 0.2, 1],
-      [s * 0.15, 0.52, 0.14, s * 0.14, 0.06, -0.02, 0.17, 1],
-      [s * 0.2, 1.16, 0.08, s * 0.38, 0.84, 0.36, 0.13, 0],
+      [s * 0.09, 0.76, -0.24, s * 0.15, 0.44, 0.14, 0.22, 1],
+      [s * 0.15, 0.52, 0.14, s * 0.14, 0.06, -0.02, 0.2, 1],
+      [s * 0.2, 1.2, 0.08, s * 0.4, 0.88, 0.36, 0.17, 0],
       [s * 0.38, 0.9, 0.36, s * 0.32, 0.1, -0.55, 0.03, 2],
     ]),
   ]
@@ -965,14 +1011,14 @@ export function flock(scene, max, outfits) {
     g,
     mat(
       LIGHT +
-        `uniform vec3 dye[${outfits.length * 4}];attribute vec3 to;attribute vec4 cor,spot,how;varying vec2 u;varying vec4 c;void main(){
+        `uniform vec3 dye[${outfits.length * 6}];attribute vec3 to;attribute vec4 cor,spot,how;varying vec2 u;varying vec4 c;void main(){
    vec3 n=vec3(how.x,sqrt(max(.01,1.-dot(how.xy,how.xy))),how.y),f=vec3(sin(spot.w),0.,cos(spot.w));f=normalize(f-n*dot(f,n));mat3 m=mat3(cross(n,f),n,f);float cr=cos(how.z),sr=sin(how.z);mat3 tip=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);m=m*tip;
    vec3 a=spot.xyz+m*position,b=spot.xyz+m*to,w=mix(a,b,.5);vec4 kk=viewMatrix*vec4(w,1.);if(kk.z>-1.){gl_Position=vec4(2.,2.,2.,1.);return;}
    float px=foc/-kk.z;vec2 z=along(w,b-a);float l=length(z);vec2 e=l>.001?z/l:vec2(0.,-1.);vec2 sz=vec2(max(l*1.3,cor.z*px),max(cor.z*px*1.25,.9));
-   vec3 col=lamp(dye[int(how.w)*4+int(cor.w)],normalize(m*vec3(position.x*2.,.5,-.4)),0.);c=vec4(fogc(col,w),1.);u=vec2(cor.x,cor.y*.5+.5);
+   vec3 col=lamp(dye[int(how.w)*6+int(cor.w)],normalize(m*vec3(position.x*2.,.5,-.4)),0.);c=vec4(fogc(col,w),1.);u=vec2(cor.x,cor.y*.5+.5);
    gl_Position=place(w,e*(cor.x-.45)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5,.25+.007*-kk.z);}`,
       `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);if(b.a<.35)discard;gl_FragColor=vec4(c.rgb+(b.r-.5)*.1,1.);}`,
-      { u: { dye: { value: outfits.flat().map(hex) } }, p: { transparent: true } },
+      { u: { dye: { value: outfits.flatMap((o) => [...o, '332a78']).map(hex) } }, p: { transparent: true } },
     ),
     29,
   )
@@ -987,8 +1033,8 @@ export function flock(scene, max, outfits) {
     count: () => g.instanceCount,
   }
 }
-// Loose dabs of paint: the spray off the skis, and the tracks they leave.
-export function dabs(scene, max, order, bias) {
+// Loose dabs of paint, for the snow that flies off the skis: small flecks, and soft puffs, which are the ones that are round.
+export function dabs(scene, max, order) {
   const g = quadGeo(),
     at = (k, s) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s)
@@ -1005,8 +1051,9 @@ export function dabs(scene, max, order, bias) {
     scene,
     g,
     mat(
-      `attribute vec3 iPos,iTan;attribute vec2 iSize,iCol;varying vec2 u;varying vec4 c;void main(){gl_Position=vec4(2.,2.,2.,1.);if(iCol.y<.01)return;float vz=-(viewMatrix*vec4(iPos,1.)).z;if(vz<2.)return;float px=foc/vz;vec2 z=along(iPos,iTan*.2);float l=length(z);vec2 e=l>.001?z/l:vec2(1.,0.);vec2 sz=vec2(${bias ? 'max(iSize.x*l/.2,2.)' : 'iSize.x*px'},max(iSize.y*px*${bias ? 'mix(.4,1.,smoothstep(30.,2.,vz))' : '1.'},1.));c=vec4(fogc(mix(c_deep,c_lit,iCol.x),iPos),iCol.y*smoothstep(2.,5.,vz));u=vec2(position.x,position.y*.5+.5);gl_Position=place(iPos,e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5,${bias}.+.05);}`,
-      BRUSHF,
+      `attribute vec3 iPos,iTan;attribute vec2 iSize,iCol;varying vec2 u;varying vec4 c;varying float soft;void main(){gl_Position=vec4(2.,2.,2.,1.);if(iCol.y<.01)return;float vz=-(viewMatrix*vec4(iPos,1.)).z;if(vz<2.)return;float px=foc/vz;vec2 z=along(iPos,iTan*.2);float l=length(z);vec2 e=l>.001?z/l:vec2(1.,0.);vec2 sz=max(iSize*px,vec2(1.));soft=step(iSize.x,iSize.y*1.3);
+   vec3 k=mix(mix(c_deep,c_shade,smoothstep(0.,.5,iCol.x)),c_lit,smoothstep(.45,1.,iCol.x)*(.35+.65*glow));c=vec4(fogc(k,iPos),iCol.y*smoothstep(2.,5.,vz));u=vec2(position.x,position.y*.5+.5);gl_Position=place(iPos,e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5,.05);}`,
+      `uniform sampler2D brush;varying vec2 u;varying vec4 c;varying float soft;void main(){vec4 b=texture2D(brush,u);float r=length(u-.5)*2.+(b.r-.5)*.35;float a=mix(b.a,smoothstep(1.,.3,r),soft);gl_FragColor=vec4(c.rgb+(b.r-.5)*.09,a*c.a);}`,
       { p: wet },
     ),
     order,
@@ -1016,18 +1063,54 @@ export function dabs(scene, max, order, bias) {
     D,
     Z,
     C,
-    max,
     i: 0,
-    put(p, d, l, w, c, a) {
+    put(p, d, tone) {
       const i = (this.i = (this.i + 1) % max)
       P.setXYZ(i, ...p)
       D.setXYZ(i, ...d)
-      Z.setXY(i, l, w)
-      C.setXY(i, c, a)
+      Z.setXY(i, 0, 0)
+      C.setXY(i, tone, 0)
       return i
     },
     flush() {
       for (const a of [P, D, Z, C]) a.needsUpdate = true
     },
+  }
+}
+// The lines that skis leave: a trough in the shade, with a light edge where the snow is pushed up. Each piece joins two
+// places, which are given as [x, z, half the width, how deep] and the way across.
+export function grooves(scene, max, order) {
+  const g = quadGeo(),
+    parts = ['from', 'to', 'across'].map((k) => {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4)
+      a.setUsage(THREE.DynamicDrawUsage)
+      g.setAttribute(k, a)
+      return a
+    })
+  g.instanceCount = 0
+  add(
+    scene,
+    g,
+    mat(
+      `attribute vec4 from,to,across;varying vec2 w;varying float q,deep,lit,side,near;void main(){vec4 k=mix(from,to,position.x);vec2 r=normalize(mix(across.xy,across.zw,position.x));float vz=max(1.,-(viewMatrix*vec4(k.x,hgt(k.xy),k.y,1.)).z);float wide=max(k.z,.8*vz/foc);
+   q=position.y*2.;w=k.xy+r*q*wide;near=smoothstep(45.,8.,vz);deep=k.w*sqrt(k.z/wide)*smoothstep(260.,120.,vz);vec4 gd=ground(k.xy,0.);lit=gd.z*smoothstep(.1,.46,dot(vec3(gd.x,sqrt(max(.02,1.-dot(gd.xy,gd.xy))),gd.y),sun));side=dot(r,sun.xz);
+   gl_Position=place(vec3(w.x,hgt(w)+.02,w.y),vec2(0.),.1+.004*vz);}`,
+      COMMON +
+        `varying vec2 w;varying float q,deep,lit,side,near;void main(){float n=mix(.5,vn(w*9.)*.6+vn(w*23.)*.4,near),a=abs(q)+(n-.5)*.5,s=side*sign(q),t=smoothstep(1.12,.88,a),e=smoothstep(.95,1.12,a)*smoothstep(1.95,1.4,a+(n-.5)*.5);
+   vec3 low=mix(c_deep,c_shade,clamp(.45-side*q*.5+(n-.5)*.7,0.,1.)),up=mix(c_shade,c_lit,lit*clamp(.75-s*.6+(n-.5)*.5,0.,1.));up=mix(up,c_warm,.2*lit*n);
+   gl_FragColor=vec4(fogc(mix(up,low,t),vec3(w.x,cameraPosition.y,w.y)),deep*max(t*(.62+.25*lit),e*.8));}`,
+      { p: wet },
+    ),
+    order,
+  )
+  let i = -1
+  return (from, to, across) => {
+    i = (i + 1) % max
+    ;[from, to, across].forEach((v, k) => {
+      parts[k].setXYZW(i, ...v)
+      parts[k].addUpdateRange(i * 4, 4)
+      parts[k].needsUpdate = true
+    })
+    g.instanceCount = Math.max(g.instanceCount, i + 1)
   }
 }
