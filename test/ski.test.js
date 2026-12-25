@@ -228,6 +228,37 @@ test('bumps throw you into the air at speed, but not when you are slow', () => {
 })
 test('crouching soaks up the bumps', () => assert.ok(flown({ tuck: true }, 10) < flown({}, 10)))
 
+test('a parallel stop outlives the bumps that throw you into the air, and can be asked for up there', () => {
+  for (const above of [false, true]) {
+    const me = newSkier(0, 0, bumps)
+    me.v.set(0, 0, 16)
+    let asked = false,
+      flew = false
+    for (let i = 0; i < 1200; i++) {
+      const now = !asked && i > 12 && me.air === above
+      step(me, { ...still, quick: now ? 'back' : '' }, bumps, 1 / 120)
+      asked ||= now
+      flew ||= asked && me.air
+    }
+    assert.ok(asked && flew)
+    assert.ok(me.v.length() < 0.5 && !me.halt, `${above}: ${me.v.length()}`)
+  }
+  const me = newSkier(0, 0, bumps)
+  me.v.set(0, 0, 16)
+  for (let i = 0; i < 240 && !me.air; i++) step(me, still, bumps, 1 / 120)
+  step(me, { ...still, quick: 'back' }, bumps, 1 / 120)
+  assert.ok(me.air && me.halt)
+  step(me, { ...still, turn: 0.45 }, bumps, 1 / 120)
+  assert.equal(me.halt, 0, 'steering in the air ends it')
+})
+test('a parallel stop among the moguls ends across the hill, and stays there', () => {
+  const world = build(),
+    me = newSkier(-294, -329, world)
+  me.v.set(0, 0, 6)
+  for (let i = 0; i < 840; i++) step(me, { ...still, quick: i === 30 ? 'back' : '' }, world, 1 / 120)
+  assert.ok(me.v.length() < 0.5 && !me.halt, String(me.v.length()))
+})
+
 test('letting go of a skid sends you off the way the skis point', () => {
   const me = ski(slope(0.28), (t) => ({ turn: t < 1.2 ? 1 : 0 }), 3)
   assert.ok(path(me) > 1.4 && Math.abs(me.yaw - path(me)) < 0.1, `${path(me)} ${me.yaw}`)
