@@ -26,22 +26,22 @@ const HOUSE = `attribute vec4 nor,dir,col,cor,here,size,more,tone;attribute vec2
  void main(){gl_Position=vec4(2.,2.,2.,1.);u=vec2(-9.);float foot=snug>.5?hgt(here.xz)+here.y:here.y+more.y*(1.-nearby(here.xz)),d=length(vec3(here.x,foot,here.z)-cameraPosition);melt=vec2(band.x>0.?smoothstep(band.x*${1 - MELT},band.x,d):1.,smoothstep(band.y*${1 - MELT},band.y,d));if(melt.x<=0.||melt.y>=1.)return;
  float own=floor(col.w*255.+.5),kind=mod(own,8.),over=mod(floor(own/8.),2.),id=floor(own/16.);vec2 r=vec2(cos(here.w),sin(here.w));
  vec3 k=vec3(size.x,position.y<0.?more.x:position.y>tall?size.w:size.y,size.z),q=position*k;if(position.y>tall)q.y=tall*size.y+(position.y-tall)*size.w;
- vec3 n=nor.xyz/k;n.xz=spin(n.xz,r);n=normalize(n);vec3 w=vec3(here.x,foot,here.z);w.y+=q.y;w.xz+=spin(q.xz,r);float vz=-(viewMatrix*vec4(w,1.)).z;
+ vec3 n=nor.xyz/k;n.xz=spin(n.xz,r);n=normalize(n);vec3 w=vec3(here.x,foot,here.z);w.y+=q.y;w.xz+=spin(q.xz,r);float vz=-(viewMatrix*vec4(w,1.)).z,fore=vz*mix(.004,.0075,smoothstep(150.,800.,vz));
  vec3 a=col.rgb;float em=0.;
  if(kind==${MADE.wood}.)a*=tone.rgb;else if(kind==${MADE.base}.)a*=mix(vec3(.74,.72,.8),vec3(1.),tone.w);else if(kind==${MADE.board}.)a=tone.rgb;
  else if(kind==${MADE.shutter}.){float p=fract(more.z*7.13);a*=p<.3?vec3(.33,.5,.38):p<.55?vec3(.66,.24,.2):p<.7?vec3(.3,.42,.66):p<.85?vec3(.5,.3,.22):vec3(.86,.8,.72);}
  else if(kind==${MADE.glass}.){float on=step(h1(vec2(id*3.7+1.,more.z*97.)),more.w),night=smoothstep(.04,.45,stars);a=mix(mix(vec3(.3,.29,.46),a,.34*on),mix(vec3(.12,.12,.27),a*vec3(1.05,1.,.95),on),night);em=mix(.45,1.,night*on);
-  if(siz.x>0.&&vz>${LEVELS[3].from}.){if(night*on<.03)return;a=mix(vec3(.25,.18,.3),a,night*min(1.,.45+900./vz));}}
- float s=smoothstep(-.25,.75,dot(n,sun))*mix(.25,1.,textureLod(fS0,st0(here.xz),0.).r);vec3 low=a*mix(c_deep,vec3(.75),.35)*1.05;
+  if(siz.x>0.&&vz>${LEVELS[3].from}.){if(night*on<.03)return;a=mix(vec3(.25,.18,.3),a,night);}}
+ float s=smoothstep(-.25,.75,dot(n,sun))*mix(.25,1.,glow*textureLod(fS0,st0(here.xz),0.).r);vec3 low=a*mix(c_deep,vec3(.75),.35)*1.05;
  if(kind==${MADE.wood}.||kind==${MADE.base}.)low+=vec3(1.,.55,.2)*a*.3*stars*more.w*smoothstep(tall*size.y+1.,0.,q.y);
  vec3 e=mix(mix(low,a*mix(vec3(1.),c_lit,.7)*1.06,s),a,em);
- if(kind==${MADE.snow}.){float l=smoothstep(-.1,.55,dot(n,sun))*mix(.2,1.,textureLod(fS0,st0(here.xz),0.).r);e=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,dot(n,sun)+n.y*.35)),c_lit,l);e=mix(e,c_warm,l*(1.-l)*1.2)*mix(vec3(1.),a+.02,.6);}
- if(cor.z<=0.){c=vec4(fogc(e,w),1.);gl_Position=place(w,vec2(0.),.004*vz+over*.5);return;}
+ if(kind==${MADE.snow}.){float l=smoothstep(-.1,.55,dot(n,sun))*mix(.2,1.,glow*textureLod(fS0,st0(here.xz),0.).r);e=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,dot(n,sun)+n.y*.35)),c_lit,l);e=mix(e,c_warm,l*(1.-l)*1.2)*mix(vec3(1.),a+.02,.6);}
+ if(cor.z<=0.){c=vec4(fogc(e,w),1.);gl_Position=place(w,vec2(0.),fore+over*.5);return;}
  if(dot(n,normalize(cameraPosition-w))<.1)return;vec2 z2=siz*8.;vec3 t=dir.xyz*k;t.xz=spin(t.xz,r);
  float lamp_=vz>${LEVELS[3].from}.&&kind==${MADE.glass}.?1.:0.;if(vz<max(.9,z2.x*1.1))return;float px=foc/vz;vec2 z=along(w,t*z2.x);float zl=min(length(z),z2.x*px*1.5);vec2 f=zl>.01?normalize(z):vec2(1.,0.);
- vec2 sz=lamp_>.5?vec2(max(z2.x*px,2.1)):vec2(max(max(zl,z2.y*px),2.),max(z2.y*px,1.2));
+ vec2 sz=lamp_>.5?vec2(max(z2.x*px,2.8)):vec2(max(max(zl,z2.y*px),2.),max(z2.y*px,1.2));
  float o=cor.w/127.;c=vec4(fogc(e+(fract(o*7.7)-.5)*.09*(1.-lamp_),w),1.);u=lamp_>.5?vec2(-9.):vec2(cor.x,cor.y*.5+.5);
- gl_Position=place(w,f*(cor.x-.5)*sz.x+vec2(-f.y,f.x)*cor.y*sz.y*.5,.03+.0045*vz+over*.55);}`
+ gl_Position=place(w,f*(cor.x-.5)*sz.x+vec2(-f.y,f.x)*cor.y*sz.y*.5,.03+fore+.0005*vz+over*.55+lamp_*(1.+.002*vz));}`
 // The strokes have soft edges near by. Further away they are plain, which costs much less.
 const DOTS = `float dots=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))));if(dots>=melt.x||dots<melt.y)discard;`
 const SOFT = `uniform sampler2D brush;varying vec2 u,melt;varying vec4 c;void main(){${DOTS}
@@ -64,6 +64,12 @@ function stock(scene, baked, most, { from = 0, to = 1e9, tall = 1e6, soft = true
     g.setAttribute(k, new THREE.BufferAttribute(baked[k], s, true))
   g.setAttribute('cor', new THREE.BufferAttribute(baked.cor, 4))
   ;['here', 'size', 'more', 'tone'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(data, 4, i * 4)))
+  // The page needs no copy of a shape once it is on the graphics card.
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9)
+  for (const k of ['position', 'nor', 'dir', 'col', 'siz', 'cor'])
+    g.attributes[k].onUpload(function () {
+      this.array = null
+    })
   g.setIndex(baked.ix)
   g.instanceCount = 0
   const o = new THREE.Mesh(
@@ -102,7 +108,7 @@ function stock(scene, baked, most, { from = 0, to = 1e9, tall = 1e6, soft = true
 const WOODS = [
   [1, 1, 1],
   [0.72, 0.62, 0.6],
-  [1.04, 0.84, 0.74],
+  [0.94, 0.84, 0.78],
   [0.6, 0.5, 0.52],
   [0.9, 0.9, 0.98],
   [1.14, 1.1, 1],

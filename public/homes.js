@@ -6,7 +6,7 @@ import { tint } from './paint.js'
 const { PI, abs, floor, max, min, round, sign, sin, sqrt } = Math
 const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0'],
   PLANK = ['b5764f', 'c18458', 'a96b47', 'c98e62', 'b27350'],
-  BEAM = 'd08a58',
+  BEAM = 'c68558',
   DEEP = '3b2247',
   SNOW = 'fdf4e8',
   BLUE = 'a9b1ee',
@@ -496,7 +496,8 @@ export function choose({ w, d, wall, a, kind }) {
     if (s.style === 'hotel' && kind !== 3 && w * d < 420) return
     const [span, long] = s.front ? [d, w] : [w, d],
       of = [span / s.w, long / s.d, wall / s.h],
-      cost = of.reduce((n, v) => n + Math.log(v) ** 2, 0)
+      // The ridge of a big house runs the long way, or its gable would be as wide as a street.
+      cost = of.reduce((n, v) => n + Math.log(v) ** 2, 0) + (span > 17 && span > long ? 9 : 0)
     if (!best || cost < best.cost)
       best = { cost, shape: i, size: [of[0], of[2], of[1], roof(span) / roof(s.w)], turn: s.front ? a - PI / 2 : a }
   })
