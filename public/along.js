@@ -1,0 +1,177 @@
+// Which way the run goes at a place, and so which way the view looks. Nothing here draws, so it can be tested on its own.
+const STEP = 4, // metres between the points that are kept of every run
+  BESIDE = 40 // how far beside a run its pull is gone, in metres
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+
+// The way down the mountain as a whole, and not over the bump that you happen to be on, as [across, down]. It is short where the
+// ground is flat. On a mountain that has a `lean`, all the runs go towards positive z, and it leans that way too.
+function falls({ height, lean = 0 }, x, z, r = 45) {
+  const across = (height(x - r, z) - height(x + r, z)) / (2 * r),
+    down = (height(x, z - r) - height(x, z + r)) / (2 * r)
+  return [across * (1 - 0.8 * lean), down + lean]
+}
+export const downhill = (world, x, z) => Math.atan2(...falls(world, x, z))
+
+// Finds what lies near a place without looking at everything. `add` puts something at a place, and `near` answers with all that
+// is within `size` metres, and with some that is further away.
+function grid(size) {
+  const squares = new Map(),
+    key = (a, b) => a * 65536 + b
+  return {
+    add(x, z, thing) {
+      const k = key(Math.floor(x / size), Math.floor(z / size))
+      ;(squares.get(k) || squares.set(k, []).get(k)).push(thing)
+    },
+    near(x, z) {
+      const found = [],
+        [a, b] = [Math.floor(x / size), Math.floor(z / size)]
+      for (let u = -1; u <= 1; u++)
+        for (let v = -1; v <= 1; v++) for (const t of squares.get(key(a + u, b + v)) || []) found.push(t)
+      return found
+    },
+  }
+}
+// The answers of `make` are kept for each list of runs.
+const once = (make) => {
+  const made = new WeakMap()
+  return (runs) => made.get(runs) || made.set(runs, make(runs)).get(runs)
+}
+// A point of a run may say how wide the run is there, as half its width.
+const wide = (run, p) => p[2] ?? run.w
+const reach = (runs) => runs.reduce((most, r) => r.pts.reduce((m, p) => Math.max(m, wide(r, p)), most), 0) + BESIDE
+
+// The pieces of the runs, each with the way that it goes and where it ends. Long ones are cut up, so that every part of a run
+// has some near by.
+export const pieces = once((runs) => {
+  const all = grid(reach(runs))
+  for (const run of runs)
+    for (let i = 1; i < run.pts.length; i++) {
+      const [a, b] = [run.pts[i - 1], run.pts[i]],
+        n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP) || 1,
+        [dx, dz] = [(b[0] - a[0]) / n, (b[1] - a[1]) / n]
+      for (let k = n - 1; k >= 0; k--) {
+        const [x, z] = [b[0] - dx * k, b[1] - dz * k]
+        all.add(x, z, { x, z, dx, dz, w: wide(run, b) + ((wide(run, a) - wide(run, b)) * k) / n })
+      }
+    }
+  return all
+})
+
+// Every value becomes the mean of itself and the `r` on each side, or of as many as there are.
+function level(a, r) {
+  const sums = [0]
+  for (const v of a) sums.push(sums.at(-1) + v)
+  return a.map((_, i) => {
+    const from = Math.max(0, i - r),
+      to = Math.min(a.length, i + r + 1)
+    return (sums[to] - sums[from]) / (to - from)
+  })
+}
+// All the runs as points that are `STEP` apart. Each one knows its run, how wide the run is there, and the middle course: the
+// mean way that the run goes over the 160 m around it, which passes straight through bends that are close together.
+const survey = once((runs) => {
+  const all = { x: [], z: [], w: [], bear: [], first: [], last: [], grid: grid(reach(runs)) }
+  for (const run of runs) {
+    const { pts } = run,
+      mine = []
+    let next = 0
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [pts[i - 1], pts[i]],
+        long = Math.hypot(b[0] - a[0], b[1] - a[1])
+      for (; next < long; next += STEP) {
+        const t = next / long
+        mine.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, wide(run, a) + (wide(run, b) - wide(run, a)) * t])
+      }
+      next -= long
+    }
+    if (mine.length < 2) continue
+    // The angle is carried on past a half turn, so that the mean of two of them always lies between them.
+    const bear = []
+    mine.forEach((p, i) => {
+      const [a, b] = i ? [mine[i - 1], p] : [p, mine[1]],
+        now = Math.atan2(b[0] - a[0], b[1] - a[1])
+      bear.push(i ? bear[i - 1] + wrap(now - bear[i - 1]) : now)
+    })
+    const first = all.x.length,
+      middle = level(level(bear, 15), 5)
+    mine.forEach(([x, z, w], i) => {
+      all.grid.add(x, z, first + i)
+      all.x.push(x)
+      all.z.push(z)
+      all.w.push(w)
+      all.bear.push(middle[i])
+      all.first.push(first)
+      all.last.push(first + mine.length - 1)
+    })
+  }
+  for (const k of ['x', 'z', 'w', 'bear']) all[k] = Float32Array.from(all[k])
+  for (const k of ['first', 'last']) all[k] = Int32Array.from(all[k])
+  return all
+})
+
+const NONE = []
+// The run that someone is on, and which way it goes. `moved` is how they have been moving, in metres a second and over the last
+// few seconds, and `was` is the last answer. In the new answer `at` is the place along the runs, or -1. `view` is the way to
+// look, which is further ahead the faster they go, because the camera comes round slowly.
+export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0 }) {
+  const runs = survey(world.runs || NONE),
+    pace = Math.hypot(...moved),
+    // How far they are moving the way that a run goes, from -1 to 1. Someone who hardly moves is going neither way.
+    agrees = (i) => (moved[0] * Math.sin(runs.bear[i]) + moved[1] * Math.cos(runs.bear[i])) / Math.max(pace, 3)
+  let best = null
+  for (const i of runs.grid.near(x, z)) {
+    // Only the nearest point of each stretch counts. A run that comes back past itself has more than one.
+    const far = (k) => (k < runs.first[i] || k > runs.last[i] ? Infinity : Math.hypot(runs.x[k] - x, runs.z[k] - z)),
+      d = far(i)
+    if (d > runs.w[i] + BESIDE || far(i - 1) <= d || far(i + 1) < d) continue
+    // The run that they are on keeps them until another one is clearly nearer or goes their way better. A run that is about to
+    // end lets go early, so that the view turns with the way on.
+    const same = was.at >= runs.first[i] && was.at <= runs.last[i] && Math.abs(was.at - i) < 12,
+      ends = 1 - smooth(0, 50, (runs.last[i] - i) * STEP),
+      cost = d / 25 - 0.8 * agrees(i) + 0.5 * ends - (same ? 0.6 : 0)
+    if (!best || cost < best.cost) best = { i, d, cost }
+  }
+  let at = -1,
+    on = 0
+  if (best) {
+    const { i, d } = best,
+      [a, b] = [Math.max(i - 1, runs.first[i]), Math.min(i + 1, runs.last[i])],
+      [p, q] = [runs.x[b] - runs.x[a], runs.z[b] - runs.z[a]],
+      past = ((x - runs.x[i]) * p + (z - runs.z[i]) * q) / (Math.hypot(p, q) * STEP || 1)
+    at = clamp(i + clamp(past, -0.5, 0.5), runs.first[i], runs.last[i])
+    // Someone who goes the wrong way along a run looks down the hill.
+    on = (1 - smooth(runs.w[i], runs.w[i] + BESIDE, d)) * smooth(-0.7, -0.2, agrees(i))
+  }
+  const [a, b] = falls(world, x, z),
+    steep = Math.hypot(a, b),
+    hill = steep && ((1 - on) * smooth(0.02, 0.08, steep)) / steep,
+    keep = 1 - on - hill * steep // off the runs and on the flat there is no way down, and the view stays as it was
+  let run = 0
+  if (best) {
+    const k = Math.min(at + (10 + 1.6 * Math.min(pace, 25)) / STEP, runs.last[best.i]),
+      i = Math.floor(k),
+      [from, to] = [runs.bear[i], runs.bear[Math.min(i + 1, runs.last[i])]]
+    run = from + (to - from) * (k - i)
+  }
+  const view = Math.atan2(
+    Math.sin(run) * on + a * hill + Math.sin(was.view) * keep,
+    Math.cos(run) * on + b * hill + Math.cos(was.view) * keep,
+  )
+  return { at, on, view }
+}
+
+// What is remembered of where someone has been going. It is told where they are in every frame, and never which way their
+// skis point. After a jump to another place it begins again, looking along `yaw` if nothing there says better.
+export const newCourse = () => ({ x: NaN, z: NaN, moved: [0, 0], at: -1, on: 0, view: 0 })
+export function follow(course, world, x, z, dt, yaw = 0) {
+  if (!(Math.hypot(x - course.x, z - course.z) < 12)) Object.assign(course, { moved: [0, 0], at: -1, view: yaw })
+  else if (dt > 0) {
+    const [u, v] = course.moved,
+      k = ease(0.3, dt)
+    course.moved = [u + ((x - course.x) / dt - u) * k, v + ((z - course.z) / dt - v) * k]
+  }
+  return Object.assign(course, along(world, x, z, course.moved, course), { x, z })
+}

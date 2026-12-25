@@ -516,6 +516,7 @@ export function build() {
     B,
     trees,
     runs: [...RUNS, SHELF],
+    lean: 0.25, // every run here goes towards positive z, and so does the view beside them
     patches: ice,
     ice: (x, z) => frozen(ice, x, z),
     height: (x, z) => at(H, x, z),
