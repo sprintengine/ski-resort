@@ -102,6 +102,35 @@ const RUNS = [
       [0, 800],
       [0, 880],
     ],
+    // The turns below the second pitch.
+    bends: [
+      [0, -815],
+      [-20, -700],
+      [-90, -560],
+      [-40, -410],
+      [70, -280],
+      [60, -120],
+      [-40, 10],
+      [-60, 160],
+      [45, 285],
+      [86, 352],
+      [24, 426],
+      [88, 500],
+      [28, 574],
+      [-8, 645],
+      [-10, 720],
+      [0, 800],
+      [0, 880],
+    ],
+    from: 650,
+    to: 1760,
+    reach: 24,
+    tight: [1200, 1660],
+    pitches: [
+      [690, 840, 26],
+      [1020, 1160, 27.5],
+      [1240, 1600, 18],
+    ],
   },
   {
     name: 'black',
@@ -134,6 +163,29 @@ const RUNS = [
     moguls: [690, 845],
   },
 ]
+// A short cut beside the red run, along a shelf with a bank on the right and nothing on the left.
+const SHELF = {
+  name: 'shelf',
+  title: 'Palette Knife',
+  w: 8,
+  c: RUNS[1].c,
+  p: [
+    [66, -150],
+    [62, -100],
+    [72, -40],
+    [84, 30],
+    [86, 100],
+    [76, 180],
+    [56, 250],
+    [54, 310],
+  ],
+  from: 0,
+  to: 1e9,
+  reach: 80,
+  poles: 6,
+  narrow: [150, 250],
+  pitches: [[135, 265, 15]],
+}
 const cr = (a, b, c, d, t) =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t)
 // A line through some places, as points at least a metre and a half apart.
@@ -190,6 +242,10 @@ const pitch = (run, height) => {
   }
   return level(level(y, 5), 5)
 }
+// How far the shelf has closed in at a distance down it, from 0 to 1. The drop beside it ends more slowly than the bank does.
+const narrow = ({ narrow: n }, d, out = 30) => (n ? ss(n[0] - 30, n[0], d) * (1 - ss(n[1], n[1] + out, d)) : 0)
+const BANK = 8,
+  DROP = 24
 // The bumps, jumps and banks of a run, at a point along it and so many metres across it.
 function feature(run, s, lat) {
   const m = s * 1.5,
@@ -205,10 +261,15 @@ function feature(run, s, lat) {
       const e = c - 135
       f += e < 15 ? 3.1 * (e / 15) ** 2 : e < 17 ? 3.1 : e < 27 ? 3.1 - 0.7 * ss(17, 20, e) : 2.4 * (1 - ss(27, 50, e))
     } // a jump with a table and a landing
+    if (far) for (const [a, b] of run.pitches) f *= 1 - ss(a - 15, a, far[s | 0]) * (1 - ss(b, b + 15, far[s | 0]))
     f += clamp(curve[clamp(Math.round(s), 0, curve.length - 1)] * -lat * 0.55, -3, 4) // banked corners
   } else if (far) {
     const i = s | 0,
       d = mix(far[i], far[i + 1] ?? far[i], s - i)
+    if (name === 'shelf') {
+      const half = run.w - 3.5 * narrow(run, d)
+      return BANK * narrow(run, d) * ss(half + 0.5, half + 9, lat) - DROP * narrow(run, d, 130) * ss(half + 1, half + 5, -lat)
+    }
     return mogul(run, d, lat)
   }
   return f * ss(60, 90, m) * (1 - ss(len - 260, len - 200, m)) * (1 - ss(w - 3, w + 6, Math.abs(lat)))
@@ -284,7 +345,7 @@ export function build() {
         const i = clamp(Math.floor(s), 0, n - 2)
         H[id] = mix(H[id], mix(y[i], y[i + 1], s - i), 1 - ss(run.w, R, off)) + feature(run, s, lat)
         groom(grown, id, run.w, off)
-        if (run.name !== 'black') groom(M, id, run.w, off)
+        if (run.name === 'blue') groom(M, id, run.w, off)
       },
     )
   }
@@ -317,14 +378,36 @@ export function build() {
   }
   // Then the hard runs are dug out of it, which moves no tree that is not in the way.
   const [blue, red, black] = RUNS
-  for (const run of [blue, red]) run.far = metres(run.pts)
-  for (const run of [black]) {
-    const pts = trace(run.p),
+  blue.far = metres(blue.pts)
+  for (const run of [red, black, SHELF]) {
+    const pts = trace(run.bends || run.p),
       far = metres(pts)
-    Object.assign(run, { pts, len: pts.length * 1.5, curve: bends(pts), far, wide: far.map(() => run.w) })
-    run.y = pitch(run, (x, z) => at(H, x, z))
+    Object.assign(run, { pts, len: pts.length * 1.5, curve: bends(pts), far, wide: far.map((d) => run.w - 3.5 * narrow(run, d)) })
+    // The shelf leaves the red run and comes back to it, so it has the red run's height at both ends.
+    const start = (x, z) => {
+      if (run !== SHELF) return at(H, x, z)
+      const d = red.pts.map((p) => Math.hypot(p[0] - x, p[1] - z))
+      return red.y[d.indexOf(Math.min(...d))]
+    }
+    run.y = pitch(run, start)
   }
-  for (const run of [black]) {
+  // Between two turns that wind close together the snow is as high as the turns around it are, or it would end in a wall half way
+  // from one to the other.
+  const tight = ({ tight: t }, d) => (t ? ss(t[0], t[0] + 20, d) * (1 - ss(t[1] - 20, t[1], d)) : 0)
+  const between = ({ pts, y, far, tight: t }, id, i) => {
+    if (!t || far[i] < t[0] || far[i] > t[1]) return 0
+    const x = (id % S) - HALF,
+      z = ((id / S) | 0) - HALF
+    let sum = 0,
+      all = 0
+    for (let k = Math.max(0, i - 75); k < Math.min(pts.length, i + 75); k += 3) {
+      const near = 1 / (1 + (pts[k][0] - x) ** 2 + (pts[k][1] - z) ** 2) ** 2
+      sum += near * y[k]
+      all += near
+    }
+    return sum / all
+  }
+  for (const run of [SHELF, red, black]) {
     const { pts, far, y, wide, w, reach } = run,
       from = Math.max(run.from, 0),
       to = Math.min(run.to, far.at(-1)),
@@ -338,7 +421,12 @@ export function build() {
         const i = clamp(Math.floor(s), 0, pts.length - 2),
           f = s - i,
           half = mix(wide[i], wide[i + 1], f)
-        if (dug[i]) H[id] = mix(H[id], mix(y[i], y[i + 1], f) + feature(run, s, lat), dug[i] * (1 - ss(w, w + reach, off)))
+        if (dug[i])
+          H[id] = mix(
+            H[id],
+            mix(mix(y[i], y[i + 1], f), between(run, id, i), tight(run, far[i]) * ss(8, w + 4, off)) + feature(run, s, lat),
+            dug[i] * (1 - ss(run === SHELF ? 18 : w, w + reach, off)),
+          )
         groom(M, id, half, off)
       },
     )
@@ -353,15 +441,16 @@ export function build() {
       NX[i] = x * l
       NZ[i] = z * l
     }
-  // The line that the other skiers swing about, and how much room they have for it: they go round the bumps.
+  // The line that the other skiers swing about, and how much room they have for it: they go round the bumps, and take tight
+  // turns without cutting the corners.
   for (const run of RUNS)
     run.line = run.pts.map((p, i) => {
       const [a, b] = run.moguls || [1e9, 1e9],
-        d = run.far[i],
+        d = run.far?.[i] ?? 0,
         aside = ss(a - 50, a - 5, d) * (1 - ss(b + 5, b + 50, d)),
         [u, v] = [run.pts[Math.max(i - 1, 0)], run.pts[Math.min(i + 1, run.pts.length - 1)]],
         k = (aside * (SMOOTH + run.w)) / 2 / Math.hypot(v[0] - u[0], v[1] - u[1])
-      return [p[0] - (v[1] - u[1]) * k, p[1] + (v[0] - u[0]) * k, 1 - 0.75 * aside]
+      return [p[0] - (v[1] - u[1]) * k, p[1] + (v[0] - u[0]) * k, 1 - 0.75 * aside - 0.5 * tight(run, d)]
     })
   trees = trees.filter((t) => stands(M, t[0], t[2]))
   for (const t of trees) t[1] = H[(Math.round(t[2]) + HALF) * S + Math.round(t[0]) + HALF] - 0.3
@@ -393,7 +482,7 @@ export function build() {
     H,
     B,
     trees,
-    runs: RUNS,
+    runs: [...RUNS, SHELF],
     height: (x, z) => at(H, x, z),
     piste: (x, z) => at(M, x, z),
     normal: (x, z) => {

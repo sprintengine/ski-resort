@@ -1,11 +1,11 @@
-// The runs: how steep they are, and what becomes of people who ski down them in different ways.
+// The three runs and the shelf: how steep they are, and what becomes of people who ski down them in different ways.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { newSkier, sheer, step } from '../public/ski.js'
 import { build, LIFT } from '../public/world.js'
 import { plan } from '../public/village.js'
 const world = build(),
-  [blue, , black] = world.runs
+  [blue, red, black, shelf] = world.runs
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const place = (run, m) => run.far.findIndex((d) => d >= m)
@@ -78,6 +78,38 @@ test('the black run is long pitches of 30 to 35 degrees, with ledges between the
     const s = steep(black, black.pitches[i][1] + 20, a - 20)
     assert.ok(s > 1 && s < 8, `a ledge of ${s}`)
   })
+})
+test('the red run has two pitches of 24 to 28 degrees, and then turns that are close together', () => {
+  for (const [a, b] of red.pitches.slice(0, 2)) {
+    const s = steep(red, a + 15, b - 15)
+    assert.ok(b - a > 120 && s > 24 && s < 28.5, `${s} from ${a} to ${b}`)
+  }
+  const bends = red.curve.filter((_, i) => red.far[i] > 1230 && red.far[i] < 1600),
+    turns = bends.filter(
+      (c, i) => i && Math.abs(c) > 0.05 && Math.sign(c) !== Math.sign(bends.slice(0, i).findLast((d) => Math.abs(d) > 0.05)),
+    )
+  assert.ok(turns.length >= 3, `${turns.length} changes of direction`)
+})
+test('the shelf is narrow for a hundred metres, with a bank on the right and a deadly drop on the left', () => {
+  const [a, b] = shelf.narrow
+  assert.ok(b - a >= 80 && b - a <= 120)
+  for (let m = a; m <= b; m += 10) {
+    const i = place(shelf, m),
+      [x, z] = shelf.pts[i],
+      [u, v] = shelf.pts[i + 1],
+      l = Math.hypot(u - x, v - z),
+      at = (lat) => [x - ((v - z) / l) * lat, z + ((u - x) / l) * lat],
+      y = world.height(x, z)
+    assert.ok(shelf.wide[i] * 2 >= 8 && shelf.wide[i] * 2 <= 10)
+    assert.ok(world.piste(...at(3)) > 0.9 && world.piste(...at(-3)) > 0.9 && world.piste(...at(-7)) < 0.1)
+    assert.ok(world.height(...at(14)) > y + 5, 'the bank')
+    assert.ok(world.height(...at(-12)) < y - 18, 'the drop')
+    const [p, q] = [at(0), at(-14)].map(([x, z]) => ({ x, z }))
+    assert.ok(sheer(world.height, p, q))
+  }
+  const { me, falls } = down(shelf, a + 20, b, () => ({ turn: 0.45 }), 12)
+  assert.equal(falls[0], 'fall')
+  assert.ok(me.top - me.p.y > 8 && sheer(world.height, me.left, me.p), 'over the edge')
 })
 test('a fall on the steepest pitch is not taken for a cliff', () => {
   for (const [a, b] of black.pitches) {

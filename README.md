@@ -2,8 +2,9 @@
 
 A mountain made of brush strokes, and a day to ski it with your friends.
 
-You start at the top at 8:00. Pick a run: Watercolour is the easy one, Vermilion has the jumps, and India Ink
-is steep. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
+You start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
+tight turns. India Ink drops down four pitches of more than 30 degrees, one of them full of bumps. Palette Knife is a short
+cut off Vermilion, along a narrow shelf over a cliff. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
 the last chair goes at 16:30. After that you have one run left.
 
 ## Play
@@ -49,6 +50,8 @@ Turning moves only your skis, and the snow does the rest. On your edges you curv
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
+
+On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another.
 
 ## How it is painted
 

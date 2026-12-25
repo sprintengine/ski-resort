@@ -386,13 +386,13 @@ export function village(scene, world, { posts, pylons, ends, homes, thin, signs:
           .padStart(2, '0'),
       )
       .join('')
-    for (let i = 30; i < r.pts.length - 60; i += 22) {
+    for (let i = 30; i < r.pts.length - 60; i += r.poles || 22) {
       const [x, z] = r.pts[i],
         [a, b] = r.pts[i + 1],
         l = Math.hypot(a - x, b - z)
       for (const s of [-1, 1]) {
-        const X = x - (s * r.w * (b - z)) / l,
-          Z = z + (s * r.w * (a - x)) / l
+        const X = x - (s * r.wide[i] * (b - z)) / l,
+          Z = z + (s * r.wide[i] * (a - x)) / l
         if (world.runs.some((o) => o !== r && o.pts.some((p, k) => k % 6 === 0 && Math.hypot(p[0] - X, p[1] - Z) < o.w))) continue
         const y = world.height(X, Z)
         marks.push(

@@ -67,16 +67,18 @@ export function offPiste(world, most = 400) {
   }
   return out
 }
+// There is no way for a line that ends on the shelf, because the computer skiers keep off it.
 function whole(world, q, from, pts) {
   const [x, z] = pts.at(-1)
   let best = 1e9,
     next = null,
     at = 0
-  for (const r of world.runs)
+  for (const r of world.runs.slice(0, 3))
     r.line.forEach((p, i) => {
       const d = (p[0] - x) ** 2 + (p[1] - z) ** 2
       if (d < best) [best, next, at] = [d, r.line, i]
     })
+  if (best > 25 ** 2) return null
   const bridge = (a, b) => {
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP))
     return Array.from({ length: n - 1 }, (_, i) => [mix(a[0], b[0], (i + 1) / n), mix(a[1], b[1], (i + 1) / n)])
