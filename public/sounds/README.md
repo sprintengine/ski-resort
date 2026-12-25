@@ -8,3 +8,4 @@ They were trimmed, made mono and levelled for the game. None of them is slowed d
 - `fall.mp3` holds four falls from [Body falls in hard snow](https://freesound.org/people/craigsmith/sounds/675895/) by craigsmith.
 - `wind.mp3` comes from [Mountain wind, heavy strong gusts, Swiss Alps](https://freesound.org/people/kyles/sounds/454092/) by kyles.
 - `lift.mp3` comes from [Chairlift 1](https://freesound.org/people/nome_diva/sounds/585385/) by nome_diva.
+- `scream.mp3` holds two falls, sounds [855877](https://freesound.org/s/855877/) and [856147](https://freesound.org/s/856147/), by riippumattog.

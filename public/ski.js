@@ -127,6 +127,32 @@ export function sheer(height, a, b) {
   return false
 }
 
+// How steep the ground is round a place, as metres down for each metre along. A bump or a bank is too small to count.
+export function pitch(height, x, z) {
+  return Math.hypot(height(x - 4, z) - height(x + 4, z), height(x, z - 4) - height(x, z + 4)) / 8
+}
+// Steeper than this, about 50 degrees, no snow stays on the ground, and skis do not hold on bare rock. No run is nearly as steep.
+export const ROCK = 1.2
+const HOLD = 0.3 // seconds on rock before the skis go
+// Whether a place is bare rock. The snow at the foot of a wall is not, although the ground round it is steep.
+export const rocky = (world, x, z) => pitch(world.height, x, z) > ROCK && world.normal(x, z)[1] < 0.7
+// Whether someone who has just left the ground is on the way to a crash far below, with nothing to be done about it.
+function doomed(me, height) {
+  const p = me.p.clone(),
+    v = me.v.clone(),
+    dt = 0.05
+  for (let t = 0; t < 12; t += dt) {
+    v.y -= G * dt
+    v.multiplyScalar(1 - 0.0032 * v.length() * dt)
+    p.addScaledVector(v, dt)
+    if (p.y > height(p.x, p.z)) continue
+    const a = (height(p.x - 2, p.z) - height(p.x + 2, p.z)) / 4,
+      b = (height(p.x, p.z - 2) - height(p.x, p.z + 2)) / 4
+    return me.top - p.y > 16 && -(v.x * a + v.y + v.z * b) / Math.hypot(a, 1, b) > 14
+  }
+  return true
+}
+
 // `input` holds turn (from -1 to 1, left is positive), forward, back, tuck and `quick`, which is what `tapped` answered. A
 // little turn is a carve, and more of it is a skid.
 // `emit(name, strength, cause)` hears about landings, boosts, hops, pole plants, slips on ice and crashes.
@@ -171,10 +197,22 @@ export function step(me, input, world, dt, emit = () => {}) {
   }
   const slick = ice * Math.min(1, me.lost * 6) // how little the snow holds
 
+  // Someone who runs into the foot of a wall comes to a stop there, and only the way down throws them.
+  const bare = !me.air && me.piste < 0.5 && speed > 2.5 && v.y < 0 && rocky(world, p.x, p.z)
+  me.bare = bare ? (me.bare || 0) + dt : 0
+  if (me.bare > HOLD) {
+    me.bare = 0
+    return emit('crash', speed, 'rock')
+  }
+
   if (!me.air) me.left.copy(p)
   me.top = me.air ? Math.max(me.top, p.y) : p.y // how high this jump has been
   if (me.air) {
+    const before = me.airTime
     me.airTime += dt
+    // A hop never lasts this long. It is asked again now and then, because a jump may still clear the ledge below it.
+    if (me.airTime > 0.6 && Math.floor(before * 4) !== Math.floor(me.airTime * 4) && doomed(me, world.height))
+      return emit('crash', speed, 'drop')
     me.spin = turn * 1.6
     me.yaw += me.spin * dt
     me.over = me.flick = me.light = me.pace = 0
@@ -318,12 +356,16 @@ export function step(me, input, world, dt, emit = () => {}) {
       most = mix(cruise, SKATE, clamp(1 - 12 * uphill, 0, 1) * mix(0.5, 1, me.piste) * (a > 0.3 ? 0 : 1)),
       going = v.dot(f),
       help = going < cruise ? 1 : going < most ? 1 - smooth(cruise, most, going) : 0
-    if (forward && help > 0.02) {
+    // Nobody gets up a wall. Beyond 25 degrees the skis begin to slip back, and at 35 there is no way up but to go across. A bank
+    // that is only as long as the skis does not count.
+    const rise = uphill > 0.3 ? (world.height(p.x + f.x * 4, p.z + f.z * 4) - world.height(p.x - f.x * 4, p.z - f.z * 4)) / 8 : 0,
+      climb = 1 - smooth(0.46, 0.7, rise)
+    if (forward && help * climb > 0.02) {
       const before = Math.floor(me.stride)
       me.stride += dt / 1.05
       if (Math.floor(me.stride) !== before) emit('pole', 1)
       me.poling = Math.min(1, me.poling + dt * 9)
-      v.addScaledVector(f, help * (G * uphill + 0.4 + 5 * Math.max(0, Math.sin((me.stride % 1) * Math.PI * 2))) * dt)
+      v.addScaledVector(f, help * climb * (G * uphill + 0.4 + 5 * Math.max(0, Math.sin((me.stride % 1) * Math.PI * 2))) * dt)
     }
 
     // Standing up out of a crouch. Down the back of a bump it drives you on, and anywhere else it is a hop.

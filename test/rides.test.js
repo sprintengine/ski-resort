@@ -142,6 +142,9 @@ function skisOn(me, what) {
   assert.ok(world.sure(x, z), `${what}: the ground is there`)
   assert.ok(Math.abs(me.p.y - height(x, z)) < 0.5, `${what}: gets off on the snow, not ${me.p.y - height(x, z)} m above it`)
   assert.equal(world.wall(me.p.clone(), 0.4), null, `${what}: gets off clear of walls`)
+  // Whoever faces a bank that is too steep to climb turns away from it first.
+  const rise = (yaw) => (height(x + Math.sin(yaw) * 8, z + Math.cos(yaw) * 8) - height(x, z)) / 8
+  if (rise(me.yaw) > 0.4) me.yaw = [0.8, -0.8, 1.6, -1.6, 2.4].map((a) => me.yaw + a).find((yaw) => rise(yaw) < 0.2) ?? me.yaw
   let crash = ''
   for (let t = 0; t < 4 && !crash; t += 1 / 120)
     step(me, { turn: 0, forward: true }, world, 1 / 120, (name, much, why) => name === 'crash' && (crash = why || 'crash'))

@@ -1,6 +1,6 @@
 // The painted skier: a set of joints, the parts drawn between them, and what happens in a fall.
 import * as THREE from 'three'
-import { PACE } from './ski.js'
+import { PACE, pitch, ROCK } from './ski.js'
 import { figure, fromRows, scatter, shuffle } from './paint.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const mix = (a, b, t) => a + (b - a) * t
@@ -939,7 +939,7 @@ export function stand(o, p, n, yaw, roll = 0) {
 }
 
 // A fall: loose points joined by sticks. The skis come off and slide away by themselves.
-export function ragdoll(o, vel, world) {
+export function ragdoll(o, vel, world, falling = false) {
   o.updateMatrix()
   const J = o.J || joints({}),
     at = (v) => v.clone().applyMatrix4(o.matrix)
@@ -995,7 +995,8 @@ export function ragdoll(o, vel, world) {
   pts.forEach((q, i) => {
     const ski = i >= pts.length - 4,
       u = vel.clone().multiplyScalar(ski ? 0.75 : 0.55 + 0.4 * Math.max(0, q.p.y - base))
-    u.y += ski ? 1.5 + Math.random() : 2
+    if (falling) u.copy(vel)
+    else u.y += ski ? 1.5 + Math.random() : 2
     if (!ski) u.add(V().crossVectors(spin, q.p.clone().sub(o.position)))
     q.o.addScaledVector(u, -1 / 120)
   })
@@ -1004,8 +1005,33 @@ export function ragdoll(o, vel, world) {
     hip: pts[hip].p,
     age: 0,
     speed: 9,
+    flail: falling, // whether the arms and legs beat the air, until the ground comes
+    since: 0, // seconds since the first knock
+    still: 0, // seconds that they have been lying still
     step(dt) {
       doll.age += dt
+      if (doll.flail) {
+        // The hands go round and the feet run, each in its own time, and what they push against is the body.
+        const t = doll.age * 13,
+          up = d.subVectors(pts[chest].p, pts[hip].p).normalize().clone(),
+          side = pts[limb[1].sh].p.clone().sub(pts[limb[0].sh].p).normalize(),
+          front = V().crossVectors(side, up),
+          push = V()
+        limb.forEach((l, i) => {
+          for (const [k, turn, much] of [
+            [l.hand, t + i * 2.4, 150],
+            [l.foot, t * 0.8 + i * Math.PI, 110],
+          ]) {
+            push.copy(front).multiplyScalar(Math.cos(turn)).addScaledVector(up, Math.sin(turn))
+            if (k === l.hand) push.addScaledVector(side, i ? 0.5 : -0.5).addScaledVector(up, 0.4)
+            push.multiplyScalar(much * dt * dt)
+            pts[k].p.add(push)
+            pts[chest].p.addScaledVector(push, -0.5)
+            pts[hip].p.addScaledVector(push, -0.5)
+          }
+        })
+      } else doll.since += dt
+      const steep = pitch(world.height, pts[hip].p.x, pts[hip].p.z) > ROCK * 0.85
       for (const q of pts) {
         const vx = q.p.x - q.o.x,
           vy = q.p.y - q.o.y,
@@ -1031,13 +1057,15 @@ export function ragdoll(o, vel, world) {
         const y = world.height(q.p.x, q.p.z) + q.r
         if (q.p.y < y) {
           q.p.y = y
-          const grip = q.r < 0.04 ? 0.994 : 0.972
+          doll.flail = false
+          const grip = q.r < 0.04 || steep ? 0.994 : 0.972 // there is nothing to hold on to on rock
           q.o.x = q.p.x - (q.p.x - q.o.x) * grip
           q.o.z = q.p.z - (q.p.z - q.o.z) * grip
           q.o.y = q.p.y - (q.p.y - q.o.y) * 0.4
         }
       }
       doll.speed = pts[hip].p.distanceTo(pts[hip].o) / dt
+      doll.still = doll.speed < 0.6 ? doll.still + dt : 0
     },
     draw() {
       o.position.set(0, 0, 0)
