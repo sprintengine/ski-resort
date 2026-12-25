@@ -357,17 +357,16 @@ export async function model(el) {
     view.up = made.tall ? 0.88 : 0.5
     view.yaw = made.tall ? 0.12 : 0.17
   }
-  let turning = null
-  on(window, 'resize', () => {
-    if (flight) return // the picture is stretched for the moment that is left
-    size()
-    settle()
-    if (open) wake()
-    // A tablet that is turned round has the mountains set out again.
+  let turning = false
+  // A tablet that is turned round has the mountains set out again.
+  async function turned() {
     if (upright() === made.tall || turning) return
-    turning = shape(upright())
-      .then((s) => {
-        if (flight || stop.signal.aborted) return
+    turning = true
+    try {
+      const s = await shape(upright())
+      if (flight || stop.signal.aborted) return
+      // It may have been turned back in the meantime.
+      if (s.tall === upright()) {
         const old = made
         made = relief(s)
         blocks = made.blocks
@@ -376,9 +375,19 @@ export async function model(el) {
         settle()
         old.free()
         wake()
-      })
-      .catch(console.error) // the mountains stay as they were
-      .finally(() => (turning = null))
+      }
+    } catch (e) {
+      console.error(e) // the mountains stay as they were
+    } finally {
+      turning = false
+    }
+  }
+  on(window, 'resize', () => {
+    if (flight) return // the picture is stretched for the moment that is left
+    size()
+    settle()
+    if (open) wake()
+    turned()
   })
   // Some browsers throw a still picture away while the page is out of sight.
   on(document, 'visibilitychange', () => !document.hidden && wake())

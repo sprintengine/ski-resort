@@ -38,12 +38,14 @@ async function fade(o) {
 async function choice() {
   const model = await fetchModel()
   window.M = model // for the tests and for the browser's console
+  stage.inert = true // so that the second tap of a double tap on the title does not choose a mountain
   stage.hidden = false
   model.show()
   await next()
   await next()
   stage.style.opacity = 1
-  fade(title)
+  await fade(title)
+  stage.inert = false
   stage.focus() // so that the next thing that the keyboard comes to is the first mountain
   const { id, arrived } = await model.picked
   choose(id)
@@ -79,6 +81,7 @@ form.onsubmit = async (e) => {
     model?.free()
     window.M = coming = null // so that nothing holds on to the model
     stage.remove()
+    stage.replaceChildren() // its buttons would hold on to the model as well
     title.remove()
   } catch (e) {
     // Most likely the network has gone. A page keeps a module that did not load, so the next press starts it afresh.
