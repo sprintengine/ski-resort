@@ -23,8 +23,18 @@ export const SIZE = 512, // metres along a side of a chunk
   EDGE = 4, // heights that are copied from the neighbours on each side
   WEST = -6400, // where column 0 begins
   NORTH = -6912, // where row 0 begins
-  COLUMNS = 25,
-  ROWS = 27
+  FIRST = -9, // the first column, because the map has grown to the west since column 0 got its name
+  COLUMNS = 25, // the first number that is no column any more
+  ROWS = 27,
+  DEEP = 24 // the same for the rows of the columns before column 0
+// The piece of the map that is nearest to a place in its grid, which is the same one if the map has it. The map is a rectangle with a
+// corner missing in the south-west.
+export function nearest(c, r) {
+  c = Math.max(FIRST, Math.min(COLUMNS - 1, c))
+  r = Math.max(0, Math.min(ROWS - 1, r))
+  if (c < 0 && r >= DEEP) -c <= r - DEEP + 1 ? (c = 0) : (r = DEEP - 1)
+  return [c, r]
+}
 export const COVER = {
   open: 0,
   piste: 1,

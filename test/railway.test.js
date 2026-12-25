@@ -88,3 +88,17 @@ test('where a railway has important stops, each station offers those and the nex
   assert.deepEqual(offers(['A']), ['B', 'AC', 'ABD', 'ACE', 'AD'])
   assert.deepEqual(offers(['Elsewhere']), ['BCDE', 'ACDE', 'ABDE', 'ABCE', 'ABCD'])
 })
+test('an important stop on another railway can be reached from every station', () => {
+  const at = [
+      ['A', 0, 0],
+      ['B', 0, 1000],
+      ['C', 900, 0],
+      ['D', 900, 1000],
+    ].map(([name, x, z]) => ({ name, x, z })),
+    lines = [0, 900].map((x) => ({ points: Array.from({ length: 21 }, (_, i) => [x, 5, i * 50]) })),
+    { stations } = railway({ stations: at, lines }, flat, ['C'])
+  assert.deepEqual(
+    stations.map((s) => s.reach.map((i) => stations[i].name).join('')),
+    ['BC', 'AC', 'D', 'C'],
+  )
+})

@@ -45,7 +45,7 @@ const { west, north, stops } = area(),
   about = JSON.parse(file('area.json')),
   maps = await unpackFar(file('far.bin')),
   far = coarse([maps.near, maps.rim]),
-  edge = [west + 40, west + about.columns * LONG - 40, north + 40, north + about.rows * LONG - 40],
+  edge = [west + about.first * LONG + 40, west + about.columns * LONG - 40, north + 40, north + about.rows * LONG - 40],
   planned = plan({ ...about, stops, edge }, far)
 
 // The ground as the worker makes it, with only the pieces near by in memory.
@@ -153,7 +153,7 @@ const name = (l) => `${l.id} ${l.way.name}`
 test('nothing on the map is too near its edge, and a lift that stands twice in the survey is there once', () => {
   assert.deepEqual(planned.without, [])
   assert.equal(planned.lifts.filter((l) => /^Bodmi/.test(l.way.name)).length, 1)
-  assert.deepEqual(plan({ ...about, edge: [-6300, 6300, -6600, 6800] }, far).without, ['Zweilütschinen'])
+  assert.deepEqual(plan({ ...about, edge: [edge[0], 6300, -6600, 6800] }, far).without, ['Zweilütschinen'])
 })
 test('every lane can be skied into, and none goes through a wall or across another one', () => {
   const lanes = [
@@ -269,4 +269,16 @@ test('when the ground at the other end does not come, you are back where you lef
     assert.ok(Math.hypot(me.p.x - lane.pts[3][0], me.p.z - lane.pts[3][1]) < 4)
     skisOn(me, 'back again')
   }
+})
+test('from every station you can go to Mürren, and the houses on the tops are solid', () => {
+  const at = planned.trains.stations,
+    there = at.findIndex((s) => s.name === 'Mürren')
+  assert.ok(there >= 0)
+  at.forEach((s, i) => assert.ok(i === there || s.reach.includes(there), `${s.name} has no way to Mürren`))
+  assert.deepEqual(planned.lodges.map((l) => l.kind).sort(), ['chalet', 'lookout'])
+  for (const l of planned.lodges)
+    assert.ok(
+      planned.boxes.some((b) => b.stops && Math.hypot(b.x - l.x, b.z - l.z) < 6),
+      l.kind,
+    )
 })

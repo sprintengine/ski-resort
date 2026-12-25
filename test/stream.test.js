@@ -45,7 +45,7 @@ function place({ missing = [], twice = false } = {}) {
       }
     },
     flat = { x: -13000, z: -13000, cell: 1000, w: 27, h: 27, H: new Float32Array(27 * 27).fill(FAR) },
-    world = open({ about: { runs: [], columns: 25, rows: 27 }, lines: [], far: [flat, flat], worker }),
+    world = open({ about: { runs: [], first: -9, columns: 25, rows: 27, deep: 24 }, lines: [], far: [flat, flat], worker }),
     planted = new Set()
   world.attach({
     upload(name, level, x, y, w, h, data, from) {
@@ -206,8 +206,31 @@ test('the ground goes on to the edge of play, and you can arrive there', async (
   }
   for (const key of asked.flatMap((m) => [...m.need, ...m.soon])) {
     const [c, r] = key.split('_').map(Number)
-    assert.ok(c >= -1 && r >= -1 && c <= 25 && r <= 27, `${key} is too far outside the map`)
+    assert.ok(c >= -10 && r >= -1 && c <= 25 && r <= 27, `${key} is too far outside the map`)
   }
+})
+test('the corner that the map does not have keeps you out, and you can go back', async () => {
+  const { world, arrive } = place(),
+    south = NORTH + 24 * LONG, // where the pieces before column 0 end
+    x = WEST - 900,
+    p = { x, y: 0, z: south - 100 },
+    v = { x: 0, z: 20 }
+  await arrive(p.x, p.z)
+  for (let i = 0; i < 4000; i++) {
+    const from = { ...p }
+    p.z += v.z / 120
+    world.hold({ p, v }, from, 1 / 120)
+    assert.ok(world.sure(p.x, p.z))
+  }
+  assert.ok(p.z > south - 60 && p.z < south, `stopped at ${p.z - south}`)
+  const edge = p.z
+  v.z = -10
+  for (let i = 0; i < 240; i++) {
+    const from = { ...p }
+    p.z += v.z / 120
+    world.hold({ p, v }, from, 1 / 120)
+  }
+  assert.ok(p.z < edge - 19)
 })
 test('a journey to ground that does not come ends, and the way back works', async () => {
   const { world, shaded, arrive, answer } = place()

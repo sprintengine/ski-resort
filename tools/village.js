@@ -6,7 +6,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import { apart, atlas, boards, dots, fit, KIND, pack, poles, rise } from '../public/houses.js'
 import { coarse as far } from '../public/maps.js'
-import { COLUMNS, NORTH, ROWS, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
+import { COLUMNS, FIRST, nearest, NORTH, ROWS, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
 import { meets, rooms } from './rooms.js'
 const dir = process.argv[2] || new URL('../public/wengen', import.meta.url).pathname,
   read = (name) => fs.readFileSync(path.join(dir, name)),
@@ -15,19 +15,14 @@ const dir = process.argv[2] || new URL('../public/wengen', import.meta.url).path
   maps = await unpackFar(read('far.bin'))
 const chunks = new Map(),
   found = []
-for (let c = 0; c < COLUMNS; c++)
+for (let c = FIRST; c < COLUMNS; c++)
   for (let r = 0; r < ROWS; r++) {
     if (!fs.existsSync(path.join(dir, `${c}_${r}.bin`))) continue
     const { height, houses } = await unpack(read(`${c}_${r}.bin`), c, r)
     chunks.set(`${c}_${r}`, height)
     found.push(...houses)
   }
-const survey = (x, z) =>
-  chunks.get(
-    [(x - WEST) / SIZE, (z - NORTH) / SIZE]
-      .map((v, k) => Math.max(0, Math.min((k ? ROWS : COLUMNS) - 1, Math.floor(v))))
-      .join('_'),
-  )(x, z)
+const survey = (x, z) => chunks.get(nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE)).join('_'))(x, z)
 const { list, level } = rooms(area, maps),
   // The stations stand on level ground, and the houses next to them have to reach it.
   height = (x, z) => level(x, z, survey(x, z)),

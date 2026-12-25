@@ -97,7 +97,8 @@ export function join(pieces) {
 }
 
 // `rail` holds the stations, `{ name, x, z }`, and the lines, which are lists of places. A place is [x, y, z, 1 in a tunnel] or [x, z].
-// `stops` names the stations that a train goes to from everywhere on its railway. From each one it also goes to the next one each way.
+// `stops` names the stations that you can go to from every other one, also from another railway. From each one a train also goes to the
+// next one each way.
 export function railway({ stations: named = [], lines: pieces = [] } = {}, ground, stops = []) {
   // Only pieces of the same railway are joined, because trains do not go on from one railway to another.
   const railways = new Map()
@@ -167,7 +168,7 @@ export function railway({ stations: named = [], lines: pieces = [] } = {}, groun
     Object.assign(s, {
       ...{ i, line: stop.line, d: stop.d, x, z, side, fx: fx * side, fz: fz * side },
       reach: stations.flatMap((_, k) =>
-        k !== i && head(k) === head(i) && (few(i, k) || !stations.some((s, j) => head(j) === head(i) && stops.includes(s.name)))
+        k !== i && (few(i, k) || (head(k) === head(i) && !stations.some((s, j) => head(j) === head(i) && stops.includes(s.name))))
           ? [k]
           : [],
       ),
