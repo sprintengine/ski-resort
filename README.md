@@ -80,4 +80,7 @@ There is no build step. Run the tests with `npm test`.
 
 The sounds are public domain recordings, listed in [`public/sounds`](public/sounds/README.md).
 The songs in `public/music` were made with Suno.
+The ground of the Wengen valley comes from [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) (© swisstopo).
+Its runs, lifts, railways, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
+contributors, ODbL), and the land round it from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

@@ -1,0 +1,100 @@
+# The ground of the Wengen valley
+
+`wengen.py` makes everything in `public/wengen` from open data. `public/unpack.js` reads it, in a browser, in a worker or in Node.
+
+```js
+import { unpack, unpackFar } from './unpack.js'
+const chunk = await unpack(await (await fetch('wengen/11_10.bin')).arrayBuffer(), 11, 10)
+const { near, rim } = await unpackFar(await (await fetch('wengen/far.bin')).arrayBuffer())
+```
+
+## Where things are
+
+The map is 12.8 km from west to east and 13.8 km from north to south, cut into 25 columns and 27 rows of chunks of 512 m.
+
+- In the game x is east and z is south, in metres: x = E - 2640501 and z = 1158011 - N, where E and N are Swiss coordinates (LV95).
+- Heights are metres above the sea, less 1200. The valley floor is therefore below zero.
+- The chunk in column c and row r begins at x = -6400 + 512 c and z = -6912 + 512 r. Kleine Scheidegg is in chunk 11_10.
+- Height i of a row stands 2 i metres from the west edge of its chunk, for i from 0 to 255. The next height belongs to the next chunk.
+
+## `<column>_<row>.bin`
+
+The file is one zlib stream, which is what `new DecompressionStream('deflate')` unpacks. All numbers are little-endian. After it is
+unpacked, it holds these parts, one straight after the other.
+
+| Bytes | What |
+| --- | --- |
+| 4 | the number 0x32434757 |
+| 2 | heights along a side, with the edge: 264 |
+| 2 | cover along a side: 256 |
+| 4 | the lowest height, as a float |
+| 4 | the size of a step of height in metres, as a float: 1/32 |
+| 2 | how many trees there are (T) |
+| 2 | how many houses there are (B) |
+| 12 | zeros |
+| 264 x 264 | the low byte of every height |
+| 264 x 264 | the high byte of every height |
+| 256 x 256 | the cover, one byte each |
+| 2 T | x of every tree, in 1/128 m from the west edge |
+| 2 T | z of every tree, in 1/128 m from the north edge |
+| T | the height of every tree, in 1/4 m |
+| T | the kind of every tree: 0 is a conifer, 1 is a tree that has lost its leaves |
+| 16 B | the houses |
+
+**Heights.** Rows go from north to south, and each row from west to east. There are 4 more heights on every side, which are the same as
+those of the neighbours, so height (0, 0) of the chunk itself is at column 4 and row 4. The two bytes of a height make a number v. The
+number d = (v >> 1) ^ -(v & 1) is how far the height is, in steps, from left + up - (left and up), where a neighbour outside the
+grid counts as 0. The height is the lowest height plus the number of steps times the size of a step.
+
+**Cover.** 0 open snow, 1 piste, 2 forest, 3 bare rock, 4 water, 5 building, 6 road, 7 railway, 8 scree, 9 glacier. Scree and glacier
+usually lie under snow in winter.
+
+**Trees** are in a random order. A game that draws only the first half of them still draws the whole wood, only thinner.
+
+**Houses** are 8 numbers of 2 bytes each: x and z of the middle in 1/128 m from the west and north edges, width and depth in 1/64 m, the
+turn (65536 is a full circle), the ground at the middle in steps above the lowest height, the height of the house in 1/16 m, and its
+kind. The kinds are 0 a house, 1 a station of a railway or a lift, 2 a church, 3 a hotel, 4 a barn or a shed. The width lies along (cos a, -sin a) in x and
+z, which is how three.js turns a box about y by the angle a. The heights of houses come from the number of floors where the map has
+it, and are a guess from the size and the kind of the house where it does not.
+
+## `far.bin`
+
+One zlib stream again. It begins with the number 0x32464757 and 4 zeros. Then come the heads of two maps, 24 bytes each, and zeros up to
+byte 64. A head is the number of columns and of rows (2 bytes each), and then five floats: x and z of the first height, the metres
+between two heights, the lowest height, and the size of a step. After byte 64 each map has its heights and then its cover, written like
+those of a chunk but without any edge.
+
+- The first map is the valley at 16 m, 800 x 864. Its samples stand on the samples of the chunks. Named peaks keep their real height.
+- The second is 25.6 by 26.6 km at 64 m, 400 x 416, with the valley in the middle. Its cover outside the valley is only a guess from
+  how high and how steep the land is.
+
+## `area.json`
+
+- `base`, `chunk`, `cell`, `west`, `north`, `columns` and `rows` are the numbers above. `start` is a place to begin, with `yaw`, for which
+  (sin yaw, cos yaw) in x and z is the way that a skier faces.
+- `runs`: `number`, `name`, `colour` (blue, red or black) and `points`, each [x, z, half the width], in the direction of skiing and
+  about 6 m apart. A run that has no number or name on the map has an empty one here.
+- `lifts`: `kind` (chair, gondola, cable or drag), `name`, `seats` in a cabin or on a chair, and `points` from the bottom to the top, each
+  [x, y, z, h]. The first and the last are the stations, the ones between them are pylons, y is the ground and h is how high the rope
+  is above it. Where the pylons stand comes from the map. How tall they are is worked out, so that the rope clears the ground. A few
+  drag lifts had no pylons on the map, and these have been added.
+- `rail`: `stations` (`name`, `x`, `y`, `z`) and `lines` (`name`, `kind`, and `points`, each [x, y, z, t], where t is 1 in a tunnel).
+- `places`: villages, hamlets, peaks, passes and churches, with `name`, `kind`, `x`, `y` and `z`.
+
+## Making it again
+
+Run `python3 -I tools/wengen.py <folder> [where to put it]`. It needs numpy, scipy and Pillow, about 1.4 GB of memory and a minute. The folder holds
+
+- `tiles/<E>-<N>.tif`: swissALTI3D at 2 m, one for each square kilometre from E 2634 to 2646 and N 1151 to 1164,
+- `rim/E007.tif` and `rim/E008.tif`: the Copernicus GLO-30 squares that begin at 46° N, 7° E and 8° E,
+- `osm/`: answers of the Overpass API with `out geom` (`valley.json` has the runs, lifts, railways and villages, `pistes.json` the
+  relations of runs, `land.json` woods, rock, scree, ice and water, `build.json` buildings, `ways.json` roads), and with `out body`
+  (`pylons.json` the nodes of the lifts, `nodes.json` stations, peaks and passes).
+
+## Sources
+
+- Heights: [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d), © swisstopo.
+- Runs, lifts, railways, woods, rock, water, buildings, roads and names: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  contributors, under the Open Database Licence.
+- The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
+  COPERNICUS by the European Union and ESA; all rights reserved.
