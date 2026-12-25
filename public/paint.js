@@ -501,86 +501,293 @@ export function terrain(scene, world) {
     })
   }
 }
-export function forest(scene, trees) {
-  const make = (K, fat, max) => {
-    const pos = [],
-      dir = [],
-      cor = [],
-      ix = []
-    for (let i = 0; i < K; i++) {
-      const core = i < K * 0.2,
-        y = core ? 0.08 + 0.8 * rnd() : 0.06 + 0.94 * (1 - Math.pow(1 - i / K, 0.62)),
-        tier = Math.abs((y * 7) % 1),
-        r = (1.02 - y) * 0.23 * (core ? 0.25 : 0.55 + 0.4 * (1 - tier)),
-        a = i * 2.4 + rnd(),
-        len = (core ? 0.16 : 0.05 + 0.17 * (1 - y)) * fat,
-        wid = (core ? 0.09 : 0.02 + 0.03 * (1 - y)) * fat,
-        q = rnd()
-      for (const c of [
-        [0, -1],
-        [1, -1],
-        [1, 1],
-        [0, 1],
-      ]) {
-        pos.push(Math.cos(a) * r, y, Math.sin(a) * r, q)
-        dir.push(core ? 0 : Math.cos(a), core ? 1 : -0.62, core ? 0 : Math.sin(a), core ? -1 : 1)
-        cor.push(c[0], c[1], len, wid)
+// One tree, a metre tall, made of boughs that each carry a pad of snow. `kind` is a slender fir, a broad one, a small
+// bowed one or a bare larch, and `level` is how much of it there is: 0 is close by, and 3 is far away.
+function treeShape(kind, level) {
+  let seed = 31 + kind * 7
+  const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    { sin, cos, max, sqrt, PI } = Math,
+    at = [],
+    nor = [],
+    dir = [],
+    cor = [],
+    own = [],
+    ix = []
+  // A small tree bows over under the weight of its snow.
+  const bow = (p) => {
+    const t = kind === 2 ? max(0, p.y - 0.35) : 0
+    return p.set(p.x + 1.05 * t * t, p.y - 0.62 * t * t, p.z)
+  }
+  // `what` is 0 for needles, 1 for snow and 2 for wood, and `dim` is how deep inside the tree it is.
+  const vert = (p, n, d, c, what, q, dim) => {
+    at.push(p.x, p.y, p.z)
+    nor.push(n.x, n.y, n.z)
+    dir.push(d.x, d.y, d.z)
+    cor.push(...c)
+    own.push(what, q, dim)
+  }
+  const sheet = (f, nu, nv, what, dim, up = 1) => {
+    const from = at.length / 3,
+      still = V3(),
+      q = dice()
+    for (let i = 0; i <= nu; i++)
+      for (let j = 0; j <= nv; j++) {
+        const u = i / nu,
+          v = j / nv,
+          p = f(u, v),
+          a = f(u + 0.02, v).sub(f(u - 0.02, v)),
+          b = f(u, v + 0.02).sub(f(u, v - 0.02))
+        vert(
+          p,
+          b.cross(a).normalize().multiplyScalar(up),
+          still,
+          [0, 0, 0, 0],
+          what.call ? what(u, v) : what,
+          q,
+          dim.call ? dim(u, v) : dim,
+        )
+        if (i < nu && j < nv) {
+          const k = from + i * (nv + 1) + j
+          ix.push(k, k + 1, k + nv + 2, k, k + nv + 2, k + nv + 1)
+        }
       }
-      const b = i * 4
-      ix.push(b, b + 1, b + 2, b, b + 2, b + 3)
+  }
+  const stroke = (p, d, n, len, wid, what, dim) => {
+    const k = at.length / 3,
+      q = dice()
+    d = d.clone().normalize()
+    for (const c of [
+      [0, -1],
+      [1, -1],
+      [1, 1],
+      [0, 1],
+    ])
+      vert(p, n, d, [...c, len, wid], what, q, dim)
+    ix.push(k, k + 1, k + 2, k, k + 2, k + 3)
+  }
+  const twig = (a, b, wid, what = 2) => {
+    const d = b.clone().sub(a)
+    stroke(a.clone().addScaledVector(d, 0.5), d, V3(d.x, 0.4, d.z).normalize(), d.length() * 1.15, wid, what, 0)
+  }
+  if (kind === 3) {
+    for (let i = 0; i < 6; i++) twig(V3(0, i / 6 - 0.02, 0), V3(0.012 * sin(i * 2), (i + 1) / 6, 0), 0.034 * (1.06 - i / 6))
+    const n = [46, 26, 18, 12][level]
+    for (let i = 0; i < n; i++) {
+      const y = 0.16 + (0.78 * i) / n,
+        a = i * 2.4,
+        L = (0.27 * (1 - y) + 0.03) * (0.75 + 0.5 * dice()),
+        out = (s, u) => V3(cos(a) * L * s, y + u * L, sin(a) * L * s)
+      twig(out(0, 0), out(0.55, -0.16), 0.011)
+      twig(out(0.5, -0.16), out(1, 0.05), 0.008)
+      if (level) continue
+      for (const s of [-1, 1])
+        twig(out(0.6, -0.14), out(0.85, 0.08).add(V3(-sin(a) * s, 0, cos(a) * s).multiplyScalar(L * 0.28)), 0.005)
+      if (i % 3 === 0) twig(out(0.1, -0.01), out(0.55, -0.12), 0.012, 1)
     }
-    const g = new THREE.InstancedBufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 4))
-    g.setAttribute('dir', new THREE.Float32BufferAttribute(dir, 4))
-    g.setAttribute('cor', new THREE.Float32BufferAttribute(cor, 4))
-    g.setIndex(ix)
-    const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4),
-      b = new THREE.InstancedBufferAttribute(new Float32Array(max), 1)
-    g.setAttribute('tree', a)
-    g.setAttribute('sd', b)
-    g.instanceCount = 0
-    add(
-      scene,
-      g,
-      mat(
-        `attribute vec4 dir,cor,tree;attribute float sd;varying vec2 u;varying vec4 c;void main(){float h=tree.w;float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position.xyz;o.xz=m*o.xz*(.85+.4*fract(sd*17.));o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;vec4 kk=projectionMatrix*viewMatrix*vec4(w,1.);if(kk.w<5.||abs(kk.x)>kk.w*1.2||abs(kk.y)>kk.w*1.3){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 d=dir.xyz;d.xz=m*d.xz;
-      vec2 z=along(w,d*h*.05);float px=foc/max(.1,-(viewMatrix*vec4(w,1.)).z)*h;vec2 e=length(z)>.001?normalize(z):vec2(0.,-1.);float fs=clamp(length(z)/(px*.05),.45,1.);
-      vec3 n=normalize(vec3(d.x,.35,d.z));float q=fract(sd*13.+position.x*3.+cor.z*50.+dir.x*7.);float l=smoothstep(-.35,.8,dot(n,sun)+(q-.5)*.4);
-      float sn=step(.46,q)*step(0.,dir.w);vec3 col=mix(mix(c_treeB,c_treeA,l*.75+q*.2),mix(c_shade,c_lit,l),sn*.92);if(dir.w<0.)col=c_treeB*.95;col+=(q-.5)*.06;c=vec4(fogc(col,w),1.);
-      u=vec2(cor.x,cor.y*.5+.5);gl_Position=place(w,e*(cor.x-.35)*cor.z*px*fs*1.15+vec2(-e.y,e.x)*cor.y*max(cor.w*px*.55,.7),0.);}`
-          .replaceAll('position.x*3.', 'pq*3.')
-          .replace('void main(){', 'void main(){float pq=position.x+position.y;'),
-        `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);float a=smoothstep(.25,.6,b.a);if(a<.1)discard;float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;gl_FragColor=vec4(c.rgb+(b.r-.5)*.1+h*.14,a);}`,
-        { p: { alphaToCoverage: true } },
-      ),
+  } else {
+    const [tiers, per, wide, low] = [
+        [[10, 10, 7][level], 4, 0.16, 0.13],
+        [[8, 8, 6][level], [6, 6, 5][level], 0.27, 0.15],
+        [[5, 5, 4][level], [5, 5, 4][level], 0.33, 0.2],
+      ][kind],
+      sides = [8, 6, 5, 4][level]
+    // The dark middle, which shows wherever two boughs part.
+    sheet(
+      (u, v) => {
+        const r = 0.004 + wide * [0.42, 0.42, 0.5, 0.4][level] * (1 - u)
+        return bow(V3(cos(v * 2 * PI) * r, 0.07 + 0.9 * u, sin(v * 2 * PI) * r))
+      },
+      kind === 2 ? 4 : 1,
+      sides,
       0,
+      1,
+      -1,
     )
-    return { g, a, b }
-  }
-  const hi = make(230, 0.8, 700),
-    md = make(60, 1.45, 4000),
-    lo = make(20, 2.4, trees.length)
-  let lx = 1e9,
-    lz = 0
-  return (p) => {
-    if (Math.hypot(p.x - lx, p.z - lz) < 6) return
-    lx = p.x
-    lz = p.z
-    const c = [0, 0, 0],
-      all = [hi, md, lo]
-    for (const t of trees) {
-      const q = (t[0] - p.x) ** 2 + (t[2] - p.z) ** 2,
-        k = q < 85 * 85 && c[0] < 700 ? 0 : q < 330 * 330 && c[1] < 4000 ? 1 : 2,
-        d = all[k],
-        i = c[k]++
-      d.a.array.set([t[0], t[1], t[2], t[3]], i * 4)
-      d.b.array[i] = t[4]
+    if (level === 3)
+      // From far away a tree is a few skirts, each with snow on its shoulders and needles below.
+      for (let i = 0; i < 4; i++) {
+        const f = i / 4,
+          top = low + (0.98 - low) * f + 0.27,
+          wave = Array.from({ length: 5 }, () => 0.75 + 0.5 * dice())
+        sheet(
+          (u, v) => {
+            const k = Math.round(v * 5) % 5,
+              r = (wide * (1 - f * 0.86) + 0.01) * (u < 0.1 ? 0.1 : (u < 0.9 ? 0.72 : 1.08) * wave[k]),
+              a = ((k + i * 0.5) / 5) * 2 * PI
+            return bow(V3(cos(a) * r, Math.min(1, top) - (0.3 - 0.1 * f) * u * (0.8 + 0.25 * wave[k]), sin(a) * r))
+          },
+          2,
+          5,
+          (u, v) => (u < 0.1 || (u < 0.9 && wave[Math.round(v * 5) % 5] > 0.95) ? 1 : 0),
+          0,
+          -1,
+        )
+      }
+    if (level < 2) sheet((u, v) => V3(cos(v * 2 * PI) * 0.022, u * 0.16, sin(v * 2 * PI) * 0.022), 1, 5, 2, 0.4, -1)
+    const bough = (y, a, L, W, load) => {
+      const c = cos(a),
+        s = sin(a),
+        drop = L * (0.42 + 0.26 * dice()),
+        skew = (dice() - 0.5) * 0.5,
+        shape = (t) => (t < 0.6 ? 0.3 + 0.7 * sin((t / 0.6) * (PI / 2)) : sqrt(max(0, 1 - ((t - 0.6) / 0.47) ** 2)))
+      // A place on the bough: how far out it is, how far to the side, and how high above the needles.
+      const on = (t, v, lift) => {
+        const side = W * shape(t) * v + skew * L * t * t,
+          out = 0.01 + L * t * (1 - 0.12 * v * v)
+        return bow(V3(c * out - s * side, y + 0.12 * L * t - drop * t * t - 0.42 * W * v * v + lift, s * out + c * side))
+      }
+      const round = (t, v) => sqrt(max(0, 1 - v * v * 0.96)) * sqrt(max(0, 1 - Math.abs(t * 2 - 1) ** 3)),
+        snow = (u, v) => on(0.14 + 0.82 * u, (v * 2 - 1) * 0.82, load * round(u, v * 2 - 1)),
+        rim = (u, v) => max(0, max(Math.abs(v * 2 - 1), u) * 2.6 - 1.6),
+        nose = V3(c, -0.75, s),
+        up = V3(c * 0.6, 0.55, s * 0.6).normalize()
+      sheet(
+        (u, v) => on(u * (level ? 1.03 : 0.93), (v * 2 - 1) * (level ? 1.1 : 0.92), -0.004),
+        [4, 2, 1][level],
+        [4, 2, 2][level],
+        0,
+        0.45,
+      )
+      sheet(snow, [5, 3, 2][level], [6, 4, 2][level], 1, rim)
+      // Needles hang from the edge of the bough, and paint lies along the snow.
+      const fringe = [22, 6, 0][level]
+      for (let i = 0; i < fringe; i++) {
+        const v = ((i + dice()) / fringe) * 2 - 1,
+          t = 0.98 - 0.62 * v * v - 0.1 * dice(),
+          p = on(t, v * 1.05, -0.006 - 0.012 * dice()),
+          d = nose.clone().add(V3(-s * v * 0.8, -0.2 * dice(), c * v * 0.8))
+        stroke(p, d, up, (0.05 + 0.24 * L) * (0.8 + 0.5 * dice()), (0.006 + 0.03 * L) * (level ? 2.4 : 1), 0, 0.2 * dice())
+      }
+      const marks = [28, 3, 0][level]
+      for (let i = 0; i < marks; i++) {
+        const u = 0.12 + 0.76 * dice(),
+          v = 0.14 + 0.72 * dice(),
+          p = snow(u, v),
+          d = snow(u + 0.05, v).sub(snow(u - 0.05, v)),
+          n = snow(u, v + 0.03)
+            .sub(snow(u, v - 0.03))
+            .cross(d)
+            .normalize()
+        stroke(p, d, n, L * 0.4 + 0.012, W * (level ? 0.3 : 0.16) + 0.002, 1, rim(u, v))
+      }
     }
-    all.forEach((d, k) => {
-      d.g.instanceCount = c[k]
-      d.a.needsUpdate = d.b.needsUpdate = true
-    })
+    for (let i = 0; i < tiers && level < 3; i++) {
+      const f = i / (tiers - 1),
+        n = Math.round(per + (3 - per) * f * f)
+      for (let j = 0; j < n; j++) {
+        const L = (wide * (1 - f) + 0.03) * (0.78 + 0.42 * dice()),
+          y = low + (0.93 - low) * f ** 0.92 + (dice() - 0.5) * 0.05
+        bough(y, i * 1.3 + ((j + (dice() - 0.5) * 0.35) / n) * 2 * PI, L, (L * (2.1 + 0.7 * dice())) / n, 0.012 + 0.16 * L)
+      }
+    }
+    // The tip has a small cap of its own.
+    const tip = (u, v) => {
+      const r = 0.026 * sqrt(max(0, 1 - u * u)) * (kind === 2 ? 1.6 : 1)
+      return bow(V3(cos(v * 2 * PI) * r, 0.92 + 0.08 * u, sin(v * 2 * PI) * r))
+    }
+    sheet(tip, level > 1 ? 1 : 3, level > 1 ? 3 : 6, 1, 0, -1)
   }
+  const g = new THREE.InstancedBufferGeometry()
+  for (const [k, a, s] of [
+    ['position', at, 3],
+    ['nor', nor, 3],
+    ['dir', dir, 3],
+    ['cor', cor, 4],
+    ['own', own, 3],
+  ])
+    g.setAttribute(k, new THREE.Float32BufferAttribute(a, s))
+  g.setIndex(ix)
+  return g
+}
+export function forest(scene, trees) {
+  const shape =
+    LIGHT +
+    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;varying vec2 u;varying vec4 c;void main(){float h=tree.w;
+   float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
+   o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
+   o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
+   float s=dot(n,sun),l=smoothstep(-.2,.5,s+(q-.5)*.22);vec3 col;
+   vec3 white=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,s+n.y*.35)),c_lit,l);white=mix(white,c_warm,l*(1.-l)*1.5);if(own.x>.5&&own.x<1.5)white=mix(white,mix(c_shade,c_deep,.35),.62*own.z);
+   vec3 green=mix(c_treeB,c_treeA,(l*.62+q*.3)*(1.-own.z*.8))*mix(vec3(.8,1.08,1.02),vec3(1.),.35);
+   if(own.x<.5)col=green*(1.-.3*own.z);else if(own.x<1.5)col=white;else col=lamp(vec3(.5,.29,.22),n,0.);
+   if(own.x<1.5)col=mix(col,mix(green,white,.5),.55*smoothstep(260.,1000.,vz));
+   float here=smoothstep(.27,.27+1.6/h,length(tree.xz-cameraPosition.xz)/h);if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
+   col+=(q-.5)*.09;c=vec4(fogc(col,w),here);u=vec2(cor.x,cor.y*.5+.5);vec2 z=along(w,d*h*cor.z);float zl=length(z);vec2 e=zl>.01?z/zl:vec2(0.,-1.);
+   vec2 sz=vec2(max(zl,cor.w*px),max(cor.w*px,1.));gl_Position=place(w,e*(cor.x-.5)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5*(own.x==1.?1.:1.25-.85*cor.x),h*(own.x>1.5?0.:.012));}`
+  // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
+  const rich = mat(
+    shape,
+    `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;if(c.a<1.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>=c.a)discard;
+   if(u.x<-1.){gl_FragColor=vec4(c.rgb,1.);return;}float a=smoothstep(.4,.7,b.a);if(a<.1)discard;gl_FragColor=vec4(c.rgb+(b.r-.5)*.1+h*.14,a);}`,
+    { p: { alphaToCoverage: true } },
+  )
+  const plain = mat(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`)
+  // Soft edges leave the picture a little see-through, and a pale page would shine round every stroke.
+  document.querySelector('canvas').style.background = '#000'
+  const FAR = [45, 110, 260]
+  const kinds = [0, 1, 2, 3].map((kind) =>
+    [0, 1, 2, 3].map((level) => {
+      const g = treeShape(kind, level),
+        a = new THREE.InstancedBufferAttribute(new Float32Array(trees.length * 4), 4),
+        b = new THREE.InstancedBufferAttribute(new Float32Array(trees.length), 1)
+      a.setUsage(THREE.DynamicDrawUsage)
+      b.setUsage(THREE.DynamicDrawUsage)
+      g.setAttribute('tree', a)
+      g.setAttribute('sd', b)
+      g.instanceCount = 0
+      return { g, a, b, o: add(scene, g, level < 2 || kind === 3 ? rich : plain, 0) }
+    }),
+  )
+  // Trees that stand together are kept together. The place of a tree decides what kind it is.
+  const CELL = 60,
+    groves = new Map()
+  for (const t of trees) {
+    const v = Math.sin(t[0] * 12.99 + t[2] * 78.23) * 43758.5,
+      k = v - Math.floor(v),
+      key = [t[0], t[2]].map((a) => Math.floor(a / CELL)).join()
+    if (!groves.has(key)) groves.set(key, { box: new THREE.Box3(), trees: [] })
+    const grove = groves.get(key)
+    grove.trees.push([...t, k < 0.05 ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1])
+    for (const y of [0, t[3]]) for (const e of [-3, 3]) grove.box.expandByPoint(V3(t[0] + e, t[1] + y, t[2] + e))
+  }
+  for (const g of groves.values()) g.mid = g.box.getBoundingSphere(new THREE.Sphere())
+  const view = new THREE.Frustum(),
+    m = new THREE.Matrix4(),
+    ball = new THREE.Sphere(),
+    spot = V3()
+  // Only the trees that are in the picture are drawn, so the ones close by can afford to be rich.
+  scene.onBeforeRender = (_, __, cam) => {
+    view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    for (const k of kinds) for (const d of k) d.g.instanceCount = 0
+    const { x, y, z } = cam.position
+    for (const { mid, trees } of groves.values()) {
+      if (!view.intersectsSphere(mid)) continue
+      const near = mid.center.distanceTo(cam.position) - mid.radius < FAR[0]
+      for (const [a, b, c, h, sd, kind] of trees) {
+        if (near && !view.intersectsSphere(ball.set(spot.set(a, b + h / 2, c), h * 0.62))) continue
+        const far = Math.hypot(a - x, b - y, c - z),
+          d = kinds[kind][far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3],
+          i = d.g.instanceCount++,
+          to = d.a.array
+        to[i * 4] = a
+        to[i * 4 + 1] = b
+        to[i * 4 + 2] = c
+        to[i * 4 + 3] = h
+        d.b.array[i] = sd
+      }
+    }
+    for (const k of kinds)
+      for (const { g, a, b, o } of k) {
+        const n = g.instanceCount
+        o.visible = n > 0
+        for (const e of [a, b]) {
+          e.clearUpdateRanges()
+          e.addUpdateRange(0, n * e.itemSize)
+          e.needsUpdate = true
+        }
+      }
+  }
+  return () => {}
 }
 // Solid things: a plain shape underneath, and strokes laid over its surface.
 const LIGHT = `vec3 lamp(vec3 col,vec3 n,float em){float l=smoothstep(-.25,.75,dot(n,sun));vec3 s=col*mix(c_deep,vec3(.75),.35)*1.05;return mix(mix(s,col*mix(vec3(1.),c_lit,.7)*1.06,l),col,em);}`
