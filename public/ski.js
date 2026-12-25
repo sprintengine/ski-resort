@@ -112,11 +112,19 @@ export function slipping(lost, ice, asks, side, dt) {
 }
 
 // Whether there is a cliff on the way from one place to another, and not only a steep slope. On the steepest pitch a long jump
-// falls just as far as one from a cliff does.
+// falls just as far as one from a cliff does. The ground is measured in every direction, because someone who leaves a shelf at a
+// slant also crosses the face of the cliff at a slant.
 export function sheer(height, a, b) {
-  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)) + 1,
-    at = (i) => height(mix(a.x, b.x, i / n), mix(a.z, b.z, i / n))
-  for (let i = 0; i < n; i++) if (at(i) - at(i + 5) > 13) return true
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)) + 1
+  for (let i = 0; i <= n; i++) {
+    const x = mix(a.x, b.x, i / n),
+      z = mix(a.z, b.z, i / n)
+    for (let way = 0; way < 8; way++) {
+      const u = 2.5 * Math.sin((way * Math.PI) / 4),
+        v = 2.5 * Math.cos((way * Math.PI) / 4)
+      if (height(x - u, z - v) - height(x + u, z + v) > 12) return true
+    }
+  }
   return false
 }
 

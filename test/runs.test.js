@@ -110,6 +110,18 @@ test('the shelf is narrow for a hundred metres, with a bank on the right and a d
   const { me, falls } = down(shelf, a + 20, b, () => ({ turn: 0.45 }), 12)
   assert.equal(falls[0], 'fall')
   assert.ok(me.top - me.p.y > 8 && sheer(world.height, me.left, me.p), 'over the edge')
+  // Someone who drifts off it slowly goes much further along the face than away from it.
+  const [p, q] = [
+    [170, -5],
+    [215, -11],
+  ].map(([m, lat]) => {
+    const i = place(shelf, m),
+      [x, z] = shelf.pts[i],
+      [u, v] = shelf.pts[i + 1],
+      l = Math.hypot(u - x, v - z)
+    return { x: x - ((v - z) / l) * lat, z: z + ((u - x) / l) * lat }
+  })
+  assert.ok(sheer(world.height, p, q), 'over the edge at a slant')
 })
 test('a fall on the steepest pitch is not taken for a cliff', () => {
   for (const [a, b] of black.pitches) {
