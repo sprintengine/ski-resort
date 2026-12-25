@@ -764,7 +764,19 @@ export function rides(scene, world, { lifts, trains }, { ready = async () => {},
   /* ---------- you ---------- */
   const still = (me) => {
     me.air = me.tuck = false
-    me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.plough = me.flick = me.light = me.halt = me.pace = 0
+    me.edge =
+      me.slip =
+      me.slide =
+      me.spin =
+      me.over =
+      me.charge =
+      me.drive =
+      me.plough =
+      me.flick =
+      me.light =
+      me.halt =
+      me.pace =
+        0
   }
   const steady = (me, x, y, z, yaw, dt, rate = 6) => {
     me.p.set(x, y, z)

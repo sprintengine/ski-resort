@@ -731,6 +731,7 @@ export function joints({
   stride = 0,
   over = 0,
   pace = 0,
+  kick = 0,
 }) {
   const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
   crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
@@ -744,6 +745,9 @@ export function joints({
     raised = much * Math.sin(part * Math.PI),
     mover = Math.sign(pace) * (at < 1 ? 1 : -1)
   hip.x -= mover * raised * 0.05
+  // In a kick the weight rides on one ski while the other leg pushes off to the side.
+  const shove = kick * pole * Math.sin(stride * Math.PI * 2)
+  hip.x += shove * 0.12
   const tilt = sit ? 0.05 : mix(0.32, 1.15, crouch)
   // The body can face another way than the skis, and turns over the hips.
   const face = -turn * 0.3 - skid,
@@ -787,20 +791,21 @@ export function joints({
     const step = pole * Math.sin(stride * Math.PI * 2 + (s > 0 ? Math.PI : 0))
     // Both skis stay on the snow when the body tips over, so the inside knee bends and the outside leg reaches.
     const lift = s === mover ? raised : 0
-    const wide = s * (0.15 + spread * 0.1 + Math.abs(roll) * 0.05 + vee * 0.6),
+    const off = Math.max(0, -s * shove)
+    const wide = s * (0.15 + spread * 0.1 + Math.abs(roll) * 0.05 + vee * 0.6 + off * 0.26),
       tip = clamp(roll + lean * 0.5, -1.1, 1.1),
       up = V(-Math.sin(tip - roll), Math.cos(tip - roll), 0),
       high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07 + lift * 0.09 + (sit ? 0.09 : 0)
     const ski = V(
       wide * Math.cos(roll) + high * Math.sin(roll),
       high * Math.cos(roll) - wide * Math.sin(roll),
-      sit ? 0.28 : step * 0.13 - s * lean * 0.1,
+      sit ? 0.28 : step * 0.13 - s * lean * 0.1 - off * 0.2,
     )
     const foot = ski.clone().addScaledVector(up, 0.09)
     J.skiAt.push(ski)
     J.foot.push(foot)
     J.knee.push(bend(J.hipSide[(s + 1) / 2], foot, 0.46, 0.46, V(s * 0.15 + lean * 0.4, 0.2, 1)))
-    const out = -s * (spread * 0.28) + s * pole * 0.22 + s * vee
+    const out = -s * (spread * 0.28) + s * pole * 0.22 + s * off * 0.2 + s * vee
     // On the lift the tips hang a little high, which keeps them out of the snow where the chair sets off.
     J.skiDir.push(V(Math.sin(out), sit ? 0.2 : air * 0.12, Math.cos(out)).normalize())
     J.skiUp.push(up)

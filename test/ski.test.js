@@ -181,6 +181,27 @@ test('poles push you uphill, slowly', () => {
   assert.ok(me.p.z > 5 && me.p.z < 30, String(me.p.z))
   assert.ok(ski(slope(-0.2), {}, 4, 0).p.z > -4, 'the skis should hold when nothing is pressed')
 })
+test('holding forward kicks you up to a good speed on the flat, and then helps no more', () => {
+  const flat = ski(slope(0.01), { forward: true }, 25, 1).v.length()
+  assert.ok(flat > 5.5 && flat < 9, String(flat))
+  assert.ok(ski(slope(0.01), {}, 25, 1).v.length() < 1)
+})
+test('holding forward at speed is faster than standing up, and slower than a crouch', () => {
+  const [stood, pressed, tucked] = [{}, { forward: true }, { tuck: true }].map((k) => ski(slope(0.35), k, 25))
+  assert.ok(pressed.v.length() > stood.v.length() * 1.08, `${pressed.v.length()} ${stood.v.length()}`)
+  assert.ok(pressed.v.length() < tucked.v.length())
+  assert.ok(pressed.drive > 0.95 && !pressed.poling && !pressed.air)
+  const heard = []
+  ski(slope(0.35), (t) => ({ forward: t < 1 }), 2, 14, heard)
+  assert.ok(!heard.some(([w]) => w === 'hop' || w === 'boost'), 'letting go of it is not a jump')
+})
+test('pressing forward does not change how the skis turn', () => {
+  const at = (forward) => {
+    const me = ski(slope(0.28), { turn: 0.45, forward }, 0.8)
+    return me.yaw
+  }
+  assert.ok(Math.abs(at(true) - at(false)) < 0.03, `${at(true)} ${at(false)}`)
+})
 test('powder is slower than a groomed run', () =>
   assert.ok(ski(slope(0.3, 1), {}, 6).v.length() > ski(slope(0.3, 0), {}, 6).v.length()))
 test('hitting something solid at speed is a crash', () => {
@@ -279,7 +300,15 @@ test('in a carve both skis stay on the snow, with the inside knee bent and the o
 })
 
 test('a skier is whole in every pose, and the outfits share one shape', () => {
-  for (const pose of [{}, { crouch: 1 }, { sit: 1 }, { skid: 1.2, lean: 0.8, roll: 0.5 }, { air: 1 }, { pole: 1, stride: 0.5 }]) {
+  for (const pose of [
+    {},
+    { crouch: 1 },
+    { sit: 1 },
+    { skid: 1.2, lean: 0.8, roll: 0.5 },
+    { air: 1 },
+    { pole: 1, stride: 0.5 },
+    { pole: 1, stride: 0.25, kick: 1 },
+  ]) {
     const { position } = statue(0, pose).g.attributes
     position.array.forEach((v) => assert.ok(Math.abs(v) < 2.2, `${v} in ${JSON.stringify(pose)}`))
     assert.equal(statue(1, pose).g.attributes.position, position)
