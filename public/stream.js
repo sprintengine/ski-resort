@@ -58,7 +58,8 @@ export function open({ about, lines, far, worker }) {
     you = { x: 0, z: 0 }
   let painter,
     asked = '',
-    changed = true
+    changed = true,
+    away = false // on the way to another place, so the square stays there whatever the picture still shows
   const keyAt = (c, r) => `${c}_${r}`,
     slotOf = (c, r) => mod(r, SIDE) * SIDE + mod(c, SIDE),
     within = (c, r) => c >= origin[0] && r >= origin[1] && c < origin[0] + SIDE && r < origin[1] + SIDE
@@ -271,6 +272,7 @@ export function open({ about, lines, far, worker }) {
   }
   // Called for every frame. `budget` is how many milliseconds it may take to pass ground to the graphics card.
   function follow(x, z, vx, vz, dt, budget = 1.2) {
+    if (away) return
     Object.assign(you, { x, z })
     centre(x, z, 0.7)
     show(dt / FADE)
@@ -287,6 +289,7 @@ export function open({ about, lines, far, worker }) {
   const far2 = (s) => (west + (s.c + 0.5) * LONG - you.x) ** 2 + (north + (s.r + 0.5) * LONG - you.z) ** 2
   // Brings the ground round a place before anybody sees it, and is done when everything within `reach` metres is there.
   async function settle(x, z, reach = 700) {
+    away = true
     Object.assign(you, { x, z })
     centre(x, z, 0.01)
     level.fill(0)
@@ -311,6 +314,7 @@ export function open({ about, lines, far, worker }) {
     // The caller now makes the shadows, and then calls `show(1)` through `arrive`.
   }
   world.arrive = () => {
+    away = false
     show(1)
     changed = true
   }

@@ -119,3 +119,12 @@ test('a piece that comes twice is only used once', async () => {
   const at = [...planted].map((t) => `${t[0]} ${t[2]}`)
   assert.equal(new Set(at).size, at.length)
 })
+test('you can go to another place while the picture still shows the first one', async () => {
+  const { world, arrive } = place()
+  await arrive(-1400, -2000)
+  const frames = setInterval(() => world.follow(-1400, -2000, 0, 0, 1 / 60))
+  await arrive(3400, 2600)
+  clearInterval(frames)
+  assert.ok(world.sure(3400, 2600))
+  assert.ok(near(world.height(3400, 2600), real(3400, 2600)))
+})
