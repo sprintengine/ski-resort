@@ -959,11 +959,15 @@ export function forest(scene, trees) {
 }
 // Solid things: a plain shape underneath, and strokes laid over its surface.
 const LIGHT = `vec3 lamp(vec3 col,vec3 n,float em){float l=smoothstep(-.25,.75,dot(n,sun));vec3 s=col*mix(c_deep,vec3(.75),.35)*1.05;return mix(mix(s,col*mix(vec3(1.),c_lit,.7)*1.06,l),col,em);}`
-const solid = mat(
+const SOLID = (at) => [
   LIGHT +
-    `attribute vec4 col;varying vec4 c;void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);c=vec4(fogc(lamp(col.rgb,n,col.a),w.xyz),1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    `attribute vec4 col;varying vec4 c;void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);c=vec4(fogc(lamp(col.rgb,n,col.a),w.xyz),1.);gl_Position=${at};}`,
   `varying vec4 c;void main(){gl_FragColor=c;}`,
-)
+]
+const solid = mat(...SOLID('projectionMatrix*viewMatrix*w'))
+// The same, for things that stand in the snow and are thin. It is drawn after the strokes of the snow, which would cover them,
+// and a little nearer, as its own strokes are, so that the two sink into the snow together.
+const onSnow = mat(...SOLID('place(w.xyz,vec2(0.),.0015*-(viewMatrix*w).z)'), { p: { transparent: true } })
 const coat = mat(
   LIGHT +
     `attribute vec4 iCol,iPos;attribute vec3 iNor,iTan;attribute vec2 iSize;varying vec2 u;varying vec4 c;void main(){gl_Position=vec4(2.,2.,2.,1.);vec4 w=modelMatrix*vec4(iPos.xyz,1.);vec3 n=normalize(mat3(modelMatrix)*iNor);if(dot(n,cameraPosition-w.xyz)<0.&&iPos.w<2.)return;
@@ -1089,11 +1093,12 @@ export function fromRows(out) {
   return h
 }
 export function thing(g, coatG) {
-  const a = new THREE.Mesh(g, solid),
+  const late = g.userData.onSnow,
+    a = new THREE.Mesh(g, late ? onSnow : solid),
     b = new THREE.Mesh(coatG, coat),
     o = new THREE.Group()
   a.frustumCulled = b.frustumCulled = false
-  a.renderOrder = 0
+  a.renderOrder = late ? 24 : 0
   b.renderOrder = 30
   o.add(a, b)
   return o
@@ -1239,6 +1244,7 @@ export function flock(scene, max, outfits) {
   }
 }
 // Loose dabs of paint, for the snow that flies off the skis: small flecks, and soft puffs, which are the ones that are round.
+// A puff thins out towards the ground, so that the snow never cuts it off in a line. `high` is how far up each corner is.
 export function dabs(scene, max, order) {
   const g = quadGeo(),
     at = (k, s) => {
@@ -1256,9 +1262,9 @@ export function dabs(scene, max, order) {
     scene,
     g,
     mat(
-      `attribute vec3 iPos,iTan;attribute vec2 iSize,iCol;varying vec2 u;varying vec4 c;varying float soft;void main(){gl_Position=vec4(2.,2.,2.,1.);if(iCol.y<.01)return;float vz=-(viewMatrix*vec4(iPos,1.)).z;if(vz<2.)return;float px=foc/vz;vec2 z=along(iPos,iTan*.2);float l=length(z);vec2 e=l>.001?z/l:vec2(1.,0.);vec2 sz=max(iSize*px,vec2(1.));soft=step(iSize.x,iSize.y*1.3);
-   vec3 k=mix(mix(c_deep,c_shade,smoothstep(0.,.5,iCol.x)),c_lit,smoothstep(.45,1.,iCol.x)*(.35+.65*glow));c=vec4(fogc(k,iPos),iCol.y*smoothstep(2.,5.,vz));u=vec2(position.x,position.y*.5+.5);gl_Position=place(iPos,e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5,.05);}`,
-      `uniform sampler2D brush;varying vec2 u;varying vec4 c;varying float soft;void main(){vec4 b=texture2D(brush,u);float r=length(u-.5)*2.+(b.r-.5)*.35;float a=mix(b.a,smoothstep(1.,.3,r),soft);gl_FragColor=vec4(c.rgb+(b.r-.5)*.09,a*c.a);}`,
+      `attribute vec3 iPos,iTan;attribute vec2 iSize,iCol;varying vec2 u;varying vec4 c;varying float soft,high;void main(){gl_Position=vec4(2.,2.,2.,1.);if(iCol.y<.01)return;float vz=-(viewMatrix*vec4(iPos,1.)).z;if(vz<2.)return;float px=foc/vz;vec2 z=along(iPos,iTan*.2);float l=length(z);vec2 e=l>.001?z/l:vec2(1.,0.);vec2 sz=max(iSize*px,vec2(1.));soft=step(iSize.x,iSize.y*1.3);
+   vec3 k=mix(mix(c_deep,c_shade,smoothstep(0.,.5,iCol.x)),c_lit,smoothstep(.45,1.,iCol.x)*(.35+.65*glow));c=vec4(fogc(k,iPos),iCol.y*smoothstep(2.,5.,vz));u=vec2(position.x,position.y*.5+.5);vec2 o=e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5;high=1.;if(soft>.5){vec3 w=iPos+vec3(o/px,0.)*mat3(viewMatrix);high=(w.y-hgt(w.xz))/iSize.y;}gl_Position=place(iPos,o,.05);}`,
+      `uniform sampler2D brush;varying vec2 u;varying vec4 c;varying float soft,high;void main(){vec4 b=texture2D(brush,u);float r=length(u-.5)*2.+(b.r-.5)*.35;float a=mix(b.a,smoothstep(1.,.3,r)*smoothstep(0.,.5,high),soft);gl_FragColor=vec4(c.rgb+(b.r-.5)*.09,a*c.a);}`,
       { p: wet },
     ),
     order,
