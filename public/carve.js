@@ -454,10 +454,10 @@ export function carve(maps, tall) {
     mountains: blocks.map((b, i) => ({ surface: carved(blocks, b), strokes: strokes(blocks, b, maps[i]) })),
   }
 }
-async function answer(tall) {
+async function answer({ tall, only }) {
   const r = await fetch('relief.json')
   if (!r.ok) throw new Error(`relief.json ${r.status}`)
-  const maps = await r.json(),
+  const maps = (await r.json()).filter((m) => !only || m.id === only),
     made = carve(maps, tall),
     parts = [made.table, ...made.mountains].flatMap((m) => [m.surface, m.strokes])
   postMessage(

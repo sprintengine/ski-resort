@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { area } from './areas.js'
+import { area, start as chosen } from './areas.js'
 import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
@@ -273,8 +273,7 @@ function moveCrowd(sec, taken) {
 }
 
 /* ---------- you ---------- */
-// Just below the top of the Lauberhorn lift, facing down its run.
-const start = WIDE ? { x: -1419, z: -2036, yaw: -0.21 } : { x: 10, z: -792 }
+const start = chosen() // where the day begins, and where you come round after a cliff
 const me = newSkier(start.x, start.z, world),
   key = {}
 let playing = false, // until then the title or the model is in front
@@ -440,8 +439,8 @@ function toTop() {
     Object.assign(me, newSkier(start.x, start.z, world), { yaw: start.yaw })
     me.v.set(2 * Math.sin(start.yaw), 0, 2 * Math.cos(start.yaw))
   } else {
-    const r = world.runs[1].pts[6]
-    Object.assign(me, newSkier(r[0], r[1], world))
+    const [x, z] = start.id === 'top' ? world.runs[1].pts[6] : [start.x, start.z]
+    Object.assign(me, newSkier(x, z, world))
   }
   ride = wait = doll = null
   rig.on = false
@@ -717,6 +716,10 @@ function hint(sec) {
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
   if (!playing || inField(e) || e.metaKey || e.ctrlKey) return
+  if (map) {
+    if (/KeyM|Escape/.test(e.code) && !e.repeat) toggleMap()
+    return
+  }
   if (/Arrow|Space/.test(e.code)) e.preventDefault()
   if (!e.repeat) press(e.code)
 })
@@ -727,7 +730,8 @@ function press(code) {
     getUp()
     key.Space = false
   }
-  if (code === 'KeyM') mute()
+  if (code === 'KeyM') toggleMap()
+  if (code === 'KeyN') mute()
   if (code === 'KeyE' && ride) ride.done = true
 }
 const release = (code) => (key[code] = false)
@@ -745,6 +749,7 @@ let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
+  if (map) return { turn: 0, forward: false, back: false, tuck: false, quick: '' }
   const thumb = pad.on ? pad : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
@@ -788,6 +793,59 @@ addEventListener('blur', () => {
   for (const k in key) key[k] = false
   touch.drop()
 })
+// The map of the mountain. It is only to look at, and you wait where you are until it is closed. A lift goes on, and so does the day.
+let map = null
+const credit = $('#model small').textContent // the page lets go of the model once play begins
+function toggleMap() {
+  if (map) {
+    const { el, model } = map
+    map = pad.model = null
+    el.inert = true
+    el.style.opacity = 0
+    last = performance.now()
+    setTimeout(() => {
+      el.remove()
+      model?.free()
+    }, 350)
+    return
+  }
+  for (const k in key) key[k] = false
+  touch.drop()
+  const el = document.createElement('div'),
+    stage = document.createElement('div'),
+    row = document.createElement('p'),
+    mine = (map = { el, model: null, covers: false })
+  el.id = 'map'
+  stage.className = 'model'
+  stage.append(document.createElement('canvas'), Object.assign(document.createElement('small'), { textContent: credit }))
+  for (const [text, f] of [
+    ['Start somewhere else', () => location.assign(location.pathname)],
+    ['Back to skiing', toggleMap],
+  ]) {
+    const b = document.createElement('button')
+    b.textContent = text
+    b.onclick = f
+    row.append(b)
+  }
+  el.append(stage, row)
+  document.body.append(el)
+  el.offsetWidth // so that it fades in
+  el.style.opacity = 1
+  setTimeout(() => (mine.covers = true), 350)
+  import('./model.js')
+    .then((m) => m.model(stage, { only: area().id, you: () => ({ x: me.p.x, z: me.p.z, yaw: me.yaw }) }))
+    .then((model) => {
+      if (map !== mine) return model.free()
+      mine.model = pad.model = model
+      model.show()
+      stage.style.opacity = 1
+    })
+    .catch((e) => {
+      console.error(e)
+      if (map === mine) toggleMap()
+      tell('The map did not load. Try again in a while')
+    })
+}
 function begin(name) {
   playing = true
   toTop()
@@ -797,7 +855,13 @@ function begin(name) {
   startSound()
   $('#thumbs').hidden = false
   // Nobody is connected to anything until they want company.
-  const b = $('#invite')
+  const b = $('#invite'),
+    chart = $('#chart')
+  chart.hidden = false
+  chart.onclick = () => {
+    chart.blur()
+    toggleMap()
+  }
   b.onclick = async () => {
     b.blur()
     b.disabled = true
@@ -814,6 +878,7 @@ function begin(name) {
     },
     together: () => !b.hidden && !b.disabled && b.click(),
     away: () => lessons?.dismiss(),
+    map: toggleMap,
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()
@@ -947,6 +1012,10 @@ function frame(now) {
   paint.light(hour)
   paint.follow(gl, now, frames === 1)
   slow = slow * 0.98 + dt * 0.02
+  if (map?.covers) {
+    slow = 0
+    if (rides?.riding || ride) map.model?.wake()
+  }
   if (frames > 240 && frames % 120 === 0 && slow > 0.0215 && sharp > 0.7 && inUse()) {
     sharp *= 0.85
     size()
@@ -974,6 +1043,7 @@ function frame(now) {
     rides.step(me, sec, dt, asked(), rig)
     acc = 0
   } else if (wait) stepQueue(chair, dt)
+  else if (map) acc = 0
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
@@ -1062,7 +1132,7 @@ function frame(now) {
   aim(body, speed, dt)
   showFriends(now, dt)
   report(now)
-  draw()
+  if (!map?.covers) draw()
   if (!playing) return // a test can ask for frames before play begins
   $('#speed').innerHTML = ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
   $('#clock').textContent = clock.face(hour)
@@ -1070,13 +1140,19 @@ function frame(now) {
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
   const words = hint(sec)
   say(words)
-  lessons?.step(me, dt, !!(words || doll || ride || wait || rides?.on), pad.on ? 'pad' : touch.on ? 'touch' : 'keys', pad.names)
+  lessons?.step(
+    me,
+    dt,
+    !!(map || words || doll || ride || wait || rides?.on),
+    pad.on ? 'pad' : touch.on ? 'touch' : 'keys',
+    pad.names,
+  )
   touch.offer(does())
   const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({
     hour,
-    speed: ride || rides?.riding ? 6 : doll ? doll.speed * 0.6 : speed,
-    onSnow: !me.air && !ride && !doll && !wait && !rides?.on,
+    speed: ride || rides?.riding ? 6 : map ? 0 : doll ? doll.speed * 0.6 : speed,
+    onSnow: !map && !me.air && !ride && !doll && !wait && !rides?.on,
     piste: me.piste,
     slip: me.slip,
     ice: me.lost,

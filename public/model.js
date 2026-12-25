@@ -10,6 +10,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
 const IDLE = 0.07, // how fast it turns by itself, in radians a second
   FLIGHT = 2.2, // seconds
   FOV = 26,
+  NEAR = { mouse: 17, touch: 26 }, // how many pixels from a place to start still count as pointing at it
   NAMES = 60, // pixels that are kept free for a name above the mountains and below them
   DOTS = 2.4e6 // the most that it draws, so that it stays smooth and small on a big tablet
 
@@ -55,8 +56,19 @@ export function hand() {
   }
 }
 
-// `el` holds the canvas, and gets a button for each mountain.
-export async function model(el) {
+// Where a place of the real land is on its block.
+export function onBlock(b, { x, z }) {
+  const { model: m } = AREAS.find((a) => a.id === b.id),
+    u = ((x - m.x) / m.size) * 2 * b.deep,
+    v = ((z - m.z) / m.size) * 2 * b.deep,
+    X = b.x + (m.turned ? b.half - u : u - b.half),
+    Z = b.z + (m.turned ? b.deep - v : v - b.deep)
+  return [X, b.height(X, Z), Z]
+}
+
+// `el` holds the canvas, and gets a button for each mountain and for each place on it where you can start. With `map` it is only to
+// look at: it shows the mountain `map.only`, and where `map.you()` is on it.
+export async function model(el, map) {
   const upright = () => (el.clientWidth || innerWidth) < (el.clientHeight || innerHeight)
   // The mountains stand side by side on a wide screen, and one behind the other on a tall one.
   const shape = (tall) => {
@@ -64,7 +76,7 @@ export async function model(el) {
     return new Promise((done, failed) => {
       carver.onmessage = ({ data }) => (data.failed ? failed(new Error(data.failed)) : done(data))
       carver.onerror = (e) => failed(new Error(e.message || 'The model did not load'))
-      carver.postMessage(tall)
+      carver.postMessage({ tall, only: map?.only })
     }).finally(() => carver.terminate())
   }
   let made = relief(await shape(upright())),
@@ -78,9 +90,12 @@ export async function model(el) {
     keys = new Set(),
     push = { x: 0, y: 0 }, // the same from the stick of a game pad, from -1 to 1
     finger = hand()
-  let idle = true, // until somebody touches it
+  let idle = !map, // until somebody touches it
     lit = null,
+    node = null, // the place to start that is pointed at
     pressed = null, // the mountain whose name the finger went down on
+    aimed = null, // the place that it went down on
+    again = false, // and whether its name could be seen already
     dragged = false,
     mouse = null, // where the mouse is, while it is over the model
     flight = null,
@@ -90,6 +105,20 @@ export async function model(el) {
     picked
   const pick = new Promise((done) => (picked = done))
 
+  const nodes = []
+  function dot(id, start, mine) {
+    const o = document.createElement('button'),
+      n = { o, id, start, p: null, x: 0, y: 0, seen: false }
+    o.className = 'node'
+    o.append(Object.assign(document.createElement('span'), { textContent: start.name }))
+    if (map) o.tabIndex = -1
+    o.onfocus = () => (o.matches(':focus-visible') || document.body.classList.contains('pad')) && light(mine(), n)
+    o.onblur = () => node === n && !flight && light(null)
+    o.onclick = (e) => e.detail === 0 && go(mine(), n)
+    el.append(o)
+    return n
+  }
+  const you = map && el.appendChild(Object.assign(document.createElement('i'), { className: 'you' }))
   const buttons = blocks.map(({ id }) => {
     const mine = () => blocks.find((b) => b.id === id)
     const o = document.createElement('button')
@@ -98,6 +127,9 @@ export async function model(el) {
     o.onblur = () => lit === mine() && !flight && light(null)
     o.onclick = (e) => (e.detail === 0 || !dragged) && go(mine()) // from the keyboard or a screen reader
     el.append(o)
+    o.hidden = !!map
+    const { starts } = AREAS.find((a) => a.id === id)
+    for (const start of starts) nodes.push(dot(id, start, mine))
     return { o, below: false, moving: 0 }
   })
   function size() {
@@ -110,6 +142,10 @@ export async function model(el) {
   // Enough spots on the blocks to know how much of the screen they take up.
   let spots = []
   const look = () => {
+    for (const n of nodes) {
+      const b = blocks.find((b) => b.id === n.id)
+      n.p = onBlock(b, n.start)
+    }
     spots = blocks.map((b) => {
       const all = [],
         N = 28 // close enough together that no peak falls between two of them
@@ -209,6 +245,46 @@ export async function model(el) {
       o.style.transform = `translate(${mid}px,${at(label.below)}px) translate(-50%,0)`
     })
   }
+  const put = (p) => {
+    spot.fromArray(p).project(cam)
+    return [(spot.x * 0.5 + 0.5) * el.clientWidth, (0.5 - spot.y * 0.5) * el.clientHeight]
+  }
+  // The places to start, which hide behind the mountains as they turn.
+  function mark() {
+    const from = cam.position.toArray(),
+      taken = []
+    for (const n of nodes) {
+      const way = n.p.map((v, k) => v - from[k]),
+        far = Math.hypot(...way),
+        to = way.map((v) => v / far)
+      n.seen = !blocks.some((b) => hit(b, from, to) < far - 0.03)
+      ;[n.x, n.y] = put(n.p)
+      n.o.classList.toggle('behind', !n.seen)
+      n.o.style.transform = `translate(${n.x}px,${n.y}px)`
+      const name = n.o.firstChild,
+        side = name.offsetWidth / 2 + 6
+      name.style.marginLeft = `${clamp(n.x, side, Math.max(side, el.clientWidth - side)) - n.x}px` // it stays on the screen
+      if (!map) continue
+      // A map shows every name that there is room for.
+      const half = n.o.firstChild.offsetWidth / 2 + 4,
+        free = n.seen && !taken.some((t) => Math.abs(t.y - n.y) < 26 && Math.abs(t.x - n.x) < half + t.half)
+      n.o.classList.toggle('named', free)
+      if (free) taken.push({ x: n.x, y: n.y, half })
+    }
+    if (!you) return
+    const { x, z, yaw } = map.you(),
+      p = onBlock(blocks[0], { x, z }),
+      q = onBlock(blocks[0], { x: x + Math.sin(yaw) * 200, z: z + Math.cos(yaw) * 200 }),
+      [a, b] = put(p),
+      [c, d] = put([q[0], p[1], q[2]])
+    you.style.transform = `translate(${a}px,${b}px) rotate(${Math.atan2(c - a, b - d)}rad)`
+  }
+  const near = (x, y, far) => {
+    const box = el.getBoundingClientRect(),
+      off = (n) => Math.hypot(n.x + box.x - x, n.y + box.y - y)
+    return nodes.filter((n) => n.seen && off(n) < far).sort((a, b) => off(a) - off(b))[0] || null
+  }
+  const blockOf = (n) => blocks.find((b) => b.id === n.id)
   const ray = new THREE.Raycaster()
   function under(x, y) {
     const box = el.getBoundingClientRect()
@@ -223,15 +299,22 @@ export async function model(el) {
     }
     return best
   }
-  function light(b) {
-    if (lit === b) return
+  function light(b, n = null) {
+    if (map) b = null
+    if (lit === b && node === n) return
     lit = b
+    node = n
+    for (const k of nodes) k.o.classList.toggle('lit', k === n)
     if (b) idle = false
-    blocks.forEach((k, i) => buttons[i].o.classList.toggle('lit', k === b))
+    blocks.forEach((k, i) => buttons[i].o.classList.toggle('lit', k === b && !n))
     el.classList.toggle('over', !!b)
     wake()
   }
-  const point = () => mouse && !finger.dragging && !flight && light(under(mouse.x, mouse.y))
+  const point = () => {
+    if (!mouse || finger.dragging || flight) return
+    const n = near(mouse.x, mouse.y, NEAR.mouse)
+    light(n ? blockOf(n) : under(mouse.x, mouse.y), n)
+  }
 
   function frame(now) {
     going = 0
@@ -279,7 +362,10 @@ export async function model(el) {
       }
     }
     place()
-    if (!flight) name()
+    if (!flight) {
+      name()
+      mark()
+    }
     gl.render(made.scene, cam)
     if (busy) {
       if (view.spin && !flight) point()
@@ -293,16 +379,16 @@ export async function model(el) {
     going = requestAnimationFrame(frame)
   }
 
-  function go(b) {
-    if (flight || !open) return
-    light(b)
+  function go(b, n = null) {
+    if (flight || !open || map) return
+    light(b, n)
     keys.clear()
     el.inert = true
     const arrived = new Promise((done) => {
       // Whoever has asked for less motion stays where they are, and sees the mountain light up.
-      flight = { t: calm.matches ? 1 : 0, f: 0, to: new THREE.Vector3(...b.top), done }
+      flight = { t: calm.matches ? 1 : 0, f: 0, to: new THREE.Vector3(...(n ? n.p : b.top)), done }
     })
-    picked({ id: b.id, arrived })
+    picked({ id: b.id, from: n?.start.id, arrived })
     wake()
   }
 
@@ -314,7 +400,13 @@ export async function model(el) {
     idle = dragged = false
     view.spin = view.tip = 0
     pressed = blocks[buttons.findIndex((b) => b.o === e.target)]
-    if (e.pointerType !== 'mouse') light(pressed || under(e.clientX, e.clientY))
+    const touch = e.pointerType !== 'mouse'
+    aimed = pressed
+      ? null
+      : nodes.find((n) => n.o === e.target || n.o === e.target.parentNode) ||
+        near(e.clientX, e.clientY, touch ? NEAR.touch : NEAR.mouse)
+    again = !!aimed && node === aimed
+    if (touch) light(aimed ? blockOf(aimed) : pressed || under(e.clientX, e.clientY), aimed)
   })
   on(el, 'pointermove', (e) => {
     if (flight) return
@@ -332,8 +424,13 @@ export async function model(el) {
       const was = finger.end(e)
       if (!was || flight) return
       dragged = !was.press
+      if (was.press && aimed) {
+        // A finger cannot point, so its first press only shows the name of the place.
+        if (e.pointerType === 'mouse' || again) go(blockOf(aimed), aimed)
+        return
+      }
       const b = was.press && (pressed || under(e.clientX, e.clientY))
-      if (b) return go(b)
+      if (b && !map) return go(b)
       if (e.pointerType !== 'mouse') light(null)
       else point()
       view.spin = calm.matches ? 0 : clamp(-was.speed * 0.0062, -5, 5)
@@ -357,6 +454,21 @@ export async function model(el) {
     // A tall screen looks down more steeply, so that the mountain at the back is not hidden.
     view.up = made.tall ? 0.88 : 0.5
     view.yaw = made.tall ? 0.12 : 0.17
+    if (!map) return
+    // A map begins on the first side from which nothing stands in front of you.
+    const p = onBlock(blocks[0], map.you()),
+      open = [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2, -1.8, 1.8, 3].find((turn) => {
+        const [a, u] = [view.yaw + turn, view.up],
+          to = [Math.sin(a) * Math.cos(u), Math.sin(u), Math.cos(a) * Math.cos(u)]
+        return (
+          hit(
+            blocks[0],
+            [0, 1, 2].map((k) => p[k] + to[k] * 6),
+            to.map((v) => -v),
+          ) > 5.97
+        )
+      })
+    view.yaw += open ?? 0
   }
   let turning = false
   // A tablet that is turned round has the mountains set out again.
@@ -400,9 +512,11 @@ export async function model(el) {
   gl.render(made.scene, cam)
   return {
     picked: pick,
+    wake,
     show() {
       open = true
       name()
+      mark()
       wake()
     },
     spin(x, y) {
@@ -423,6 +537,7 @@ export async function model(el) {
     // For the tests and for the browser's console.
     view,
     gl,
+    nodes,
     at: (id) => {
       const b = blocks.find((o) => o.id === id),
         p = new THREE.Vector3(b.x, b.height(b.x, b.z), b.z).project(cam)

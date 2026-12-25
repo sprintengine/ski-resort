@@ -28,7 +28,8 @@ export function read({ axes, buttons, mapping }) {
       go: b(7),
       brake: b(6),
       together: b(3),
-      mute: b(8),
+      map: b(8),
+      mute: b(11),
       away: b(9),
       up: b(12),
       down: b(13),
@@ -69,7 +70,7 @@ pad.heard = (f) => heard.push(f)
 
 // The buttons that can be chosen now, if there is a choice to make.
 function menu() {
-  const at = ['#where', '#model', '#start'].map((q) => document.querySelector(q)).find((o) => o && !o.hidden && !o.inert)
+  const at = ['#map', '#where', '#model', '#start'].map((q) => document.querySelector(q)).find((o) => o && !o.hidden && !o.inert)
   return at ? [...at.querySelectorAll('button:not(:disabled)')] : null
 }
 function use(on) {
@@ -114,6 +115,7 @@ function poll() {
     else if (hit('yes') && !fresh) list[i].click()
     pad.back = held.no // it leaves the station
     pad.model?.spin(-now.look.x, now.look.y)
+    if (pad.game && (hit('map') || (hit('no') && list[0]?.closest('#map')))) pad.game.map()
   } else if (pad.game) {
     Object.assign(pad, steer(now.x, now.y), { x: now.x, y: now.y, look: now.look })
     if (held.go) pad.forward = true
@@ -129,7 +131,8 @@ function poll() {
       }
     if (hit('flick')) pad.game.flick(Math.abs(now.x) > 0.2 ? -Math.sign(now.x) : 0)
     if (hit('together')) pad.game.together()
-    if (hit('mute')) pad.game.press('KeyM')
+    if (hit('mute')) pad.game.press('KeyN')
+    if (hit('map')) pad.game.map()
     if (hit('away')) pad.game.away()
   }
   moved = to

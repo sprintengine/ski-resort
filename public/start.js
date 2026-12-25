@@ -49,8 +49,8 @@ async function choice() {
   await fade(title)
   stage.inert = false
   stage.focus() // so that the next thing that the keyboard comes to is the first mountain
-  const { id, arrived } = await model.picked
-  choose(id)
+  const { id, from, arrived } = await model.picked
+  choose(id, from)
   await arrived
   pad.model = null
   // The page may stand still for a moment while the game starts. The browser moves a finished picture by itself, so the
