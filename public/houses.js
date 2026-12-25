@@ -222,7 +222,7 @@ export function boards(runs, lifts, houses, height) {
           const y = ends.map(([p, q]) => height(p, q))
           if (Math.max(...y) - Math.min(...y) > 2.4) continue
           least = cost
-          best = { x: X, z: Z }
+          best = { x: X, z: Z, y: y[1] }
         }
     return best
   }
@@ -239,7 +239,7 @@ export const pack = ({ houses, poles, signs }) => ({
   // One field of every house after another, which packs smaller than one house after another.
   houses: FIELDS.map((k, i) => houses.map((h) => Math.round((k === 'a' ? (h.a + 4 * Math.PI) % (2 * Math.PI) : h[k]) * STEP[i]))),
   poles: ['x', 'z'].map((k) => poles.map((p) => Math.round(p[k] * 8))).concat([poles.map((p) => COLOURS.indexOf(p.colour))]),
-  signs: signs.map((s) => ({ ...s, x: +s.x.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(3) })),
+  signs: signs.map((s) => ({ ...s, x: +s.x.toFixed(1), y: +s.y.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(3) })),
 })
 export const unpackVillage = ({ houses, poles, signs }) => ({
   houses: houses[0].map((_, n) => Object.fromEntries(FIELDS.map((k, i) => [k, houses[i][n] / STEP[i]]))),

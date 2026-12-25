@@ -331,7 +331,15 @@ function posts(scene, world, signs) {
 export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
   world.build(houses.map(solid))
   world.build(
-    signs.map((s) => ({ x: s.x, z: s.z, w: WIDE - 0.4, d: 0.2, a: s.a, top: world.height(s.x, s.z) + 40, reach: WIDE })),
+    signs.map(({ x, y, z, a, rows }) => ({
+      x,
+      z,
+      w: WIDE - 0.4,
+      d: 0.2,
+      a,
+      top: y + 1.6 + rows.length * (TALL + 0.12),
+      reach: WIDE,
+    })),
   )
   const all = houses.map((h) => ({ ...h, ...record(h) })),
     levels = []
