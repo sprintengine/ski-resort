@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BALANCE, newSkier, PACE, press, slipping, SOON, step, tapped, way } from '../public/ski.js'
+import { BALANCE, deepAt, newSkier, PACE, press, slipping, SOON, step, tapped, way } from '../public/ski.js'
 import { build } from '../public/world.js'
 import { joints } from '../public/riders.js'
 import { facing } from '../public/skier.js'
@@ -342,3 +342,65 @@ test('a turn that only clips a patch does not end in a fall', () => {
   }
 })
 const wrapped = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+// Deep snow beside the runs: a run has `piste` 1 and this has 0.
+const powder = (fall) => slope(fall, 0)
+test('deep snow turns less on an edge than a run does, and swings round softly when the key is held', () => {
+  const degrees = (piste, turn) => path(ski(slope(0.2, piste), { turn }, 1.5, 14)) * 57.3
+  assert.ok(degrees(0, 0.45) < degrees(1, 0.45) * 0.75, `${degrees(0, 0.45)} and ${degrees(1, 0.45)}`)
+  assert.ok(degrees(0, 0.45) > 15)
+  assert.ok(degrees(0, 1) > degrees(1, 1) + 3, `${degrees(0, 1)} and ${degrees(1, 1)}`)
+})
+test('slow skis sink to the knees, and fast ones float', () => {
+  const rests = ski(powder(0), {}, 6, 0),
+    flies = ski(powder(0.45), {}, 12, 14)
+  assert.ok(rests.sink > 0.4 && rests.sink < 0.52, `${rests.sink}`)
+  assert.ok(flies.sink > 0.05 && flies.sink < 0.15, `${flies.sink} at ${flies.v.length()}`)
+  assert.ok(rests.p.y === 0, 'and all that counts on the ground is still on top of the snow')
+})
+test('linked turns ride up and down in deep snow, and it never grows', () => {
+  let ranges = [
+    [9, -9],
+    [9, -9],
+  ]
+  const world = powder(0.45),
+    me = newSkier(0, 0, world),
+    shots = []
+  me.v.set(0, 0, 12)
+  for (let i = 0; i < 40 * 120; i++) {
+    const t = i / 120
+    step(
+      me,
+      { ...still, turn: Math.floor(t / 1.5) % 2 ? -0.45 : 0.45 },
+      world,
+      1 / 120,
+      (what) => what === 'shot' && shots.push(t),
+    )
+    const r = t > 8 && t < 20 ? ranges[0] : t > 28 ? ranges[1] : null
+    if (r) Object.assign(r, [Math.min(r[0], me.sink), Math.max(r[1], me.sink)])
+  }
+  const [a, b] = ranges.map(([low, high]) => high - low)
+  assert.ok(a > 0.08 && a < 0.35, `${a}`)
+  assert.ok(Math.abs(a - b) < 0.02, `${a} and then ${b}`)
+  assert.ok(shots.length > 3 && shots.every((t, i) => !i || t - shots[i - 1] > 0.9), shots.join())
+})
+test('deep snow is no trap: a gentle hill gets you going from rest, and it is slower than a run', () => {
+  const on = (fall, piste) => ski(slope(fall, piste), {}, 40, 0).v.length() * 3.6
+  assert.ok(on(0.21, 0) > 25, `${on(0.21, 0)}`)
+  for (const fall of [0.25, 0.4, 0.6]) assert.ok(on(fall, 0) < on(fall, 1) * 0.92 && on(fall, 0) > on(fall, 1) * 0.55)
+})
+test('a run, a road and bare rock are not deep', () => {
+  const deep = (world) => ski(world, {}, 1, 10).deep
+  assert.equal(deep(slope(0.3, 1)), 0)
+  assert.equal(deep(slope(0.3, 0.5)), 0)
+  assert.equal(deep({ ...powder(0.3), road: () => 1 }), 0)
+  assert.equal(deepAt(powder(1.3), 0, 0), 0)
+  assert.ok(deep(powder(0.3)) > 0.95)
+})
+test('deep snow never makes a number that is none', () => {
+  for (const speed of [0, 0.001, 30])
+    for (const input of [{ turn: 1 }, { back: true }, { tuck: true }, { forward: true, turn: -0.4 }]) {
+      const me = ski(powder(0.1), input, 4, speed)
+      assert.ok([me.p.x, me.p.y, me.p.z, me.yaw, me.sink, me.rise].every(Number.isFinite), JSON.stringify(input))
+      assert.ok(me.sink >= -0.1 && me.sink <= 0.7)
+    }
+})

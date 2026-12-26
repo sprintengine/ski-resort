@@ -9,6 +9,7 @@ let ctx,
 const buf = {},
   loops = {}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const mix = (a, b, t) => a + (b - a) * t
 // Blends the end of a recording into its start, so that it repeats without a click.
 function seamless(b, fade = 0.5) {
   const f = Math.floor(fade * b.sampleRate),
@@ -74,7 +75,7 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, slip, ice, side, edge, liftNear, riding }) {
+export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice, side, edge, liftNear, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
@@ -82,9 +83,16 @@ export function hear({ hour, speed, onSnow, piste, slip, ice, side, edge, liftNe
     turn = clamp(slip * 0.8 + side / 9 + edge * 0.35, 0, 1)
   set('glide', on * piste * 0.55 * (1 - turn * 0.5), 2500 + 6500 * s)
   // Edges that find no hold on ice scrape loudly and high.
-  set('carve', on * Math.max(turn * (0.25 + 0.75 * piste) * 0.8, Math.min(1.3, ice * 4)), ice ? 15000 : 4000 + 9000 * s)
-  set('powder', on * (1 - piste) * 0.8, 1200 + 2600 * s)
-  set('wind', 0.06 + s * s * 0.4 + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
+  // Deep snow has no edge to scrape on.
+  set(
+    'carve',
+    on * (1 - 0.9 * deep) * Math.max(turn * (0.25 + 0.75 * piste) * 0.8, Math.min(1.3, ice * 4)),
+    ice ? 15000 : 4000 + 9000 * s,
+  )
+  // It breathes with the skis as they ride up and down: a whump, a hush, and a whump again.
+  const breath = clamp(1 - 0.9 * rise, 0.45, 1.9)
+  set('powder', on * (1 - piste) * 0.8 * mix(1, breath, deep), mix(1200 + 2600 * s, (500 + 1400 * s) * breath, deep))
+  set('wind', (0.06 + s * s * 0.4) * (1 + 0.2 * deep) + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
   set('lift', liftNear * 0.7)
 }
 function play(name, volume, at, length) {

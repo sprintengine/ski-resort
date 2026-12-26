@@ -88,6 +88,9 @@ test('over a high cliff there is no way back, and a jump that ends well is left 
   assert.equal(ski(edge(80, 10), {}, 4, 12).why, 'drop')
   assert.equal(ski(edge(5, 25), {}, 3, 12).why, undefined)
 })
+// A body falls a little differently every time, and a test should not.
+let seed = 11
+Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // Goes over an edge at `speed`, down so many metres of wall and out onto a gentle slope below it, getting up again as the game lets them.
 function over(high, degrees, speed, input = {}) {
   const long = high / tan(degrees),
