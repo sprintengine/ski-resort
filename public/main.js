@@ -2686,7 +2686,11 @@ function aim(body, speed, dt) {
                 ? ahead
                 : rig.yaw,
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
-      arm = { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
+      queues = wait || (rides?.on?.lift?.loop && rides.on),
+      seated = queues?.mode === 'lane' && queues.s < 6, // soon
+      arm = seated
+        ? { ...view.arm, room: 5, beside: 1 }
+        : { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
     else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking, free: loose })
   }
