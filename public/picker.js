@@ -1,0 +1,114 @@
+// The words round the model while you choose where to ski: the numbers under the name of each mountain, a card for the place to start, a
+// line that says what to do, and the bar that fills while the game loads. The model itself is in model.js.
+import { AREAS } from './areas.js'
+
+const make = (tag, props = {}, ...inside) => {
+  const o = Object.assign(document.createElement(tag), props)
+  o.append(...inside)
+  return o
+}
+export const COLOURS = ['blue', 'red', 'black']
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+// What stands under the name of a mountain.
+export function sums({ km, lifts, starts }) {
+  const all = km.reduce((a, b) => a + b)
+  return [
+    `${Math.round(all)} km of runs`,
+    count(lifts, 'lift'),
+    count(Object.keys(starts).length, 'place to start', 'places to start'),
+  ]
+}
+// What stands under the name of a place. From the villages the way goes up first.
+export function way({ m, by }) {
+  return [m && `${m.toLocaleString('en')} m`, by && by[0].toUpperCase() + by.slice(1)].filter(Boolean)
+}
+const runs = (km) =>
+  km
+    .map((v, i) => [v, COLOURS[i]])
+    .filter(([v]) => v >= 0.5)
+    .map(([v, colour]) => make('i', { className: `run ${colour}`, textContent: `${v < 10 ? v : Math.round(v)} km` }))
+
+let known = null
+const facts = () =>
+  (known ||= fetch('facts.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`facts.json ${r.status}`)))))
+
+export async function picker(el, { back, go }) {
+  // The mountains can be chosen without their numbers as well.
+  const about = await facts().catch((e) => ((known = null), console.warn(e.message), {}))
+  const name = make('b'),
+    more = make('span'),
+    begin = make('button', { type: 'button', className: 'begin', textContent: 'Ski from here', onclick: go }),
+    card = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), begin),
+    away = make('button', { type: 'button', className: 'back', textContent: 'All mountains', onclick: back, hidden: true }),
+    hint = make('p', { className: 'hint' })
+  card.setAttribute('role', 'status')
+  return {
+    // They come after the mountains and the places, so the Tab key and a pad reach those first.
+    stand: () => el.append(hint, card, away),
+    begin,
+    away,
+    // Everything on the button of a mountain.
+    title(id) {
+      const a = AREAS.find((a) => a.id === id),
+        f = about[id]
+      if (!f) return [make('b', { textContent: a.name })]
+      const bar = make(
+        'i',
+        { className: 'share' },
+        ...COLOURS.map((c, i) => Object.assign(make('i', { className: c }), { style: `flex-grow:${f.km[i]}` })),
+      )
+      return [make('b', { textContent: a.name }), make('small', {}, ...sums(f).map((t) => make('span', { textContent: t }))), bar]
+    },
+    hint: (text) => {
+      hint.textContent = text || ''
+      hint.classList.toggle('on', !!text)
+    },
+    // The place to start that has been chosen on the mountain `id`, or nothing.
+    show(id, start, last) {
+      card.hidden = away.hidden = !start
+      if (!start) return
+      const f = about[id]?.starts[start.id]
+      name.textContent = start.name
+      const down = f ? runs(f.km) : []
+      more.replaceChildren(
+        ...(last ? [make('em', { className: 'last', textContent: 'Last time' })] : []),
+        ...(f ? way(f).map((t) => make('em', { textContent: t })) : []),
+        ...down,
+        ...(f && !down.length ? [make('em', { textContent: 'The way up begins here' })] : []),
+      )
+    },
+    // While the game loads. The answer moves the bar, to a part from 0 to 1.
+    leave(id, start) {
+      hint.remove()
+      card.remove()
+      away.remove()
+      const { name, starts } = AREAS.find((a) => a.id === id),
+        full = make('i'),
+        o = make(
+          'div',
+          { className: 'going' },
+          make('b', { textContent: (start || starts[0]).name }),
+          make('span', { textContent: name }),
+          make('div', { className: 'bar' }, full),
+        )
+      o.setAttribute('role', 'status')
+      el.append(o)
+      return (f) => (full.style.scale = `${f} 1`)
+    },
+  }
+}
+
+// Which place was the last one. A browser may keep nothing at all.
+export const lastTime = () => {
+  try {
+    const [id, from] = (localStorage.getItem('place') || '').split('/')
+    return AREAS.some((a) => a.id === id && a.starts.some((s) => s.id === from)) ? { id, from } : null
+  } catch {
+    return null
+  }
+}
+export const remember = (id, from) => {
+  try {
+    localStorage.setItem('place', `${id}/${from}`)
+  } catch {}
+}

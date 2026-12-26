@@ -1,0 +1,37 @@
+// Who and what the game was made with. Everything here has to be named by its licence or deserves it. README.md has the same with links.
+export const CREDITS = [
+  {
+    title: 'The mountains',
+    lines: [
+      ['Heights of Wengen', 'swissALTI3D © swisstopo'],
+      [
+        'Runs, lifts, railways, houses and names',
+        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright',
+      ],
+      [
+        'The land round the valley',
+        'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
+      ],
+    ],
+    note: 'The game changes the land to make it better to ski on. Do not find your way on the real mountains with it.',
+  },
+  {
+    title: 'Music and sounds',
+    lines: [
+      ['Songs', 'Made with Suno'],
+      ['Skis and boots in the snow', 'Nox_Sound, Lydmakeren and craigsmith'],
+      ['Wind', 'kyles'],
+      ['Lifts', 'nome_diva'],
+      ['Falls', 'riippumattog'],
+    ],
+    note: 'The sounds come from freesound.org, where their makers gave them to everybody (CC0).',
+  },
+  {
+    title: 'Made with',
+    lines: [
+      ['three.js', '© three.js authors, MIT licence'],
+      ['ws', '© Einar Otto Stangvik and others, MIT licence'],
+      globalThis.desktop && ['Electron and Chromium', '© their authors. Their licences are in the folder of the game'],
+    ].filter(Boolean),
+  },
+]

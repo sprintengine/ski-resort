@@ -1,11 +1,15 @@
 // Paints the model that carve.js has made the shape of, and lights it.
 import * as THREE from 'three'
-import { LAYOUT, lay, ROSE, TABLE } from './carve.js'
+import { BITS, LAYOUT, lay, ROSE, RUN, TABLE } from './carve.js'
 
 const LIGHT = `
-uniform vec3 sun;uniform vec4 roseA,roseB;uniform float lit,dim;uniform vec2 mid;
+uniform vec3 sun;uniform vec4 roseA,roseB;uniform float lit,dim,sel;uniform int from;uniform vec2 mid;
 attribute vec3 at,n;attribute vec4 more,horA,horB,paint;
-const vec3 LIT=vec3(1.,.94,.885),WARM=vec3(1.,.70,.53),SHADE=vec3(.535,.52,.87),DEEP=vec3(.325,.30,.69),ROCKA=vec3(.87,.575,.51),ROCKB=vec3(.235,.205,.455),GOLD=vec3(1.,.83,.56);
+const vec3 LIT=vec3(1.,.94,.885),WARM=vec3(1.,.70,.53),SHADE=vec3(.585,.56,.90),DEEP=vec3(.36,.33,.72),ROCKA=vec3(.87,.575,.51),ROCKB=vec3(.235,.205,.455),GOLD=vec3(1.,.83,.56);
+bool isRun(){return paint.a>1.05&&paint.a<1.5;}
+// Whether you can ski by here from the place that is pointed at.
+bool leads(){return from>=0&&((int((paint.a-${RUN.toFixed(3)})/.3*${BITS}.+.5)>>from)&1)==1;}
+bool isLamp(){return paint.a>1.8&&paint.a<1.95;}
 vec3 lightOn(vec3 p,float r){
   vec3 big=vec3(more.x,sqrt(max(.02,1.-dot(more.xy,more.xy))),more.y);
   float d=dot(n,sun),b=dot(big,sun),hor=dot(horA,roseA)+dot(horB,roseB);
@@ -24,10 +28,13 @@ vec3 lightOn(vec3 p,float r){
   vec3 stone=mix(mix(ROCKB,vec3(.36,.29,.56),bit*(.35+.65*smoothstep(-.7,.1,x))),mix(ROCKA*mix(vec3(.72,.70,.86),vec3(1.06),bit),WARM,.35*r),smoothstep(-.02,.34,x)*(.12+.88*open));
   c=mix(c,stone,rock*.94);
   vec3 own=paint.rgb*mix(vec3(.62,.58,.92),vec3(1.22,1.1,.98),l);
+  // The colours of the runs can be told apart in the shade as well.
+  if(isRun())own=paint.rgb*mix(vec3(.84,.82,1.),vec3(1.12,1.04,1.),l);
   if(paint.a>2.5)c=mix(mix(SHADE,WARM,.35),LIT,smoothstep(-.35,.6,d));
   else c=paint.a>1.5?paint.rgb:mix(c,own,min(1.,paint.a));
   c=mix(c,c*mix(vec3(1.2,1.03,.94),vec3(1.06,.99,.93),l)+GOLD*.03,w);
-  c+=(fract(r*11.)-.5)*.085;
+  c+=(fract(r*11.)-.5)*(isRun()?.04:.085);
+  if(isLamp())c*=.94+.3*lit;
   return mix(c,c*vec3(.62,.58,.78),dim);
 }`
 const EDGE = `varying vec4 c;void main(){gl_FragColor=c;}`
@@ -44,9 +51,12 @@ void main(){
   // A stroke on the far side of a ridge would stick out over the top of it. A tree gets narrower towards its tip.
   if(dir.x!=0.&&paint.a<1.5&&!thin)broad*=smoothstep(-.06,.1,dot(n,eye));
   if(dir.x==0.&&size.w==1.)broad*=1.2-position.x;
+  float cover=abs(size.w);
+  if(isRun()){bool on=leads();broad*=on?1.+.45*sel:1.-.2*sel;broad*=min(1.,res.y*2.2/px);cover*=on?1.:1.-.55*sel;}
+  if(isLamp()&&cover<.5)cover*=1.+1.6*lit;
   vec2 e=l>.01?d/l:vec2(1.,0.);l=max(l,thin?0.:broad);
-  c=vec4(lightOn(p,r),abs(size.w));u=vec2(position.x*.5+.5,position.y*.5+.5);if(thin)u=vec2(-1.);
-  vec4 near=projectionMatrix*vec4(v.xyz+normalize(-v.xyz)*(.004+size.y*.5),1.);
+  c=vec4(lightOn(p,r),cover);u=vec2(position.x*.5+.5,position.y*.5+.5);if(thin)u=vec2(-1.);
+  vec4 near=projectionMatrix*vec4(v.xyz+normalize(-v.xyz)*(isRun()?.014:.004+size.y*.5),1.);
   k.z=near.z/near.w*k.w;
   gl_Position=k;gl_Position.xy+=(e*position.x*l+vec2(-e.y,e.x)*position.y*broad)/res*2.*k.w;
 }`
@@ -131,7 +141,14 @@ export function relief({ maps, made, tall }) {
     return m
   }
   const wet = { transparent: true, depthWrite: false, side: THREE.DoubleSide },
-    own = (x, z) => ({ ...shared, lit: { value: 0 }, dim: { value: 0 }, mid: { value: new THREE.Vector2(x, z) } }),
+    own = (x, z) => ({
+      ...shared,
+      lit: { value: 0 },
+      dim: { value: 0 },
+      sel: { value: 0 },
+      from: { value: -1 },
+      mid: { value: new THREE.Vector2(x, z) },
+    }),
     flat = new THREE.PlaneGeometry(2, 2)
   add(flat, `varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}`, SKY, shared, -3, {
     depthWrite: false,

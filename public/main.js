@@ -66,6 +66,7 @@ import * as records from './records.js'
 import { load, save } from './progress.js'
 import { nearest, places, runsFrom } from './places.js'
 import { after, tripCard } from './journey.js'
+import { loaded } from './loading.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -74,6 +75,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 // Lets the page draw and listen between two pieces of work, once they have taken long enough to be noticed.
+loaded(0.12) // all of its files have come
 const rest = () => new Promise((r) => setTimeout(r))
 let rested = performance.now()
 const breathe = async () => {
@@ -116,6 +118,7 @@ const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
 const { world, built, lines, planned, homes } = await (WIDE ? elsewhere() : atHome())
+loaded(0.4)
 await breathe()
 paint.sky(scene)
 await breathe()
@@ -125,6 +128,7 @@ const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 // The houses, the poles and the signposts of a place that is made from a map.
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
+loaded(0.55)
 // The ropes and the signs in front of the cliffs. Without them it is only less safe. The short cut at home is meant to be open, so
 // there is only a sign where it begins.
 const EDGE = [73.5, -128, 0]
@@ -957,6 +961,7 @@ async function together(name) {
     // They are told once that the others can see how they do.
     first = !why && book.shared() && settings.get('game.board') && !told()
   tell(why || (first ? `${who}. Your best times and jumps go on the shared board, and the settings can stop that` : who))
+  return why || who
 }
 // True from the second time on.
 const told = () => {
@@ -1538,9 +1543,12 @@ const pause = menu({
       ['Map', toggleMap],
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
-      !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
+      globalThis.desktop
+        ? ['Ski together', company, true]
+        : !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
       [toLastTop(), () => goTo(lastTop())],
       ['Choose another mountain', () => location.assign(location.pathname)],
+      ['Credits', async () => pause.page('Credits', (await import('./credits.js')).CREDITS), true],
       globalThis.desktop && ['Leave the game', () => desktop.quit()],
     ].filter(Boolean),
   opened() {
@@ -1557,6 +1565,21 @@ const pause = menu({
     moveOn()
   },
 })
+// The desktop game can also ski with the computers near by, so there it is a page of its own.
+let myName = '',
+  companyPage = null
+async function company() {
+  companyPage ||= (await import('./company.js')).company({
+    together: () => !!net,
+    async meet() {
+      net?.close()
+      net = null
+      for (const id of [...friends.keys()]) goodbye(id)
+      return together(myName)
+    },
+  })
+  pause.page('Ski together', companyPage)
+}
 // A phone that is held upright, or a picture that is zoomed, stops everything as the menu does.
 glass.where = () => ({ area: area().id, x: me.p.x, z: me.p.z, yaw: me.yaw })
 glass.heard(() => {
@@ -1633,6 +1656,7 @@ document.addEventListener('fullscreenchange', () => {
 if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
 function begin(name) {
   playing = true
+  myName = name
   deeds.again()
   deeds.presence(`Skiing at ${area().name}`)
   resume ? goOn() : standAt(first)
@@ -2370,13 +2394,16 @@ async function travel(x, z, limit = Infinity) {
 // The game is ready once its shaders are compiled, its ground is on the graphics card and its light is painted.
 export const ready = (async () => {
   if (wanted()) import('./teacher.js').catch(() => {}) // it is not fetched in the first seconds of play
+  loaded(0.65)
   await gl.compileAsync(scene, cam)
+  loaded(0.8)
   paint.light(clock.hourAt(seconds()))
   if (WIDE) {
     const { x, z } = resume || start
     await travel(x, z)
     Object.assign(me, newSkier(x, z, world))
   } else await paint.develop(gl, rest)
+  loaded(0.95)
 })()
 // A tablet may take the graphics card away while another app is open, and with it everything that only the card had.
 $('#c').addEventListener('webglcontextlost', () => {

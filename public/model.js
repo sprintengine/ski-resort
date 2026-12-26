@@ -1,7 +1,9 @@
 // Turning the model round, pointing at its mountains, and flying into the one that is chosen. Nothing is drawn while nothing moves.
 import * as THREE from 'three'
 import { AREAS } from './areas.js'
-import { hit } from './carve.js'
+import { hit, onBlock } from './carve.js'
+import { pad } from './pads.js'
+import { picker, lastTime, remember } from './picker.js'
 import { towards } from './places.js'
 import { relief } from './relief.js'
 
@@ -11,10 +13,17 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
 const IDLE = 0.07, // how fast it turns by itself, in radians a second
   FLIGHT = 2.2, // seconds
   FOV = 26,
+  COMING = 1.5, // seconds to come close to a mountain, or to go back from it
   NEAR = { mouse: 17, touch: 26 }, // how many pixels from a place to start still count as pointing at it
   CLOSE = [1300, 2600], // metres round you that a map shows at the least, and when it is opened
-  NAMES = 60, // pixels that are kept free for a name above the mountains and below them
+  NAMES = 60, // pixels that are kept free for a name above a map and below it
   DOTS = globalThis.matchMedia?.('(pointer: coarse)').matches ? 1.2e6 : 2.4e6 // the most that it draws, so that it stays smooth and small on a big tablet
+
+const HINTS = {
+  mouse: 'Choose a mountain. Drag to turn the table.',
+  touch: 'Tap a mountain. Drag to turn the table.',
+  pad: 'Choose a mountain with the left stick, and turn the table with the right one.',
+}
 
 // Tells a press from a drag. A finger is less steady than a mouse, so it may move further.
 export function hand() {
@@ -58,17 +67,32 @@ export function hand() {
   }
 }
 
-// Where a place of the real land is on its block.
-export function onBlock(b, { x, z }) {
-  const { model: m } = AREAS.find((a) => a.id === b.id),
-    u = ((x - m.x) / m.size) * 2 * b.deep,
-    v = ((z - m.z) / m.size) * 2 * b.deep,
-    X = b.x + (m.turned ? b.half - u : u - b.half),
-    Z = b.z + (m.turned ? b.deep - v : v - b.deep)
-  return [X, b.height(X, Z), Z]
+// Where a name of `w` by `h` pixels goes beside its dot at `x`, `y`: over it if it can be, and otherwise on the side where it covers least of
+// what is in `taken`, which are boxes [left, top, right, bottom]. It stays on the side `was` while there is room.
+export function beside({ x, y, w, h }, taken, screen, was = 0) {
+  const all = [
+      [-w / 2, -h - 13],
+      [13, -h / 2],
+      [-w - 13, -h / 2],
+      [-w / 2, 13],
+      [8, -h - 8],
+      [-w - 8, -h - 8],
+      [8, 8],
+      [-w - 8, 8],
+    ].map(([a, b], side) => {
+      const box = [x + a, y + b, x + a + w, y + b + h],
+        over = (o) =>
+          Math.max(0, Math.min(box[2], o[2]) - Math.max(box[0], o[0])) *
+          Math.max(0, Math.min(box[3], o[3]) - Math.max(box[1], o[1])),
+        out = w * h - over(screen)
+      return { side, at: [a, b], box, covers: taken.reduce((sum, o) => sum + over(o), out * 3) }
+    }),
+    cost = (o) => o.covers + (o.side === was ? 0 : 6 + o.side * 4)
+  return all.reduce((m, o) => (cost(o) < cost(m) ? o : m))
 }
 
-// `el` holds the canvas, and gets a button for each mountain and for each place on it where you can start. With `map` it is a map of the
+// `el` holds the canvas, and gets a button for each mountain and for each place on it where you can start. Pressing a mountain brings it
+// close, with the names of its places round it, and pressing a place flies there. With `map` it is a map of the
 // mountain `map.only` that shows where `map.you()` is. It has `map.places` on it, except those that `map.knows(place)` says no to. Once
 // one of them is chosen `map.chosen(place)` hears of it, and `map.go(place)` when it is chosen a second time. `map.others()` are the
 // friends to show.
@@ -94,7 +118,11 @@ export async function model(el, map) {
     keys = new Set(),
     push = { x: 0, y: 0, in: 0 }, // the same from the stick and the triggers of a game pad, from -1 to 1
     finger = hand()
-  let idle = !map, // until somebody touches it
+  const words = map ? null : await picker(el, { back: () => leave(), go: () => go(close, chosen) }),
+    lately = map ? null : lastTime()
+  let close = null, // the mountain that you have come close to
+    coming = null, // the way there, while the camera is on it
+    idle = !map, // until somebody touches it
     lit = null,
     node = null, // the place to start that is pointed at
     pressed = null, // the mountain whose name the finger went down on
@@ -119,9 +147,10 @@ export async function model(el, map) {
     o.onfocus = () => {
       if (!o.matches(':focus-visible') && !document.body.classList.contains('pad')) return
       if (map) come(n)
+      else if (close) come(n)
       else light(mine(), n)
     }
-    o.onblur = () => node === n && !flight && light(null)
+    o.onblur = () => node === n && !flight && light(close)
     // This is from the keyboard, a game pad or a screen reader. The others are heard below.
     o.onclick = (e) => e.detail === 0 && (!map || chosen === n ? go(mine(), n) : choose(n))
     el.append(o)
@@ -131,10 +160,11 @@ export async function model(el, map) {
   const buttons = blocks.map(({ id }) => {
     const mine = () => blocks.find((b) => b.id === id)
     const o = document.createElement('button')
-    o.textContent = AREAS.find((a) => a.id === id).name
+    if (words) o.append(...words.title(id))
+    o.className = 'mountain'
     o.onfocus = () => (o.matches(':focus-visible') || document.body.classList.contains('pad')) && light(mine())
-    o.onblur = () => lit === mine() && !flight && light(null)
-    o.onclick = (e) => (e.detail === 0 || !dragged) && go(mine()) // from the keyboard or a screen reader
+    o.onblur = () => lit === mine() && !flight && !close && light(null)
+    o.onclick = (e) => (e.detail === 0 || !dragged) && visit(mine()) // from the keyboard or a screen reader
     el.append(o)
     o.hidden = !!map
     const from = map?.you(),
@@ -144,6 +174,7 @@ export async function model(el, map) {
     for (const start of starts) nodes.push(dot(id, start, mine))
     return { o, below: false, moving: 0 }
   })
+  words?.stand()
   function size() {
     const w = el.clientWidth || innerWidth,
       h = el.clientHeight || innerHeight
@@ -186,7 +217,8 @@ export async function model(el, map) {
   // Shows a place that was come to with the keyboard or a pad, wherever it is.
   function come(n) {
     choose(n)
-    if (reach < whole && Math.hypot(n.p[0] - centre.x, n.p[2] - centre.z) > reach * 0.55) {
+    if (close && !n.seen && !coming) return visit(close, n)
+    if (map && reach < whole && Math.hypot(n.p[0] - centre.x, n.p[2] - centre.z) > reach * 0.55) {
       ;[centre.x, , centre.z] = n.p
       round()
     }
@@ -196,8 +228,95 @@ export async function model(el, map) {
   function choose(n) {
     chosen = n
     for (const k of nodes) k.o.classList.toggle('chosen', k === n)
-    map.chosen?.(n ? n.start : null)
+    map?.chosen?.(n ? n.start : null)
+    words?.show(n?.id, n?.start, !!n && lately?.id === n.id && lately.from === n.start.id)
     wake()
+  }
+  // From a mountain to one of its places, or to the place that you were at last.
+  const favourite = (b) => {
+    const all = nodes.filter((n) => n.id === b.id)
+    return all.find((n) => lately?.id === b.id && n.start.id === lately.from) || all[0]
+  }
+  // The way to look at a mountain from which most of its places can be seen and stand well apart, without going further round it than needed.
+  function facing(b, want) {
+    const all = nodes.filter((n) => n.id === b.id),
+      turn = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+    let best = null
+    for (let k = 0; k < 108; k++) {
+      const yaw = 0.17 + (((k % 36) - 18) / 18) * Math.PI,
+        tip = ((k / 36) | 0) * 0.14,
+        up = closeUp() + tip,
+        [cu, su] = [Math.cos(up), Math.sin(up)],
+        [c, s] = [Math.cos(yaw), Math.sin(yaw)],
+        way = [s * cu, su, c * cu],
+        seen = all.filter(
+          (n) =>
+            hit(
+              b,
+              n.p.map((v, i) => v + way[i] * 6),
+              way.map((v) => -v),
+            ) > 5.97,
+        ),
+        flat = seen.map(({ p: [x, y, z] }) => [x * c - z * s, y * cu - (x * s + z * c) * su])
+      let apart = 0.2
+      flat.forEach((p, i) => flat.slice(i + 1).forEach((q) => (apart = Math.min(apart, Math.hypot(p[0] - q[0], p[1] - q[1])))))
+      const worth =
+        seen.length +
+        (want && seen.includes(want) ? 5 : 0) +
+        apart * 8 -
+        Math.abs(turn(yaw - 0.17)) * 0.9 -
+        Math.abs(turn(yaw - view.yaw)) * 0.3 -
+        tip * 1.5
+      if (!best || worth > best.worth) best = { yaw: view.yaw + turn(yaw - view.yaw), up, worth }
+    }
+    return best
+  }
+  const closeUp = () => (made.tall ? 0.8 : 0.52),
+    farUp = () => (made.tall ? 0.88 : 0.45)
+  function travel({ yaw, up }) {
+    view.spin = view.tip = 0
+    idle = false
+    coming = { t: calm.matches ? 1 : 0, yaw: view.yaw, up: view.up, fit: { ...fit }, to: { yaw, up } }
+    wake()
+  }
+  // Brings a mountain close, or turns it so that a place on it can be seen.
+  function visit(b, n = null) {
+    if (map || flight || !open) return
+    const by = document.activeElement !== el && document.activeElement?.matches('.mountain, .node')
+    close = b
+    el.classList.add('close')
+    reachable()
+    lit = null
+    light(b)
+    choose(n || favourite(b))
+    travel(facing(b, n))
+    if (by || pad.on) chosen.o.focus({ preventScroll: true, focusVisible: true })
+  }
+  // And goes back to where they can all be seen.
+  function leave() {
+    if (!close || flight) return
+    const i = blocks.indexOf(close)
+    close = null
+    el.classList.remove('close')
+    choose(null)
+    reachable()
+    light(null)
+    travel({ yaw: view.yaw + Math.atan2(Math.sin(FRONT() - view.yaw), Math.cos(FRONT() - view.yaw)), up: farUp() })
+    const { activeElement: at } = document
+    if (pad.on || !at || at === document.body) (pad.on ? buttons[i].o : el).focus({ preventScroll: true, focusVisible: true })
+  }
+  const FRONT = () => (made.tall ? 0.12 : 0.17)
+  // Only what can be chosen now can be come to with the keyboard and with a pad.
+  function reachable() {
+    if (map) return
+    buttons.forEach(({ o }, i) => (o.disabled = !!close) && o.classList.toggle('mine', blocks[i] === close))
+    for (const n of nodes) {
+      n.o.disabled = n.id !== close?.id
+      if (close) continue
+      n.o.classList.remove('named')
+      n.o.firstChild.style.transform = ''
+      n.side = 0
+    }
   }
   const look = () => {
     for (const n of nodes) {
@@ -220,21 +339,39 @@ export async function model(el, map) {
   // Works out how near the camera can stand, and which way it must move, for every spot to be on the screen with room for the names.
   function best() {
     const high = Math.tan((FOV * Math.PI) / 360),
-      ty = high * (1 - (2 * NAMES) / (el.clientHeight || innerHeight)),
-      tx = high * cam.aspect * 0.97,
+      { over, under } = room(),
+      h = el.clientHeight || innerHeight,
+      above = high * (1 - (2 * over) / h),
+      below = high * (1 - (2 * under) / h),
+      tx = high * cam.aspect * (close ? 0.93 : 0.97),
       [c, s, cu, su] = [Math.cos(view.yaw), Math.sin(view.yaw), Math.cos(view.up), Math.sin(view.up)]
     let [left, right, low, top] = [-9, -9, -9, -9]
-    for (const [x, y, z] of spots.flat()) {
+    // From near by only the peaks of a mountain and its places have to be on the screen.
+    const seen = close
+      ? [
+          ...spots[blocks.indexOf(close)].filter((p) => p[1] > close.peak * 0.6),
+          ...nodes.filter((n) => n.id === close.id).map((n) => n.p),
+        ]
+      : spots.flat()
+    for (const [x, y, z] of seen) {
       const across = x * c - z * s,
         out = x * s + z * c,
         up = y * cu - out * su,
         near = out * cu + y * su
       left = Math.max(left, near - across / tx)
       right = Math.max(right, near + across / tx)
-      low = Math.max(low, near - up / ty)
-      top = Math.max(top, near + up / ty)
+      low = Math.max(low, near * below - up)
+      top = Math.max(top, near * above + up)
     }
-    return { away: Math.max(left + right, low + top) / 2, x: ((right - left) * tx) / 2, y: ((top - low) * ty) / 2 }
+    const away = Math.max((left + right) / 2, (low + top) / (above + below))
+    return { away, x: ((right - left) * tx) / 2, y: (top - above * away + below * away - low) / 2 }
+  }
+  // The pixels that are kept free above and below the mountains, for the names and the card.
+  function room() {
+    if (map) return { over: NAMES, under: NAMES }
+    const short = (el.clientHeight || innerHeight) <= 500
+    if (close) return short ? { over: 72, under: 94 } : { over: 112, under: 122 }
+    return short ? { over: 72, under: 44 } : { over: 108, under: 74 }
   }
   const target = new THREE.Vector3()
   function place() {
@@ -273,6 +410,7 @@ export async function model(el, map) {
         }),
       )
     blocks.forEach((b, i) => {
+      if (close && b !== close) return
       const label = buttons[i],
         { o } = label,
         half = o.offsetWidth / 2,
@@ -283,10 +421,10 @@ export async function model(el, map) {
         at = (below) =>
           below
             ? Math.min(h - tall - 4, Math.max(...over.map((p) => p[1])) + 10)
-            : Math.max(4, Math.min(...over.map((p) => p[1])) - tall - 14),
+            : Math.max(close ? 8 : 4, Math.min(...over.map((p) => p[1])) - tall - 14),
         covers = (y) =>
-          seen.some((all, k) => k !== i && all.some((p) => Math.abs(p[0] - mid) < half && p[1] > y && p[1] < y + tall)),
-        want = covers(at(label.below)) && !covers(at(!label.below)) ? !label.below : label.below
+          !close && seen.some((all, k) => k !== i && all.some((p) => Math.abs(p[0] - mid) < half && p[1] > y && p[1] < y + tall)),
+        want = close ? false : covers(at(label.below)) && !covers(at(!label.below)) ? !label.below : label.below
       // It fades out before it goes to the other side.
       if (want !== label.below && !label.moving) {
         o.classList.add('away')
@@ -307,12 +445,22 @@ export async function model(el, map) {
     spot.fromArray(p).project(cam)
     return [(spot.x * 0.5 + 0.5) * el.clientWidth, (0.5 - spot.y * 0.5) * el.clientHeight]
   }
+  // What the names of the places have to keep clear of: the name of the mountain, the card and the button that goes back.
+  function fixed() {
+    const box = el.getBoundingClientRect()
+    return [buttons[blocks.indexOf(close)].o, words.begin.parentNode, words.away].map((o) => {
+      const r = o.getBoundingClientRect()
+      return [r.x - box.x - 4, r.y - box.y - 4, r.right - box.x + 4, r.bottom - box.y + 4]
+    })
+  }
   // The places to start, which hide behind the mountains as they turn.
   function mark() {
     const from = cam.position.toArray(),
-      taken = []
+      taken = [],
+      screen = [6, 6, el.clientWidth - 6, el.clientHeight - 6]
+    if (words && close) taken.push(...fixed())
     // On a map the names of those that matter most come first, and the rest go by how near they are to you.
-    const order = map ? [chosen, node, ...nodes].filter((n, i, all) => n && all.indexOf(n) === i) : nodes
+    const order = map || close ? [chosen, node, ...nodes].filter((n, i, all) => n && all.indexOf(n) === i) : nodes
     for (const n of order) {
       n.o.hidden = !!map?.knows && !map.knows(n.start)
       if (n.o.hidden) {
@@ -328,6 +476,7 @@ export async function model(el, map) {
       ;[n.x, n.y] = put(n.p)
       n.o.classList.toggle('behind', !n.seen)
       n.o.style.transform = `translate(${n.x}px,${n.y}px)`
+      if (close) continue
       const name = n.o.firstChild,
         side = name.offsetWidth / 2 + 6
       name.style.marginLeft = `${clamp(n.x, side, Math.max(side, el.clientWidth - side)) - n.x}px` // it stays on the screen
@@ -337,6 +486,22 @@ export async function model(el, map) {
         free = (n.seen || n === chosen) && !taken.some((t) => Math.abs(t.y - n.y) < 26 && Math.abs(t.x - n.x) < half + t.half)
       n.o.classList.toggle('named', free)
       if (free) taken.push({ x: n.x, y: n.y, half })
+    }
+    if (close) {
+      const mine = order.filter((n) => n.id === close.id && (n.seen || n === chosen))
+      for (const n of mine) taken.push([n.x - 10, n.y - 10, n.x + 10, n.y + 10])
+      for (const n of order) {
+        const there = mine.includes(n),
+          name = n.o.firstChild
+        if (there) {
+          const at = beside({ x: n.x, y: n.y, w: name.offsetWidth, h: name.offsetHeight }, taken, screen, n.side)
+          n.side = at.side
+          taken.push(at.box)
+          name.style.transform = `translate(${at.at[0]}px,${at.at[1]}px)`
+          name.style.marginLeft = ''
+        }
+        n.o.classList.toggle('named', there)
+      }
     }
     if (!you) return
     friends()
@@ -376,7 +541,7 @@ export async function model(el, map) {
   const near = (x, y, far) => {
     const box = el.getBoundingClientRect(),
       off = (n) => Math.hypot(n.x + box.x - x, n.y + box.y - y)
-    return nodes.filter((n) => n.seen && off(n) < far).sort((a, b) => off(a) - off(b))[0] || null
+    return nodes.filter((n) => n.seen && (!close || n.id === close.id) && off(n) < far).sort((a, b) => off(a) - off(b))[0] || null
   }
   const blockOf = (n) => blocks.find((b) => b.id === n.id)
   const ray = new THREE.Raycaster()
@@ -403,19 +568,23 @@ export async function model(el, map) {
   }
   function light(b, n = null) {
     if (map) b = null
+    if (close) b = close // it stays lit while you are there
     if (lit === b && node === n) return
     lit = b
     node = n
     for (const k of nodes) k.o.classList.toggle('lit', k === n)
     if (b) idle = false
     blocks.forEach((k, i) => buttons[i].o.classList.toggle('lit', k === b && !n))
-    el.classList.toggle('over', !!b)
+    el.classList.toggle('over', close ? !!n : !!b)
+    if (b && !close) words?.hint()
     wake()
   }
   const point = () => {
     if (!mouse || finger.dragging || flight) return
     const n = near(mouse.x, mouse.y, NEAR.mouse)
-    light(n ? blockOf(n) : under(mouse.x, mouse.y), n)
+    const b = n ? blockOf(n) : under(mouse.x, mouse.y)
+    light(b, n)
+    if (close) el.classList.toggle('over', !!n || (!!b && b !== close))
   }
 
   function frame(now) {
@@ -430,6 +599,15 @@ export async function model(el, map) {
       if (!calm.matches) flight.f = t * t * t * (t * (t * 6 - 15) + 10)
       busy = t < 1
       if (!busy) flight.done()
+    } else if (coming) {
+      coming.t = Math.min(1, coming.t + dt / COMING)
+      const t = coming.t * coming.t * coming.t * (coming.t * (coming.t * 6 - 15) + 10)
+      view.yaw = mix(coming.yaw, coming.to.yaw, t)
+      view.up = mix(coming.up, coming.to.up, t)
+      const to = best()
+      for (const k in fit) fit[k] = mix(coming.fit[k], to[k], t)
+      if (coming.t === 1) coming = null
+      busy = true
     } else {
       const turn = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0) + push.x,
         tip = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0) + push.y,
@@ -450,10 +628,14 @@ export async function model(el, map) {
         busy = true
       }
     }
+    // The runs that begin at the place that is pointed at, or at the one that is chosen, stand out from the others.
+    const shown = map ? null : node || chosen
     for (const b of blocks) {
+      if (shown?.id === b.id) b.light.from.value = AREAS.find((a) => a.id === b.id).starts.indexOf(shown.start)
       for (const [what, to] of [
         ['lit', lit === b ? 1 : 0],
-        ['dim', lit && lit !== b ? 0.55 : 0],
+        ['dim', lit && lit !== b ? (close ? 0.8 : 0.55) : 0],
+        ['sel', shown?.id === b.id ? 1 : 0],
       ]) {
         const u = b.light[what],
           left = to - u.value
@@ -461,7 +643,7 @@ export async function model(el, map) {
         busy ||= u.value !== to
       }
     }
-    if (!flight) {
+    if (!flight && !coming) {
       const to = best()
       for (const k in fit) {
         const left = to[k] - fit[k]
@@ -489,15 +671,19 @@ export async function model(el, map) {
 
   function go(b, n = null) {
     if (map) return void (n && open && map.go?.(n.start))
-    if (flight || !open) return
+    if (flight || !open || !b) return
+    n ||= favourite(b)
+    coming = null
+    choose(n)
     light(b, n)
     keys.clear()
     el.inert = true
     const arrived = new Promise((done) => {
       // Whoever has asked for less motion stays where they are, and sees the mountain light up.
-      flight = { t: calm.matches ? 1 : 0, f: 0, to: new THREE.Vector3(...(n ? n.p : b.top)), done }
+      flight = { t: calm.matches ? 1 : 0, f: 0, to: new THREE.Vector3(...n.p), done }
     })
-    picked({ id: b.id, from: n?.start.id, arrived })
+    remember(b.id, n.start.id)
+    picked({ id: b.id, from: n.start.id, arrived, loaded: words.leave(b.id, n.start) })
     wake()
   }
 
@@ -510,7 +696,9 @@ export async function model(el, map) {
     const [a, b] = tips.values()
     return { wide: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
   }
+  const button = (e) => !!e.target.closest?.('.trip, .back')
   on(el, 'pointerdown', (e) => {
+    if (button(e)) return
     if (map && e.pointerType !== 'mouse') {
       tips.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (tips.size === 2) {
@@ -525,17 +713,18 @@ export async function model(el, map) {
     if (flight || e.button || !finger.start(e)) return
     el.setPointerCapture(e.pointerId)
     idle = dragged = false
+    words?.hint()
     view.spin = view.tip = 0
     pressed = blocks[buttons.findIndex((b) => b.o === e.target)]
     const touch = e.pointerType !== 'mouse'
     aimed = pressed
       ? null
       : (!map && nodes.find((n) => n.o === e.target || n.o === e.target.parentNode)) || // on a map they overlap, so the nearest counts
-        near(e.clientX, e.clientY, touch ? NEAR.touch : NEAR.mouse)
+        near(e.clientX, e.clientY, touch ? (close ? 40 : NEAR.touch) : NEAR.mouse)
     const friend = e.target.closest?.('.friend')
     if (friend) aimed = friend.close()
-    again = !!aimed && !friend && (map ? chosen : node) === aimed
-    if (touch) light(aimed ? blockOf(aimed) : pressed || under(e.clientX, e.clientY), aimed)
+    again = !!aimed && !friend && chosen === aimed
+    if (touch && !close) light(aimed ? blockOf(aimed) : pressed || under(e.clientX, e.clientY), aimed)
   })
   on(el, 'pointermove', (e) => {
     if (flight) return
@@ -550,6 +739,7 @@ export async function model(el, map) {
     const by = finger.move(e)
     if (by) {
       if (e.pointerType !== 'mouse') light(null)
+      coming = null
       view.yaw -= by.dx * 0.0062
       view.up = clamp(view.up + by.dy * 0.004, 0.25, 1.15)
       wake()
@@ -574,11 +764,13 @@ export async function model(el, map) {
       }
       if (was.press && aimed) {
         // A finger cannot point, so its first press only shows the name of the place.
-        if (e.pointerType === 'mouse' || again) go(blockOf(aimed), aimed)
+        if (e.pointerType === 'mouse' || (close && chosen === aimed)) go(blockOf(aimed), aimed)
+        else if (close) choose(aimed)
+        else visit(blockOf(aimed), aimed)
         return
       }
       const b = was.press && (pressed || under(e.clientX, e.clientY))
-      if (b && !map) return go(b)
+      if (b && b !== close && !map) return visit(b)
       if (e.pointerType !== 'mouse') light(null)
       else point()
       view.spin = calm.matches ? 0 : clamp(-was.speed * 0.0062, -5, 5)
@@ -608,9 +800,20 @@ export async function model(el, map) {
       keys.add(by)
       return wake()
     }
+    if (open && !map && !flight && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
+      if (e.key === 'Escape' && close) return void (e.preventDefault(), leave())
+      // Enter goes on from wherever you are, without looking for a button first.
+      if (e.key === 'Enter' && document.activeElement === el) {
+        e.preventDefault()
+        if (close) go(close, chosen)
+        else visit(lit || blocks.find((b) => b.id === lately?.id) || blocks[0])
+        return
+      }
+    }
     if (!open || flight || !/^Arrow/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey) return
     e.preventDefault()
     idle = false
+    coming = null
     keys.add(e.key)
     wake()
   })
@@ -619,8 +822,8 @@ export async function model(el, map) {
   const lookAt = () => {
     look()
     // A tall screen looks down more steeply, so that the mountain at the back is not hidden.
-    view.up = made.tall ? 0.88 : 0.5
-    view.yaw = made.tall ? 0.12 : 0.17
+    view.up = map ? (made.tall ? 0.88 : 0.5) : close ? closeUp() : farUp()
+    view.yaw = FRONT()
     if (!map) return
     const [b] = blocks,
       { size } = AREAS.find((a) => a.id === b.id).model,
@@ -661,8 +864,12 @@ export async function model(el, map) {
         const old = made
         made = relief(s)
         blocks = made.blocks
+        const was = close?.id
+        close = coming = null
+        close = blocks.find((b) => b.id === was) || null
         light(null)
         lookAt()
+        if (close) ({ yaw: view.yaw, up: view.up } = facing(close, chosen))
         settle()
         old.free()
         wake()
@@ -685,6 +892,7 @@ export async function model(el, map) {
 
   size()
   lookAt()
+  reachable()
   settle()
   await gl.compileAsync(made.scene, cam)
   gl.render(made.scene, cam)
@@ -693,6 +901,7 @@ export async function model(el, map) {
     wake,
     show() {
       open = true
+      words?.hint(HINTS[pad.on ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'])
       name()
       mark()
       wake()
@@ -716,6 +925,13 @@ export async function model(el, map) {
       n?.o.focus({ preventScroll: true, focusVisible: true })
       return !!n
     },
+    // One step back. The answer says whether there was one.
+    back() {
+      const was = !!close
+      leave()
+      return was
+    },
+    visit: (id) => visit(blocks.find((b) => b.id === id)),
     get chosen() {
       return chosen
     },
