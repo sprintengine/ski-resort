@@ -40,10 +40,11 @@ export const stampPicture = (id, seed = 1) => {
 }
 
 // Lies over everything until it is closed. `name` is the mountain, `more` has stamps from other parts of the game, and `done` is called
-// when the book has gone.
-export async function sketchbook(journal, { name, more = [], done = () => {} }) {
-  const photos = await journal.photos.all(journal.area),
-    urls = new Map(),
+// when the book has gone. The photos take a moment to be found, and then `wanted` says whether anybody still waits for it.
+export async function sketchbook(journal, { name, more = [], done = () => {}, wanted = () => true }) {
+  const photos = await journal.photos.all(journal.area)
+  if (!wanted()) return null
+  const urls = new Map(),
     urlOf = (p) => urls.get(p.id) || (urls.set(p.id, URL.createObjectURL(p.blob)), urls.get(p.id)),
     from = document.activeElement
   let at = 0, // the page on the left

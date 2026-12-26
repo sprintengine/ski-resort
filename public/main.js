@@ -576,6 +576,7 @@ function wear(next) {
     scene.remove(hero)
     hero = bodies[KINDS[next.kind]] ??= skier(next)
     hero.wear(next)
+    hero.visible = true // it may have been put away while it held the camera
     scene.add(hero)
     calm(me)
     me.kind = hero.kind
@@ -584,9 +585,22 @@ function wear(next) {
   worn = next
   me.goofy = worn.goofy
 }
-// The screen for that lies over the menu, so everything waits as it does there.
-async function dressUp() {
+// What lies over the menu may take a moment to come. Nobody gets two of them for pressing twice, or one after they have gone on.
+let coming = false
+async function layOver(open) {
+  if (coming) return
+  coming = true
   try {
+    await open()
+  } catch (e) {
+    console.error(e)
+    tell('That did not load. Try again in a while')
+  }
+  coming = false
+}
+// The screen for that lies over the menu, so everything waits as it does there.
+const dressUp = () =>
+  layOver(async () => {
     const { wardrobe } = await import('./wardrobe.js')
     if (pause.on)
       wardrobe(
@@ -597,11 +611,7 @@ async function dressUp() {
         },
         { hat: errands.hat },
       )
-  } catch (e) {
-    console.error(e)
-    tell('That did not load. Try again in a while')
-  }
-}
+  })
 const rig = newRig(),
   course = newCourse(), // the way that you have been going, which the view follows
   peaks = summits(area().peaks, world.height),
@@ -1367,8 +1377,8 @@ function hint(sec) {
 }
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
-  // The menu listens for itself, and says so when it has used a key.
-  if (!playing || pause.on || glass.on || errands.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
+  // The menu and the records listen for themselves, and say so when they have used a key.
+  if (!playing || pause.on || glass.on || errands.on || board.holds || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
   if (photo) return photoKey(e, code)
   if (fate && !map) {
@@ -1413,7 +1423,7 @@ const release = (code) => {
 }
 // What E would do here, besides the lift.
 const offered = () =>
-  ride || wait || doll || dead || rides?.on || me.air || waits() || travelling ? null : use.near(me.p, me.v.length())
+  ride || wait || doll || dead || rides?.on || me.air || waits() || travelling || leaving ? null : use.near(me.p, me.v.length())
 const touch = thumbs({ press, release }),
   icons = row({ press, release })
 // Lets go of everything, or somebody who opens the menu in a turn would still be turning after it.
@@ -1524,7 +1534,9 @@ function toggleMap() {
     fate?.focus()
     return
   }
+  closePhoto()
   letGo()
+  noRecords()
   const el = document.createElement('div'),
     stage = document.createElement('div'),
     row = document.createElement('p'),
@@ -1622,11 +1634,14 @@ const seat = () =>
       : wait || rides?.on
         ? 'queue'
         : 'snow'
+// Records that somebody only looks at while they ski would lie under the map or over the camera, and still take the keys.
+const noRecords = () => board?.holds || board?.close()
 function togglePhoto() {
   if (photo) return closePhoto()
-  if (!playing || travelling || waits() || doll || dead || seat() === 'queue') return
+  if (!playing || travelling || leaving || waits() || doll || dead || seat() === 'queue') return
   if (me.air && seat() === 'snow') return // nobody has a hand free
   letGo()
+  noRecords()
   if (hold) canvas.onpointerup({ pointerId: hold.id })
   const to = cam.getWorldDirection(V()),
     l = lens.newLens(Math.atan2(to.x, to.z)),
@@ -1740,15 +1755,11 @@ const journal = newJournal({
   places: (x, z) => nearest(spots, x, z, WIDE ? 600 : 60)?.name,
 })
 for (const s of journal.stamps()) if (s.has && s.lens) lens.lengthen(s.lens)
-async function openBook() {
-  try {
+const openBook = () =>
+  layOver(async () => {
     const { sketchbook } = await import('./sketchbook.js')
-    if (pause.on) await sketchbook(journal, { name: area().name, more: errands.stamps() })
-  } catch (e) {
-    console.error(e)
-    tell('That did not load. Try again in a while')
-  }
-}
+    await sketchbook(journal, { name: area().name, more: errands.stamps(), wanted: () => pause.on })
+  })
 
 // Escape stops the world for someone who is alone, and there is nothing to draw then. Friends share one clock and one lift, so
 // together it all goes on, and you wait where you are.
@@ -1771,11 +1782,20 @@ const pause = menu({
         : !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
       ['Settings', () => pause.open('last'), true],
       ['Choose another mountain', () => location.assign(location.pathname)],
-      ['Credits', async () => pause.page('Credits', (await import('./credits.js')).CREDITS), true],
+      [
+        'Credits',
+        () =>
+          layOver(async () => {
+            const { CREDITS } = await import('./credits.js')
+            if (pause.on) pause.page('Credits', CREDITS)
+          }),
+        true,
+      ],
       globalThis.desktop && ['Leave the game', () => desktop.quit()],
     ].filter(Boolean),
   opened() {
     closePhoto()
+    noRecords()
     if (hold) canvas.onpointerup({ pointerId: hold.id })
     letGo()
     if (still()) standStill()
@@ -1802,7 +1822,7 @@ async function meet() {
       return together(myName)
     },
   })
-  pause.page('Ski together', companyPage)
+  if (pause.on) pause.page('Ski together', companyPage)
 }
 // A phone that is held upright, or a picture that is zoomed, stops everything as the menu does.
 glass.where = () => ({ area: area().id, x: me.p.x, z: me.p.z, yaw: me.yaw })
@@ -1877,7 +1897,7 @@ document.addEventListener('fullscreenchange', () => {
   if (photo) closePhoto()
   else if (!waits(false)) pause.open()
 })
-if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
+if (globalThis.desktop) addEventListener('blur', () => playing && !net && !waits(false) && pause.open())
 function begin(name) {
   playing = true
   myName = name
@@ -2448,9 +2468,10 @@ function frame(now) {
   boom(dt)
   clash.step(dt, sec)
   balls.step(dt, sec)
-  // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock.
-  if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec, dt)
-  if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, asked(), dt)
+  // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock. Nor is anybody who stands still
+  // behind the map or a camera, and only has the speed that they will go on with.
+  if (!wait && !ride && !doll && !waits()) enterQueue(chair, sec, dt)
+  if (!wait && !ride && !doll && !waits()) rides?.enter(me, sec, asked(), dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
   if (trek && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
@@ -2787,7 +2808,9 @@ $('#c').addEventListener('webglcontextrestored', async () => {
     world.forget()
     around?.again()
     stage.again()
-    await travel(me.p.x, me.p.z)
+    // Somebody may be on their way already, and two at a time would each wait for ground that the other one has given up.
+    while (travelling) await rest()
+    await travel(here().x, here().z)
   } else {
     await atHome()
     stage.again()

@@ -26,7 +26,8 @@ export const talk = Object.assign(
         dab = make('div', { className: 'dab' }),
         said = make('p', { id: 'said', textContent: text }),
         who = make('h2', { id: 'who', textContent: name }),
-        el = make('div', { id: 'talk' }, make('div', { className: 'card' }, paper, make('div', { className: 'who' }, dab, who), said, make('div', { className: 'answers' }, ...all)))
+        row = make('div', { className: 'answers' }, ...all),
+        el = make('div', { id: 'talk' }, make('div', { className: 'card' }, paper, make('div', { className: 'who' }, dab, who), said, row))
       // Everybody has edges of their own.
       const seed = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 40
       paper.style.clipPath = stroke(seed, 0.014, 0.03)
@@ -38,10 +39,10 @@ export const talk = Object.assign(
       el.setAttribute('aria-describedby', 'said')
       document.body.append(el)
       const focus = (o) => o.focus({ preventScroll: true, focusVisible: input.how !== 'touch' })
-      const shut = pad.screen({ stops: () => (el.inert ? [] : all), back: () => el.inert || end(choices.at(-1)[0]) })
-      el.inert = true
+      const shut = pad.screen({ stops: () => (row.inert ? [] : all), back: () => row.inert || end(choices.at(-1)[0]) })
+      row.inert = true // and not all of it, because that is how the menu makes it wait
       const wakes = setTimeout(() => {
-        el.inert = false
+        row.inert = false
         focus(all[0])
       }, SETTLES)
       function end(id) {
@@ -58,6 +59,7 @@ export const talk = Object.assign(
         done(id)
       }
       function onKey(e) {
+        if (el.inert) return // the menu lies over it
         if (e.metaKey || e.ctrlKey || e.altKey) return
         const { code } = e,
           at = Math.max(0, all.indexOf(document.activeElement)),
@@ -65,7 +67,7 @@ export const talk = Object.assign(
         if (code === 'Tab') return
         e.preventDefault()
         e.stopPropagation()
-        if (e.repeat || el.inert) return
+        if (e.repeat || row.inert) return
         if (to) focus(all[(at + to + all.length) % all.length])
         else if (/^(KeyE|Enter|Space|NumpadEnter)$/.test(code)) end(choices[at][0])
         else if (code === 'Escape' || code === 'KeyS') end(choices.at(-1)[0])
@@ -75,10 +77,7 @@ export const talk = Object.assign(
       const api = { close: () => end(choices.at(-1)[0]) }
       now = api
     }),
-  {
-    get on() {
-      return !!now
-    },
-    close: () => now?.close(),
-  },
+  { close: () => now?.close() },
 )
+// Whether a card is there. `assign` would only take over what the answer is before anybody has said anything.
+Object.defineProperty(talk, 'on', { get: () => !!now })
