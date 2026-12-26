@@ -5,7 +5,7 @@ export const CREDITS = [
     lines: [
       ['Heights of Wengen', 'swissALTI3D © swisstopo'],
       [
-        'Runs, lifts, railways, houses and names',
+        'Runs, lifts, railways, roads, woods, houses and names',
         '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright',
       ],
       [

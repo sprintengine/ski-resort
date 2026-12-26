@@ -1563,7 +1563,7 @@ const pause = menu({
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
       globalThis.desktop
-        ? ['Ski together', company, true]
+        ? ['Ski together', meet, true]
         : !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
       [toLastTop(), () => goTo(lastTop())],
       ['Choose another mountain', () => location.assign(location.pathname)],
@@ -1587,13 +1587,14 @@ const pause = menu({
 // The desktop game can also ski with the computers near by, so there it is a page of its own.
 let myName = '',
   companyPage = null
-async function company() {
+async function meet() {
   companyPage ||= (await import('./company.js')).company({
     together: () => !!net,
     async meet() {
       net?.close()
       net = null
       for (const id of [...friends.keys()]) goodbye(id)
+      book.lost() // the board of the last mountain
       return together(myName)
     },
   })
@@ -2423,8 +2424,8 @@ async function travel(x, z, limit = Infinity) {
 }
 // The game is ready once its shaders are compiled, its ground is on the graphics card and its light is painted.
 export const ready = (async () => {
-  if (wanted()) import('./teacher.js').catch(() => {}) // it is not fetched in the first seconds of play
   loaded(0.65)
+  if (wanted()) import('./teacher.js').catch(() => {}) // it is not fetched in the first seconds of play
   await gl.compileAsync(scene, cam)
   loaded(0.8)
   paint.light(clock.hourAt(seconds()))

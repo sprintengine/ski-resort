@@ -111,7 +111,7 @@ export async function picker(el, { back, go, changed }) {
           'div',
           { className: 'going' },
           make('b', { textContent: title }),
-          make('span', { textContent: name }),
+          ...(title === name ? [] : [make('span', { textContent: name })]),
           make('div', { className: 'bar' }, full),
         )
       o.setAttribute('role', 'status')

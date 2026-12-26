@@ -33,7 +33,7 @@ const quiet = form.querySelector('.quiets'),
       disabled: true,
     })
     b.onclick = async () => {
-      b.blur()
+      if (!pad.on) b.blur() // a pad comes back to it afterwards
       sheet ||= import('./menu.js').then((m) => m.menu())
       f(await sheet)
     }
@@ -100,7 +100,13 @@ async function choice() {
   stage.inert = true // so that the second tap of a double tap on the title does not choose a mountain
   stage.hidden = false
   model.show()
-  off = pad.screen({ on: shown(stage), stops: buttonsOf(stage), walk: true, look: (x, y) => model.spin(-x, y), back: () => model.back() })
+  off = pad.screen({
+    on: shown(stage),
+    stops: () => buttonsOf(stage)().filter((b) => b.offsetParent), // the card and the way back come and go
+    walk: true,
+    look: (x, y) => model.spin(-x, y),
+    back: () => model.back(),
+  })
   await next()
   await next()
   stage.style.opacity = 1
