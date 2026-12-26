@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { at, attend, BEGINNER, course, EXPERT, INTERMEDIATE, knock, late, LEVELS, patience, person, populate, swerve } from '../public/crowd.js'
+import { at, attend, BEGINNER, course, EXPERT, INTERMEDIATE, knock, late, LEVELS, patience, person, populate, spread, stands, swerve } from '../public/crowd.js'
 import { coarse } from '../public/maps.js'
 import { ROCK, pitch } from '../public/ski.js'
 import { atlas, readVillage, solids } from '../public/houses.js'
@@ -319,4 +319,43 @@ test('2,400 people cost little', () => {
   const t = performance.now()
   go()
   assert.ok((performance.now() - t) / 20 < 8, `${(performance.now() - t) / 20} ms for each picture`)
+})
+
+test('those who are close to each other make room, and whoever is down can be told from whoever is not', () => {
+  const run = (makes) => {
+    // One behind the other on the same line, and the one behind is faster.
+    const one = (z, speed) => ({ p: { x: 0, z, yaw: 0, skid: 0, speed, across: [1, 0], still: 0, down: 0, off: 0, room: 6 }, level: LEVELS[INTERMEDIATE] }),
+      a = one(0, 11),
+      b = one(20, 4)
+    let least = 1e9,
+      quick = 0
+    for (let t = 0; t < 6; t += 1 / 60) {
+      for (const o of [a, b]) {
+        const was = o.aside || 0
+        Object.assign(o.p, { x: 0, off: 0, z: o.p.z + o.p.speed / 60 })
+        swerve(o, o.p, [], 1 / 60)
+        quick = Math.max(quick, Math.abs((o.aside || 0) - was) * 60)
+      }
+      if (makes) spread([a, b], 1 / 60)
+      least = Math.min(least, Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z))
+    }
+    return { least, quick }
+  }
+  assert.ok(run(false).least < 0.2)
+  const { least, quick } = run(true)
+  assert.ok(least > 0.9, `${least} m`)
+  assert.ok(quick < 4, `${quick} m/s to the side`)
+
+  const [o] = folkOf(EXPERT, 1, 40),
+    p = {}
+  let sec = 400
+  while ((at(o, sec, p), p.speed < 2 || p.down)) sec++
+  assert.ok(stands(o, sec, p))
+  assert.ok(knock(o, sec, 6, 0))
+  for (const t of [1, 4, 9]) {
+    at(o, sec + t, p)
+    assert.ok(!stands(o, sec + t, p) && !knock(o, sec + t, 6, 0))
+  }
+  at(o, sec + 40, p)
+  assert.equal(stands(o, sec + 40, p), !p.down)
 })

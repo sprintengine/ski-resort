@@ -41,7 +41,7 @@ const RING = `<svg viewBox="0 0 100 100"><g>${[0.1, 2.2, 4.3].map((a) => stroke(
 // `game` is what main.js lets this do. Besides what clash.js needs:
 //   cam, page      the camera, and how big the picture is
 //   body()         your own body
-//   can()          whether you have a hand free and snow under you
+//   can()          whether you have a hand free and snow under you, and `ice()` whether that is only ice
 //   has()          whether nothing has knocked the ball out of your hand
 //   look()         which way you look, in radians
 //   clash          what clash.js has made
@@ -208,7 +208,8 @@ export function snowballs(scene, world, game) {
 
   // The ring lies over the picture, as the names of friends do.
   function mark(dt, reduced) {
-    const at = lock ? V(lock.o.x, lock.o.y - 0.15, lock.o.z) : null
+    const who = lock && (lock.o.friend ? lock.who.p : lock.who), // where they are drawn, and not where they were when they were looked for
+      at = who ? V(who.x, who.y + CHEST - 0.15, who.z) : null
     shows = Math.max(0, shows - dt)
     if (shows && about && Number.isFinite(about.x)) spot.set(about.x, about.y + CHEST, about.z)
     // What is said about the last one comes before the ring for the next.
@@ -244,7 +245,7 @@ export function snowballs(scene, world, game) {
     },
     arm: () => mine.arm(),
     // For the button and the key.
-    ready: () => game.can() || mine.how === 'hold' || mine.how === 'throw',
+    ready: () => game.can() && (!!mine.how || !game.ice()),
     text: () => (mine.how === 'hold' || mine.how === 'scoop' ? 'Throw' : 'Snowball'),
     go: () => mine.go(),
     drop: () => {

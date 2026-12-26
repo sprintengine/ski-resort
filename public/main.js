@@ -2012,9 +2012,9 @@ const QUIET = [
     ...{ me, crowd, nearby, friends, cam, page, burst, nudge },
     began: 40, // what `seconds` is when the clock of the group begins
     net: () => net,
-    free: () => onSkis() && playing,
+    free: () => onSkis() && playing && !waits(),
     racing: () => race.on,
-    away: () => race.on || waits() || !inUse(),
+    away: () => race.on || !inUse(),
     calm: (x, z, r) => !!nearest(QUIET, x, z, r) || (world.road?.(x, z) || 0) > 0.5,
     ok: (x, z) => world.clear(x, z, 0.5) && !rocky(world, x, z),
     fall: tipOver,
@@ -2028,7 +2028,8 @@ const QUIET = [
   balls = snowballs(scene, world, {
     ...{ ...company, clash, bit: fling },
     body: () => hero,
-    can: () => onSkis() && !me.air && !waits() && me.lost === 0 && !rocky(world, me.p.x, me.p.z),
+    can: () => onSkis() && !inAir() && !waits() && !rocky(world, me.p.x, me.p.z),
+    ice: () => me.lost > 0,
     has: () => !doll && !dead && !leaving,
     look: () => (view.now === 'drone' ? me.yaw : rig.yaw + rig.look.yaw),
     splash(p, v) {
