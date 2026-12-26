@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bake, choose, lamps, MADE, pieces, SHAPES } from '../public/homes.js'
+import * as THREE from 'three'
+import { DETAIL } from '../public/facade.js'
+import { bake, choose, lamps, lantern, MADE, pieces, SHAPES } from '../public/homes.js'
 import { inside, solids } from '../public/houses.js'
+import { gable } from '../public/trim.js'
 
+const both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
 test('a house takes a shape that is near to it in size, and is stretched to its own footprint', () => {
   for (const [w, d, wall] of [
     [9, 9, 5.5],
@@ -31,6 +35,43 @@ test('every shape has fewer corners the further away it is seen from', () => {
     const sizes = [0, 1, 2, 3].map((l) => bake(pieces(i, l), [1, 1.5, 1.9, 1][l]).ix.length)
     for (const l of [1, 2, 3]) assert.ok(sizes[l] < sizes[l - 1], `shape ${i}, level ${l}`)
     assert.ok(sizes[3] < 3000)
+  }
+})
+test('a house close by is cheap: a chalet has at most 14,000 triangles and a hotel 22,000, and less than half of that on a phone', () => {
+  for (const [i, s] of SHAPES.entries()) {
+    const [near, plain] = [0, 1].map((l) => bake(pieces(i, l)).ix.length / 3),
+      most = s.style === 'hotel' || s.w > 20 ? 22000 : 14000
+    assert.ok(near < most && plain < most * 0.45, `shape ${i}: ${near} and ${plain}`)
+  }
+})
+test('what a wall is made of is kept on its corners, and a window knows how big it is', () => {
+  const { col, cor, siz, dir, at } = bake(pieces(4, 0)),
+    seen = new Set()
+  let wide = 0
+  for (let i = 0; i < at.length / 3; i++) {
+    if (cor[i * 4 + 2]) continue // a stroke
+    seen.add(cor[i * 4])
+    if (cor[i * 4] !== DETAIL.window) continue
+    assert.equal(col[i * 4 + 3] % 8, MADE.glass)
+    assert.ok([0, 127].includes(cor[i * 4 + 1]) && [0, 127].includes(cor[i * 4 + 3]))
+    assert.ok(Math.hypot(dir[i * 4], dir[i * 4 + 1], dir[i * 4 + 2]) > 120)
+    wide = Math.max(wide, siz[i * 2] / 2048)
+  }
+  assert.ok(wide > 0.9 && wide < 1.4, `${wide} m`)
+  for (const k of ['planks', 'stone', 'render', 'window', 'shutter', 'timber', 'door', 'rail', 'logs', 'ice', 'lantern', 'snow'])
+    assert.ok(seen.has(DETAIL[k]), k)
+})
+test('the lantern hangs beside the door, in front of the wall', () => {
+  for (const [i, s] of SHAPES.entries()) {
+    const l = lantern(s)
+    if (['barn', 'church'].includes(s.style)) {
+      assert.equal(l, undefined)
+      continue
+    }
+    const { at, cor } = bake(pieces(i, 0)),
+      p = Array.from({ length: at.length / 3 }, (_, k) => k).filter((k) => !cor[k * 4 + 2] && cor[k * 4] === DETAIL.lantern),
+      mid = [0, 1, 2].map((e) => p.reduce((n, k) => n + at[k * 3 + e], 0) / p.length)
+    assert.ok(Math.hypot(...mid.map((v, e) => v - l[e])) < 0.1, `shape ${i}: ${mid}, ${l}`)
   }
 })
 test('a baked shape has every corner that it asks for, and keeps what its pieces are made of', () => {
@@ -62,4 +103,22 @@ test('the tower of a church is solid where it is drawn', () => {
     if (inside(tower, ...spot, 0.2)) high = Math.max(high, church.y + h * size[1] + (y - h) * size[3])
   }
   assert.ok(Math.abs(high - tower.top) < 0.1, `${high} is not ${tower.top}`)
+})
+test('both halves of a gable face the same way as the wall under them', () => {
+  for (const g of gable(10, 5, 3, 0, 'ffffff', '000000'))
+    for (let i = 0; i < g.attributes.normal.count; i++) assert.equal(g.attributes.normal.getZ(i), -1)
+})
+test('no boards show through the snow on a roof, however big it is', () => {
+  const down = new THREE.Raycaster()
+  for (const [i, s] of SHAPES.entries()) {
+    if (s.style === 'church') continue // its tower stands in the way
+    const meshes = pieces(i, 0).map((g) => Object.assign(new THREE.Mesh(g, both), { kind: g.attributes.col.getW(0) % 8 })),
+      over = s.d / 2 + (s.style === 'barn' ? 0.6 : 1.1)
+    for (const end of [-1, 1])
+      for (const v of [0.08, 0.5, 1])
+        for (let u = -0.92; u < 0.93; u += 0.08) {
+          down.set(new THREE.Vector3(u * (s.w / 2), 60, end * (over - v)), new THREE.Vector3(0, -1, 0))
+          assert.equal(down.intersectObjects(meshes)[0].object.kind, MADE.snow, `shape ${i}: ${u}, ${v} from the end ${end}`)
+        }
+  }
 })

@@ -3,10 +3,13 @@ import { musician } from './music.js'
 const FILES = ['glide', 'powder', 'carve', 'wind', 'lift', 'step', 'fall', 'scream']
 let ctx,
   out,
+  effects, // everything but the music
+  songs,
   music = () => {}
 const buf = {},
   loops = {}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const mix = (a, b, t) => a + (b - a) * t
 // Blends the end of a recording into its start, so that it repeats without a click.
 function seamless(b, fade = 0.5) {
   const f = Math.floor(fade * b.sampleRate),
@@ -31,7 +34,7 @@ function loop(name, freq) {
   f.type = 'lowpass'
   f.frequency.value = freq
   g.gain.value = 0
-  s.connect(f).connect(g).connect(out)
+  s.connect(f).connect(g).connect(effects)
   s.start(0, Math.random() * s.buffer.duration)
   loops[name] = { s, g, f }
 }
@@ -41,11 +44,13 @@ export async function startSound() {
     ctx = new AudioContext()
     // A tablet holds the sound back until you touch it, and stops it when you go to another app.
     const wake = () => ctx.state !== 'running' && ctx.resume().catch(() => {})
-    for (const e of ['keydown', 'pointerup']) addEventListener(e, wake)
-    out = ctx.createGain()
-    out.gain.value = 0.9
+    for (const e of ['keydown', 'pointerup', 'touchend']) addEventListener(e, wake) // not every Safari counts the second one
+    ;[out, effects, songs] = Array.from({ length: 3 }, () => ctx.createGain())
     out.connect(ctx.destination)
-    music = musician(ctx, out)
+    effects.connect(out)
+    songs.connect(out)
+    settle(0)
+    music = musician(ctx, songs)
     await Promise.all(
       FILES.map(async (n) => {
         const r = await fetch(`sounds/${n}.mp3`)
@@ -70,7 +75,7 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, slip, ice, side, edge, liftNear, riding }) {
+export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice, side, edge, liftNear, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
@@ -78,9 +83,16 @@ export function hear({ hour, speed, onSnow, piste, slip, ice, side, edge, liftNe
     turn = clamp(slip * 0.8 + side / 9 + edge * 0.35, 0, 1)
   set('glide', on * piste * 0.55 * (1 - turn * 0.5), 2500 + 6500 * s)
   // Edges that find no hold on ice scrape loudly and high.
-  set('carve', on * Math.max(turn * (0.25 + 0.75 * piste) * 0.8, Math.min(1.3, ice * 4)), ice ? 15000 : 4000 + 9000 * s)
-  set('powder', on * (1 - piste) * 0.8, 1200 + 2600 * s)
-  set('wind', 0.06 + s * s * 0.4 + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
+  // Deep snow has no edge to scrape on.
+  set(
+    'carve',
+    on * (1 - 0.9 * deep) * Math.max(turn * (0.25 + 0.75 * piste) * 0.8, Math.min(1.3, ice * 4)),
+    ice ? 15000 : 4000 + 9000 * s,
+  )
+  // It breathes with the skis as they ride up and down: a whump, a hush, and a whump again.
+  const breath = clamp(1 - 0.9 * rise, 0.45, 1.9)
+  set('powder', on * (1 - piste) * 0.8 * mix(1, breath, deep), mix(1200 + 2600 * s, (500 + 1400 * s) * breath, deep))
+  set('wind', (0.06 + s * s * 0.4) * (1 + 0.2 * deep) + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
   set('lift', liftNear * 0.7)
 }
 function play(name, volume, at, length) {
@@ -91,14 +103,144 @@ function play(name, volume, at, length) {
   s.buffer = buf[name]
   s.playbackRate.value = 0.97 + Math.random() * 0.06
   g.gain.value = volume
-  s.connect(g).connect(out)
+  s.connect(g).connect(effects)
   s.start(0, at, length)
   return g.gain
 }
 // Each of these files holds several takes, one after another, so that the same one is not heard every time.
 const take = (name, takes, gap) => (volume) => play(name, volume, Math.floor(Math.random() * takes) * gap, gap)
 export const tread = take('step', 8, 0.7)
+// The shutter of the camera is the shortest of those steps.
+export const click = () => play('step', 0.3, 0.7, 0.06)
 export const thud = take('fall', 4, 1.2)
+// Skis, poles and boots that knock against each other, `much` from 0 to 1. Each knock is a short dry sound of wood, and the faster the
+// two came together the more there are, all in a heap at first and then one by one.
+export function clatter(much) {
+  if (!ctx || silent()) return
+  const many = Math.round(4 + 12 * much)
+  let at = ctx.currentTime
+  for (let i = 0; i < many; i++) {
+    const g = ctx.createGain(),
+      f = ctx.createBiquadFilter(),
+      high = 420 + 900 * Math.random(),
+      lasts = 0.03 + 0.06 * Math.random()
+    f.type = 'bandpass'
+    f.frequency.value = high * 2
+    f.Q.value = 0.8
+    g.gain.setValueAtTime((0.16 + 0.24 * much) * (1 - (0.7 * i) / many) * (0.6 + 0.4 * Math.random()), at)
+    g.gain.exponentialRampToValueAtTime(0.0005, at + lasts)
+    f.connect(g).connect(effects)
+    // The overtones of a bar of wood do not go with each other as those of a string do.
+    for (const times of [1, 2.76, 5.4]) {
+      const o = ctx.createOscillator()
+      o.type = 'triangle'
+      o.frequency.value = high * times
+      o.connect(f)
+      o.start(at)
+      o.stop(at + lasts)
+    }
+    at += (0.012 + 0.05 * Math.random()) * (1 + (4 * i) / many)
+  }
+}
+// A rush of air for each whole turn. It is a piece of the wind that swells and dies away.
+export function whoosh() {
+  const g = play('wind', 0.0001, 1 + Math.random() * 3, 0.42)
+  if (!g) return
+  const t = ctx.currentTime
+  g.setValueAtTime(0.0001, t)
+  g.linearRampToValueAtTime(0.5, t + 0.14)
+  g.linearRampToValueAtTime(0.0001, t + 0.4)
+}
+// The only sounds that are not recordings: a few soft notes, like a small wooden bell, because no recording climbs with the points.
+const notes = (list, gap, volume) => {
+  if (!ctx || silent()) return
+  list.forEach((half, i) => {
+    const t = ctx.currentTime + i * gap,
+      g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.008)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
+    g.connect(effects)
+    for (const [times, much] of [
+      [1, 1],
+      [3.9, 0.18],
+    ]) {
+      const o = ctx.createOscillator(),
+        part = ctx.createGain()
+      o.frequency.value = 523.25 * 2 ** (half / 12) * times
+      part.gain.value = much
+      o.connect(part).connect(g)
+      o.start(t)
+      o.stop(t + 0.55)
+    }
+  })
+}
+// One note more for each trick in the jump, and three that fall when they are lost.
+export const banked = (times) => notes([0, 4, 7, 12, 16, 19].slice(0, times + 1), 0.075, 0.16)
+export const lostAll = () => notes([-5, -9, -14], 0.13, 0.12)
+// The numbers before a timed run, and a higher note for the start.
+export const ticked = (left) => notes([left ? 7 : 19], 0, 0.16)
+// Something has been discovered: one wide stroke of a wet brush, and then a deep bell that is a long time dying away. `soft` is for the
+// smaller finds, which have a higher and shorter one. The music steps back for it.
+export function found(soft = false) {
+  if (!ctx || silent()) return
+  const t = ctx.currentTime + 0.05,
+    long = soft ? 0.45 : 0.8,
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate),
+    d = noise.getChannelData(0)
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  // The hairs hiss, and the paint under them is lower and slower.
+  for (const [low, high, volume, late] of [
+    [700, 2600, 0.16, 0],
+    [260, 900, 0.3, 0.05],
+  ]) {
+    const s = ctx.createBufferSource(),
+      f = ctx.createBiquadFilter(),
+      g = ctx.createGain()
+    s.buffer = noise
+    s.loop = true
+    f.type = 'bandpass'
+    f.Q.value = 0.9
+    f.frequency.setValueAtTime(low, t + late)
+    f.frequency.exponentialRampToValueAtTime(high, t + late + long)
+    g.gain.setValueAtTime(0.0001, t + late)
+    g.gain.linearRampToValueAtTime(volume * (soft ? 0.5 : 1), t + late + long * 0.35)
+    g.gain.linearRampToValueAtTime(volume * 0.4, t + late + long * 0.8)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + late + long * 1.25)
+    s.connect(f).connect(g).connect(effects)
+    s.start(t + late)
+    s.stop(t + late + long * 1.3)
+  }
+  const at = t + long * (soft ? 0.5 : 0.55),
+    much = soft ? 0.1 : 0.2
+  for (const [hertz, volume, lasts] of soft
+    ? [[329.6, 1, 1.6], [493.9, 0.6, 1.4], [987.8, 0.15, 0.6]]
+    : [[110, 1, 4.2], [164.8, 0.75, 3.6], [220.6, 0.35, 3], [329.6, 0.28, 2.4], [554.4, 0.1, 1.2]]) {
+    const o = ctx.createOscillator(),
+      g = ctx.createGain()
+    o.frequency.value = hertz
+    g.gain.setValueAtTime(0.0001, at)
+    g.gain.exponentialRampToValueAtTime(much * volume, at + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + lasts)
+    o.connect(g).connect(effects)
+    o.start(at)
+    o.stop(at + lasts + 0.05)
+  }
+  if (soft) return
+  loud.back = true
+  settle(0.12)
+  clearTimeout(back)
+  back = setTimeout(() => {
+    loud.back = false
+    settle(1.2)
+  }, 3200)
+}
+let back = 0
+// A camera: two short clicks, one for each curtain.
+export function shutter() {
+  play('step', 0.9, 0.05, 0.05)
+  setTimeout(() => play('step', 0.6, 0.75, 0.05), 70)
+}
 // A long way down. It gets quieter as you fall, and the answer is what ends it.
 const yell = take('scream', 2, 4)
 export function scream() {
@@ -111,8 +253,20 @@ export function scream() {
 }
 // Whether the browser still holds the sound back. It waits for a key or a click, and a game pad does not count.
 export const silent = () => !!ctx && ctx.state !== 'running'
-export const mute = () => {
-  if (!ctx) return false
-  out.gain.value = out.gain.value ? 0 : 0.9
-  return !out.gain.value
+// How loud everything is, and the music and the rest of it, from 0 to 1. The key for the sound goes over the top of that, and so does
+// a world that stands `still`, which has only its music. A phone that has been put `away` is silent.
+const loud = { all: 1, music: 1, effects: 1, still: false, away: false, muted: false, back: false }
+function settle(soon = 0.05) {
+  if (!ctx) return
+  for (const [g, v] of [
+    [out, loud.muted || loud.away ? 0 : 0.9 * loud.all],
+    [effects, loud.still ? 0 : loud.effects],
+    [songs, loud.music * (loud.back ? 0.35 : 1)],
+  ])
+    if (soon) g.gain.setTargetAtTime(v, ctx.currentTime, soon)
+    else g.gain.value = v
+}
+export function level(how) {
+  Object.assign(loud, how)
+  settle()
 }

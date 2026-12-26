@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { choice, guess, judge, LOOK, QUALITY, sharpness, STROKES } from '../public/quality.js'
+
+// Looks at a card that needs `cost(at)` seconds for a frame, on a screen that shows `screen` frames in a second.
+function play(s, seconds, cost, limit = 60, screen = 60) {
+  const seen = []
+  for (let i = 0; i < seconds / LOOK; i++) {
+    s = judge(s, Math.max(1 / screen, 1 / (limit || 1e9), cost(s.at)), limit)
+    seen.push(s.at)
+  }
+  return { s, seen }
+}
+const swaps = (a) => a.filter((v, i) => i && v !== a[i - 1]).length
+
+test('each step up costs more, and shows more', () => {
+  const all = Object.values(QUALITY)
+  for (let i = 1; i < all.length; i++) {
+    assert.ok(all[i].grain < all[i - 1].grain)
+    for (const k of ['trees', 'live', 'near']) assert.ok(all[i][k] > all[i - 1][k], k)
+    if (i > 1) for (const k of ['sharp', 'least']) assert.ok(all[i][k] > all[i - 1][k], k)
+    assert.ok((all[i].far ?? Infinity) >= (all[i - 1].far ?? Infinity), 'and the trees keep their boughs for longer')
+  }
+  assert.equal(QUALITY.low.close, false)
+})
+test('the size of the strokes comes on top of the quality', () => {
+  assert.equal(choice('high', 'normal').grain, QUALITY.high.grain)
+  assert.ok(choice('high', 'fine').grain < choice('high').grain && choice('high').grain < choice('high', 'coarse').grain)
+  assert.ok(STROKES.normal / STROKES.fine > 1.3 && STROKES.coarse / STROKES.normal > 1.9, 'and each can be told from the next at a glance')
+  assert.equal(choice('low', 'coarse').grain, QUALITY.low.grain * STROKES.coarse)
+  assert.deepEqual(choice('toString', 'constructor'), QUALITY.medium, 'a name that nobody knows')
+  assert.equal(QUALITY.high.grain, 0.88, 'the list itself is left alone')
+})
+test('the graphics card decides where to begin', () => {
+  for (const [card, touch, want] of [
+    ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11 vs_5_0 ps_5_0, D3D11)', false, 'ultra'],
+    ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU Direct3D11)', false, 'high'],
+    ['ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)', false, 'high'],
+    ['ANGLE (Intel, Intel(R) UHD Graphics 620)', false, 'medium'],
+    ['Google SwiftShader', false, 'low'],
+    ['Apple GPU', true, 'low'],
+    ['', false, 'medium'],
+    [undefined, undefined, 'medium'],
+  ])
+    assert.equal(guess(card, touch), want, card)
+})
+test('a card that keeps up is left alone, at any limit', () => {
+  for (const [limit, screen] of [
+    [60, 60],
+    [30, 60],
+    [120, 144],
+    [0, 144],
+    [60, 144],
+  ])
+    assert.equal(swaps(play(sharpness(1.5, 0.8), 120, () => 0.004, limit, screen).seen), 0, `${limit} on ${screen}`)
+})
+test('late frames make it less sharp, but never less than allowed', () => {
+  const { s, seen } = play(sharpness(1.5, 0.8), 60, () => 0.05)
+  assert.equal(s.at, 0.8)
+  assert.ok(seen[0] < 1.5)
+  assert.equal(sharpness(0.5, 0.8).least, 0.5, 'a plain screen has no more dots than that')
+})
+test('it gets all of it back after a heavy place', () => {
+  const heavy = play(sharpness(1.5, 0.8), 30, () => 0.05).s
+  assert.equal(play(heavy, 90, () => 0.012).s.at, 1.5)
+})
+test('a card that is just too slow does not swing to and fro', () => {
+  const { seen } = play(sharpness(2, 1), 1800, (at) => 0.0067 * at ** 2)
+  assert.ok(Math.min(...seen) > 1.3, 'and it is not less sharp than it needs to be')
+  assert.ok(swaps(seen.slice(0, 450)) < 14 && swaps(seen.slice(450)) < 10, `${swaps(seen)}`)
+})
+test('a limit of 30 frames is not mistaken for a slow card, and a slow card is still found', () => {
+  assert.equal(judge(sharpness(1.5, 0.8), 1 / 30, 30).at, 1.5)
+  assert.ok(judge(sharpness(1.5, 0.8), 1 / 30, 60).at < 1.5)
+  assert.ok(judge(sharpness(1.5, 0.8), 1 / 20, 30).at < 1.5)
+  assert.equal(judge(sharpness(1.5, 0.8), 1 / 72, 144).at, 1.5, '72 frames are enough for anybody who asks for 144')
+})
+test('nothing that is handed in is changed', () => {
+  const s = Object.freeze(sharpness(1.5, 0.8))
+  judge(s, 0.05)
+  judge(s, 0.01)
+  assert.equal(s.at, 1.5)
+})

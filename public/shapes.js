@@ -207,6 +207,7 @@ export function place({ g, coat }, near = 1e9, order = 30) {
     [shape, paint] = o.children,
     mid = V()
   shape.frustumCulled = paint.frustumCulled = true
+  shape.matrixAutoUpdate = paint.matrixAutoUpdate = false // only the whole of it is ever moved
   paint.renderOrder = order
   paint.onBeforeRender = (_, __, cam) => {
     mid.copy(coat.boundingSphere.center).applyMatrix4(paint.matrixWorld)

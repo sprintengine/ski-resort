@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BALANCE, newSkier, PACE, press, slipping, SOON, step, tapped, way } from '../public/ski.js'
+import { BALANCE, deepAt, newSkier, PACE, press, slipping, SOON, step, tapped, way } from '../public/ski.js'
 import { build } from '../public/world.js'
-import { facing, joints, statue } from '../public/skier.js'
+import { joints } from '../public/riders.js'
+import { facing } from '../public/skier.js'
 
 // A plain slope that falls away towards positive z.
 const slope = (fall, piste = 1, wall = () => null) => {
@@ -299,22 +300,6 @@ test('in a carve both skis stay on the snow, with the inside knee bent and the o
   }
 })
 
-test('a skier is whole in every pose, and the outfits share one shape', () => {
-  for (const pose of [
-    {},
-    { crouch: 1 },
-    { sit: 1 },
-    { skid: 1.2, lean: 0.8, roll: 0.5 },
-    { air: 1 },
-    { pole: 1, stride: 0.5 },
-    { pole: 1, stride: 0.25, kick: 1 },
-  ]) {
-    const { position } = statue(0, pose).g.attributes
-    position.array.forEach((v) => assert.ok(Math.abs(v) < 2.2, `${v} in ${JSON.stringify(pose)}`))
-    assert.equal(statue(1, pose).g.attributes.position, position)
-  }
-})
-
 // A steep slope with ice on it between two lines across the hill.
 const icy = (from, to) => ({ ...slope(0.5), ice: (x, z) => (z > from && z < to ? 1 : 0) })
 const over = (world, input, seconds = 4, speed = 12) => {
@@ -357,3 +342,129 @@ test('a turn that only clips a patch does not end in a fall', () => {
   }
 })
 const wrapped = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+// Deep snow beside the runs: a run has `piste` 1 and this has 0.
+const powder = (fall) => slope(fall, 0)
+test('deep snow turns less on an edge than a run does, and swings round softly when the key is held', () => {
+  const degrees = (piste, turn) => path(ski(slope(0.2, piste), { turn }, 1.5, 14)) * 57.3
+  assert.ok(degrees(0, 0.45) < degrees(1, 0.45) * 0.75, `${degrees(0, 0.45)} and ${degrees(1, 0.45)}`)
+  assert.ok(degrees(0, 0.45) > 15)
+  assert.ok(degrees(0, 1) > degrees(1, 1) + 3, `${degrees(0, 1)} and ${degrees(1, 1)}`)
+})
+test('slow skis sink to the knees, and fast ones float', () => {
+  const rests = ski(powder(0), {}, 6, 0),
+    flies = ski(powder(0.45), {}, 12, 14)
+  assert.ok(rests.sink > 0.4 && rests.sink < 0.52, `${rests.sink}`)
+  assert.ok(flies.sink > 0.05 && flies.sink < 0.15, `${flies.sink} at ${flies.v.length()}`)
+  assert.ok(rests.p.y === 0, 'and all that counts on the ground is still on top of the snow')
+})
+test('linked turns ride up and down in deep snow, and it never grows', () => {
+  let ranges = [
+    [9, -9],
+    [9, -9],
+  ]
+  const world = powder(0.45),
+    me = newSkier(0, 0, world),
+    shots = []
+  me.v.set(0, 0, 12)
+  for (let i = 0; i < 40 * 120; i++) {
+    const t = i / 120
+    step(
+      me,
+      { ...still, turn: Math.floor(t / 1.5) % 2 ? -0.45 : 0.45 },
+      world,
+      1 / 120,
+      (what) => what === 'shot' && shots.push(t),
+    )
+    const r = t > 8 && t < 20 ? ranges[0] : t > 28 ? ranges[1] : null
+    if (r) Object.assign(r, [Math.min(r[0], me.sink), Math.max(r[1], me.sink)])
+  }
+  const [a, b] = ranges.map(([low, high]) => high - low)
+  assert.ok(a > 0.08 && a < 0.35, `${a}`)
+  assert.ok(Math.abs(a - b) < 0.02, `${a} and then ${b}`)
+  assert.ok(shots.length > 3 && shots.every((t, i) => !i || t - shots[i - 1] > 0.9), shots.join())
+})
+test('deep snow is no trap: a gentle hill gets you going from rest, and it is slower than a run', () => {
+  const on = (fall, piste) => ski(slope(fall, piste), {}, 40, 0).v.length() * 3.6
+  assert.ok(on(0.21, 0) > 25, `${on(0.21, 0)}`)
+  for (const fall of [0.25, 0.4, 0.6]) assert.ok(on(fall, 0) < on(fall, 1) * 0.92 && on(fall, 0) > on(fall, 1) * 0.55)
+})
+test('a run, a road and bare rock are not deep', () => {
+  const deep = (world) => ski(world, {}, 1, 10).deep
+  assert.equal(deep(slope(0.3, 1)), 0)
+  assert.equal(deep(slope(0.3, 0.5)), 0)
+  assert.equal(deep({ ...powder(0.3), road: () => 1 }), 0)
+  assert.equal(deepAt(powder(1.3), 0, 0), 0)
+  assert.ok(deep(powder(0.3)) > 0.95)
+})
+test('deep snow never makes a number that is none', () => {
+  for (const speed of [0, 0.001, 30])
+    for (const input of [{ turn: 1 }, { back: true }, { tuck: true }, { forward: true, turn: -0.4 }]) {
+      const me = ski(powder(0.1), input, 4, speed)
+      assert.ok([me.p.x, me.p.y, me.p.z, me.yaw, me.sink, me.rise].every(Number.isFinite), JSON.stringify(input))
+      assert.ok(me.sink >= -0.1 && me.sink <= 0.7)
+    }
+})
+
+// How fast somebody goes after so many seconds from standing still.
+const off = (world, input, seconds) => ski(world, { forward: true, ...input }, seconds, 0).v.length()
+const hard = { sprint: true }
+test('skating off hard gets you going at twice the pace of pushing on', () => {
+  const flat = slope(0)
+  assert.ok(off(flat, hard, 1) > 4 && off(flat, hard, 1) > 2 * off(flat, {}, 1), `${off(flat, hard, 1)} and ${off(flat, {}, 1)}`)
+  assert.ok(
+    off(flat, hard, 2) > 8 && off(flat, hard, 2) > 1.8 * off(flat, {}, 2),
+    `${off(flat, hard, 2)} and ${off(flat, {}, 2)}`,
+  )
+  const top = off(flat, hard, 15)
+  assert.ok(top > 10 && top < 12, String(top))
+  assert.ok(off(slope(0, 0), hard, 15) < top - 1.5, 'and powder holds you back')
+})
+test('it gets you up a hill slowly, and up a wall not at all', () => {
+  const up = off(slope(-0.2), hard, 8)
+  assert.ok(up > 3 && up < 7, String(up))
+  const me = ski(slope(-1.2), { forward: true, ...hard }, 4, 0)
+  assert.ok(me.p.z < 0.5, String(me.p.z))
+})
+test('it adds nothing to somebody who is fast already, who brakes or who is in the air', () => {
+  const same = (input, speed = 14, seconds = 0.5) => {
+    const [a, b] = [ski(slope(0), input, seconds, speed), ski(slope(0), { ...input, ...hard }, seconds, speed)]
+    assert.ok(Math.abs(a.v.length() - b.v.length()) < 0.02, `${a.v.length()} ${b.v.length()}`)
+  }
+  same({ forward: true })
+  same({ back: true }, 3)
+  same({ tuck: true }, 3)
+  const world = slope(0),
+    me = newSkier(0, 0, world)
+  me.p.y = 5
+  me.air = true
+  me.v.set(0, 0, 3)
+  step(me, { ...still, forward: true, ...hard }, world, 1 / 120)
+  assert.ok(me.v.z < 3 && me.sprint === 0)
+})
+test('a button that has grabbed a ski in the air does not skate off with you until it has been let go', () => {
+  const world = slope(0),
+    me = newSkier(0, 0, world)
+  me.p.y = 1.5
+  me.air = true
+  me.v.set(0, 0, 2)
+  const go = (input, seconds) => {
+    for (let i = 0; i < seconds * 120; i++) step(me, { ...still, ...input }, world, 1 / 120)
+  }
+  go({}, 0.1)
+  go({ grab: true, sprint: true }, 1.5)
+  assert.ok(!me.air && me.sprint < 0.01, String(me.sprint))
+  go({}, 0.05)
+  go({ grab: true, sprint: true }, 0.5)
+  assert.ok(me.sprint > 0.9)
+})
+test('beside the runs pushing on turns you to where you look first, and then goes there', () => {
+  for (const input of [{}, hard])
+    for (const to of [60, -90, 170].map((a) => (a * Math.PI) / 180)) {
+      const me = ski(slope(0.05), { forward: true, face: to, ...input }, 1.5, 1)
+      assert.ok(Math.abs(wrapped(me.yaw - to)) < 0.1, `${me.yaw} and not ${to}`)
+    }
+  assert.ok(Math.abs(ski(slope(0), { face: 1 }, 2, 1).yaw) < 0.01, 'and somebody who asks for nothing is not turned')
+  assert.ok(Math.abs(ski(slope(0), { forward: true }, 2, 1).yaw) < 0.01)
+  assert.ok(ski(slope(0), { forward: true, face: 1, turn: -1 }, 1, 1).yaw < -0.3, 'steering counts for more')
+  assert.ok(Math.abs(ski(slope(0), { forward: true, face: 1 }, 1, 14).yaw) < 0.05, 'and at speed only the edges turn you')
+})

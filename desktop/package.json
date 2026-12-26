@@ -1,0 +1,89 @@
+{
+  "name": "fresh-paint-desktop",
+  "productName": "Fresh Paint",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fresh Paint as a program of its own, for Steam",
+  "author": "Fresh Paint",
+  "type": "module",
+  "main": "main.js",
+  "steamApp": 480,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "electron .",
+    "smoke": "node smoke.js",
+    "icon": "electron icon.js",
+    "windows": "electron-builder --win zip --x64 --publish never",
+    "linux": "electron-builder --linux dir --x64 --publish never",
+    "mac": "electron-builder --mac dir --x64 --publish never",
+    "upload": "node steam/upload.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "optionalDependencies": {
+    "steamworks-ffi-node": "0.13.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "dev.gamedog.freshpaint",
+    "copyright": "Fresh Paint",
+    "directories": {
+      "output": "dist"
+    },
+    "artifactName": "Fresh-Paint-${version}-${os}-${arch}.${ext}",
+    "electronLanguages": ["en-US"],
+    "publish": null,
+    "npmRebuild": false,
+    "asar": true,
+    "asarUnpack": ["**/*.node"],
+    "beforePack": "./natives.cjs",
+    "files": [
+      "build/icon.png",
+      "main.js",
+      "preload.cjs",
+      "files.js",
+      "host.js",
+      "lan.js",
+      "photos.js",
+      "save.js",
+      "steam.js",
+      "package.json",
+      "!node_modules/{@koromix,node-gyp,node-addon-api,nopt,abbrev,env-paths,exponential-backoff,graceful-fs,proc-log,semver,tar,tinyglobby,fdir,picomatch,undici,which,isexe}${/*}",
+      "!node_modules/steamworks-ffi-node/{docs,prebuilds,scripts}${/*}",
+      "!node_modules/koffi/{doc,vendor}${/*}",
+      "!node_modules/koffi/src/**/*.{hh,inc,S,asm,cc,def,txt}",
+      "!**/*.map",
+      { "from": "natives/${os}-${arch}", "to": "node_modules/@koromix" },
+      { "from": "..", "to": "game", "filter": ["server.js", "group.js", "names.js", "witness.js", "public/**"] }
+    ],
+    "extraResources": [{ "from": "steamworks_sdk/redistributable_bin", "to": "steamworks_sdk/redistributable_bin" }],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "enableCookieEncryption": false,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Game",
+      "executableName": "fresh-paint"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.sports-games",
+      "identity": null
+    }
+  }
+}

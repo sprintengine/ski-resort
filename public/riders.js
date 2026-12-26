@@ -1,0 +1,669 @@
+// How a rider holds themselves: where every joint is for a way of standing, for each of the things that people ride, and where that puts
+// the parts of the body in body.js. It draws nothing and does not know the mountain, so a test or another screen can use it.
+import * as THREE from 'three'
+import { bone, BONES, BOOT, FORE, HAND, HEAD, HIPS, RUNNER, SHIN, THIGH, TORSO, UPPER } from './body.js'
+import { KINDS } from './loadout.js'
+import { PACE } from './ski.js'
+import { SHAPES_OF } from './tricks.js'
+const mix = (a, b, t) => a + (b - a) * t
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const SIDES = [-1, 1]
+// A pose is worked out for dozens of people in every frame, so its points can be taken from a heap that is used again each time.
+let heap = null,
+  used = 0
+const V = (x = 0, y = 0, z = 0) => (heap ? (heap[used++] ??= new THREE.Vector3()).set(x, y, z) : new THREE.Vector3(x, y, z))
+const copy = (v) => V().copy(v)
+const [LEFT, UP, ALONG] = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
+// The joint between two bones of a length that lie from `a` to `b` and bend towards `way`.
+function bend(a, b, l1, l2, way) {
+  const d = copy(b).sub(a),
+    l = clamp(d.length(), Math.abs(l1 - l2) + 0.01, l1 + l2 - 0.005),
+    x = (l1 * l1 - l2 * l2 + l * l) / (2 * l),
+    h = Math.sqrt(Math.max(0, l1 * l1 - x * x))
+  d.normalize()
+  return copy(a)
+    .addScaledVector(d, x)
+    .addScaledVector(copy(way).addScaledVector(d, -way.dot(d)).normalize(), h)
+}
+const THIGHS = 0.46, // how long the two parts of a leg are
+  ARMS = 0.3, // and those of an arm
+  BACK = 0.52, // from the hips to the chest
+  WIDE = 0.195 // from the middle of the chest to a shoulder
+
+/* ---------- poses ---------- */
+// Everything is in the rider's own space, where z is forward. What an option means is the same for every kind, and a kind leaves out
+// what it has no use for:
+//   crouch, lean, roll, air, over, turn, skid   how the body is held
+//   pole, stride, kick, pace                    pushing off, and stepping round on the spot
+//   spread                                      a snowplough
+//   brake                                       how hard they brake, on a board or a sledge
+//   sprint                                      how much of the pushing is as hard as they can
+//   goofy                                       whether the right foot is in front, on a board
+//   sit                                         on a chair, from 0 to 1
+//   walk                                        with a sledge behind them on its rope
+//   carry                                       on their own feet in a cabin, with a hand on the board or the sledge
+//   rest                                        sitting in the snow behind a board
+//   arm                                         what one hand does with a snowball, as { how, t }: 'scoop', 'hold' or 'throw'
+//   grab, grip                                  how far the body has got into what is held in the air, and its number in tricks.js
+// The answer has a point for each joint: hip, chest, head, and one for each side of hipSide, shoulder, knee, foot, elbow, hand, tip,
+// skiAt, skiDir and skiUp. The right side comes first. A board or a sledge is the first runner, and the second one is the rope of the sledge. `twist` is how far the body is turned. `look` is where the head points and `toe` where the boots do, if that
+// is not straight on.
+function skis({
+  crouch = 0,
+  lean = 0,
+  air = 0,
+  sit = 0,
+  turn = 0,
+  roll = 0,
+  spread = 0,
+  skid = 0,
+  pole = 0,
+  stride = 0,
+  over = 0,
+  pace = 0,
+  kick = 0,
+  grab = 0,
+  grip = 0,
+}) {
+  const held = grab ? SHAPES_OF.ski[grip] : null
+  if (held) crouch = mix(crouch, held.crouch, grab)
+  const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
+  crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
+  const hip = sit ? V(0, 0.5, -0.17) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch) + over * 0.16)
+  // Stepping round on the spot, the ski on the inside opens first, and the other one closes up to it.
+  const at = (stride - Math.floor(stride)) * 2,
+    much = Math.abs(pace),
+    part = at % 1,
+    open = (at < 1 ? 1 : -1) * part * part * (3 - 2 * part) + (at < 1 ? 0 : 1),
+    vee = (much * PACE * open) / 2,
+    raised = much * Math.sin(part * Math.PI),
+    mover = Math.sign(pace) * (at < 1 ? 1 : -1)
+  hip.x -= mover * raised * 0.05
+  // In a kick the weight rides on one ski while the other leg pushes off to the side.
+  const shove = kick * pole * Math.sin(stride * Math.PI * 2)
+  hip.x += shove * 0.12
+  const tilt = sit ? 0.05 : mix(0.32, 1.15, crouch)
+  // The body can face another way than the skis, and turns over the hips.
+  const face = -turn * 0.3 - skid,
+    round = (v, by = face) => v.applyAxisAngle(UP, by)
+  const dir = round(V(0, Math.cos(tilt), Math.sin(tilt)))
+    .add(V(lean * 0.4, 0, 0))
+    .normalize()
+  const chest = copy(hip).addScaledVector(dir, BACK)
+  const J = {
+    hip,
+    chest,
+    dir,
+    twist: face,
+    hipSide: SIDES.map((s) => copy(hip).add(round(V(s * 0.1, 0, 0), face * 0.5))),
+    shoulder: SIDES.map((s) => copy(chest).add(round(V(s * WIDE, -0.05, 0)))),
+    head: copy(chest)
+      .addScaledVector(dir, 0.17)
+      .add(round(V(0, 0.05, 0.03))),
+    foot: [],
+    knee: [],
+    elbow: [],
+    hand: [],
+    tip: [],
+    skiDir: [],
+    skiUp: [],
+    skiAt: [],
+  }
+  for (const s of SIDES) {
+    const step = pole * Math.sin(stride * Math.PI * 2 + (s > 0 ? Math.PI : 0))
+    // Both skis stay on the snow when the body tips over, so the inside knee bends and the outside leg reaches.
+    const lift = s === mover ? raised : 0
+    const off = Math.max(0, -s * shove)
+    const wide = s * (0.15 + spread * 0.1 + Math.abs(roll) * 0.05 + vee * 0.6 + off * 0.26),
+      tip = clamp(roll + lean * 0.5, -1.1, 1.1),
+      up = V(-Math.sin(tip - roll), Math.cos(tip - roll), 0),
+      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07 + lift * 0.09 + (sit ? 0.09 : 0)
+    const ski = V(
+      wide * Math.cos(roll) + high * Math.sin(roll),
+      high * Math.cos(roll) - wide * Math.sin(roll),
+      sit ? 0.28 : step * 0.13 - s * lean * 0.1 - off * 0.2,
+    )
+    const foot = copy(ski).addScaledVector(up, 0.09)
+    J.skiAt.push(ski)
+    J.foot.push(foot)
+    J.knee.push(bend(J.hipSide[(s + 1) / 2], foot, THIGHS, THIGHS, V(s * 0.15 + lean * 0.4, 0.2, 1)))
+    const out = -s * (spread * 0.28) + s * pole * 0.22 + s * off * 0.2 + s * vee
+    // On the lift the tips hang a little high, which keeps them out of the snow where the chair sets off.
+    J.skiDir.push(V(Math.sin(out), sit ? 0.2 : air * 0.12, Math.cos(out)).normalize())
+    J.skiUp.push(up)
+    const shoulder = J.shoulder[(s + 1) / 2]
+    const rest = V(
+      s * mix(0.49 + air * 0.16, 0.17, crouch),
+      mix(-0.29 + air * 0.23 + s * lean * 0.12, -0.12, crouch),
+      mix(0.32, 0.42, crouch),
+    )
+    // On the spot, the poles take turns: one plants while the other pushes.
+    const arm = mix(swing, s * Math.sign(pace) * swing, much),
+      arms = Math.max(pole, much * 0.55)
+    const push = V(s * 0.3, -0.22 - 0.12 * (1 - arm) * 0.5, 0.05 + 0.42 * arm)
+    const hand = sit ? V(s * 0.27, 0.96, 0.12) : copy(chest).add(round(rest.lerp(push, arms)))
+    J.hand.push(hand)
+    J.elbow.push(bend(shoulder, hand, ARMS, ARMS, round(V(s * 0.8, -0.9, -0.3))))
+    const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(
+      V(s * 0.08, -1, -0.25 + 0.2 * arm - 0.4),
+      arms,
+    )
+    J.tip.push(copy(hand).add(sit ? V(0, -0.95, 0.2) : round(lie.setLength(1.1))))
+  }
+  if (held) {
+    held.skis.forEach(([x, y, z, out, up], i) => {
+      J.skiAt[i].lerp(V(x, y, z), grab)
+      J.skiDir[i].lerp(V(Math.sin(out) * Math.cos(up), Math.sin(up), Math.cos(out) * Math.cos(up)), grab).normalize()
+      J.skiUp[i].addScaledVector(J.skiDir[i], -J.skiUp[i].dot(J.skiDir[i])).normalize()
+      J.foot[i].copy(J.skiAt[i]).addScaledVector(J.skiUp[i], 0.09)
+      J.knee[i].copy(bend(J.hipSide[i], J.foot[i], THIGHS, THIGHS, V(SIDES[i] * 0.15, 0.2, 1)))
+    })
+    // A hand that holds a ski goes wherever the ski is.
+    held.hands.forEach((h, i) => {
+      const free = h.along === undefined,
+        to = free ? copy(chest).add(V(...h)) : copy(J.skiAt[h.ski]).addScaledVector(J.skiDir[h.ski], h.along),
+        was = copy(J.hand[i])
+      if (!free) to.add(V().crossVectors(J.skiUp[h.ski], J.skiDir[h.ski]).multiplyScalar(h.across))
+      J.hand[i].lerp(to, grab)
+      J.elbow[i].copy(bend(J.shoulder[i], J.hand[i], ARMS, ARMS, V(SIDES[i] * 0.8, free ? -0.5 : -0.1, -0.5)))
+      J.tip[i].add(J.hand[i]).sub(was)
+    })
+  }
+  return J
+}
+// The other kinds have both feet on one thing. Each way of being is a short list of points: where the hips are and which way the back goes from
+// there (`dir`), how far the body is turned, the feet and the hands, which way the boots, the head and what the hands hold point, and the
+// runner itself. Two ways of being are blended by blending those points, and only then come the knees and the elbows.
+const flip = (v) => V(-v.x, v.y, v.z)
+const points = (k) => [k.hip, k.dir, k.look, k.at, k.along, k.up, ...k.foot, ...k.toe, ...k.hand, ...k.hold, ...(k.rope ? [k.rope] : [])]
+function blend(a, b, t) {
+  if (t <= 0) return a
+  if (t >= 1) return b
+  const to = points(b)
+  points(a).forEach((v, i) => v.lerp(to[i], t))
+  a.turn = mix(a.turn, b.turn, t)
+  a.up.addScaledVector(a.along, -a.up.dot(a.along) / a.along.lengthSq())
+  for (const v of [a.dir, a.look, a.along, a.up, ...a.toe]) v.normalize()
+  return a
+}
+// Somebody whose right foot is in front does everything the other way round.
+function mirrored(k) {
+  const swap = ([a, b]) => [flip(b), flip(a)]
+  return {
+    ...{ hip: flip(k.hip), dir: flip(k.dir), look: flip(k.look), turn: -k.turn, at: flip(k.at), up: flip(k.up) },
+    ...{ foot: swap(k.foot), toe: swap(k.toe), hand: swap(k.hand), hold: swap(k.hold) },
+    along: flip(k.along).negate(), // the bindings have to point the other way, and both ends of a board are the same
+  }
+}
+// Fills in everything else.
+function limbs({ hip, dir, look, turn, foot, toe, hand, hold, at, along, up, rope }) {
+  const F = V(Math.sin(turn), 0, Math.cos(turn)),
+    side = (w) => V(w * Math.cos(turn), 0, -w * Math.sin(turn)),
+    hipSide = () => SIDES.map((s) => copy(hip).add(side(s * 0.1)))
+  // Nobody's legs are longer than they are, so the hips go to where the feet can be reached.
+  for (let k = 0; k < 2; k++)
+    hipSide().forEach((h, i) => {
+      const d = copy(foot[i]).sub(h),
+        over = d.length() - THIGHS * 1.97
+      if (over > 0) hip.addScaledVector(d.normalize(), over)
+    })
+  const hips = hipSide(),
+    chest = copy(hip).addScaledVector(dir, BACK),
+    shoulder = SIDES.map((s) => copy(chest).add(side(s * WIDE)).addScaledVector(dir, -0.05))
+  hand = hand.map((h, i) => h.sub(shoulder[i]).clampLength(0, ARMS * 1.96).add(shoulder[i])) // and nor are their arms
+  return {
+    ...{ hip, chest, dir, shoulder, look, foot, toe, hand, hipSide: hips, twist: turn },
+    head: copy(chest).addScaledVector(dir, 0.17).add(V(0, 0.05, 0)).addScaledVector(F, 0.03),
+    knee: SIDES.map((s, i) => bend(hips[i], foot[i], THIGHS, THIGHS, side(s * 0.4).add(F).add(V(0, 0.25, 0)))),
+    elbow: SIDES.map((s, i) => bend(shoulder[i], hand[i], ARMS, ARMS, side(s * 0.5).addScaledVector(F, -0.4).add(V(0, -0.8, 0)))),
+    tip: hand.map((h, i) => copy(h).add(hold[i])),
+    skiAt: [at, rope ? copy(at).addScaledVector(up, 0.3).addScaledVector(along, 0.6) : at],
+    skiDir: [along, rope || along],
+    skiUp: [up, rope ? copy(up).addScaledVector(rope, -up.dot(rope)).normalize() : up],
+  }
+}
+// The body tips over as a whole, by `roll`, but what it stands on stays on the snow. This says where a place over the snow is for the body.
+const flat = (roll, x, y, z) => V(x * Math.cos(roll) + y * Math.sin(roll), y * Math.cos(roll) - x * Math.sin(roll), z)
+const turnedTo = (a, y = 0) => V(Math.sin(a), y, Math.cos(a))
+
+// On a board both feet stand across it, the left one in front, with the chest to the right and the head turned to look along it. In a turn to the
+// right they press their toes down with their knees deep and their back straight, and in one to the left they sit back over their heels.
+const STANCE = 0.26, // metres from the middle of the board to a foot
+  ANKLE = 0.108 // and from the board up to it
+// Where the feet are on a board: `along` it, and with the toes to its right.
+function strapped(at, along, up) {
+  const right = V().crossVectors(along, up)
+  return {
+    ...{ at, along, up },
+    foot: SIDES.map((s) => copy(at).addScaledVector(along, s * STANCE).addScaledVector(up, ANKLE)),
+    toe: SIDES.map((s) => copy(right).addScaledVector(along, s > 0 ? 0.3 : -0.1).normalize()),
+  }
+}
+function riding({ crouch = 0, lean = 0, roll = 0, skid = 0, air = 0, over = 0, brake = 0, pace = 0, stride = 0 }) {
+  const heel = clamp(-lean, 0, 1),
+    toe = clamp(lean, 0, 1),
+    c = clamp(crouch + 0.22 * brake + 0.12 * toe, 0, 1),
+    part = (stride * 2) % 1,
+    hop = Math.abs(pace) * Math.sin(part * Math.PI) * 0.12, // on the spot they hop round
+    e = clamp(roll + lean * 0.5, -1.05, 1.05),
+    along = V(0, air * 0.1, 1).normalize(),
+    up = V(-Math.sin(e - roll), Math.cos(e - roll), 0),
+    at = flat(roll, 0, 0.012 + 0.115 * Math.abs(Math.sin(e)) + hop, 0),
+    // The chest opens towards the way that they go, and the most in a turn over the heels and where the board slides sideways.
+    turn = -1.12 + 0.18 * c + 0.4 * heel - 0.12 * toe + clamp(-skid * 0.35, -0.3, 0.35),
+    F = turnedTo(turn),
+    tilt = mix(0.12, 0.92, c) + heel * 0.3 - toe * 0.28,
+    hip = V(-lean * 0.05, mix(0.98, 0.52, c) + hop * 0.7, over * 0.1 + 0.02).addScaledVector(F, mix(-0.03, -0.2, c) - 0.16 * heel + 0.13 * toe),
+    dir = V(0, Math.cos(tilt), 0.06).addScaledVector(F, Math.sin(tilt)).normalize(),
+    chest = copy(hip).addScaledVector(dir, BACK),
+    wide = 1 + 0.35 * air - 0.25 * c,
+    // The hand in front shows the way over the nose, and the other one balances behind.
+    front = turnedTo(turn + 1.12 - 0.35 * toe).multiplyScalar(0.42 * wide),
+    back = turnedTo(turn - 2.0 + 0.3 * heel).multiplyScalar(0.4 * wide)
+  front.y = -0.2 + 0.24 * air + 0.1 * heel - 0.05 * toe + hop
+  back.y = -0.24 + 0.32 * air + 0.16 * toe - 0.06 * heel + hop
+  return {
+    ...{ hip, dir, turn, ...strapped(at, along, up) },
+    look: turnedTo(clamp(-skid - lean * 0.35, turn - 1.3, turn + 1.3), -0.06 - 0.1 * c),
+    hand: [back.add(chest), front.add(chest)],
+    hold: [V(-0.3, -1, -0.5), V(0.1, -1, 0.5)],
+  }
+}
+// With the back foot out of its binding they push themselves along like on a scooter.
+function scooting({ stride = 0, sprint = 0, air = 0 }) {
+  const a = stride * Math.PI * 2,
+    much = 1 + 0.35 * sprint,
+    swing = Math.cos(a),
+    board = strapped(V(0, 0.012, 0), V(0, 0, 1), V(0, 1, 0)),
+    dir = V(-0.05, 1, 0.38 + 0.32 * sprint + 0.08 * Math.sin(a)).normalize(),
+    hip = V(-0.07, 0.9 - 0.08 * sprint - 0.03 * Math.abs(swing), 0.12 - 0.04 * swing),
+    chest = copy(hip).addScaledVector(dir, BACK)
+  board.foot[0].set(-0.27, 0.09 + 0.17 * much * Math.max(0, -Math.sin(a)) + air * 0.1, 0.02 + 0.38 * much * swing)
+  board.toe[0].set(-0.35, -0.35 * Math.max(0, -swing), 1).normalize()
+  return {
+    ...{ hip, dir, turn: -0.5, ...board },
+    look: V(0, -0.08, 1).normalize(),
+    hand: [V(-0.3, -0.27, 0.12 - 0.3 * much * swing).add(chest), V(0.27, -0.24, 0.16 + 0.3 * much * swing).add(chest)],
+    hold: [V(-0.2, -1, 0.1), V(0.2, -1, 0.1)],
+  }
+}
+// On a chair the board hangs from the foot in front, a little to the side, and the other foot rests on it.
+function onChair() {
+  const along = turnedTo(0.5, 0.16).normalize(),
+    up = V(0, 1, -0.16).normalize(),
+    at = V(-0.02, 0.05, 0.16),
+    board = strapped(at, along, up)
+  board.foot[0].copy(at).addScaledVector(along, -0.04).addScaledVector(up, ANKLE - 0.02).add(V(-0.05, 0, 0))
+  board.toe[0].set(-0.25, 0, 1).normalize()
+  board.toe[1].set(-0.75, 0.05, 0.8).normalize()
+  return {
+    ...{ hip: V(0, 0.5, -0.17), dir: V(0, 1, 0.06).normalize(), turn: 0, ...board },
+    look: V(0.05, -0.02, 1).normalize(),
+    hand: [V(-0.2, 0.68, 0.17), V(0.2, 0.68, 0.17)],
+    hold: [V(0.9, 0, 0.4), V(-0.9, 0, 0.4)],
+  }
+}
+// Somebody who stands on their own feet with the board or the sledge upright beside them, and a hand on it.
+const carrying = (at, up, top) => ({
+  ...{ hip: V(0.03, 0.93, 0), dir: V(-0.02, 1, 0.1).normalize(), turn: 0, at, along: V(0, 1, 0), up },
+  foot: SIDES.map((s) => V(s * 0.12, 0.085, s * 0.03)),
+  toe: SIDES.map((s) => V(s * 0.2, 0, 1).normalize()),
+  look: V(0.12, -0.02, 1).normalize(),
+  hand: [top, V(0.27, 0.93, 0.1)],
+  hold: [V(0, -1, 0.1), V(0.1, -1, 0.2)],
+})
+// On the way to a rest they sit down in the snow behind their board.
+function resting() {
+  const board = strapped(V(0, 0.13, 0), V(0, 0, 1), V(-0.55, 0.84, 0).normalize())
+  return {
+    ...{ hip: V(0.62, 0.17, 0), dir: V(-0.1, 1, 0).normalize(), turn: -1.5, ...board },
+    look: V(-1, 0.02, 0.45).normalize(),
+    hand: [V(0.12, 0.42, -0.3), V(0.1, 0.42, 0.3)],
+    hold: [V(-0.6, -0.4, 0.6), V(-0.6, -0.4, -0.6)],
+  }
+}
+// What is held in the air on one runner. The numbers are in tricks.js.
+function gripping(k, held, turnBy) {
+  const [x, y, z, out, tilt, tip] = held.ride,
+    along = V(Math.sin(out) * Math.cos(tilt), Math.sin(tilt), Math.cos(out) * Math.cos(tilt)),
+    up = V(-Math.sin(tip || 0), Math.cos(tip || 0), 0),
+    at = V(x, y, z)
+  up.addScaledVector(along, -up.dot(along)).normalize()
+  const left = V().crossVectors(up, along),
+    on = (l, u, a) => copy(at).addScaledVector(left, l).addScaledVector(up, u).addScaledVector(along, a),
+    hip = held.hip ? V(...held.hip) : k.hip,
+    dir = held.back ? V(...held.back).normalize() : k.dir,
+    chest = copy(hip).addScaledVector(dir, BACK),
+    to = { ...k, hip, dir, at, along, up, turn: held.turn ?? k.turn }
+  if (held.feet) {
+    to.foot = held.feet.map((f) => (f.on ? on(...f.on) : V(...(Array.isArray(f) ? f : f.at))))
+    to.toe = held.feet.map((f) => (f.toe ? V(...f.toe).normalize() : V(0, 0.6, 0.8)))
+  } else Object.assign(to, strapped(at, along, up))
+  if (k.rope) to.rope = copy(along).negate().addScaledVector(up, -0.04).normalize()
+  to.hand = held.hands.map((h) => (h.on ? on(...h.on) : V(...h).add(chest)))
+  to.hold = held.hands.map((h, i) => (h.on ? (h.round ? copy(left) : copy(along)) : k.hold[i]))
+  if (held.look) to.look = V(...held.look).normalize()
+  return turnBy ? turnBy(to) : to
+}
+function boarder(o) {
+  const { goofy, sit = 0, pole = 0, grab = 0, grip = 0, lean = 0, roll = 0, skid = 0, pace = 0, carry = 0, rest = 0 } = o,
+    held = grab && SHAPES_OF.board[grip],
+    // Everything is worked out for the left foot in front. For the other one the mountain is the other way round, and then the body is.
+    mine = goofy ? { ...o, lean: -lean, roll: -roll, skid: -skid, pace: -pace } : o
+  let k = riding(held ? { ...mine, crouch: mix(o.crouch || 0, held.crouch, grab) } : mine)
+  k = blend(k, scooting(mine), pole)
+  if (rest) k = blend(k, resting(), rest)
+  if (held) k = blend(k, gripping(riding({ ...mine, crouch: held.crouch, lean: 0, roll: 0 }), held), grab)
+  if (sit) k = blend(k, onChair(), sit)
+  if (carry) k = blend(k, carrying(V(-0.4, 0.8, 0.1), V(1, 0, 0), V(-0.38, 1.2, 0.12)), carry)
+  return limbs(goofy ? mirrored(k) : k)
+}
+
+// On a sledge they sit with their feet on the runners in front and hold on to the seat beside them. They lean with their back, and the foot on the
+// inside of a turn goes down into the snow. To brake they put both heels in, and to go fast they lie back.
+function sitting({ crouch = 0, lean = 0, roll = 0, skid = 0, air = 0, brake = 0, spread = 0, pole = 0, stride = 0, over = 0 }) {
+  brake = Math.max(brake, spread)
+  const a = stride * Math.PI * 2,
+    push = pole * Math.cos(a),
+    // Whatever else the body does, the sledge lies on the snow, and what they sit on is the sledge.
+    e = clamp(lean * 0.16, -0.2, 0.2) - roll,
+    up = V(-Math.sin(e), Math.cos(e), 0),
+    left = V(Math.cos(e), Math.sin(e), 0),
+    at = V(0, 0.004 + 0.19 * Math.abs(Math.sin(lean * 0.16)), 0),
+    on = (l, u, z) => copy(at).addScaledVector(left, l).addScaledVector(up, u).add(V(0, 0, z)),
+    low = Math.max(0, (crouch - 0.3) / 0.7) * (1 - brake),
+    back = mix(mix(0.16, -0.06, crouch / 0.3 > 1 ? 1 : crouch / 0.3), -1.05, low) - 0.42 * brake + 0.2 * over + pole * (0.24 - 0.14 * Math.cos(a)),
+    hip = on(-lean * 0.05, 0.455 + 0.03 * air, mix(-0.24, -0.1, low) - 0.06 * brake),
+    dir = copy(up).multiplyScalar(Math.cos(back)).addScaledVector(left, -lean * 0.5).add(V(0, 0, Math.sin(back))).normalize(),
+    turn = clamp(-skid * 0.3 - lean * 0.25, -0.5, 0.5)
+  return {
+    ...{ hip, dir, turn, at, up, along: V(0, 0, 1) },
+    look: turnedTo(clamp(-skid * 0.6 - lean * 0.3, turn - 1, turn + 1), 0.02).normalize(),
+    foot: SIDES.map((s) => {
+      const down = Math.max(0, -s * lean - 0.15) * (1 - air),
+        out = Math.max(brake, pole, down)
+      return on(
+        s * mix(mix(0.155, 0.13, low), 0.33, Math.min(1, out * 1.6)),
+        mix(mix(0.235, 0.36, low), 0.085 + pole * 0.13 * Math.max(0, -Math.sin(a)), Math.min(1, out * 1.3)),
+        mix(0.5, mix(0.52 + 0.05 * brake, 0.22 + 0.3 * push, pole), out) + 0.1 * low,
+      )
+    }),
+    toe: SIDES.map((s) => V(s * 0.2, mix(mix(0.8, 0.45, pole), 0.55, brake), 0.6).normalize()),
+    hand: SIDES.map((s) => on(s * 0.195, 0.315, mix(-0.12, -0.32, low) - 0.05 * brake)),
+    hold: SIDES.map(() => V(0, 0, 1)),
+    rope: V(0, -0.03, -1).addScaledVector(up, 0).normalize(),
+  }
+}
+// To get going they run behind it with their hands on it.
+function running({ stride = 0 }) {
+  const a = stride * Math.PI * 2
+  return {
+    ...{ hip: V(0, 0.74 + 0.03 * Math.cos(a * 2), -1.0), dir: V(0, 0.42, 0.9).normalize(), turn: 0 },
+    ...{ at: V(0, 0.004, 0), along: V(0, 0, 1), up: V(0, 1, 0), rope: V(0, -0.03, -1).normalize() },
+    look: V(0, 0.05, 1).normalize(),
+    foot: SIDES.map((s) => V(s * 0.12, 0.09 + 0.24 * Math.max(0, -s * Math.sin(a)), -1.12 + s * 0.42 * Math.cos(a))),
+    toe: SIDES.map((s) => V(0, -0.6 * Math.max(0, -s * Math.cos(a)), 1).normalize()),
+    hand: SIDES.map((s) => V(s * 0.175, 0.32, -0.47)),
+    hold: SIDES.map(() => V(0, 0, 1)),
+  }
+}
+// They walk with the sledge behind them on its rope.
+function towing({ pole = 0, stride = 0 }) {
+  const a = stride * Math.PI * 2,
+    hand = V(-0.2, 0.74, -0.24),
+    at = V(-0.06, 0.004, -1.42),
+    rope = copy(hand).sub(V(-0.06, 0.304, -0.82)).normalize()
+  return {
+    ...{ hip: V(0, 0.93 - 0.02 * pole * Math.abs(Math.cos(a)), 0), dir: V(0, 1, 0.08 + 0.12 * pole).normalize(), turn: 0 },
+    ...{ at, along: V(0, 0, 1), up: V(0, 1, 0), rope },
+    look: V(0, -0.04, 1).normalize(),
+    foot: SIDES.map((s) => V(s * 0.11, 0.085 + 0.12 * pole * Math.max(0, -s * Math.sin(a)), s * 0.27 * pole * Math.cos(a) + (1 - pole) * s * 0.03)),
+    toe: SIDES.map((s) => V(s * 0.12, -0.4 * pole * Math.max(0, -s * Math.cos(a)), 1).normalize()),
+    hand: [hand, V(0.27, 0.95, 0.08 - 0.22 * pole * Math.cos(a))],
+    hold: [copy(rope).negate(), V(0.1, -1, 0.1)],
+  }
+}
+// On a chair it lies across their knees.
+const lapful = () => ({
+  ...{ hip: V(0, 0.5, -0.17), dir: V(0, 1, 0.03).normalize(), turn: 0 },
+  ...{ at: V(-0.08, 0.6, 0.23), along: V(1, 0.04, 0.12).normalize(), up: V(-0.04, 1, 0).normalize(), rope: V(-1, -0.06, -0.12).normalize() },
+  look: V(0, -0.02, 1).normalize(),
+  foot: SIDES.map((s) => V(s * 0.14, 0.12, 0.26)),
+  toe: SIDES.map((s) => V(s * 0.1, 0.1, 1).normalize()),
+  hand: [V(-0.3, 0.92, 0.1), V(0.28, 0.93, 0.13)],
+  hold: [V(1, 0, 0), V(1, 0, 0)],
+})
+function sledger(o) {
+  const { sit = 0, pole = 0, sprint = 0, walk = 0, carry = 0, grab = 0, grip = 0 } = o,
+    held = grab && SHAPES_OF.sledge[grip]
+  let k = sitting(held ? { ...o, crouch: mix(o.crouch || 0, held.crouch, grab) } : o)
+  if (sprint) k = blend(k, running(o), sprint)
+  if (walk) k = blend(k, towing({ ...o, pole }), walk)
+  if (held) k = blend(k, gripping(sitting({ crouch: held.crouch, air: 1 }), held), grab)
+  if (sit) k = blend(k, lapful(), sit)
+  if (carry) {
+    const c = carrying(V(-0.52, 0.56, 0.1), V(1, 0, 0), V(-0.38, 1.1, 0.1))
+    k = blend(k, Object.assign(c, { rope: V(0.1, -1, 0).normalize() }), carry)
+  }
+  return limbs(k)
+}
+// Somebody who stands on their own feet and has all day. `stance` says what they do with their hands, `time` is in seconds, `wave` how
+// far a hand is up, and `gaze` how far the head is turned.
+const HANDS = {
+  hips: () => [V(-0.225, 1.0, 0.05), V(0.225, 1.0, 0.05), V(0.8, -0.5, 0.3), V(-0.8, -0.5, 0.3)],
+  folded: () => [V(0.13, 1.19, 0.25), V(-0.14, 1.14, 0.27), V(1, 0.1, 0.2), V(-1, 0.15, 0.2)],
+  // As you hold your arms when you show somebody how to ski.
+  wide: (t) => [V(-0.4, 1.06 + 0.02 * Math.sin(t * 1.1), 0.33), V(0.4, 1.06 + 0.02 * Math.sin(t * 1.1 + 1), 0.33), V(0.3, -0.5, 1), V(-0.3, -0.5, 1)],
+  leaning: () => [V(-0.33, 1.17, 0.27), V(-0.2, 1.2, 0.28), V(0.9, -0.4, 0.2), V(-0.9, -0.3, 0.2)],
+  // A brush in one hand, which goes over the picture now and then, and the colours in the other.
+  painting: (t) => {
+    const at = Math.max(0, Math.sin(t * 0.5))
+    return [V(-0.27, 1.06, 0.3), V(0.2 + 0.05 * Math.sin(t * 2.1) * at, 1.16 + at * 0.14 + 0.03 * Math.sin(t * 3.3) * at, 0.42 + 0.06 * at), V(0.2, -0.2, 1), V(-0.2, 0.7, 1)]
+  },
+}
+function standing({ stance = 'hips', time = 0, wave = 0, gaze = 0, nod = 0 }) {
+  const sway = Math.sin(time * 0.43) * 0.022,
+    breath = Math.sin(time * 1.5) * 0.006,
+    bow = stance === 'leaning' ? 0.16 : stance === 'wide' ? 0.12 : 0.03,
+    [left, right, holdLeft, holdRight] = HANDS[stance](time),
+    swing = Math.sin(time * 8.5)
+  right.lerp(V(0.36 + 0.09 * swing, 1.73, 0.16), wave)
+  holdRight.lerp(V(0.4 * swing, 1, 0.1), wave)
+  for (const h of [left, right]) h.add(V(sway, breath, 0))
+  return limbs({
+    ...{ hip: V(sway, stance === 'wide' ? 0.88 : 0.945, 0), dir: V(-sway * 0.7, 1, bow).normalize(), turn: 0 },
+    ...{ at: V(0, 0, 0), along: V(0, 0, 1), up: V(0, 1, 0) },
+    foot: SIDES.map((s) => V(s * (stance === 'wide' ? 0.19 : 0.13), 0.085, s * 0.025)),
+    toe: SIDES.map((s) => V(s * 0.26, 0, 1).normalize()),
+    look: V(Math.sin(gaze), -0.04 - nod, Math.cos(gaze)).normalize(),
+    ...{ hand: [left, right], hold: [holdLeft, holdRight] },
+  })
+}
+// For each kind: its pose, whether there are poles, and the tracks that it leaves, as [from the middle, half its width].
+export const RIDERS = {
+  ski: {
+    joints: skis,
+    poles: true,
+    tracks: [
+      [-0.17, 0.05],
+      [0.17, 0.05],
+    ],
+  },
+  board: { joints: boarder, poles: false, tracks: [[0, 0.125]] },
+  foot: { joints: standing, poles: false, tracks: [] },
+  sledge: {
+    joints: sledger,
+    poles: false,
+    tracks: [
+      [-0.19, 0.02],
+      [0.19, 0.02],
+    ],
+  },
+}
+// Snowballs. One hand goes down beside the boots and drags through the snow, holds the ball up where everybody can see it, or throws it
+// over the shoulder, while the body goes along with it. It is the right hand, and on a board the one at the toes.
+const rises = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
+  low = (t) => rises(0, 0.3, t) * (1 - rises(0.62, 0.95, t))
+// They go down in their knees for it. Whoever is on a sledge is low enough, and would lie down.
+const bent = (o, kind) => (o.arm.how === 'scoop' && kind !== 'sledge' ? { ...o, crouch: mix(o.crouch || 0, 0.92, low(o.arm.t)) } : o)
+// From the chest to the hand, `x` to its own side, at times from 0 to 1.
+const THROW = [
+  [0, 0.4, 0.06, 0.14],
+  [0.2, 0.36, 0.3, -0.4],
+  [0.36, 0.16, 0.38, 0.5],
+  [0.58, -0.16, -0.26, 0.5],
+  [1, 0, -0.35, 0.35],
+]
+function armed(J, { how, t }, i) {
+  const s = SIDES[i],
+    upper = [J.chest, J.head, ...J.shoulder, ...J.elbow, ...J.hand, ...J.tip],
+    down = how === 'scoop' ? low(t) : 0,
+    // How far the body goes over to that side, and how far it turns: back with the arm, and then after it.
+    side = down * 0.62,
+    on = how === 'throw' ? 1 - rises(0.62, 1, t) : 1,
+    round = how === 'throw' ? s * (0.55 * rises(0, 0.18, t) - 1.15 * rises(0.2, 0.38, t)) * on : 0,
+    over = how === 'throw' ? (0.4 * rises(0.2, 0.4, t) - 0.12 * rises(0, 0.18, t)) * on : 0
+  for (const p of upper) {
+    p.sub(J.hip).applyAxisAngle(UP, round)
+    p.applyAxisAngle(ALONG, -s * side).applyAxisAngle(LEFT, over)
+    p.add(J.hip)
+  }
+  J.twist = (J.twist || 0) + round
+  const { chest } = J,
+    shoulder = J.shoulder[i],
+    held = V(s * 0.4, 0.06, 0.14).add(chest),
+    to = V(),
+    pole = V(s * 0.2, -0.45, -0.95)
+  let much = 1
+  if (how === 'scoop') {
+    // From in front of the boot to behind it, and then up.
+    to.set(s * 0.52, 0.04 + 0.03 * Math.sin(t * 30), mix(0.4, -0.3, rises(0.12, 0.65, t))).lerp(held, rises(0.62, 0.95, t))
+    pole.lerp(V(s * 0.3, 0.12, -1), down)
+    much = rises(0, 0.25, t)
+  } else if (how === 'throw') {
+    const k = Math.max(1, THROW.findIndex((p) => p[0] >= t)),
+      [a, b] = [THROW[k - 1], THROW[k]],
+      f = rises(a[0], b[0], t)
+    to.set(s * mix(a[1], b[1], f), mix(a[2], b[2], f), mix(a[3], b[3], f)).add(chest)
+    pole.set(s * 0.35, mix(-0.4, 0.5, rises(0, 0.36, t)), -0.8)
+    much = on
+  } else to.copy(held)
+  const hand = J.hand[i].lerp(to, much)
+  hand.sub(shoulder).clampLength(0.08, ARMS * 1.96).add(shoulder)
+  J.elbow[i].copy(bend(shoulder, hand, ARMS, ARMS, V(s * 0.7, -0.7, -0.35)))
+  const was = V().copy(J.tip[i]).sub(J.hand[i])
+  J.tip[i].copy(hand).add(was.setLength(1).lerp(pole.normalize(), much).setLength(1.1))
+  J.ball = V().copy(hand).sub(J.elbow[i]).setLength(0.13).add(hand)
+  return J
+}
+
+// Where every joint is. With `into`, which is any object that is kept, the points are the same ones as the last time, so the answer
+// only lasts until the next call.
+export function joints(o, kind = 'ski', into = null) {
+  heap = into && (into.heap ??= [])
+  used = 0
+  try {
+    if (o.arm) return armed(RIDERS[kind].joints(bent(o, kind)), o.arm, kind === 'board' && o.goofy ? 1 : 0)
+    if (kind !== 'ski' || !(o.sit > 0 && o.sit < 1)) return RIDERS[kind].joints(o)
+    // Somebody who gets up from a chair on skis is between the two.
+    const a = skis({ ...o, sit: 0 }),
+      b = skis(o)
+    for (const k in a)
+      if (a[k].isVector3) a[k].lerp(b[k], o.sit)
+      else if (Array.isArray(a[k])) a[k].forEach((v, i) => v.lerp(b[k][i], o.sit))
+    for (const v of [a.dir, ...a.skiDir, ...a.skiUp]) v.normalize()
+    return a
+  } finally {
+    heap = null
+  }
+}
+export { KINDS }
+// Somebody who falls over onto the snow and gets up again: `d` goes from 0, on their feet, to 1, where they lie on their side, and on to
+// 2, where they stand once more. `side` is 1 for a fall to the left and -1 for the right.
+export function tumbled(d, side = 1, kind = 'ski') {
+  const up = d > 1 ? d - 1 : 0,
+    s = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
+    // The hip goes down first and the shoulders after it. On the way up they gather their legs under them before they stand.
+    [low, flat] = up ? [1 - s(0.15, 0.75, up), 1 - s(0, 0.55, up)] : [s(0, 0.7, d), s(0.2, 1, d)],
+    J = joints({ crouch: up ? mix(0.95, 0.1, s(0.5, 1, up)) : mix(0.3, 0.8, s(0, 0.4, d)) }, kind),
+    own = J.twist,
+    hip = copy(J.hip).lerp(V(side * 0.4, 0.17, -0.16), low),
+    chest = copy(J.chest).lerp(V(side * 0.86, 0.22, -0.34), flat),
+    dir = chest.sub(hip).normalize(),
+    one = kind !== 'ski',
+    tilt = V(side * 0.75, 0.66, 0),
+    // Where the skis come to lie: a board or a sledge in one place, and two skis beside each other with the upper one higher.
+    lie = (i) => (one ? V(-side * 0.2, 0.08, 0) : V(-side * 0.24 + SIDES[i] * 0.11, SIDES[i] === side ? 0.08 : 0.15, SIDES[i] * 0.12)),
+    skiAt = J.skiAt.map((v, i) => copy(v).lerp(lie(i), low)),
+    skiUp = J.skiUp.map((v) => copy(v).lerp(tilt, low * 0.9).normalize()),
+    skiDir = J.skiDir.map((v, i) => {
+      const w = copy(v).add(V(one ? 0 : SIDES[i] * 0.16 * low, 0, 0))
+      return w.addScaledVector(skiUp[i], -w.dot(skiUp[i])).normalize()
+    }),
+    foot = J.foot.map((f, i) => {
+      const q = new THREE.Quaternion().setFromUnitVectors(J.skiUp[i], skiUp[i])
+      return copy(f).sub(J.skiAt[i]).applyQuaternion(q).add(skiAt[i])
+    }),
+    // The arm on that side reaches out for the snow, and the other one lies across.
+    hand = J.hand.map((h, i) => copy(h).lerp(SIDES[i] === side ? V(side * 1.24, 0.07, 0.02) : V(side * 0.92, 0.1, 0.12), flat))
+  const hold = J.tip.map((h, i) => copy(h).sub(J.hand[i]).normalize().lerp(V(-side * 0.25, -0.03, -1), flat).setLength(1.1)),
+    body = limbs({ hip, dir, turn: own, look: J.look, foot, toe: J.toe, hand, hold, at: skiAt[0], along: skiDir[0], up: skiUp[0] })
+  if (kind === 'sledge') {
+    skiAt[1] = copy(skiAt[0]).addScaledVector(skiUp[0], 0.3).addScaledVector(skiDir[0], 0.6)
+    skiDir[1] = copy(skiDir[0]).negate()
+  }
+  Object.assign(body, { skiAt, skiDir, skiUp })
+  body.head.y = Math.max(body.head.y, 0.17)
+  return body
+}
+
+/* ---------- the parts of the body ---------- */
+export const newBones = () => Array.from({ length: BONES }, () => new THREE.Matrix4())
+const [X, Y, Z, A, B, FRONT, SPINE] = Array.from({ length: 7 }, () => new THREE.Vector3()),
+  Q = new THREE.Quaternion()
+// Puts the matrix of each part into `bones`, for a set of joints.
+export function place(J, bones) {
+  const set = (part, side, at, y, z) => {
+    Y.copy(y).normalize()
+    X.crossVectors(Y, z)
+    if (X.lengthSq() < 1e-6) X.crossVectors(Y, A.set(0.1, 1, 0.3))
+    X.normalize()
+    bones[bone(part, side)].makeBasis(X, Y, Z.crossVectors(X, Y)).setPosition(at)
+  }
+  // Turns a part no further than it has to from the way that another one lies, so that a sleeve is bent and never wrung.
+  const follow = (part, side, at, to, from, sign) => {
+    from.extractBasis(X, Y, Z)
+    if (sign < 0) {
+      X.negate()
+      Y.negate()
+    }
+    Q.setFromUnitVectors(Y, A.copy(to).sub(at).normalize())
+    bones[bone(part, side)].makeBasis(X.applyQuaternion(Q), Y.applyQuaternion(Q), Z.applyQuaternion(Q)).setPosition(at)
+  }
+  const twist = J.twist || 0
+  if (J.face) FRONT.copy(J.face)
+  else FRONT.set(Math.sin(twist), 0, Math.cos(twist))
+  SPINE.copy(J.chest).sub(J.hip).normalize()
+  set(TORSO, 0, J.hip, SPINE, FRONT)
+  if (J.look) set(HEAD, 0, J.head, B.copy(J.look).multiplyScalar(-0.05).add(UP), J.look)
+  else if (J.face) set(HEAD, 0, J.head, SPINE, FRONT)
+  else set(HEAD, 0, J.head, B.copy(FRONT).multiplyScalar(0.1).add(UP), FRONT)
+  B.copy(J.knee[0]).add(J.knee[1]).multiplyScalar(-0.5).add(J.hip).normalize()
+  set(HIPS, 0, J.hip, B.add(SPINE), FRONT)
+  for (const i of [0, 1]) {
+    const [hip, knee, foot, shoulder, elbow, hand] = [J.hipSide[i], J.knee[i], J.foot[i], J.shoulder[i], J.elbow[i], J.hand[i]]
+    // A knee points the way that it bends.
+    const ahead = B.copy(knee).multiplyScalar(2).sub(hip).sub(foot).addScaledVector(FRONT, 0.1)
+    set(THIGH, i, hip, SPINE.copy(knee).sub(hip), ahead)
+    set(SHIN, i, knee, SPINE.copy(foot).sub(knee), ahead)
+    // The boots stay on the feet when the skis come off.
+    if (J.face) set(BOOT, i, foot, SPINE.negate(), ahead)
+    follow(UPPER, i, shoulder, elbow, bones[TORSO], -1)
+    follow(FORE, i, elbow, hand, bones[bone(UPPER, i)], 1)
+    set(HAND, i, hand, SPINE.copy(J.tip[i]).sub(hand), B.copy(hand).sub(elbow))
+    set(RUNNER, i, J.skiAt[i], SPINE.crossVectors(J.skiDir[i], B.crossVectors(J.skiUp[i], J.skiDir[i])), J.skiDir[i])
+    if (J.toe) set(BOOT, i, foot, J.skiUp[i], J.toe[i])
+    else if (!J.face) bones[bone(BOOT, i)].copy(bones[bone(RUNNER, i)]).setPosition(foot)
+  }
+  return bones
+}

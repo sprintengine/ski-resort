@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { labels, read, stick, way } from '../public/pads.js'
+import { labels, read, stick, toward, way } from '../public/pads.js'
 import { steer } from '../public/touch.js'
 
 const made = (axes, down = [], mapping = 'standard') => ({
@@ -24,18 +24,22 @@ test('the stick steers as a thumb does', () => {
   assert.ok(at(0, -1).forward && at(0, 1).back)
 })
 test('the buttons are found, and a trigger counts once it is half way down', () => {
-  assert.ok(read(made([0, 0, 0, 0], [0])).held.act)
+  assert.ok(read(made([0, 0, 0, 0], [0])).held.a)
+  assert.ok(read(made([0, 0, 0, 0], [5])).held.rb && read(made([0, 0, 0, 0], [1])).held.b)
+  const more = read(made([0, 0, 0, 0], [2, 3, 4, 10])).held
+  assert.ok(more.x && more.y && more.lb && more.l3 && !more.a)
   const p = made([0, 0, 0, 0])
   p.buttons[7].value = 0.6
-  assert.ok(read(p).held.go)
+  assert.ok(read(p).held.rt)
   p.buttons[6].value = 0.3
-  assert.ok(!read(p).held.brake)
+  assert.ok(!read(p).held.lt)
 })
 test('a pad that the browser does not know has its stick and one button, and nothing that turns by itself', () => {
-  const p = read(made([0, -1, -1, 1], [0, 6, 12], 'x'))
-  assert.ok(p.held.act && p.y < -0.9)
+  const p = read(made([0, -1, -1, 1], [0, 3, 4, 6, 10, 12], 'x'))
+  assert.ok(p.held.a && p.y < -0.9)
   assert.deepEqual(p.look, { x: 0, y: 0 })
-  assert.ok(!p.held.brake && !p.held.up && !p.held.flick)
+  assert.ok(!p.held.lt && !p.held.up && !p.held.b)
+  assert.ok(!p.held.y && !p.held.lb && !p.held.l3)
   assert.doesNotThrow(() => read({ axes: [], buttons: [], mapping: '' }))
 })
 test('a menu moves with the stick and with the cross', () => {
@@ -47,5 +51,30 @@ test('a menu moves with the stick and with the cross', () => {
 test('the words name the button that is on the pad', () => {
   assert.equal(labels('DualSense Wireless Controller (Vendor: 054c Product: 0ce6)').act, 'Cross')
   assert.equal(labels('Pro Controller (Vendor: 057e Product: 2009)').act, 'B')
+  assert.equal(labels('Pro Controller Extended Gamepad').x, 'Y')
+  assert.equal(labels('Backbone One').y, 'Y')
+  assert.deepEqual([labels('DualSense').x, labels('DualSense').lb], ['Square', 'L1'])
   assert.equal(labels('Xbox Wireless Controller').act, 'A')
+  assert.deepEqual([labels('Xbox Wireless Controller').x, labels('Xbox Wireless Controller').rt], ['X', 'RT'])
+})
+test('the triggers zoom, one in and one out', () => {
+  const p = made([0, 0, 0, 0])
+  p.buttons[7].value = 0.8
+  assert.equal(read(p).zoom, 0.8)
+  p.buttons[7].value = 0
+  p.buttons[6].value = 0.5
+  assert.equal(read(p).zoom, -0.5)
+})
+test('the stick goes to the nearest button that way', () => {
+  const all = [
+    [100, 100],
+    [200, 110],
+    [400, 100],
+    [110, 300],
+  ]
+  assert.equal(toward(all[0], all, 1, 0), 1)
+  assert.equal(toward(all[1], all, 1, 0), 2)
+  assert.equal(toward(all[0], all, 0, 1), 3)
+  assert.equal(toward(all[2], all, 1, 0), -1, 'and stays where it is at the edge')
+  assert.equal(toward([650, 340], [[650, 340], [387, 297], [253, 340]], -1, 0), 2, 'along a row, past what lies over it')
 })

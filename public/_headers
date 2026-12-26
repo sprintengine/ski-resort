@@ -1,2 +1,3 @@
 /*
   X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-47SYuv52ST9yQ76ncm8OHvWn4zem0EXrZt9l4WuC2XY='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: wss://freshpaint.gamedog.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'

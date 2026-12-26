@@ -1,0 +1,58 @@
+// How rich the picture is, from the plainest to the richest. Nothing here loads anything, so a menu can show the lists.
+// `sharp` is the most dots for each point of the page, and `least` is how far that may fall when frames come late. `grain` is how
+// big the brush strokes are: half as big means four times as many. `close` turns on the coat of fine snow and the stone round you.
+// `trees` stretches how far the rich trees reach, and beyond `far` metres a tree is only a mark. `plain` leaves
+// out the finest strokes, and half of the corners of the ground under them. `live` is how many of the other skiers hold themselves in
+// a way of their own, `tracks` is how many pieces of track all of them leave behind, and you as well, `near` stretches how far away
+// their bodies are finely made, and `folds` is whether clothes have any. `houses` is how many metres away the finest shape of a house
+// ends, or 0 where it is never drawn.
+// `phone` is for a device that is held in the hands, and for a computer that cannot do more. Fewer dots hardly help a phone, which has
+// to work out every corner of every stroke, so it has fewer of those. Nobody chooses it by the graphics card. headroom.js does.
+export const QUALITY = {
+  phone: { sharp: 1, least: 0.75, grain: 1.5, close: false, trees: 0.4, live: 5, tracks: 700, near: 0.4, houses: 0, folds: false, far: 120, plain: true, dots: 0.9e6 },
+  low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 0.6, live: 10, tracks: 1200, near: 0.5, houses: 0, folds: false, far: 160, plain: true },
+  medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 0.8, live: 20, tracks: 2200, near: 0.75, houses: 55, folds: true, far: 500 },
+  high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 1.1, live: 34, tracks: 3600, near: 1, houses: 80, folds: true },
+  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 1.35, live: 48, tracks: 5000, near: 1.5, houses: 120, folds: true },
+}
+// How big the player likes the strokes, on top of that. They are far enough apart to be told from each other at a glance. The fine ones
+// cost three quarters as much again.
+export const STROKES = { fine: 0.75, normal: 1, coarse: 2.1 }
+// The one to begin with, from the name of the graphics card, which some browsers keep to themselves.
+export const guess = (card = '', touch = false) =>
+  touch || /swiftshader|llvmpipe/i.test(card)
+    ? 'low'
+    : /RTX [2-9]0[7-9]0|RTX [3-9]060 Ti|RX (6[89]|7[7-9]|90)\d\d/i.test(card)
+      ? 'ultra'
+      : /GTX|RTX|Radeon (RX|Pro)|Apple M\d+ (Pro|Max|Ultra)|\bArc\b/i.test(card)
+        ? 'high'
+        : 'medium'
+// Everything about one choice. A name that nobody knows, such as one from a newer version, counts as the middle one.
+export function choice(quality, strokes) {
+  const tier = Object.hasOwn(QUALITY, quality) ? QUALITY[quality] : QUALITY.medium,
+    size = Object.hasOwn(STROKES, strokes) ? STROKES[strokes] : 1
+  return { ...tier, grain: tier.grain * size }
+}
+
+// The picture gets less sharp when frames come late, and sharper again once they have come in time for a while. `at` is how sharp
+// it is now, `calm` counts the looks in a row at which all was well, and `wait` is how many of those it takes to try a step up.
+// A step that turns out to be too much makes the next try wait twice as long, so that the picture does not swing to and fro.
+export const LOOK = 2 // seconds between two looks
+const STEP = 0.85,
+  SOON = 4, // looks after a step up in which late frames are the fault of that step
+  [FIRST, LAST] = [5, 160]
+export const sharpness = (most, least) => ({ at: most, most, least: Math.min(least, most), calm: 0, wait: FIRST, tried: false })
+// What comes after a look. `gap` is how many seconds there were between two frames, on average, and `limit` is the most frames in a
+// second that the player allows, or 0 for as many as the screen shows. Nobody can tell a slow card from a slow screen by the time
+// between frames, so it is never made less sharp to go faster than 60.
+export function judge(s, gap, limit = 60) {
+  const due = 1 / Math.min(limit || 60, 60),
+    calm = gap < due * 1.1 ? s.calm + 1 : 0
+  if (gap > due * 1.3)
+    return s.at > s.least
+      ? { ...s, at: Math.max(s.least, s.at * STEP), calm: 0, tried: false, wait: s.tried ? Math.min(LAST, s.wait * 2) : s.wait }
+      : { ...s, calm: 0, tried: false }
+  if (s.at < s.most && calm >= s.wait) return { ...s, at: Math.min(s.most, s.at / STEP), calm: 0, tried: true }
+  const held = s.tried && calm >= SOON // the last step up was not too much, so the next one need not wait for long
+  return { ...s, calm, tried: s.tried && !held, wait: held ? FIRST : s.wait }
+}

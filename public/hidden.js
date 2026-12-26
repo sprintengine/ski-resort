@@ -1,0 +1,43 @@
+// What no map shows: the spots on each mountain that somebody has to find, where an easel stands with a small picture on it. `without` is
+// what cannot be got to with lifts, trains and skis, by its name in explore.js, so that nobody is asked for it. test/explore.test.js looks
+// for the way to all of that again, and says what has changed when this is no longer true.
+export const HIDDEN = {
+  home: {
+    spots: [
+      { id: 'hut', name: 'The view behind the hut', x: 62, z: -852 },
+      { id: 'shelf', name: 'The end of the shelf', x: 63, z: 324 },
+      { id: 'knoll', name: 'The lonely knoll', x: 420, z: 420 },
+      { id: 'wood', name: 'The quiet wood', x: -50, z: -250 },
+      { id: 'last-house', name: 'The last house', x: -140, z: 880 },
+    ],
+    without: [],
+  },
+  wengen: {
+    spots: [
+      { id: 'lookout', name: 'The Schilthorn lookout', x: -10126, z: 1696 },
+      { id: 'lodge', name: 'The lodge at Birg', x: -8450, z: 1201 },
+      { id: 'schilthoren', name: 'Chlys Schilthoren', x: -9713, z: 1844 },
+      { id: 'seewlifura', name: 'Seewlifura', x: -9059, z: 1253 },
+      { id: 'chrinna', name: 'Chrinna', x: -7508, z: 1635 },
+      { id: 'allmihubel', name: 'Allmihubel', x: -6068, z: 936 },
+      { id: 'church', name: 'The church of Mürren', x: -5476, z: 1242 },
+      { id: 'chapel', name: 'The Marienkapelle', x: -5537, z: 1319 },
+      { id: 'mittelberg', name: 'Mittelberg', x: -5287, z: -138 },
+      { id: 'wyssi-flue', name: 'Wyssi Flue', x: -1337, z: 95 },
+      { id: 'lauberhorn', name: 'The summit of the Lauberhorn', x: -1468, z: -2248 },
+      { id: 'brandegg', name: 'The knoll over Brandegg', x: 3808, z: -4068 },
+      { id: 'fallbodenhubel', name: 'Fallbodenhubel', x: -53, z: -838 },
+    ],
+    without: [
+      'lift:-5540:-5330',
+      'lift:5450:-6110',
+      'lift:-6080:-5660',
+      'lift:5540:-6330',
+      '20 Bort-Chapf@5784,-6872',
+      'Bodmi@5548,-6330',
+      '-@1716,2652',
+      '-@1721,2660',
+      '-@-10721,-6623',
+    ],
+  },
+}

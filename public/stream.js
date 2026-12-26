@@ -4,6 +4,7 @@
 // to the other over a whole piece, so that there is never a step or a hole.
 import { area } from './areas.js'
 import { coarse } from './maps.js'
+import { hypot } from './sums.js'
 import { nearest } from './unpack.js'
 import { CELL, obstacles, S } from './world.js'
 const { west, north } = area(),
@@ -27,7 +28,8 @@ export async function fetchPlace() {
   return { ...first, worker }
 }
 const COLOUR = { green: [0.1, 0.55, 0.3], blue: [0.16, 0.36, 0.8], red: [0.86, 0.16, 0.12], black: [0.09, 0.07, 0.12] }
-const runOf = (r, flat) => {
+// A run as the page knows it, from what area.json says and its smooth line.
+export const runOf = (r, flat) => {
   const pts = [],
     wide = []
   for (let i = 0; i < flat.length; i += 3) {
@@ -47,9 +49,10 @@ const runOf = (r, flat) => {
   }
 }
 
-export function open({ about, lines, far, worker }) {
+export function open({ about, lines, roads = [], far, worker }) {
   const H = new Float32Array(S * S),
     M = new Uint8Array(S * S),
+    R = new Uint8Array(S * S), // where the roads are
     corners = new Uint8Array(SIDE * SIDE), // how much of the near ground shows at the corners of the pieces, up to 255
     level = new Float32Array(SIDE * SIDE),
     slots = Array(SIDE * SIDE).fill(null),
@@ -94,10 +97,24 @@ export function open({ about, lines, far, worker }) {
       at = (i, j) => f((((r + j) & MASK) * S + ((c + i) & MASK)) | 0, c + i, r + j)
     return (at(0, 0) * (1 - a) + at(1, 0) * a) * (1 - b) + (at(0, 1) * (1 - a) + at(1, 1) * a) * b
   }
+  // The same for what is simply kept in a field. It is asked so often that it must not make anything new.
+  const read = (A, x, z) => {
+    const u = (x - west) / CELL,
+      v = (z - north) / CELL,
+      c = Math.floor(u),
+      r = Math.floor(v),
+      a = u - c,
+      b = v - r,
+      i = (r & MASK) * S,
+      j = ((r + 1) & MASK) * S,
+      l = c & MASK,
+      m = (c + 1) & MASK
+    return (A[i + l] * (1 - a) + A[i + m] * a) * (1 - b) + (A[j + l] * (1 - a) + A[j + m] * a) * b
+  }
   const height = (x, z) => {
     const k = near(x, z)
     if (k <= 0) return farAt(x, z)
-    const h = blend(x, z, (i) => H[i])
+    const h = read(H, x, z)
     return k < 1 ? farAt(x, z) + (h - farAt(x, z)) * k : h
   }
   const world = {
@@ -107,9 +124,13 @@ export function open({ about, lines, far, worker }) {
     corners,
     origin,
     runs: about.runs.map((r, i) => runOf(r, lines[i])).filter((r) => r.pts.length > 8),
+    // The roads, each one as points of [x, z, half its width]. They are no runs, and nobody else is sent down them.
+    ways: roads.map((p) => Array.from({ length: Math.ceil(p.length / 12) }, (_, i) => [p[i * 12], p[i * 12 + 2], p[i * 12 + 3]])),
     height,
     drawn: height,
-    piste: (x, z) => (blend(x, z, (i) => M[i]) / 255) * near(x, z),
+    coarse: farAt, // the same for everybody, whatever ground has come
+    piste: (x, z) => (read(M, x, z) / 255) * near(x, z),
+    road: (x, z) => (read(R, x, z) / 255) * near(x, z),
     normal(x, z) {
       let u, v
       if (near(x, z) >= 1) {
@@ -121,7 +142,7 @@ export function open({ about, lines, far, worker }) {
         u = (height(x - 8, z) - height(x + 8, z)) / 16
         v = (height(x, z - 8) - height(x, z + 8)) / 16
       }
-      const l = 1 / Math.hypot(u, 1, v)
+      const l = 1 / hypot(u, 1, v)
       return [u * l, l, v * l]
     },
     // Whether the ground itself is there, and not only the coarse map of it. Past the edge of play there is nothing to wait for.
@@ -186,7 +207,7 @@ export function open({ about, lines, far, worker }) {
         const key = keyAt(c, r)
         if (absent.has(key) || here.has(key) || slots[slotOf(c, r)]?.key === key) continue
         if (!exists(c, r)) continue
-        all.push({ key, inside: within(c, r), far: Math.hypot(c - u, r - v) })
+        all.push({ key, inside: within(c, r), far: hypot(c - u, r - v) })
       }
     all.sort((a, b) => a.far - b.far)
     const inside = all.filter((p) => p.inside).map((p) => p.key),
@@ -200,7 +221,7 @@ export function open({ about, lines, far, worker }) {
   // A piece goes to the graphics card in small steps, each of them a list of what to call.
   function steps(slot) {
     const { piece, c, r } = slot,
-      { H: h, M: m, trees, pictures } = piece,
+      { H: h, M: m, R: q, trees, pictures } = piece,
       X = mod(c, SIDE) * N,
       Y = mod(r, SIDE) * N,
       out = [
@@ -208,6 +229,7 @@ export function open({ about, lines, far, worker }) {
           for (let j = 0; j < N; j++) {
             H.set(h.subarray(j * N, j * N + N), (Y + j) * S + X)
             M.set(m.subarray(j * N, j * N + N), (Y + j) * S + X)
+            R.set(q.subarray(j * N, j * N + N), (Y + j) * S + X)
           }
         },
       ],

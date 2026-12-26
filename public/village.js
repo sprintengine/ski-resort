@@ -3,8 +3,8 @@ import * as THREE from 'three'
 import { LIFT } from './world.js'
 import * as signs from './signs.js'
 import { CHAIRS, GATES, LOAD, MOUTH, PACE, SEAT } from './queue.js'
-import { coatOnly, fromRows, thing, tint } from './paint.js'
-import { chalet, smokeAt } from './chalet.js'
+import { coatOnly, fromRows, tint } from './paint.js'
+import { chalet, smokeAt, solidOf } from './chalet.js'
 import { beam, box, brushed, dice, dye, blend, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -52,8 +52,8 @@ export function plan(world) {
     homes = [],
     thin = []
   // A solid is a box that stands on the ground, turned by `a`. It stops skiers and casts a shadow.
-  const solid = (x, z, w, d, top, a = 0) => {
-    world.solids.push({ x, z, w, d, top, a, reach: Math.hypot(w, d) / 2 + 1 })
+  const solid = (x, z, w, d, top, a = 0, parts = null) => {
+    world.solids.push({ x, z, w, d, top, a, reach: Math.hypot(w, d) / 2 + 1, parts })
     for (let u = -w / 2; u <= w / 2; u += 0.5)
       for (let v = -d / 2; v <= d / 2; v += 0.5)
         world.raise(x + u * Math.cos(a) + v * Math.sin(a), z - u * Math.sin(a) + v * Math.cos(a), top)
@@ -100,8 +100,20 @@ export function plan(world) {
       turn = z < 0 ? a + Math.PI : a, // the front looks at the people who are skiing down to it
       c = Math.cos(turn),
       s = Math.sin(turn)
-    homes.push({ x, y, z, w, d, h, r, a: turn, ground: (u, v) => world.height(x + u * c + v * s, z - u * s + v * c) - y })
-    solid(x, z, w, d, y + h + r * 0.6, a)
+    const all = {
+      x,
+      y,
+      z,
+      w,
+      d,
+      h,
+      r,
+      a: turn,
+      wood: true,
+      ground: (u, v) => world.height(x + u * c + v * s, z - u * s + v * c) - y,
+    }
+    homes.push(all)
+    solid(x, z, w, d, y + h + r * 0.6, a, solidOf(all))
   }
   // The ropes of the queue, and the posts of its gates.
   const from = GATES[1] + 1,
@@ -133,6 +145,7 @@ export function plan(world) {
       z: (GATES[1] + MOUTH.z) / 2,
       w: 0.1,
       d: long + 1.5,
+      low: world.height(X, from) + 0.4, // skis go under the ropes
       top: world.height(X, from) + 1.2,
       a: 0,
       reach: long,
@@ -352,7 +365,7 @@ function smoke(scene, homes) {
 }
 
 // It is a lot of work, so `breathe` is awaited now and then, for the page to draw and listen.
-export async function village(scene, world, { posts, pylons, ends, homes, thin, signs: boards }, sitters, breathe) {
+export async function village(scene, world, { posts, pylons, ends, homes, thin, signs: boards }, breathe) {
   // Windows are painted after the walls, so that no stroke of the wall ever crosses the light.
   for (const [i, h] of homes.entries()) {
     chalet(h, i + 1).forEach((m, k) => {
@@ -494,20 +507,13 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
     return ((a + (u - times[a]) / (times[b] - times[a])) * whole) / STEPS
   }
   const at = (LOAD * STEPS) / whole,
-    loadAt = mix(times[at | 0], times[(at | 0) + 1], at % 1)
+    loadAt = mix(times[at | 0], times[(at | 0) + 1], at % 1),
+    offAt = times[Math.round(((run - 2) * STEPS) / whole)]
   const seat = chair()
   const chairs = Array.from({ length: CHAIRS }, () => {
     const o = place(seat, 9)
     scene.add(o)
-    const riders = [-1, 1].map((side) => {
-      const r = thing(sitters[0].g, sitters[0].coat)
-      r.position.set(SEAT * side, -3.15, -0.25)
-      r.rotation.y = Math.PI
-      r.visible = false
-      o.add(r)
-      return r
-    })
-    return { o, riders, t: 0, ticket: 0 }
+    return { o, t: 0, ticket: 0 }
   })
   // One arm across each lane, which swings away when somebody goes through.
   const arms = [-1, 1].map((side) => {
@@ -532,6 +538,7 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
       c.t = d < run ? (d / run) * 0.5 : 0.5 + ((d - run) / (whole - run)) * 0.5
       c.up = d >= LOAD - 0.01 && d < run - 2
       c.off = d >= run - 2
+      c.gone = ((u - offAt + 1) % 1) * loop // seconds since they got off
       c.ticket = Math.round(count(ran) - (u - loadAt) * CHAIRS)
       c.o.position.set(p.x, p.y, p.z)
       c.o.rotation.set(0, p.a, d > 30 && d < run - 30 ? 0.03 * Math.sin(now / 900 + i) : 0)
@@ -539,5 +546,5 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
   }
   // The chair that takes a ticket.
   const chairFor = (ticket) => ((-ticket % CHAIRS) + CHAIRS) % CHAIRS
-  return { chairs, update, count, chairFor, gate, sitters }
+  return { chairs, update, count, chairFor, gate }
 }
