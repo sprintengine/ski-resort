@@ -33,8 +33,8 @@ export async function cliffs(id, folder) {
   const wanted = new Set()
   for (const { points } of about.runs)
     for (const [x, z] of points)
-      for (const u of [-1, 1])
-        for (const v of [-1, 1])
+      for (const u of [-1, 0, 1])
+        for (const v of [-1, 0, 1])
           wanted.add(nearest(about, Math.floor((x + u * AWAY - west) / SIZE), Math.floor((z + v * AWAY - north) / SIZE)).join('_'))
   const chunk = await chunks(opened, ({ height, cover, column, row }) => ({ height, cover, c: column, r: row }), wanted),
     { list, pads } = rooms(about, maps, place.stops),

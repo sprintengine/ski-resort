@@ -214,7 +214,7 @@ function real() {
       lines((t) => ['chair_lift', 'gondola', 'cable_car'].includes(t.aerialway), 40),
       { apart: 40 * fine, least: 330 * fine, soft: 0 },
     ),
-    rails = plain(joined(lines((t) => t.railway === 'narrow_gauge' && !t.tunnel && t.service === undefined, 14)), {
+    rails = plain(joined(lines((t) => ['narrow_gauge', 'rail'].includes(t.railway) && !t.tunnel && t.service === undefined, 14)), {
       apart: 26 * fine,
       least: 120 * fine,
       soft: 2,
@@ -225,10 +225,10 @@ function real() {
     box = (x, z) => `${(x / 22 / fine) | 0} ${(z / 22 / fine) | 0}`,
     taken = new Set()
   for (const r of runs) for (let i = 1; i < r.length; i += 2) taken.add(box(r[i], r[i + 1]))
-  const trees = []
+  const trees = (about.seen || []).map(to).filter(([x, z]) => !taken.has(box(x, z)))
   const [e0, n0] = about.middle // so that the patches of trees do not depend on where the game has its zero
   const many = (wide * deep) / (17408 * 13824)
-  for (let k = 0; k < 120000 * many && trees.length < 12000 * many; k++) {
+  for (let k = 0; !about.seen && k < 120000 * many && trees.length < 12000 * many; k++) {
     const e = x0 + rnd() * wide,
       s = z0 + rnd() * deep,
       [x, z] = to([e, s]),

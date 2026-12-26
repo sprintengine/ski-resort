@@ -50,11 +50,13 @@ SETTINGS = dict(
     nameless=(),  # how the names begin that are none, such as those of timed stretches
     widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
     left_out=(),  # names of lifts to leave out
+    apart={},  # metres to take off the low and the top end of a lift, by its name, where lifts share a building: the game has one for each
     wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
     source='overpass',  # where to ask for the map: the servers of OpenStreetMap, or 'overture' for the copy that Overture Maps keeps
     backcountry=True,  # whether runs count that the map calls backcountry, which means that nobody grooms them
     tree_line=2100,  # metres above the sea where the last trees stand, if the trees come from satellites
     canopy=None,  # the EPSG number of the grid, such as 'EPSG:25832', to plant the trees where satellites have seen them
+    canopy_off=(0, 0),  # metres to move those trees to the east and to the south, so that the fewest of them stand on roads and houses
     relief={},  # what tools/relief.js needs: see for_the_model
     start=None,  # the name of a place to begin, and the number of the run that goes from there
 )
@@ -671,6 +673,13 @@ def find_lifts(H):
         y = at(H, *q.T)
         if y[0] > y[-1]:
             q, y, real = q[::-1], y[::-1], real[::-1]
+        if tag(e, 'name') in A.apart:
+            low, top = A.apart[tag(e, 'name')]
+            d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
+            to = [low, d[-1] - top]
+            keep = (d > to[0] + 15) & (d < to[1] - 15)
+            q = np.vstack([[np.interp(v, d, q[:, i]) for i in (0, 1)] for v in to[:1]] + [q[keep]] + [[np.interp(v, d, q[:, i]) for i in (0, 1)] for v in to[1:]])
+            y, real = at(H, *q.T), np.concatenate([[True], real[keep], [True]])
         real[[0, -1]] = True
         usual, air = TALL[kind]
         q, y = q[real], y[real]
@@ -1012,9 +1021,11 @@ def plant(H, off, cover, wood, bush, clear):
 def seen_trees(H, off, cover, clear):
     """The trees that really stand there, for every chunk. canopy.py finds them."""
     dice = np.random.default_rng(7)
-    t = canopy.tops(np.load(DATA / 'canopy.npy', mmap_mode='r'))
+    seen = np.load(DATA / 'canopy.npy', mmap_mode='r')
+    t = canopy.tops(seen)
+    t = np.vstack([t, canopy.fill(seen, t)])
     # The canopy has pixels of 1 m, and the first of them begins where the first one of the survey does.
-    t[:, :2] += dice.uniform(-0.4, 0.4, (len(t), 2)) + [X0 - 0.5, Z0 - 0.5]
+    t[:, :2] += dice.uniform(-0.4, 0.4, (len(t), 2)) + [X0 - 0.5 + A.canopy_off[0], Z0 - 0.5 + A.canopy_off[1]]
     t = t[(np.abs(t[:, 1]) < -NORTH) & (t[:, 0] > LEFT) & (t[:, 0] < -WEST)]
     i, j = np.round((t[:, 1] - Z0) / CELL).astype(int), np.round((t[:, 0] - X0) / CELL).astype(int)
     up, steep = H[i, j] + BASE, np.hypot(H[i + 1, j] - H[i - 1, j], H[i, j + 1] - H[i, j - 1]) / (2 * CELL)
@@ -1022,8 +1033,8 @@ def seen_trees(H, off, cover, clear):
     # Above the last trees it is boulders and their shadows that look like something.
     ok &= up < A.tree_line
     t, up = t[ok], up[ok]
-    keep = canopy.thin(t)
-    print(len(t), 'trees were seen, and', int(keep.sum()), 'of them stay')
+    keep = canopy.thin(t, 5)
+    print(len(t), 'trees were seen or stand between those, and', int(keep.sum()), 'of them stay')
     bare = dice.random(len(t)) < 0.45 * (1 - smooth(900, 1350, up))
     t = np.column_stack([t[:, :2], np.clip(t[:, 2], 3, 34), bare])[keep]
     dice.shuffle(t)
@@ -1279,7 +1290,7 @@ def make():
             x, z = next(shapes([e]))[0][0].mean(0)
             if inside(np.array([[x, z]]))[0]:
                 places.append(dict(name=tag(e, 'name'), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
-    for_the_model(S)
+    for_the_model(S, np.vstack(list(planted.values())) if A.canopy else None)
     near, near_cover = far_grid(S, H, cover, peaks)
     write_far(near, near_cover, *rim_grid(near, near_cover))
     by = {}
@@ -1323,15 +1334,19 @@ def make():
     print('heights', round(float(H.min()) + BASE), 'to', round(float(H.max()) + BASE), 'm;', len(places), 'places')
 
 
-def for_the_model(S):
+def for_the_model(S, trees):
     """What tools/relief.js needs: the heights every 4 m, and the lines of the map in the metres of the game. `relief` in the
     settings has the summit to fly to (`top`), how high the forest goes (`trees`), and `villages`: the latitude and longitude of each,
-    how many houses to draw, and how many metres it spreads over."""
+    how many houses to draw, and how many metres it spreads over. Where the real trees are
+    known, a few thousand of them stand for all, and otherwise it finds places for them itself."""
     h = np.concatenate([S[r : r + 500].reshape(250, 2, W // 2, 2).mean((1, 3)) for r in range(0, H_, 500)])
     np.save(WORK / 'heights.npy', h + np.float32(BASE))
     ways = [dict(tags=e['tags'], points=line_of(e['geometry']).tolist()) for e in read('valley') if e['type'] == 'way' and e.get('geometry')]
     villages = [dict(at=place(lat, lon), houses=n, metres=far) for lat, lon, n, far in A.relief['villages']]
     about = dict(x=X0 - 1, z=Z0 - 1, wide=WIDE, middle=MIDDLE, trees=A.relief['trees'], top=place(*A.relief['top']), villages=villages, ways=ways)
+    if trees is not None:
+        some = np.random.default_rng(3).choice(len(trees), min(len(trees), round(WIDE * -2 * NORTH / 20000)), replace=False)
+        about['seen'] = np.round(trees[some, :2]).astype(int).tolist()
     (WORK / 'lines.json').write_text(json.dumps(about))
 
 
