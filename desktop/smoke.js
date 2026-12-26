@@ -158,7 +158,7 @@ try {
     const began = Date.now()
     await g.go(`freshpaint://game/?area=${area}&from=${from}`)
     await g.until(`document.readyState === 'complete'`)
-    await g.run(`document.querySelector('#start form').requestSubmit(document.querySelector('#start button'))`)
+    await g.run(`document.querySelector('#start form').requestSubmit(document.querySelector('#start button[value=alone]'))`)
     check(`${area} is ready`, await g.until(`!!window.G && !document.querySelector('#start')`, 200), `${Math.round((Date.now() - began) / 1000)} s`)
     // Drawing is slow here, so only the last frame is drawn. It must be the last thing that the page does before the picture is taken.
     const colours = await g.run(`(async () => { const { render } = G.gl; G.key.KeyW = true; G.gl.render = () => {}; G.run(150); G.gl.render = render
