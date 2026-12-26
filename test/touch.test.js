@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { rim, steer } from '../public/touch.js'
+import { steer, thumbTo } from '../public/touch.js'
 
 const nothing = { turn: 0, forward: false, back: false }
 test('a thumb that rests on the middle of the stick asks for nothing', () => assert.deepEqual(steer(0.1, -0.1), nothing))
@@ -20,10 +20,15 @@ test('a small push is a gentle turn, and a thumb that slips past the edge change
 })
 test('pulling back a little off straight slows you down without the hard stop', () =>
   assert.deepEqual(steer(0.3, 0.95), { turn: 0, forward: false, back: true }))
-test('a thumb at the upper edge of the stick stays there from when it came, until it leaves', () => {
-  assert.equal(rim(0, -0.9, 0, 50), 0)
-  assert.equal(rim(0, -1, 0, 50), 50)
-  assert.equal(rim(0.3, -1.4, 50, 90), 50, 'also past the edge, and a little to the side')
-  assert.equal(rim(1, 0, 50, 90), 0, 'the sides and the lower edge mean something else')
-  assert.equal(rim(0, 1, 50, 90), 0)
+test('on the snow a thumb points where to go on the screen, whichever way the skis lie', () => {
+  for (const cam of [0, 1.2, -3]) {
+    assert.deepEqual(thumbTo(0, -1, cam, cam), { turn: 0, forward: true, back: false }, 'up is the way that the camera looks')
+    assert.ok(thumbTo(-1, 0, cam, cam).turn > 0.9 && thumbTo(1, 0, cam, cam).turn < -0.9)
+    // The skis come towards the camera, so the left of the screen is on their right.
+    assert.ok(thumbTo(-0.7, -0.7, cam, cam + 2.6).turn < 0)
+    assert.equal(thumbTo(-1, 0, cam, cam + Math.PI / 2).turn, 0, 'and once they point there, they go')
+    assert.ok(thumbTo(-1, 0, cam, cam + Math.PI / 2).forward && !thumbTo(-1, 0, cam, cam).forward)
+    assert.deepEqual(thumbTo(0.2, 0.9, cam, cam + 1), { turn: 0, forward: false, back: true })
+    assert.deepEqual(thumbTo(0.1, -0.1, cam, cam + 1), { turn: 0, forward: false, back: false })
+  }
 })
