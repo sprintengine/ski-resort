@@ -23,7 +23,7 @@ export const CHALLENGES = {
     { id: 'train', text: 'The train at Kleine Scheidegg', need: { ...see('train'), from: { x: -480, z: -1445, r: 450 } }, draw: 'train' },
     { id: 'close', text: 'Somebody going past, close enough to feel', need: see(['skier', 'friend'], { near: 9, speed: 6 }), draw: 'skier' },
     { id: 'six', text: 'Six people in one picture', need: see(['skier', 'friend', 'person'], { n: 6 }), draw: 'six' },
-    { id: 'lotti', text: 'Lotti at her door', need: see('person', { id: 'lotti' }), hint: 'She keeps the hut at Kleine Scheidegg, and stands beside a pole with an orange pennant.', draw: 'person bench' },
+    { id: 'lotti', text: 'Lotti, who keeps the hut', need: see('person', { id: 'lotti' }), hint: 'She is at Kleine Scheidegg, beside a pole with an orange pennant.', draw: 'person bench' },
     { id: 'lights', text: 'Wengen with its lights on', need: { ...see('village', { id: 'wengen' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
     { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
   ],
@@ -50,14 +50,15 @@ export const CHALLENGES = {
     { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
   ],
 }
-// The places that a page is about. `y` is how high over the ground the middle of it is, and `most` how near you have to be, in metres.
+// The places that a page is about. `y` is how high over the ground the middle of it is, and `most` how near you have to be, in metres. A village is
+// `wide` metres to either side of its middle.
 export const SPOTS = {
-  wengen: [{ kind: 'village', id: 'wengen', name: 'Wengen', x: -3489, z: -3678, y: 14, tall: 25, most: 3500 }],
+  wengen: [{ kind: 'village', id: 'wengen', name: 'Wengen', x: -3489, z: -3678, y: 14, tall: 25, wide: 80, most: 3500 }],
   home: [
     { kind: 'spot', id: 'sign', name: 'The signpost', x: 21, z: -781, y: 2.4, tall: 3.4 },
     { kind: 'spot', id: 'hut', name: 'The hut', x: 42, z: -838, y: 4, tall: 9, most: 400 },
     { kind: 'spot', id: 'shelf', name: 'Palette Knife', x: 80, z: 150, y: 2, tall: 36, most: 600 },
-    { kind: 'village', id: 'houses', name: 'The houses', x: 85, z: 850, y: 5, tall: 10, most: 1500 },
+    { kind: 'village', id: 'houses', name: 'The houses', x: 85, z: 850, y: 5, tall: 10, wide: 30, most: 1500 },
   ],
 }
 // The mountains that have a name in a photo, how much of each one you know it by in metres, and where the survey does not say it, where

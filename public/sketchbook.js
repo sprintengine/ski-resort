@@ -92,7 +92,7 @@ export async function sketchbook(journal, { name, more = [], done = () => {} }) 
     b.append(
       frame,
       make('b', { textContent: text }),
-      make('small', { textContent: photo ? `${photo.place}, ${face(photo.hour)}` : page.together ? 'For a day with somebody else' : '' }),
+      make('small', { textContent: photo ? `${photo.place}, ${face(photo.hour)}` : page.together ? 'When you ski together' : '' }),
     )
     b.onclick = () => closer({ page, photo })
     return b

@@ -75,7 +75,7 @@ export const JOBS = {
       ask: 'A young man went down Watercolour with his map upside down. I think that he is still standing there.',
       on: 'He is beside Watercolour, not far down. His name is Tim.',
       met: 'Is this the way to the lift? I have tried it both ways up. May I ski behind you?',
-      thanks: 'I could see where you went. That was all I needed. Take my hat, please',
+      thanks: 'I could see where you went. That was all I needed. I have two hats. Take one, please',
       lost: 'Tim has found some other people to follow',
     },
     {

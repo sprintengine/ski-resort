@@ -36,7 +36,7 @@ export const PEOPLE = {
       hello: ['Hold on to the bar.', 'From here you see three valleys.'],
     },
     {
-      ...{ id: 'nora', name: 'Nora', at: 'Birg', x: -8390, z: 1189, yaw: 1.3, stance: 'painting', prop: 'easel' },
+      ...{ id: 'nora', name: 'Nora', at: 'Birg', x: -8412, z: 1186, yaw: 1.5, stance: 'painting', prop: 'easel' },
       look: dressed([5, 6, 1, 20, 1, 2, 10, 13], 3, { hat: true }),
       hello: ['White is never white. Look.', 'The shadows are blue until noon.'],
     },

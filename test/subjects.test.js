@@ -41,6 +41,24 @@ test('the Eiger is in a photo from Kleine Scheidegg that looks at it, and in no 
   // From the floor of the valley the Männlichen is in front of it.
   assert.equal(summit(stands(-4560, -2937), at('Wetterhorn'), far), false)
 })
+test('a village counts when one side of it can be seen', () => {
+  const eye = [0, 1.6, 0],
+    village = { kind: 'village', id: 'wengen', name: 'Wengen', p: [0, 14, 200], tall: 25, wide: 80 },
+    has = (within) => seen(look(eye, village.p), [village], { height: () => 0, within }).length
+  assert.equal(has((x, y, z) => z > 20 && z < 30 && x > -20 && x < 3), 1)
+  assert.equal(has((x, y, z) => z > 20 && z < 30), 0)
+})
+test('the edge of a hill a few metres away hides a mountain, and so does a wall the sun', () => {
+  const eye = [0, 1.6, 0],
+    top = [0, 1300, 8000]
+  assert.equal(summit(eye, top, () => 0), true)
+  assert.equal(summit(eye, top, (x, z) => (z > 12 && z < 20 ? 6 : 0)), false)
+  const sun = [0, 0.3, 0.954],
+    with_ = (world) => seen(look(eye, sun.map((v, i) => eye[i] + v * 100), { sun }), [], { height: () => 0, ...world }).map((o) => o.kind)
+  assert.deepEqual(with_({}), ['sun'])
+  assert.deepEqual(with_({ within: (x, y, z) => z > 5 && z < 12 && y < 9 }), [])
+  assert.deepEqual(with_({ height: (x, z) => (z > 12 && z < 20 ? 9 : 0) }), [])
+})
 test('three mountains fit in one picture only while the lens is short', () => {
   const eye = stands(-1894, -4507),
     to = at('Mönch')
@@ -78,6 +96,17 @@ test('an animal counts through a long lens, and not when it is a dot, or when so
   assert.deepEqual(names(two), ['2 ibex'])
   assert.ok(meets({ see: { kind: 'animal', id: 'ibex', n: 2 } }, { subjects: two, hour: 12, eye }))
   assert.ok(!meets({ see: { kind: 'animal', id: 'ibex', n: 3 } }, { subjects: two, hour: 12, eye }))
+})
+test('a wall right in front of the camera hides a mountain and a village, and a house further on does not', () => {
+  const flat = { height: () => 0 },
+    eye = [0, 1.6, 0],
+    wall = (from) => ({ ...flat, within: (x, y, z) => z > from && z < from + 8 && y < 9 })
+  for (const thing of [{ kind: 'peak', id: 'Eiger', name: 'The Eiger', p: [0, 1300, 8000], tall: 1500 }, { kind: 'village', id: 'wengen', name: 'Wengen', p: [0, 14, 400], tall: 25 }]) {
+    const has = (world) => seen(look(eye, thing.p), [thing], world).length
+    assert.equal(has(flat), 1)
+    assert.equal(has(wall(4)), 0)
+    assert.equal(has(wall(150)), 1)
+  }
 })
 test('hours may have midnight between them', () => {
   assert.ok(during(23, [18.2, 6]) && during(2, [18.2, 6]) && !during(12, [18.2, 6]))

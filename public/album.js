@@ -28,11 +28,15 @@ export function memory() {
     drop: async (id) => void all.delete(id),
   }
 }
-async function database(indexedDB) {
+const SLOW = 4000 // milliseconds. Some browsers never answer at all, and then the book would never open.
+// `gone` is called when the browser has closed the database by itself, as phones do with a page that was asleep.
+async function database(indexedDB, gone) {
   const asked = indexedDB.open(DB, 1)
   asked.onupgradeneeded = () => asked.result.createObjectStore(STORE, { keyPath: 'id' })
-  const db = await done(asked),
+  const db = await Promise.race([done(asked), new Promise((_, no) => setTimeout(no, SLOW, new Error('the database does not answer')))]),
     store = (mode) => db.transaction(STORE, mode).objectStore(STORE)
+  db.onclose = gone
+  db.onversionchange = () => (db.close(), gone())
   return {
     // It is only kept once the whole transaction is over, which is also when it says that there is no room.
     put: (p) =>
@@ -42,14 +46,14 @@ async function database(indexedDB) {
         t.oncomplete = () => yes()
         t.onabort = t.onerror = () => no(t.error)
       }),
-    all: () => done(store('readonly').getAll()),
-    drop: (id) => done(store('readwrite').delete(id)),
+    all: async () => done(store('readonly').getAll()),
+    drop: async (id) => done(store('readwrite').delete(id)),
   }
 }
 // `from` is there for the tests.
 export function album(from = globalThis.indexedDB) {
   let store = null
-  const ready = () => (store ??= Promise.resolve().then(() => database(from)).catch(() => memory()))
+  const ready = () => (store ??= Promise.resolve().then(() => database(from, () => (store = null))).catch(() => memory()))
   const api = {
     // Every photo of a mountain, the newest first: { id, area, blob, at, hour, place, seen, fits, w, h }.
     async all(area) {

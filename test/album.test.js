@@ -48,3 +48,34 @@ test('a photo can take the place of the one on a page', async () => {
   assert.equal(await j.place(free, 'deer'), true)
   assert.deepEqual((await photos.all('home')).map((p) => [p.id, p.at]), [['home/deer', 9]])
 })
+test('a database that throws, never answers or is closed in between does not take the book with it', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const photo = { id: 'home/deer', area: 'home', at: 1 }
+  for (const open of [() => { throw new Error('SecurityError') }, () => ({})]) {
+    const book = album({ open }),
+      kept = book.keep(photo)
+    await new Promise(setImmediate)
+    t.mock.timers.tick(5000)
+    assert.equal(await kept, true)
+    assert.deepEqual((await book.all('home')).map((p) => p.id), ['home/deer'])
+  }
+  // Closed: every transaction throws at once, and the next time it is opened again.
+  let opened = 0,
+    db
+  const dead = album({
+    open() {
+      opened++
+      db = { transaction() { throw new Error('InvalidStateError') } }
+      const asked = { result: db }
+      setImmediate(() => asked.onsuccess())
+      return asked
+    },
+  })
+  assert.equal(await dead.keep(photo), false)
+  assert.deepEqual(await dead.all('home'), [])
+  await dead.drop('home/deer')
+  assert.equal(opened, 1)
+  db.onclose()
+  await dead.all('home')
+  assert.equal(opened, 2)
+})

@@ -6,6 +6,7 @@ import { join, newGuest, step } from '../public/guest.js'
 import { JOBS } from '../public/jobs.js'
 import { PEOPLE, greeting, nextLight } from '../public/people.js'
 import * as Q from '../public/queue.js'
+import * as W from '../public/ways.js'
 import { build } from '../public/world.js'
 
 const home = build(),
@@ -34,6 +35,21 @@ async function look(area, name, x, z, { steep, free, lane }) {
 for (const area of ['wengen', 'home']) {
   test(`everybody in ${area} stands on snow, clear of the houses and the queues`, async () => {
     for (const p of PEOPLE[area]) await look(area, p.name, p.x, p.z, { steep: 0.16, free: 1.6, lane: 8 })
+  })
+  test(`nobody in ${area} stands where a lift takes in whoever slows down`, () => {
+    const doors =
+      area === 'home'
+        ? [W.doorOf([-1, 1].map(Q.lane))]
+        : [
+            ...planned.lifts.flatMap((l) => (l.cable ? l.ends.map((e) => W.doorOf([e.lane])) : [W.doorOf(l.lanes)])),
+            ...planned.trains.stations.filter((s) => s.reach.length).map((s) => W.doorOf([s.lane], true)),
+          ]
+    for (const p of PEOPLE[area])
+      for (const d of doors) {
+        // The 5 m are from where one can talk to them.
+        const far = Math.hypot(d.x - p.x, d.z - p.z)
+        assert.ok(far > (d.town ? W.JOIN.town : W.JOIN.slow).near + 5, `${p.name} is ${far.toFixed(1)} m from the ropes`)
+      }
   })
   test(`what is lost in ${area}, and whoever has lost their way, can be reached`, async () => {
     for (const job of JOBS[area]) {
