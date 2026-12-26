@@ -38,7 +38,7 @@ export const LESSONS = [
         pad: 'Push up and <b>press</b> the stick to run and jump on.',
       },
     },
-    touch: { words: { stick: '<b>Keep</b> pushing to get going faster.' } },
+    touch: null, // it comes by itself
     done: (so, me, dt) => held(so, me.sprint > 0.5, dt) > 0.8,
   },
   {

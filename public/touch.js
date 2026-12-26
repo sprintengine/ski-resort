@@ -24,9 +24,13 @@ export function thumbTo(x, y, cam, yaw) {
   if (far < 0.2) return { turn: 0, forward: false, back: false }
   const to = cam - Math.atan2(x, -y) - yaw,
     off = Math.atan2(Math.sin(to), Math.cos(to))
-  // They turn round first and push on afterwards.
-  return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1), forward: far > 0.45 && Math.abs(off) < 0.9, back: false }
+  // They turn round first and push on afterwards. `round` lets them come right round, also up a hill.
+  const on = far > 0.45,
+    near = Math.abs(off) < 0.9
+  return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1), forward: on && near, back: false, ...(on && !near && { round: true }) }
 }
+// In the air a thumb turns and flips them, but one that has only stayed where it was on the snow means nothing yet. `was` is where that was.
+export const stays = (was, x, y) => !!was && Math.hypot(x - was.x, y - was.y) < 0.4
 
 const TWICE = 350 // milliseconds between two taps that belong together
 // Keeps a button while a finger is on it: what it stood for when it went down is what is let go of later, whatever it says by then.

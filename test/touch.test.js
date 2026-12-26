@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { steer, thumbTo } from '../public/touch.js'
+import { newSkier, step } from '../public/ski.js'
+import { stays, steer, thumbTo } from '../public/touch.js'
 
 const nothing = { turn: 0, forward: false, back: false }
 test('a thumb that rests on the middle of the stick asks for nothing', () => assert.deepEqual(steer(0.1, -0.1), nothing))
@@ -31,4 +32,18 @@ test('on the snow a thumb points where to go on the screen, whichever way the sk
     assert.deepEqual(thumbTo(0.2, 0.9, cam, cam + 1), { turn: 0, forward: false, back: true })
     assert.deepEqual(thumbTo(0.1, -0.1, cam, cam + 1), { turn: 0, forward: false, back: false })
   }
+})
+test('a thumb that points up the hill brings them right round, and they go up', () => {
+  for (const kind of ['ski', 'board', 'sledge'])
+    for (const fall of [0.03, 0.1, 0.2]) {
+      const l = Math.hypot(1, fall),
+        world = { height: (x, z) => -z * fall, normal: () => [0, 1 / l, fall / l], piste: () => 1, wall: () => null },
+        me = Object.assign(newSkier(0, 0, world), { kind })
+      for (let i = 0; i < 960; i++) step(me, { tuck: false, ...thumbTo(0, -1, Math.PI, me.yaw) }, world, 1 / 120)
+      assert.ok(Math.cos(me.yaw) < -0.6 && me.v.z < -0.2, `${kind} ${fall}: ${me.yaw} ${me.v.z}`)
+    }
+})
+test('a thumb that has not moved since they left the snow means nothing in the air', () => {
+  assert.ok(stays({ x: -1, y: 0 }, -0.9, 0.1))
+  assert.ok(!stays({ x: -1, y: 0 }, 0, 0) && !stays({ x: 0, y: 0 }, -1, 0) && !stays(null, 0, 0))
 })

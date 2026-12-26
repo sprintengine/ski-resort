@@ -723,7 +723,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     const reach = stop ? 1.4 : Math.max(mix(0.5, 1.15, smooth(0.5, 1, a)), 0.7 * slow),
       room = speed > 1 ? clamp((reach - wrap(me.yaw - heading) * dir) / 0.5, -1, 1) : 0.9,
       fall = wrap(me.yaw - Math.atan2(n.x, n.z)) * dir,
-      past = forward || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
+      past = forward || input.round || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
     const swung = dir * want * mix(stop ? 4.5 : k.swing[0], k.swing[1] * past, slow) * room
     // Deep snow takes hold of the whole ski, so there is no edge to stand on: a turn begins late, runs wide and ends softly.
     const soft = me.deep * (1 - slow)
