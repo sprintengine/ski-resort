@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { about, bring, height, inHouse, planned, world } from './ground.js'
+import { area as here } from '../public/areas.js'
 import { hourAt } from '../public/clock.js'
 import { join, newGuest, step } from '../public/guest.js'
 import { JOBS } from '../public/jobs.js'
@@ -9,10 +10,11 @@ import * as Q from '../public/queue.js'
 import * as W from '../public/ways.js'
 import { build } from '../public/world.js'
 
-const home = build(),
+const REAL = here().data ? here().id : 'wengen',
+  home = build(),
   near = (list, x, z) => list.reduce((best, [a, b]) => Math.min(best, Math.hypot(a - x, b - z)), Infinity),
   lanes = {
-    wengen: [...Object.values(about.ways.queues).flatMap((q) => q.pts), ...planned.lifts.flatMap((l) => l.ends.map((e) => [e.x, e.z]))],
+    [REAL]: [...Object.values(about.ways.queues).flatMap((q) => q.pts), ...planned.lifts.flatMap((l) => l.ends.map((e) => [e.x, e.z]))],
     home: [-1, 1].flatMap((side) => Q.lane(side).pts.map((p) => [p[0], p[1]])),
   }
 // How steep it is, which is the drop over 4 m.
@@ -20,7 +22,7 @@ const slope = (high, x, z) => Math.max(Math.abs(high(x + 2, z) - high(x - 2, z))
 async function look(area, name, x, z, { steep, free, lane }) {
   let high = home.height,
     clear = home.clear(x, z, free)
-  if (area === 'wengen') {
+  if (area === REAL) {
     await bring(x, z)
     high = height
     clear = world.clear(x, z, free) && !inHouse(x, z, free)
@@ -32,7 +34,7 @@ async function look(area, name, x, z, { steep, free, lane }) {
   assert.ok(to > lane, `${name} is out of the way of the queue: ${to.toFixed(1)} m`)
 }
 
-for (const area of ['wengen', 'home']) {
+for (const area of [REAL, 'home']) {
   test(`everybody in ${area} stands on snow, clear of the houses and the queues`, async () => {
     for (const p of PEOPLE[area]) await look(area, p.name, p.x, p.z, { steep: 0.16, free: 1.6, lane: 8 })
   })
@@ -93,9 +95,11 @@ test('the stove is for the next light that is worth it', () => {
   }
 })
 test('Tim can be shown the whole way down the real run, by somebody who makes turns', async () => {
-  const job = JOBS.wengen.find((j) => j.guest),
+  const job = JOBS[REAL].find((j) => j.guest),
     { x, z } = job.guest,
-    run = about.runs.filter((r) => String(r.number) === '2').flatMap((r) => r.points),
+    away = (r) => Math.min(...r.points.map((p) => Math.hypot(p[0] - x, p[1] - z))),
+    nearest = about.runs.reduce((a, b) => (away(b) < away(a) ? b : a)).number,
+    run = about.runs.filter((r) => r.number === nearest).flatMap((r) => r.points),
     from = run.reduce((best, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(run[best][0] - x, run[best][1] - z) ? i : best), 0),
     g = newGuest(x, z),
     me = { x: run[from][0], z: run[from][1], on: true, ride: false },

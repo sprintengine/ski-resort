@@ -267,7 +267,7 @@ test('in Wengen nobody leaves the groomed snow, and nobody comes near a cliff, a
     keyOf = (x, z) => `${Math.floor((x - about.west) / 512)}_${Math.floor((z - about.north) / 512)}`,
     places = folk.flatMap((o) => Array.from({ length: 24 }, (_, i) => ({ ...(at(o, 7000 + (i * o.lap) / 23.7, (o.q = {})), o.q), o })))
   for (const { x, z } of places) for (const a of [-12, 12]) for (const b of [-12, 12]) pieces.set(keyOf(x + a, z + b), null)
-  await Promise.all([...pieces.keys()].map(async (k) => pieces.set(k, await unpack(file(`${k}.bin`), ...k.split('_').map(Number)))))
+  await Promise.all([...pieces.keys()].map(async (k) => pieces.set(k, await unpack(file(`${k}.bin`), ...k.split('_').map(Number), about))))
   const height = (x, z) => pieces.get(keyOf(x, z)).height(x, z),
     points = atlas(runs.flatMap((r) => r.pts.map(([x, z, w]) => ({ x, z, w, r }))), 32, () => 20),
     far = (p, x, z) => Math.hypot(p.x - x, p.z - z),

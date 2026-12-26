@@ -1,7 +1,7 @@
 # How steep the runs are
 
 Every run of the Wengen valley that is longer than 300 m, measured along its middle: on the survey of summer ground, and on the snow
-that the game ships. `wengen.py` prints this table. Nothing is made steeper or gentler on purpose. The shipped snow is a little gentler
+that the game ships. `area.py` prints this table. Nothing is made steeper or gentler on purpose. The shipped snow is a little gentler
 over 40 m, usually by less than one degree, because grooming takes out bumps that are a few metres long.
 
 Three runs differ by more than 1.5° over their steepest 40 m: 6 Bob Run, 8 Riggli (the one of 614 m) and 26 Wintertal. Their steepest

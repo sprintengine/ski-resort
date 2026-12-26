@@ -15,7 +15,7 @@ const dir = fileURLToPath(new URL('../public/wengen', import.meta.url)),
 const { hypot } = Math
 
 test('the ropes and the signs are where the mountain needs them now', async () => {
-  assert.equal(JSON.stringify(await cliffs(dir)), text, 'run node tools/cliffs.js again')
+  assert.equal(JSON.stringify(await cliffs('wengen')), text, 'run node tools/cliffs.js wengen again')
 })
 test('there are few ropes, and none across a run', () => {
   let long = 0

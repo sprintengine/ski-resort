@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { blocks, firm, MOST, PLOT, shape, SHAPES } from '../public/blocks.js'
 import { calm, DEADLY, fallen, newSkier, pitch, ROCK, rocky, step, topple, tumbled } from '../public/ski.js'
 import { ragdoll } from '../public/skier.js'
-import { FIRST, unpack } from '../public/unpack.js'
+import { unpack } from '../public/unpack.js'
 import { build } from '../public/world.js'
 import * as THREE from 'three'
 
@@ -221,13 +221,12 @@ test('no run is anywhere near as steep as rock', async () => {
     for (const [x, z] of r.pts) if (Math.max(Math.abs(x), Math.abs(z)) < 1000) assert.ok(pitch(world.height, x, z) < ROCK * 0.85)
   const about = JSON.parse(readFileSync(new URL('../public/wengen/area.json', import.meta.url))),
     pieces = new Map()
-  assert.equal(FIRST, about.first)
   for (const { name, points } of about.runs)
     for (const [x, z] of points) {
       const [c, r] = [Math.floor((x - about.west) / 512), Math.floor((z - about.north) / 512)],
         key = `${c}_${r}`
       if (!pieces.has(key))
-        pieces.set(key, await unpack(readFileSync(new URL(`../public/wengen/${key}.bin`, import.meta.url)), c, r))
+        pieces.set(key, await unpack(readFileSync(new URL(`../public/wengen/${key}.bin`, import.meta.url)), c, r, about))
       const s = pitch(pieces.get(key).height, x, z)
       assert.ok(s < ROCK * 0.85, `${name} at ${x} ${z}: ${s}`)
     }

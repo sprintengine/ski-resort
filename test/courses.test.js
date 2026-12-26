@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
+import { AREAS } from '../public/areas.js'
 import { clockOf, find, gap, measure, newRun, newTrap, through, track } from '../public/course.js'
 import { COURSES, TRAPS } from '../public/courses.js'
 import { apart, readVillage } from '../public/houses.js'
 import { build } from '../public/world.js'
 import { long, resample, text } from '../tools/courses.js'
 
-const area = JSON.parse(fs.readFileSync(new URL('../public/wengen/area.json', import.meta.url))),
+const file = (area, name) => fs.readFileSync(new URL(`../public/${area.data}${name}`, import.meta.url)),
+  real = AREAS.filter((a) => a.data),
   home = build(),
   lines = {
     home: home.runs.map((r) => r.pts.map((p) => [p[0], p[1], r.w * (p[2] ?? 1)])),
-    wengen: area.runs.map((r) => r.points),
+    ...Object.fromEntries(real.map((a) => [a.id, JSON.parse(file(a, 'area.json')).runs.map((r) => r.points)])),
   },
   all = Object.entries(COURSES).flatMap(([area, list]) => list.map((c) => ({ area, c })))
 // The way down a course, through the middle of every gate and along the run that is nearest between two of them.
@@ -39,17 +41,19 @@ test('no two signs stand in each other, and each is close to its start', () => {
   }
 })
 test('nothing stands on the straight way from the start to the first gate, or around the finish', async () => {
-  const { houses, signs } = await readVillage(fs.readFileSync(new URL('../public/wengen/village.bin', import.meta.url)))
-  for (const { id, gates } of COURSES.wengen) {
-    const [a, b] = gates,
-      n = Math.ceil(Math.min(60, Math.hypot(b[0] - a[0], b[1] - a[1]))),
-      l = Math.hypot(b[0] - a[0], b[1] - a[1])
-    for (let i = -3; i < n; i++) {
-      const [x, z] = [a[0] + ((b[0] - a[0]) * i) / l, a[1] + ((b[1] - a[1]) * i) / l]
-      assert.ok(!signs.some((s) => Math.hypot(s.x - x, s.z - z) < 4), `a signpost on ${id}`)
+  for (const place of real) {
+    const { houses, signs } = await readVillage(file(place, 'village.bin'))
+    for (const { id, gates } of COURSES[place.id]) {
+      const [a, b] = gates,
+        n = Math.ceil(Math.min(60, Math.hypot(b[0] - a[0], b[1] - a[1]))),
+        l = Math.hypot(b[0] - a[0], b[1] - a[1])
+      for (let i = -3; i < n; i++) {
+        const [x, z] = [a[0] + ((b[0] - a[0]) * i) / l, a[1] + ((b[1] - a[1]) * i) / l]
+        assert.ok(!signs.some((s) => Math.hypot(s.x - x, s.z - z) < 4), `a signpost on ${id}`)
+      }
+      const [x, z] = gates.at(-1)
+      assert.ok(!houses.some((h) => apart(h, x, z) < 12), `a house at the finish of ${id}`)
     }
-    const [x, z] = gates.at(-1)
-    assert.ok(!houses.some((h) => apart(h, x, z) < 12), `a house at the finish of ${id}`)
   }
 })
 // Goes through the points at one speed, and answers with everything that happened.

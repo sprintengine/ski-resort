@@ -1,7 +1,7 @@
-// The fine ground of the real Wengen, as the worker makes it, with only the pieces near by in memory. Shared by the tests that need it.
+// The fine ground of a real place, as the worker makes it, with only the pieces near by in memory. Shared by the tests that need it.
 import { readFileSync } from 'node:fs'
 globalThis.location ??= new URL('http://x/?area=wengen')
-const { area } = await import('../public/areas.js'),
+const { area, AREAS } = await import('../public/areas.js'),
   { atlas, inside, readVillage, solids } = await import('../public/houses.js'),
   { coarse } = await import('../public/maps.js'),
   { plan, stand } = await import('../public/rides.js'),
@@ -9,9 +9,9 @@ const { area } = await import('../public/areas.js'),
   { unpack, unpackFar } = await import('../public/unpack.js'),
   { obstacles } = await import('../public/world.js')
 
-const { west, north, stops } = area(),
+const { data, west, north, stops } = area().data ? area() : AREAS.find((a) => a.data),
   LONG = 512,
-  file = (name) => readFileSync(new URL(`../public/wengen/${name}`, import.meta.url)),
+  file = (name) => readFileSync(new URL(`../public/${data}${name}`, import.meta.url)),
   maps = await unpackFar(file('far.bin'))
 export const about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },
   far = coarse([maps.near, maps.rim]),
@@ -31,7 +31,7 @@ export async function bring(x, z) {
         pieces.set(key, had)
         continue
       }
-      const { H, trees } = await unpack(file(`${key}.bin`), c, r),
+      const { H, trees } = await unpack(file(`${key}.bin`), c, r, about),
         [x0, z0] = [west + c * LONG, north + r * LONG],
         raw = H.slice(),
         pads = planned.pads.filter((p) => p.x > x0 - 60 && p.z > z0 - 60 && p.x < x0 + LONG + 60 && p.z < z0 + LONG + 60)

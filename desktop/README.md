@@ -59,7 +59,7 @@ the others could not be reached.
 7. Rich presence: upload `steam/presence.vdf`.
 8. Make a second Steam account that may only upload builds. Never put a password in this repository.
 9. Answer the questions about AI, because the songs were made with Suno, and check that your plan there allows selling them. The game also has to
-   name swisstopo, OpenStreetMap and Copernicus.
+   name swisstopo, BEV, OpenStreetMap, Overture Maps, Meta and WRI, and Copernicus, as `public/credits.js` does.
 
 **To send a version,** raise `version` in `package.json`, build it, and:
 

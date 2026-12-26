@@ -6,12 +6,10 @@ import { fileURLToPath } from 'node:url'
 import { AREAS } from '../public/areas.js'
 import { coarse } from '../public/maps.js'
 import { reach } from './reach.js'
-import { unpackFar } from '../public/unpack.js'
+import { openArea } from './open.js'
 import { build, LIFT } from '../public/world.js'
 
 const COLOURS = ['blue', 'red', 'black']
-const file = (name) => readFileSync(new URL(`../public/wengen/${name}`, import.meta.url))
-const relief = JSON.parse(readFileSync(new URL('../public/relief.json', import.meta.url)))
 const off = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 // The kilometres of each colour, of the parts that `take(run, point)` says yes to.
 function lengths(runs, take = () => true) {
@@ -43,7 +41,7 @@ function about({ id, starts, model }, { runs, lifts, ends, stations = [], height
       }),
     ),
     leads: leads(
-      relief.find((m) => m.id === id),
+      JSON.parse(readFileSync(new URL(`../public/relief/${id}.json`, import.meta.url))),
       model,
       all,
       ways,
@@ -81,10 +79,12 @@ function home() {
     how: { near: 30, begin: 90, slack: 4 },
   })
 }
-async function wengen() {
-  const { runs, lifts, rail, base } = JSON.parse(file('area.json')),
-    { near, rim } = await unpackFar(file('far.bin'))
-  return about(AREAS[1], {
+async function real(place) {
+  const {
+    about: { runs, lifts, rail, base },
+    maps: { near, rim },
+  } = await openArea(place.id)
+  return about(place, {
     runs: runs.map((r) => ({ colour: COLOURS.indexOf(r.colour), pts: r.points })),
     // Some lifts are on the map in several pieces.
     lifts: new Set(lifts.map((l) => `${l.kind} ${l.name}`)).size,
@@ -95,6 +95,10 @@ async function wengen() {
     how: { near: 60, begin: 420, slack: 12 },
   })
 }
-export const facts = async () => ({ home: home(), wengen: await wengen() })
+export async function facts() {
+  const all = {}
+  for (const a of AREAS) all[a.id] = a.data ? await real(a) : home()
+  return all
+}
 if (process.argv[1] === fileURLToPath(import.meta.url))
   writeFileSync(new URL('../public/facts.json', import.meta.url), JSON.stringify(await facts()))

@@ -1,40 +1,32 @@
 // Works out where the queue of every lift lies and how people get away from its top, on the fine ground of the chunks. It reads the
-// chunks, area.json and far.bin in public/wengen, and writes ways.json there:
-//   node tools/ways.js [folder] [--dry]
+// chunks, area.json and far.bin in public/<area>, and writes ways.json there:
+//   node tools/ways.js <area> [folder] [--dry]
 // tools/village.js reads that file, so it has to run afterwards. What this one makes does not depend on village.bin.
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { AREAS } from '../public/areas.js'
 import { apart, atlas, KIND } from '../public/houses.js'
 import { coarse } from '../public/maps.js'
 import { plan } from '../public/rides.js'
 import { lanes, level } from '../public/ropeway.js'
-import { COLUMNS, FIRST, nearest, NORTH, ROWS, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
 import { known, named, queueFor, stepping, wayOut } from '../public/ways.js'
+import { chunks, openArea } from './open.js'
 import { meets, rooms } from './rooms.js'
 
 const APART = 13 // metres from a queue to the next lift or station
 
-export async function work(dir) {
-  const read = (name) => fs.readFileSync(path.join(dir, name)),
-    area = { ...JSON.parse(read('area.json')), ways: false },
-    maps = await unpackFar(read('far.bin')),
-    chunks = new Map(),
-    found = []
-  for (let c = FIRST; c < COLUMNS; c++)
-    for (let r = 0; r < ROWS; r++) {
-      if (!fs.existsSync(path.join(dir, `${c}_${r}.bin`))) continue
-      const { height, houses } = await unpack(read(`${c}_${r}.bin`), c, r)
-      chunks.set(`${c}_${r}`, height)
-      found.push(...houses)
-    }
-  const survey = (x, z) => chunks.get(nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE)).join('_'))(x, z),
-    { west, north, stops } = AREAS.find((a) => a.data),
+export async function work(id, folder) {
+  const opened = await openArea(id, folder),
+    { place, dir, maps } = opened,
+    area = { ...opened.about, ways: false },
+    found = [],
+    chunk = await chunks(opened, ({ height, houses }) => (found.push(...houses), height)),
+    { stops } = place,
+    { west, north } = area,
     edge = [west + area.first * 512 + 40, west + area.columns * 512 - 40, north + 40, north + area.rows * 512 - 40],
     { lifts, trains, boxes, pads } = plan({ ...area, stops, edge }, coarse([maps.near, maps.rim])),
-    { list } = rooms(area, maps),
-    height = (x, z) => level(pads, x, z, survey(x, z)),
+    { list } = rooms(area, maps, stops),
+    height = (x, z) => level(pads, x, z, chunk(x, z)(x, z)),
     runs = known(area.runs)
   // The houses of the survey that will stand there. Those at a station or under a rope that is low go whatever the queue does.
   const taken = atlas(list, 32, (b) => Math.hypot(b.w, b.d) / 2 + 30),
@@ -93,7 +85,7 @@ export async function work(dir) {
   for (const l of lifts)
     l.ends.forEach((e, i) => (l.cable || i) && off(e, l.kind, `${l.id} ${l.way.name} ${i ? 'top' : 'low'}`))
   for (const s of trains.stations) off(s, 'rail', s.name)
-  return { out, said }
+  return { out, said, dir }
 }
 // One place on every line, so that a change can be read.
 export const text = ({ queues, offs }) => {
@@ -105,8 +97,7 @@ export const text = ({ queues, offs }) => {
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const args = process.argv.slice(2),
-    dir = args.find((a) => !a.startsWith('--')) || new URL('../public/wengen', import.meta.url).pathname,
-    { out, said } = await work(dir)
+    { out, said, dir } = await work(...args.filter((a) => !a.startsWith('--')))
   console.log(said.join('\n'))
   if (!args.includes('--dry')) fs.writeFileSync(path.join(dir, 'ways.json'), text(out))
 }

@@ -1,7 +1,8 @@
-// Rides every lift and every train of the real Wengen, from the queue to skiing away at the other end.
+// Rides every lift and every train of a real place, from the queue to skiing away at the other end.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-globalThis.location = new URL('http://x/?area=wengen')
+// Only one place can be loaded at a time, so each of the others has a file of its own that names it and then loads this one.
+globalThis.location ??= new URL('http://x/?area=wengen')
 // Just enough of a page for the names of the stations.
 let names = []
 const element = () => ({
@@ -27,7 +28,8 @@ const element = () => ({
 })
 globalThis.document = { createElement: element, querySelector: element, body: element(), activeElement: null }
 
-const { about, bring, edge, far, height, planned, world } = await import('./ground.js'),
+const { area } = await import('../public/areas.js'),
+  { about, bring, edge, far, height, planned, world } = await import('./ground.js'),
   THREE = await import('three'),
   { DAY, EMPTIES, NIGHT, untilLast } = await import('../public/clock.js'),
   { plan, rides } = await import('../public/rides.js'),
@@ -35,6 +37,8 @@ const { about, bring, edge, far, height, planned, world } = await import('./grou
   { gone, TRIPS } = await import('../public/ropeway.js'),
   { newSkier, step } = await import('../public/ski.js'),
   { onLift, tops } = await import('../public/ways.js')
+const { id, stops } = area(),
+  WENGEN = id === 'wengen'
 const told = []
 onLift((what) => told.push(what))
 
@@ -85,16 +89,14 @@ function skisOn(me, what) {
   for (let t = 0; t < 4 && !crash; t += 1 / 120)
     step(me, { turn: 0, forward: true }, world, 1 / 120, (name, much, why) => name === 'crash' && (crash = why || 'crash'))
   // A house further on is for them to steer round.
-  assert.ok(
-    !crash || (crash === 'wall' && me.p.distanceTo(from) > 20),
-    `${what}: skis on, and not into a ${crash} after ${me.p.distanceTo(from)} m`,
-  )
+  assert.ok(!crash || (crash === 'wall' && me.p.distanceTo(from) > 20), `${what}: skis on, and not into a ${crash} after ${me.p.distanceTo(from)} m`)
   assert.ok(me.p.distanceTo(from) > 5, `${what}: gets away, and not only ${me.p.distanceTo(from).toFixed(1)} m`)
 }
 const name = (l) => `${l.id} ${l.way.name}`
 
 test('nothing on the map is too near its edge, and a lift that stands twice in the survey is there once', () => {
   assert.deepEqual(planned.without, [])
+  if (!WENGEN) return
   assert.equal(planned.lifts.filter((l) => /^Bodmi/.test(l.way.name)).length, 1)
   assert.deepEqual(plan({ ...about, edge: [edge[0], 6300, -6600, 6800] }, far).without, ['Zweilütschinen'])
 })
@@ -112,8 +114,7 @@ test('every lane can be skied into, and none goes through a wall or across anoth
     for (const [x, z] of spots(lane)) {
       assert.equal(world.wall({ x, y: height(x, z), z }, 0.4), null, `${who}: the lane is clear`)
       for (const [other, l] of lanes.slice(i + 1))
-        if (other !== who)
-          for (const [a, b] of spots(l)) assert.ok(Math.hypot(a - x, b - z) > 3, `${who} and ${other} are apart`)
+        if (other !== who) for (const [a, b] of spots(l)) assert.ok(Math.hypot(a - x, b - z) > 3, `${who} and ${other} are apart`)
     }
   })
 })
@@ -161,7 +162,7 @@ test('every train goes where you choose, within a few seconds, however long you 
     }
 })
 test('you can always leave a platform, also after you have chosen, and the train that was called leaves too', async () => {
-  const s = stations.find((s) => s.name === 'Wengen')
+  const s = stations.find((s) => s.name === stops[1])
   await bring(...mouth(s.lane))
   let t = noon
   while (!needed(planned.trains.due(s.i, t))) t++
@@ -173,7 +174,10 @@ test('you can always leave a platform, also after you have chosen, and the train
   friend.friend(7, api.report(), body)
   friend.update(t + 0.1, eye, 0.05)
   stationButton(s.reach[0]).click()
-  t = await run(api, me, t, 60, () => !api.on, { back: true })
+  // Where no train stands ready, the first pull on the brakes only takes back the choice, and the second one leaves.
+  const ask = { back: true },
+    from = t
+  t = await run(api, me, t, 60, (now) => ((ask.back = (now - from) % 1 > 0.2), !api.on), ask)
   assert.equal(api.on, null)
   // Nothing more is heard from them. Once the train is out of the way, it is as quiet as if nobody had called one.
   const quiet = open()
@@ -183,7 +187,9 @@ test('you can always leave a platform, also after you have chosen, and the train
   assert.equal(api.hum, quiet.hum)
 })
 test('nobody gets on when nothing leaves any more, and whoever waits then can ski out again', async () => {
-  for (const l of [planned.lifts.find((l) => l.cable), planned.lifts.find((l) => l.loop?.secs > 140)]) {
+  const loops = planned.lifts.filter((l) => l.loop),
+    long = loops.find((l) => l.loop.secs > 140) || loops.reduce((a, b) => (b.loop.secs > a.loop.secs ? b : a))
+  for (const l of [planned.lifts.find((l) => l.cable), long]) {
     const lane = l.cable ? l.ends[0].lane : l.lanes[0]
     await bring(...mouth(lane))
     for (const early of [1, 4, 8, 20, 40]) {
@@ -205,7 +211,7 @@ test('nobody gets on when nothing leaves any more, and whoever waits then can sk
   assert.ok(gone(cable, DAY + 60) && !gone(cable, noon) && TRIPS > 1)
 })
 test('when the ground at the other end does not come, you are back where you left', async () => {
-  const s = stations.find((s) => s.name === 'Wengen'),
+  const s = stations.find((s) => s.name === stops[1]),
     lift = planned.lifts.find((l) => l.loop)
   let asked = 0
   const r = open(async (x, z) => {
@@ -224,12 +230,14 @@ test('when the ground at the other end does not come, you are back where you lef
     if (lane !== s.lane) skisOn(me, 'back again') // there are houses across the road from the station
   }
 })
-test('from every station you can go to Mürren, and the houses on the tops are solid', () => {
-  const at = planned.trains.stations,
-    there = at.findIndex((s) => s.name === 'Mürren')
-  assert.ok(there >= 0)
-  at.forEach((s, i) => assert.ok(i === there || s.reach.includes(there), `${s.name} has no way to Mürren`))
-  assert.deepEqual(planned.lodges.map((l) => l.kind).sort(), ['chalet', 'lookout'])
+test('from every station you can go to all the stops, and the houses on the tops are solid', () => {
+  const at = planned.trains.stations
+  for (const stop of stops) {
+    const there = at.findIndex((s) => s.name === stop)
+    assert.ok(there >= 0, `there is no station called ${stop}`)
+    at.forEach((s, i) => assert.ok(i === there || s.reach.includes(there), `${s.name} has no way to ${stop}`))
+  }
+  if (WENGEN) assert.deepEqual(planned.lodges.map((l) => l.kind).sort(), ['chalet', 'lookout'])
   for (const l of planned.lodges)
     assert.ok(
       planned.boxes.some((b) => b.stops && Math.hypot(b.x - l.x, b.z - l.z) < 6),
