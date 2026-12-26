@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
 import { apart, atlas, boards, dots, fit, inside, KIND, pack, poles, readVillage, unpackVillage } from '../public/houses.js'
+import { AREAS } from '../public/areas.js'
 import { unpackFar } from '../public/unpack.js'
 import { meets, rooms } from '../tools/rooms.js'
 
@@ -96,34 +97,38 @@ test('a village is the same after it has been packed', () => {
   assert.deepEqual(p, [{ x: 1.5, z: 2.25, colour: 'red' }])
 })
 
-test('nothing in the real valley stands on a run', async () => {
-  const at = (n) => new URL(`../public/wengen/${n}`, import.meta.url),
-    village = await readVillage(fs.readFileSync(at('village.bin'))),
-    { runs } = JSON.parse(fs.readFileSync(at('area.json'))),
-    wide = atlas(dots(runs, 2), 32, (p) => p.w + 60)
-  assert.ok(village.houses.length > 5500)
-  for (const h of village.houses) for (const p of wide.at(h.x, h.z)) assert.ok(apart(h, p.x, p.z) > p.w + 0.7)
-  // A pole stands at the very edge, and the boards of a sign well outside it.
-  for (const o of village.poles) for (const p of wide.at(o.x, o.z)) assert.ok(Math.hypot(p.x - o.x, p.z - o.z) > p.w)
-  for (const s of village.signs)
-    for (const u of [-2.3, 0, 2.3]) {
-      const [x, z] = [s.x + u * Math.cos(s.a), s.z - u * Math.sin(s.a)]
-      for (const p of wide.at(x, z)) assert.ok(Math.hypot(p.x - x, p.z - z) > p.w + 1)
-      assert.ok(!village.houses.some((h) => inside(h, x, z, 1)))
-    }
-})
+const REAL = AREAS.filter((a) => a.data)
+for (const { id, name } of REAL)
+  test(`nothing in ${name} stands on a run`, async () => {
+    const at = (n) => new URL(`../public/${id}/${n}`, import.meta.url),
+      village = await readVillage(fs.readFileSync(at('village.bin'))),
+      { runs } = JSON.parse(fs.readFileSync(at('area.json'))),
+      wide = atlas(dots(runs, 2), 32, (p) => p.w + 60)
+    assert.ok(village.houses.length > 3000)
+    for (const h of village.houses) for (const p of wide.at(h.x, h.z)) assert.ok(apart(h, p.x, p.z) > p.w + 0.7)
+    // A pole stands at the very edge, and the boards of a sign well outside it.
+    for (const o of village.poles) for (const p of wide.at(o.x, o.z)) assert.ok(Math.hypot(p.x - o.x, p.z - o.z) > p.w)
+    for (const s of village.signs)
+      for (const u of [-2.3, 0, 2.3]) {
+        const [x, z] = [s.x + u * Math.cos(s.a), s.z - u * Math.sin(s.a)]
+        for (const p of wide.at(x, z)) assert.ok(Math.hypot(p.x - x, p.z - z) > p.w + 1)
+        assert.ok(!village.houses.some((h) => inside(h, x, z, 1)))
+      }
+  })
 
-test('no house, pole or signpost stands in the way of a lift or a train', async () => {
-  const file = (name) => fs.readFileSync(new URL(`../public/wengen/${name}`, import.meta.url)),
-    { list } = rooms({ ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) }, await unpackFar(file('far.bin'))),
-    { houses, poles, signs } = await readVillage(file('village.bin')),
-    solid = atlas(
-      list.filter((b) => b.under === undefined),
-      32,
-      (b) => Math.hypot(b.w, b.d) / 2 + 30,
-    )
-  assert.ok(list.length > 5000)
-  // The file rounds the houses to an eighth of a metre.
-  for (const h of houses) assert.ok(!solid.at(h.x, h.z).some((b) => meets(h, b, 0.5)), `the house at ${h.x}, ${h.z}`)
-  for (const p of [...poles, ...signs]) assert.ok(!solid.at(p.x, p.z).some((b) => inside(b, p.x, p.z)), `${p.x}, ${p.z}`)
-})
+for (const { id, name, stops } of REAL)
+  test(`no house, pole or signpost in ${name} stands in the way of a lift or a train`, async () => {
+    const file = (name) => fs.readFileSync(new URL(`../public/${id}/${name}`, import.meta.url)),
+      about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },
+      { list } = rooms(about, await unpackFar(file('far.bin')), stops),
+      { houses, poles, signs } = await readVillage(file('village.bin')),
+      solid = atlas(
+        list.filter((b) => b.under === undefined),
+        32,
+        (b) => Math.hypot(b.w, b.d) / 2 + 30,
+      )
+    assert.ok(list.length > 5000)
+    // The file rounds the houses to an eighth of a metre.
+    for (const h of houses) assert.ok(!solid.at(h.x, h.z).some((b) => meets(h, b, 0.5)), `the house at ${h.x}, ${h.z}`)
+    for (const p of [...poles, ...signs]) assert.ok(!solid.at(p.x, p.z).some((b) => inside(b, p.x, p.z)), `${p.x}, ${p.z}`)
+  })

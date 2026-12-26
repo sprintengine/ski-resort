@@ -1,4 +1,4 @@
-// Reads the files in public/wengen. The bytes are written down in tools/README.md. It needs nothing but a browser or Node.
+// Reads the ground of a real place, such as the files in public/wengen. The bytes are written down in tools/README.md. It needs nothing but a browser or Node.
 const inflate = async (data) =>
   new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
 // Each height is stored as how far it is from what the three before it make you expect: all the low bytes, and then the high ones.
@@ -20,20 +20,21 @@ function heights(bytes, at, w, h, low, step) {
 export const SIZE = 512, // metres along a side of a chunk
   CELL = 2, // metres between two heights
   SIDE = 256, // heights along a side, without the edge
-  EDGE = 4, // heights that are copied from the neighbours on each side
-  WEST = -6400, // where column 0 begins
-  NORTH = -6912, // where row 0 begins
-  FIRST = -9, // the first column, because the map has grown to the west since column 0 got its name
-  COLUMNS = 25, // the first number that is no column any more
-  ROWS = 27,
-  DEEP = 24 // the same for the rows of the columns before column 0
-// The piece of the map that is nearest to a place in its grid, which is the same one if the map has it. The map is a rectangle with a
-// corner missing in the south-west.
-export function nearest(c, r) {
-  c = Math.max(FIRST, Math.min(COLUMNS - 1, c))
-  r = Math.max(0, Math.min(ROWS - 1, r))
-  if (c < 0 && r >= DEEP) -c <= r - DEEP + 1 ? (c = 0) : (r = DEEP - 1)
+  EDGE = 4 // heights that are copied from the neighbours on each side
+// The piece of a map that is nearest to a place in its grid, which is the same one if the map has it. The map is a rectangle, and one
+// that has grown to the west can miss a corner in the south-west. `map` is its area.json, which says where it begins and ends.
+export function nearest(map, c, r) {
+  const { first, columns, rows, deep } = map
+  c = Math.max(first, Math.min(columns - 1, c))
+  r = Math.max(0, Math.min(rows - 1, r))
+  if (c < 0 && r >= deep) -c <= r - deep + 1 ? (c = 0) : (r = deep - 1)
   return [c, r]
+}
+// The names of all of its pieces.
+export function pieces({ first, columns, rows, deep }) {
+  const all = []
+  for (let c = first; c < columns; c++) for (let r = 0; r < (c < 0 ? deep : rows); r++) all.push([c, r])
+  return all
 }
 export const COVER = {
   open: 0,
@@ -47,20 +48,20 @@ export const COVER = {
   scree: 8,
   glacier: 9,
 }
-// One chunk, from the bytes of <column>_<row>.bin.
-export async function unpack(data, column, row) {
+// One chunk, from the bytes of <column>_<row>.bin. Column 0 and row 0 of its map begin at `west` and `north`.
+export async function unpack(data, column, row, { west, north }) {
   const buffer = await inflate(data),
     view = new DataView(buffer),
     bytes = new Uint8Array(buffer)
-  if (view.getUint32(0, true) !== 0x32434757) throw new Error('This is not a chunk of the valley')
+  if (view.getUint32(0, true) !== 0x32434757) throw new Error('This is not a chunk of a map')
   const wide = view.getUint16(4, true),
     side = view.getUint16(6, true),
     low = view.getFloat32(8, true),
     step = view.getFloat32(12, true),
     many = view.getUint16(16, true),
     built = view.getUint16(18, true),
-    x0 = WEST + column * SIZE,
-    z0 = NORTH + row * SIZE,
+    x0 = west + column * SIZE,
+    z0 = north + row * SIZE,
     H = heights(bytes, 32, wide, wide, low, step)
   let at = 32 + wide * wide * 2
   const cover = bytes.slice(at, (at += side * side))
@@ -98,13 +99,13 @@ export async function unpack(data, column, row) {
   }
   return { column, row, x: x0, z: z0, H, cover, trees, houses, height }
 }
-// The two maps in far.bin: `near` is the valley, and `rim` is the land for some kilometres round it. In both, height i of a
+// The two maps in far.bin: `near` is the map itself, and `rim` is the land for some kilometres round it. In both, height i of a
 // row stands at x + i * cell.
 export async function unpackFar(data) {
   const buffer = await inflate(data),
     view = new DataView(buffer),
     bytes = new Uint8Array(buffer)
-  if (view.getUint32(0, true) !== 0x32464757) throw new Error('This is not the far map of the valley')
+  if (view.getUint32(0, true) !== 0x32464757) throw new Error('This is not the far part of a map')
   let at = 64
   const read = (head) => {
     const w = view.getUint16(head, true),

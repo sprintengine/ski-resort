@@ -18,14 +18,13 @@ test('the numbers about the mountains are those of the mountains', async () => {
   assert.ok(file('facts.json').length < 2000, 'everybody loads them')
 })
 test('every place to start has its numbers, and the runs of the model know where they can be skied to from', () => {
-  const relief = JSON.parse(file('relief.json'))
   for (const { id, starts } of AREAS) {
     assert.deepEqual(
       Object.keys(stored[id].starts),
       starts.map((s) => s.id),
     )
     assert.ok(starts.length <= 10, 'one bit each')
-    const { runs } = relief.find((m) => m.id === id)
+    const { runs } = JSON.parse(file(`relief/${id}.json`))
     stored[id].leads.forEach((l, i) => {
       assert.equal(
         l.reduce((sum, v, k) => sum + (k % 2 ? v : 0), 0),

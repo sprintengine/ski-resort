@@ -1,30 +1,68 @@
-"""Makes the ground of the Wengen valley from open data, and writes it to public/wengen. tools/README.md says how to use it."""
+"""Makes the ground of a ski area from open data. tools/README.md says how to use it:
+python3 -I tools/area.py fetch <area> <folder>
+python3 -I tools/area.py make <area> <folder> [where to put it]"""
 import json
 import math
+import runpy
 import struct
 import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates, median_filter, minimum_filter1d
 from scipy.optimize import linprog
 
-DATA = Path(sys.argv[1])
-OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent.parent / 'public' / 'wengen'
+HERE = Path(__file__).resolve().parent
+if len(sys.argv) < 4 or sys.argv[1] not in ('fetch', 'make'):
+    sys.exit(__doc__)
+TASK, NAME, DATA = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+OUT = Path(sys.argv[4]) if len(sys.argv) > 4 else HERE.parent / 'public' / NAME
 WORK = DATA / 'work'
-BASE = 1200  # metres above the sea at which the game has its zero
-MIDDLE = (2640501, 1158011)  # where x and z are 0
-SIZE, CELL, COLUMNS, ROWS, EDGE = 512, 2, 25, 27, 4
+# Everything that an area can say about itself in tools/areas/<area>.py. The ones that are None have to be there.
+SETTINGS = dict(
+    grid=None,  # the coordinate system and the survey, from GRIDS below
+    middle=None,  # east and north of the place where x and z are 0. Both are odd, so that the heights of the game are pixels of the survey
+    base=1200,  # metres above the sea at which the game has its zero
+    columns=None,  # how many chunks there are from west to east, counted from column 0
+    rows=None,  # and from north to south
+    first=0,  # the first column. A map that grows to the west gets columns before 0, so that no chunk changes its name
+    deep=None,  # how many rows those columns have, if it is not all of them
+    rim=(8192, 8192, 8192, 8192),  # metres of land round the map that can only be seen, to the west, north, east and south
+    railways=[],  # see trace_rail
+    stations={},  # better names for stations: the one on the map, and the one to show. A station without a name is left out
+    lodges=[],  # houses that the game makes up, because every summit wants one: 'lookout' or 'chalet', x and z
+    not_groomed=(),  # words in the names of runs that are closed for good or that nobody grooms
+    forget=(),  # words to take out of the names of runs, such as races and sponsors
+    nameless=(),  # how the names begin that are none, such as those of timed stretches
+    widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
+    left_out=(),  # names of lifts to leave out
+    wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
+    relief={},  # what tools/relief.js needs: see for_the_model
+    start=None,  # the name of a place to begin, and the number of the run that goes from there
+)
+A = runpy.run_path(str(HERE / 'areas' / f'{NAME}.py'))
+A = {k: v for k, v in A.items() if not k.startswith('__')}
+assert not A.keys() - SETTINGS.keys(), f'no such settings: {A.keys() - SETTINGS.keys()}'
+A = SimpleNamespace(**{**SETTINGS, **A})
+BASE, MIDDLE = A.base, A.middle
+SIZE, CELL, COLUMNS, ROWS, EDGE = 512, 2, A.columns, A.rows, 4
 WEST, NORTH = -COLUMNS * SIZE // 2, -ROWS * SIZE // 2  # where column 0 and row 0 begin
-# The map has grown to the west since it was first made. The columns there count down from -1, so that no chunk changed its name.
-FIRST = -9
-DEEP = 24  # those columns have only so many rows: nobody gets up the walls that are further south
+FIRST, DEEP = A.first, ROWS if A.deep is None else A.deep
 LEFT, WIDE = WEST + FIRST * SIZE, (COLUMNS - FIRST) * SIZE  # the west edge of the map, and how far it is to the east edge
+# The squares of a kilometre that the survey has to cover: the most western and northern one, and how many there are each way.
+E0, N0 = (MIDDLE[0] + LEFT) // 1000, (MIDDLE[1] - NORTH) // 1000
+TILES, DOWN = (MIDDLE[0] - WEST) // 1000 - E0 + 1, N0 - (MIDDLE[1] + NORTH) // 1000 + 1
 # The survey has a few more pixels than the map on every side. Pixel (0, 0) of it stands at (X0, Z0).
-E0, TILES = 2629, 18
-W, H_, X0, Z0 = TILES * 500, 7000, E0 * 1000 + 1 - MIDDLE[0], MIDDLE[1] - 1164999
+W, H_, X0, Z0 = TILES * 500, DOWN * 500, E0 * 1000 + 1 - MIDDLE[0], MIDDLE[1] - (N0 * 1000 + 999)
+assert min(LEFT - X0, NORTH - Z0, X0 + W * CELL + WEST, Z0 + H_ * CELL + NORTH) >= 16, 'the map comes too near to the edge of the squares: move the middle'
+assert (LEFT - X0) % CELL == (NORTH - Z0) % CELL == 0, 'both numbers of the middle have to be odd'
 STEP = 1.5  # metres between two points of a run while it is being groomed
 DIG = 3  # metres that a groomer cuts or fills before the run starts to tilt with the hill
 SNOW, PISTE, FOREST, ROCK, WATER, BUILDING, ROAD, RAIL, SCREE, GLACIER = range(10)
@@ -32,24 +70,43 @@ smooth = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - 
 length = lambda q: float(np.hypot(*np.diff(q, axis=0).T).sum())
 
 
-def lv95(lat, lon):
-    """Swiss coordinates from latitude and longitude, by the formula that swisstopo publishes."""
-    p, l = (lat * 3600 - 169028.66) / 1e4, (lon * 3600 - 26782.5) / 1e4
-    e = 2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l**3
-    n = 1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p**3
-    return e, n
+# ---------- coordinate systems and surveys ----------
+# Each country has its own of both. A grid says how to get from latitude and longitude to metres east and north, and back, where
+# to fetch the survey, and how to read a square kilometre of it. For another country, add another class here and name it in GRIDS.
+class Swiss:
+    """LV95 and swissALTI3D, by swisstopo."""
+
+    def to(lat, lon):
+        """East and north, by the formula that swisstopo publishes. It takes numbers or arrays."""
+        p, l = (lat * 3600 - 169028.66) / 1e4, (lon * 3600 - 26782.5) / 1e4
+        e = 2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l**3
+        n = 1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p**3
+        return e, n
+
+    def back(e, n):
+        """Latitude and longitude, by the formula that swisstopo publishes."""
+        y, x = (e - 2600000) / 1e6, (n - 1200000) / 1e6
+        lon = 2.6779094 + 4.728982 * y + 0.791484 * y * x + 0.1306 * y * x * x - 0.0436 * y**3
+        lat = 16.9023892 + 3.238272 * x - 0.270978 * y * y - 0.002528 * x * x - 0.0447 * y * y * x - 0.0140 * x**3
+        return lat * 100 / 36, lon * 100 / 36
+
+    def files(e, n):
+        """The name of the file of a square kilometre, and the addresses where it may be. The survey of each year has its own."""
+        at = 'https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_{0}_{1}-{2}/swissalti3d_{0}_{1}-{2}_2_2056_5728.tif'
+        return f'{e}-{n}.tif', [at.format(year, e, n) for year in range(2026, 2016, -1)]
+
+    def tile(folder, e, n):
+        """The heights above the sea of the square kilometre whose south-west corner is at e and n (in km): 500 rows from north to
+        south of 500 heights from west to east. The first one stands 1 m from the west edge and 1 m from the north edge."""
+        return np.asarray(Image.open(folder / f'{e}-{n}.tif'), 'f4')
 
 
-def degrees(e, n):
-    """Latitude and longitude from Swiss coordinates, by the formula that swisstopo publishes."""
-    y, x = (e - 2600000) / 1e6, (n - 1200000) / 1e6
-    lon = 2.6779094 + 4.728982 * y + 0.791484 * y * x + 0.1306 * y * x * x - 0.0436 * y**3
-    lat = 16.9023892 + 3.238272 * x - 0.270978 * y * y - 0.002528 * x * x - 0.0447 * y * y * x - 0.0140 * x**3
-    return lat * 100 / 36, lon * 100 / 36
+GRIDS = dict(swiss=Swiss)
+GRID = GRIDS[A.grid]
 
 
 def place(lat, lon):
-    e, n = lv95(lat, lon)
+    e, n = GRID.to(lat, lon)
     return e - MIDDLE[0], MIDDLE[1] - n
 
 
@@ -70,8 +127,8 @@ def survey():
     if not f.exists():
         out = np.memmap(f, 'f4', 'w+', shape=(H_, W))
         for i in range(TILES):
-            for j in range(14):
-                a = np.asarray(Image.open(DATA / 'tiles' / f'{E0 + i}-{1164 - j}.tif'), 'f4')
+            for j in range(DOWN):
+                a = GRID.tile(DATA / 'tiles', E0 + i, N0 - j)
                 assert a.min() > 0, 'a tile has holes'
                 out[j * 500 : j * 500 + 500, i * 500 : i * 500 + 500] = a - BASE
         out.flush()
@@ -311,7 +368,7 @@ def find_runs(S, tracks):
         name, number = tag(e, 'piste:name', 'name'), tag(e, 'piste:ref', 'ref', 'piste:number') or tag(e, 'name').split(' ')[0]
         number = number if number[:1].isdigit() else ''
         # Areas only say how wide a run is. Nobody grooms the freeride lines, or a run that is closed for good.
-        if tag(e, 'area') == 'yes' or tag(e, 'piste:difficulty') not in COLOUR or 'stillgelegt' in name:
+        if tag(e, 'area') == 'yes' or tag(e, 'piste:difficulty') not in COLOUR or any(w in name for w in A.not_groomed):
             continue
         q = line_of(e['geometry'])
         if len(q) < 2 or length(q) < 5:
@@ -320,13 +377,12 @@ def find_runs(S, tracks):
         loose = bool(tag(e, 'tunnel') or tag(e, 'bridge'))
         if not loose and y[0] < y[-1] - (1 if length(q) < 100 else 3):
             q = q[::-1]
-        # Some names are those of races, and the game does without them.
-        for race in ('Weltcup-Abfahrt', 'Weltcup ', 'Variante Inferno', 'Fis'):
-            name = name.replace(race, '')
+        for word in A.forget:
+            name = name.replace(word, '')
         name = name.strip()
         if number and name.startswith(number + ' '):
             name = name[len(number) :].strip()
-        if name.startswith('Speedcheck') or name.isdigit():
+        if name.startswith(tuple(A.nameless)) or name.isdigit():
             name = ''
         ways.append(
             dict(
@@ -409,7 +465,7 @@ def find_runs(S, tracks):
                 free &= (houses[i, j] == 0) & (filled | (np.abs(at(S, x, z) - raw) < DIG + 0.4 * m))
                 half[s] += open_
                 clear[s] += free
-        usual = 5.5 if run['number'] in ('36', '37') else 7 if run['colour'] == 'blue' else 8
+        usual = A.widths.get(run['number'], 7 if run['colour'] == 'blue' else 8)
         wide = median_filter(np.where(half.sum(0) > 6, half.mean(0), usual), 21, mode='nearest')
         wide = np.minimum(wide, np.maximum(clear.min(0) - 2, 3))
         run['wide'] = np.clip(gaussian_filter1d(wide, 12, mode='nearest'), 3, 14)
@@ -517,6 +573,8 @@ def find_lifts(H):
         kind = KINDS.get(tag(e, 'aerialway'))
         if e['type'] != 'way' or not kind or tag(e, 'planned', 'disused:aerialway', 'abandoned'):
             continue
+        if tag(e, 'name') in A.left_out:
+            continue
         q = line_of(e['geometry'])
         real = np.array([(round(g['lat'], 7), round(g['lon'], 7)) in pylon for g in e['geometry']])
         if not inside(q, 10).all():
@@ -559,22 +617,9 @@ def find_lifts(H):
             except ValueError:
                 pass
         lifts.append(lift)
-    # Players tell each other which lift they are on by its place in this list. The lifts that the map gained when it grew to the west
-    # therefore come after all of those that it had before.
+    # Players tell each other which lift they are on by its place in this list. The lifts that a map gains when it grows to
+    # the west therefore come after all of those that it had before.
     return sorted(lifts, key=lambda l: min(p[0] for p in l['points']) < WEST)
-
-
-LINES = [  # name, kind, the stations that it goes through
-    ('Wengernalpbahn', 'rack', ['Lauterbrunnen', 'Wengen', 'Wengernalp', 'Kleine Scheidegg']),
-    ('Wengernalpbahn', 'rack', ['Kleine Scheidegg', 'Grindelwald Grund', 'Grindelwald']),
-    ('Jungfraubahn', 'rack', ['Kleine Scheidegg', 'Eigergletscher']),
-    ('Bergbahn Lauterbrunnen-Mürren', 'rail', ['Grütschalp', 'Winteregg', 'Mürren']),
-    ('Berner Oberland-Bahn', 'rail', ['Zweilütschinen', 'Lauterbrunnen']),
-    ('Berner Oberland-Bahn', 'rail', ['Zweilütschinen', 'Grindelwald']),
-    ('Allmendhubelbahn', 'funicular', ['Mürren', 'Allmendhubel']),
-]
-# The numbers that the tracks of each railway have on the map.
-REF = {'Wengernalpbahn': ('316', '317'), 'Jungfraubahn': ('318',), 'Bergbahn Lauterbrunnen-Mürren': ('313',), 'Berner Oberland-Bahn': ('311', '312')}
 
 
 def lay(S, H, pts):
@@ -621,17 +666,20 @@ def find_stops():
 
 def trace_rail(S):
     """The shortest way along the tracks between the stations, so that no siding or yard is taken for the line. Each point is x, z,
-    and 1 in a tunnel or 2 on a bridge."""
+    and 1 in a tunnel or 2 on a bridge. A railway in the settings has a `name`, a `kind` (rail, rack or funicular), the stations that
+    it goes `through` and the numbers that its tracks have on the map (`refs`). A funicular is the tracks with its name, from the lowest
+    place to the highest. If the map has no stations for it, `ends` names the lower and the upper one."""
     import heapq
 
-    tracks = [e for e in read('valley') if tag(e, 'railway') in ('narrow_gauge', 'funicular') and e['type'] == 'way']
+    tracks = [e for e in read('valley') if tag(e, 'railway') in ('rail', 'narrow_gauge', 'funicular') and e['type'] == 'way']
     lines, stops = [], find_stops()
-    for name, kind, through in LINES:
+    for line in A.railways:
+        name, kind = line['name'], line['kind']
         links, spot, mine = {}, {}, set()
         for e in tracks:
             if (tag(e, 'name') == name) != (kind == 'funicular'):
                 continue
-            own = kind == 'funicular' or tag(e, 'ref') in REF.get(name, ())
+            own = kind == 'funicular' or tag(e, 'ref') in line['refs']
             ref, hidden = tag(e, 'ref'), 1 if tag(e, 'tunnel') not in ('', 'building_passage') else 2 if tag(e, 'bridge') else 0
             cost = (3 if tag(e, 'service') else 1) * (1 if own else 1.5 if not ref else 6)
             q, keys = line_of(e['geometry']), [(g['lat'], g['lon']) for g in e['geometry']]
@@ -648,7 +696,7 @@ def trace_rail(S):
             ends = [keys[int(ys.argmin())], keys[int(ys.argmax())]]
         else:
             ends = []
-            for s in through:
+            for s in line['through']:
                 near = [(np.hypot(*(where - p).T).min(), int(np.hypot(*(where - p).T).argmin())) for p in stops.get(s, [])]
                 if not near:
                     print('no station called', s)
@@ -704,25 +752,19 @@ def climb(H, pts):
 LEVEL = 32  # metres of level track that a train needs at a station
 
 
-# Houses that the game has made up, because every summit wants one: a round one on the Schilthorn and a chalet at Birg. Each stands
-# where the snow is most level, clear of the runs and of the ways out of the cable cars.
-LODGES = [('lookout', -10138, 1696), ('chalet', -8462, 1201)]
-MURREN = -4900  # the houses of Mürren and Gimmelwald stand west of this
-
-
 def find_rail(S, H, off, tracks):
     lines = [{**t, 'points': climb(H, t['points']) if t['kind'] == 'funicular' else rail_to_snow(H, off, lay(S, H, t['points']))} for t in tracks]
     served, stops = [], find_stops()
     for name, spots in stops.items():
-        for p in spots:
+        name = A.stations.get(name, name)
+        for p in spots if name else ():
             best = min(((math.dist(p, (v[0], v[2])), v) for l in lines for v in l['points']), key=lambda t: t[0])
             if best[0] < 60 and not any(s['name'] == name and math.dist(p, (s['x'], s['z'])) < 200 for s in served):
                 served.append(dict(name=name, x=best[1][0], y=best[1][1], z=best[1][2]))
-    # The map has no stations for the funicular. The upper one is called after the hill, and the lower one after the railway.
-    for name, kind, through in LINES:
+    for line in A.railways:
         for l in lines:
-            if kind == l['kind'] == 'funicular':
-                for s, p in ((name, l['points'][0]), (through[-1], l['points'][-1])):
+            if l['name'] == line['name'] and 'ends' in line:
+                for s, p in zip(line['ends'], (l['points'][0], l['points'][-1])):
                     served.append(dict(name=s, x=p[0], y=p[1], z=p[2]))
     return dict(stations=served, lines=lines)
 
@@ -811,8 +853,8 @@ def find_houses(S, runs, lifts):
                     if high <= 2.5:
                         continue
                 # One box round a big building with wings would stand on a high wall of stone where the ground is steep, so each wing
-                # gets its own roof and its own ground. The villages on the other side of the valley keep the houses that they have.
-                parts = list(wings(box, q)) if best[1] < MURREN and best[0] > 1000 and area < 0.8 * best[0] and kind != 2 else []
+                # gets its own roof and its own ground.
+                parts = list(wings(box, q)) if A.wings[0] < best[1] < A.wings[1] and best[0] > 1000 and area < 0.8 * best[0] and kind != 2 else []
                 for part in parts or [box]:
                     houses.append((*part, high, kind, float(at(S, part[0], part[1])), area, q))
     print(gone, 'houses left out because they stand on a run or where a lift ends, and', low, 'under a rope')
@@ -1001,22 +1043,35 @@ def far_grid(S, H, cover, peaks):
     return out, most
 
 
-RIM = -19200, -13312  # the north-west corner of the land round the valley
+RIM = LEFT - A.rim[0], NORTH - A.rim[1]  # the north-west corner of the land round the map
+
+
+def squares(lat, lon):
+    """The Copernicus squares of one degree that some places lie in, by the latitude and the longitude of their south-west corner."""
+    return sorted({(int(a), int(b)) for a, b in zip(np.floor(lat).ravel(), np.floor(lon).ravel())})
+
+
+def rim_places():
+    w, h = (A.rim[0] + WIDE + A.rim[2]) // 64, (A.rim[1] + ROWS * SIZE + A.rim[3]) // 64
+    xx, zz = np.meshgrid(RIM[0] + np.arange(w) * 64, RIM[1] + np.arange(h) * 64)
+    return GRID.back(xx + MIDDLE[0], MIDDLE[1] - zz)
+
+
+square = lambda north, east: f'{"NS"[north < 0]}{abs(north):02}_{"EW"[east < 0]}{abs(east):03}'
 
 
 def rim_grid(near, near_cover):
     """The land round the valley at 64 m, from the Copernicus model of the earth, with the survey in the middle."""
-    w, h, cell = 500, 416, 64
-    x, z = RIM[0] + np.arange(w) * cell, RIM[1] + np.arange(h) * cell
-    xx, zz = np.meshgrid(x, z)
-    lat, lon = degrees(xx + MIDDLE[0], MIDDLE[1] - zz)
+    lat, lon = rim_places()
+    (h, w), cell = lat.shape, 64
     out = np.zeros((h, w), 'f4')
-    for east in (7, 8):
-        im = Image.open(DATA / 'rim' / f'E00{east}.tif')
-        u, v = (lon - east) * 3600 - 0.5, (47 - lat) * 3600 - 0.5
-        on = (lon >= east) & (lon < east + 1)
+    for north, east in squares(lat, lon):
+        im = Image.open(DATA / 'rim' / f'{square(north, east)}.tif')
+        wide, high = im.size
+        u, v = (lon - east) * wide - 0.5, (north + 1 - lat) * high - 0.5
+        on = (lon >= east) & (lon < east + 1) & (lat >= north) & (lat < north + 1)
         box = [int(u[on].min()) - 3, int(v[on].min()) - 3, int(u[on].max()) + 4, int(v[on].max()) + 4]
-        box = [max(box[0], 0), box[1], min(box[2], 3600), box[3]]
+        box = [max(box[0], 0), max(box[1], 0), min(box[2], wide), min(box[3], high)]
         a = gaussian_filter(np.asarray(im.crop(box), 'f4'), (0.7, 1.0))
         out[on] = map_coordinates(a, [v[on] - box[1], u[on] - box[0]], order=1, mode='nearest') - BASE
     gz, gx = np.gradient(out, cell)
@@ -1077,7 +1132,7 @@ def report(S, H, runs):
             print(' ', r['number'], r['name'], r['colour'], *d)
 
 
-def main():
+def make():
     WORK.mkdir(exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     S = survey()
@@ -1112,6 +1167,7 @@ def main():
             x, z = next(shapes([e]))[0][0].mean(0)
             if inside(np.array([[x, z]]))[0]:
                 places.append(dict(name=tag(e, 'name'), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
+    for_the_model(S)
     near, near_cover = far_grid(S, H, cover, peaks)
     write_far(near, near_cover, *rim_grid(near, near_cover))
     by = {}
@@ -1120,9 +1176,11 @@ def main():
     sizes = {(c, r): write_chunk(c, r, H, cover, trees[c, r], by.get((c, r), [])) for r in range(ROWS) for c in range(FIRST, COLUMNS) if c >= 0 or r < DEEP}
     every = round(6 / STEP)
     kept = lambda n: np.unique(np.append(np.arange(0, n - every // 2, every), n - 1))
-    first = max((r for r in runs if r['number'] == '36'), key=lambda r: r['y'][0])
-    way = first['p'][20] - first['p'][0]
-    start = dict(name='Kleine Scheidegg', x=one(first['p'][4][0]), z=one(first['p'][4][1]), yaw=round(math.atan2(way[0], way[1]), 3))
+    start = {}
+    if A.start:
+        first = max((r for r in runs if r['number'] == A.start[1]), key=lambda r: r['y'][0])
+        way = first['p'][20] - first['p'][0]
+        start = dict(start=dict(name=A.start[0], x=one(first['p'][4][0]), z=one(first['p'][4][1]), yaw=round(math.atan2(way[0], way[1]), 3)))
     area = dict(
         base=BASE,
         chunk=SIZE,
@@ -1133,14 +1191,14 @@ def main():
         deep=DEEP,
         columns=COLUMNS,
         rows=ROWS,
-        start=start,
+        **start,
         runs=[
             dict(number=r['number'], name=r['name'], colour=r['colour'], points=[[one(v) for v in p] for p in np.column_stack([r['p'], r['wide']])[kept(len(r['p']))]])
             for r in runs
         ],
         lifts=lifts,
         rail=rail,
-        lodges=[dict(kind=k, x=x, y=one(at(H, x, z)), z=z) for k, x, z in LODGES],
+        lodges=[dict(kind=k, x=x, y=one(at(H, x, z)), z=z) for k, x, z in A.lodges],
         places=places,
     )
     (OUT / 'area.json').write_text(json.dumps(area, ensure_ascii=False, separators=(',', ':')) + '\n')
@@ -1152,5 +1210,80 @@ def main():
     print('heights', round(float(H.min()) + BASE), 'to', round(float(H.max()) + BASE), 'm;', len(places), 'places')
 
 
+def for_the_model(S):
+    """What tools/relief.js needs: the heights every 4 m, and the lines of the map in the metres of the game. `relief` in the
+    settings has the summit to fly to (`top`), how high the forest goes (`trees`), and `villages`: the latitude and longitude of each,
+    how many houses to draw, and how many metres it spreads over."""
+    h = np.concatenate([S[r : r + 500].reshape(250, 2, W // 2, 2).mean((1, 3)) for r in range(0, H_, 500)])
+    np.save(WORK / 'heights.npy', h + np.float32(BASE))
+    ways = [dict(tags=e['tags'], points=line_of(e['geometry']).tolist()) for e in read('valley') if e['type'] == 'way' and e.get('geometry')]
+    villages = [dict(at=place(lat, lon), houses=n, metres=far) for lat, lon, n, far in A.relief['villages']]
+    about = dict(x=X0 - 1, z=Z0 - 1, wide=WIDE, middle=MIDDLE, trees=A.relief['trees'], top=place(*A.relief['top']), villages=villages, ways=ways)
+    (WORK / 'lines.json').write_text(json.dumps(about))
+
+
+# ---------- fetching ----------
+OVERPASS = ('https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter')
+QUERIES = dict(
+    valley='(way["piste:type"=downhill];way[aerialway];way[railway~"^(rail|narrow_gauge|funicular)$"];node[place];);out geom;',
+    pylons='way[aerialway];node(w)[aerialway];out body;',
+    pistes='relation["piste:type"=downhill];out geom;',
+    nodes='(node[railway~"^(station|halt)$"];node[natural~"^(peak|saddle)$"];);out body;',
+    ways='way[highway~"^(primary|secondary|tertiary|unclassified|residential|service|track|living_street|pedestrian)$"];out geom;',
+    build='wr[building];out geom;',
+    land='(wr[natural~"^(wood|scrub|scree|bare_rock|glacier|water|shingle|cliff)$"];wr[landuse=forest];way[waterway~"^(river|stream|canal)$"];);out geom;',
+)
+
+
+def load(url, to, data=None, good=lambda b: True):
+    """Fetches one file, unless it is there already. The answer says whether it is there now."""
+    if to.exists():
+        return True
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data, {'User-Agent': 'terrain-tools/1.0'}), timeout=300) as r:
+            b = r.read()
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        if getattr(e, 'code', 0) not in (403, 404):
+            print(url, e)
+        return False
+    if not good(b):
+        return False
+    to.with_suffix('.part').write_bytes(b)
+    to.with_suffix('.part').rename(to)
+    return True
+
+
+def fetch():
+    for part in ('tiles', 'rim', 'osm'):
+        (DATA / part).mkdir(parents=True, exist_ok=True)
+    missing = []
+    for e in range(E0, E0 + TILES):
+        for n in range(N0, N0 - DOWN, -1):
+            name, urls = GRID.files(e, n)
+            if not any(load(u, DATA / 'tiles' / name) for u in urls):
+                missing.append(name)
+    for north, east in squares(*rim_places()):
+        name = 'Copernicus_DSM_COG_10_{}_00_{}_00_DEM'.format(*square(north, east).split('_'))
+        if not load(f'https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif', DATA / 'rim' / f'{square(north, east)}.tif'):
+            missing.append(name)
+    lat, lon = GRID.back(np.array([LEFT, LEFT, -WEST, -WEST]) + MIDDLE[0], MIDDLE[1] - np.array([NORTH, -NORTH] * 2))
+    box = f'{lat.min():.4f},{lon.min():.4f},{lat.max():.4f},{lon.max():.4f}'
+    whole = lambda b: b'"elements"' in b and b'"remark"' not in b
+    for name, query in QUERIES.items():
+        data = urllib.parse.urlencode(dict(data=f'[out:json][timeout:240][bbox:{box}];{query}')).encode()
+        to = DATA / 'osm' / f'{name}.json'
+        if to.exists():
+            continue
+        # The servers are shared by everybody, so each question is asked once at a time, with a pause after it.
+        for url in OVERPASS * 2:
+            if load(url, to, data, whole):
+                break
+            time.sleep(20)
+        else:
+            missing.append(name)
+        time.sleep(5)
+    print('missing:', ', '.join(missing) or 'nothing')
+
+
 if __name__ == '__main__':
-    main()
+    dict(fetch=fetch, make=make)[TASK]()

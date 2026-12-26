@@ -68,7 +68,7 @@ export function open({ about, lines, roads = [], far, worker }) {
   const keyAt = (c, r) => `${c}_${r}`,
     slotOf = (c, r) => mod(r, SIDE) * SIDE + mod(c, SIDE),
     // The map has one more row of pieces all round it, which the worker makes up, so that the last real ones have neighbours too.
-    exists = (c, r) => (([a, b]) => Math.max(Math.abs(a - c), Math.abs(b - r)) <= 1)(nearest(c, r)),
+    exists = (c, r) => (([a, b]) => Math.max(Math.abs(a - c), Math.abs(b - r)) <= 1)(nearest(about, c, r)),
     within = (c, r) => c >= origin[0] && r >= origin[1] && c < origin[0] + SIDE && r < origin[1] + SIDE
 
   const farAt = coarse(far)

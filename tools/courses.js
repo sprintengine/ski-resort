@@ -2,11 +2,12 @@
 // mountain and writes public/courses.js, which the game, the server and the tests all use:
 //   node tools/courses.js
 import fs from 'node:fs'
-import path from 'node:path'
+import { AREAS } from '../public/areas.js'
 import { apart, atlas, dots, readVillage } from '../public/houses.js'
-import { nearest, NORTH, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
+import { nearest, SIZE } from '../public/unpack.js'
 import { build } from '../public/world.js'
 import { plan } from '../public/signs.js'
+import { chunks, openArea } from './open.js'
 import { rooms } from './rooms.js'
 
 // A new number starts every list of times afresh. It has to grow when a gate moves.
@@ -21,26 +22,30 @@ const IN = 6,
   BEAMS = 30 // metres between the two beams of a trap
 // `runs` are places in the list of area.json. A course that goes down many of them only names its two ends. `skip` and `out` are metres
 // that are left out at its ends, where something stands in the way.
-const WENGEN = [
-  { id: 'lauberhorn', name: 'Lauberhorn', runs: [101] },
-  { id: 'slalom', name: 'Lauberhorn Slalom', runs: [104] },
-  { id: 'stocki', name: 'Stöckipiste', runs: [93] },
-  { id: 'blackrock', name: 'Black Rock', runs: [83] },
-  { id: 'punchball', name: 'Punchball', runs: [75] },
-  { id: 'mannlichen', name: 'Männlichen to Grindelwald', from: [-1937, -4564], to: [2850, -5214], skip: 36 }, // past the signpost
-  { id: 'wengen', name: 'Kleine Scheidegg to Wengen', runs: [87], out: 190 }, // before the lanes of the village
-  { id: 'grund', name: 'Kleine Scheidegg to Grund', runs: [61] },
-  { id: 'schilthorn', name: 'Schilthorn', runs: [35] },
-  { id: 'direttissima', name: 'Direttissima', runs: [34] },
-]
+const COURSES = {
+  wengen: [
+    { id: 'lauberhorn', name: 'Lauberhorn', runs: [101] },
+    { id: 'slalom', name: 'Lauberhorn Slalom', runs: [104] },
+    { id: 'stocki', name: 'Stöckipiste', runs: [93] },
+    { id: 'blackrock', name: 'Black Rock', runs: [83] },
+    { id: 'punchball', name: 'Punchball', runs: [75] },
+    { id: 'mannlichen', name: 'Männlichen to Grindelwald', from: [-1937, -4564], to: [2850, -5214], skip: 36 }, // past the signpost
+    { id: 'wengen', name: 'Kleine Scheidegg to Wengen', runs: [87], out: 190 }, // before the lanes of the village
+    { id: 'grund', name: 'Kleine Scheidegg to Grund', runs: [61] },
+    { id: 'schilthorn', name: 'Schilthorn', runs: [35] },
+    { id: 'direttissima', name: 'Direttissima', runs: [34] },
+  ],
+}
 // Where the middle of the trap is, in metres down the run. `warn` puts a sign in front of one that comes as a surprise.
-const TRAPS = [
-  { id: 'lauberhorn', name: 'Lauberhorn', runs: [101], at: 3102 },
-  { id: 'direttissima', name: 'Direttissima', runs: [34], at: 190, warn: true },
-  { id: 'gimmelwald', name: 'Gimmelwald', runs: [80], at: 1022 },
-  { id: 'blackrock', name: 'Black Rock', runs: [83], at: 704 },
-  { id: 'mannlichen', name: 'Männlichen', from: [-1937, -4564], to: [2850, -5214], at: 348 },
-]
+const TRAPS = {
+  wengen: [
+    { id: 'lauberhorn', name: 'Lauberhorn', runs: [101], at: 3102 },
+    { id: 'direttissima', name: 'Direttissima', runs: [34], at: 190, warn: true },
+    { id: 'gimmelwald', name: 'Gimmelwald', runs: [80], at: 1022 },
+    { id: 'blackrock', name: 'Black Rock', runs: [83], at: 704 },
+    { id: 'mannlichen', name: 'Männlichen', from: [-1937, -4564], to: [2850, -5214], at: 348 },
+  ],
+}
 const HOME = [
     { id: 'watercolour', run: 0, colour: 'blue' },
     { id: 'vermilion', run: 1, colour: 'red' },
@@ -196,7 +201,7 @@ function trap({ id, name, pts, at, warn }, place) {
   }
 }
 
-/* ---------- the two mountains ---------- */
+/* ---------- the mountains ---------- */
 function atHome() {
   const world = build(),
     run = (i) => world.runs[i].pts.map((p) => [p[0], p[1], world.runs[i].w * (p[2] ?? 1)]),
@@ -212,43 +217,39 @@ function atHome() {
     traps: HOME_TRAPS.map((t) => trap({ ...t, name: world.runs[t.run].title, pts: run(t.run) }, place)),
   }
 }
-async function inWengen() {
-  const dir = new URL('../public/wengen', import.meta.url).pathname,
-    read = (name) => fs.readFileSync(path.join(dir, name)),
-    area = JSON.parse(read('area.json')),
-    { runs } = area,
-    { list, level } = rooms(area, await unpackFar(read('far.bin'))),
+async function real(id) {
+  const opened = await openArea(id),
+    { place: area, about, maps, read } = opened,
+    { runs, west, north } = about,
+    { list, level } = rooms({ ...about, ways: undefined }, maps, area.stops),
     { houses, signs } = await readVillage(read('village.bin')),
     spots = dots(runs, 2),
     wide = atlas(spots, 32, (p) => p.w + 10),
     built = atlas([...houses, ...list], 32, (b) => hypot(b.w, b.d) / 2 + 8),
-    chunks = new Map(),
-    trees = new Map()
-  const keyAt = (x, z) => nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE))
-  const fetch = async (pts) => {
-    for (const [x, z] of pts)
-      for (const dx of [-60, 60])
-        for (const dz of [-60, 60]) {
-          const [c, r] = keyAt(x + dx, z + dz),
-            key = `${c}_${r}`
-          if (chunks.has(key)) continue
-          const part = await unpack(read(`${key}.bin`), c, r)
-          chunks.set(key, part.height)
-          for (const t of part.trees) {
-            const k = `${Math.floor(t.x / 8)} ${Math.floor(t.z / 8)}`
-            trees.has(k) ? trees.get(k).push(t) : trees.set(k, [t])
-          }
-        }
-  }
-  const survey = (x, z) => chunks.get(keyAt(x, z).join('_'))(x, z),
-    height = (x, z) => level(x, z, survey(x, z))
+    trees = new Map(),
+    wanted = new Set()
+  for (const [x, z] of runs.flatMap((r) => r.points))
+    for (const dx of [-60, 60])
+      for (const dz of [-60, 60])
+        wanted.add(nearest(about, Math.floor((x + dx - west) / SIZE), Math.floor((z + dz - north) / SIZE)).join('_'))
+  const chunk = await chunks(
+    opened,
+    (part) => {
+      for (const t of part.trees) {
+        const k = `${Math.floor(t.x / 8)} ${Math.floor(t.z / 8)}`
+        trees.has(k) ? trees.get(k).push(t) : trees.set(k, [t])
+      }
+      return part.height
+    },
+    wanted,
+  )
+  const height = (x, z) => level(x, z, chunk(x, z)(x, z))
   const treed = (x, z) => {
     for (let a = -1; a < 2; a++)
       for (let b = -1; b < 2; b++)
         for (const t of trees.get(`${Math.floor(x / 8) + a} ${Math.floor(z / 8) + b}`) || []) if (hypot(t.x - x, t.z - z) < 3) return true
     return false
   }
-  await fetch(runs.flatMap((r) => r.points))
   const place = {
       height,
       free: (x, z) =>
@@ -263,8 +264,8 @@ async function inWengen() {
     return ['black', 'red', 'blue'].find((c) => own.includes(c))
   }
   return {
-    courses: WENGEN.map((c) => course({ ...c, colour: hardest(c), pts: line(c) }, place)),
-    traps: TRAPS.map((t) => trap({ ...t, pts: line(t) }, place)),
+    courses: COURSES[id].map((c) => course({ ...c, colour: hardest(c), pts: line(c) }, place)),
+    traps: TRAPS[id].map((t) => trap({ ...t, pts: line(t) }, place)),
   }
 }
 // The shortest way down the runs from one place to another. Going up costs forty times as much as going down.
@@ -327,8 +328,9 @@ function route(runs, height, from, to) {
 
 /* ---------- the file ---------- */
 export async function text() {
-  const all = { home: atHome(), wengen: await inWengen() },
-    lit = (v) =>
+  const all = { home: atHome() }
+  for (const { id, data } of AREAS) if (data) all[id] = await real(id)
+  const lit = (v) =>
       typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(lit).join(', ')}]` : typeof v === 'object' ? obj(v) : String(v),
     obj = (o) =>
       `{ ${Object.entries(o)

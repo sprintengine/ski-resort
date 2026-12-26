@@ -1,15 +1,16 @@
 // Finds where somebody who only slides down the hill beside a run comes to a deadly wall. There are few such places, and the resort puts
 // a rope along the edge of the run there, and signs where the wall is further off. It reads the chunks, area.json, ways.json,
-// far.bin, roads.bin and village.bin in public/wengen, and writes cliffs.json there, so it runs after the tools that make those:
-//   node tools/cliffs.js [folder]
+// far.bin, roads.bin and village.bin in public/<area>, and writes cliffs.json there, so it runs after the tools that make those:
+//   node tools/cliffs.js <area> [folder]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { apart, atlas, dots, readVillage } from '../public/houses.js'
 import { readRoads } from '../public/roads.js'
 import { DEADLY, pitch, ROCK } from '../public/ski.js'
-import { COVER, nearest, NORTH, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
+import { COVER, nearest, SIZE } from '../public/unpack.js'
 import { level } from '../public/ropeway.js'
+import { chunks, openArea } from './open.js'
 import { rooms } from './rooms.js'
 import { paving } from './streets.js'
 
@@ -23,38 +24,27 @@ const EVERY = 6, // metres between two places along an edge
   APART = 60, // metres between two signs
   AWAY = SIGNED + 140 // how far from a run anybody is followed
 
-export async function cliffs(dir) {
-  const read = (name) => fs.readFileSync(path.join(dir, name)),
-    about = { ...JSON.parse(read('area.json')), ways: JSON.parse(read('ways.json')) },
-    paved = paving((await readRoads(read('roads.bin'))).roads),
-    chunks = new Map()
+export async function cliffs(id, folder) {
+  const opened = await openArea(id, folder),
+    { place, read, about, maps } = opened,
+    { west, north } = about,
+    paved = paving((await readRoads(read('roads.bin'))).roads)
   // Only the ground near the runs matters.
   const wanted = new Set()
   for (const { points } of about.runs)
     for (const [x, z] of points)
       for (const u of [-1, 1])
         for (const v of [-1, 1])
-          wanted.add(nearest(Math.floor((x + u * AWAY - WEST) / SIZE), Math.floor((z + v * AWAY - NORTH) / SIZE)).join('_'))
-  for (const key of wanted) {
-    const [c, r] = key.split('_').map(Number),
-      { height, cover } = await unpack(read(`${key}.bin`), c, r)
-    chunks.set(key, { height, cover, c, r })
-  }
-  let last = null // most questions are about the piece that the one before was about
-  const chunk = (x, z) => {
-      const c = Math.floor((x - WEST) / SIZE),
-        r = Math.floor((z - NORTH) / SIZE)
-      if (last?.c !== c || last.r !== r) last = chunks.get(nearest(c, r).join('_'))
-      return last
-    },
-    { list, pads } = rooms(about, await unpackFar(read('far.bin'))),
+          wanted.add(nearest(about, Math.floor((x + u * AWAY - west) / SIZE), Math.floor((z + v * AWAY - north) / SIZE)).join('_'))
+  const chunk = await chunks(opened, ({ height, cover, column, row }) => ({ height, cover, c: column, r: row }), wanted),
+    { list, pads } = rooms(about, maps, place.stops),
     flat = atlas(pads, 64, (p) => p.w + p.d + 32),
     height = (x, z) => level(flat.at(x, z), x, z, paved.level(x, z, chunk(x, z).height(x, z))),
     cover = (x, z) => {
       const { c, r, cover } = chunk(x, z),
         n = Math.sqrt(cover.length),
         at = (v) => Math.max(0, Math.min(n - 1, Math.round((v / SIZE) * n)))
-      return cover[at(z - NORTH - r * SIZE) * n + at(x - WEST - c * SIZE)]
+      return cover[at(z - north - r * SIZE) * n + at(x - west - c * SIZE)]
     },
     near = atlas(dots(about.runs, 2), 32, (p) => p.w + 8),
     // How far a place is outside the nearest run, or less than nothing on it.
@@ -177,8 +167,9 @@ export async function cliffs(dir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const dir = process.argv[2] || fileURLToPath(new URL('../public/wengen', import.meta.url)),
-    made = await cliffs(dir),
+  const [id, folder] = process.argv.slice(2),
+    { dir } = await openArea(id, folder),
+    made = await cliffs(id, folder),
     text = JSON.stringify(made)
   fs.writeFileSync(path.join(dir, 'cliffs.json'), text)
   const long = made.ropes.reduce((s, r) => {

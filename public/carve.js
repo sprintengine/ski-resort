@@ -3,7 +3,6 @@
 // out where every stroke of paint goes. It runs in a worker, so that the title never stands still, and relief.js does the painting.
 
 import { AREAS } from './areas.js'
-
 const GAP = 0.13 // between two blocks
 const FOOT = 0.05 // how much of a block is under its lowest ground
 const ROUND = 0.09 // the radius of the corners of a block
@@ -488,15 +487,18 @@ export function carve(maps, tall, facts = {}) {
   }
 }
 async function answer({ tall, only }) {
-  const r = await fetch('relief.json')
-  if (!r.ok) throw new Error(`relief.json ${r.status}`)
+  const read = async ({ id }) => {
+    const r = await fetch(`relief/${id}.json`)
+    if (!r.ok) throw new Error(`relief/${id}.json ${r.status}`)
+    return r.json()
+  }
   // A map has nothing to light up, and without the facts the model only loses that.
   const facts = only
       ? {}
       : await fetch('facts.json')
           .then((r) => (r.ok ? r.json() : {}))
           .catch(() => ({})),
-    maps = (await r.json()).filter((m) => !only || m.id === only),
+    maps = await Promise.all(AREAS.filter((a) => (only ? a.id === only : !a.hidden)).map(read)),
     made = carve(maps, tall, facts),
     parts = [made.table, ...made.mountains].flatMap((m) => [m.surface, m.strokes])
   postMessage(
