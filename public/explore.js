@@ -112,7 +112,7 @@ export function survey(area, { runs, places, planned = { lifts: [], trains: { st
     cells,
     lifts,
     // Nobody has to find the place where the first day begins.
-    places: places.map((p) => ({ ...p, counts: !without.has(p.id) && !(p.from && p.from === area.bottom) })),
+    places: places.map((p) => ({ ...p, counts: !without.has(p.id) && !(p.from && p.from === area.summit) })),
     spots: hidden.spots || [],
     reached,
     land: count(reached),
@@ -185,8 +185,9 @@ function open(map, place) {
 // The day begins there, which nobody has to discover.
 export function beginAt(map, place) {
   if (!knows(map, place)) open(map, place)
-  map.last ||= { id: place.id, name: place.name, x: place.x, z: place.z, yaw: place.yaw || 0 }
+  map.last ||= placed(place)
 }
+export const placed = ({ id, name, x, z, yaw = 0 }) => ({ id, name, x, z, yaw })
 // Something has let you out at `x` and `z`. `n` is the number of the lift, if it was one. The answer lists what is new, as `step` does.
 export function arrive(map, { x, z, n }) {
   const all = [],

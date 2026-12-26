@@ -51,7 +51,7 @@ test('all of it can be found from St. Anton by lift, by train and on skis', asyn
       facts,
       planned.trains,
       far,
-      spots.find((p) => p.from === here.bottom),
+      spots.find((p) => p.from === here.summit),
       (s) => ways.get(s.id),
     ),
     left = [

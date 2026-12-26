@@ -1,6 +1,5 @@
 // What can be chosen before the game has loaded, or without it. The parts of the game add their own.
 import { again } from './lessons.js'
-import { wasFree } from './mode.js'
 import { settings } from './settings.js'
 import './keys.js'
 
@@ -118,9 +117,9 @@ settings
     id: 'game.free',
     tab: 'Game',
     label: 'Go anywhere on the map',
-    hint: 'Start at any place, also where you have never been. Your maps go on painting themselves.',
+    hint: 'Turn this off to explore: you start at the top with a blank map, and paint it in as you go.',
     type: 'switch',
-    default: wasFree,
+    default: true,
   })
   .add({
     id: 'game.photos',
