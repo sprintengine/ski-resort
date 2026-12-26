@@ -8,11 +8,13 @@ export const CHEER = 1.45 // how long it is shown that a lesson has been done
 // `done(so, me, dt)` answers whether the skier has made the move. `so` is empty when the lesson comes, and holds what it has seen.
 const held = (so, on, dt) => (so.held = on ? (so.held || 0) + dt : 0)
 const speed = ({ v }) => Math.hypot(v.x, v.y, v.z)
-// A board and a sledge have the same ones, except where it says something else for them, and null is for a move that they do not have.
+// A board, a sledge and a thumb on the glass (`touch`) have the same ones, except where it says something else for them, and null is for a
+// move that they do not have.
 export const LESSONS = [
   {
     id: 'push',
     words: { keys: '<b>Hold</b> to push on and go faster.', stick: 'Push <b>up</b> to go faster.' },
+    touch: { words: { stick: 'Push the stick where you want to <b>go</b>.' } },
     done: (so, me, dt) => held(so, me.poling > 0.5 || me.drive > 0.5, dt) > 0.6,
   },
   {
@@ -36,11 +38,13 @@ export const LESSONS = [
         pad: 'Push up and <b>press</b> the stick to run and jump on.',
       },
     },
+    touch: null, // it comes by itself
     done: (so, me, dt) => held(so, me.sprint > 0.5, dt) > 0.8,
   },
   {
     id: 'carve',
     words: { keys: 'Tap <b>left</b> and <b>right</b> to carve.', stick: 'Push <b>a little</b> to each side to carve.' },
+    touch: { words: { stick: 'Push a little to <b>each side</b> to turn.' } },
     // Slow skis are swung round, because nothing holds them up on their edges yet.
     done(so, me) {
       const side = Math.abs(me.edge) > 0.3 ? me.edge : speed(me) < 7.5 && Math.abs(me.spin) > 0.5 ? me.spin : 0
@@ -51,6 +55,7 @@ export const LESSONS = [
   {
     id: 'skid',
     words: { keys: '<b>Hold</b> for longer to skid.', stick: 'Push <b>further</b> to skid.' },
+    touch: { words: { stick: 'Push <b>straight across</b> to turn hard.' } },
     sledge: {
       words: { keys: '<b>Hold</b> for longer to turn harder.', stick: 'Push <b>further</b> to turn harder.' },
       done: (so, me, dt) => held(so, me.slide > 0.25 && speed(me) > 1.5, dt) > 0.4,
@@ -73,6 +78,7 @@ export const LESSONS = [
       },
     },
     sledge: null,
+    touch: null,
     done: (so, me) => me.flick > 0 && !me.halt,
   },
   {
@@ -88,6 +94,7 @@ export const LESSONS = [
   {
     id: 'stop',
     words: { keys: 'Slow down, and <b>turn</b> as well to stop.' },
+    touch: { words: { stick: 'Pull <b>down</b> to stop.' }, done: (so, me, dt) => held(so, me.plough > 0.5 || me.mode === 'stop', dt) > 0.6, score: 'wedge' },
     done: (so, me, dt) => held(so, me.mode === 'stop', dt) > 0.35,
     board: {
       words: { keys: '<b>Hold</b> to slide sideways and stop.' },
@@ -101,10 +108,12 @@ export const LESSONS = [
     },
   },
 ]
-// The lesson with a number as it is for a kind of rider, or null when there is none for them.
-export const lessonFor = (i, kind = 'ski') => {
-  const l = LESSONS[i]
-  return kind in l ? l[kind] && { ...l, ...l[kind] } : l
+// The lesson with a number as it is for a kind of rider and for what they play with, or null when there is none for them.
+export const lessonFor = (i, kind = 'ski', by = 'keys') => {
+  const l = LESSONS[i],
+    own = by === 'touch' ? l.touch : undefined
+  if (l[kind] === null || own === null) return null
+  return { ...l, ...own, ...l[kind], ...(own && { words: own.words, done: own.done || l[kind]?.done || l.done }) }
 }
 // What a lesson says to someone who plays with the keys, with a thumb on the glass ('touch') or with a game pad ('pad').
 export const words = ({ words: w }, by) => (by === 'keys' ? w.keys : (by === 'pad' && w.pad) || w.stick || w.keys)
@@ -112,7 +121,7 @@ export const words = ({ words: w }, by) => (by === 'keys' ? w.keys : (by === 'pa
 // A lesson waits ('wait') until nothing else is going on, is shown ('show'), and is cheered ('cheer') once it has been done.
 export const begin = () => ({ i: 0, phase: 'wait', time: 0, shown: 0, so: {} })
 // `away` is whether something else needs the player now. The lesson goes away at once and comes back later.
-export function follow(l, me, dt, away) {
+export function follow(l, me, dt, away, by) {
   const to = (phase, time = 0) => Object.assign(l, { phase, time, so: {} }),
     next = (time) => {
       l.i++
@@ -121,7 +130,7 @@ export function follow(l, me, dt, away) {
     }
   l.time += dt
   if (l.phase === 'over') return l
-  const lesson = lessonFor(l.i, me.kind)
+  const lesson = lessonFor(l.i, me.kind, by)
   if (!lesson) {
     next()
     return l

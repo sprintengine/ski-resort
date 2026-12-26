@@ -112,6 +112,18 @@ export const SCORES = {
       }
     },
   },
+  // With a thumb, which only pulls down.
+  wedge: {
+    time: 4.4,
+    still: 1.6,
+    press: [{ to: 'down', from: 0.35, until: 2.7, far: 1 }],
+    at: (t) => ({
+      yaw: 0,
+      way: 0,
+      speed: PACE * (t < 3 ? 1 - smooth(0.5, 2.5, t) : smooth(2.9, 4.1, t)),
+      plough: swell(t, 0.4, 0.8, 2.7, 3.2),
+    }),
+  },
   // On a board, and on a sledge.
   slip: {
     time: 4.4,
@@ -418,7 +430,7 @@ export function teacher(end) {
   }
   function show(by, names, kind) {
     const change = now
-    now = card(lessonFor(l.i, kind), by, names, still, kind)
+    now = card(lessonFor(l.i, kind, by), by, names, still, kind)
     if (change) {
       // Someone who picks up another control sees it at once.
       for (const a of change.loops) a.cancel()
@@ -463,7 +475,7 @@ export function teacher(end) {
     // Called on every frame. `by` is what the player is using: 'keys', 'touch' or 'pad'.
     step(me, dt, away, by, names) {
       if (over) return
-      follow(l, me, dt, away)
+      follow(l, me, dt, away, by)
       const { phase, i } = l
       if (phase === 'over') return close()
       const want =
