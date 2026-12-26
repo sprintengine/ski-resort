@@ -14,6 +14,16 @@ const read = (part, store) => {
     return {} // nothing has been kept yet, it is broken, or this page may not keep anything
   }
 }
+// Something that cannot be read is put aside before it is written over, in case somebody can still save a part of it.
+function keepBroken(part, store) {
+  const text = store.getItem(key(part))
+  if (!text) return
+  try {
+    JSON.parse(text)
+  } catch {
+    store.setItem(`${key(part)}.bad`, text)
+  }
+}
 const drawer = () => globalThis.desktop?.store ?? browser
 // An object with whatever was kept, which is empty at first.
 export const load = (part, store = drawer()) => read(part, store)
@@ -21,6 +31,7 @@ export const load = (part, store = drawer()) => read(part, store)
 export function save(part, o, store = drawer()) {
   if (read(part, store).v > V) return false
   try {
+    keepBroken(part, store)
     store.setItem(key(part), JSON.stringify({ ...o, v: V }))
     return true
   } catch {

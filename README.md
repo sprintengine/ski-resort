@@ -2,7 +2,9 @@
 
 A mountain made of brush strokes, and a day to ski it with your friends.
 
-First you choose a mountain on a small model of them, which you can turn round. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
+First you choose a mountain on a small model of them, which you can turn round. Press one and it comes close, with the names of the places
+where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
+here**, to fly there. Escape goes back to all of the mountains, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
 tight turns. India Ink drops down four pitches of more than 30 degrees, one of them full of bumps. Palette Knife is a short
 cut off Vermilion, along a narrow shelf over a cliff. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
 the last chair goes at 16:30. After that you have one run left.
@@ -18,7 +20,8 @@ Then open <http://localhost:8080>. **Ski alone** runs only on your own computer.
 puts you on the one mountain that everyone else is on, at the same time of day. Every player has their name over
 their head, and an arrow at the edge of the screen points to the ones you cannot see. There is room for 16.
 
-To ski together on one network, without the internet, one person runs `npm run host`. It shows the address that everybody
+In the desktop game, **Ski together** in the menu also opens your mountain to the others on your network, or joins theirs. The same
+page is on the title, under **Whom to ski with**. In a browser one person has to run `npm run host` for that. It shows the address that everybody
 opens in a browser. The others install nothing. If nobody else can open it, let Node through the firewall of that computer.
 Any laptop is fast enough, and a network cable helps more than a fast computer does. On the internet, put the game behind a
 web server that passes WebSockets through. `PORT` changes the port.
@@ -152,6 +155,23 @@ On the steep pitches, flick from side to side and hold the second tap to brake, 
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
 straighten up before you fall.
 
+## Explore a mountain
+
+When you choose a mountain, **Explore** stands beside **Ski freely**. You then begin at the bottom with a blank map. It paints itself in
+wherever you go, and shows a run in its colour once you have skied most of it and come out at its end, however many days that takes.
+
+The first lift to take has its name over it, and is on the map. Whoever explores alone does not wait long for a cable car, because the
+clock goes on in the dark until the next cabin comes in.
+
+Go up with a lift, and you have discovered its top. From then on you can start there. A map to explore only takes you to places that you
+know, a train only tells you the names of stations that you know, and after a cliff you go back to the last place that a lift or a train
+took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.
+
+Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
+**What you have explored** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
+trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with. Going back
+to skiing freely loses nothing.
+
 ## Skis, a snowboard or a sledge
 
 **Your rider**, on the title and in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
@@ -244,7 +264,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/start.js` shows the title and then the model of the mountains, and loads the game once you have chosen one from
   `public/areas.js`. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
   and flies into it. An address that ends in `?area=wengen` skips the model, and `&from=murren` says where to start. The game shows the
-  same model as its map.
+  same model as its map. `public/picker.js` has the words round the model, and `public/facts.json` the numbers in them. Run
+  `node tools/facts.js` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
+- `public/credits.js` names whoever has to be named, and `public/company.js` is the page of the desktop game for skiing on one network.
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
@@ -293,11 +315,19 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   end of every run to a station or a lift.
 - `public/solids.js` knows what is solid of a building: its walls, its roof and its balconies. Skiers are pushed out of them, and the
   camera comes closer rather than look through them.
+- `public/facade.js` paints what a wall is made of, dot by dot: planks, stones, shutters and the rooms behind the windows. A wall is only
+  one flat piece, and `mark()` writes on it what to paint. `public/trim.js` has what every house shares, such as lanterns and icicles.
+  `public/homes.js` has the shapes of the houses in a valley, and `public/hamlet.js` draws them all.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
   at any time, and `public/machines.js` builds them.
 - `public/places.js` lists the places on the map that you can go to, and `public/journey.js` has the card for the one that you chose and
   the choice after a cliff. `map.knows` in `public/model.js` can hide a place.
+- `public/explore.js` knows what somebody has seen of a mountain, and draws nothing. `public/explorer.js` follows the skier with it,
+  `public/found.js` paints the moment when something is discovered, `public/sheet.js` is the paper that the map is painted on, and
+  `public/mode.js` keeps the choice and the maps. The spots that no map shows are in `public/hidden.js`, with an easel from
+  `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
+  of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.

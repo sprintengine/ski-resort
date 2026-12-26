@@ -1,0 +1,117 @@
+// Looks for a way to everything on a mountain, as somebody has to who is not carried there by the map: down the runs, up the lifts, and
+// by train to the stations that explorer mode names. test/explore.test.js holds what cannot be got to against public/hidden.js.
+import { stops } from '../public/explore.js'
+
+const WALK = 220, // metres that somebody goes beside the runs to get to a lift, a station or another run
+  FIND = 420, // and to a spot that is worth finding, where they look for a way round
+  UP = 16, // metres that they climb on that way at the most, and how steeply
+  CLIMB = 0.25,
+  STEEP = 1.05 // the steepest that they go down there
+const { ceil, hypot } = Math
+
+// Whether somebody gets from `a` to `b` on their own, going straight there.
+function goes(height, a, b, most) {
+  const d = hypot(a.x - b.x, a.z - b.z)
+  if (d > most) return false
+  const n = ceil(d / 10) || 1
+  let y = height(a.x, a.z),
+    low = y
+  for (let i = 1; i <= n; i++) {
+    const h = height(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n),
+      rise = (h - y) / (d / n || 1)
+    if (rise < -STEEP || h > low + UP || (rise > CLIMB && h > low + 2)) return false
+    low = Math.min(low, h)
+    y = h
+  }
+  return true
+}
+// The spots among `dots` from which somebody gets to `to`, by whatever way there is over the snow. It is looked for backwards, from square
+// to square on the fine ground.
+export function approaches(height, to, dots, step = 10) {
+  const been = new Set(['0 0']),
+    next = [[0, 0]]
+  while (next.length) {
+    const [i, j] = next.shift(),
+      h = height(to.x + i * step, to.z + j * step)
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const [u, v] = [i + a, j + b],
+        rise = (h - height(to.x + u * step, to.z + v * step)) / step / hypot(a, b)
+      if (been.has(`${u} ${v}`) || hypot(u, v) * step > FIND || rise > CLIMB || rise < -STEEP) continue
+      been.add(`${u} ${v}`)
+      next.push([u, v])
+    }
+  }
+  return dots.filter((d) => been.has(`${Math.round((d.x - to.x) / step)} ${Math.round((d.z - to.z) / step)}`))
+}
+// `facts` is a survey from explore.js, and the day begins at `start`. The answer has the runs, lifts, places and spots that were come to,
+// and `how`, which tells the way in words. `from(spot)` lists the dots of the runs from which there is a way to a spot.
+export function search(facts, trains, height, start, from) {
+  const best = facts.pieces.map(() => Infinity), // how far up each run they have been
+    got = { pieces: new Set(), lifts: new Set(), places: new Set(), spots: new Set() },
+    how = [],
+    next = [{ ...start, by: 'the start' }],
+    known = (s) => facts.places.some((p) => got.places.has(p.id) && p.of.some((id) => id === railId(s))),
+    tens = (v) => Math.round(v / 10) * 10,
+    railId = (s) => `rail:${tens(s.x)}:${tens(s.z)}`,
+    seen = new Set()
+  const stand = (at, by) => {
+    // Every spot is only looked at once.
+    const key = `${Math.round(at.x / 8)} ${Math.round(at.z / 8)}`
+    if (seen.has(key)) return
+    seen.add(key)
+    next.push({ x: at.x, z: at.z, by })
+  }
+  while (next.length) {
+    const at = next.shift(),
+      near = (b, most = WALK) => goes(height, at, b, most)
+    for (const p of facts.places)
+      if (!got.places.has(p.id) && near(p)) {
+        got.places.add(p.id)
+        how.push(`${p.name}, from ${at.by}`)
+        stand(p, p.name)
+      }
+    trains.stations.forEach((s, i) => {
+      const p = facts.places.find((p) => p.of.includes(railId(s)))
+      if (!p || !got.places.has(p.id)) return
+      for (const { i: k } of stops(trains, i, known)) {
+        const t = trains.stations[k],
+          q = facts.places.find((p) => p.of.includes(railId(t)))
+        if (got.places.has(q.id)) continue
+        got.places.add(q.id)
+        how.push(`${q.name}, by train from ${s.name}`)
+        stand(q, q.name)
+        stand(at, at.by)
+      }
+    })
+    for (const l of facts.lifts)
+      if (!got.lifts.has(l.key))
+        l.feet.forEach((f, i) => {
+          if (got.lifts.has(l.key) || !near(f)) return
+          got.lifts.add(l.key)
+          // It lets them out at a place of its own, whichever end that is.
+          const { x, z } = l.line[1 - i],
+            out = facts.places.find((p) => p.of.includes(`lift:${tens(x)}:${tens(z)}`)) || l.place
+          how.push(`${l.name} lift, from ${at.by}`)
+          got.places.add(out.id)
+          stand(out, `the top of ${l.name}`)
+        })
+    for (const piece of facts.pieces) {
+      const { i, dots, name } = piece
+      if (best[i] === 0) continue
+      const k = dots.findIndex((d) => near(d))
+      if (k < 0 || k >= best[i]) continue
+      const end = Math.min(best[i], dots.length)
+      best[i] = k
+      got.pieces.add(piece.key)
+      for (let j = k; j < end; j += 4) stand(dots[j], name || 'a run')
+      stand(dots.at(-1), name || 'a run')
+    }
+  }
+  for (const s of facts.spots) {
+    const d = from(s).find((d) => best[d.piece.i] <= d.piece.dots.indexOf(d))
+    if (!d) continue
+    got.spots.add(s.id)
+    how.push(`${s.name}, from ${d.piece.name || 'a run'}`)
+  }
+  return { ...got, best, how }
+}

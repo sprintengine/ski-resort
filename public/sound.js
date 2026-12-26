@@ -180,6 +180,62 @@ export const banked = (times) => notes([0, 4, 7, 12, 16, 19].slice(0, times + 1)
 export const lostAll = () => notes([-5, -9, -14], 0.13, 0.12)
 // The numbers before a timed run, and a higher note for the start.
 export const ticked = (left) => notes([left ? 7 : 19], 0, 0.16)
+// Something has been discovered: one wide stroke of a wet brush, and then a deep bell that is a long time dying away. `soft` is for the
+// smaller finds, which have a higher and shorter one. The music steps back for it.
+export function found(soft = false) {
+  if (!ctx || silent()) return
+  const t = ctx.currentTime + 0.05,
+    long = soft ? 0.45 : 0.8,
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate),
+    d = noise.getChannelData(0)
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  // The hairs hiss, and the paint under them is lower and slower.
+  for (const [low, high, volume, late] of [
+    [700, 2600, 0.16, 0],
+    [260, 900, 0.3, 0.05],
+  ]) {
+    const s = ctx.createBufferSource(),
+      f = ctx.createBiquadFilter(),
+      g = ctx.createGain()
+    s.buffer = noise
+    s.loop = true
+    f.type = 'bandpass'
+    f.Q.value = 0.9
+    f.frequency.setValueAtTime(low, t + late)
+    f.frequency.exponentialRampToValueAtTime(high, t + late + long)
+    g.gain.setValueAtTime(0.0001, t + late)
+    g.gain.linearRampToValueAtTime(volume * (soft ? 0.5 : 1), t + late + long * 0.35)
+    g.gain.linearRampToValueAtTime(volume * 0.4, t + late + long * 0.8)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + late + long * 1.25)
+    s.connect(f).connect(g).connect(effects)
+    s.start(t + late)
+    s.stop(t + late + long * 1.3)
+  }
+  const at = t + long * (soft ? 0.5 : 0.55),
+    much = soft ? 0.1 : 0.2
+  for (const [hertz, volume, lasts] of soft
+    ? [[329.6, 1, 1.6], [493.9, 0.6, 1.4], [987.8, 0.15, 0.6]]
+    : [[110, 1, 4.2], [164.8, 0.75, 3.6], [220.6, 0.35, 3], [329.6, 0.28, 2.4], [554.4, 0.1, 1.2]]) {
+    const o = ctx.createOscillator(),
+      g = ctx.createGain()
+    o.frequency.value = hertz
+    g.gain.setValueAtTime(0.0001, at)
+    g.gain.exponentialRampToValueAtTime(much * volume, at + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + lasts)
+    o.connect(g).connect(effects)
+    o.start(at)
+    o.stop(at + lasts + 0.05)
+  }
+  if (soft) return
+  loud.back = true
+  settle(0.12)
+  clearTimeout(back)
+  back = setTimeout(() => {
+    loud.back = false
+    settle(1.2)
+  }, 3200)
+}
+let back = 0
 // A camera: two short clicks, one for each curtain.
 export function shutter() {
   play('step', 0.9, 0.05, 0.05)
@@ -199,13 +255,13 @@ export function scream() {
 export const silent = () => !!ctx && ctx.state !== 'running'
 // How loud everything is, and the music and the rest of it, from 0 to 1. The key for the sound goes over the top of that, and so does
 // a world that stands `still`, which has only its music. A phone that has been put `away` is silent.
-const loud = { all: 1, music: 1, effects: 1, still: false, away: false, muted: false }
+const loud = { all: 1, music: 1, effects: 1, still: false, away: false, muted: false, back: false }
 function settle(soon = 0.05) {
   if (!ctx) return
   for (const [g, v] of [
     [out, loud.muted || loud.away ? 0 : 0.9 * loud.all],
     [effects, loud.still ? 0 : loud.effects],
-    [songs, loud.music],
+    [songs, loud.music * (loud.back ? 0.35 : 1)],
   ])
     if (soon) g.gain.setTargetAtTime(v, ctx.currentTime, soon)
     else g.gain.value = v

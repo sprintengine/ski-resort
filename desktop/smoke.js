@@ -129,6 +129,19 @@ try {
   }
   await g.run('desktop.host.stop()')
   check('and closes again', (await g.run('desktop.server()')) === 'wss://freshpaint.gamedog.dev')
+  // The same with the buttons that a player has.
+  const press = (text) => `[...document.querySelectorAll('button')].find((b) => b.textContent === '${text}')?.click()`
+  await g.run(press('Whom to ski with'))
+  await g.until(`!!document.querySelector('#menu .row')`, 10)
+  await g.run(press('Open it'))
+  check(
+    'the page for the network opens it too, or says that there is none',
+    await g.until(there ? `/^[0-9.]+:/.test(document.querySelector('#menu .address')?.textContent)` : `/not on a network/.test(document.querySelector('#menu .told')?.textContent)`, 10),
+  )
+  await g.shot('network')
+  if (there) await g.run(press('Close it'))
+  check('and closes it', await g.until(`desktop.server() === 'wss://freshpaint.gamedog.dev'`, 10))
+  await g.run(press('Done'))
   // The game's server, run by this script, stands for another computer.
   if (there) {
     const { start } = await import('../server.js'),

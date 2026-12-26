@@ -32,7 +32,8 @@ warns that it does not know the maker. Choose More info, and Run anyway. Through
    Task Manager, Performance shows how busy the graphics card is.
 3. F11 and Alt+Enter leave full screen and come back. Move the window, make it smaller, close it, and start it again: it is where it was.
 4. A game pad works from the title on, also when it is plugged in later. The screen does not go dark while you only use the pad.
-5. Ski together, once the server has been deployed (below).
+5. Ski together, once the server has been deployed (below). With a second computer: open a mountain on the network in the menu, under Ski
+   together, and join it from the other one with the address that is shown.
 6. Start it a second time: the first window comes to the front.
 7. Start it once with `"Fresh Paint.exe" --overlay` through Steam (Library, Add a non-Steam game) and press Shift+Tab. Without `--overlay` the
    overlay most likely does not appear. If it works and nothing flickers or stops, tell us, and it can be on for everybody.

@@ -1,17 +1,18 @@
 // What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
-import { choose, linked } from './areas.js'
+import { choose, exploring, linked, start } from './areas.js'
 import { glass } from './glass.js'
 import { pad } from './pads.js'
 import './options.js'
+import { onLoaded } from './loading.js'
 import { settings } from './settings.js'
 import { level, startSound } from './sound.js'
+import * as mode from './mode.js'
 
 const $ = (s) => document.querySelector(s),
   title = $('#start'),
   stage = $('#model'),
   form = $('#start form'),
-  buttons = form.querySelectorAll('button'),
-  turnOff = (off) => buttons.forEach((b) => (b.disabled = off)),
+  turnOff = (off) => form.querySelectorAll('button').forEach((b) => (b.disabled = off)),
   next = () => new Promise((r) => requestAnimationFrame(r)),
   wait = (ms) => new Promise((r) => setTimeout(r, ms))
 try {
@@ -23,12 +24,26 @@ addEventListener('touchstart', () => {}, { passive: true })
 settings.on(['sound.all', 'sound.music', 'sound.effects'], (v, id) => level({ [id.slice(6)]: v / 100 }))
 settings.on('sound.on', (on) => level({ muted: !on }))
 let sheet = null
-form.querySelector('.quiet').onclick = async (e) => {
-  e.currentTarget.blur()
-  sheet ||= import('./menu.js').then((m) => m.menu())
-  ;(await sheet).open()
-}
-const dress = $('#dress')
+const quiet = form.querySelector('.quiets'),
+  small = (text) => {
+    const b = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: 'quiet',
+      textContent: text,
+      disabled: true,
+    })
+    quiet.append(b)
+    return b
+  },
+  on = (text, f) => {
+    const b = small(text)
+    b.onclick = async () => {
+      if (!pad.on) b.blur() // a pad comes back to it afterwards
+      sheet ||= import('./menu.js').then((m) => m.menu())
+      f(await sheet)
+    }
+  }
+const dress = small('Your rider')
 dress.onclick = async () => {
   dress.disabled = true // it only opens once, however often it is pressed while it loads
   try {
@@ -41,9 +56,22 @@ dress.onclick = async () => {
     dress.disabled = false
   }
 }
+on('Settings', (menu) => menu.open())
+if (globalThis.desktop) {
+  let page = null
+  on('Whom to ski with', async (menu) => menu.page('Ski together', (page ||= (await import('./company.js')).company())))
+}
+on('Credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
+
+// An address that names a mountain goes there without the model, so there the title asks how to ski.
+const from = start().id
+if (linked) {
+  if (exploring()) mode.choose(linked.id, true)
+  form.querySelector('div').before(mode.choice(() => linked.id).el)
+}
 
 // A game pad works everything before the game as well. It leaves out the name, which nobody can write with it.
-const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')],
+const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')].filter((b) => !b.closest('[hidden]')),
   shown = (o) => () => !o.hidden && !o.inert
 pad.screen({ on: shown(title), stops: buttonsOf(title) })
 pad.screen({ on: () => glass.on, first: true, stops: () => [...document.querySelectorAll('#zoomed button')] })
@@ -74,15 +102,22 @@ async function choice() {
   stage.inert = true // so that the second tap of a double tap on the title does not choose a mountain
   stage.hidden = false
   model.show()
-  off = pad.screen({ on: shown(stage), stops: buttonsOf(stage), walk: true, look: (x, y) => model.spin(-x, y) })
+  off = pad.screen({
+    on: shown(stage),
+    stops: () => buttonsOf(stage)().filter((b) => b.offsetParent), // the card and the way back come and go
+    walk: true,
+    look: (x, y) => model.spin(-x, y),
+    back: () => model.back(),
+  })
   await next()
   await next()
   stage.style.opacity = 1
   await fade(title)
   stage.inert = false
-  stage.focus() // so that the next thing that the keyboard comes to is the first mountain
-  const { id, from, arrived } = await model.picked
-  choose(id, from)
+  stage.focus() // so that the next thing that the keyboard comes to is the first mountain, and Enter goes to the last one
+  const { id, from, explore, arrived, loaded } = await model.picked
+  choose(id, from, explore)
+  onLoaded(loaded)
   await arrived
   off()
   // The page may stand still for a moment while the game starts. The browser moves a finished picture by itself, so the
@@ -93,6 +128,30 @@ async function choice() {
       { duration: 14e3, easing: 'cubic-bezier(0.3, 0.1, 0.6, 1)', fill: 'forwards' },
     )
   return model
+}
+// Takes the picture of the model away with one broad stroke of a brush. The edge of the stroke is a picture with bristles, a third as
+// wide as the mask, and only the place of the mask moves.
+async function wipe(o) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !CSS.supports('mask-size', '300% 100%')) return fade(o)
+  // Two rows of pointed hairs, of which the front one is thin paint. The brush is round, so its middle is ahead.
+  const row = (far, long, seed) => {
+    let path = 'M100 0'
+    for (let k = 0; k <= 170; k++) {
+      const y = k / 1.7,
+        noise = Math.abs(Math.sin(k * 12.99 + seed) * 43758.5) % 1,
+        round = far + 5 * (y / 50 - 1) ** 2 + 0.9 * Math.sin(y * 0.21 + seed) + 0.5 * Math.sin(y * 0.67 + seed)
+      path += `L${(round - (k % 2 ? long * noise * noise : 0)).toFixed(2)} ${y.toFixed(2)}`
+    }
+    return `${path}L100 100Z`
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${row(43, 9, 1)}" opacity=".45"/><path d="${row(45, 11, 5)}"/></svg>`
+  o.inert = true
+  o.style.mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}") 100% 0 / 300% 100% no-repeat`
+  await o.animate(
+    { maskPosition: ['100% 0', '0% 0'] },
+    { duration: 900, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'forwards' },
+  ).finished
+  o.hidden = true
 }
 form.onsubmit = async (e) => {
   e.preventDefault()
@@ -105,6 +164,7 @@ form.onsubmit = async (e) => {
   document.activeElement?.blur()
   turnOff(true)
   try {
+    if (linked) choose(linked.id, from, mode.explores(linked.id))
     const model = linked ? null : await choice(),
       game = await import('./main.js')
     await game.ready
@@ -112,7 +172,8 @@ form.onsubmit = async (e) => {
     // The first pictures of the game are the slowest, so they are drawn before anything gives way to them.
     await next()
     await next()
-    await fade(model ? stage : title)
+    onLoaded(() => {}) // the bar goes with the stage
+    await (model ? wipe(stage) : fade(title))
     model?.free()
     window.M = coming = null // so that nothing holds on to the model
     stage.remove()

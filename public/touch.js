@@ -145,6 +145,7 @@ export function row({ press, release }) {
         b.type = 'button'
         b.innerHTML = input.icon(name)
         b.ariaLabel = input.text(name)
+        b.dataset.is = name
         b.onclick = () => {
           b.blur()
           press(TABLE[name].code)
