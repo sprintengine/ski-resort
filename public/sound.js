@@ -1,6 +1,9 @@
 // The sounds. Each one is a public domain recording, listed in sounds/README.md.
+import { area } from './areas.js'
 import { musician } from './music.js'
-const FILES = ['glide', 'powder', 'carve', 'wind', 'lift', 'step', 'fall', 'scream']
+import { pubsOf } from './pubs.js'
+const LOOPS = ['glide', 'powder', 'carve', 'wind', 'lift', ...(pubsOf(area().id).length ? ['pub'] : [])],
+  FILES = [...LOOPS, 'step', 'fall', 'scream']
 let ctx,
   out,
   effects, // everything but the music
@@ -58,7 +61,7 @@ export async function startSound() {
         buf[n] = await ctx.decodeAudioData(await r.arrayBuffer())
       }),
     )
-    for (const n of ['glide', 'powder', 'carve', 'wind', 'lift']) {
+    for (const n of LOOPS) {
       buf[n] = seamless(buf[n])
       loop(n, 6000)
     }
@@ -75,7 +78,7 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice, side, edge, liftNear, riding }) {
+export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice, side, edge, liftNear, pubNear = 0, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
@@ -94,6 +97,7 @@ export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, s
   set('powder', on * (1 - piste) * 0.8 * mix(1, breath, deep), mix(1200 + 2600 * s, (500 + 1400 * s) * breath, deep))
   set('wind', (0.06 + s * s * 0.4) * (1 + 0.2 * deep) + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
   set('lift', liftNear * 0.7)
+  set('pub', pubNear * 0.9, 700 + 9000 * pubNear) // from far away it is only a murmur
 }
 function play(name, volume, at, length) {
   // While the browser holds the sound back, they would pile up and all be heard at once afterwards.

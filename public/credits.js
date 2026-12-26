@@ -27,6 +27,7 @@ export const CREDITS = [
       ['Songs', 'Made with Suno'],
       ['Skis and boots in the snow', 'Nox_Sound, Lydmakeren and craigsmith'],
       ['Wind', 'kyles'],
+      ['The pubs', 'Pfannkuchn and Zac_Gist'],
       ['Lifts', 'nome_diva'],
       ['Falls', 'riippumattog'],
     ],

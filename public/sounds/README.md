@@ -9,3 +9,5 @@ They were trimmed, made mono and levelled for the game. None of them is slowed d
 - `wind.mp3` comes from [Mountain wind, heavy strong gusts, Swiss Alps](https://freesound.org/people/kyles/sounds/454092/) by kyles.
 - `lift.mp3` comes from [Chairlift 1](https://freesound.org/people/nome_diva/sounds/585385/) by nome_diva.
 - `scream.mp3` holds two falls, sounds [855877](https://freesound.org/s/855877/) and [856147](https://freesound.org/s/856147/), by riippumattog.
+- `pub.mp3` has two layers. The people at the tables come from [Party-People outdoor 01](https://freesound.org/people/Pfannkuchn/sounds/457606/) by Pfannkuchn.
+- The crowd behind them in `pub.mp3` comes from [noisy_cambridge_pub](https://freesound.org/people/Zac_Gist/sounds/457286/) by Zac_Gist.

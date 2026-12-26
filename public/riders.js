@@ -455,6 +455,11 @@ const HANDS = {
   // As you hold your arms when you show somebody how to ski.
   wide: (t) => [V(-0.4, 1.06 + 0.02 * Math.sin(t * 1.1), 0.33), V(0.4, 1.06 + 0.02 * Math.sin(t * 1.1 + 1), 0.33), V(0.3, -0.5, 1), V(-0.3, -0.5, 1)],
   leaning: () => [V(-0.33, 1.17, 0.27), V(-0.2, 1.2, 0.28), V(0.9, -0.4, 0.2), V(-0.9, -0.3, 0.2)],
+  // A mug in the right hand, and every few seconds a sip from it.
+  drinking: (t) => {
+    const sip = Math.min(1, Math.max(0, Math.sin(t * 0.7) * 3 - 1.7))
+    return [V(-0.225, 1.0, 0.05), V(0.21, 1.14, 0.3).lerp(V(0.05, 1.47, 0.23), sip), V(0.8, -0.5, 0.3), V(0, 1, 0).lerp(V(0, 0.75, -0.65), sip)]
+  },
   // A brush in one hand, which goes over the picture now and then, and the colours in the other.
   painting: (t) => {
     const at = Math.max(0, Math.sin(t * 0.5))

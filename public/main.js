@@ -74,6 +74,8 @@ import { nearest, places, runsFrom } from './places.js'
 import { after, tripCard } from './journey.js'
 import { newJournal } from './journal.js'
 import { errands as openErrands } from './errands.js'
+import { bars } from './bars.js'
+import { chatter, pubsOf } from './pubs.js'
 import { loaded } from './loading.js'
 
 const { U } = paint
@@ -2226,6 +2228,8 @@ const errands = await openErrands({
   wait: later,
   signs: homes?.signs,
 })
+const pubs = pubsOf(area().id),
+  inns = await bars(scene, world, pubs, breathe)
 // Lets some time go by in the dark.
 async function later(sec) {
   if (leaving || travelling) return false
@@ -2596,6 +2600,7 @@ function frame(now) {
   }
   herd.step(body, now / 1000, dt)
   errands.step(body, cam.position, dt)
+  inns.step(body, cam.position, dt)
   aim(body, speed, dt)
   const spotted = photo && !photo.busy && journal.look(insight(), now)
   if (spotted) photo.glass.sees(spotted)
@@ -2666,6 +2671,7 @@ function frame(now) {
       side: me.side,
       edge: Math.abs(me.edge),
       liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
+      pubNear: chatter(pubs, body),
       riding: !!ride || !!rides?.riding,
     })
 }
