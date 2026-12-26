@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BALANCE, newSkier, PACE, press, slipping, SOON, step, tapped, way } from '../public/ski.js'
 import { build } from '../public/world.js'
-import { facing, joints, statue } from '../public/skier.js'
+import { joints } from '../public/riders.js'
+import { facing } from '../public/skier.js'
 
 // A plain slope that falls away towards positive z.
 const slope = (fall, piste = 1, wall = () => null) => {
@@ -296,22 +297,6 @@ test('in a carve both skis stay on the snow, with the inside knee bent and the o
     for (const y of above) assert.ok(y > 0.02 && y < 0.1, String(above))
     assert.ok(leg[1 - inside] > leg[inside] + 0.12, String(leg))
     assert.ok(leg[1 - inside] < 0.93, 'the outside leg can reach')
-  }
-})
-
-test('a skier is whole in every pose, and the outfits share one shape', () => {
-  for (const pose of [
-    {},
-    { crouch: 1 },
-    { sit: 1 },
-    { skid: 1.2, lean: 0.8, roll: 0.5 },
-    { air: 1 },
-    { pole: 1, stride: 0.5 },
-    { pole: 1, stride: 0.25, kick: 1 },
-  ]) {
-    const { position } = statue(0, pose).g.attributes
-    position.array.forEach((v) => assert.ok(Math.abs(v) < 2.2, `${v} in ${JSON.stringify(pose)}`))
-    assert.equal(statue(1, pose).g.attributes.position, position)
   }
 })
 

@@ -250,7 +250,7 @@ const edge = (a, k = 1) => [Math.cos(a), Math.sin(a)].map((v) => Math.sign(v) * 
 export function model(fine, kind = 'ski') {
   const near = fine === 1,
     parts = [],
-    n = (rows, least = 3) => Math.max(least, Math.round(rows * fine)),
+    n = (rows, least = 3) => Math.max(least, Math.round(rows * (near ? 0.86 : fine))),
     grid = (rows, round, o) => ({ rows: n(rows), round: n(round, 6), ...o })
   // `bind` says how much each corner goes with the part above it, from 0 to 1.
   const put = (part, dye, shape, { side, bind } = {}) => {
@@ -306,10 +306,10 @@ export function model(fine, kind = 'ski') {
     loft(
       [
         [-0.122, 0, 0, -0.02],
-        [-0.118, 0.032, 0.04, -0.016],
-        [-0.095, 0.049, 0.064, 0],
-        [-0.03, 0.054, 0.074, 0.01],
-        [0.04, 0.054, 0.068, 0.002],
+        [-0.118, 0.032, 0.032, -0.026],
+        [-0.095, 0.047, 0.044, -0.018],
+        [-0.04, 0.053, 0.056, -0.006],
+        [0.03, 0.054, 0.066, 0.002],
         [0.1, 0.054, 0.05, -0.016],
         [0.15, 0.052, 0.04, -0.026],
         [0.185, 0.044, 0.033, -0.031],
@@ -328,10 +328,10 @@ export function model(fine, kind = 'ski') {
         [0.29, 0.03, 0.03],
         [0.295, 0.055, 0.062, -0.002],
         [0.32, 0.061, 0.071, -0.002],
-        [0.39, 0.061, 0.074, 0],
-        [0.44, 0.06, 0.075, 0.002],
-        [0.475, 0.056, 0.07, 0.002],
-        [0.495, 0.045, 0.056],
+        [0.39, 0.062, 0.077, -0.003],
+        [0.44, 0.0615, 0.081, -0.006],
+        [0.475, 0.058, 0.078, -0.007],
+        [0.497, 0.046, 0.062, -0.006],
         [0.5, 0, 0],
       ],
       grid(14, 20, { square: 2.3 }),
@@ -368,7 +368,7 @@ export function model(fine, kind = 'ski') {
         // It is pulled in a little by a cord above the hem, and is flatter over the back.
         full = 0.007 * bell(y - 0.0, 0.05) - 0.005 * bell(y + 0.098, 0.012),
         q = [x * r * (w + full), y, c * r * (d + full) + z]
-      return [q[0], hem(y, q[2]), q[2], y < -0.12 ? 0.75 : 1]
+      return [q[0], hem(y, q[2]), q[2], y < -0.1 && w < 0.17 ? 0.6 : 1] // the lining is dark
     }),
     { bind: waist },
   )
@@ -394,7 +394,7 @@ export function model(fine, kind = 'ski') {
           full = Math.sin((i / 8) * Math.PI)
         return [Math.sin(b) * (0.116 + 0.012 * full), 0.512 + 0.028 * full, Math.cos(b) * (0.108 + 0.02 * full) - 0.002, 0.018 + 0.022 * full]
       }),
-      grid(18, 14),
+      grid(14, 14),
     ),
   )
   put(
@@ -465,7 +465,7 @@ export function model(fine, kind = 'ski') {
               const a = -0.35 - i * 0.6
               return [-s * Math.cos(a) * r, y + 0.0015 * i, -Math.sin(a) * r - 0.01, 0.0158 - i * 0.0006]
             }),
-            { rows: 12, round: 9 },
+            { rows: 9, round: 8 },
           ),
           { side },
         )
@@ -477,7 +477,7 @@ export function model(fine, kind = 'ski') {
       [s * 0.031, -0.05, 0.006, 0.017],
       [s * 0.012, -0.056, 0.027, 0.0145],
     ]
-    put(HAND, GLOVES, tube(thumb, near ? { rows: 9, round: 9 } : { rows: 2, round: 5 }), { side })
+    put(HAND, GLOVES, tube(thumb, near ? { rows: 7, round: 8 } : { rows: 2, round: 5 }), { side })
   })
 
   // The bag: a body with a lid, a pocket and two straps round it, and what it hangs from.
@@ -501,8 +501,9 @@ export function model(fine, kind = 'ski') {
       [0.24, 0.76, 0.013],
       [0.18, 1.0, 0.016],
       [0.14, 1.5, 0.016],
-      [0.12, 2.2, 0.014],
+      [0.12, 2.0, 0.015],
     ].map(([y, a, out], i) => [...onCoat(y, s * a, out), i > 0 && i < 6 ? 0.027 : i === 6 ? 0.022 : 0.012])
+    strap.push([s * 0.128, 0.115, -0.165, 0.012], [s * 0.1, 0.115, -0.2, 0.012]) // and back to the bag
     put(HIPS, PACK, tube(strap, { ...grid(30, 8), flat: 0.34, out: ([x, y, z]) => [x, Math.max(0, y - 0.42) * 2.4, z] }), { bind: waist })
   })
   only(() => {
@@ -755,7 +756,7 @@ function geometry(parts) {
 }
 // The plainest body, for people who are only a few dots high: all corners of a part that share a cell of a coarse grid become one.
 // What is thin would fall in on itself, so it is left as it is.
-const CELL = 0.1
+const CELL = 0.115
 function clustered(parts) {
   const cells = new Map(),
     tris = new Map(),
@@ -810,6 +811,6 @@ const made = new Map()
 // A kind of rider in one of three levels: 0 for close by, 1 for the slope around you, and 2 for people far away. Each is made once.
 export function shape(kind = 'ski', level = 0) {
   const key = kind + level
-  if (!made.has(key)) made.set(key, geometry(level < 2 ? model([1, 0.42][level], kind) : clustered(model(0.42, kind))))
+  if (!made.has(key)) made.set(key, geometry(level < 2 ? model([1, 0.38][level], kind) : clustered(model(0.38, kind))))
   return made.get(key)
 }

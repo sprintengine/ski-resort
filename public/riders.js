@@ -156,6 +156,7 @@ function limbs(hip, chest, dir, turn, foot, hand, look, more) {
     side = (w) => V(w * Math.cos(turn), 0, -w * Math.sin(turn)),
     hipSide = SIDES.map((s) => copy(hip).add(side(s * 0.1))),
     shoulder = SIDES.map((s) => copy(chest).add(side(s * WIDE)).addScaledVector(dir, -0.05))
+  hand = hand.map((h, i) => h.sub(shoulder[i]).clampLength(0, ARMS * 1.95).add(shoulder[i])) // nobody's arms are longer than that
   return {
     ...{ hip, chest, dir, hipSide, shoulder, look, foot, hand, twist: turn },
     head: copy(chest).addScaledVector(dir, 0.17).add(V(0, 0.05, 0)).addScaledVector(F, 0.03),

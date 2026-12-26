@@ -86,6 +86,7 @@ const size = () => {
   gl.setSize(innerWidth, innerHeight, false)
   U.res.value.set(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
+  paint.CLOTHES.cloth.value = sharp < 0.8 ? 0 : 1 // a machine that is too slow for sharp pictures has no folds in its clothes
 }
 addEventListener('resize', size)
 size()

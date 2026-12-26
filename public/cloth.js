@@ -20,14 +20,14 @@ const LIMBS = [0, 1].flatMap((s) => [
   [bone(SHIN, s), bone(BOOT, s), 0.1, 0.09, [bone(SHIN, s), bone(BOOT, s)]],
 ])
 export const BODY = `attribute vec4 col;varying vec3 at,q,nq,r0,r1;varying vec4 how;flat varying vec4 k;flat varying vec3 paint,second;
-vec2 hold;vec3 here,out_,away;
+vec2 hold;vec3 here,out_,toSun;
 // How much of the sun and of the sky one limb takes from a place.
-void blocked(vec3 a,vec3 b,float r){vec3 ab=b-a,ap=here-a;float s=dot(ap,away),t=dot(away,ab),l=max(1e-5,dot(ab,ab)),m=dot(ap,ab),d=max(1e-4,l-t*t);
- vec3 c=here-a-ab*clamp(m/l,0.,1.);float far=length(c);float along=max(0.,(m*t-s*l)/d),on=clamp((m+along*t)/l,0.,1.);along=max(0.,dot(a+ab*on-here,away));
- float miss=length(ap+away*along-ab*on)-r,soft=.012+.22*along;hold.x*=1.-(1.-smoothstep(-soft,soft,miss))*smoothstep(-.01,.035,far-r)*step(1e-4,along);
+void blocked(vec3 a,vec3 b,float r){vec3 ab=b-a,ap=here-a;float s=dot(ap,toSun),t=dot(toSun,ab),l=max(1e-5,dot(ab,ab)),m=dot(ap,ab),d=max(1e-4,l-t*t);
+ vec3 c=here-a-ab*clamp(m/l,0.,1.);float far=length(c);float along=max(0.,(m*t-s*l)/d),on=clamp((m+along*t)/l,0.,1.);along=max(0.,dot(a+ab*on-here,toSun));
+ float miss=length(ap+toSun*along-ab*on)-r,soft=.012+.22*along;hold.x*=1.-(1.-smoothstep(-soft,soft,miss))*smoothstep(-.01,.035,far-r)*step(1e-4,along);
  hold.y*=1.-.8*clamp(.25-dot(out_,c)/far,0.,1.)*min(1.,r*r/(far*far)*1.1);}
 void drape(int limb,mat3 r){vec3 a=joint(limb),d=joint(limb+1)-a;float l=length(d);d/=l;float m=dot(here-a,d);vec3 o=here-a-d*max(0.,m),top=r[1]+r[2];top=normalize(top-d*dot(top,d));
- float thick=mix(.118,.112,clamp(m/l,0.,1.)),far=length(o),in_=smoothstep(thick,thick*.5,far);if(far>=thick)return;vec3 way=normalize(o+top*thick*in_);here+=way*thick-o;out_=normalize(mix(out_,way,.6*smoothstep(thick,thick*.85,far)));}
+ float thick=mix(.125,.119,clamp(m/l,0.,1.)),far=length(o),in_=smoothstep(thick,thick*.5,far);if(far>=thick)return;vec3 way=normalize(o+top*thick*in_);here+=way*thick-o;out_=normalize(mix(out_,way,.6*smoothstep(thick,thick*.85,far)));}
 void body(){int b=int(col.w+.5),d=int(col.x+.5);mat4 own=bone(b);mat3 r=mat3(own);float bend=0.;
  #ifndef FAR
  if(b==${HIPS}||b==${bone(SHIN, 0)}||b==${bone(SHIN, 1)}||b==${bone(FORE, 0)}||b==${bone(FORE, 1)}){mat3 o=mat3(bone(b==${HIPS}?${TORSO}:b-1));bend=1.-dot(r[1],o[1]);
@@ -38,9 +38,9 @@ void body(){int b=int(col.w+.5),d=int(col.x+.5);mat4 own=bone(b);mat3 r=mat3(own
  here=own[3].xyz+r*position;out_=normalize(r*normal);
  #ifndef FAR
  // The skirt of the jacket lies on the thighs, whichever way they point.
- if(b==${HIPS}&&d!=${id.LEGS}&&position.y<.12){drape(${bone(THIGH, 0)},r);drape(${bone(THIGH, 1)},r);}
+ if(b==${HIPS}&&d!=${id.LEGS}&&position.y<.12&&col.y>.8){drape(${bone(THIGH, 0)},r);drape(${bone(THIGH, 1)},r);}
  #endif
- away=sun*turn;hold=vec2(1.);
+ toSun=sun*turn;hold=vec2(1.);
  #ifdef CLOSE
  mat4 t=bone(${TORSO});vec3 hip=t[3].xyz;bool bag=d==${id.PACK}||d==${id.BLACK}&&b==${TORSO};
  if(b!=${HIPS}&&b!=${TORSO})blocked(hip+t[1].xyz*.03,hip+t[1].xyz*.4,.15);
@@ -94,7 +94,7 @@ void main(){
  float tone=1.,mark=0.;vec3 ink=c_lit;
  #ifndef FAR
  if(id==${id.JACKET}){
-  if(part==${HIPS}){float ax=abs(q.x),front=step(0.,q.z),yoke=q.y-(q.z>0.?.3+.5*max(0.,ax-.03):.33);
+  if(part==${HIPS}){float ax=abs(q.x),front=step(0.,q.z),yoke=q.y-(q.z>0.?.3+.5*max(0.,ax-.03):.38);
    seam=max(front*${line('q.x', 0.006)},.7*front*${line('ax-.021', 0.003)});seam=max(seam,.8*${line('yoke', 0.0035)});seam=max(seam,.8*${line('q.y+.1-.05*smoothstep(-.02,.13,q.z)', 0.003)});
    float pocket=slot(vec2(ax,q.y),vec2(.105,.09),vec2(.142,-.035),0.);seam=max(seam,front*${line('pocket', 0.006)});seam=max(seam,front*.6*${line('pocket-.011', 0.0025)});
    if(q.x>0.&&q.z>0.)mark=inside(peaks(q.xy-vec2(.098,.262),.03));
@@ -126,13 +126,13 @@ void main(){
  vec3 shade=col*mix(c_deep,vec3(.72),.34)*(.86+.22*n.y),sunny=col*mix(vec3(1.),c_lit,.7)*1.1,a=mix(shade,sunny,l);
  a=mix(a,a*mix(vec3(1.),c_warm,.5)*1.06,4.*l*(1.-l)*.5*lit);a=mix(vec3(dot(a,vec3(.3,.55,.15))),a,mix(1.3,1.12,l));
  a*=mix(1.,ao,.85);a+=col*mix(c_shade,c_lit,.4*lit)*.34*max(0.,.3-n.y)*mix(.5,1.,ao);
- vec3 m=reflect(-v,n);bool glossy=id==${id.HAT}||id==${id.SKI}||id==${id.BOOTS}||id==${id.METAL};
- a+=seen(m)*rim*(soft?.17:id==${id.SKIN}?.1:.34)*(.4+.6*max(0.,n.y*.5+.5))*ao;
+ vec3 m=reflect(-v,n),sky=mix(c_low,c_mid,smoothstep(0.,.5,m.y));bool glossy=id==${id.HAT}||id==${id.SKI}||id==${id.BOOTS}||id==${id.METAL}||id==${id.LENS};if(glossy)sky=seen(m);
+ a+=sky*rim*(soft?.17:id==${id.SKIN}?.1:.34)*(.4+.6*max(0.,n.y*.5+.5))*ao;
  a+=c_sun*shine*pow(max(0.,dot(normalize(v+sun),n)),sharp[id])*lit*smoothstep(0.,.1,nl)*(1.-.55*dot(a,vec3(.33)));
- if(glossy)a=mix(a,seen(m),(id==${id.METAL}?.4:.05)+.32*rim*ao);
+ if(glossy)a=mix(a,sky,(id==${id.METAL}?.4:.05)+.32*rim*ao);
  if(id==${id.SKIN})a+=col*vec3(.24,.06,.03)*(1.-abs(l*2.-1.))*.6;
  // The goggles: a tint that changes from top to bottom, the mountains in it, two slanted streaks and the sun.
  if(id==${id.LENS}){float h=(q.y-.017)/.052;vec3 tint=mix(mix(paint,vec3(1.,.95,.75),.12),paint*vec3(.34,.16,.42),smoothstep(-.9,1.,h+q.x*2.));float slash=inside(abs(q.x+.052-q.y*.42)-.0085)+.6*inside(abs(q.x+.031-q.y*.42)-.003);
-  a=mix(tint*(.5+.6*mix(.35,1.,l)),seen(m),.24+.55*rim)+slash*.16*vec3(1.,.96,.9);a+=c_sun*pow(max(0.,dot(m,sun)),240.)*lit*1.6;a*=mix(1.,k.y,.5);}
+  a=mix(tint*(.5+.6*mix(.35,1.,l)),sky,.24+.55*rim)+slash*.16*vec3(1.,.96,.9);a+=c_sun*pow(max(0.,dot(m,sun)),240.)*lit*1.6;a*=mix(1.,k.y,.5);}
  gl_FragColor=vec4(fogc(a,at),1.);}
 `

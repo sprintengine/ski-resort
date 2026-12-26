@@ -55,7 +55,8 @@ test('what was chosen is there again the next time, and nonsense in its place is
   assert.deepEqual(load(), look)
   for (const bad of ['{', 'null', '{"v":1}', '{"v":1,"kind":7,"colours":[0,0,0,0,0,0,0,0]}', '{"v":1,"kind":0,"colours":[0,0,0,0,0,0,0,99]}']) {
     kept.set('look', bad)
-    assert.ok(PRESETS.some((p) => p.colours.join() === load().colours.join()))
+    const instead = load().colours.join()
+    assert.ok(PRESETS.some((p) => p.colours.join() === instead))
   }
   delete globalThis.localStorage
   assert.ok(load().colours.length === SLOTS.length, 'and a browser that keeps nothing still has a look')
