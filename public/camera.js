@@ -31,14 +31,18 @@ export const newRig = () => ({
   goal: 0, // and how far it is about to
   eye: V(),
   at: V(),
+  aims: 0, // how far it has gone over to aiming a snowball
   look: { yaw: 0, up: 0, held: false, idle: 9 },
 })
 // Someone has dragged the view by this much, in radians.
 export function drag(rig, yaw, up) {
   rig.look.yaw = wrap(rig.look.yaw + yaw)
-  rig.look.up = clamp(rig.look.up + up, -0.3, 1.1)
+  rig.look.up = clamp(rig.look.up + up, rig.aims > 0.5 ? HIGHEST : Math.min(LOW, rig.look.up), 1.1)
   rig.look.idle = 0
 }
+const LOW = -0.3, // how far down the camera may go round you, in radians
+  HIGHEST = -1.7, // and the same where it looks up instead, which is for aiming up a slope
+  SIDE = 1.1 // metres that it goes to the right for that, or you would stand in front of whoever is below you
 const ROUND = 0.6 // how far it may swing round to see past a corner, in radians
 // Brings the camera in front of whatever stands between it and the `head` of the skier, at once, and lets it go back slowly. Whatever
 // places the camera asks this last. `sight` is the one of solids.js,
@@ -65,6 +69,7 @@ export function clear(rig, head, dt, sight, height, eye = rig.eye) {
 }
 // `yaw` is the way to look. `height` gives the height of the snow. `over` lifts the view above people's heads, and `room` is how long the
 // arm may be where something stands behind them. Where the view is `free`, it stays the way that it has been dragged to.
+// While the player `aims` it stays too, and it mostly looks up and down instead of going there.
 export function chase(
   rig,
   body,
@@ -72,7 +77,7 @@ export function chase(
   speed,
   dt,
   height,
-  { foot = false, over = 0, free = false, room = Infinity, beside = 0, long = NEAR.long, high = NEAR.high } = {},
+  { foot = false, over = 0, free = false, room = Infinity, beside = 0, long = NEAR.long, high = NEAR.high, aims = false } = {},
 ) {
   const { mid, eye, look } = rig
   if (!rig.on || mid.distanceTo(body) > 12) {
@@ -104,7 +109,9 @@ export function chase(
   const lack = Math.max(0, rig.arm - room)
   rig.short += (lack - rig.short) * ease(beside ? 2.5 : lack > rig.short ? 8 : 1.6, dt)
 
-  look.idle = look.held ? 0 : look.idle + dt
+  rig.aims += (aims - rig.aims) * ease(7, dt)
+  if (!aims && look.up < LOW) look.up += (LOW - look.up) * ease(3, dt)
+  look.idle = look.held || aims ? 0 : look.idle + dt
   if (free) {
     // The way that it was dragged to becomes the way that it looks. That moves nothing in the picture.
     const k = look.yaw * ease(3, dt)
@@ -113,12 +120,15 @@ export function chase(
   } else if (look.idle > 1.2 && speed > 3) look.yaw *= 1 - ease(1.5, dt) // how high the camera is stays as it was left
   const a = rig.yaw + look.yaw + rig.aside + rig.beside,
     d = V(Math.sin(a), 0, Math.cos(a)),
-    ahead = 1 - clamp(Math.abs(look.yaw) / 0.8, 0, 1),
-    arm = rig.arm - rig.short
+    ahead = Math.max(rig.aims, 1 - clamp(Math.abs(look.yaw) / 0.8, 0, 1)), // or looking to the side would also look down
+    arm = rig.arm - rig.short,
+    up = clamp(look.up, LOW * (1 - rig.aims), 1.1 - 0.8 * rig.aims),
+    side = V(-d.z, 0, d.x).multiplyScalar(SIDE * rig.aims)
   eye
     .copy(mid)
-    .addScaledVector(d, -arm * Math.cos(look.up))
-    .add(V(0, rig.high - 0.2 * rig.short + rig.over + arm * Math.sin(look.up), 0))
+    .addScaledVector(d, -arm * Math.cos(up))
+    .add(V(0, rig.high - 0.2 * rig.short + rig.over + arm * Math.sin(up), 0))
+    .add(side)
   // Three points are averaged, so that bumps under the camera do not shake the picture.
   const hill = [-2.5, 0, 2.5].reduce((s, a) => s + height(eye.x + d.x * a, eye.z + d.z * a) / 3, 0),
     head = mid.y + 1.2
@@ -139,5 +149,10 @@ export function chase(
     .copy(mid)
     .addScaledVector(d, 7 * ahead)
     .add(V(0, 0.9 - ahead * (1 + rig.dip), 0))
+    .add(side)
+  if (look.up !== up) {
+    const far = Math.hypot(rig.at.x - eye.x, rig.at.z - eye.z)
+    rig.at.y = eye.y + far * Math.tan(clamp(Math.atan2(rig.at.y - eye.y, far) + (up - look.up) / 2, -1.2, 1.2))
+  }
   return rig
 }

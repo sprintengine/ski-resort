@@ -1,6 +1,6 @@
 // Where everything that hangs from a rope is, at any moment: chairs, gondolas, the bars that pull you, and the two big
 // cabins. It all follows the shared clock, so that everyone on the mountain sees the same. Nothing here draws.
-import { DAY, EMPTIES, NIGHT, untilLast } from './clock.js'
+import { BY_DAY, DAY, NIGHT, untilLast } from './clock.js'
 import { hypot } from './sums.js'
 import { lane, LOAD, PACE, SEAT } from './queue.js'
 import { LIFT } from './world.js'
@@ -221,7 +221,7 @@ export function loop(way) {
   }
 }
 // The last one to get on must be at the top before the lifts stand still for the night, so a long lift shuts a little earlier.
-export const open = (secs, sec) => untilLast(sec) > max(0, secs - 85)
+export const open = (secs, sec, hours) => untilLast(sec, hours) > max(0, secs - 85)
 
 // The two big cabins. When one goes up the other comes down, and they pass each other half way. They leave at the same times on every
 // day, the last time just after the lifts shut, and an even number of times, so that each one spends the night where it began.
@@ -287,7 +287,7 @@ export const canBoard = (cable, sec, walk = 1.6) =>
 // Whether the last cabins of the day have left.
 export const gone = (cable, sec) => cable.when(sec).trip === TRIPS - 1
 // Whether a chair that is taken now gets to the top before they all stand still for the night.
-export const arrives = (secs, sec) => (sec % (DAY + NIGHT)) + secs + 3 < EMPTIES
+export const arrives = (secs, sec, { empties } = BY_DAY) => (sec % (DAY + NIGHT)) + secs + 3 < empties
 
 // The two lanes of the queue at the bottom of a lift. `queue` says where its middle goes, from the seat outwards, and which of its
 // points is the mouth, see ways.js. Without one the lanes are those from home, moved to where this lift is.

@@ -7,7 +7,14 @@ where a day can begin. The runs that you can ski to from the chosen place light 
 here**, to fly there. Escape goes back to all of the mountains, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
 tight turns. India Ink drops down four pitches of more than 30 degrees, one of them full of bumps. Palette Knife is a short
 cut off Vermilion, along a narrow shelf over a cliff. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
-the last chair goes at 16:30. After that you have one run left.
+the last chair goes at 21:00. After that you have one run left.
+
+You can ski at night too. A few runs have floodlights, which come on at dusk, and their lifts go on until 21:00. All the other lifts
+shut at 16:30. On Fresh Paint Mountain it is Watercolour. In Wengen it is Bodmi, a short slope with a drag lift above Grindelwald. In St. Anton the
+Nassereinbahn stays open, and nearly four kilometres of easy runs are lit from its top down to Nasserein.
+
+At night the piste machines come out as well and comb the runs, and you can see their lamps from across the valley. They stop for
+whoever stands in front of them.
 
 ## Play
 
@@ -52,7 +59,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
 | Talk to somebody, or use what is in front of you, such as the sign of a timed run | E |
-| Pick up a snowball, and throw it at whoever has the ring round them | F, and F again |
+| Pick up a snowball, and throw it at whatever the dot is on | F, and F again or a click |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
 | Turn the sound and music off and on | N |
@@ -148,7 +155,9 @@ turns. Beginners keep to the easy runs. They have no eyes for you, so leave them
 Whoever you ski into feels it as much as you do. A slow bump is only a brush, a faster one makes you stagger, and a fast one puts you both
 down in a burst of snow, with the skis flying. The people of the mountain get up again and ski on.
 
-For a snowball, come within 32 m of somebody. A ring closes round the nearest one in front of you, and the ball finds its own way to them.
+For a snowball, come within 32 m of somebody. With a mouse you aim yourself: put the dot in the middle of the picture on them and throw. The
+throw allows for how fast you both go. With a thumb or a pad, in the view from the drone, or when the mouse does not look round, a ring
+closes round the nearest one in front of you, and the ball finds its own way to them.
 Your hits are counted.
 The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
 
@@ -319,7 +328,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/pads.js` reads a game pad and moves through everything that lies in front of the game, which has to say so with `pad.screen`.
 - `public/glass.js` keeps a browser from zooming and scrolling under the fingers. Only what has the class `scrolls` can be scrolled.
 - `public/settings.js` keeps what a player has chosen. Any part of the game adds its own options with `settings.add` and listens with
-  `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start.
+  `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start. `public/full.js`
+  fills the screen, on a phone or a tablet from the first touch on.
 - `public/keys.js` turns the key that was pressed into the one that the game was made with, so only it knows that a key has moved.
   A new key is added with `action`.
 - `public/pace.js` decides when a picture is drawn, and how sharp it is.
@@ -344,7 +354,11 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   person or job is one more entry in its list, and the tests look whether everybody stands clear on the real ground.
   `public/guest.js` is how Tim follows you, `public/folk.js` draws the people and what is carried or lost, `public/talk.js`
   is the card that somebody speaks on, and `public/errands.js` joins all of that with the game.
+- `public/night.js` says which runs have floodlights and which lifts stay open for them, and finds room for the masts. Another lit run is one more
+  line there. `public/floodlights.js` draws the masts and their lamps, and the light on the snow is in the shaders of `public/paint.js`.
 - `public/pubs.js` has the pubs, and `public/bars.js` draws them. Another one is one more line there, and a test looks for room.
+- `public/groomers.js` knows where the piste machines are at any second of the night, and `public/nightshift.js` draws them, their lamps and
+  the snow that they have combed. `lit` in both says which runs have floodlights, and nobody works on those before 21:20.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
@@ -353,7 +367,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/contact.js` knows when two people touch, how hard, and when somebody has to be left in peace. `public/clash.js` lets that happen to
   you, the crowd and your friends. Everybody decides for themselves whether they fall, and says so with `OPEN` in `public/flags.js`, so
   nothing happens with an older version of the game or of the server. `public/dolls.js` throws the people of the crowd about.
-- `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it and the ring.
+- `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.

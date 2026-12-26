@@ -56,7 +56,7 @@ export const CHALLENGES = {
     { id: 'deer-3', text: 'Three deer together', need: see('animal', { id: ['deer', 'stag'], n: 3 }), hint: 'They keep together in threes, in the woods beside the runs.', draw: 'deer three' },
     { id: 'stag', text: 'The stag, with his antlers', need: see('animal', { id: 'stag' }), draw: 'stag' },
     { id: 'deer-dawn', text: 'A deer at dawn', need: { ...see('animal', { id: ['deer', 'stag'] }), hour: DAWN }, draw: 'deer sun' },
-    { id: 'lastchair', text: 'The last chairs of the day', need: { ...see('chair', { moving: true }), hour: [16.25, 17.1] }, hint: 'The lifts shut at half past four.', draw: 'chair dusk' },
+    { id: 'lastchair', text: 'The last chairs of the day', need: { ...see('chair', { moving: true }), hour: [20.4, 21.4] }, hint: 'The lift shuts at nine in the evening.', draw: 'chair dusk' },
     { id: 'chair-full', text: 'A chair with two people on it', need: see('chair', { taken: 2 }), draw: 'chair two' },
     { id: 'sign', text: 'The signpost at the top', need: see('spot', { id: 'sign' }), draw: 'sign' },
     { id: 'hut', text: 'The hut at the top', need: see('spot', { id: 'hut' }), draw: 'hut' },

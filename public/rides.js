@@ -1,10 +1,11 @@
 // Getting on, riding and getting off: chairlifts, drag lifts, gondolas, cable cars and trains, for any mountain that has them.
 // main.js asks for a plan before the ground is painted, then makes the rides, and calls them on every frame.
 import * as THREE from 'three'
-import { DAY, EMPTIES, liftSeconds, NIGHT, untilLast } from './clock.js'
+import { liftRuns, liftSeconds } from './clock.js'
 import { chalet } from './chalet.js'
 import { apart } from './houses.js'
 import * as M from './machines.js'
+import { hoursOf, shutWords } from './night.js'
 import { coatOnly, copies, fromRows, inShade, poster, tint } from './paint.js'
 import { calm } from './ski.js'
 import * as queue from './queue.js'
@@ -75,7 +76,7 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
     ways.push(way)
   }
   const all = ways.map((way, id) => {
-    const lift = { id, way, kind: way.kind }
+    const lift = { id, way, kind: way.kind, hours: hoursOf(way.name) }
     lift.ends = [way.posts[0], way.posts.at(-1)].map((p, e) => {
       // Each end looks out along the rope, towards the other one.
       const s = e ? -1 : 1,
@@ -534,18 +535,17 @@ export function rides(
     cam = V(),
     dark = 0,
     out = null
-  const ran = () => liftSeconds(sec),
-    halted = () => sec % (DAY + NIGHT) > EMPTIES - 0.1
+  const ran = (l) => liftSeconds(sec, l.hours),
+    halted = (l) => !liftRuns(sec, l.hours)
   // Whether nobody can leave with a lift any more today.
-  const SHUT = 'The lift is shut until 8:00',
-    shut = (l) => !!l && (l.cable ? R.gone(l.cable, sec) : !R.arrives(l.loop.secs, sec))
+  const shut = (l) => !!l && (l.cable ? R.gone(l.cable, sec) : !R.arrives(l.loop.secs, sec, l.hours))
   // Everyone who has a ticket for a lift, in the left lane and the right one.
   function crowd(l) {
-    const now = l.loop.count(ran()),
+    const now = l.loop.count(ran(l)),
       key = `${floor(now * 2)} ${held[l.id].size}`
     if (l.key !== key) {
       l.key = key
-      l.crowd = [-1, 1].map((side) => queue.people(now, side, held[l.id]))
+      l.crowd = [-1, 1].map((side) => queue.people(now, side, held[l.id], l.hours))
       l.seats = l.crowd.map((all) => new Map(all.map((c) => [c.ticket, c.p.outfit])))
     }
     return l.crowd
@@ -564,7 +564,7 @@ export function rides(
   }
   function drawLoop(l, away) {
     const { loop, way, kind } = l,
-      now = ran(),
+      now = ran(l),
       yaw0 = (c) => R.turnTo(c.fx, c.fz) + c.a,
       rich = away < RICH
     if (away < 900) crowd(l)
@@ -572,7 +572,7 @@ export function rides(
       const c = loop.carrier(i, now),
         d = hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z)
       if (d > SEEN) continue
-      if (away < 300 && c.gone < 12 && !halted()) offWith(l, c)
+      if (away < 300 && c.gone < 12 && !halted(l)) offWith(l, c)
       // The empty one that comes round behind you as you ski off is left out while it would fill the picture.
       if (on?.mode === 'off' && c.gone < 12 && hypot(c.x - cam.x, c.z - cam.z) < W.NEAR) continue
       const yaw = yaw0(c),
@@ -585,7 +585,7 @@ export function rides(
         o.rotation.set(kind === 'drag' ? -bar.tilt : tilt * 0.6, yaw, kind === 'drag' ? 0 : tilt)
         o.scale.y = bar ? bar.long : 1
       } else far[kind].put(c.x, c.y, c.z, yaw, bar ? -bar.tilt : 0, bar ? bar.long : 1)
-      if (!c.up || halted() || d > 800) continue
+      if (!c.up || halted(l) || d > 800) continue
       for (const side of [0, 1]) {
         const outfit = l.seats?.[side].get(c.ticket)
         if (outfit === undefined || taken.has(`${l.id} ${i} ${side}`)) continue
@@ -721,7 +721,7 @@ export function rides(
   // The queue of a lift that is near. The people in it move as they do at home. `seen` gets who is there.
   const line = new Map()
   function drawQueue(l, dt, seen) {
-    const now = l.loop.count(ran()),
+    const now = l.loop.count(ran(l)),
       open = [false, false]
     crowd(l).forEach((all, i) => {
       const lane = l.lanes[i]
@@ -864,11 +864,11 @@ export function rides(
     ...trains.stations.filter((s) => s.reach.length).map((s) => ({ station: s, end: s, door: W.doorOf([s.lane], true) })),
   ]
   const ticket = (l, lane, s, missed) =>
-      queue.ticketFor(lane, s, l.loop.count(ran()), crowd(l)[lane.side > 0 ? 1 : 0], held[l.id], missed),
+      queue.ticketFor(lane, s, l.loop.count(ran(l)), crowd(l)[lane.side > 0 ? 1 : 0], held[l.id], missed),
     hold = (l, lane, n) => held[l.id].add(n * lane.side) && n
   const NAMES = { chair: 'chairlift', drag: 'drag lift', gondola: 'gondola', cable: 'cable car', rail: 'train' },
     within = ({ door }) => (door.town ? W.JOIN.town : W.JOIN.near),
-    opens = ({ lift: l }) => !l || (l.cable ? !R.gone(l.cable, sec) : R.open(l.loop.secs, sec))
+    opens = ({ lift: l }) => !l || (l.cable ? !R.gone(l.cable, sec) : R.open(l.loop.secs, sec, l.hours))
   // Takes you in at one of them, or at the nearest that you can reach. The answer is whether it has.
   function enter(me, at, only) {
     sec = at
@@ -957,7 +957,7 @@ export function rides(
     const { lift: l } = on
     if (on.done) return leap(me, l.cable ? l.ends[on.trip.to] : l.ends[1])
     if (!l.cable) {
-      const c = l.loop.carrier(on.i, ran())
+      const c = l.loop.carrier(on.i, ran(l))
       if (c.off) getOff(me, l.ends[1], { side: on.side, sits: l.kind === 'chair', at: me.p.clone() })
     } else {
       const w = l.cable.when(sec)
@@ -1001,7 +1001,7 @@ export function rides(
   function walk(me, dt, ask) {
     const { lift: l, lane } = on,
       loop = l?.loop,
-      left = loop && on.ticket ? on.ticket - loop.count(ran()) : 0,
+      left = loop && on.ticket ? on.ticket - loop.count(ran(l)) : 0,
       most = loop && on.mode !== 'quit' ? queue.due(lane, left) : 0,
       said = W.moveIn(on, me, dt, ask, most, loop ? snow : floorOf(on.end)),
       { s } = on
@@ -1010,7 +1010,7 @@ export function rides(
     if (on.mode === 'quit') return
     on.next = loop && on.mode === 'lane' ? (s < 0.5 ? 'Here it comes' : s < lane.far[1] + 0.5 ? 'Your chair is next' : '') : ''
     if (loop) {
-      if (left <= 0 && s < 1 && R.arrives(loop.secs, sec)) {
+      if (left <= 0 && s < 1 && R.arrives(loop.secs, sec, l.hours)) {
         tells(l, l.low, true)
         on = { mode: 'ride', lift: l, i: loop.chairFor(on.ticket), side: lane.side, seat: lane.side * queue.SEAT }
         me.v.set(0, 0, 0)
@@ -1186,7 +1186,7 @@ export function rides(
       return !!on && (W.leaves(on) || W.returns(on))
     },
     // The queues that people ski down to, for arrivals.js.
-    queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, now: () => l.loop.count(ran()) })),
+    queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, hours: l.hours, now: () => l.loop.count(ran(l)) })),
     // Whether the names of the stations are there to choose from.
     get asks() {
       return !names.hidden
@@ -1244,7 +1244,7 @@ export function rides(
           drawLoop(l, away - span)
           if (hypot(l.low.x - eye.x, l.low.z - eye.z) < 420) drawQueue(l, dt, waiting)
         }
-        if (!halted()) hum.lift = min(hum.lift, ends)
+        if (!halted(l)) hum.lift = min(hum.lift, ends)
       }
       for (const k of line.keys()) if (!waiting.has(k)) line.delete(k)
       putUp(eye)
@@ -1318,7 +1318,7 @@ export function rides(
         housed = 1 - smooth(8, 40, a)
         dock = on.lift.ends[1 - on.trip.to].put(0, 0)
       } else {
-        const c = on.lift.loop.carrier(on.i, ran())
+        const c = on.lift.loop.carrier(on.i, ran(on.lift))
         f = [c.fx, c.fz]
       }
       const local = (u, v, y) => V(-f[1] * u + f[0] * v, y, f[0] * u + f[1] * v)
@@ -1359,13 +1359,13 @@ export function rides(
         return on.lift.cable && !on.trip.to ? 'Press <b>E</b> to skip to the bottom' : 'Press <b>E</b> to skip to the top'
       const leave = 'Press <b>E</b> to leave the queue'
       if (on?.mode === 'glide') return 'Gliding to the lift. Press <b>E</b> to ski on'
-      if (on?.mode === 'lane') return !names.hidden ? '' : shut(on.lift) ? `${SHUT}. ${leave}` : on.next || leave
+      if (on?.mode === 'lane') return !names.hidden ? '' : shut(on.lift) ? `${shutWords(sec, on.lift.hours)}. ${leave}` : on.next || leave
       if (on?.mode === 'quit') return 'Press <b>E</b> to go back in'
       if (on && on.mode !== 'off') return ''
       const what = chosen()
       if (on || what) return what
       for (const { lift: l, door } of doors)
-        if (l && hypot(me.p.x - door.x, me.p.z - door.z) < 45 && (shut(l) || !(l.cable || R.open(l.loop.secs, sec)))) return SHUT
+        if (l && hypot(me.p.x - door.x, me.p.z - door.z) < 45 && (shut(l) || !opens({ lift: l }))) return shutWords(sec, l.hours)
       return ''
     },
     // Keys that mean something here. The answer says whether this was one.
@@ -1396,7 +1396,7 @@ export function rides(
       const all = [],
         put = (kind, id, a, b, c, more) => hypot(a - x, b - y, c - z) < far && all.push({ kind, id, p: [a, b, c], ...more })
       for (const l of lifts) {
-        const moving = !halted()
+        const moving = !halted(l)
         if (l.kind === 'cable') {
           for (const [i, { p }] of (l.cabins || []).entries()) put('cable', `${l.id} ${i}`, p.x, p.y - M.BIG.drop / 2, p.z, { moving: p.moving, taken: 0, tall: 4 })
           continue
@@ -1404,7 +1404,7 @@ export function rides(
         const { mid, reach } = l.way
         if (hypot(mid[0] - x, mid[2] - z) - reach > far) continue
         for (let i = 0; i < l.loop.n; i++) {
-          const c = l.loop.carrier(i, ran()),
+          const c = l.loop.carrier(i, ran(l)),
             who = [0, 1].filter((s) => (c.up && l.seats?.[s].has(c.ticket)) || taken.has(`${l.id} ${i} ${s}`)).length
           put(l.kind === 'gondola' ? 'cabin' : l.kind, `${l.id} ${i}`, c.x, c.y - 2.4, c.z, { moving, taken: who, tall: 3 })
         }
@@ -1464,7 +1464,7 @@ export function rides(
       inside(body, o, x, -M.BIG.drop + 0.08, z, x > 0.5 ? PI * 0.62 : PI)
       return body.pose({ crouch: 0.05, carry: 1 })
     }
-    const c = l.loop.carrier(i, ran()),
+    const c = l.loop.carrier(i, ran(l)),
       tilt = swinging(l, c, i)
     if (l.kind === 'drag') {
       lean(body, pulled(l, c), c, seat)
