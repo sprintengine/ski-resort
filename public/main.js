@@ -213,6 +213,13 @@ function moveQueue(now, dt) {
 function fillChairs(taken) {
   const got = lanes.map((all) => new Map(all.map((c) => [c.ticket, c.p.outfit])))
   for (const c of lift.chairs) {
+    // Those who have just got off ski out as you do.
+    if (c.gone < 12)
+      for (const i of [0, 1]) {
+        const outfit = got[i].get(c.ticket),
+          at = outfit !== undefined && W.leaving(home.off, i ? 1 : -1, c.gone)
+        if (at) show(Object.assign(at, { outfit, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), lean: 0, v: 4.5 }))
+      }
     if (!c.up) continue
     for (const i of [0, 1]) {
       const outfit = got[i].get(c.ticket)
@@ -1506,7 +1513,7 @@ function aim(body, speed, dt) {
       .add(body)
   } else {
     // Whoever gets off a lift sees where they can go, and for a moment after that the view does not make up its mind for them.
-    const gaze = wait?.mode === 'off' ? home.off.gaze : (rides?.gaze ?? (steady && performance.now() < steady.until ? steady.gaze : undefined)),
+    const gaze = wait?.mode === 'off' ? W.looks(wait) : (rides?.gaze ?? (steady && performance.now() < steady.until ? steady.gaze : undefined)),
       off = wait?.mode === 'off' || rides?.on?.mode === 'off'
     if (!rig.on || off) Object.assign(course, newCourse())
     if (gaze !== undefined) course.sure = 0

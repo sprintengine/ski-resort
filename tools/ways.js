@@ -77,7 +77,7 @@ export async function work(dir) {
     const { from, yaw, under } = stepping(e, kind),
       o = wayOut(from, yaw, { height, free, runs, under })
     if (!o) throw new Error(`There is no way off at ${name}`)
-    out.offs[named(kind, e)] = { to: spots([o.to])[0], yaw: tidy(o.yaw, 3), gaze: tidy(o.gaze, 3), clear: o.clear }
+    out.offs[named(kind, e)] = { to: spots([o.to])[0], yaw: tidy(o.yaw, 3), gaze: tidy(o.gaze, 3), clear: o.clear, look: o.look }
     said.push(`off ${name}: cost ${o.cost.toFixed(1)}`)
   }
   for (const l of lifts) l.ends.forEach((e, i) => (l.cable || i) && off(e, l.kind, `${l.id} ${l.way.name} ${i ? 'top' : 'low'}`))

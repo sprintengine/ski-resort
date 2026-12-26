@@ -149,18 +149,24 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
     l.lanes = R.lanes(l.way, queue)
     pads.push(...(queue?.pads || []))
   }
-  const off = (e, kind) => {
+  const leads = (e, kind) => {
     if (known === false) return
     const { from, yaw, under } = W.stepping(e, kind),
       { to, ...way } = known?.offs[W.named(kind, e)] ??
-        W.wayOut(from, yaw, { ...about, under }) ?? { to: [from[0] + 12 * sin(yaw), from[1] + 12 * cos(yaw)], yaw, gaze: yaw, clear: 8 },
+        W.wayOut(from, yaw, { ...about, under }) ?? { to: [from[0] + 12 * sin(yaw), from[1] + 12 * cos(yaw)], yaw, gaze: yaw, clear: 8, look: 0 },
       pts = W.curve(from, yaw, to, way.yaw)
     // Out of a cabin or a train you go down the lane first.
     e.off = { ...way, to, ...W.trail(e.lane ? [e.lane.pts[0], ...pts] : pts) }
-    if (e.lane) e.off.clear += hypot(from[0] - e.lane.pts[0][0], from[1] - e.lane.pts[0][1])
+    if (!e.lane) return
+    // The view goes out with them, and only then turns to the runs.
+    const { off } = e,
+      door = hypot(from[0] - e.lane.pts[0][0], from[1] - e.lane.pts[0][1])
+    off.clear += door
+    off.look += door
+    while (off.look < off.long && abs(W.wrap(off.spot(off.look).yaw - off.gaze)) > 1.2) off.look += 0.5
   }
-  for (const { ends, kind, cable } of all) for (const e of cable ? ends : [ends[1]]) off(e, kind)
-  for (const s of trains.stations) off(s, 'rail')
+  for (const { ends, kind, cable } of all) for (const e of cable ? ends : [ends[1]]) leads(e, kind)
+  for (const s of trains.stations) leads(s, 'rail')
   // No tree stands under a rope that is low, in a queue, in front of a station or on the track.
   const clear = [],
     path = (pts, w) => pts.forEach((p, i) => i && clear.push(R.strip(pts[i - 1], p, w)))
@@ -549,6 +555,7 @@ export function rides(
         o.rotation.set(kind === 'drag' ? -bar.tilt : tilt * 0.6, yaw, kind === 'drag' ? 0 : tilt)
         o.scale.y = bar ? bar.long : 1
       } else far[kind].put(c.x, c.y, c.z, yaw, bar ? -bar.tilt : 0, bar ? bar.long : 1)
+      if (away < 300 && c.gone < 12 && !halted()) offWith(l, c)
       if (!c.up || halted() || d > 800) continue
       for (const side of [0, 1]) {
         const outfit = l.seats?.[side].get(c.ticket)
@@ -570,6 +577,14 @@ export function rides(
       }
     }
     if (l.wheels && away < 400) for (const w of l.wheels) w.rotation.y = ((now * 2) / way.k.side) % (2 * PI)
+  }
+  // The strangers who had the seats of a carrier that has just come to the top. They ski out as you do.
+  function offWith(l, c) {
+    for (const side of [0, 1]) {
+      const outfit = l.seats?.[side].get(c.ticket),
+        at = outfit !== undefined && W.leaving(l.ends[1].off, side ? 1 : -1, c.gone)
+      if (at) Object.assign(person(), at, { how: '', outfit, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), lean: 0, v: 4.5 })
+    }
   }
   // Stands a body on the snow behind the bar that pulls it.
   function lean(o, bar, c, seat) {
@@ -868,6 +883,7 @@ export function rides(
       if (W.moveOff(on, me, dt, ask, on.end.lane ? floorOf(on.end) : snow)) {
         mind.left = doors.find((d) => d.end === on.end)?.door || null // or the way in would take you back
         view = { gaze: on.way.gaze, until: sec + CALM }
+        choice.until = max(choice.until, sec + CALM)
         on = null
       }
       return
@@ -900,7 +916,7 @@ export function rides(
   }
   // The runs that go from here, as somebody sees them who looks the way that the camera does.
   function chosen() {
-    if (!choice || sec > choice.until || sec < choice.until - TELLS) return (choice = null) || ''
+    if (!choice || (on?.mode !== 'off' && (sec > choice.until || sec < choice.until - TELLS))) return (choice = null) || ''
     if (!choice.text) {
       const { to, gaze } = choice.from,
         go = W.begins(W.known(world.runs), ...to, world.height(...to), world.height)
@@ -1064,7 +1080,7 @@ export function rides(
       const { end, station: s, back } = on
       if (back) return land(me, back)
       if (s && needed(trains.due(s.i, sec))) calls.push({ station: s.i, t0: sec - COME - 1, t1: sec + 5, who: '' })
-      getOff(me, end, end.lane ? {} : { side: on.from?.side, t: W.PAST })
+      getOff(me, end, { side: end.lane ? 0 : on.from?.side, t: W.PAST })
       me.yaw = on.way.spot(W.slid(on.t)).yaw
     }
   }
@@ -1082,14 +1098,14 @@ export function rides(
     },
     // The way to look, for somebody who is on their way to the seat or away from it.
     get yaw() {
-      if (on.mode === 'off') return on.way.gaze
+      if (on.mode === 'off') return W.looks(on)
       if (on.mode === 'glide') return on.path.spot(on.d + 8).yaw
       return on.lane ? queue.spot(on.lane, clamp(on.s ?? 0.5, 0.5, queue.mouthAt(on.lane))).yaw + (on.mode === 'quit' ? PI : 0) : 0
     },
     // Where the runs go from the top, while you ski off a lift and for a moment after that. The view should stay on it until then,
     // and not turn to one of them.
     get gaze() {
-      return on?.mode === 'off' ? on.way.gaze : !on && view && sec < view.until && sec > view.until - CALM - 1 ? view.gaze : undefined
+      return on?.mode === 'off' ? W.looks(on) : !on && view && sec < view.until && sec > view.until - CALM - 1 ? view.gaze : undefined
     },
     // Whether there is a queue that you can leave.
     get leaves() {

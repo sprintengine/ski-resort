@@ -4,7 +4,7 @@
 // Nothing here draws, and it needs neither a page nor three.js.
 import { atlas, dots } from './houses.js'
 import { mouthAt, spot, WALK } from './queue.js'
-import { entered } from './ropeway.js'
+import { entered, level } from './ropeway.js'
 const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, sin, sqrt } = Math
 const clamp = (v, a, b) => max(a, min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
@@ -31,7 +31,7 @@ export function known(runs = []) {
   if (made.has(runs)) return made.get(runs)
   const all = runs.map((r) => ({
     // On the first mountain a run has the name of its colour, and a title to be called by.
-    ...{ number: r.number || '', name: r.title || (r.colour ? r.name : '') || '', colour: r.colour || r.name || '' },
+    ...{ number: r.number || '', name: r.title || (r.colour && r.name !== r.number ? r.name : '') || '', colour: r.colour || r.name || '' },
     points: (r.points || r.pts).map((p) => [p[0], p[1], p[2] ?? r.w]),
   }))
   const list = dots(all, 4)
@@ -93,12 +93,12 @@ export function choices(go, yaw) {
 }
 
 const safe = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`)
-// The same as words for the page, with the number of each run in its colour.
+// The same as words for the page, with the number of each run in its colour. A name that is long is only there where there is no number.
 export const say = (sides) =>
   sides
     .map(([side, all]) => {
       const each = all.map(({ number, name, colour }) =>
-        number ? `<b class="${colour}">${safe(number)}</b> ${safe(name)}`.trim() : `<b class="${colour}">${safe(name)}</b>`,
+        number ? `<b class="${colour}">${safe(number)}</b> ${name.length < 17 ? safe(name) : ''}`.trim() : `<b class="${colour}">${safe(name)}</b>`,
       )
       return `${side}: ${each.join(', ')}`
     })
@@ -114,6 +114,7 @@ const LINE = [5.8, -3.6], // the place where you wait for the chair, to the righ
   RAILS = [-2.6, 0, 2.6],
   GRADES = [0, 0.04, -0.04, 0.08, -0.08, 0.12, -0.12]
 const deg = PI / 180
+const slope = (height, x, z) => hypot(height(x + 2, z) - height(x - 2, z), height(x, z + 2) - height(x, z - 2)) / 4
 // `end` is the low end of a lift, with `put`, the frame that looks along its rope, and `foot`, its floor. `free(x, z, r)` says whether
 // nothing stands within `r` metres. The answer has the middle of the way in, from the seat outwards, which of its points is the mouth,
 // and the pads that make the snow even. It is null where there is no room at all.
@@ -134,30 +135,27 @@ function search(end, { height, free, runs }, room) {
           if (bend) legs.push([mid, [mid[0] + (sin(b) * long) / 2, mid[1] - (cos(b) * long) / 2], b, half])
           const o = lay(legs, long)
           if (!o) continue
-          const cost = 1.2 * o.dug + 4 * abs(o.grade) + o.far / 40 + 1.1 * o.turned + 4 * o.busy + (bend ? 0.3 : 0) + (19.4 - long) / 20
+          const cost = 1.2 * o.dug + 4 * abs(o.grade) + o.far / 40 + 1.1 * o.turned + 4 * o.busy + 8 * max(0, o.steep - 0.35) + (bend ? 0.3 : 0) + (19.4 - long) / 20
           if (!best || cost < best.cost) best = { ...o, cost, side, long, turn, bend, legs }
         }
   if (!best) return null
   const middle = [SEAT, LINE, best.legs[0][0], ...best.legs.map((l) => l[1])].map((p) => put(...p)),
-    mouth = middle.length - 1
-  return {
-    ...best,
-    mouth,
-    pts: [...middle, ...tail(middle, { height, free, runs })],
-    pads: best.legs.map(([p, q, , from], i) => {
-      // Each straight is a level strip that is tilted along the lane. It goes on for a little beyond the mouth.
+    mouth = middle.length - 1,
+    pads = best.legs.map(([p, q, , from], i) => {
+      // Each straight is a level strip that is tilted along the lane. It goes on for a few metres beyond the mouth.
       const [x0, z0] = put(...p),
         [x1, z1] = put(...q),
         l = hypot(x1 - x0, z1 - z0),
         [dx, dz] = [(x1 - x0) / l, (z1 - z0) / l],
-        d = l + (i === best.legs.length - 1 ? 4 : 1),
+        d = l + (i === best.legs.length - 1 ? 7 : 1),
         m = d / 2 - (i ? 1 : 0)
       return {
         ...{ x: x0 + dx * m, z: z0 + dz * m, a: atan2(dx, dz), w: 7, d, rim: 8 },
         ...{ y: foot + best.grade * (from + m), gx: best.grade * dx, gz: best.grade * dz },
       }
-    }),
-  }
+    })
+  const snow = (x, z) => level(pads, x, z, height(x, z))
+  return { ...best, mouth, pads, pts: [...middle, ...tail(middle, { height: snow, free, runs })] }
 
   function lay(legs, long) {
     const spots = []
@@ -192,7 +190,7 @@ function search(end, { height, free, runs }, room) {
     }
     if (through / many > 0.5) return null
     // How somebody comes to it from the nearest run above, and how far they have to turn.
-    const [p, q, a] = legs.at(-1),
+    const [p, q] = legs.at(-1),
       [x, z] = put(...q),
       [x0, z0] = put(...p),
       into = atan2(x0 - x, z0 - z)
@@ -209,7 +207,9 @@ function search(end, { height, free, runs }, room) {
       far = d
       turned = abs(wrap((d > 12 || to === r ? atan2(x - r.x, z - r.z) : atan2(to.x - r.x, to.z - r.z)) - into))
     }
-    return { grade, dug, busy: busy / many, far, turned, a }
+    // The last metres before the mouth are for slowing down on.
+    const steep = max(...[2, 5, 8].map((d) => slope(height, x - sin(into) * d, z - cos(into) * d)))
+    return { grade, dug, busy: busy / many, far, turned, steep }
   }
 }
 // The way that strangers come: up along the run that ends here, so that they ski down it. Where there is none they come straight.
@@ -230,7 +230,7 @@ function tail(middle, { height, free, runs }) {
       for (let i = 1; i <= n; i++) {
         const [x, z] = [mix(from[0], to[0], i / n), mix(from[1], to[1], i / n)],
           y = height(x, z),
-          steep = hypot(height(x + 2, z) - height(x - 2, z), height(x, z + 2) - height(x, z - 2)) / 4
+          steep = slope(height, x, z)
         // It may not come back over the queue either.
         const over = gone + (d * i) / n > 8 && middle.some((m, k) => k > 1 && hypot(m[0] - x, m[1] - z) < 6)
         if (steep > 0.44 || !free(x, z, 1.6) || over || whole + gone + (d * i) / n > COMES || y !== y) {
@@ -437,17 +437,17 @@ export function quits(q) {
 
 /* ---------- the way off ---------- */
 export const SLIDE = 4.5 // metres a second, by the end of it
-// Where somebody stands when they have just got off, which way they face there, and what they should not stay under. A lift has the end of
-// its rope, and a railway its station.
+// Where somebody stands when they have just got off, which way they face there, and what they should not stay under. Out of a
+// house they come down the lane, nearly to the end of its ropes.
 export function stepping(end, kind) {
   if (kind === 'rail') {
     const [a, b] = end.lane.pts.slice(2)
-    return { from: [mix(a[0], b[0], 0.4), mix(a[1], b[1], 0.4)], yaw: atan2(b[0] - a[0], b[1] - a[1]) }
+    return { from: [mix(a[0], b[0], 0.75), mix(a[1], b[1], 0.75)], yaw: atan2(b[0] - a[0], b[1] - a[1]) }
   }
   const [x, z] = end.put(0, 0),
     [fx, fz] = [end.fx * end.s, end.fz * end.s],
     yaw = atan2(-fx, -fz)
-  if (kind === 'cable') return { from: end.put(0, -20), yaw }
+  if (kind === 'cable') return { from: end.put(0, -22), yaw }
   // They go on past the wheel, under the roof.
   return {
     from: end.put(-2.9, 2),
@@ -499,7 +499,7 @@ export function course({ pts, yaw }, on = 22) {
 }
 // How somebody gets from the place where they step off, `from`, and the way that they face there to where they can choose. It ends clear
 // of walls with the runs in view. `under(x, z)` answers 2 where the chairs come in, 1 under the roof and else 0. `gaze` is the way to look, which
-// is where most of the runs near by go, and `clear` is how many metres on they are free to go their own way.
+// is where most of the runs near by go, from `look` metres on, and `clear` is how many metres on they are free to go their own way.
 export function wayOut(from, yaw, { height, free, runs, under = () => 0 }) {
   const y0 = height(...from),
     go = begins(runs, ...from, y0, height)
@@ -525,7 +525,14 @@ export function wayOut(from, yaw, { height, free, runs, under = () => 0 }) {
   let clear = 0
   for (let d = 3; d < way.long; d += 0.5) if (under(...at(d), 0.7)) clear = d
   clear = min(max(3, clear + 0.5), floor(way.long * 2) / 2)
-  return { to: [x, z], yaw: wrap(best.yaw), gaze: wrap(gaze), clear, cost: best.cost }
+  // The view comes from 7 m behind. While something would stand in between, it looks along the way instead.
+  let look = 0
+  for (let d = 0; d <= way.long; d += 0.5)
+    for (let back = 1; back < 8; back++) {
+      const [a, b] = at(d)
+      if (!free(a - sin(gaze) * back, b - cos(gaze) * back, 0.7)) look = d + 0.5
+    }
+  return { to: [x, z], yaw: wrap(best.yaw), gaze: wrap(gaze), clear, look, cost: best.cost }
 
   function at(d) {
     const p = way.spot(d)
@@ -571,7 +578,8 @@ export function wayOut(from, yaw, { height, free, runs, under = () => 0 }) {
 }
 
 // Begins the way off along `way`. `side` is which seat they had, `sits` whether they still sit in it, and `at` where that is. `t` is how
-// many seconds of it are over: whoever has skipped a ride begins past the wheel, or they would stand in somebody else's chair.
+// many seconds of it are over: whoever has skipped a ride begins past the wheel, or they would stand in somebody else's
+// chair. Out of a train it keeps the view out of the carriage.
 export const setsOff = (way, { side = 0, sits = false, at = null, t = 0 } = {}) => ({ mode: 'off', way, d: 0, v: 2, t, side, sits, at })
 export const PAST = 1.8
 export const RISE = 0.5 // how many seconds it takes to get up from the seat
@@ -585,6 +593,20 @@ export function besideWay(way, d, side) {
     o = side * mix(0.55, 0.8, clamp(d / 6, 0, 1))
   return { x: x - cos(yaw) * o, z: z + sin(yaw) * o, yaw }
 }
+// Where a stranger is who got off so many seconds ago, or nothing once they are away. They go the same way as you do, and on.
+export function leaving(way, side, secs) {
+  const d = slid(secs),
+    on = d - way.long
+  if (on > 14) return null
+  const p = besideWay(way, d, side)
+  if (on > 0) {
+    p.x += sin(p.yaw) * on
+    p.z += cos(p.yaw) * on
+  }
+  return p
+}
+// Which way to look while on it.
+export const looks = ({ way, d }) => (d < way.look ? way.spot(d + 3).yaw : way.gaze)
 // Moves somebody by one frame on their way off. It says whether they are on their own now.
 export function moveOff(q, me, dt, ask, { floor, normal }) {
   q.t += dt

@@ -33,7 +33,10 @@ const { about, bring, edge, far, height, planned, world } = await import('./grou
   { plan, rides } = await import('../public/rides.js'),
   { needed } = await import('../public/railway.js'),
   { gone, TRIPS } = await import('../public/ropeway.js'),
-  { newSkier, step } = await import('../public/ski.js')
+  { newSkier, step } = await import('../public/ski.js'),
+  { onLift, tops } = await import('../public/ways.js')
+const told = []
+onLift((what) => told.push(what))
 
 const open = (ready = bring) => rides(new THREE.Scene(), world, planned, { ready })
 const api = open(),
@@ -123,6 +126,10 @@ for (const skip of [false, true])
         t = await run(api, me, t, 260, () => !api.on)
         assert.equal(api.on, null, `${name(l)}: gets off`)
         assert.ok(Math.hypot(me.p.x - to.x, me.p.z - to.z) < 50, `${name(l)}: is at the other end`)
+        // Whoever listens hears of both ends, and the last top is where a day may go on from.
+        const end = l.ends.indexOf(to)
+        assert.deepEqual(told.splice(0).map((w) => [w.id, w.name, w.end, w.on]), [[l.id, l.way.name, 1 - end, true], [l.id, l.way.name, end, false]])
+        if (end) assert.ok(tops.last.id === l.id && Math.hypot(tops.last.x - to.x, tops.last.z - to.z) < 50)
         skisOn(me, name(l))
       }
   })

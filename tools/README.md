@@ -85,9 +85,22 @@ those of a chunk but without any edge.
 - `lodges`: the houses on the tops that the game draws itself, a `lookout` or a `chalet`, with `x`, `y` and `z`.
 - `places`: villages, hamlets, peaks, passes and churches, with `name`, `kind`, `x`, `y` and `z`.
 
+## `ways.json`
+
+`ways.js` makes this file from the chunks, `area.json` and `far.bin`. The game could work it out by itself, but it only has the coarse
+map at the start, which is some metres wrong round a station, and everybody has to find a queue in the same place.
+
+- `queues`: for each lift with chairs, cabins or bars that follow one another, by its kind and the place of its low end. `pts` are the
+  middle of the queue from the seat outwards, `mouth` says at which of them you ski in, and past that they are the way that strangers
+  come down. `pads` are the places where the snow has to be even: middle, size and turn, the height `y` there, how fast it rises
+  towards x and z (`gx`, `gz`), and how wide the edge is (`rim`).
+- `offs`: for each end where people get off, how they get to where they can choose. The way ends at `to` with the skis pointing along
+  `yaw`. `gaze` is the way to look, from `look` metres on, and after `clear` metres they may turn off it. An end may be changed by hand
+  here for a try, but a test compares the file with what the tool makes.
+
 ## `village.bin`
 
-`village.js` makes this file from the chunks and from `area.json`. It is one zlib stream of JSON, which `readVillage` in `public/houses.js`
+`village.js` makes this file from the chunks, `area.json` and `ways.json`. It is one zlib stream of JSON, which `readVillage` in `public/houses.js`
 reads. The game loads it at the start, so that every village can be seen from across the valley.
 
 - `houses`: the houses of the chunks, turned so that the front looks down into the valley, with a base that reaches the ground on every
@@ -100,7 +113,11 @@ reads. The game loads it at the start, so that every village can be seen from ac
   each run with its number, its name and the way that its arrow points (-1 is left, 0 is ahead, 1 is right). A run that has neither a
   number nor a name on the map is not on any sign.
 
-Run `node tools/village.js` again whenever the chunks or `area.json` have changed.
+Whenever the chunks, `area.json`, `ways.js` or anything that stands at a lift have changed, run both of them in this order:
+
+    node tools/ways.js && node tools/village.js
+
+`ways.js` does not read `village.bin`, so once is enough. With `--dry` it only says what it would do.
 
 ## Making it again
 

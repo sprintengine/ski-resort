@@ -168,6 +168,7 @@ export function loop(way) {
   for (let i = 0; i < 26; i++) drive((lo + hi) / 2).total > n / PACE ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2)
   const times = drive(hi),
     loadAt = times.when(LOAD),
+    offAt = times.when(run - 2),
     count = (ran) => ran * PACE - loadAt * n
   // A place that is `d` metres round: up on the right, about the top wheel, down on the left, and about the bottom wheel.
   const along = (d) => {
@@ -184,7 +185,7 @@ export function loop(way) {
     count,
     secs: (times.when(run) - loadAt) * times.total,
     chairFor: (ticket) => ((-ticket % n) + n) % n,
-    // Number `i` of them. `up` is true while people are on it, and `off` where they get off.
+    // Number `i` of them. `up` is true while people are on it, `off` where they get off, and `gone` how many seconds ago that was.
     carrier(i, ran) {
       const u = (((i / n + (ran * PACE) / n) % 1) + 1) % 1,
         d = times.reach(u)
@@ -193,6 +194,7 @@ export function loop(way) {
         d,
         up: d >= LOAD - 0.01 && d < run - 2,
         off: d >= run - 2,
+        gone: ((u - offAt + 1) % 1) * times.total,
         ticket: round(count(ran) - (u - loadAt) * n),
       }
     },

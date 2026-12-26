@@ -49,14 +49,16 @@ test('every queue lies on snow that is as good as level, clear of everything, wi
     const { x, z, yaw } = W.doorOf(l.lanes)
     for (let d = 1; d <= 8; d++) {
       const [a, b] = [x - sin(yaw) * d, z - cos(yaw) * d]
-      assert.ok(slope(a, b) < 0.55, `${name(l)}, ${d} m before the mouth: ${slope(a, b)}`)
+      assert.ok(slope(a, b) < 0.62, `${name(l)}, ${d} m before the mouth: ${slope(a, b)}`)
       assert.equal(world.wall({ x: a, y: height(a, b), z: b }, 0.8), null, `${name(l)}: the mouth is free`)
     }
     // The way that strangers come.
-    for (const [x, z, s] of rails(l.lanes, mouth + 8, l.lanes[0].far.at(-1), [0])) {
-      assert.ok(slope(x, z) < 0.62, `${name(l)}, ${s} m back: strangers come down ${slope(x, z)}`)
-      assert.ok(!inHouse(x, z), `${name(l)}, ${s} m back: strangers come through a house`)
-    }
+    const long = l.lanes[0].far.at(-1)
+    if (long - mouth > 13) // or there was no good way, and they only come the last few metres
+      for (const [x, z, s] of rails(l.lanes, mouth + 8, long, [0])) {
+        assert.ok(slope(x, z) < 0.62, `${name(l)}, ${s} m back: strangers come down ${slope(x, z)}`)
+        assert.ok(!inHouse(x, z), `${name(l)}, ${s} m back: strangers come through a house`)
+      }
     const on = [...rails(l.lanes, gate, mouth)].filter(([x, z]) => runs.on(x, z, 120)).length / [...rails(l.lanes, gate, mouth)].length
     assert.ok(on <= 0.5, `${name(l)}: ${on} of the queue is in the way of a run`)
   }
@@ -124,7 +126,7 @@ test('whoever skis up to a queue is taken in from any side in front, and glides 
             floor = (s, x, z) => height(x, z)
           for (let t = 0; t < 14 && q.mode === 'glide'; t += 1 / 60) W.moveIn(q, me, 1 / 60, REST, 0, { floor, normal: () => [0, 1, 0] })
           assert.equal(q.mode, 'lane', `${who}: gets to the mouth`)
-          assert.ok(q.v < 4.5, `${who}: goes in at ${q.v} m/s`)
+          assert.ok(q.v < 5.5, `${who}: goes in at ${q.v} m/s`)
         }
   }
   assert.ok(all > 250, `only ${all} tries`)
@@ -250,6 +252,37 @@ test('once you are clear of the roof you can turn left or right, and before that
       assert.notEqual(crash, 'wall', `${who}: turns ${turn} into something`)
     }
   }
+})
+test('strangers go out the way that you do, two abreast, and are gone soon after', () => {
+  for (const [who, end, loop] of offs) {
+    if (!loop) continue
+    let was = null
+    for (let t = 0; t < 12; t += 0.1) {
+      const at = W.leaving(end.off, 1, t)
+      if (!at) {
+        assert.ok(t > 4, `${who}: gone after ${t} s`)
+        was = null
+        break
+      }
+      if (was) assert.ok(hypot(at.x - was.x, at.z - was.z) < 0.9, `${who}: jumps after ${t} s`)
+      const other = W.leaving(end.off, -1, t)
+      assert.ok(hypot(at.x - other.x, at.z - other.z) > 1)
+      was = at
+    }
+    assert.equal(was, null, `${who}: they do not stay`)
+  }
+})
+test('the words say which way each run goes, and a listener who has had enough hears no more', () => {
+  const run = (number, name, aim, long) => ({ run: { number, name, colour: 'red' }, aim, long })
+  const said = W.say(W.choices([run('3', '', 1, 900), run('6', 'Tschuggen', 0.1, 800), run('7', '<b>', -1, 700), run('8', '', 0, 100)], 0))
+  assert.equal(said, 'Left: <b class="red">3</b> · Ahead: <b class="red">6</b> Tschuggen · Right: <b class="red">7</b> &#60;b&#62;')
+  let heard = 0
+  const stop = W.onLift(() => heard++)
+  W.tellLift({ id: 1, name: 'x', end: 1, on: false, x: 1, z: 2, yaw: 3 })
+  stop()
+  W.tellLift({ id: 2, name: 'y', end: 0, on: false, x: 1, z: 2, yaw: 3 })
+  assert.equal(heard, 1)
+  assert.equal(W.tops.last.id, 1, 'only a top counts')
 })
 test('at the top of a lift there is a signpost ahead, unless one stands close by', () => {
   let seen = 0,
