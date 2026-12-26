@@ -1285,7 +1285,7 @@ function point() {
       y = clamp(ahead ? y : page.high / 2, top, low)
       while (taken.some((t) => t.way === way && Math.abs(t.y - y) < 40)) y += 40
       taken.push({ way, y })
-    } else if (kind) y = clamp(y, 100, low)
+    } else if (kind) y = clamp(y, Math.max(100, roof), low)
     o.hidden = false
     o.className = kind + (way < 0 ? 'left' : way ? 'right' : '')
     o.lastChild.textContent = (far < 50 ? '' : far < 1000 ? `${far} m` : `${(far / 1000).toFixed(1)} km`) + more
@@ -1312,6 +1312,7 @@ const teach = async () => {
   })
 }
 let said = '',
+  roof = 0, // on a tablet the words are at the top, and what hangs over a place stays below them
   intro = 0,
   notice = { text: '', until: 0 }
 const tell = (text, ms = 7e3) => (notice = { text, until: performance.now() + ms })
@@ -1320,8 +1321,10 @@ const say = (h) => {
   if (h) h = input.words(h)
   if (h === said) return
   said = h
-  if (h) $('#say').innerHTML = h
-  $('#say').style.opacity = h ? 1 : 0
+  const o = $('#say')
+  if (h) o.innerHTML = h
+  o.style.opacity = h ? 1 : 0
+  roof = h && touch.on && o.offsetTop < page.high / 2 ? o.offsetTop + o.offsetHeight + 42 : 0
 }
 const atLift = () => built && !mind.left && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {

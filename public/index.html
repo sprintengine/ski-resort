@@ -52,7 +52,7 @@
     #clock { left: 28px; font-size: 26px }
     #dark { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none }
     #ahead { position: fixed; inset: 0 0 auto; height: 24vh; background: linear-gradient(#e8433399, #e8433300); opacity: 0; pointer-events: none; transition: opacity 0.25s }
-    #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; max-width: 90vw; pointer-events: none }
+    #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; text-wrap: balance; max-width: 90vw; pointer-events: none }
     .drone #say { bottom: 12px } /* the drone has the skier low in the picture */
     #say b { font-weight: 600; color: #ffb27a }
     /* The number of a run, as it is on its signposts. */
@@ -158,6 +158,12 @@
       #menu .range, #menu .range input { flex: 1 }
       #menu :is(.key-row, .switch-row) .what { flex-basis: 0 }
     }
+    /* All of the first page has to be seen at once, or nobody knows that there is more of it. */
+    @media (max-height: 900px) and (min-width: 700px) {
+      #menu .first { grid-template-columns: 1fr 1fr; width: 640px }
+      #menu .first :is(h2, p) { grid-column: 1 / -1 }
+      #menu .first :is(h2, p) + button { margin: 0 }
+    }
     @media (max-height: 500px) {
       #menu { padding-block: max(8px, env(safe-area-inset-top)) }
       #menu .first { grid-template-columns: 1fr 1fr; width: 560px; gap: 12px }
@@ -168,6 +174,7 @@
       #menu header { padding-block: 8px 6px }
       #menu .tabs { padding-bottom: 12px }
     }
+    @media (max-height: 500px) and (min-width: 760px) { #menu .first { grid-template-columns: repeat(3, 1fr); width: 780px } }
     #wardrobe { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 660px); background: radial-gradient(circle at 28% 40%, #7f8fe0, #4a4aa8 45%, #2c2050 100%); opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
     #wardrobe button { position: relative; border-radius: 12px; padding: 8px 14px; min-height: 44px; --deep: 5px }
     #wardrobe [aria-pressed=true]:not(.dab) { --face: #ff5a2e; --lip: #b5321a }
@@ -277,7 +284,7 @@
       #talk .who { top: -18px; padding: 4px 24px 6px }
       #talk h2 { font-size: 19px }
       #talk .gift { top: -60px; width: 78px }
-      :root:not(.touch) #say { max-width: calc(100vw - 330px); text-wrap: balance }
+      body:not(.touch) #say { max-width: calc(100vw - 330px); text-wrap: balance }
       #talk p { font-size: 18px; line-height: 1.36 }
       #talk .answers { margin-top: 12px; gap: 11px 10px }
       #talk button { min-height: 44px; padding: 7px 15px 8px; font-size: 16px }
@@ -470,6 +477,9 @@
     @keyframes dry { to { mask-position: 0 0; -webkit-mask-position: 0 0; opacity: 0.4 } }
     @media (prefers-reduced-motion: reduce) { #found .stroke { opacity: 0; transition: opacity 0.4s } #found.on .stroke { opacity: 1 } #found.off .stroke { animation: none; mask: none; -webkit-mask: none; opacity: 0 } }
     .photo #found { visibility: hidden }
+    /* On a tablet the words are at the top, where the stroke is, so for that long they are at the bottom, between the thumbs. The lesson that has
+       that place waits while there are words. */
+    body.touch:has(#found:not([hidden])) #say { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 44vw }
     /* On a phone the list of stations comes to lie over the last line of it. */
     @media (max-height: 480px) { body:has(#where:not([hidden])) #found span { visibility: hidden } }
     /* After a cliff it is dark, and there are two ways back. */
@@ -538,7 +548,7 @@
     #photo output { position: absolute; left: calc(var(--x) + 18px); top: calc(var(--y) + 18px); padding: 5px 13px; border-radius: 11px; background: #241a38aa; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none }
     #photo p { position: absolute; left: 50%; bottom: calc(var(--y) + 108px); translate: -50% 0; margin: 0; padding: 10px 18px; border-radius: 14px; background: #241a38cc; width: max-content; max-width: 80vw; text-align: center; pointer-events: none }
     #photo p:empty { display: none }
-    :root:not(.touch, .pad) #photo:has(.kept) p { left: auto; right: calc(var(--x) + 18px); translate: none; max-width: calc(100vw - 2 * var(--x) - min(28vw, 290px) - 60px) }
+    body:not(.touch, .pad) #photo:has(.kept) p { left: auto; right: calc(var(--x) + 18px); translate: none; max-width: calc(100vw - 2 * var(--x) - min(28vw, 290px) - 60px) }
     #photo b { font-weight: 600; color: #ffb27a }
     #photo figure { position: absolute; left: calc(var(--x) + 18px); bottom: calc(var(--y) + 18px); margin: 0; width: min(24vw, 240px); padding: 5px; border-radius: 4px; background: #fff6e8; color: #33265a; box-shadow: 0 6px 18px #1a123088; pointer-events: none }
     #photo figure img { display: block; width: 100% }
@@ -558,6 +568,7 @@
     .touch #photo .wider { left: auto; right: calc(var(--x) + 124px); bottom: calc(var(--y) + 14px) }
     .touch #photo .closer { left: auto; right: calc(var(--x) + 124px); bottom: calc(var(--y) + 78px) }
     .touch #photo p { bottom: calc(var(--y) + 18px); max-width: 40vw }
+    .touch #photo:has(.kept) p { left: 54% }
     .touch #photo figure { width: min(20vw, 200px) }
     .touch #photo .kept { width: min(26vw, 230px) }
     @media (max-height: 500px) { #photo .kept figcaption { padding: 5px 5px 3px } #photo .kept figure b, #photo .sees, #photo .sees b { font-size: 15px } #photo .sees b { padding: 5px 20px 6px } }
