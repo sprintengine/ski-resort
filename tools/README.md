@@ -1,12 +1,12 @@
 # How a ski area is made
 
 An area is a real place that is made from open data: the heights of a national survey, and the runs, lifts, railways, woods and houses of
-OpenStreetMap. `area.py` makes everything in `public/<area>`, and one small file in `tools/areas` says what is special about each area.
+OpenStreetMap. `area.py` makes the ground in `public/<area>`, the tools in step 7 add what stands on it, and one small file in `tools/areas` says what is special about each area.
 This page is the way from an empty folder to a new area, and after that it describes the files.
 
 ## From start to finish
 
-You need Python with numpy, scipy and Pillow, Node, 3 GB of memory and 5 GB of room on a disk. Keep the folder with the downloads
+You need Python with numpy, scipy and Pillow, and for an area like St. Anton also pmtiles, pyarrow, shapely and rasterio. You need Node, 3 GB of memory and 5 GB of room on a disk. Keep the folder with the downloads
 outside the repository. `<area>` is a short name in small letters, such as `wengen`.
 
 1. **Choose the land.** Look at the runs and the lifts on a map, and choose a rectangle round them. Every chunk is a square of 512 m, and
@@ -24,12 +24,17 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    where most mistakes can be seen. The next part says what to look for.
 6. **Tell the game** in `public/areas.js`. `west` and `north` are in `area.json`. Give it `hidden: true` until it is ready for everybody, so
    that only an address with `?area=<area>` finds it.
-7. **Put the trees and the streams where they are** with `python3 -I tools/scenery.py fetch <area> <folder>` and then `make` in place of
+7. **Put the trees and the streams where they are**, for an area in Switzerland, with `python3 -I tools/scenery.py fetch <area> <folder>` and then `make` in place of
    `fetch`. See below. It has to be done again after every time that the area has been made.
-8. **Fit the houses, the poles and the signs** with `node tools/village.js <area>`. Do this after every time that the area has been made.
+8. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
+   that the area has been made:
+   `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
 9. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
    while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in `public/areas.js`.
-10. **Choose the places to start** and check the area, as below.
+10. **Choose the places to start**, and the timed runs and speed traps in `tools/courses.js`, which go by the place of a run in the list of
+   `area.json`. Then run `node tools/courses.js` and `node tools/facts.js`.
+11. **Give it people and things to find**: `people.js`, `jobs.js`, `hidden.js`, `challenges.js` and `HERDS` in `wildlife.js`, all in `public`.
+12. **Check the area**, as below.
 
 ## What usually needs a hand
 
@@ -48,6 +53,11 @@ The map was not made for a game, so every area has some of these. The settings a
 - **Lifts that end too near to each other**, so that their queues cross, and lifts that stand twice in the map. `test/rides.test.js` finds
   them. Leave one of them out with `left_out`.
 - **Big buildings on steep ground**, which stand on a high wall of stone. Set `wings` to cut them into parts.
+- **Lifts that share a house.** The game builds one for each, so `moved` puts their ends beside each other.
+- **Runs that no lift goes to any more**, because a new lift ends lower than the old one. `begins` leaves out what is above.
+- **Groomed runs that are called ski routes.** They are often the only link between two parts of a resort, so look at them before you leave
+  them out with `not_groomed`.
+- **Trees on roads and houses.** The satellite pictures may lie some metres off. Try which `canopy_off` puts the fewest trees there.
 - **Tops without a house.** Add one to `lodges`, where the snow is level and clear of the runs and lifts.
 
 ## Checks before it goes live
@@ -64,12 +74,24 @@ The map was not made for a game, so every area has some of these. The settings a
 
 ## Another country
 
-The formulas and the survey of a country are in one class in `area.py`, and `grid` names it. `Swiss` is the only one so far. Another one needs
+The formulas and the survey of a country are in one class in `area.py`, and `grid` names it. `Swiss` is for Switzerland. `Utm` is for
+places near 9 degrees east, such as the Arlberg, and takes the heights from Mapterhorn, which has the surveys of many countries. Another one needs
 the same four functions: `to` and `back` between latitude and longitude and metres east and north, `files` for where a square kilometre
 can be downloaded, and `tile` for reading it. `tile` has to answer with 500 x 500 heights that stand 2 m apart, on the odd metres of the
 grid. A survey with another distance between its points, or with bigger files, is brought to that in `tile`. Heights are of the bare
 ground, without woods and houses. The land round the area comes from Copernicus GLO-30, which covers the whole world, and is fetched and read
 for any place.
+
+`source = 'overture'` takes the map from Overture Maps, a copy of OpenStreetMap in a public bucket, for when the servers of
+OpenStreetMap are busy or cannot be reached. `overture.py` does that. `canopy` plants the trees where satellites have seen them, with `canopy.py`, and
+such an area says `wood: 1` in its `area.json`, so that the game draws all of them.
+
+| Area | Heights | Trees |
+| --- | --- | --- |
+| Wengen | swissALTI3D, © swisstopo | from the woods on the map |
+| St. Anton | © BEV, by way of Mapterhorn, CC BY 4.0 | canopy height maps by Meta and WRI, CC BY 4.0, source imagery © 2016 Vantor |
+
+The maps of both are © OpenStreetMap contributors, ODbL. All of these may be used in a game that is sold, as long as they are named.
 
 ## Making an area again
 
