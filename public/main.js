@@ -1532,7 +1532,11 @@ canvas.onpointerdown = (e) => {
   hold = { id: e.pointerId, x: e.clientX, y: e.clientY }
   rig.look.held = true
 }
-canvas.onclick = (e) => e.pointerType !== 'touch' && mouselook.take()
+// The click that gives the mouse to the game does nothing else, and the ones after it throw.
+canvas.onclick = (e) => {
+  if (mouselook.on) balls.mine.how === 'hold' && press('KeyF')
+  else if (e.pointerType !== 'touch') mouselook.take()
+}
 canvas.onpointermove = (e) => {
   if (e.pointerId !== hold?.id || mouselook.on) return
   turnView((hold.x - e.clientX) * 0.005 * swing.yaw, (e.clientY - hold.y) * 0.004 * swing.up)
@@ -2333,6 +2337,7 @@ const QUIET = [
     ice: () => me.lost > 0,
     has: () => !doll && !dead && !leaving,
     says: ({ name, splat }) => tell(`${name}: ${splat}`, 4000),
+    points: () => input.how === 'keys' && mouselook.on && view.now !== 'drone', // the drone looks at the mountains
     look: () => (view.now === 'drone' ? me.yaw : rig.yaw + rig.look.yaw),
     splash(p, v) {
       if (p.distanceTo(cam.position) > 160) return
@@ -2769,7 +2774,8 @@ function aim(body, speed, dt) {
     const walking = me.poling > 0.2 && speed < 4.5,
       ahead = follow(course, world, body.x, body.z, dt, gaze ?? me.yaw).view
     loose = !doll && !wait && !rides?.on && gaze === undefined && (loose ? course.on < 0.65 : course.on < 0.35)
-    const stays = loose && (rig.look.idle < 3 || (walking && !steers)),
+    const aims = balls.dotted,
+      stays = aims || (loose && (rig.look.idle < 3 || (walking && !steers))),
       yaw = off
         ? gaze
         : race.holds
@@ -2792,7 +2798,7 @@ function aim(body, speed, dt) {
         ? { ...view.arm, room: 5, beside: 1 }
         : { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
-    else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose })
+    else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
   }
   loose &&= chased
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)

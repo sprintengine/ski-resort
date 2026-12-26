@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aiming, FAR, fly, hand, HIT, LASTS, PAUSE, sight } from '../public/ball.js'
+import { aiming, FAR, fly, hand, HIT, LASTS, lead, PAUSE, pointed, sight, WIDELY } from '../public/ball.js'
 
 let seed = 9
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
@@ -38,6 +38,59 @@ test('one that is thrown at nobody falls like a stone', () => {
   let t = 0
   for (; b.y > 0; t += STEP) assert.equal(fly(b, null, STEP), Infinity)
   assert.ok(t > 1 && t < 1.2 && Math.abs(b.z - 20 * t) < 0.01)
+})
+// Throws many balls with the dot `beside` metres next to somebody `far` away who goes in the direction `heading`, seen from the thrower, and
+// says how many of them hit.
+function dotted(far, heading, beside) {
+  let hits = 0
+  const many = 300
+  for (let i = 0; i < many; i++) {
+    const speed = 15 * rnd(),
+      way = heading + (rnd() - 0.5) * 0.6,
+      bend = (rnd() - 0.5) * 0.4, // radians a second that they turn, which the throw knows nothing about
+      own = { x: (rnd() - 0.5) * 6, y: 0, z: 15 * rnd() },
+      them = { who: 'a', x: 0, y: 1.15, z: far },
+      eye = { x: 1.1, y: 3.3, z: -6.5 },
+      // Behind them where they cross, because in front of them is where it should be thrown.
+      dot = { x: them.x - (Math.sin(way) < -0.5 ? -beside : beside) + (rnd() - 0.5), y: them.y + (rnd() - 0.5), z: far },
+      l = Math.hypot(dot.x - eye.x, dot.y - eye.y, dot.z - eye.z),
+      along = { x: (dot.x - eye.x) / l, y: (dot.y - eye.y) / l, z: (dot.z - eye.z) / l },
+      o = pointed(eye, along, [them], 6.5),
+      vx = Math.sin(way) * speed,
+      vz = Math.cos(way) * speed,
+      from = { x: 0.4, y: 1.8, z: 0 },
+      v = lead(from, own, (t) => (o ? { x: o.x + vx * t, y: o.y, z: o.z + vz * t } : dot)),
+      b = { ...from, vx: v.x, vy: v.y, vz: v.z, age: 0 }
+    for (let t = 0; t < LASTS && b.y > 0; t += STEP) {
+      fly(b, null, STEP)
+      them.x += Math.sin(way + bend * t) * speed * STEP
+      them.z += Math.cos(way + bend * t) * speed * STEP
+      if (Math.hypot(them.x - b.x, them.z - b.z) < WIDELY && Math.abs(them.y - b.y) < 1.1) {
+        hits++
+        break
+      }
+    }
+  }
+  return hits / many
+}
+test('with the dot on somebody a ball hits them without turning, and with the dot beside them it nearly never does', () => {
+  for (const far of [8, 14, 20, 30])
+    for (const [how, heading] of Object.entries({ right: Math.PI / 2, left: -Math.PI / 2, coming: Math.PI, going: 0 })) {
+      const on = dotted(far, heading, 0),
+        off = dotted(far, heading, 3)
+      assert.ok(on >= 0.85, `${on} of those ${how} at ${far} m`)
+      assert.ok(off < 0.15, `${off} with the dot beside those ${how} at ${far} m`)
+    }
+})
+test('the dot is on nobody who is behind you, behind a wall or too far away', () => {
+  const eye = { x: 0, y: 1, z: 0 },
+    way = { x: 0, y: 0, z: 1 },
+    who = (z, from, to) => pointed(eye, way, [{ who: 'a', x: 0.3, y: 1, z }], from, to)?.who
+  assert.equal(who(20, 6), 'a')
+  assert.equal(who(4, 6), undefined)
+  assert.equal(who(20, 6, 15), undefined)
+  assert.equal(who(60, 6), undefined)
+  assert.equal(pointed(eye, way, [{ who: 'a', x: 1, y: 1, z: 20 }, { who: 'b', x: -0.2, y: 1, z: 25 }]).who, 'b', 'the one it is nearest to')
 })
 test('a hill hides whoever is behind it', () => {
   const height = (x, z) => (z > 8 && z < 12 ? 6 : 0)
