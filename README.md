@@ -258,8 +258,32 @@ stop a program that skis in a believable way.
 ## Running the shared mountain
 
 `npm start` keeps the shared records in `records.json`, and `RECORDS` names another file. On Cloudflare they are in a Durable Object of their
-own, called Book, with one for each mountain. The first deploy that has it also makes it, and Cloudflare cannot go back to a version from
-before that, so deploy it by itself.
+own, called Book, with one for each mountain.
+
+### Deploying
+
+`npm run deploy` sends the game and its server together, from the files in this folder and not from GitHub, so check out what you mean to
+send. Nothing goes out when something is merged. The game and the server also work when one of them is older than the other: records,
+crashes and snowballs between friends then stay off, and everything else goes on. Only the desktop game needs the new server to join at all.
+
+1. Run `npm ci` and `npm test`.
+2. Choose a time when few are skiing. Everybody who skis together is cut off for a second or two and comes back by themselves, at the same
+   time of day. Whoever is in the middle of a day keeps the old version until they load the page again, and what they open for the first
+   time after that, such as the map, may not work until they do.
+3. Run `npm run deploy`. Then open the address in two windows, ski together in both, and look at the records with Tab.
+
+If something is wrong, `npx wrangler@4 rollback` goes back to the version before, game and server at once. The records and the time of day stay.
+
+Cloudflare never goes back past a deployment that adds a line to `migrations` in `wrangler.jsonc`, and Book is such a line. So send one like
+that with the old game first, and the new game after it, and there is always something to go back to. For Book that is these two steps,
+once, if your server does not have it yet. In a copy of the version that is running now, add `{ "name": "BOOKS", "class_name": "Book" }` to
+`bindings`, `{ "tag": "v2", "new_sqlite_classes": ["Book"] }` to `migrations` and `export class Book extends DurableObject {}` at the end of
+`worker.js`, and deploy that. Then deploy the new version. Never change or take out a line of `migrations` that has been deployed.
+
+`public/_headers` says what the page may load, on Cloudflare and with `npm start`. A new script in `index.html` itself, or anything from
+another address, has to be named there, and a test looks after the first of these.
+
+### Taking a name off the board
 
 If a name on the board has to go, set the secret `ADMIN`, in the environment or with `npx wrangler secret put ADMIN`, and ask for it:
 
