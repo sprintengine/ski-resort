@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { at, attend, BEGINNER, course, EXPERT, INTERMEDIATE, knock, late, LEVELS, person, populate, swerve } from '../public/crowd.js'
+import { at, attend, BEGINNER, course, EXPERT, INTERMEDIATE, knock, late, LEVELS, patience, person, populate, swerve } from '../public/crowd.js'
 import { coarse } from '../public/maps.js'
 import { ROCK, pitch, sheer } from '../public/ski.js'
 import { atlas, readVillage, solids } from '../public/houses.js'
@@ -171,6 +171,28 @@ test('nobody appears or disappears while somebody looks', () => {
     }
   }
   assert.ok(changes > 40)
+})
+test('they do not gather by the hundred at the end of a run that somebody looks at', () => {
+  const folk = folkOf(INTERMEDIATE, 300),
+    waits = patience(),
+    p = {},
+    // Somebody stands near the end and never looks away from it.
+    seen = (x, z) => (z > 900 ? 1 : 0),
+    view = { seen, near: () => true, dt: 0.1, tired: (x, z) => waits.tired(Math.hypot(x, z - 1500)) }
+  let most = 0
+  for (let t = 500; t < 1700; t += 0.1) {
+    let over = 0
+    waits.next(0.1)
+    for (const o of folk) {
+      const old = o.there
+      attend(o, t, () => true, p, { ...view, anew: t === 500 })
+      if (t > 500 && old && !o.there) assert.ok(old < 0.1 || seen(p.x, p.z) < 1, 'nobody goes all at once')
+      const time = t + o.from
+      if (o.on !== null && o.on !== undefined && o.on !== Math.floor(time / o.lap)) over++
+    }
+    most = Math.max(most, over)
+  }
+  assert.ok(most > 10 && most < 60, `${most}`)
 })
 test('good skiers make way for a player and stay on the run, and beginners do not', () => {
   for (const l of [BEGINNER, EXPERT]) {

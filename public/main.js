@@ -8,7 +8,7 @@ import { calm, newSkier, press as pressFor, rocky, sheer, slant, SOON, step, tap
 import { shape } from './body.js'
 import { dyes, PRESETS, stranger } from './loadout.js'
 import { joints, newBones, place as placed, tumbled } from './riders.js'
-import { at as whereabouts, attend, populate, swerve } from './crowd.js'
+import { at as whereabouts, attend, patience, populate, swerve } from './crowd.js'
 import { LASTS, leave, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
 import { facing, ragdoll, skier, stand } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
@@ -98,7 +98,7 @@ const card = () => {
   return c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)
 }
 const wish = new URLSearchParams(location.search)
-let quality, sharp, others // the tracks of everybody else
+let quality, sharp, mine, others // the last two are your own tracks and those of everybody else
 const size = () => {
   gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp.at, devicePixelRatio, innerWidth, innerHeight))
   gl.setSize(innerWidth, innerHeight, false)
@@ -111,6 +111,7 @@ export function enrich(name, strokes) {
   quality = choice(name && name !== 'auto' ? name : guess(card(), matchMedia('(pointer: coarse)').matches), strokes)
   paint.rich(quality)
   others?.limit(quality.tracks)
+  mine?.limit(quality.tracks)
   sharp = sharpness(Math.min(devicePixelRatio, quality.sharp), quality.least)
   size()
 }
@@ -287,7 +288,10 @@ const sight = { x: 1e9, y: 0, z: 0, sec: 0 }, // where the picture was seen from
     const hour = clock.hourAt(Math.max(0, began))
     return hour >= o.comes && hour < o.goes
   },
-  view = { seen: noticed, near: within, anew: true, dt: 0 },
+  waiting = patience(),
+  tired = (x, z) => waiting.tired(Math.hypot(x - cam.position.x, z - cam.position.z)),
+  tally = { sec: 0, n: 0 }, // of the pieces of track that were made lately
+  view = { seen: noticed, near: within, anew: true, dt: 0, tired },
   nearby = [] // those of the crowd who are within 60 m, for whoever wants to run into them
 function moveCrowd(sec, taken) {
   pack.begin(cam)
@@ -300,8 +304,15 @@ function moveCrowd(sec, taken) {
   // Whoever has just been carried elsewhere, or has joined another clock, has a picture that is all new.
   view.anew = Math.hypot(eye.x - sight.x, eye.y - sight.y, eye.z - sight.z) > 60 || Math.abs(sec - sight.sec) > 2
   view.dt = clamp(sec - sight.sec, 0, 0.1)
+  waiting.next(view.dt)
   Object.assign(sight, { x: eye.x, y: eye.y, z: eye.z, sec })
   nearby.length = 0
+  if ((tally.sec += view.dt) > 1) {
+    const { total } = others,
+      lasts = (quality.tracks * tally.sec) / Math.max(1, total() - tally.n)
+    reach = clamp(reach * clamp(lasts / LEAST, 0.8, 1.1), 45, 130)
+    Object.assign(tally, { sec: 0, n: total() })
+  }
   let histories = 3 // the tracks of those who have just come near are worked out for so many of them in one picture
   for (const o of crowd) {
     const { p } = o
@@ -315,11 +326,12 @@ function moveCrowd(sec, taken) {
     if (d < 60) {
       swerve(o, p, players, view.dt)
       nearby.push(o)
-    } else o.aside = 0
-    if (d < 130) {
-      if (o.trail.last) follows(o, p, snowTime, d < 25)
-      else if (histories-- > 0) history(o, sec)
-    } else if (d > 170 && o.trail.last) o.trail = newTrail()
+    } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, view.dt) // they had made way for a friend
+    else o.aside = 0
+    if (d < reach) {
+      if (o.trail.last) follows(o, p, snowTime, d < 25, d)
+      else if (histories-- > 0) history(o, sec, d)
+    } else if (d > reach + 30 && o.trail.last) o.trail = newTrail()
     o.x = p.x
     o.z = p.z
     o.y = world.height(p.x, p.z)
@@ -334,25 +346,28 @@ function moveCrowd(sec, taken) {
   pack.end()
 }
 // What everybody else leaves in the snow. It fades once they are gone, and stays longer in powder.
-const PIECE = 1.1 // metres of track between two spots
-let snowTime = 0 // seconds that this game has been moving, by which tracks fade
+const PIECE = 1.1, // metres of track between two spots, for people close by
+  LEAST = 14 // seconds that tracks ought to stay before new ones need their place
+let snowTime = 0, // seconds that this game has been moving, by which tracks fade
+  reach = 130 // metres within which people leave any. On a busy run there would soon be too many of them.
 others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tracks)), 21.5)
 others.limit(quality.tracks)
-function follows(o, p, when, live = false) {
-  const { last } = o.trail
-  if (last && !live && Math.hypot(p.x - last[0], p.z - last[1]) < PIECE) return
+function follows(o, p, when, live, d) {
+  const { last } = o.trail,
+    piece = PIECE * clamp(d / 30, 1, 2.4)
+  if (last && !live && Math.hypot(p.x - last[0], p.z - last[1]) < piece) return
   const way = p.yaw - p.skid
-  track(o.trail, RIDE[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough, p.pull, when, live)
+  track(o.trail, RIDE[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough, p.pull, when, live, piece)
 }
-function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live) {
+function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece = PIECE) {
   const deep = 1 - world.piste(x, z)
-  leave(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep }), PIECE, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+  leave(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
 const before = {}
-function history(o, sec) {
+function history(o, sec, d) {
   const step = clamp(1.2 / Math.max(1, o.p.speed), 0.1, 0.4)
-  for (let t = 14; t >= 0; t -= step) if (whereabouts(o, sec - t, before) && before.lap === o.p.lap) follows(o, before, snowTime - t)
+  for (let t = 14; t >= 0; t -= step) if (whereabouts(o, sec - t, before) && before.lap === o.p.lap) follows(o, before, snowTime - t, false, d)
 }
 
 /* ---------- you ---------- */
@@ -371,8 +386,9 @@ const rig = newRig(),
   held = new Set() // the tickets that players have had, less than zero for the left lane
 const MOST = 2400,
   spray = paint.dabs(scene, MOST, 40),
-  mine = paint.tracks(scene, 3200, 22),
   bits = Array(MOST).fill(null)
+mine = paint.tracks(scene, 3200, 22)
+mine.limit(quality.tracks)
 let flying = 0
 // One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall.
 function fling(p, d, size, life, soft) {

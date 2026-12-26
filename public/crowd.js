@@ -540,7 +540,7 @@ export function swerve(o, p, players, dt) {
 // 0 if they are out of the picture, and -1 if they are so far away that they may come and go little by little. `anew` is true when the
 // whole picture has changed, and then all of them may be where they belong.
 const FADE = 1.5 // seconds
-export function attend(o, sec, open, p, { seen, near, anew, dt }) {
+export function attend(o, sec, open, p, { seen, near, anew, dt, tired = () => false }) {
   const behind = late(o, sec),
     time = sec - behind + o.from - o.after,
     lap = Math.floor(time / o.lap),
@@ -548,12 +548,15 @@ export function attend(o, sec, open, p, { seen, near, anew, dt }) {
   if (anew) {
     o.on = want
     o.there = 1
+    o.leaves = false
   } else if (o.on !== want) {
     if (o.on !== null && o.on !== undefined) {
-      const how = ends(o, o.on, sec, p) && near(p.x, p.z) ? seen(p.x, p.z) : 0
+      let how = ends(o, o.on, sec, p) && near(p.x, p.z) ? seen(p.x, p.z) : 0
+      if (how > 0 && (o.leaves ||= tired(p.x, p.z))) how = -1
       if (how > 0) return o.there
       if (how < 0 && (o.there -= dt / FADE) > 0) return o.there
       o.on = null
+      o.leaves = false
     }
     if (want === null || !at(o, sec, p, near)) return 0
     const how = seen(p.x, p.z)
@@ -563,4 +566,26 @@ export function attend(o, sec, open, p, { seen, near, anew, dt }) {
   }
   if (o.on === null || o.on === undefined || !at(o, sec, p, near)) return 0
   return (o.there = Math.min(1, o.there + dt / FADE))
+}
+// Somebody who looks at the end of a busy run for minutes would see hundreds of them gather there. So once more than `MANY` stand about
+// longer than they meant to, some of those further away go, little by little and one after another. Call `next` for each new picture.
+const MANY = 24
+export function patience() {
+  let stay = 0,
+    were = 0,
+    wait = 0
+  return {
+    next(dt) {
+      were = stay
+      stay = 0
+      wait -= dt
+    },
+    // Whether somebody `d` metres away, who stays only because they are looked at, has stood there long enough.
+    tired(d) {
+      stay++
+      if (wait > 0 || were <= MANY || d < (were > MANY * 2 ? 15 : 40)) return false
+      wait = 0.2
+      return true
+    },
+  }
 }

@@ -2,7 +2,7 @@
 // `sharp` is the most dots for each point of the page, and `least` is how far that may fall when frames come late. `grain` is how
 // big the brush strokes are: half as big means four times as many. `close` turns on the coat of fine snow and the stone round you.
 // `trees` stretches how far the rich trees reach. `live` is how many of the other skiers hold themselves in a
-// way of their own, `tracks` is how many pieces of track all of them leave behind, `near` stretches how far away their bodies are finely
+// way of their own, `tracks` is how many pieces of track all of them leave behind, and you as well, `near` stretches how far away their bodies are finely
 // made, and `folds` is whether clothes have any.
 export const QUALITY = {
   low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 0.6, live: 10, tracks: 1200, near: 0.5, folds: false },
