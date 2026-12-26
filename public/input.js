@@ -1,0 +1,199 @@
+// What a player can do, and which key, which thumb button and which button of a game pad does it. This is the only place that says so.
+//
+// How to give the game something new to do, with one call when it is made:
+//
+//   import { input } from './input.js'
+//   input.add('view', { does: () => view.next() })
+//   input.add('ball', { does: () => ball.go(), when: () => ball.ready(), text: () => (ball.inHand ? 'Throw' : 'Snowball') })
+//   input.add('use', { does: () => near.act(), when: () => !!near, text: () => near.verb })
+//   input.add('sprint', {}) // it is held, and not pressed: `asked()` in main.js has `sprint` in it from then on
+//
+// `does()` is called when it is pressed, by whatever means. `when()` says whether it is on offer now, which is on top of the states of
+// the skier in TABLE, and without it there it always is. `text` is what a thumb reads on the button, as words or as a function, and
+// `icon` is an SVG for the buttons at the top. TABLE has a good one of both already. `up()` is for something that is let go of. The key
+// is added to the settings by itself, so do not call `action()` in keys.js as well. What nobody has added has no button, no key and no
+// place on a pad. `use` has one owner, who knows everything that E can be about.
+//
+// In a hint write the key that the game was made with, `Press <b>E</b> to talk`, and it says what is right for the player: E, X or Talk.
+//
+// Something that takes over all of the controls while it lasts, such as the camera, says so with
+//   input.during('photo', { when: () => photo.on, press: (code) => photo.press(code) })
+// Then `press` gets the codes of that state in TABLE, the skier waits, and `pad.look`, `pad.x`, `pad.y` and `pad.zoom` have the sticks and
+// the triggers. The countdown of a race is `during('countdown', { when, press, waits: false })`.
+//
+// Something that lies in front of the game and has buttons calls `pad.screen()`, see pads.js, and has the class `scrolls` where it scrolls.
+import * as keys from './keys.js'
+
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+// `code` is what the game listens for, and the key of a new player. `touch` is the place of its button: `big`, `second` and `third` are
+// the thumbs, `top` is the row of small ones. `pad` has its buttons in each state of the skier, by the names that `read` in pads.js
+// gives them. `own` marks what the game can do by itself, without anybody adding it. The states are
+//   snow, air, queue (for a lift), ride, fallen, dead (over a cliff, or on the way), countdown (of a race) and photo.
+const ALL = 'snow air queue ride fallen countdown'.split(' ')
+const all = (button) => Object.fromEntries(ALL.map((s) => [s, button]))
+export const TABLE = {
+  crouch: { own: true, code: 'Space', touch: 'big', text: 'Crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
+  flick: { own: true, pad: { snow: 'b' } }, // a key or a thumb does it by pushing twice
+  grab: { own: true, code: 'ShiftLeft', touch: 'second', text: 'Grab', pad: { air: 'b' } },
+  shape: { own: true, code: 'KeyQ', touch: 'second', text: 'Grab, tapped twice', pad: { air: 'lb rb' } },
+  skip: { own: true, code: 'KeyE', touch: 'big', text: 'Skip', pad: { ride: 'a x', countdown: 'a x' } },
+  leave: { code: 'KeyE', touch: 'big', text: 'Leave', pad: { queue: 'b' }, label: 'Leave the queue' },
+  use: { code: 'KeyE', touch: 'third', text: 'Use', pad: { snow: 'x' }, label: 'Talk, race and read signs' },
+  ball: { code: 'KeyF', touch: 'second', text: 'Snowball', pad: { snow: 'rb' }, label: 'Pick up a snowball, and throw it' },
+  sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3' }, label: 'Sprint' },
+  view: {
+    code: 'KeyC',
+    touch: 'top',
+    text: 'View',
+    pad: all('y'),
+    label: 'Change the view',
+    icon: svg('<path d="M2.5 12s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>'),
+  },
+  photo: {
+    code: 'KeyP',
+    touch: 'top',
+    text: 'Camera',
+    pad: { snow: 'lb', photo: 'lb' },
+    label: 'Take a photo',
+    icon: svg('<path d="M3 8h4l1.6-2.5h6.8L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.4"/>'),
+  },
+  map: {
+    own: true,
+    code: 'KeyM',
+    touch: 'top',
+    text: 'Map',
+    pad: all('view'),
+    icon: svg('<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20"/>'),
+  },
+  menu: {
+    own: true,
+    code: 'Escape',
+    touch: 'top',
+    text: 'Menu',
+    pad: { ...all('menu'), dead: 'menu' },
+    icon: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  },
+  records: { code: 'Tab', touch: 'menu', text: 'Records', pad: {}, label: 'Records' }, // the browser owns Tab, so nobody can move it
+  take: { own: true, code: 'Space', touch: 'big', text: 'Take it', pad: { photo: 'a' } },
+  close: { own: true, code: 'Escape', touch: 'third', text: 'Back', pad: { photo: 'b menu' } },
+  mute: { own: true, code: 'KeyN', touch: 'menu', text: 'Sound', pad: {} },
+  voice: { code: 'KeyV', touch: 'top', text: 'Talk', pad: all('r3'), label: 'Talk to those near you', icon: svg('<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>') },
+}
+const HOWS = ['keys', 'touch', 'pad'],
+  added = new Map(),
+  heard = [],
+  taking = new Map()
+// Which states of the skier something is on offer in. The pad has a place for each of them.
+const fits = (name, mode) => mode in TABLE[name].pad || (TABLE[name].touch === 'menu' && ALL.includes(mode))
+const there = (name) => !!TABLE[name].own || added.has(name)
+const ready = (name) => there(name) && (added.get(name)?.when?.() ?? true)
+
+export const input = {
+  how: 'keys', // what the player used last: 'keys', 'touch' or 'pad'
+  names: {}, // what is written on the buttons of the pad in use, from `labels` in pads.js
+  now: () => ({ mode: 'snow' }), // main.js says what the skier is doing
+  set(how) {
+    if (how === input.how || !HOWS.includes(how)) return
+    const was = input.how
+    input.how = how
+    for (const f of heard) f(how, was)
+  },
+  // `f(how, was)` is called whenever the player picks up something else.
+  heard: (f) => void heard.push(f),
+  add(name, { does, up, when, text, icon } = {}) {
+    if (!Object.hasOwn(TABLE, name)) throw new Error(`There is no place for ${name} in the table of input.js`)
+    const { code, label, touch } = TABLE[name]
+    added.set(name, { does, up, when, text, icon })
+    if (keys.free(code) && !keys.taken(code)) keys.action(name, code, label)
+    if (name === 'sprint') keys.rename(code, 'Sprint, and grab a ski in the air')
+    if (touch === 'top') for (const f of topped) f()
+  },
+  has: there,
+  // For something that takes all of the controls. `waits` is whether the skier stands still for it.
+  during: (mode, { when, press, waits = true }) => void taking.set(mode, { when, press, waits }),
+  // The state that somebody has taken over, or nothing.
+  get taken() {
+    for (const [mode, t] of taking) if (t.when()) return { mode, ...t }
+    return null
+  },
+  get waits() {
+    return !!input.taken?.waits
+  },
+  // Does whatever a code stands for now, if somebody has added it. Answers whether anybody did.
+  run(code, mode) {
+    const taken = input.taken
+    if (taken) {
+      taken.press?.(code)
+      return true
+    }
+    for (const [name, a] of added)
+      if (a.does && TABLE[name].code === code && fits(name, mode) && ready(name)) {
+        a.does()
+        return true
+      }
+    return false
+  },
+  // Something has been let go of. It hears that in every state, or it would go on for ever.
+  over(code) {
+    for (const [name, a] of added) if (TABLE[name].code === code) a.up?.()
+  },
+  // What is written on the thumb button of something.
+  text(name) {
+    const { text = TABLE[name].text } = added.get(name) || {}
+    return typeof text === 'function' ? text() : text
+  },
+  icon: (name) => added.get(name)?.icon || TABLE[name].icon,
+  // The buttons at the top, from the left, and whether each of them can be pressed now.
+  top: (mode) => ['voice', 'photo', 'view', 'map', 'menu'].filter(there).map((name) => ({ name, on: fits(name, mode) && ready(name) })),
+  // What a button of a pad does now: the name of it, or nothing.
+  button: (button, mode) =>
+    Object.keys(TABLE).find((name) => TABLE[name].pad[mode]?.split(' ').includes(button) && ready(name)) || '',
+  // What the player has to press for something, by name.
+  name(name, how = input.how, mode = input.now().mode) {
+    const { pad } = TABLE[name]
+    if (how === 'touch') return input.text(name)
+    if (how === 'keys') return name in KEYS ? KEYS[name] : keys.label(keyFor(name))
+    return input.names[(pad[mode] || Object.values(pad)[0] || '').split(' ')[0]] || input.text(name)
+  },
+  // Puts the right names into a hint that was written for the keys, see above.
+  words(html, how = input.how, mode = input.now().mode) {
+    if (how === 'keys') return keys.words(html)
+    return html.replace(/<b>([^<]+)<\/b>/g, (all, text) => {
+      const mine = Object.keys(TABLE).filter((n) => TABLE[n].code && there(n) && keys.plain(TABLE[n].code).toLowerCase() === text.toLowerCase()),
+        name = mine.find((n) => fits(n, mode)) || mine[0]
+      return name ? `<b>${keys.safe(input.name(name, how, mode))}</b>` : all
+    })
+  },
+}
+const KEYS = { menu: 'Escape', close: 'Escape', records: 'Tab' }
+const keyFor = (name) => keys.actionOf(TABLE[name].code) || name
+const topped = []
+input.topped = (f) => void topped.push(f)
+
+// What the three thumb buttons are now, each as { name, code, text } or nothing. `rise` is whether somebody who lies in the snow can get
+// up, and `kept` whether they went into the air still crouching, which is not a trick yet.
+export function offers({ mode, rise = false, kept = false }) {
+  const o = { big: null, second: null, third: null },
+    put = (name, text = input.text(name)) => (o[TABLE[name].touch] = { name, code: TABLE[name].code, text }),
+    maybe = (name) => added.has(name) && ready(name) && put(name)
+  if (mode === 'photo') {
+    put('take')
+    put('close')
+  } else if (mode === 'countdown' || mode === 'ride') put('skip')
+  else if (mode === 'fallen') rise && put('crouch', 'Get up')
+  else if (mode === 'queue') maybe('leave')
+  else if (mode === 'air') {
+    put('crouch', kept ? undefined : 'Trick')
+    put('grab')
+  } else if (mode === 'snow') {
+    put('crouch')
+    maybe('ball')
+    maybe('use')
+  }
+  return o
+}
+// For the tests.
+export const forget = () => {
+  added.clear()
+  taking.clear()
+}

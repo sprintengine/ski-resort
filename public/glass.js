@@ -52,7 +52,18 @@ if (document) {
   // A browser makes no click of a tap while another finger is down, so nobody could press a button and steer. And it makes a zoom of
   // two quick ones. So a button is pressed here, and the browser hears nothing of it. The thumbs and the model look after themselves.
   const from = new Map()
-  let last = -1e9
+  let last = -1e9,
+    done = null // the buttons that have just been pressed here
+  // Once another finger has moved, the browser cannot be asked any more to leave its click out.
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!e.isTrusted || !done || e.timeStamp - done.at > 600 || !done.buttons.has(e.target.closest?.('button')) || !e.detail) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    },
+    true,
+  )
   document.addEventListener(
     'touchstart',
     (e) => {
@@ -79,9 +90,10 @@ if (document) {
       for (const t of e.changedTouches) from.delete(t.identifier)
       if (glass.zoomed || field(e.target)) return
       const buttons = new Set(taps.map((t) => t.target.closest?.('button')).filter((o) => o && !o.closest('.model, #thumbs')))
-      if (buttons.size ? !e.cancelable : !quick) return
-      e.preventDefault()
+      if (!buttons.size && !quick) return
+      if (e.cancelable) e.preventDefault()
       if (buttons.size && field(document.activeElement)) document.activeElement.blur() // as it would by itself
+      done = { buttons, at: e.timeStamp }
       for (const o of buttons) if (!o.disabled && !o.closest('[inert]')) o.click()
     },
     firm,

@@ -16,9 +16,10 @@ import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { AIR, ELSEWHERE, FALLEN, LEFT, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK } from './flags.js'
 import { wildlife } from './wildlife.js'
-import { hear, level, mute, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
+import { hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
-import { thumbs } from './touch.js'
+import { input, offers } from './input.js'
+import { row, thumbs } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
 import './options.js'
@@ -437,7 +438,7 @@ function heard(what, how, cause) {
   } else if (what === 'jump') {
     score.jump(how, cause)
     const more = cause.landed && !lessons && score.hint(cause.air)
-    if (more) tell(more(pad.on ? 'pad' : touch.on ? 'touch' : 'keys', pad.names))
+    if (more) tell(more(input.how, pad.names))
   } else if (what === 'pole') tread(0.35)
   else if (what === 'slip') tread(0.9)
 }
@@ -516,7 +517,7 @@ async function wake() {
   $('#dark').style.opacity = 0
   Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
 }
-const waits = () => !!(map || pause.on || glass.on) // whether something is in front of the game, so that the skier waits
+const waits = () => !!(map || pause.on || glass.on || input.waits) // whether something is in front of the game, so that the skier waits
 // Puts a skier down where they were when the page had to be loaded again.
 function goOn() {
   const { x, z, yaw } = resume,
@@ -783,7 +784,7 @@ function point() {
 // The lessons show how to move. How to look round is only said, once they are over.
 const looking = () =>
   pad.on
-    ? `Look around with the <b>right stick</b>.${net ? '' : ` Press <b>${pad.names.together}</b> to ski together.`}`
+    ? 'Look around with the <b>right stick</b>'
     : touch.on
       ? 'Drag on the right to look around'
       : 'Look around with the <b>arrow keys</b>'
@@ -802,7 +803,7 @@ let said = '',
 const tell = (text) => (notice = { text, until: performance.now() + 7e3 })
 for (const back of ['keydown', 'pointerdown']) addEventListener(back, () => notice.until === Infinity && tell(notice.text), true)
 const say = (h) => {
-  if (h && !pad.on) h = keys.words(h) // a pad has letters of its own
+  if (h) h = input.words(h)
   if (h === said) return
   said = h
   if (h) $('#say').innerHTML = h
@@ -812,19 +813,19 @@ const atLift = () => built && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.
 function hint(sec) {
   const left = clock.untilLast(sec)
   const other = rides?.hint(me, hurry())
-  if (rides?.on) return touch.on && rides.riding ? '' : pad.on ? other?.replace('<b>E</b>', `<b>${pad.names.act}</b>`) : other
-  if (ride) return touch.on ? '' : `Press <b>${pad.on ? pad.names.act : 'E'}</b> to skip to the top`
+  if (rides?.on) return touch.on && rides.riding ? '' : other
+  if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
   if (dead) return 'That was a cliff'
   if (doll?.iced) return 'Go straight over the ice, and turn after it'
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
-  if (doll) return canRise() && !touch.on ? `Press <b>${pad.on ? pad.names.act : 'space'}</b> to get up` : ''
+  if (doll) return canRise() && !touch.on ? 'Press <b>space</b> to get up' : ''
   if (wait) return wait.hint
   if (performance.now() - late < 1500) return 'The mountain ahead is still loading'
   if (performance.now() < notice.until) return notice.text
   if (atLift())
     return clock.liftOpen(sec) ? 'Ski into the queue, between the ropes on the right of the lift' : 'The lift is shut until 8:00'
   if (other) return other
-  if (pad.on && silent() && performance.now() < intro) return 'Click once, or press any key, to hear the game'
+  if (pad.on && silent() && performance.now() < intro) return hand ? 'Touch the screen once to hear the game' : 'Click once, or press any key, to hear the game'
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
   if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
   return ''
@@ -838,49 +839,69 @@ addEventListener('keydown', (e) => {
     if (/KeyM|Escape/.test(code) && !e.repeat) toggleMap()
     return
   }
-  if (code === 'Escape') return void (e.repeat || pause.open())
+  if (code === 'Escape') return void (e.repeat || press(code))
   if (/Arrow|Space/.test(code) || e.code === 'Space') e.preventDefault()
   if (!e.repeat) press(keys.press(e.code))
 })
+const from = {} // what the skier was doing when each of the keys went down
+// Whatever is pressed comes here as the key that the game was made with, also from a thumb or a pad. The first who can use it has it.
 function press(code) {
   if (!code) return
+  if (input.taken) return void input.run(code)
   if (rides?.press(code)) return
+  if (code === 'KeyE' && ride) return void (ride.done = true)
   key[code] = true
+  from[code] = mode()
+  if (input.run(code, mode())) return
   if (code === 'Space' && canRise()) {
     getUp()
     key.Space = false
   }
+  if (code === 'Escape') pause.open()
   if (code === 'KeyM') toggleMap()
-  if (code === 'KeyN') mute()
-  if (code === 'KeyE' && ride) ride.done = true
+  if (code === 'KeyN') settings.set('sound.on', !settings.get('sound.on'))
 }
-const release = (code) => (key[code] = false)
-const touch = thumbs({ press, release })
-// What the one big button does now, by name. It has none when there is nothing for it to do.
-const does = () =>
-  ride || rides?.skips
-    ? 'Skip'
-    : dead || wait || rides?.on
-      ? ''
-      : doll
-        ? canRise()
-          ? 'Get up'
-          : ''
-        : inAir() && !me.kept?.tuck
-          ? 'Trick'
-          : 'Crouch'
+const release = (code) => {
+  key[code] = false
+  input.over(code)
+}
+const touch = thumbs({ press, release }),
+  icons = row({ press, release })
+// Lets go of everything, or somebody who opens the menu in a turn would still be turning after it.
+function letGo() {
+  for (const k in key) if (key[k]) release(k)
+  touch.drop()
+  pad.drop()
+}
 const inAir = () => me.air && me.airTime > 0.12 && !doll && !ride && !wait && !rides?.on
-if (pad.on) touch.hide() // it has been in use since the title
-pad.heard(() => {
-  touch.hide()
+// What the skier is doing, by the names in input.js, where the buttons for each of them are.
+const mode = () =>
+  input.taken?.mode ??
+  (ride || rides?.skips ? 'ride' : dead ? 'dead' : wait || rides?.on ? 'queue' : doll ? 'fallen' : inAir() ? 'air' : 'snow')
+const doing = () => ({ mode: mode(), rise: canRise(), kept: !!me.kept?.tuck })
+input.now = doing
+// Whoever picks up something else lets go of what they had.
+input.heard(() => {
+  for (const k in key) if (key[k]) release(k)
   if (notice.until === Infinity) tell(notice.text)
+  // An iPad keeps the bumpers and the triggers of a pad to itself for as long as a page fills the screen.
+  if (pad.on && hand && document.fullscreenElement && /Mac|iPad/.test(navigator.userAgent)) {
+    leaving = true
+    document.exitFullscreen().catch(() => {})
+  }
+})
+let leaving = false // whether the game itself has left the full screen
+pad.gone(() => {
+  if (!playing) return
+  tell(hand ? 'The controller has gone. Touch the screen to go on' : 'The controller has gone. The keys work as well')
+  if (!net && !waits()) pause.open()
 })
 // What the keys, and the thumbs or a game pad, ask for between them.
 let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
-  if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, quick: '' }
+  if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
   const thumb = pad.on ? pad : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
@@ -891,8 +912,10 @@ function asked(dt = 0) {
     forward: (!!key.KeyW || thumb.forward) && !(thumb.on && back),
     back,
     tuck: !!key.Space,
-    grab: !!(key.ShiftLeft || key.ShiftRight || thumb.grab),
-    shape: !!(key.KeyQ || thumb.shape),
+    grab: !!(key.ShiftLeft || key.ShiftRight),
+    shape: !!key.KeyQ,
+    // A grab that is still held on landing is not a sprint, until the key goes down again.
+    sprint: input.has('sprint') && !!(thumb.sprint || (key.ShiftLeft && from.ShiftLeft !== 'air') || (key.ShiftRight && from.ShiftRight !== 'air')),
     quick:
       (thumb.on
         ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
@@ -924,20 +947,16 @@ canvas.onpointerup = canvas.onpointercancel = (e) => {
   hold = null
   rig.look.held = false
 }
-addEventListener('keyup', (e) => {
-  key[keys.release(e.code)] = false
-})
-addEventListener('blur', () => {
-  for (const k in key) key[k] = false
-  touch.drop()
-})
+addEventListener('keyup', (e) => release(keys.release(e.code)))
+addEventListener('blur', letGo)
 // The map of the mountain. It is only to look at, and you wait where you are until it is closed. A lift goes on, and so does the day.
 let map = null
 const credit = $('#model small').textContent // the page lets go of the model once play begins
 function toggleMap() {
   if (map) {
-    const { el, model } = map
-    map = pad.model = null
+    const { el, model, shut } = map
+    map = null
+    shut()
     el.inert = true
     el.style.opacity = 0
     last = performance.now()
@@ -949,12 +968,17 @@ function toggleMap() {
     }, 350)
     return
   }
-  for (const k in key) key[k] = false
-  touch.drop()
+  letGo()
   const el = document.createElement('div'),
     stage = document.createElement('div'),
     row = document.createElement('p'),
     mine = (map = { el, model: null, covers: false })
+  mine.shut = pad.screen({
+    stops: () => [...row.children],
+    back: toggleMap,
+    look: (x, y) => mine.model?.spin(-x, y),
+    also: { view: toggleMap },
+  })
   el.id = 'map'
   stage.className = 'model'
   stage.append(document.createElement('canvas'), Object.assign(document.createElement('small'), { textContent: credit }))
@@ -982,7 +1006,7 @@ function toggleMap() {
     .then((m) => m.model(stage, { only: area().id, you: () => ({ x: me.p.x, z: me.p.z, yaw: me.yaw }) }))
     .then((model) => {
       if (map !== mine) return model.free()
-      mine.model = pad.model = model
+      mine.model = model
       model.show()
       stage.style.opacity = 1
     })
@@ -1009,8 +1033,7 @@ const pause = menu({
     ].filter(Boolean),
   opened() {
     if (hold) canvas.onpointerup({ pointerId: hold.id })
-    for (const k in key) key[k] = false
-    touch.drop()
+    letGo()
     if (still()) standStill()
     // A phone that has been put down with the menu open may go to sleep after a while.
     dim = setTimeout(() => glass.awake(false), 120e3)
@@ -1026,16 +1049,14 @@ glass.where = () => ({ area: area().id, x: me.p.x, z: me.p.z, yaw: me.yaw })
 glass.heard(() => {
   if (!playing || !glass.on) return
   if (hold) canvas.onpointerup({ pointerId: hold.id })
-  for (const k in key) key[k] = false
-  touch.drop()
+  letGo()
   if (still()) standStill()
 })
 // Whoever goes away to another page comes back to a game that has waited for them.
 let dim = 0
 document.addEventListener('visibilitychange', () => {
   if (!playing) return
-  for (const k in key) key[k] = false
-  touch.drop()
+  letGo()
   if (document.hidden && !net && !waits()) pause.open()
   note(!document.hidden) // a page that is out of sight may be thrown out for any reason
   level({ still: document.hidden || !!stopped, away: document.hidden && document.documentElement.classList.contains('coarse') })
@@ -1084,7 +1105,8 @@ settings.on(
 settings.on('game.lessons', () => playing && !lessons && teach(), false)
 // A browser that leaves the full screen on Escape keeps the key to itself. One press is meant to do both.
 document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement && playing && !map && !pause.on) pause.open()
+  if (!document.fullscreenElement && playing && !waits() && !leaving) pause.open()
+  leaving = false
 })
 if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
 // Goes back to where the day began, with whatever is left of it.
@@ -1119,7 +1141,7 @@ function begin(name) {
   const b = $('#invite'),
     chart = $('#chart'),
     button = $('#pause')
-  chart.hidden = button.hidden = false
+  chart.hidden = button.hidden = $('#icons').hidden = false
   button.onclick = () => {
     button.blur()
     pause.open()
@@ -1137,14 +1159,21 @@ function begin(name) {
   pad.game = {
     press,
     release,
-    act: () => ({ '': '', Skip: 'KeyE' })[does()] ?? 'Space',
+    mode,
     // With the stick in the middle, it goes to the other side from last time.
     flick(side) {
       if (!wait && !ride && !doll && !rides?.on) flick = (side || -me.last) > 0 ? 'left' : 'right'
     },
-    together: () => !b.hidden && !b.disabled && b.click(),
-    away: () => lessons?.dismiss() || pause.open(),
+    away: () => lessons?.dismiss() || press('Escape'),
     map: toggleMap,
+  }
+  // The way back of an Android phone, and of a pad on an older iPhone, opens the menu and does not leave the mountain.
+  if (hand) {
+    history.pushState(null, '')
+    addEventListener('popstate', () => {
+      history.pushState(null, '')
+      if (!waits()) pause.open()
+    })
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()
@@ -1268,6 +1297,9 @@ if (planned)
       }),
     planned,
   )
+
+// The list of stations comes and goes by itself.
+pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], pull: true })
 
 /* ---------- each frame ---------- */
 const remember = deeds.watcher(area().id, WIDE ? [] : world.runs)
@@ -1511,10 +1543,12 @@ function frame(now) {
     me,
     dt,
     !!(waits() || words || doll || ride || wait || rides?.on),
-    pad.on ? 'pad' : touch.on ? 'touch' : 'keys',
+    input.how,
     pad.names,
   )
-  touch.offer(does(), inAir())
+  const state = doing()
+  touch.offer(offers(state))
+  icons(state.mode)
   score.live(doll ? null : me.trick)
   const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   if (soundNow(now, 60))
@@ -1703,6 +1737,7 @@ window.G = {
   },
   enrich,
   room: () => room,
+  asked,
   sharp: () => gl.getPixelRatio(),
   pause,
   fps: async (ms = 2000) => {

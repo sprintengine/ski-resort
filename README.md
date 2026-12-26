@@ -50,22 +50,29 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
+The button says what it does now, and others come beside it when there is something for them to do, such as Grab in the air. The small
+buttons at the top open the map and the menu, and everything else is in there.
 
-A game pad works from the title onwards. Press any of its buttons to begin.
+Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
+picture, and paints more once it knows how much the device can do. It remembers that for the next time. If the picture was ever zoomed
+in and does not go back, the game offers to put it right.
+
+A game pad works from the title onwards, on a computer as on a phone or a tablet. Press any of its buttons to begin. You can go from the
+pad to the keys or the screen and back at any time. To ski with others or to turn the sound off, use the menu.
 
 | Do this | With a game pad |
 | --- | --- |
 | Steer, push with your poles and stop | the left stick, as on a tablet, or the cross |
 | Push on, or slow down | the right trigger, or the left one |
-| Crouch, and let go to jump | the lowest button or the left one (A or X on many pads) |
-| Get up, or skip to the top of a lift | the same buttons |
+| Crouch, and let go to jump | the lowest button (A on many pads) |
+| Get up | the lowest button |
+| Skip to the top of a lift | the lowest button or the left one |
+| Leave the queue | the right button, held |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the model | the right stick |
-| Choose from a list | the left stick or the cross, and then the lowest button |
-| Ski with the others | the highest button (Y on many pads) |
+| Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
 | Open the map | View, Share or minus |
-| Turn the sound and music off and on | press the right stick |
 | Open and close the menu | Menu, Options or plus |
 | Go to the next page of the settings | the buttons over the triggers |
 
@@ -130,7 +137,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
-- `public/touch.js` is the stick for a thumb, and `public/pads.js` does the same for a game pad and moves through the menus with it.
+- `public/input.js` has the one table of what a player can do, and which key, thumb button and button of a pad does it. Something new
+  needs one call of `input.add`, which is explained at the top of it. `public/touch.js` has the stick and the buttons for the thumbs, and
+  `public/pads.js` reads a game pad and moves through everything that lies in front of the game, which has to say so with `pad.screen`.
+- `public/glass.js` keeps a browser from zooming and scrolling under the fingers. Only what has the class `scrolls` can be scrolled.
 - `public/settings.js` keeps what a player has chosen. Any part of the game adds its own options with `settings.add` and listens with
   `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start.
 - `public/keys.js` turns the key that was pressed into the one that the game was made with, so only it knows that a key has moved.
@@ -141,7 +151,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
-  chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. `public/blocks.js` knows where loose rocks lie.
+  chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
+  `public/headroom.js` finds out while you ski what it can do. `public/blocks.js` knows where loose rocks lie.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
 - `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.

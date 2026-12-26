@@ -168,8 +168,3 @@ export function level(how) {
   Object.assign(loud, how)
   settle()
 }
-export const mute = () => {
-  if (!ctx) return false
-  level({ muted: !loud.muted })
-  return loud.muted
-}

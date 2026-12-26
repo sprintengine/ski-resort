@@ -83,6 +83,8 @@ settings
     restart: true,
     here: true,
   })
+// Nobody wants to find the game silent the next day because of one press of a key.
+settings.add({ id: 'sound.on', tab: 'Sound', label: 'Sound', type: 'switch', default: true, passing: true })
 for (const [id, label] of [
   ['all', 'Everything'],
   ['music', 'Music'],
