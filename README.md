@@ -104,7 +104,8 @@ Crouch, let go two to four metres before the lip of a jump, and press again in t
 | back and to the side | Rodeo 540, cork 720 | Stalefish | Backscratcher |
 | forward and to the side | Misty 540 or 720 | Truck driver | Daffy |
 
-A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again. While you hold a
+A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again if there is air
+for it. If you let go early you still come round, but more slowly, so begin early. While you hold a
 grab, the turn that you are in goes on until it is round. Every flip, a spin, and each different grab or shape in one jump counts as
 a trick, and two of them make the jump worth twice as much, three of them three times, up to five times. The points are yours once
 you have landed. If you come down crooked you only keep half of them, and if you fall they are all gone.

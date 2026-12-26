@@ -41,6 +41,8 @@ function jump(how, { world = slope(), speed = 14, seconds = 3, before = {} } = {
   }
 }
 const during = (from, to, keys) => (t) => (t > from && t < to ? { tuck: true, ...keys } : {})
+// A flip that is begun late and let go of at once does not come round in time.
+const late = during(0.38, 0.55, { back: true })
 test('Space and back in the air is one back flip, on an ordinary hop, and forward is a front flip', () => {
   for (const [keys, flips] of [
     [{ back: true }, 1],
@@ -146,7 +148,7 @@ test('landing on your head is a fall, a little off is sketchy, and level is clea
   assert.equal(land(0), null)
   assert.equal(land(0, Math.PI / 2, 2).landing, 'crash')
   assert.ok(land(0, 3.1, 3.1).backward)
-  const { heard } = jump(during(0.12, 0.3, { back: true }))
+  const { heard } = jump(late)
   assert.ok(heard.some((h) => h.what === 'crash' && h.why === 'trick'))
 })
 const made = (flips, halves, held = [], off = false) => ({
@@ -185,7 +187,7 @@ test('several tricks in one jump are worth two, three, four and at most five tim
   assert.deepEqual(got.slice(0, 3), [1, 1, 1])
 })
 test('a fall loses everything, whatever it was that they ran into', () => {
-  const all = [jump(during(0.12, 0.3, { back: true }))]
+  const all = [jump(late)]
   // A tree in the way of someone who has a grab already.
   const tree = { ...slope(), wall: (p) => (p.z > 18 ? new THREE.Vector3(0, 0, -1) : null) }
   all.push(jump((t) => (t > 0.1 ? { grab: true } : {}), { world: tree }))
@@ -204,8 +206,8 @@ test('a fall loses everything, whatever it was that they ran into', () => {
 test('a sketchy landing keeps half', () => {
   const v = new THREE.Vector3(0, -4, 12)
   assert.equal(judge({ flip: { at: 5.7 }, spin: { at: 0 }, held: [] }, 0, v, 5).landing, 'sketchy')
-  const found = [0.55, 0.6, 0.65, 0.7, 0.75]
-    .map((end) => jump(during(0.12, end, { back: true })))
+  const found = [0.25, 0.3, 0.35, 0.4]
+    .map((from) => jump(during(from, from + 0.25, { back: true })))
     .find((j) => j.trick?.landing === 'sketchy')
   assert.equal(found.points, Math.round(worth(found.trick) / 10) * 5)
 })
@@ -347,4 +349,74 @@ test('someone who jumps high and does nothing is told how, three times and no mo
   assert.match(words('pad', { act: 'Cross' }), /Cross/)
   assert.match(words('touch', {}), /Trick/)
   assert.ok(hint(1) && hint(1) && !hint(1))
+})
+test('a flip comes round for people who are not exact', () => {
+  // Whoever holds on until the snow comes, and lets go some time after it.
+  for (const from of [0.1, 0.2, 0.3])
+    for (const fall of [0.1, 0.25, 0.4]) {
+      const { trick } = jump((t, me) => (t > from && me.air ? { tuck: true, back: true } : {}), { world: slope(fall) })
+      assert.ok(trick.flips === 1 && trick.landing === 'clean', `from ${from} on ${fall}: ${JSON.stringify(trick)}`)
+    }
+  // And whoever lets go much too early.
+  for (const from of [0.1, 0.2])
+    for (const time of [0.25, 0.35, 0.5]) {
+      const { trick } = jump(during(from, from + time, { back: true }))
+      assert.ok(trick.flips === 1 && trick.landing !== 'crash', `from ${from} for ${time}: ${JSON.stringify(trick)}`)
+    }
+})
+test('the way may be pressed a moment before the jump', () => {
+  for (const [keys, is] of [
+    [{ back: true }, (t) => t.flips === 1],
+    [{ turn: 1 }, (t) => t.halves > 0],
+  ]) {
+    const me = newSkier(0, 0, slope()),
+      heard = []
+    me.v.set(0, 0, 14)
+    let left = 0
+    for (let i = 0; i < 240 && !heard.length; i++) {
+      const t = i / 120
+      if (me.air && !left) left = t
+      const again = left > 0 && t - left > 0.15
+      step(me, { ...still, ...(t > 0.3 ? keys : {}), tuck: t < 0.5 || again }, slope(), 1 / 120, (w, h, c) => w === 'trick' && heard.push(c))
+    }
+    assert.ok(is(heard[0]), JSON.stringify(heard[0]))
+  }
+})
+test('letting go just after a flip stands you up, and a crouch after that is a hop again', () => {
+  const run = (after) => {
+    const me = newSkier(0, 0, slope()),
+      heard = []
+    me.v.set(0, 0, 14)
+    let left = 0,
+      down = 0
+    for (let i = 0; i < 400; i++) {
+      const t = i / 120
+      if (me.air && !left) left = t
+      if (left && !me.air && !down) down = t
+      const on = left ? t - left > 0.12 && (!down || t - down < after) : t < 0.5
+      step(me, { ...still, back: on && !!left && !down, tuck: on }, slope(), 1 / 120, (w) => heard.push(w))
+    }
+    return heard.filter((w) => w === 'hop').length
+  }
+  assert.equal(run(0.15), 1)
+  assert.equal(run(0.8), 2)
+})
+test('someone who only pulls up their knees in the air skis just as if there were no tricks', () => {
+  // `kept` is what makes a button that was held since the ground mean nothing, so this is the same jump without any trick.
+  for (const speed of [8, 14, 20])
+    for (const drop of [0, 6]) {
+      const world = slope(0.25, (z) => -drop * Math.min(1, Math.max(0, (z - speed * 0.5) / 6))),
+        ways = [false, true].map((plain) => {
+          const me = newSkier(0, 0, world)
+          me.v.set(0, 0, speed)
+          for (let i = 0; i < 300; i++) {
+            const t = i / 120
+            if (plain && me.kept) me.kept.tuck = true
+            step(me, { ...still, tuck: t < 0.5 || (t > 0.8 && t < 1.9), turn: 0.45, forward: true }, world, 1 / 120)
+          }
+          return me
+        })
+      assert.ok(ways[0].p.distanceTo(ways[1].p) < 1e-9 && ways[0].v.distanceTo(ways[1].v) < 1e-9, `${speed} ${drop}`)
+      assert.equal(ways[0].wobble, 0)
+    }
 })
