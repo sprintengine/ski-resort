@@ -728,8 +728,9 @@ export function rides(
       const lane = l.lanes[i]
       for (const c of all) {
         if (c.ticket <= now) continue
-        const want = queue.whereIs(lane, c, now),
-          key = `${l.id} ${c.p.came} ${c.p.chair} ${i}`,
+        const want = queue.whereIs(lane, c, now)
+        if (want > lane.far.at(-1)) continue // they are still on the slope, see arrivals.js
+        const key = `${l.id} ${c.p.came} ${c.p.chair} ${i}`,
           o = line.get(key) || { outfit: c.p.outfit, s: want, stride: 0, how: 'walk' }
         line.set(key, o)
         seen.add(key)
@@ -1187,6 +1188,8 @@ export function rides(
     get leaves() {
       return !!on && (W.leaves(on) || W.returns(on))
     },
+    // The queues that people ski down to, for arrivals.js.
+    queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, now: () => l.loop.count(ran()) })),
     get quits() {
       return on?.mode === 'quit'
     },

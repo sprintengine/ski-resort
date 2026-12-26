@@ -24,6 +24,7 @@ import {
 import { shape } from './body.js'
 import { dyes, KINDS, load as lastLook, save as keepLook, nearest as likest, pack as packed, PALETTE, PRESETS, STRANGERS as LOOKS, stranger, unpack } from './loadout.js'
 import { joints, newBones, place as placed, tumbled } from './riders.js'
+import { arrivals } from './arrivals.js'
 import { at as whereabouts, attend, patience, populate, spread, swerve } from './crowd.js'
 import { clashes } from './clash.js'
 import { atMost } from './contact.js'
@@ -309,8 +310,10 @@ pack.look(GHOST, dyes(stranger(0)).map(() => 'bfe4ff'))
 pack.look(GUEST, dyes({ colours: [26, 8, 16, 3, 1, 2, 20, 22], skin: 0 }), false)
 // The people in the queue, from the seat backwards, in the left lane and the right one.
 const PEOPLE = new Map()
-let lanes = [[], []]
+let lanes = [[], []],
+  chairs = 0 // how many have gone
 function moveQueue(now, dt) {
+  chairs = now
   const seen = new Set(),
     gates = [false, false]
   if (!built) return
@@ -319,8 +322,9 @@ function moveQueue(now, dt) {
     const l = queue.lane(i ? 1 : -1)
     for (const c of all) {
       if (c.ticket <= now) continue
-      const want = queue.whereIs(l, c, now),
-        key = `${c.p.came} ${c.p.chair} ${i}`,
+      const want = queue.whereIs(l, c, now)
+      if (want > l.far.at(-1)) continue // they are still on the slope, see arrivals.js
+      const key = `${c.p.came} ${c.p.chair} ${i}`,
         o = PEOPLE.get(key) || { outfit: c.p.outfit, s: want, stride: 0, how: 'walk' }
       PEOPLE.set(key, o)
       seen.add(key)
@@ -507,7 +511,21 @@ function moveCrowd(sec, taken) {
     o.yaw = p.yaw
     show(o)
   }
-  spread(nearby, sees.dt)
+  // Those who are on their way to a queue. They take no part in a collision, but they make way.
+  const all = nearby.slice()
+  inflow?.step(eye, sees, (o) => {
+    const { p } = o,
+      d = hypot(p.x - eye.x, p.z - eye.z)
+    if (d < 60) {
+      swerve(o, p, players, sees.dt)
+      all.push(o)
+    }
+    o.goofy = o.side < 0
+    if (d < reach) follows(o, p, snowTime, d < 25, d)
+    else if (o.trail.last) o.trail = newTrail()
+    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw }))
+  })
+  spread(all, sees.dt)
   tumbling.step(sees.dt)
   // Your best run goes along with you, as somebody who is only half there.
   const shade = race.ghost()
@@ -2138,7 +2156,8 @@ if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () =
 /* ---------- the lifts and trains of other mountains ---------- */
 // `data` has the lifts and the railway of an area, in the shape of area.json. `ready(x, z)` gives a promise for the ground at a place.
 // The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
-let rides = null
+let rides = null,
+  inflow = null // those who ski down to the queues
 const openRides = (data, ready, planned = riding.plan(data, world.height)) => {
   rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek.stations })
   rides.doors.forEach((d, i) => offerLift(i, d, d.what, d.open, () => rides.enter(me, seconds(), d)))
@@ -2154,6 +2173,12 @@ if (planned)
       }),
     planned,
   )
+if (rides || built)
+  inflow = arrivals({
+    ...{ runs: world.runs, streets: world.ways, clear: world.clear, sure: world.sure },
+    height: world.coarse || world.height,
+    queues: rides ? rides.queues : [{ lanes: [queue.lane(-1), queue.lane(1)], now: () => chairs }],
+  })
 
 // Whoever explores alone does not stand at a cable car for minutes. The clock is only theirs, so it goes on in the dark to when the next
 // cabin comes in.
@@ -2886,6 +2911,7 @@ window.G = {
   touch,
   openRides,
   rides: () => rides,
+  inflow: () => inflow,
   rig,
   crowd,
   nearby,
