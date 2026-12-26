@@ -134,16 +134,16 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         name: blind ? `Somewhere new, ${high(all[k]) > high(all[i]) ? 'up' : 'down'} the line` : all[k].name,
       }))
     },
-    // What to say to somebody whose map is blank: where the nearest lift is, as they see it.
+    // What to say to somebody whose map is blank: where the nearest lift to a new place is, as they see it.
     welcome({ x, z, yaw }) {
       if (!fresh) return ''
       fresh = false
       let best = null
-      for (const l of facts.lifts)
-        for (const f of l.feet) {
-          const d = hypot(f.x - x, f.z - z)
-          if (l.counts && (!best || d < best.d)) best = { d, f, l }
-        }
+      for (const l of facts.lifts) {
+        const f = l.feet[0],
+          d = hypot(f.x - x, f.z - z)
+        if (l.counts && l.place && !api.knows(l.place) && (!best || d < best.d)) best = { d, f, l }
+      }
       if (!best) return 'Your map is blank. It paints itself wherever you ski'
       const a = atan2(sin(atan2(best.f.x - x, best.f.z - z) - yaw), cos(atan2(best.f.x - x, best.f.z - z) - yaw)),
         side = abs(a) < 0.6 ? 'ahead of you' : abs(a) > 2.5 ? 'behind you' : a > 0 ? 'to your left' : 'to your right',
