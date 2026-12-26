@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FALL, judge, meet, peace, REACH } from '../public/contact.js'
+import { atMost, FALL, HARDEST, judge, meet, peace, queued, REACH } from '../public/contact.js'
 
 let seed = 5
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -66,4 +66,18 @@ test('nobody is knocked over as soon as they come or get up, over and over, or w
   assert.ok(p.still)
   p.step(0.1, 4)
   assert.ok(!p.still)
+})
+test('nobody can say that they threw you off the mountain', () => {
+  assert.deepEqual(atMost(3, -4), [3, -4])
+  assert.ok(Math.abs(Math.hypot(...atMost(39.9, 39.9)) - HARDEST) < 1e-9)
+  assert.deepEqual(atMost(0, 0, 6), [0, 0])
+})
+test('whoever knocks over several at once tells of them one after another, and never of what is long past', () => {
+  const said = [],
+    news = queued((m) => said.push([m, +t.toFixed(1)]))
+  let t = 10
+  for (const m of 'abcd') news.add(t, m)
+  for (; t < 20; t += 0.1) news.step(t)
+  assert.deepEqual(said.map(([m]) => m).join(''), 'abc')
+  for (let i = 1; i < said.length; i++) assert.ok(said[i][1] - said[i - 1][1] > 1, 'the server takes one a second')
 })

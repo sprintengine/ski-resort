@@ -375,11 +375,12 @@ function rate(o, sec) {
 // Knocks somebody down at a moment, with a push of `dx` and `dz` metres a second. They slide, lie, get up and ski on. Every game that is
 // given the same four numbers shows the same. It answers false when nothing comes of it, because they are down already or have only
 // just got up. `ok(x, z)` can say that a place is none to slide to.
-const PEACE = 10 // seconds after getting up in which nobody can be knocked down again
+const PEACE = 10 // seconds in which they are back on their own line at the latest
+export const AGAIN = 20 // seconds from one knock to the next, which the server keeps to as well, or a friend would not hear of it
 // Whether `knock` could do it now. `p` is where they are, as `at` gives it.
-export const stands = (o, sec, p) => !p.down && !(o.hit && sec < o.hit.at + o.hit.down + PEACE)
+export const stands = (o, sec, p) => !p.down && !(o.hit && sec < o.hit.since + AGAIN)
 export function knock(o, sec, dx, dz, ok = () => true) {
-  if (o.hit && sec < o.hit.at + o.hit.down + PEACE) return false
+  if (o.hit && sec < o.hit.since + AGAIN) return false
   const p = {}
   at(o, sec, p)
   if (p.down) return false

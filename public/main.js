@@ -26,8 +26,9 @@ import { dyes, KINDS, load as lastLook, nearest as likest, pack as packed, PALET
 import { joints, newBones, place as placed, tumbled } from './riders.js'
 import { at as whereabouts, attend, patience, populate, spread, swerve } from './crowd.js'
 import { clashes } from './clash.js'
+import { atMost } from './contact.js'
 import { dolls } from './dolls.js'
-import { snowballs } from './snowballs.js'
+import { PUSH, snowballs } from './snowballs.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
 import { facing, ragdoll, skier, stand } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
@@ -989,6 +990,7 @@ const join = (name) =>
           base = s + 40
           baseAt = performance.now()
           frames = 0
+          clash.anew()
         },
         refused: (why) => done(why === 1013 ? FULL : 'The others could not be reached, so you are skiing alone'),
         all: (l) => l.forEach(welcome),
@@ -1013,10 +1015,11 @@ const join = (name) =>
           else if (what === 'ball') {
             const by = balls.landed(e)
             if (!by) return
-            if (!clash.mayBall()) return void nudge(1)
+            if (!clash.mayBall()) return void (onSkis() && nudge(1))
+            const [dx, dz] = atMost(e[3], e[4], PUSH)
             clash.peace.fell(clash.t)
-            me.v.x += e[3]
-            me.v.z += e[4]
+            me.v.x += dx
+            me.v.z += dz
             tipOver(7, 'ball', `${by.name} got you with a snowball`)
           }
         },
@@ -1119,6 +1122,9 @@ function onFoot(f, p, last, dt) {
   f.foot = mix(f.foot ?? 1, glides ? 0 : 1, 0.12)
   return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps }
 }
+// How fast a friend goes who has come this far since the last picture. Whoever was put elsewhere, or whose reports were held up for a
+// moment, has not skied there, and must not run into anybody with that speed.
+const pace = (way, dt) => (way.length() > 20 ? way.set(0, 0, 0) : way.divideScalar(Math.max(dt, 0.001)).clampLength(0, 40))
 function showFriends(now, dt) {
   for (const f of friends.values()) {
     if (!f.reports.length) {
@@ -1144,7 +1150,7 @@ function showFriends(now, dt) {
       f.doll.draw(f.late * 120)
     } else {
       f.doll = null
-      f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.001)), ease(13, dt))
+      f.v = (f.v || V()).lerp(pace(p.clone().sub(last), dt), ease(13, dt))
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.spread = (f.spread || 0) + ((flags & PLOUGH && !(flags & AIR) ? 0.8 : 0) - (f.spread || 0)) * ease(8, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
@@ -2004,7 +2010,7 @@ const QUIET = [
   tipOver = (close, cause, words) => {
     me.v.y += Math.min(1.6, 0.08 * close)
     topple(me, close, cause, heard)
-    if (doll) doll.words = words
+    if (doll) doll.words = words?.replace(/[<&]/g, '') // it has a name in it, and what is said can hold tags
   },
   nudge = (much) => {
     me.wobble = Math.max(me.wobble, much)
@@ -2036,6 +2042,7 @@ const QUIET = [
     has: () => !doll && !dead && !leaving,
     look: () => (view.now === 'drone' ? me.yaw : rig.yaw + rig.look.yaw),
     splash(p, v) {
+      if (p.distanceTo(cam.position) > 160) return
       for (let i = 0; i < 72; i++) {
         const soft = i % 3 === 0,
           any = () => Math.random() - 0.5

@@ -40,6 +40,30 @@ export function meet(a, b, dt) {
     sz = (uz + nz * close) * RUB
   return { close, deep, n: [nx, nz], a: [sx - nx * j, sz - nz * j], b: [nx * j - sx, nz * j - sz] }
 }
+// What somebody else says that they did to you is only believed up to a point, or they could throw you off the mountain.
+export const HARDEST = 16 // metres a second
+export function atMost(dx, dz, most = HARDEST) {
+  const l = Math.hypot(dx, dz),
+    k = l > most ? most / l : 1
+  return [dx * k, dz * k]
+}
+// Every game may tell the others of one of the crowd a second, and not of more. So whoever knocks over several at once tells of
+// them one after another, as long as the others would still believe it.
+const EACH = 1.1,
+  STALE = 2.5
+export function queued(send) {
+  const all = []
+  let last = -1e9
+  return {
+    add: (t, m) => void all.push({ t, m }),
+    step(t) {
+      while (all.length && t - all[0].t > STALE) all.shift()
+      if (!all.length || t - last < EACH) return
+      last = t
+      send(all.shift().m)
+    },
+  }
+}
 export const judge = (close) => (close > FALL ? 'fall' : close > STAGGER ? 'stagger' : 'brush')
 
 // When somebody may be knocked over by others. Nobody is hit again as soon as they are up, over and over by the same person, or many

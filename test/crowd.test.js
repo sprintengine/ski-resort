@@ -352,7 +352,7 @@ test('those who are close to each other make room, and whoever is down can be to
   while ((at(o, sec, p), p.speed < 2 || p.down)) sec++
   assert.ok(stands(o, sec, p))
   assert.ok(knock(o, sec, 6, 0))
-  for (const t of [1, 4, 9]) {
+  for (const t of [1, 4, 9, 18, 19.9]) {
     at(o, sec + t, p)
     assert.ok(!stands(o, sec + t, p) && !knock(o, sec + t, 6, 0))
   }

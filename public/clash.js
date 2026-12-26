@@ -1,8 +1,8 @@
 // Running into people: into the others on the runs, and into friends when the server can tell them. contact.js works out how hard it was.
 // Whoever saw it first says so, and the other one falls as well, unless they are at peace or do not want any of this.
-import { knock, stands, VERSION } from './crowd.js'
+import { AGAIN, knock, stands, VERSION } from './crowd.js'
 import { FALLEN, OPEN, pageOf, QUEUE, RIDING, ELSEWHERE } from './flags.js'
-import { judge, meet, peace, SOON, TALL } from './contact.js'
+import { atMost, FALL, judge, meet, peace, queued, SOON, TALL } from './contact.js'
 import { settings } from './settings.js'
 
 const ALIKE = 2, // the version of the server that passes such things on, see ABLE in group.js
@@ -41,8 +41,10 @@ settings
 export function clashes(game) {
   const { me, friends, nearby } = game,
     mine = peace(),
-    seen = new Map() // when the sound of touching somebody was last made
+    seen = new Map(), // when the sound of touching somebody was last made
+    mineOf = new Map() // those of the crowd whom you knocked over yourself, and what had been before
   let t = 0
+  const news = queued((m) => shared()?.tell(m))
   const shared = () => (game.net()?.can >= ALIKE ? game.net() : null),
     may = () => game.free() && !game.away() && mine.over(t) && !game.calm(me.p.x, me.p.z, CALM),
     mayFall = () => settings.get('game.crash') === 'all' && !mine.still && may(),
@@ -52,10 +54,10 @@ export function clashes(game) {
       seen.set(who, t)
       game.nudge(much)
     }
-  // They push apart, and what of their speed went into each other is gone.
-  const push = ({ n, deep, a }) => {
-    me.v.x += a[0]
-    me.v.z += a[1]
+  // They push apart, and what of their speed went into each other is gone. `k` is how much of that you feel.
+  const push = ({ n, deep, a }, k = 1) => {
+    me.v.x += a[0] * k
+    me.v.z += a[1] * k
     me.p.x -= n[0] * Math.min(deep, 0.08)
     me.p.z -= n[1] * Math.min(deep, 0.08)
   }
@@ -72,9 +74,11 @@ export function clashes(game) {
   function fells(o, sec, dx, dz, close) {
     const at = ROUND(sec)
     ;[dx, dz] = [ROUND(dx), ROUND(dz)]
+    const had = o.hit
     if (!knock(o, at, dx, dz, game.ok)) return false
+    mineOf.set(o, had)
     game.tumble(o, { x: dx, z: dz }, close)
-    shared()?.tell({ e: ['down', o.i, ROUND(at - game.began), dx, dz, VERSION] })
+    if (shared()) news.add(t, { e: ['down', o.i, ROUND(at - game.began), dx, dz, VERSION] })
     return true
   }
   function withCrowd(dt, sec, a) {
@@ -129,7 +133,8 @@ export function clashes(game) {
         if (f.flags & OPEN) shared().tell({ e: ['hit', f.id, ROUND(hit.b[0]), ROUND(hit.b[1]), ROUND(Math.min(60, hit.close))] })
         return over(hit, b.x, b.z, f.p.y, 'body', lies ? `You fell over ${f.name}` : `You ran into ${f.name}`)
       }
-      if (!again) push(hit) // two who have just fallen over each other can pass
+      // Two who have just fallen over each other can pass. And nobody is shoved away by a hit that they may not be knocked over by.
+      if (!again) push(hit, mine.still || hit.close > FALL ? 0 : 1)
       tellBrush(f.id, how === 'brush' ? 0.5 : 1)
     }
   }
@@ -147,6 +152,7 @@ export function clashes(game) {
       t += dt
       const { p, v } = me
       mine.step(dt, Math.hypot(v.x, v.z))
+      news.step(t)
       if (!dt || !game.free()) return
       const a = { x: p.x - v.x * dt, z: p.z - v.z * dt, vx: v.x, vz: v.z }
       withCrowd(dt, sec, a)
@@ -168,6 +174,7 @@ export function clashes(game) {
       }
       // Whoever is not one of the friends is you. Both of you may have seen it, and nobody falls twice for it.
       if (mine.knows(t, from, SOON) || !mayFall()) return
+      ;[dx, dz] = atMost(dx, dz)
       mine.met(t, from)
       mine.fell(t)
       me.v.x += dx
@@ -177,9 +184,18 @@ export function clashes(game) {
     },
     down([, , bot, at, dx, dz, version]) {
       const o = game.crowd[bot]
-      if (!o || version !== VERSION || !knock(o, at + game.began, dx, dz, game.ok)) return
-      game.tumble(o, { x: dx, z: dz }, 8)
+      if (!o || version !== VERSION) return
+      // The server only passes on the first of two knocks. If you had one of your own, it was the later one, and nobody else has seen it.
+      if (mineOf.has(o) && at + game.began < o.hit.since + AGAIN) o.hit = mineOf.get(o)
+      mineOf.delete(o)
+      if (!knock(o, at + game.began, dx, dz, game.ok)) return
+      if (!o.doll) game.tumble(o, { x: dx, z: dz }, 8)
       if (o.out && nearby.includes(o)) game.burst({ x: o.x, y: o.y + 0.5, z: o.z }, { x: dx, z: dz }, 8, [0, 1])
+    },
+    // The clock has jumped, so what was knocked over by the old one is long past or yet to come.
+    anew() {
+      for (const o of game.crowd) o.hit = null
+      mineOf.clear()
     },
     forget: (id) => {
       mine.forget(id)
