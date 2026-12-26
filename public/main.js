@@ -1,12 +1,26 @@
 import * as THREE from 'three'
-import { area, start as chosen } from './areas.js'
+import { area, named, start as chosen } from './areas.js'
 import { drawOn, LIFT, open } from './world.js'
 import * as paint from './paint.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as clock from './clock.js'
-import { calm, newSkier, press as pressFor, rocky, sheer, slant, SOON, step, tapped, way } from './ski.js'
+import {
+  calm,
+  cliffAhead,
+  deepAt,
+  fallen,
+  newSkier,
+  press as pressFor,
+  rocky,
+  slant,
+  SOON,
+  step,
+  sunk,
+  tapped,
+  way,
+} from './ski.js'
 import { shape } from './body.js'
-import { dyes, PRESETS, stranger } from './loadout.js'
+import { dyes, OUTFITS, PRESETS, stranger } from './loadout.js'
 import { joints, newBones, place as placed, tumbled } from './riders.js'
 import { at as whereabouts, attend, patience, populate, swerve } from './crowd.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
@@ -44,6 +58,8 @@ import { ledger, value } from './ledger.js'
 import { categories } from './book.js'
 import * as records from './records.js'
 import { load, save } from './progress.js'
+import { nearest, places, runsFrom } from './places.js'
+import { after, tripCard } from './journey.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -103,6 +119,37 @@ const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 // The houses, the poles and the signposts of a place that is made from a map.
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
+// The ropes and the signs in front of the cliffs. Without them it is only less safe. The short cut at home is meant to be open, so
+// there is only a sign where it begins.
+const EDGE = [73.5, -128, 0]
+let ropes = null
+Promise.all([
+  import('./ropes.js'),
+  WIDE ? fetch(`${area().data}cliffs.json`).then((r) => (r.ok ? r.json() : {})) : { signs: [EDGE] },
+])
+  .then(([{ hang }, found]) => {
+    ropes = hang(scene, found, () => {
+      tread(1)
+      if (performance.now() < roped) return
+      roped = performance.now() + 20e3
+      tell('Closed. There is a cliff below')
+    })
+  })
+  .catch((e) => console.warn('There are no ropes at the cliffs:', e.message))
+let roped = 0, // until when nobody needs to hear that again
+  ahead = 0, // until when a cliff ahead is spoken of
+  looked = 0 // and when it was last looked for
+// Beyond the runs nothing is roped off, so a cliff that you are heading for is said a few seconds before.
+function lookAhead(now) {
+  const free = WIDE && !doll && !ride && !wait && !rides?.on && !map && me.piste < 0.3 && me.v.lengthSq() > 36
+  if (free && now - looked > 250) {
+    looked = now
+    if (cliffAhead(world, me.p, me.v)) ahead = now + 900
+  }
+  if (!free) ahead = 0
+  const shows = now < ahead ? 1 : 0
+  if (written.ahead !== shows) $('#ahead').style.opacity = written.ahead = shows
+}
 // How rich the picture is. The graphics card decides, unless the address names a quality or somebody chooses one.
 const card = () => {
   const c = gl.getContext(),
@@ -248,7 +295,9 @@ function fillChairs(taken) {
     for (const i of [0, 1]) {
       const outfit = got[i].get(c.ticket)
       if (outfit === undefined || taken.has(`${lift.chairFor(c.ticket)} ${i}`)) continue
-      const p = V(queue.SEAT * (i ? 1 : -1), -3.15, -0.25).applyEuler(c.o.rotation).add(c.o.position),
+      const p = V(queue.SEAT * (i ? 1 : -1), -3.15, -0.25)
+          .applyEuler(c.o.rotation)
+          .add(c.o.position),
         n = V(0, 1, 0).applyEuler(c.o.rotation)
       show({ x: p.x, y: p.y, z: p.z, yaw: c.o.rotation.y + Math.PI, n: [n.x, n.y, n.z], outfit, how: 'sit' })
     }
@@ -363,7 +412,8 @@ function moveCrowd(sec, taken) {
     } else if (d > reach + 30 && o.trail.last) o.trail = newTrail()
     o.x = p.x
     o.z = p.z
-    o.y = world.height(p.x, p.z)
+    // Whoever is close by sinks into deep snow as you do.
+    o.y = world.height(p.x, p.z) - (d < 60 ? sunk(deepAt(world, p.x, p.z), p.speed) * clamp((60 - d) / 15, 0, 1) : 0)
     o.n = world.normal(p.x, p.z)
     o.yaw = p.yaw
     show(o)
@@ -397,7 +447,7 @@ function follows(o, p, when, live, d) {
   track(o.trail, RIDE[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough, p.pull, when, live, piece)
 }
 function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece = PIECE) {
-  const deep = 1 - world.piste(x, z)
+  const deep = deepAt(world, x, z)
   imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
@@ -408,7 +458,7 @@ function history(o, sec, d) {
 }
 
 /* ---------- you ---------- */
-const start = chosen() // where the day begins, and where you come round after a cliff
+const start = chosen() // where the day begins
 const me = newSkier(start.x, start.z, world),
   key = {}
 let playing = false, // until then the title or the model is in front
@@ -427,12 +477,12 @@ const MOST = 2400,
 mine = paint.tracks(scene, 3200, 22)
 mine.limit(quality.tracks)
 let flying = 0
-// One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall.
-function fling(p, d, size, life, soft) {
+// One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall. A `tone` near 0 is stone.
+function fling(p, d, size, life, soft, tone) {
   const k = spray.put(
     [p.x, p.y, p.z],
     [d.x, d.y, d.z],
-    soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25,
+    tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25),
   )
   if (!bits[k]) flying++
   bits[k] = { d, life, age: 0, soft, z: size }
@@ -477,18 +527,17 @@ function drift(dt) {
 let dead = 0
 function heard(what, how, cause) {
   const v = me.v.clone(),
-    deep = 1 - me.piste
+    { deep } = me
   if (what === 'crash' && cause === 'drop') {
     doll = ragdoll(hero, v, world, true)
     me.v.set(0, 0, 0)
-    doll.fell = true
+    doll.fatal = true
     doll.hush = scream()
   } else if (what === 'crash') {
     puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
     thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world, false, me.tumble)
     me.v.set(0, 0, 0)
-    doll.fell = cause === 'fall'
     doll.rock = cause === 'rock'
     doll.iced = cause === 'ice'
   } else if (what === 'land') {
@@ -509,8 +558,34 @@ function heard(what, how, cause) {
     score.jump(how, cause)
     const more = cause.landed && !lessons && score.hint(cause.air)
     if (more) tell(more(pad.on ? 'pad' : touch.on ? 'touch' : 'keys', pad.names))
-  } else if (what === 'pole') tread(0.35)
+  } else if (what === 'shot') faceShot(how, v)
+  else if (what === 'pole') tread(0.35)
   else if (what === 'slip') tread(0.9)
+  else if (what === 'scrape') {
+    tread(0.6)
+    for (let i = 0; i < 9; i++) {
+      const d = V(Math.random() * 3 - 1.5, 1 + Math.random() * 2, Math.random() * 3 - 1.5).addScaledVector(v, 0.5)
+      fling(me.p.clone().add(V(0, 0.05, 0)), d, 0.03 + 0.06 * Math.random(), 0.5, false, 0.12)
+    }
+  }
+}
+// A turn in deep snow throws it up over the tips, past the head and into the camera.
+function faceShot(much, v) {
+  tread(0.5 * much)
+  const ahead = V(Math.sin(me.yaw), 0, Math.cos(me.yaw)),
+    any = () => Math.random() - 0.5,
+    n = (quality.close ? 100 : 34) * much
+  for (let i = 0; i < n; i++) {
+    const from = me.p
+        .clone()
+        .addScaledVector(ahead, 0.4 + 0.9 * Math.random())
+        .add(V(any() * 0.7, 0.1, any() * 0.7)),
+      d = v
+        .clone()
+        .multiplyScalar(0.6 + 0.25 * Math.random())
+        .add(V(any() * 2.4, 2.4 + 2.6 * Math.random() * much, any() * 2.4))
+    fling(from, d, i % 12 ? 0.12 + 0.24 * Math.random() : 0.55, 0.6 + 0.5 * Math.random(), true)
+  }
 }
 let flecks = 0,
   puffs = 0,
@@ -518,7 +593,7 @@ let flecks = 0,
 function trails(dt) {
   if (me.air || me.v.lengthSq() < 0.5) return offSnow(path)
   const speed = me.v.length(),
-    deep = 1 - me.piste,
+    { deep } = me,
     ahead = V(Math.sin(me.yaw), 0, Math.cos(me.yaw)),
     right = V(ahead.z, 0, -ahead.x),
     fast = clamp(speed / 12, 0, 1.6),
@@ -527,16 +602,19 @@ function trails(dt) {
     way = Math.abs(me.drift) > 0.5 ? Math.sign(me.drift) : -Math.sign(me.edge) || 1
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
   flecks += dt * fast * (me.piste * (bite * 1200 + carve * 130) + deep * (110 * fast + bite * 1000 + carve * 220))
-  puffs += dt * fast * (me.piste * (bite * 170 + carve * 5) + deep * (55 * fast + bite * 210 + carve * 45))
+  // In deep snow both shins push a bow wave in front of them, the more the deeper they are.
+  const bow = 34 * deep * Math.max(0, me.sink)
+  puffs += dt * (fast * (me.piste * (bite * 170 + carve * 5) + deep * (55 * fast + bite * 210 + carve * 45)) + bow * speed)
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
+    const first = soft && Math.random() < bow / (bow + 6)
     // It leaves the edge anywhere along the ski, and fans out to the outside of the turn.
-    const out = me.plough > 0.4 || (bite + carve < 0.1 && deep > 0.5) ? (Math.random() < 0.5 ? -1 : 1) : way,
+    const out = first || me.plough > 0.4 || (bite + carve < 0.1 && deep > 0.5) ? (Math.random() < 0.5 ? -1 : 1) : way,
       from = me.p
         .clone()
         .addScaledVector(right, out * (0.2 + 0.1 * Math.random()) * (Math.random() < 0.7 ? 1 : -1))
-        .addScaledVector(ahead, Math.random() * 1.3 - 0.75),
+        .addScaledVector(ahead, first ? 0.35 + 0.5 * Math.random() : Math.random() * 1.3 - 0.75),
       rise = 0.15 + 0.95 * Math.random(),
       push = (0.6 + speed * (0.06 + 0.42 * Math.min(1, bite) + 0.14 * carve)) * (0.25 + 0.75 * Math.random()) * (soft ? 0.7 : 1)
     from.y = world.height(from.x, from.z) + 0.03
@@ -557,37 +635,105 @@ function trails(dt) {
     spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep })
   imprint(path, spot, Math.max(0.4, speed * 0.06), mine.put, snowTime, mix(MINE.piste, MINE.powder, deep), true)
 }
-// Nobody walks away from a cliff. You come round beside the lift, with whatever is left of the day.
-async function wake() {
-  leave()
-  // It stays dark until the ground at the top is there. If it cannot be fetched, you get up where you are.
-  let there = true
-  if (WIDE) await travel(start.x, start.z, 15).catch(() => (there = false))
-  if (!there) getUp()
-  else if (built) {
-    Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
-    me.v.set(0, 0, 0)
-  } else toTop()
-  map?.model?.wake()
-  dead = 0
-  doll = null
-  rig.on = false
-  $('#dark').style.opacity = 0
-  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
+
+/* ---------- going somewhere else ---------- */
+// Everywhere that the map can take you.
+const spots = places(area(), world.about, planned)
+if (!WIDE) {
+  const [x, z] = world.runs[1].pts[6] // clear of the signs at the top
+  Object.assign(
+    spots.find((p) => p.from === 'top'),
+    { x, z },
+  )
 }
-function toTop() {
-  if (WIDE) {
-    Object.assign(me, newSkier(start.x, start.z, world), { yaw: start.yaw })
-    me.v.set(2 * Math.sin(start.yaw), 0, 2 * Math.cos(start.yaw))
+const here = () => (doll ? doll.hip : me.p)
+let rode = false, // whether you have been on a train or a lift that nobody has heard of the end of
+  leaving = false,
+  fate = null // the choice after a cliff, while it is there
+// `tops.last` is where you were put down last, by a lift or by the map. It is kept for the next visit, but a place that the address or the
+// picker names comes before that.
+const spotOf = (p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, yaw: p.yaw || 0 }),
+  first = spotOf(spots.find((p) => p.from === start.id) || start)
+W.tops.last = (!named() && load('tops')[area().id]) || first
+const lastTop = () => W.tops.last
+const toLastTop = () => `Back to ${lastTop().name.replace(/^The /, 'the ')}`
+function cameTo(place) {
+  rode = false
+  W.tops.last = spotOf(place)
+  save('tops', { ...load('tops'), [area().id]: W.tops.last })
+}
+// Something has let go of you there. The place has the name of whatever is near it.
+const gotOff = ({ x, z, yaw } = { x: me.p.x, z: me.p.z, yaw: me.yaw }) =>
+  cameTo({ ...nearest(spots, x, z, 160), x, z, yaw, name: nearest(spots, x, z, 160)?.name || 'where you got off' })
+W.onLift((what) => what.on || gotOff(what))
+// Stands you at a place, in the middle of nothing: no trick, no track that goes on from where you were, and nothing that had you before.
+function put(x, z, yaw = 0, speed = 0) {
+  ride = wait = doll = steady = mind.left = null
+  dead = 0
+  rode = rig.on = false
+  Object.assign(me, newSkier(x, z, world), { yaw })
+  path = newTrail()
+  me.v.set(speed * Math.sin(yaw), 0, speed * Math.cos(yaw))
+  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0 })
+}
+function standAt({ x, z, yaw = 0 }) {
+  put(x, z, yaw, 2)
+  world.wall(me.p, 0.8)
+  me.p.y = world.height(me.p.x, me.p.z)
+}
+// Brings you to a place in the dark, with whatever is left of the day, and stands you there with `set`. Whatever had you before lets go,
+// and a run that is being timed is over. If the ground there cannot be fetched, you stay where you are, and the answer is false.
+async function carry(x, z, set) {
+  if (travelling || leaving) return false
+  leaving = true
+  leave()
+  const dark = $('#dark')
+  dark.style.transition = 'opacity 0.3s'
+  dark.style.opacity = 1
+  if (map) toggleMap()
+  fate?.remove()
+  fate = null
+  // A train or a cable car may have begun to fetch the ground at its own end meanwhile, and only one of them can do that at a time.
+  do await new Promise((r) => setTimeout(r, 320))
+  while (travelling)
+  let there = true
+  if (WIDE) await travel(x, z, 15).catch(() => (there = false))
+  if (there) {
+    doll?.hush?.()
+    rides?.drop()
+    if (wait) giveUp() // or the place in the queue stays empty
+    set()
   } else {
-    const [x, z] = start.id === 'top' ? world.runs[1].pts[6] : [start.x, start.z]
-    Object.assign(me, newSkier(x, z, world))
+    tell('The ground there did not load. Try again in a while')
+    if (dead && doll) {
+      me.below = 0
+      getUp()
+    }
   }
-  ride = wait = doll = null
-  rig.on = false
+  dead = 0
+  last = performance.now()
+  leaving = false
+  dark.style.opacity = 0
+  setTimeout(() => leaving || (dark.style.transition = ''), 320)
+  return there
+}
+const goTo = (place) =>
+  carry(place.x, place.z, () => {
+    standAt(place)
+    cameTo(place)
+  })
+// A run that is being timed ends when the skier is taken away.
+function leave() {
+  race.end('')
+  feat.drop()
+}
+function die() {
+  leave()
+  dead = performance.now()
 }
 const onRock = () => doll.still < 1 && rocky(world, doll.hip.x, doll.hip.z)
-const canRise = () => !!doll && !dead && !doll.flail && doll.since > 1.2 && !onRock()
+// Nobody gets up while they are still on their way down a wall.
+const canRise = () => !!doll && !dead && !doll.flail && doll.since > 1.2 && !onRock() && (doll.speed < 2 || me.below === 0)
 function getUp() {
   let { x, z } = doll.hip
   // Whoever lies on rock gets up at the foot of it.
@@ -603,6 +749,7 @@ function getUp() {
   const n = world.normal(me.p.x, me.p.z)
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
+  me.ground = null // but the rock that they came down stays counted until they have stood on snow for a moment
   me.air = me.tuck = false
   calm(me)
   veer = 0
@@ -633,7 +780,7 @@ const welcome = (f) => {
   const o = skier(f.outfit)
   o.visible = false
   scene.add(o)
-  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0, skid: 0, trail: newTrail() })
+  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0, skid: 0, sink: 0, trail: newTrail() })
 }
 const goodbye = (id) => {
   const f = friends.get(id)
@@ -780,6 +927,8 @@ function showFriends(now, dt) {
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.spread = (f.spread || 0) + ((flags & PLOUGH && !(flags & AIR) ? 0.8 : 0) - (f.spread || 0)) * ease(8, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
+      // How deep they are in the snow follows from where they are and how fast they go, so nobody has to send it.
+      f.sink += ((flags & (AIR | QUEUE) || chair ? 0 : sunk(deepAt(world, x, z), f.v.length())) - f.sink) * ease(5, dt)
       if (chair) {
         f.o.position.copy(p)
         f.o.rotation.set(0, Math.PI, 0)
@@ -787,7 +936,7 @@ function showFriends(now, dt) {
       } else {
         stand(
           f.o,
-          p.clone().add(V(0, f.lift, 0)),
+          p.clone().add(V(0, f.lift - f.sink, 0)),
           flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)),
           yaw,
           roll,
@@ -897,11 +1046,12 @@ function hint(sec) {
   const other = rides?.hint(me)
   if (rides?.on) return touch.on && rides.riding ? '' : leaveWith(other, rides.riding)
   if (ride) return touch.on ? '' : `Press <b>${pad.on ? pad.names.act : 'E'}</b> to skip to the top`
-  if (dead) return 'That was a cliff'
+  if (dead) return ''
   if (doll?.iced) return 'Go straight over the ice, and turn after it'
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
   if (doll) return canRise() && !touch.on ? `Press <b>${pad.on ? pad.names.act : 'space'}</b> to get up` : ''
   if (wait) return leaveWith(wait.hint)
+  if (performance.now() < ahead) return '<b>Cliff ahead</b>'
   if (performance.now() - late < 1500) return 'The mountain ahead is still loading'
   const o = offered(),
     press = o ? `Press <b>${pad.on ? pad.names.use : 'E'}</b> to ${o.words}` : ''
@@ -921,6 +1071,12 @@ addEventListener('keydown', (e) => {
   // The menu listens for itself, and says so when it has used a key.
   if (!playing || pause.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
+  if (fate && !map) {
+    if (code === 'KeyM' && !e.repeat) toggleMap()
+    else if (fate.key(code)) e.preventDefault()
+    else if (code === 'Escape' && !e.repeat) pause.open()
+    return
+  }
   if (map) {
     if (/KeyM|Escape/.test(code) && !e.repeat) toggleMap()
     return
@@ -1040,7 +1196,8 @@ addEventListener('blur', () => {
   for (const k in key) key[k] = false
   touch.drop()
 })
-// The map of the mountain. It is only to look at, and you wait where you are until it is closed. A lift goes on, and so does the day.
+// The map of the mountain. Any place on it can be chosen, and you wait where you are until it is closed. A lift goes on, and so does
+// the day.
 let map = null
 const credit = $('#model small').textContent // the page lets go of the model once play begins
 function toggleMap() {
@@ -1054,6 +1211,7 @@ function toggleMap() {
       el.remove()
       model?.free()
     }, 350)
+    fate?.focus()
     return
   }
   for (const k in key) key[k] = false
@@ -1065,8 +1223,16 @@ function toggleMap() {
   el.id = 'map'
   stage.className = 'model'
   stage.append(document.createElement('canvas'), Object.assign(document.createElement('small'), { textContent: credit }))
+  const trip = tripCard({
+    go: goTo,
+    facts: (p) => ({
+      height: WIDE ? world.about.base + world.height(p.x, p.z) : 0,
+      runs: runsFrom(world.runs, p),
+    }),
+  })
   for (const [text, f] of [
-    ['Back to skiing', toggleMap],
+    [dead ? 'Back' : 'Back to skiing', toggleMap],
+    [toLastTop(), () => goTo(lastTop())],
     [
       'Records',
       () => {
@@ -1074,14 +1240,14 @@ function toggleMap() {
         board.open(true)
       },
     ],
-    ['Start somewhere else', () => location.assign(location.pathname)],
+    ['Another mountain', () => location.assign(location.pathname)],
   ]) {
     const b = document.createElement('button')
     b.textContent = text
     b.onclick = f
     row.append(b)
   }
-  el.append(stage, row)
+  el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
   el.offsetWidth // so that it fades in
@@ -1093,7 +1259,19 @@ function toggleMap() {
     row.style.pointerEvents = ''
   }, 350)
   import('./model.js')
-    .then((m) => m.model(stage, { only: area().id, you: () => ({ x: me.p.x, z: me.p.z, yaw: me.yaw }) }))
+    .then((m) =>
+      m.model(stage, {
+        only: area().id,
+        you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
+        places: spots,
+        chosen: trip.show,
+        go: goTo,
+        others: () =>
+          [...friends.values()]
+            .filter((f) => f.p)
+            .map((f) => ({ id: f.id, name: f.name, x: f.p.x, z: f.p.z, colour: `#${OUTFITS[f.outfit % OUTFITS.length][0]}` })),
+      }),
+    )
     .then((model) => {
       if (map !== mine) return model.free()
       mine.model = pad.model = model
@@ -1119,7 +1297,7 @@ const pause = menu({
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
       !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
-      ['Back to where you started', again],
+      [toLastTop(), () => goTo(lastTop())],
       ['Choose another mountain', () => location.assign(location.pathname)],
       globalThis.desktop && ['Leave the game', () => desktop.quit()],
     ].filter(Boolean),
@@ -1147,6 +1325,9 @@ function moveOn() {
   notice.until += gone
   late += gone
   if (steady) steady.until += gone
+  roped += gone
+  ahead += gone
+  race.later(gone)
   if (dead) dead += gone
   last = performance.now()
   level({ still: false })
@@ -1169,40 +1350,11 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && playing && !map && !pause.on) pause.open()
 })
 if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
-// Brings the skier to a place, in the dark, and stands them there with `set`. Whatever had them before lets go. The answer is false when
-// the ground there did not come.
-async function go(x, z, set) {
-  if (travelling) return false
-  leave()
-  $('#dark').style.opacity = 1
-  let there = true
-  if (WIDE) await travel(x, z, 15).catch(() => (there = false))
-  if (there) {
-    doll?.hush?.()
-    rides?.drop()
-    if (wait) giveUp() // or the place in the queue stays empty
-    dead = 0
-    ride = wait = doll = null
-    rig.on = false
-    set()
-    Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0 })
-  } else tell('The ground there did not load. Try again in a while')
-  last = performance.now()
-  $('#dark').style.opacity = 0
-  return there
-}
-// A run that is being timed ends when the skier is taken away.
-function leave() {
-  race.end('')
-  feat.drop()
-}
-// Goes back to where the day began, with whatever is left of it.
-const again = () => go(start.x, start.z, toTop)
 function begin(name) {
   playing = true
   deeds.again()
   deeds.presence(`Skiing at ${area().name}`)
-  toTop()
+  standAt(first)
   intro = performance.now() + 8e3
   teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
   document.activeElement?.blur()
@@ -1241,6 +1393,7 @@ function begin(name) {
     together: () => !b.hidden && !b.disabled && b.click(),
     away: () => lessons?.dismiss() || pause.open(),
     map: toggleMap,
+    home: () => goTo(lastTop()),
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()
@@ -1416,10 +1569,7 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
     puff: () => puff(me.p, me.v.clone().multiplyScalar(0.4), 70, 6, 1.2),
     finished: (best) => banked(best ? 5 : 2),
     go: (x, z, yaw) =>
-      go(x, z, () => {
-        Object.assign(me, newSkier(x, z, world), { yaw })
-        me.v.set(0, 0, 0)
-      }),
+      carry(x, z, () => put(x, z, yaw)),
   }),
   feat = feats(traps, stage, { records: book, cheer: news.cheer, onJump: score.onJump, onTrick: score.onTrick }),
   board = ledger(area().id, { records: book, where: () => [me.p.x, me.p.z] }),
@@ -1463,6 +1613,7 @@ const pointed = () => me.yaw + veer * acc,
 const drawNow = pacer(),
   shadowNow = pacer(),
   soundNow = pacer(),
+  palsNow = pacer(), // friends move on the map too
   limit = () => (inUse() ? settings.get('graphics.fps') : 15) // a window that nobody is using needs few
 function tick(now) {
   if (travelling) return
@@ -1497,7 +1648,7 @@ function frame(now) {
   paint.light(hour)
   // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
   if (frames === 1 || shadowNow(now, 60)) paint.follow(gl, now, frames === 1)
-  if (map?.covers && (rides?.riding || ride)) map.model?.wake()
+  if (map?.covers && (rides?.riding || ride || (friends.size && palsNow(now, 10)))) map.model?.wake()
   // Frames that are late for another reason than the card do not count: under the map, in a window at the back, and at the start.
   // Nor do any while the player has chosen how sharp the picture is.
   if (map?.covers || !inUse() || frames < 240 || settings.get('graphics.scale') !== 'auto') taken = drawn = 0
@@ -1515,12 +1666,15 @@ function frame(now) {
   const chair = lift.count(clock.liftSeconds(sec)) // the number of the chair that is loading
   for (const f of friends.values()) if (ticketOf(f)) held.add(ticketOf(f))
   if (doll) {
+    let over = false
     acc += dt
     while (acc > 1 / 120) {
-      const { x, z } = doll.hip
+      const { hip } = doll,
+        { x, z } = hip
       doll.step(1 / 120)
-      passed(1 / 120, x, z, doll.hip)
+      passed(1 / 120, x, z, hip)
       acc -= 1 / 120
+      over ||= fallen(me, world, hip, hip.y < world.height(hip.x, hip.z) + 0.6, 1 / 120)
     }
     if (doll.speed > 3 && Math.random() < 1 - 0.4 ** (dt * 60) && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
       puff(doll.hip, V(0, 1, 0), 2, 3)
@@ -1531,21 +1685,20 @@ function frame(now) {
       thud(1)
       puff(doll.hip, V(0, 2, 0), 70, 8, 1.4)
     }
-    // Someone who slides down a few metres of rock gets up at the foot of it and skis on.
-    if (
-      (doll.rock || (doll.fell && !doll.flail && doll.since < 3)) &&
-      !dead &&
-      me.top - doll.hip.y > (doll.rock ? 45 : 16) &&
-      sheer(world.height, me.left, doll.hip)
-    )
-      dead = performance.now()
+    // Someone who slides down a few metres of rock gets up at the foot of it and skis on. A high wall is the end of them.
+    if (!dead && (doll.fatal ? !doll.flail : over)) die()
     const gone = dead ? (now - dead) / 1000 : 0
-    $('#dark').style.opacity = clamp((gone - 2.2) / 1.2, 0, 1)
+    if (!leaving) $('#dark').style.opacity = clamp((gone - 1.8) / 1, 0, 1)
     if (dead) {
-      if (gone > 4.2 && !travelling) wake()
+      // It waits for the map and the menu, or it would lie on top of them.
+      if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
+        fate = after('That was a cliff', [
+          [toLastTop(), () => goTo(lastTop())],
+          ['Choose on the map', toggleMap],
+        ])
     } else if (onRock()) {
       // Nobody can stand up there. Whoever is still on it after a while has to be fetched.
-      if (doll.since > 14) dead = performance.now()
+      if (doll.since > 14) die()
     } else if (doll.since > 6 || (doll.since > 2.4 && doll.speed < 0.5)) getUp()
   } else if (rides?.on) {
     rides.step(me, sec, dt, asked(dt), rig)
@@ -1566,6 +1719,7 @@ function frame(now) {
       veer = Math.atan2(Math.sin(me.yaw - yaw), Math.cos(me.yaw - yaw)) * 120
       tip.subVectors(me.n, tip).multiplyScalar(120)
       // Nobody skis on ground that has not come yet. It is asked for long before, so this only happens when the network has gone.
+      ropes?.cross(me, x, z, me.p.y - world.height(me.p.x, me.p.z))
       if (WIDE && !doll && world.hold(me, { x, z }, 1 / 120)) {
         late = now
         if ((missing += 1 / 120) > 1) race.end('gone')
@@ -1579,6 +1733,8 @@ function frame(now) {
   if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec, dt)
   if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, asked(), dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
+  if (ride || rides?.riding) rode = true
+  else if (rode && !rides?.on && !doll) gotOff()
   rides?.update(sec, cam.position, dt)
   lift.update(clock.liftSeconds(sec), now)
   moveQueue(chair, dt)
@@ -1633,7 +1789,7 @@ function frame(now) {
     look.roll += 0.1 * me.wobble * Math.sin(me.time * 13) * dt * 60
     stand(
       hero,
-      shown().add(V(0, look.lift + HOP * me.light, 0)),
+      shown().add(V(0, look.lift + HOP * me.light - me.sink + me.rise * acc, 0)),
       lying(),
       pointed(),
       look.roll + look.slant,
@@ -1666,6 +1822,8 @@ function frame(now) {
   }
   herd(body, now / 1000, dt)
   aim(body, speed, dt)
+  lookAhead(now)
+  ropes?.swing(dt)
   snowTime += dt
   mine.now.value = others.now.value = snowTime
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
@@ -1709,6 +1867,8 @@ function frame(now) {
       speed: ride || rides?.riding ? 6 : map || pause.on ? 0 : doll ? doll.speed * 0.6 : speed,
       onSnow: !map && !pause.on && !me.air && !ride && !doll && !wait && !rides?.on,
       piste: me.piste,
+      deep: me.deep,
+      rise: me.rise,
       slip: me.slip,
       ice: me.lost,
       side: me.side,
@@ -1790,6 +1950,7 @@ function draw() {
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
   around?.draw(cam, U.stars.value)
+  ropes?.draw(cam.position)
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
@@ -1833,15 +1994,17 @@ $('#c').addEventListener('webglcontextrestored', async () => {
 window.G = {
   put: (x, z, yaw = 0, speed = 0) => {
     leave()
-    ride = wait = doll = mind.left = null
     rides?.drop()
-    dead = 0
-    rig.on = false
-    Object.assign(me, newSkier(x, z, world))
-    me.yaw = yaw
-    me.v.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed)
+    fate?.remove()
+    fate = null
+    put(x, z, yaw, speed)
   },
   travel,
+  goTo,
+  lastTop,
+  spots,
+  toggleMap,
+  map: () => map,
   me,
   key,
   world,

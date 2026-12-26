@@ -132,9 +132,19 @@ reads. The game loads it at the start, so that every village can be seen from ac
 Whenever the chunks, `area.json`, `ways.js` or anything that stands at a lift have changed, run all of them in this order, because each one
 reads what the ones before it have written:
 
-    node tools/ways.js && node tools/roads.js && node tools/village.js
+    node tools/ways.js && node tools/roads.js && node tools/village.js && node tools/cliffs.js && node tools/courses.js
 
 With `--dry` the first one only says what it would do.
+
+## `cliffs.json`
+
+`node tools/cliffs.js` makes this file in a few seconds. It lets somebody slide down the hill from every 6 m of the edge of every run, and
+notes where they come to a wall that kills. `public/ropes.js` puts it up. Without the file there are no ropes.
+
+- `ropes` are lists `[x, z, x, z, ..]`, one pole at each place. The cliff is on the side of (-dz, dx).
+- `signs` are `[x, z, yaw]`, where yaw is the way towards the cliff.
+
+Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the houses or the signs have changed. A test fails until you do.
 
 ## Making it again
 

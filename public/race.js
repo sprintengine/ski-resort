@@ -227,6 +227,8 @@ export function racing(area, courses, stage, game) {
       stage.flags(course, run.next)
       if (Number.isInteger(e.split)) split(e.split, run.splits[e.split])
     },
+    // The game has stood still for so many milliseconds.
+    later: (gone) => void (until += gone),
     // Ends the run, for one of the reasons at the top. Without one, something else has the skier now, and there is nothing to say.
     end: over,
     // The key that does everything goes past the countdown.

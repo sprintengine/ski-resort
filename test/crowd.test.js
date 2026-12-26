@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { at, attend, BEGINNER, course, EXPERT, INTERMEDIATE, knock, late, LEVELS, patience, person, populate, swerve } from '../public/crowd.js'
 import { coarse } from '../public/maps.js'
-import { ROCK, pitch, sheer } from '../public/ski.js'
+import { ROCK, pitch } from '../public/ski.js'
 import { atlas, readVillage, solids } from '../public/houses.js'
 import { offPiste } from '../public/lines.js'
 import { runOf } from '../public/stream.js'
@@ -15,6 +15,23 @@ const slope = (x, z) => -z * (0.2 + 0.1 * Math.sin(z / 200)),
   line = { pts: Array.from({ length: 900 }, (_, i) => [30 * Math.sin(i / 90), i * 1.6, 12]) },
   courses = LEVELS.map((l) => course(line, slope, l)),
   folkOf = (l, n = 60, from = 0) => Array.from({ length: n }, (_, i) => person(i + from, courses[l], LEVELS[l]))
+
+const mix = (a, b, t) => a + (b - a) * t
+// Whether there is a cliff on the way from one place to another, and not only a steep slope. The ground is measured in every direction, because someone who leaves a shelf at a
+// slant also crosses the face of the cliff at a slant.
+function sheer(height, a, b) {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)) + 1
+  for (let i = 0; i <= n; i++) {
+    const x = mix(a.x, b.x, i / n),
+      z = mix(a.z, b.z, i / n)
+    for (let way = 0; way < 8; way++) {
+      const u = 2.5 * Math.sin((way * Math.PI) / 4),
+        v = 2.5 * Math.cos((way * Math.PI) / 4)
+      if (height(x - u, z - v) - height(x + u, z + v) > 12) return true
+    }
+  }
+  return false
+}
 
 test('everybody moves without a jump, no faster than a person can and with turns that legs can hold', () => {
   for (const l of [BEGINNER, INTERMEDIATE, EXPERT]) {

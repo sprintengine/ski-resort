@@ -47,7 +47,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
 | Use what is in front of you, such as the sign of a timed run | E |
 | See the records | Tab, or Records in the menu and on the map |
-| Open the map, to see where you are | M |
+| Open the map, to see where you are or to go somewhere else | M |
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
@@ -74,9 +74,15 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | Choose from a list | the left stick or the cross, and then the lowest button |
 | Ski with the others | the highest button (Y on many pads) |
 | Open the map | View, Share or minus |
+| Choose a place on the map, and go there | the left stick or the cross, and then the lowest button. The triggers bring it nearer |
+| Go back to the last lift top from the map | the highest button |
 | Turn the sound and music off and on | press the right stick |
 | Open and close the menu | Menu, Options or plus |
 | Go to the next page of the settings | the buttons over the triggers |
+
+On the map, a triangle is the top of a lift, a square is a station and a dot is a place to start. Click or tap one, or go from one to the
+next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Zoom with the wheel, two fingers or + and -.
+The way back to the top of the last lift that you took is on the map and in the menu.
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
@@ -94,7 +100,9 @@ Behind a house it comes closer, or swings round, so that you always see yourself
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
-runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
+runs are quick and quiet. Beside them the snow is deep: you sink in to your knees, float up as you go faster, and swing round in long soft
+turns, because there is nothing for an edge to hold on to. There are cliffs out there, and deer.
+
 Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
 Your own stay longest.
 
@@ -107,6 +115,10 @@ its roof if you land there.
 In the Wengen valley the runs do not end where the village begins. Its roads are cleared, and skis hardly slow down on them, so ski on
 between the houses. Blue signs with a train, a cabin or a chair on them say which way it is to the next station or lift and how far,
 and orange stakes stand beside the way.
+
+A few metres of rock only throw you, but nobody lives through a fall down more than 22 m of it. You then choose between the top of the last
+lift and any other place on the map. Yellow and black ropes hang where a run goes close by such a wall. They stop you when you are slow, and
+at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
@@ -221,6 +233,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
   at any time, and `public/machines.js` builds them.
+- `public/places.js` lists the places on the map that you can go to, and `public/journey.js` has the card for the one that you chose and
+  the choice after a cliff. `map.knows` in `public/model.js` can hide a place.
+- `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
 - `public/flags.js` names the bits in which friends tell each other what they are doing.

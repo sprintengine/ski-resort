@@ -8,8 +8,8 @@ import { level } from '../public/ropeway.js'
 import { course } from '../public/ways.js'
 
 // `about` is area.json with `ways`, which is ways.json, and `maps` are the two maps in far.bin. The answer also has `level`, which gives
-// the height of the snow at a place once the ground of the stations is made level, and the lifts, the trains and the boxes that they
-// were made from.
+// the height of the snow at a place once the ground of the stations is made level, `pads`, which are those pieces of ground, and the
+// lifts, the trains and the boxes that they were made from.
 export function rooms(about, maps) {
   const { west, north, stops } = AREAS.find((a) => a.data),
     far = coarse([maps.near, maps.rim]),
@@ -51,7 +51,7 @@ export function rooms(about, maps) {
   }
   // Where people ski off at the top of a lift, for the signposts.
   const tops = lifts.flatMap(({ kind, ends: [, { off }] }) => (off ? { kind, x: off.to[0], z: off.to[1], gaze: off.gaze } : []))
-  return { list, tops, level: (x, z, y) => level(pads, x, z, y), lifts, trains, boxes }
+  return { list, tops, pads, level: (x, z, y) => level(pads, x, z, y), lifts, trains, boxes }
 }
 // Whether a house comes within `gap` metres of a room.
 export function meets(house, room, gap = 1) {
