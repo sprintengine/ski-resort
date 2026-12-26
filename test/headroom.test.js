@@ -26,20 +26,20 @@ test('each step of the ladder shows more than the one before it, and is a tier t
   })
 })
 test('a new device begins low, and the first pictures say a little more', () => {
-  assert.equal(begin(null).at, at('phone', 1))
-  assert.equal(probed(begin(null), 5).at, at('low', 1.25))
-  assert.equal(probed(begin(null), 10).at, at('phone', 1))
-  assert.equal(probed(begin(null), 30).at, at('phone', 0.85))
+  assert.equal(begin(null).at, at('phone', 1.5))
+  assert.equal(probed(begin(null), 5).at, at('low', 1.75))
+  assert.equal(probed(begin(null), 10).at, at('phone', 1.5))
+  assert.equal(probed(begin(null), 30).at, at('phone', 1.25))
 })
 test('a fast one climbs to the top, but not in the first seconds', () => {
   const { seen } = play(begin(null), 180, () => 0.006)
-  assert.equal(seen[3], at('phone', 1), 'nothing changes while the player gets going')
+  assert.equal(seen[3], at('phone', 1.5), 'nothing changes while the player gets going')
   assert.equal(seen.at(-1), LADDER.length - 1)
-  assert.equal(changes(seen), LADDER.length - 1 - at('phone', 1), 'one step at a time')
+  assert.equal(changes(seen), LADDER.length - 1 - at('phone', 1.5), 'one step at a time')
 })
 test('a slow one goes down at once', () => {
   const { seen } = play(begin(null), 60, () => 0.05)
-  assert.equal(seen[0], at('phone', 0.85))
+  assert.equal(seen[0], at('phone', 1.25))
   assert.equal(seen.at(-1), 0)
 })
 test('one that can do so much and no more stays there', () => {
@@ -50,13 +50,13 @@ test('one that can do so much and no more stays there', () => {
 })
 test('the mountain only changes when nobody is looking at it, and the dots at any time', () => {
   const { seen } = play(begin(null), 300, () => 0.006, { quiet: () => false })
-  assert.equal(seen.at(-1), at('phone', 1.25))
+  assert.equal(seen.at(-1), at('phone', 1.75))
   const then = play(begin(null), 300, () => 0.006, { quiet: (t) => t > 200 })
   assert.equal(LADDER[then.seen[Math.floor(190 / LOOK)]].tier, 'phone')
   assert.ok(LADDER[then.seen.at(-1)].tier !== 'phone')
   // Something that can hardly be played does not wait.
-  const s = { ...begin(null), at: at('low', 1.25), time: 100 }
-  assert.equal(play(s, 4, () => 0.045, { quiet: () => false }).s.at, at('hand', 1.25))
+  const s = { ...begin(null), at: at('low', 1.75), time: 100 }
+  assert.equal(play(s, 4, () => 0.045, { quiet: () => false }).s.at, at('hand', 1.75))
 })
 test('a phone that saves its battery shows 30 pictures a second, and that is not its fault', () => {
   const { s, seen } = play(begin(null), 60, () => 0.008, { screen: 30 })
@@ -80,28 +80,29 @@ test('it begins one step below what held the last time', () => {
     s = play(begin(null), 400, () => 0.006).s
   save(box, s, false)
   assert.equal(begin(load(box, 1000)).at, s.held - 1)
-  assert.equal(load(store({ device: '{"v":1' }), 0), null)
+  assert.equal(load(store({ device: '{"v":2' }), 0), null)
   assert.equal(load(store(), 0), null)
+  assert.equal(load(store({ device: '{"v":1,"held":1}' }), 0), null, 'the steps were other ones then')
 })
 test('a page that was thrown out comes back low, and never tries the richest again for a while', () => {
   const box = store(),
     s = play(begin(null), 400, () => 0.006).s
   save(box, s, true)
   const back = begin(load(box, 1000))
-  assert.equal(back.at, at('phone', 1))
+  assert.equal(back.at, at('phone', 1.5))
   assert.equal(LADDER[back.top].tier, 'low')
   save(box, back, false, 1000)
   assert.equal(begin(load(box, 2000)).top, back.top)
   assert.equal(begin(load(box, 1000 + 15 * 864e5)).top, LADDER.length - 1)
 })
 test('a card that was taken away comes back with one tier less', () => {
-  const s = lost({ ...begin(null), at: at('medium', 1.5) })
+  const s = lost({ ...begin(null), at: at('medium', 2) })
   assert.equal(LADDER[s.at].tier, 'low')
   assert.equal(LADDER[s.top].tier, 'low')
   assert.equal(lost(begin(null)).at, 0)
   const box = store()
   save(box, lost(begin(null)), true, 1000)
-  assert.equal(play(begin(load(box, 2000)), 300, () => 0.006).seen.at(-1), at('phone', 1), 'nobody is kept on the plainest one')
+  assert.equal(play(begin(load(box, 2000)), 300, () => 0.006).seen.at(-1), at('phone', 1.5), 'nobody is kept on the plainest one')
 })
 test('a page that is thrown out again and again gets less each time, but never the plainest', () => {
   const box = store()

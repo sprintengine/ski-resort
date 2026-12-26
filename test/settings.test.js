@@ -154,7 +154,7 @@ test('the options of the game itself are in order, and work without a page', asy
   await import('../public/options.js')
   const { settings } = await import('../public/settings.js')
   assert.deepEqual(settings.tabs(), ['Graphics', 'Sound', 'Camera', 'Controls', 'Game'])
-  assert.equal(settings.get('graphics.fps'), 144)
+  assert.equal(settings.get('graphics.fps'), 60)
   assert.equal(settings.get('graphics.strokes'), 'normal')
 })
 test('what is only true of this page is neither written down nor changed by another tab', () => {

@@ -20,6 +20,8 @@ const { clamp, mix, smooth } = R
 const { PI, abs, atan2, ceil, cos, floor, max, min, round, sin, sqrt } = Math
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const UP = V(0, 1, 0)
+// The names of the stations are painted half as wide for a small screen, where nobody can tell, because there are dozens of them.
+const BROAD = globalThis.matchMedia?.('(pointer: coarse)').matches ? 512 : 1024
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 const SEEN = 4200, // metres. Nothing is drawn beyond this, because the haze hides it.
   RICH = 130, // chairs and cabins nearer than this have strokes
@@ -430,15 +432,15 @@ export function rides(
     put(model(board, 0.6, 0.1, 1.8), bx, by, bz, s.yaw + PI / 2, 1e9, 26)
     const canvas = document.createElement('canvas'),
       g = canvas.getContext('2d')
-    canvas.width = 1024
-    canvas.height = round((1024 * 0.86) / wide)
+    canvas.width = BROAD
+    canvas.height = round((BROAD * 0.86) / wide)
     g.fillStyle = '#2b2f6b'
-    g.fillRect(0, 0, 1024, canvas.height)
+    g.fillRect(0, 0, BROAD, canvas.height)
     g.fillStyle = '#fff'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.font = `800 ${round(canvas.height * 0.68)}px Inter, system-ui, sans-serif`
-    g.fillText(s.name, 512, canvas.height * 0.53, 940)
+    g.fillText(s.name, BROAD / 2, canvas.height * 0.53, BROAD * 0.92)
     for (const e of [0, 1]) {
       const o = poster(canvas, wide, 0.86, true)
       o.position.set(bx, by + 2.55, bz)

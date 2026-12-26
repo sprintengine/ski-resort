@@ -40,7 +40,7 @@ settings
     id: 'graphics.fps',
     tab: 'Graphics',
     label: 'Frame limit',
-    hint: 'All or half of what your screen can show looks smoothest.',
+    hint: 'All or half of what your screen can show looks smoothest. More than 60 makes a laptop warmer.',
     type: 'choice',
     options: [
       [30, '30'],
@@ -49,7 +49,7 @@ settings
       [144, '144'],
       [0, 'As fast as the screen'],
     ],
-    default: ({ touch }) => (touch ? 60 : 144),
+    default: 60, // more than that makes a laptop hot, and hardly anybody sees it
     here: true,
   })
   .add({
