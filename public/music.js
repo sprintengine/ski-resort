@@ -1,6 +1,7 @@
-// The music follows the light: one song for the day, one for the sunset and one for the night.
+// The music follows the light: one song for the morning, one for the afternoon, one for the sunset and one for the night.
 const SONGS = [
-  [6.5, 'first-light-on-a-mountain'],
+  [6.5, 'morning-arpeggios'],
+  [12, 'first-light-on-a-mountain'],
   [15, 'last-run-of-the-day'],
   [18, 'moonlit-snow'],
 ]
