@@ -470,6 +470,11 @@ function moveCrowd(sec, taken) {
     // Nobody has to know where somebody is all the time who is out of the picture and a long way off. They are looked for again after
     // `o.rests`, each at a moment of their own, or as soon as they could be about to come into it.
     if (sec < o.rests && !sees.anew && !(o.out && pack.sees(o.x, o.y, o.z, 6))) continue
+    // And nobody sees a few centimetres at 300 m, so whoever is that far away is only moved in every other picture.
+    if (o.d > 300 && o.out && !sees.anew && (frames + o.i) % 2) {
+      show(o)
+      continue
+    }
     const { p } = o
     o.there = attend(o, sec, outAt, p, sees)
     o.out = o.there > 0
