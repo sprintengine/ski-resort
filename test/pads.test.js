@@ -25,6 +25,7 @@ test('the stick steers as a thumb does', () => {
 })
 test('the buttons are found, and a trigger counts once it is half way down', () => {
   assert.ok(read(made([0, 0, 0, 0], [0])).held.act)
+  assert.ok(read(made([0, 0, 0, 0], [5])).held.shape && read(made([0, 0, 0, 0], [1])).held.flick)
   const p = made([0, 0, 0, 0])
   p.buttons[7].value = 0.6
   assert.ok(read(p).held.go)

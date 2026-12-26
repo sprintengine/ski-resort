@@ -24,7 +24,9 @@ for (const [name, code, label] of [
   ['back', 'KeyS', 'Slow down'],
   ['left', 'KeyA', 'Turn left'],
   ['right', 'KeyD', 'Turn right'],
-  ['crouch', 'Space', 'Crouch and jump'],
+  ['crouch', 'Space', 'Crouch, jump and turn over in the air'],
+  ['grab', 'ShiftLeft', 'Grab a ski in the air'],
+  ['shape', 'KeyQ', 'Strike a shape in the air'],
   ['use', 'KeyE', 'Skip to the top of a lift'],
   ['map', 'KeyM', 'Map'],
   ['mute', 'KeyN', 'Sound on and off'],
@@ -120,6 +122,6 @@ export const safe = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()
 // The hints are written with the keys that the game was made with, in bold. This puts in the player's own.
 export const words = (html) =>
   html.replace(/<b>([^<]+)<\/b>/g, (all, text) => {
-    for (const [name, a] of actions) if (plain(a.code) === text) return `<b>${safe(label(name))}</b>`
+    for (const [name, a] of actions) if (plain(a.code).toLowerCase() === text.toLowerCase()) return `<b>${safe(label(name))}</b>`
     return all
   })

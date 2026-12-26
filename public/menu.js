@@ -1,7 +1,7 @@
 // The menu: a few large buttons while the game waits, and the settings behind one of them. It shows whatever has been added in
 // settings.js. Everything on it can be reached with the mouse, a finger, the keyboard and a game pad.
 import './options.js'
-import { free, give, keyOf, printed, stamp } from './keys.js'
+import { free, give, keyOf, printed, stamp, words } from './keys.js'
 import { pad } from './pads.js'
 import { settings } from './settings.js'
 
@@ -121,7 +121,8 @@ export function menu({ entries, head, opened, closed } = {}) {
     behind = [], // what was made to wait for the menu, and gets its turn back
     focused = null,
     tab = 'Graphics',
-    page = '', // 'first' or 'settings'
+    page = '', // 'first', 'settings' or 'list'
+    from = 'Settings', // the button of the first page that led here
     stops = [], // the listeners of the rows that can be seen
     waiting = null // who wants the next key
 
@@ -179,6 +180,7 @@ export function menu({ entries, head, opened, closed } = {}) {
   function chosen(focus) {
     clear()
     page = 'settings'
+    from = 'Settings'
     const tabs = settings.tabs()
     if (!tabs.includes(tab)) tab = tabs[0]
     const rows = settings
@@ -235,6 +237,40 @@ export function menu({ entries, head, opened, closed } = {}) {
     inner.replaceChildren(make('header', {}, make('h2', { textContent: 'Settings' }), back), bar, list)
     if (focus) bar.querySelector('[tabindex="0"]').focus({ preventScroll: true })
   }
+  // A page that is only there to be read. `all` has what is on it, as groups with a title, a note and the moves in it.
+  function sheet(title, all) {
+    clear()
+    page = 'list'
+    from = title
+    const by = pad.on ? 'pad' : globalThis.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys',
+      list = make('div', { className: 'list', role: 'region', 'aria-label': title })
+    for (const { title, note, moves } of all) {
+      list.append(make('h3', { textContent: title }), make('p', { textContent: note }))
+      for (const m of moves) {
+        const how = make('span', { className: 'how' })
+        // A single step may leave a choice between two keys.
+        const step = (k) =>
+          k
+            .split(' or ')
+            .map((k) => (by === 'keys' ? words(`<b>${k}</b>`) : `<b>${k}</b>`))
+            .join(' or ')
+        how.innerHTML = m[by].map(step).join(' + ')
+        list.append(
+          make(
+            'div',
+            { className: 'row move', tabIndex: 0 },
+            make('div', { className: 'what' }, make('span', { textContent: m.name }), make('small', { textContent: m.what })),
+            how,
+            make('output', { textContent: m.points }),
+          ),
+        )
+      }
+    }
+    const back = make('button', { type: 'button', className: 'leave', textContent: 'Back', onclick: api.back })
+    inner.className = 'panel settings'
+    inner.replaceChildren(make('header', {}, make('h2', { textContent: title }), back), list)
+    back.focus({ preventScroll: true })
+  }
   const go = (t) => {
     tab = t
     chosen(true)
@@ -244,7 +280,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     const tabs = settings.tabs()
     go(tabs[(tabs.indexOf(tab) + by + tabs.length) % tabs.length])
   }
-  const reachable = () => [...inner.querySelectorAll('button:not(:disabled, [tabindex="-1"]), input')]
+  const reachable = () => [...inner.querySelectorAll('button:not(:disabled, [tabindex="-1"]), input, .move')]
 
   function onKey(e) {
     if (waiting) {
@@ -278,7 +314,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     o?.focus({ preventScroll: true, focusVisible: true })
     o?.scrollIntoView({ block: 'nearest' })
   }
-  const seen = (e) => page === 'settings' && pad.on && e.target.scrollIntoView({ block: 'nearest' })
+  const seen = (e) => page !== 'first' && pad.on && e.target.scrollIntoView({ block: 'nearest' })
 
   function close() {
     if (!el) return
@@ -322,14 +358,18 @@ export function menu({ entries, head, opened, closed } = {}) {
       opened?.()
     },
     close,
-    // One step back: from waiting for a key, from the settings to the first page, or out.
+    show(title, all) {
+      api.direct = false
+      sheet(title, all)
+    },
+    // One step back: from waiting for a key, from another page to the first one, or out.
     back() {
       if (waiting) return hear('')
-      if (page === 'settings' && entries && !api.direct)
+      if (page !== 'first' && entries && !api.direct)
         first(
           Math.max(
             0,
-            entries().findIndex(([text]) => text === 'Settings'),
+            entries().findIndex(([text]) => text === from),
           ),
         )
       else close()

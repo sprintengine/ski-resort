@@ -1,3 +1,4 @@
+import { TRICK } from './flags.js'
 import { area } from './areas.js'
 const VERSION = 2 // told to the server, so that a later one can say that a game is too old
 // The page's own server. The desktop game has none, and says itself where the others are.
@@ -53,7 +54,8 @@ export function connect(me, on) {
     },
   }
 }
-// Where a friend was a moment ago, blended between the two reports on either side of it.
+// Where a friend was a moment ago, blended between the two reports on either side of it. In a trick the eighth number is how far a flip
+// has gone, and not how many strides.
 export function between(reports, now) {
   const t = now - 160
   while (reports.length > 2 && reports[1].t <= t) reports.shift()
@@ -62,5 +64,6 @@ export function between(reports, now) {
   const f = Math.max(0, Math.min(1.5, (t - a.t) / Math.max(1, b.t - a.t))),
     turn = Math.atan2(Math.sin(b.s[3] - a.s[3]), Math.cos(b.s[3] - a.s[3]))
   if (Math.hypot(b.s[0] - a.s[0], b.s[2] - a.s[2]) > 40) return b.s
-  return b.s.map((v, i) => (i === 9 ? v : i === 3 ? a.s[3] + turn * f : a.s[i] + (v - a.s[i]) * f))
+  const other = (a.s[9] ^ b.s[9]) & TRICK
+  return b.s.map((v, i) => (i === 9 || (i === 7 && other) ? v : i === 3 ? a.s[3] + turn * f : a.s[i] + (v - a.s[i]) * f))
 }

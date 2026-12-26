@@ -1,6 +1,7 @@
 // The painted skier: a set of joints, the parts drawn between them, and what happens in a fall.
 import * as THREE from 'three'
 import { PACE, pitch, ROCK } from './ski.js'
+import { SHAPES } from './tricks.js'
 import { figure, fromRows, scatter, shuffle } from './paint.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const mix = (a, b, t) => a + (b - a) * t
@@ -732,7 +733,12 @@ export function joints({
   over = 0,
   pace = 0,
   kick = 0,
+  grab = 0,
+  grip = 0,
 }) {
+  // What is held in the air is in tricks.js, and `grab` is how far the body has got into it.
+  const held = grab ? SHAPES[grip] : null
+  if (held) crouch = mix(crouch, held.crouch, grab)
   const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
   crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
   const hip = sit ? V(0, 0.5, -0.17) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch) + over * 0.16)
@@ -827,6 +833,27 @@ export function joints({
       arms,
     )
     J.tip.push(hand.clone().add(sit ? V(0, -0.95, 0.2) : round(lie.setLength(1.1))))
+  }
+  if (held) {
+    held.skis.forEach(([x, y, z, out, up], i) => {
+      const s = SIDES[i]
+      J.skiAt[i].lerp(V(x, y, z), grab)
+      J.skiDir[i].lerp(V(Math.sin(out) * Math.cos(up), Math.sin(up), Math.cos(out) * Math.cos(up)), grab).normalize()
+      J.skiUp[i].addScaledVector(J.skiDir[i], -J.skiUp[i].dot(J.skiDir[i])).normalize()
+      J.foot[i].copy(J.skiAt[i]).addScaledVector(J.skiUp[i], 0.09)
+      J.knee[i].copy(bend(J.hipSide[i], J.foot[i], 0.46, 0.46, V(s * 0.15, 0.2, 1)))
+    })
+    // A hand that holds a ski goes wherever the ski is.
+    held.hands.forEach((h, i) => {
+      const to =
+          h.along === undefined ? chest.clone().add(V(...h)) : J.skiAt[h.ski].clone().addScaledVector(J.skiDir[h.ski], h.along),
+        s = SIDES[i],
+        was = J.hand[i].clone()
+      if (h.along !== undefined) to.add(V().crossVectors(J.skiUp[h.ski], J.skiDir[h.ski]).multiplyScalar(h.across))
+      J.hand[i].lerp(to, grab)
+      J.elbow[i].copy(bend(J.shoulder[i], J.hand[i], 0.3, 0.3, V(s * 0.8, h.along === undefined ? -0.5 : -0.1, -0.5)))
+      J.tip[i].add(J.hand[i]).sub(was)
+    })
   }
   return J
 }
@@ -929,23 +956,32 @@ function freeze(pose) {
     ),
   }
 }
-// Stands a skier on the snow, facing `yaw`, tipped over by `roll`.
-export function stand(o, p, n, yaw, roll = 0) {
+const MIDDLE = 0.75 // how high above the skis the middle of a gathered body is, which a flip goes round
+// Stands a skier on the snow, facing `yaw` and tipped over by `roll`. In the air, `flip` is how many radians they are into a back
+// flip, and `spin` how far round to the left if `yaw` does not say so already. A flip of someone who is tipped over goes round on a
+// slant, which is what makes a cork.
+export function stand(o, p, n, yaw, roll = 0, { flip = 0, spin = 0 } = {}) {
+  yaw += spin
   const f = V(Math.sin(yaw), 0, Math.cos(yaw))
   f.addScaledVector(n, -f.dot(n)).normalize()
   o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(n, f), n, f))
   o.rotateZ(roll)
   o.position.copy(p)
+  if (!flip) return
+  o.position.add(V(0, MIDDLE, 0).applyQuaternion(o.quaternion))
+  o.rotateX(-flip)
+  o.position.add(V(0, -MIDDLE, 0).applyQuaternion(o.quaternion))
 }
 
 // A fall: loose points joined by sticks. The skis come off and slide away by themselves.
-export function ragdoll(o, vel, world, falling = false) {
+export function ragdoll(o, vel, world, falling = false, tumble = 0) {
   o.updateMatrix()
   const J = o.J || joints({}),
     at = (v) => v.clone().applyMatrix4(o.matrix)
   const pts = [],
     add = (v, r = 0.09) => {
       const p = at(v)
+      p.y = Math.max(p.y, world.height(p.x, p.z) + r) // or the snow would shoot out whatever is under it
       pts.push({ p, o: p.clone(), was: p.clone(), at: p.clone(), r })
       return pts.length - 1
     }
@@ -992,6 +1028,7 @@ export function ragdoll(o, vel, world, falling = false) {
   // Whatever stopped the skis did not stop the head, so the top is thrown forward.
   const base = o.position.y,
     spin = V(Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5).multiplyScalar(3)
+  spin.addScaledVector(V(1, 0, 0).applyQuaternion(o.quaternion), -tumble * 0.6)
   pts.forEach((q, i) => {
     const ski = i >= pts.length - 4,
       u = vel.clone().multiplyScalar(ski ? 0.75 : 0.55 + 0.4 * Math.max(0, q.p.y - base))

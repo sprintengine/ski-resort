@@ -5,7 +5,7 @@ import { settings } from '../public/settings.js'
 
 afterEach(() => settings.reset())
 test('every key does what it says until it is moved, and no two actions start on the same one', () => {
-  for (const c of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyE', 'KeyM', 'KeyN', 'ArrowUp', 'Escape', 'KeyZ'])
+  for (const c of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'ShiftLeft', 'KeyQ', 'KeyE', 'KeyM', 'KeyN', 'ArrowUp', 'Escape', 'KeyZ'])
     assert.equal(code(c), c)
   const all = settings.list('Controls').map((s) => s.default)
   assert.equal(new Set(all).size, all.length)
@@ -53,4 +53,6 @@ test('the hints show the keys of the player, and other words stay as they are', 
   give('forward', 'IntlBackslash')
   give('crouch', 'KeyW')
   assert.equal(words(hint), 'Hold <b>&#60;</b>, press <b>W</b> or push <b>up</b> with the W')
+  give('grab', 'KeyR')
+  assert.equal(words('<b>Shift</b>, <b>Q</b>'), '<b>R</b>, <b>Q</b>')
 })
