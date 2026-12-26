@@ -63,9 +63,54 @@ export function face(way, fine) {
 // The colours of the boards. They are strong and flat, and the words on them are white, so that they can be read from far away.
 const INK = { blue: '#1f4fc4', red: '#cf2318', black: '#17121f', lift: '#2b2f6b' }
 const FONT = 'Inter, system-ui, sans-serif'
-// Writes the number of a run in a round spot, then its name, and an arrow on the side that it points to. The colour goes under the
+// What stands in the round spot in place of a number: the front of a train, or something that hangs on a rope.
+function sign(g, kind, x) {
+  const bar = (x0, y0, x1, y1, r) => (g.beginPath(), g.roundRect(x + x0, 107 + y0, x1 - x0, y1 - y0, r), g.fill())
+  const hole = (...a) => {
+    const { fillStyle } = g
+    g.fillStyle = '#fff'
+    bar(...a)
+    g.fillStyle = fillStyle
+  }
+  g.lineWidth = 9
+  if (kind === 'rail') {
+    bar(-42, -58, 42, 40, 20)
+    hole(-29, -36, -4, -4, 5)
+    hole(4, -36, 29, -4, 5)
+    hole(-30, 12, -14, 27, 8)
+    hole(14, 12, 30, 27, 8)
+    g.beginPath()
+    for (const s of [-1, 1]) (g.moveTo(x + s * 24, 148), g.lineTo(x + s * 40, 168))
+    g.stroke()
+    return
+  }
+  g.beginPath()
+  g.moveTo(x - 62, 107 - 40)
+  g.lineTo(x + 62, 107 - 66)
+  g.moveTo(x, 107 - 53)
+  g.lineTo(x, 107 - 12)
+  g.stroke()
+  if (kind === 'drag') {
+    g.beginPath()
+    g.moveTo(x, 90)
+    g.lineTo(x, 150)
+    g.moveTo(x - 28, 152)
+    g.lineTo(x + 28, 152)
+    g.stroke()
+  } else if (kind === 'chair') {
+    bar(-40, -12, -28, 46, 6)
+    bar(-40, 28, 40, 42, 6)
+    bar(-40, -12, 40, 12, 8)
+  } else {
+    bar(-44, -16, 44, 56, 16)
+    hole(-31, -3, -4, 24, 5)
+    hole(4, -3, 31, 24, 5)
+  }
+}
+// Writes the number of a run in a round spot, then its name, and an arrow on the side that it points to. A lift or a station has a
+// picture in the spot, and says how many metres it is to it. The colour goes under the
 // words right to the edge of the picture, so that nothing dark mixes into them when they are small.
-export function letters(c, { number, name, colour, way }) {
+export function letters(c, { number, name, colour, way, kind, long }) {
   const g = c.getContext('2d'),
     { width: w, height: h } = c,
     k = h / 214,
@@ -95,15 +140,17 @@ export function letters(c, { number, name, colour, way }) {
   g.textBaseline = 'middle'
   let from = left ? 185 : 36
   const to = left ? W - 36 : W - 185
-  if (number) {
+  if (number || kind) {
     g.font = `800 124px ${FONT}`
-    const wide = Math.max(170, g.measureText(number).width + 60)
+    const wide = kind ? 170 : Math.max(170, g.measureText(number).width + 60)
     g.beginPath()
     g.roundRect(from, 22, wide, 170, 85)
     g.fill()
     g.fillStyle = ink
     g.textAlign = 'center'
-    g.fillText(number, from + wide / 2, 114)
+    g.strokeStyle = ink
+    if (kind) sign(g, kind, from + wide / 2)
+    else g.fillText(number, from + wide / 2, 114)
     g.fillStyle = '#fff'
     from += wide + 30
   }
@@ -111,6 +158,13 @@ export function letters(c, { number, name, colour, way }) {
   // A long name gets smaller letters, and then two lines.
   g.textAlign = 'left'
   const fits = (text, size) => ((g.font = `800 ${size}px ${FONT}`), g.measureText(text).width <= to - from)
+  if (long) {
+    const size = [118, 106, 94, 84, 74, 64].find((s) => fits(name, s)) || 56
+    fits(name, size)
+    g.fillText(name, from, 76, to - from)
+    g.font = `700 72px ${FONT}`
+    return g.fillText(long < 1000 ? `${long} m` : `${(long / 1000).toFixed(1)} km`, from, 166)
+  }
   const size = [158, 140, 124, 108, 92].find((s) => fits(name, s))
   if (size) return g.fillText(name, from, 114)
   const cut = name.includes(' - ') ? name.indexOf(' - ') + 2 : name.indexOf(' ', name.length / 2 - 3)

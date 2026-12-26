@@ -1183,7 +1183,8 @@ function tick(now) {
 function turned(x, z, yaw, speed) {
   const h = world.height,
     steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
-  return facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
+  // On a road they look where they are going, whatever the hill beside it does.
+  return (1 - (world.road?.(x, z) || 0)) * facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
 }
 // How much they kick off from their skis, and do not only push with the poles.
 const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)

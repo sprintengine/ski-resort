@@ -89,6 +89,10 @@ runs are quick and quiet. Powder is slower and flies everywhere. There are cliff
 Skis do not hold on bare rock, and nobody can climb a wall. You scrape along the front of a house, fall if you ski into it, and slide off
 its roof if you land there.
 
+In the Wengen valley the runs do not end where the village begins. Its roads are cleared, and skis hardly slow down on them, so ski on
+between the houses. Blue signs with a train, a cabin or a chair on them say which way it is to the next station or lift and how far,
+and orange stakes stand beside the way.
+
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
 straighten up before you fall.
@@ -155,6 +159,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
 - `public/signs.js` puts up signposts where the ways part, and `public/boards.js` letters them. The boards are the only things that
   are not strokes, because they have to be read.
+- `public/roads.js` lays the roads of a valley into its snow. `tools/roads.js` has found them on the map, and also how to get from the
+  end of every run to a station or a lift.
 - `public/solids.js` knows what is solid of a building: its walls, its roof and its balconies. Skiers are pushed out of them, and the
   camera comes closer rather than look through them.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
@@ -176,7 +182,7 @@ There is no build step on the web. Run the tests with `npm test`.
 The sounds are public domain recordings, listed in [`public/sounds`](public/sounds/README.md).
 The songs in `public/music` were made with Suno.
 The ground of the Wengen valley comes from [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) (© swisstopo).
-Its runs, lifts, railways, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
+Its runs, lifts, railways, roads, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
 contributors, ODbL), and the land round it from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
 `tools/relief.js` makes the small model of Wengen from the same survey and map.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

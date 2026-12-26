@@ -45,6 +45,7 @@ export const newSkier = (x, z, world) => ({
   landed: -9,
   landHit: 0,
   piste: 1,
+  road: 0, // how much of a road there is under the skis, from 0 to 1
   trick: null, // what is being turned in the air, see `fly`
   kept: null, // which controls have been held since before this jump, and so mean nothing yet
   high: 0, // the most that there has been between them and the snow in this jump
@@ -364,6 +365,7 @@ export function step(me, input, world, dt, tell = () => {}) {
   if (tuck) me.charge = Math.min(1, me.charge + dt * 2.6)
   me.tuck = tuck
   me.piste = world.piste(p.x, p.z)
+  me.road = world.road?.(p.x, p.z) || 0
   me.poling = Math.max(0, me.poling - dt * 4)
   if (Math.abs(turn) > 0.3) me.last = Math.sign(turn)
   if (Math.abs(turn) > 0.3 || forward || tuck) me.halt = 0
@@ -610,7 +612,8 @@ export function step(me, input, world, dt, tell = () => {}) {
     if (along < 0 && !me.revert) v.addScaledVector(f, -along * ease(5, dt))
 
     speed = v.length()
-    let drag = mix(0.085, 0.035, me.piste) * G + (tuck ? 0.0028 : mix(0.005, 0.0034, me.drive)) * speed * speed
+    // Cars have packed the snow of a road so hard that skis hardly slow down on it. Streets are flat, and people want to get through.
+    let drag = mix(mix(0.085, 0.035, me.piste), 0.012, me.road) * G + (tuck ? 0.0028 : mix(0.005, 0.0034, me.drive)) * speed * speed
     drag += (me.plough * 6.5 + (me.mode === 'stop' ? 11 : 0)) * (1 - 0.9 * slick)
     if (speed > 0.001) v.multiplyScalar(Math.max(0, 1 - (drag * dt) / speed))
 

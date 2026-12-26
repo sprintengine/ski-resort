@@ -4,6 +4,7 @@ import { area } from './areas.js'
 import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { atlas, inside as covers, readVillage, solids } from './houses.js'
+import { BANK, lay, paved, readRoads, traced } from './roads.js'
 import { COVER, nearest, unpack, unpackFar } from './unpack.js'
 import { cleared, level } from './ropeway.js'
 const N = 256, // heights along one side of a piece
@@ -45,21 +46,23 @@ function trace(q) {
   }
   return new Float32Array(out)
 }
-// Which points of which runs lie in a piece or beside it.
-const beside = new Map()
+// Which points of which runs, and which points of the roads, lie in a piece or beside it. What is beside it shapes the heights that it
+// shares with the next piece, so both of them have to know.
+const beside = new Map(),
+  streets = new Map()
 let lines = []
-function index() {
+function each(x, z, R, put) {
+  for (const c of new Set([x - R, x + R].map((x) => Math.floor((x - west) / LONG))))
+    for (const r of new Set([z - R, z + R].map((z) => Math.floor((z - north) / LONG)))) put(`${c}_${r}`)
+}
+const keep = (map, key, ...what) => (map.get(key) || map.set(key, []).get(key)).push(...what)
+function index(roads) {
+  const edge = PAD * CELL + BANK
   lines.forEach((p, r) => {
-    for (let i = 3; i < p.length - 3; i += 3) {
-      const R = p[i + 2] + 6
-      for (const c of new Set([p[i] - R, p[i] + R].map((x) => Math.floor((x - west) / LONG))))
-        for (const w of new Set([p[i + 1] - R, p[i + 1] + R].map((z) => Math.floor((z - north) / LONG)))) {
-          const key = `${c}_${w}`
-          if (!beside.has(key)) beside.set(key, [])
-          beside.get(key).push(r, i)
-        }
-    }
+    for (let i = 3; i < p.length - 3; i += 3) each(p[i], p[i + 1], p[i + 2] + edge, (key) => keep(beside, key, r, i))
   })
+  for (const p of roads)
+    for (let i = 0; i < p.length; i += 4) each(p[i], p[i + 2], p[i + 3] + edge, (key) => keep(streets, key, p.subarray(i, i + 4)))
 }
 // The same picture at half the size, for as many sizes as are asked for.
 function smaller(d, n, sizes) {
@@ -98,11 +101,33 @@ function piece(key, { H: heights, trees }) {
     best = new Float32Array(N * N).fill(99),
     by = (o, r) => o.x > x0 - r && o.z > z0 - r && o.x < x0 + LONG + r && o.z < z0 + LONG + r,
     pads = stands.pads.filter((p) => by(p, 60))
-  // The edge that is shared with the next piece is made level in both.
+  const near = beside.get(key) || [],
+    roads = streets.get(key) || [],
+    lifted = new Float32Array(N * N), // how much higher the snow is on a road than it was
+    street = new Uint8Array(N * N),
+    beyond = new Float32Array(N * N).fill(99) // how far a place is from the edge of a road
+  // A run goes over a road, and the level ground of a station does as well. The edge that is shared with the next piece is the same in
+  // both of them.
+  if (roads.length) {
+    const kept = new Float32Array(W * W),
+      was = heights.slice()
+    for (let k = 0; k < near.length; k += 2) {
+      const p = lines[near[k]],
+        i = near[k + 1],
+        x = (p[i] - x0) / CELL + PAD,
+        z = (p[i + 1] - z0) / CELL + PAD,
+        R = p[i + 2] / CELL
+      for (let b = Math.max(0, Math.ceil(z - R)); b <= Math.min(W - 1, z + R); b++)
+        for (let a = Math.max(0, Math.ceil(x - R)); a <= Math.min(W - 1, x + R); a++)
+          kept[b * W + a] = Math.max(kept[b * W + a], 1 - ss(p[i + 2] - 4, p[i + 2], Math.hypot(a - x, b - z) * CELL))
+    }
+    lay(heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL, roads, kept)
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) lifted[j * N + i] = heights[(j + PAD) * W + i + PAD] - was[(j + PAD) * W + i + PAD]
+  }
   if (pads.length)
     for (let i = 0; i < heights.length; i++)
       heights[i] = level(pads, x0 + ((i % W) - PAD) * CELL, z0 + (Math.floor(i / W) - PAD) * CELL, heights[i])
-  const near = beside.get(key) || []
   for (let k = 0; k < near.length; k += 2) {
     const p = lines[near[k]],
       i = near[k + 1],
@@ -126,6 +151,27 @@ function piece(key, { H: heights, trees }) {
         M[id] = 255 * (1 - ss(wide - 1, wide + 2, best[id]))
       }
   }
+  // The snow of a road is as firm as that of a run. How far a place is from the middle of the road, and on which side, is written down in
+  // the same picture, but only where no run is.
+  roads.forEach(([x, , z, w], n) => {
+    const u = (x - x0) / CELL,
+      v = (z - z0) / CELL,
+      R = (w + 3) / CELL,
+      // The next point of the same road, or the last one, says which way it goes.
+      by = [roads[n + 1], roads[n - 1]].find((q) => q && Math.hypot(q[0] - x, q[2] - z) < 2) || [x, 0, z + 1],
+      l = (by === roads[n - 1] ? -1 : 1) * (Math.hypot(by[0] - x, by[2] - z) || 1)
+    for (let b = Math.max(0, Math.ceil(v - R)); b <= Math.min(N - 1, v + R); b++)
+      for (let a = Math.max(0, Math.ceil(u - R)); a <= Math.min(N - 1, u + R); a++) {
+        const id = b * N + a,
+          d = Math.hypot(a - u, b - v) * CELL
+        if (d - w >= beyond[id]) continue
+        beyond[id] = d - w
+        if (M[id] > 100) continue
+        street[id] = 255 * paved(w, d)
+        lane[id] = half((((a - u) * (by[2] - z) - (b - v) * (by[0] - x)) * CELL) / l)
+      }
+  })
+  for (let id = 0; id < M.length; id++) M[id] = Math.max(M[id], street[id])
   const e = 4 / CELL // the hollows of the ground are measured over 4 m
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
@@ -155,8 +201,9 @@ function piece(key, { H: heights, trees }) {
   }
   for (let i = 0; i < many; i++) {
     const [x, y, z, h, bare] = trees.subarray(i * 5, i * 5 + 5)
-    if (cleared(clear, x, z)) continue
-    stand.push(x, level(pads, x, z, y) - 0.3, z, h, chance(x, z), bare)
+    const id = clamp(Math.round((z - z0) / CELL), 0, N - 1) * N + clamp(Math.round((x - x0) / CELL), 0, N - 1)
+    if (beyond[id] < 1.2 || cleared(clear, x, z)) continue
+    stand.push(x, level(pads, x, z, y + lifted[id]) - 0.3, z, h, chance(x, z), bare)
     raise(Math.round((x - x0) / CELL), Math.round((z - z0) / CELL), y + h * 0.8)
   }
   // A house at the edge of a piece stands on the next one too.
@@ -176,11 +223,15 @@ function piece(key, { H: heights, trees }) {
           top,
         )
   const track = new Uint8Array(N * N * 4)
-  for (let i = 0; i < track.length; i += 4) track[i] = 128
+  for (let i = 0; i < track.length; i += 4) {
+    track[i] = 128
+    track[i + 3] = street[i / 4]
+  }
   return {
     key,
     H,
     M,
+    R: street,
     trees: new Float32Array(stand),
     pictures: { tall, lane, ground: [ground, ...smaller(ground, N, 6)], track: [track, ...smaller(track, N, 3)] },
   }
@@ -221,18 +272,27 @@ function distant({ w, h, x, z, cell, H, cover }) {
   return { w, h, x, z, cell, H, slopes }
 }
 async function begin() {
-  const [json, bytes, homes] = await Promise.all(['area.json', 'far.bin', 'village.bin'].map(get)),
+  const [json, bytes, homes, ways] = await Promise.all(['area.json', 'far.bin', 'village.bin', 'roads.bin'].map(get)),
+    roads = ways ? (await readRoads(ways)).roads.map((r) => traced(r)) : [],
     about = JSON.parse(new TextDecoder().decode(json))
   lines = about.runs.map((r) => trace(r.points))
-  index()
+  index(roads)
   const village = await readVillage(homes)
   built = atlas(village.houses.flatMap(solids), LONG, (b) => b.reach, west, north)
   const maps = await unpackFar(bytes),
     far = [maps.near, maps.rim].map(distant),
     pictures = { drifts: drifts(), range: range(), brush: brush() },
-    first = { about, village, lines: lines.map((l) => l.slice()), far, pictures, drawn: drawn() }
+    first = {
+      about,
+      village,
+      lines: lines.map((l) => l.slice()),
+      roads: roads.map((r) => r.slice()),
+      far,
+      pictures,
+      drawn: drawn(),
+    }
   farAt = coarse(far.map((m) => ({ ...m, H: m.H.slice() }))) // the page is given the other copy
-  postMessage({ first }, buffers([first.lines, far, pictures]))
+  postMessage({ first }, buffers([first.lines, first.roads, far, pictures]))
 }
 
 // The page sends the pieces that it needs, the nearest first, and then the ones that it may need soon. A new list takes the

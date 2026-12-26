@@ -198,6 +198,9 @@ ${coarse(0)}${coarse(1)}float valley(vec2 p){vec2 a=p-fAt0.xy,b=fAt0.xy+(vec2(te
 float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1(p):mix(far1(p),far0(p),k);}
 vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS0,st0(p),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS1,st1(p),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
 `
+// The snow of a road is trodden and a little dirty, with two ruts along the middle and a bright bank on either side.
+const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*4.2,bank=road*(1.-road)*4.;
+  float seen=smoothstep(40.,160.,gone);c=mix(c,mix(c*mix(vec3(.68,.77,.93),vec3(.5,.6,.83),seen),c_shade,.18+.12*seen),road*(.72+.28*nz.w));c=mix(c,mix(c_deep,c_shade,.55+.3*l),road*.34*exp(-rut*rut)*smoothstep(110.,40.,gone));c=mix(c,c*vec3(.86,.77,.7),road*.5*smoothstep(.56,.7,nz.z+touch*.2));c=mix(c,c_lit,.4*bank*l);}icy=0.;`
 const FORESTS = `float wood=smoothstep(.25,.6,away.z+(nz.z-.5)*.7+touch*.25)*smoothstep(${TREES - 500}.,${TREES - 50}.,length(p-cameraPosition.xz));if(wood>0.)c=mix(c,mix(mix(c_treeB,c_treeA,.15+.5*l+.5*(nz.w-.5)),c,.12+.25*smoothstep(.5,.8,nz.w+touch*.4)),wood);`
 // Rock that stands nearly upright. The pattern of the slopes is drawn as if from above, and would lie on a wall in level bands. A
 // wall has a pattern of its own, which hangs down it, with snow only in a few of its gullies. Its strokes hang from where
@@ -224,7 +227,7 @@ vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 
  float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,${RIPPLES},off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
  float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
  float r=bare(g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
- ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+ ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);'}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  return c;}
@@ -1399,7 +1402,11 @@ const DARKEN = {
   blendDst: THREE.OneFactor,
 }
 // Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances.
-const onSnowOf = (w, on, reach) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};vec2 g=w.xz-d*max(0.,w.y-hgt(w.xz));g=w.xz-d*max(0.,w.y-hgt(g));
+const onSnowOf = (
+  w,
+  on,
+  reach,
+) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};vec2 g=w.xz-d*max(0.,w.y-hgt(w.xz));g=w.xz-d*max(0.,w.y-hgt(g));
   float y=hgt(g),lit=ground(g,0.).z*${on}*smoothstep(9.,2.,w.y-y)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12);`
 // One body whose parts move, for you and your friends: `g` is a shape from body.js, and the plainer `plain` throws the shadow.
 export const CLOTHES = { cloth: { value: 1 } } // 0 leaves out the folds, for a machine that has enough to do
@@ -1410,20 +1417,21 @@ mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3
 `,
     o = new THREE.Group(),
     part = (geo, order, vs, fs, p) => {
-      const m = new THREE.Mesh(geo, mat(`${who}${order === 24 ? '#define CLOSE\n' : ''}${BODY}void main(){turn=mat3(modelMatrix);spot=modelMatrix[3].xyz;${vs}}`, fs, { u, p }))
+      const m = new THREE.Mesh(
+        geo,
+        mat(
+          `${who}${order === 24 ? '#define CLOSE\n' : ''}${BODY}void main(){turn=mat3(modelMatrix);spot=modelMatrix[3].xyz;${vs}}`,
+          fs,
+          { u, p },
+        ),
+      )
       m.frustumCulled = false
       m.renderOrder = order
       o.add(m)
     }
   // It is drawn after the strokes of the snow, so that they do not cover the skis.
   part(g, 24, `body();gl_Position=place(at,vec2(0.),.05);`, COMMON + CLOTH, { transparent: true })
-  part(
-    plain,
-    23,
-    `body();${onSnowOf('at', '1.', '90.,50.')}`,
-    `varying vec4 dark;void main(){gl_FragColor=dark;}`,
-    DARKEN,
-  )
+  part(plain, 23, `body();${onSnowOf('at', '1.', '90.,50.')}`, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)
   o.wear = (dyes) => (u.dye.value = dyes.map(hex))
   return o
 }
@@ -1466,7 +1474,9 @@ export function riders(scene, kinds, { max, poses, looks }) {
     eye = new THREE.Vector3(),
     all = []
   T.needsUpdate = P.needsUpdate = true
-  const who = (define) => `uniform highp sampler2D bones;uniform sampler2D dyes;attribute vec4 iAt,iHow,iRow;mat3 turn;vec3 spot;varying float there;varying vec4 dark;
+  const who = (
+      define,
+    ) => `uniform highp sampler2D bones;uniform sampler2D dyes;attribute vec4 iAt,iHow,iRow;mat3 turn;vec3 spot;varying float there;varying vec4 dark;
 mat4 row_(int b,float r){int y=int(r+.5);b*=3;return transpose(mat4(texelFetch(bones,ivec2(b,y),0),texelFetch(bones,ivec2(b+1,y),0),texelFetch(bones,ivec2(b+2,y),0),vec4(0.,0.,0.,1.)));}
 mat4 bone(int b){mat4 m=row_(b,iRow.x);return iRow.z>0.?m*(1.-iRow.z)+row_(b,iRow.y)*iRow.z:m;}
 vec3 joint(int b){b+=${BONES * 3};vec3 p=texelFetch(bones,ivec2(b,int(iRow.x+.5)),0).xyz;return iRow.z>0.?mix(p,texelFetch(bones,ivec2(b,int(iRow.y+.5)),0).xyz,iRow.z):p;}
@@ -1500,7 +1510,11 @@ ${BODY}`,
     ranks = kinds.map(([fine, plain, far, dots]) => [
       level(fine, 24, '#define CLOSE', SHOW, PAINT, { transparent: true }),
       level(plain, 24, '#define CLOSE', SHOW, PAINT, { transparent: true }),
-      ...[far, dots].map((shape) => level(shape, 24, '#define FAR', SHOW, PAINT.replace('precision highp int;', 'precision highp int;\n#define FAR\n'), { transparent: true })),
+      ...[far, dots].map((shape) =>
+        level(shape, 24, '#define FAR', SHOW, PAINT.replace('precision highp int;', 'precision highp int;\n#define FAR\n'), {
+          transparent: true,
+        }),
+      ),
       ...[plain, far].map((shape) => level(shape, 23, '', SHADE, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)),
     ])
   const one = ({ g, parts: [a, b, c] }, o) => {

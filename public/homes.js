@@ -514,7 +514,7 @@ export function parts(h) {
     half = (s.front ? s.d * along : s.w * across) * (s.style === 'hotel' ? 0.47 : 0.45),
     list = shell({
       ...{ w: s.w * across, d: s.d * along, h: h.wall, r: (church ? s.w * 0.55 : roof(s.w)) * rise, front: s.front },
-      ...{ side: (barn ? 0.7 : 1.1) * across, end: (barn ? 0.75 : 1.25) * along, snow: (barn ? 0.6 : 0.8) * rise },
+      ...{ side: (barn ? 0.7 : 1.1) * across, end: church ? 0.75 * along : barn ? 0.75 : 1.25, snow: (barn ? 0.6 : 0.8) * rise },
       rows: barn ? [] : Array.from({ length: s.floors - 1 }, (_, i) => [(i + 1) * tall * up, half]),
     })
   if (church)

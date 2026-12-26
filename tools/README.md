@@ -85,22 +85,39 @@ those of a chunk but without any edge.
 - `lodges`: the houses on the tops that the game draws itself, a `lookout` or a `chalet`, with `x`, `y` and `z`.
 - `places`: villages, hamlets, peaks, passes and churches, with `name`, `kind`, `x`, `y` and `z`.
 
+## `roads.bin`
+
+`roads.js` makes this file from the cover of the chunks, `area.json` and `far.bin`. It is one zlib stream of JSON, which `readRoads` in
+`public/roads.js` reads. The game lays the roads into the ground as it loads it, so the chunks themselves do not change.
+
+- `roads`: half the width in 1/10 m, then three lists, x and z in 1/8 m and the height in 1/16 m, and a number that is the sum of 1 for a
+  bridge, 2 for a link that is not on the map, and 4 for a road that is on a route. Each list has its first value and then how far each
+  one is from the last. The points are about 6 m apart. The heights are those of the survey without its bumps, never more than a metre off.
+- `routes`: how to ski on from the end of a run, or from a station, to a station or a lift: its name in `to`, its `kind`, how `long` the way
+  is in metres, and its `points`, a list of x and one of z like those of a road. No route climbs more than 15 m in all.
+
+The roads in the cover are cells of 2 m. The script thins them to lines, joins them where a run, a railway or a house was drawn over them,
+and joins them to the runs and the queues. It leaves out whatever is far from every village, lift and run, and what would have to be cut
+into a steep slope. Two ways that the map does not show are written down in `LINKS`. It lists the places that it finds no way to.
+
 ## `village.bin`
 
-`village.js` makes this file from the chunks and from `area.json`. It is one zlib stream of JSON, which `readVillage` in `public/houses.js`
+`village.js` makes this file from the chunks, `area.json` and `roads.bin`. It is one zlib stream of JSON, which `readVillage` in `public/houses.js`
 reads. The game loads it at the start, so that every village can be seen from across the valley.
 
 - `houses`: the houses of the chunks, turned so that the front looks down into the valley, with a base that reaches the ground on every
-  side. The stations are left out, because the lifts and the railway build them, and so is every house that stands on a run or where
-  people queue. There are ten lists, one for each number of a house: x, z, the ground at the middle, how much higher `far.bin` is there,
+  side. The stations are left out, because the lifts and the railway build them. A house that stands on a run, on a road, in another
+  house or where people queue is moved by up to 3 m or made a little smaller, and left out if that does not help. There are ten lists, one for each number of a house: x, z, the ground at the middle, how much higher `far.bin` is there,
   how far down the base goes, width, depth, the height of the walls, the turn and the kind.
-- `poles`: x and z in 1/8 m, and the colour (0 is blue, 1 is red, 2 is black). They stand every 33 m down both edges of the runs. Where
-  runs lie side by side, only the outer edges have any.
+- `poles`: x and z in 1/8 m, and the colour (0 is blue, 1 is red, 2 is black, 3 is a stake beside a road). They stand every 33 m
+  down both edges of the runs. Where runs lie side by side, only the outer edges have any. The stakes stand every 25 m along the routes.
 - `signs`: a signpost for every top of a lift and for every place where one run leaves another. Each has a place, a turn, and a row for
   each run with its number, its name and the way that its arrow points (-1 is left, 0 is ahead, 1 is right). A run that has neither a
-  number nor a name on the map is not on any sign.
+  number nor a name on the map is not on any sign. The signs in the villages have a row for each station or lift instead, with its name, its
+  `kind` (rail, cable, gondola, chair or drag) and how `long` the way to it is.
 
-Run `node tools/village.js` again whenever the chunks or `area.json` have changed.
+Run `node tools/roads.js && node tools/village.js` again whenever the chunks, `area.json` or the places where people queue have changed.
+The second one reads what the first one writes.
 
 ## Making it again
 

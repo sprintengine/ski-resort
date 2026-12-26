@@ -47,9 +47,10 @@ const runOf = (r, flat) => {
   }
 }
 
-export function open({ about, lines, far, worker }) {
+export function open({ about, lines, roads = [], far, worker }) {
   const H = new Float32Array(S * S),
     M = new Uint8Array(S * S),
+    R = new Uint8Array(S * S), // where the roads are
     corners = new Uint8Array(SIDE * SIDE), // how much of the near ground shows at the corners of the pieces, up to 255
     level = new Float32Array(SIDE * SIDE),
     slots = Array(SIDE * SIDE).fill(null),
@@ -107,9 +108,12 @@ export function open({ about, lines, far, worker }) {
     corners,
     origin,
     runs: about.runs.map((r, i) => runOf(r, lines[i])).filter((r) => r.pts.length > 8),
+    // The roads, each one as points of [x, z, half its width]. They are no runs, and nobody else is sent down them.
+    ways: roads.map((p) => Array.from({ length: Math.ceil(p.length / 12) }, (_, i) => [p[i * 12], p[i * 12 + 2], p[i * 12 + 3]])),
     height,
     drawn: height,
     piste: (x, z) => (blend(x, z, (i) => M[i]) / 255) * near(x, z),
+    road: (x, z) => (blend(x, z, (i) => R[i]) / 255) * near(x, z),
     normal(x, z) {
       let u, v
       if (near(x, z) >= 1) {
@@ -200,7 +204,7 @@ export function open({ about, lines, far, worker }) {
   // A piece goes to the graphics card in small steps, each of them a list of what to call.
   function steps(slot) {
     const { piece, c, r } = slot,
-      { H: h, M: m, trees, pictures } = piece,
+      { H: h, M: m, R: q, trees, pictures } = piece,
       X = mod(c, SIDE) * N,
       Y = mod(r, SIDE) * N,
       out = [
@@ -208,6 +212,7 @@ export function open({ about, lines, far, worker }) {
           for (let j = 0; j < N; j++) {
             H.set(h.subarray(j * N, j * N + N), (Y + j) * S + X)
             M.set(m.subarray(j * N, j * N + N), (Y + j) * S + X)
+            R.set(q.subarray(j * N, j * N + N), (Y + j) * S + X)
           }
         },
       ],

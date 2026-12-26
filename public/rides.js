@@ -427,7 +427,7 @@ export function rides(
             const d = from + (long * j) / n,
               [a, b] = l.spot(d),
               [fx, fz] = l.ahead(d)
-            return { p: [a, railY(i, d), b], r: [-fz, fx], low: world.height(a, b) }
+            return { p: [a, railY(i, d), b], r: [-fz, fx], low: world.height(a, b), road: world.road?.(a, b) }
           }),
           22,
           25,
