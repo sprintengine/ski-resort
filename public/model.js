@@ -361,6 +361,7 @@ export async function model(el, map) {
         const o = document.createElement('button')
         o.className = 'friend'
         o.append(Object.assign(document.createElement('span'), { textContent: f.name }))
+        o.onclick = (e) => e.detail === 0 && choose(o.close()) // from the keyboard
         el.append(o)
         pals.set(f.id, o)
       }
