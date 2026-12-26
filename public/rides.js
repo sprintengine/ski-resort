@@ -5,7 +5,7 @@ import { DAY, EMPTIES, liftSeconds, NIGHT, untilLast } from './clock.js'
 import { chalet } from './chalet.js'
 import { apart } from './houses.js'
 import * as M from './machines.js'
-import { coatOnly, copies, fromRows, poster, tint } from './paint.js'
+import { coatOnly, copies, fromRows, inShade, poster, tint } from './paint.js'
 import { calm } from './ski.js'
 import * as queue from './queue.js'
 import { called, COME, needed, railway } from './railway.js'
@@ -469,7 +469,7 @@ export function rides(
           22,
           25,
         )
-        scene.add(o)
+        scene.add(inShade(o))
         laid.set(key, o)
       }
     })

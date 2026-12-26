@@ -1288,15 +1288,15 @@ function atHome(_, __, ___, g) {
 // The same, for things that stand in the snow and are thin. It is drawn after the strokes of the snow, which would cover them,
 // and a little nearer, as its own strokes are, so that the two sink into the snow together.
 const onSnow = mat(...SOLID('place(w.xyz,vec2(0.),.0015*-(viewMatrix*w).z)'), { p: { transparent: true } })
-const coat = mat(
+const COATED = [
   LIGHT +
     `attribute vec4 iCol,iPos;attribute vec3 iNor,iTan;attribute vec2 iSize;varying vec2 u;varying vec4 c;void main(){gl_Position=vec4(2.,2.,2.,1.);vec4 w=modelMatrix*vec4(iPos.xyz,1.);vec3 n=normalize(mat3(modelMatrix)*iNor);if(dot(n,cameraPosition-w.xyz)<0.&&iPos.w<2.)return;
   vec3 d=mat3(modelMatrix)*iTan;float vz=-(viewMatrix*w).z;if(vz<max(.9,iSize.x*1.1))return;float px=foc/vz;vec2 z=along(w.xyz,d*iSize.x);float zl=min(length(z),iSize.x*px*1.5);vec2 e=zl>.01?normalize(z):vec2(1.,0.);float r=fract(iPos.w*7.7);
   float ln=iPos.w<2.?max(zl,iSize.y*px):zl*1.15;vec2 sz=vec2(max(ln,2.),max(iSize.y*px,iPos.w<2.?1.2:1.3));vec3 k=lamp(iCol.rgb,n,iCol.a)+(r-.5)*.09;c=vec4(fogc(k,w.xyz),.96);u=vec2(position.x,position.y*.5+.5);
   gl_Position=place(w.xyz,e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5,.03+.002*vz);}`,
   BRUSHF,
-  { p: wet },
-)
+]
+const coat = mat(...COATED, { p: wet })
 // Gives a shape its colour. `em` makes it glow, and `along` is the way that its brush strokes run.
 export const tint = (g, c, em = 0, along = [0, 1, 0]) => {
   g = g.index ? g.toNonIndexed() : g
@@ -1417,6 +1417,16 @@ export function fromRows(out) {
   }
   h.instanceCount = out.length
   return h
+}
+// Whatever lies along the ground for a long way, such as a railway with its banks of snow, is in the shadow of a mountain as
+// the ground is, and its snow is as blue there.
+const shaded = (code) => code.replace(/lamp\((\w+)\.rgb,n,\w+\.a\)/, 'mix(mix($1.rgb*mix(c_deep,vec3(.75),.35)*1.05,mix(c_deep,c_shade,.7),smoothstep(.7,.88,$1.b)),$&,ground(w.xz,0.).z)')
+let shadedSolid, shadedCoat
+export function inShade(o) {
+  shadedSolid ||= mat(...SOLID('projectionMatrix*viewMatrix*w').map(shaded))
+  shadedCoat ||= mat(shaded(COATED[0]), COATED[1], { p: wet })
+  for (const m of o.children) m.material = m.material === coat ? shadedCoat : m.material === solid ? shadedSolid : m.material
+  return o
 }
 export function thing(g, coatG) {
   const late = g.userData.onSnow,
@@ -1748,13 +1758,13 @@ export function tracks(scene, max, order) {
     ring = { value: new THREE.Vector2(-1, max) } // the newest piece, and how many there may be
   // How high the snow lies `q` metres from the middle: the troughs are below nothing and the banks above it. Its edges are never sharper
   // than a dot of the screen, `px` metres wide, or they would show as a row of dots.
-  const BANK = `float bank(float q,vec4 s,float n){float a=abs(q),w=s.y-s.x,d=s.z,e=max(.012+.01*n+.1*w,.6*px),t=smoothstep(s.x-e,s.x+e,a)*(1.-smoothstep(s.y-e,s.y+e,a)),r=max(.03+.12*w+.42*d,px),k=a-s.y-r*.75,i=s.x-a-r*.5,side=1.+s.w*sign(q);
+  const BANK = `float px;float bank(float q,vec4 s,float n){float a=abs(q),w=s.y-s.x,d=s.z,e=max(.012+.01*n+.1*w,.9*px),t=smoothstep(s.x-e,s.x+e,a)*(1.-smoothstep(s.y-e,s.y+e,a)),r=max(.03+.12*w+.42*d,1.3*px),k=a-s.y-r*.75,i=s.x-a-r*.5,side=1.+s.w*sign(q);
    return d*(-t+.9*side*(.45+1.1*n)*exp(-k*k/(r*r*.42))+.3*step(.05,s.x)*exp(-i*i/(r*r*.4)));}`
   add(
     scene,
     g,
     mat(
-      `attribute vec4 a0,b0,a1,b1,made;uniform float now;uniform vec2 ring;varying vec2 w,r,run;varying vec4 s;varying float q,on,lit,vz,px;${BANK}
+      `attribute vec4 a0,b0,a1,b1,made;uniform float now;uniform vec2 ring;varying vec2 w,r,run;varying vec4 s;varying float q,on,lit,vz;${BANK}
    void main(){gl_Position=vec4(2.,2.,2.,1.);float age=now-made.x;on=smoothstep(0.,max(.01,made.y*.4),made.y-age)*smoothstep(0.,.2,mod(float(gl_InstanceID)-ring.x-1.+ring.y,ring.y)/ring.y);if(on<=0.)return;
    vec4 a=mix(a0,a1,position.x),b=mix(b0,b1,position.x);vz=-(viewMatrix*vec4(a.x,hgt(a.xy),a.y,1.)).z;if(vz<-3.||vz>420.)return;vz=max(1.,vz);
    s=vec4(a.zw,b.zw);r=normalize(b.xy);vec4 gd=ground(a.xy,0.);float ny=sqrt(max(.02,1.-dot(gd.xy,gd.xy)));
@@ -1765,18 +1775,18 @@ export function tracks(scene, max, order) {
    // A bank that is lower than a few dots stands up for nobody, and its far side would only shine through the near one here and there.
    float up=max(0.,bank(q,s,.5))*smoothstep(60.,25.,vz)*smoothstep(.9,.3,px/s.z)*exp(-age*.25);gl_Position=place(vec3(w.x,hgt(w)+.012+up,w.y),vec2(0.),.03+.002*vz+.04/(1.+age*.1));}`,
       COMMON +
-        `varying vec2 w,r,run;varying vec4 s;varying float q,on,lit,vz,px;${BANK}
-   void main(){float wide=s.y-s.x,close=smoothstep(60.,8.,vz),soft=smoothstep(.04,.11,s.z),skid=smoothstep(.12,.5,wide);
+        `varying vec2 w,r,run;varying vec4 s;varying float q,on,lit,vz;${BANK}
+   void main(){px=length(vec2(dFdx(q),dFdy(q)));float wide=s.y-s.x,close=smoothstep(60.,8.,vz),soft=smoothstep(.04,.11,s.z),skid=smoothstep(.12,.5,wide);
    // Snow that has been pushed aside lies in lumps, and what has slid over it leaves streaks along the way.
    float n=mix(.5,vn(w*3.6)*.55+vn(w*13.)*.45,close),streak=mix(.5,vn(vec2(run.y*42.,run.x*1.7))*.6+vn(vec2(run.y*95.,run.x*3.))*.4,close*skid);
    float e=max(.01,px*.6),h=bank(q,s,n),dh=(bank(q+e,s,n)-bank(q-e,s,n))/(2.*e)+(streak-.5)*.4*skid,to=dot(r,sun.xz),tilt=to*dh;
    // The side of a trench that is towards the sun throws its shadow into it.
    float steep=max(.12,sun.y)/max(.05,abs(to)),reach=min(1.9*s.z/steep,.6),dark=0.;for(int i=1;i<5;i++){float t=reach*float(i)*.25;dark=max(dark,bank(q+sign(to)*t,s,.5)-h-t*steep);}dark=smoothstep(0.,.35*s.z,dark)*lit;
-   float lo=smoothstep(0.,-.7*s.z,h),hi=smoothstep(.06*s.z,.42*s.z,h),sun1=clamp(lit*(1.-dark),0.,1.);
-   vec3 blue=mix(c_deep,c_shade,.4+.4*n),low=mix(blue,c_lit,clamp(sun1*(mix(.52,.3,soft)-tilt*.9+(streak-.5)*.7*skid),0.,1.)),up=mix(c_shade,c_lit,clamp(sun1*(.88-tilt*1.1+(n-.5)*.3),0.,1.));up=mix(up,c_warm,.15*sun1*n);low=mix(low,c_deep,dark*.45*soft);
+   float fine=smoothstep(3.,8.,wide/px),lo=smoothstep(0.,-mix(1.,.7,fine)*s.z,h),hi=smoothstep(.06*s.z,mix(.8,.42,fine)*s.z,h),sun1=clamp(lit*(1.-dark),0.,1.);
+   vec3 blue=mix(c_deep,c_shade,.4+.4*n),low=mix(blue,c_lit,clamp(sun1*(mix(.52,.3,soft)-tilt*.9+(streak-.5)*.7*skid),0.,1.)),up=mix(mix(c_deep,c_shade,.85),c_lit,clamp(sun1*(.88-tilt*1.1+(n-.5)*.3),0.,1.));up=mix(up,c_warm,.15*sun1*n);low=mix(low,c_deep,dark*.45*soft);
    float side=clamp(abs(tilt)*.9,0.,.6)*(1.-lo)*(1.-hi),a=max(max(lo*mix(.62,.9,soft),hi*mix(.8,.95,soft)),max(side,dark*.7*soft));
    // Far away the bands are thinner than a dot of the screen, and only their tone is left.
-   float thin=smoothstep(3.4,1.4,wide/px);a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft),thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
+   float thin=smoothstep(5.,2.2,wide/px);a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft),thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
    a*=on*smoothstep(1.,.86,abs(q)/max(s.y+.1+.16*wide+1.05*s.z,1.3*px));if(a<.01)discard;gl_FragColor=vec4(fogc(c,vec3(w.x,cameraPosition.y,w.y)),a);}`,
       { u: { now, ring }, p: { transparent: true } },
     ),
