@@ -966,6 +966,7 @@ export async function model(el, map) {
     wake,
     show() {
       open = true
+      cover() // whether somebody explores may have been switched on the title, after this was made
       words?.hint(HINTS[pad.on ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'])
       name()
       mark()

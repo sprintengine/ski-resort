@@ -1579,10 +1579,8 @@ function toggleMap() {
     b.onclick = f
     row.append(b)
   }
-  if (!free()) {
-    el.append(trek.title())
-    for (const o of [$('#chart'), $('#icons')]) o.classList.remove('new')
-  }
+  if (!free()) el.append(trek.title())
+  for (const o of [$('#chart'), $('#icons')]) o.classList.remove('new')
   el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
