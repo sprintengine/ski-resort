@@ -76,24 +76,17 @@ test('what is new is painted from where you are outwards, and a whole run comes 
     assert.equal(s.take(m.bits, [[dots, true]], { x: you[0], z: you[1] }), false, 'and the next time nothing is new')
   }
 })
-test('everybody explores until they switch on that they can go anywhere, and that loses nothing', () => {
-  assert.equal(mode.free(), false)
+test('everybody can go anywhere until they choose to explore, and neither loses anything', () => {
+  assert.equal(mode.free(), true)
   assert.equal(mode.about('wengen').title, 'A blank map')
   mode.keep('wengen', { all: 12, last: { name: 'The top' } })
   assert.equal(mode.about('wengen').title, '12 % explored')
   assert.equal(mode.about('wengen').note, 'You go on from the top')
-  settings.set('game.free', true)
-  assert.equal(mode.free(), true)
-  assert.equal(mode.kept('wengen').all, 12)
   settings.set('game.free', false)
   assert.equal(mode.free(), false)
-})
-test('whoever chose to ski freely in an older version still does', () => {
-  assert.equal(mode.wasFree(), false)
-  kept.set('progress.explore', JSON.stringify({ v: 1, modes: { wengen: 'explore' } }))
-  assert.equal(mode.wasFree(), false)
-  kept.set('progress.explore', JSON.stringify({ v: 1, modes: { wengen: 'explore', home: 'free' } }))
-  assert.equal(mode.wasFree(), true)
+  assert.equal(mode.kept('wengen').all, 12)
+  settings.set('game.free', true)
+  assert.equal(mode.free(), true)
 })
 test('whatever is broken in what was kept does not stop anybody from choosing a mountain', () => {
   for (const map of ['x', 7, [], { last: {} }, { last: { name: 5 }, all: 'much' }, { last: 'here' }]) {
@@ -101,7 +94,6 @@ test('whatever is broken in what was kept does not stop anybody from choosing a 
     assert.equal(mode.about('wengen').title, 'A blank map')
   }
   kept.set('progress.explore', '{"maps":{"weng')
-  assert.equal(mode.wasFree(), false)
   assert.equal(mode.keep('wengen', { all: 1 }), true)
   assert.equal(kept.get('progress.explore.bad'), '{"maps":{"weng', 'it is put aside')
   kept.set('progress.explore', JSON.stringify({ v: 9, maps: { wengen: { all: 4 } } }))

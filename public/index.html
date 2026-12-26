@@ -348,7 +348,8 @@
     .model > button { position: absolute; left: 0; top: 0; white-space: nowrap; cursor: inherit; translate: none }
     .model > button::before { content: none }
     .model > .mountain { padding: 6px 12px; background: none; box-shadow: none; border-radius: 12px; line-height: 1.1; opacity: 0.86; text-shadow: 0 1px 3px #1d1546cc, 0 2px 20px #1d1546, 0 0 8px #1d154699; transition: opacity 0.35s }
-    .mountain b { display: block; font-size: clamp(22px, 2.5vw, 36px); font-weight: 600; letter-spacing: -0.02em }
+    .mountain b { display: block; font-size: clamp(26px, 3vw, 44px); font-weight: 700; letter-spacing: -0.02em }
+    .mountain em { display: block; font-style: normal; font-size: 17px; font-weight: 600; margin-top: 5px }
     .mountain small { display: flex; justify-content: center; gap: 0.9em; margin-top: 7px; font-size: 15px; font-weight: 500 }
     .mountain .share { display: flex; gap: 3px; height: 6px; max-width: 250px; margin: 8px auto 0; transition: scale 0.4s }
     .share i { flex: 1 1 0; border-radius: 3px; box-shadow: 0 0 0 1.5px #fff0da, 0 1px 8px #1d1546 }
@@ -391,7 +392,8 @@
     .close .node.chosen { z-index: 1; background: #ff5a2e; box-shadow: 0 0 0 4px #fff0da }
     .close .node.behind.chosen { opacity: 0.5 }
     @media (max-height: 500px) {
-      .mountain b { font-size: 21px }
+      .mountain b { font-size: 24px }
+      .mountain em { font-size: 13.5px; margin-top: 2px }
       .mountain small { margin-top: 3px; font-size: 12.5px }
       .mountain .share { height: 5px; margin-top: 5px; max-width: 170px }
       .model .hint { bottom: max(26px, env(safe-area-inset-bottom)); font-size: 14px }
@@ -426,10 +428,18 @@
     .trip span { display: flex; flex-wrap: wrap; gap: 3px 13px; margin-top: 4px; font-size: 14px; opacity: 0.9 }
     .trip :is(i, em) { font-style: normal; white-space: nowrap }
     .trip i::before { content: ''; display: inline-block; width: 13px; height: 6px; margin: 0 6px 2px 0; border-radius: 3px; background: var(--run); box-shadow: 0 0 0 1px #fff6e6b0 }
+    /* How to ski: freely, or with a map that begins blank. */
+    .modes { display: flex; gap: 4px; width: max-content; padding: 4px; border-radius: 13px; background: #1a1230b3 }
+    .modes button, .trip .modes button, #start .modes button { flex: none; min-width: 0; padding: 6px 15px; border-radius: 10px; font-size: 15px; background: none; box-shadow: none; translate: none; opacity: 0.8 }
+    .modes button::before { content: none }
+    .modes button[aria-pressed='true'], #start .modes button[aria-pressed='true'], .trip .modes button[aria-pressed='true'] { background: #fff0da; color: #2c1f52; opacity: 1 }
     .model .trip { width: max-content }
     .trip .about { max-width: 330px; min-width: 0 }
-    @media (max-height: 500px) { .trip .about span { flex-wrap: wrap; gap: 0 12px } .model .trip { gap: 16px } }
-    @media (max-width: 640px) { .model .trip { flex-wrap: wrap; width: calc(100vw - 28px) } }
+    .trip .modes { flex: none; flex-direction: column; margin-left: -8px }
+    @media (max-height: 500px) { .trip .modes { flex-direction: row; margin-left: -10px } .trip .about span { flex-wrap: wrap; gap: 0 12px } .modes button, .trip .modes button { padding-inline: 11px } .model .trip { gap: 16px } }
+    @media (max-width: 640px) { .model .trip { flex-wrap: wrap; width: calc(100vw - 28px) } .trip .modes { flex-direction: row; margin: 0 } }
+    #start .modes { justify-self: center }
+    @media (pointer: coarse) { .modes button, .trip .modes button, #start .modes button { min-height: 44px } }
     .trip button { position: relative; flex: none; border-radius: 14px; padding: 12px 22px; --face: #ff5a2e; --lip: #b5321a }
     #map .you { position: absolute; left: 0; top: 0; z-index: 2; width: 26px; height: 30px; margin: -17px -13px; background: #fff0da; clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%) }
     #map .you::before { content: ''; position: absolute; inset: 5px 5px 4px; background: #ff5a2e; clip-path: inherit }

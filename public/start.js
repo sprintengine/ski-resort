@@ -64,9 +64,12 @@ if (globalThis.desktop) {
 }
 on('Credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
 
-// An address that names a mountain goes there without the model.
-const from = start().id,
-  asked = exploring()
+// An address that names a mountain goes there without the model, so there the title asks how to ski.
+const from = start().id
+if (linked) {
+  if (exploring()) settings.set('game.free', false)
+  form.querySelector('div').before(mode.choice().el)
+}
 
 // A game pad works everything before the game as well. It leaves out the name, which nobody can write with it.
 const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')].filter((b) => !b.closest('[hidden]')),
@@ -162,7 +165,7 @@ form.onsubmit = async (e) => {
   document.activeElement?.blur()
   turnOff(true)
   try {
-    if (linked) choose(linked.id, from, asked || !mode.free())
+    if (linked) choose(linked.id, from, !mode.free())
     const model = linked ? null : await choice(),
       game = await import('./main.js')
     await game.ready

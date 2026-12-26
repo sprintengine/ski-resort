@@ -1,6 +1,6 @@
 // Turning the model round, pointing at its mountains, and flying into the one that is chosen. Nothing is drawn while nothing moves.
 import * as THREE from 'three'
-import { AREAS, bottom } from './areas.js'
+import { AREAS, summit } from './areas.js'
 import { hit, onBlock } from './carve.js'
 import { pad } from './pads.js'
 import { picker, lastTime, remember } from './picker.js'
@@ -145,7 +145,7 @@ export async function model(el, map) {
     keys = new Set(),
     push = { x: 0, y: 0, in: 0 }, // the same from the stick and the triggers of a game pad, from -1 to 1
     finger = hand()
-  const words = map ? null : await picker(el, { back: () => leave(), go: () => go(close, chosen) }),
+  const words = map ? null : await picker(el, { back: () => leave(), go: () => go(close, chosen), changed: () => changed() }),
     lately = map ? null : lastTime()
   let paints = map?.news ? { t: -0.35 } : null, // the paint that is new on a map, and how far it has come
     close = null, // the mountain that you have come close to
@@ -260,10 +260,17 @@ export async function model(el, map) {
     words?.show(n?.id, n?.start, !!n && lately?.id === n.id && lately.from === n.start.id)
     wake()
   }
+  // Somebody would rather explore, or would not: the paint leaves the mountains, or comes back.
+  function changed() {
+    cover()
+    light(close)
+    if (close) choose(favourite(close))
+    wake()
+  }
   // From a mountain to one of its places, or to the place that you were at last.
   const favourite = (b) => {
     const all = nodes.filter((n) => n.id === b.id)
-    if (!map && blank(b.id)) return all.find((n) => n.start === bottom(AREAS.find((a) => a.id === b.id)))
+    if (!map && blank(b.id)) return all.find((n) => n.start === summit(AREAS.find((a) => a.id === b.id)))
     return all.find((n) => lately?.id === b.id && n.start.id === lately.from) || all[0]
   }
   // The way to look at a mountain from which most of its places can be seen and stand well apart, without going further round it than needed.

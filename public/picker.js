@@ -33,15 +33,19 @@ let known = null
 const facts = () =>
   (known ||= fetch('facts.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`facts.json ${r.status}`)))))
 
-// `back` and `go` are what the buttons do.
-export async function picker(el, { back, go }) {
+// `back` and `go` are what the buttons do, and `changed` hears that somebody would rather explore, or not.
+export async function picker(el, { back, go, changed }) {
   // The mountains can be chosen without their numbers as well.
   const about = await facts().catch((e) => ((known = null), console.warn(e.message), {}))
   let here = null // what the card shows: { id, start, last }
   const name = make('b'),
     more = make('span'),
     begin = make('button', { type: 'button', className: 'begin', textContent: 'Ski from here', onclick: go }),
-    card = make('div', { className: 'trip', hidden: true }, make('div', { className: 'about' }, name, more), begin),
+    choice = mode.choice(() => {
+      show(here)
+      changed()
+    }),
+    card = make('div', { className: 'trip', hidden: true }, choice.el, make('div', { className: 'about' }, name, more), begin),
     away = make('button', { type: 'button', className: 'back', textContent: 'All mountains', onclick: back, hidden: true }),
     hint = make('p', { className: 'hint' })
   card.setAttribute('role', 'status')
@@ -54,7 +58,7 @@ export async function picker(el, { back, go }) {
       down = f ? runs(f.km) : [],
       blank = !mode.free() && mode.about(id)
     begin.textContent = blank ? blank.go : 'Ski from here'
-    // Whoever explores begins at the bottom, or goes on where they were, so there is nothing to choose.
+    // Whoever explores begins at the summit, or goes on where they were, so there is nothing to choose.
     if (blank) {
       name.textContent = blank.title
       more.replaceChildren(make('em', { textContent: blank.note }))
@@ -76,14 +80,15 @@ export async function picker(el, { back, go }) {
     // Everything on the button of a mountain.
     title(id) {
       const a = AREAS.find((a) => a.id === id),
-        f = about[id]
-      if (!f) return [make('b', { textContent: a.name })]
+        f = about[id],
+        head = [make('b', { textContent: a.name }), ...(a.where ? [make('em', { textContent: a.where })] : [])]
+      if (!f) return head
       const bar = make(
         'i',
         { className: 'share' },
         ...COLOURS.map((c, i) => Object.assign(make('i', { className: c }), { style: `flex-grow:${f.km[i]}` })),
       )
-      return [make('b', { textContent: a.name }), make('small', {}, ...sums(f).map((t) => make('span', { textContent: t }))), bar]
+      return [...head, make('small', {}, ...sums(f).map((t) => make('span', { textContent: t }))), bar]
     },
     hint: (text) => {
       hint.textContent = text || ''
@@ -93,6 +98,7 @@ export async function picker(el, { back, go }) {
     show: (id, start, last) => show({ id, start, last }),
     // While the game loads. The answer moves the bar, to a part from 0 to 1.
     leave(id, start, title = (start || AREAS.find((a) => a.id === id).starts[0]).name) {
+      choice.stop?.()
       hint.remove()
       card.remove()
       away.remove()

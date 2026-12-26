@@ -27,7 +27,7 @@ const make = (tag, props = {}, ...inside) => {
 export function explorer({ area, scene, world, runs, places, planned, lift, heard }) {
   const facts = E.survey(area, { runs, places, planned, hidden: HIDDEN[area.id], lift })
   let map = E.load(kept(area.id), facts)
-  const start = places.find((p) => p.from === area.bottom),
+  const start = places.find((p) => p.from === area.summit),
     stand = easels(scene, world, facts.spots, (id) => map.spots.has(id)),
     tell = teller(),
     paper = sheet(area.id, facts.grid.cols),
@@ -38,6 +38,8 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     free = 0, // and for which nothing has held the skier
     glance = 0
   E.beginAt(map, start)
+  // Whoever has ridden nothing yet begins at the top too, also with a map from when the first day began in the valley.
+  if (!map.rode.size) map.last = E.placed(start)
   map.born ||= Date.now()
   paper.take(map.land, lines())
   // Another window may have written to the same map since then, or may have begun a new one.
@@ -60,7 +62,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     for (const l of facts.lifts) {
       const [f] = l.feet,
         d = hypot(f.x - x, f.z - z)
-      if (l.counts && l.place && !E.knows(map, l.place) && (!best || d < best.d)) best = { d, x: f.x, z: f.z, l, name: SORTS[l.kind] || lifted(l) }
+      if (l.counts && l.place && !E.knows(map, l.place) && world.height(f.x, f.z) < world.height(start.x, start.z) - 20 && (!best || d < best.d)) best = { d, x: f.x, z: f.z, l, name: SORTS[l.kind] || lifted(l) }
     }
     return best
   }
@@ -169,7 +171,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       const to = atan2(best.x - x, best.z - z) - yaw,
         a = atan2(sin(to), cos(to)),
         side = abs(a) < 0.6 ? 'ahead of you' : abs(a) > 2.5 ? 'behind you' : a > 0 ? 'to your left' : 'to your right'
-      return `${lost}Your map is blank, and paints itself wherever you go. Take ${best.name} up first, ${km(best.d)} ${side}`
+      return `${lost}Your map is blank, and paints itself wherever you go. Ski down and look for ${best.name}, ${km(best.d)} ${side}`
     },
     // The line at the top of the map.
     title() {

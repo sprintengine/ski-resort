@@ -3,15 +3,15 @@
 // `size` is how many heights lie along each side of the ground that is kept ready, and `cell` is how many metres lie between
 // two of them. A place with `data` is bigger than that. Its ground is fetched from there in pieces, as you come near them, and
 // column 0 and row 0 of them begin at `west` and `north`. Trains go to its `stops` from every station.
-// `starts` are the only places where a day can begin, and the first of them is for whoever does not mind. In explorer mode it is the one at
-// the `bottom`. `model` is the square of
+// `starts` are the only places where a day can begin, and the first of them is for whoever does not mind. In explorer mode it is the
+// `summit`, the highest place that a run goes down from. `where` stands under its name. `model` is the square of
 // land that the model shows, from its north-west corner, and it may be as `wide` as it says. A `turned` one has the south at its back. The `peaks` are for the camera that
 // keeps a mountain in the picture. Where the mountains are only painted on the sky, they are the ways to look at them.
 export const AREAS = [
   {
     ...{ id: 'home', name: 'Fresh Paint Mountain', size: 2048, cell: 1 },
     model: { x: -960, z: -960, size: 1920 },
-    bottom: 'lift',
+    summit: 'top',
     peaks: [{ yaw: 0 }, { yaw: 1.9 }, { yaw: -1.9 }],
     starts: [
       { id: 'top', name: 'The top', x: 10, z: -792 },
@@ -19,10 +19,10 @@ export const AREAS = [
     ],
   },
   {
-    ...{ id: 'wengen', name: 'Wengen', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
+    ...{ id: 'wengen', name: 'Lauterbrunnen', where: 'Wengen and Mürren, Switzerland', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
     stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Grindelwald', 'Mürren', 'Allmendhubel'],
     model: { x: -11008, z: -6912, size: 13824, wide: 17408, turned: true },
-    bottom: 'wengen',
+    summit: 'schilthorn',
     peaks: [
       { name: 'Eiger', x: 2934, z: -619 },
       { name: 'Mönch', x: 2330, z: 1500 },
@@ -44,10 +44,10 @@ export const AREAS = [
     ],
   },
   {
-    ...{ id: 'stanton', name: 'St. Anton', size: 2048, cell: 2, data: 'stanton/', west: -7424, north: -5376 },
+    ...{ id: 'stanton', name: 'St. Anton', where: 'St. Christoph, Stuben and Zürs, Austria', size: 2048, cell: 2, data: 'stanton/', west: -7424, north: -5376 },
     stops: ['Langen', 'St. Anton'],
     model: { x: -7424, z: -5376, size: 10752, wide: 14848 },
-    bottom: 'st-anton',
+    summit: 'valluga',
     peaks: [
       { name: 'Valluga', x: 553, z: -1972 },
       { name: 'Trittkopf', x: -925, z: -1694 },
@@ -81,8 +81,8 @@ let chosen = linked,
 export const area = () => chosen || AREAS[0]
 // Whether the map begins blank there, see explore.js.
 export const exploring = () => explore
-export const bottom = (a = area()) => a.starts.find((s) => s.id === a.bottom)
-export const start = () => (explore ? bottom() : area().starts.find((s) => s.id === from) || area().starts[0])
+export const summit = (a = area()) => a.starts.find((s) => s.id === a.summit)
+export const start = () => (explore ? summit() : area().starts.find((s) => s.id === from) || area().starts[0])
 // Whether anybody has said where the day begins.
 export const named = () => !explore && area().starts.some((s) => s.id === from)
 export function choose(id, place, blank = false) {
