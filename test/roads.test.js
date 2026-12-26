@@ -133,7 +133,7 @@ test('no house stands on a road or in another house, and neither do the poles an
   assert.ok(at(-3500, -3600).length)
 })
 test('from the end of the run in Wengen you can ski through the village to the station', async () => {
-  const area = JSON.parse(file('area.json')),
+  const area = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },
     { level: flat } = rooms(area, await unpackFar(file('far.bin'))),
     paved = paving(roads),
     way = routes.find((r) => r.to === 'Wengen' && r.long < 300),

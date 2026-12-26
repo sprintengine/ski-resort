@@ -173,7 +173,7 @@ test('the camera stays out of the houses in a narrow lane, and sees the skier', 
     const t = i / 60
     p.z = -30 + t * 6
     p.x = 2.4 * Math.sin(t * 1.1)
-    chase(rig, p, 0.9 * Math.sin(t * 0.8), 6, 1 / 60, () => 0, false, 0, s.sight)
+    chase(rig, p, 0.9 * Math.sin(t * 0.8), 6, 1 / 60, () => 0, false, 0, undefined, s.sight)
     if (i > 5) assert.ok(!all.some((b) => within(b, rig.eye)), `${i}`)
     assert.ok(s.sight({ x: p.x, y: 1.5, z: p.z }, rig.eye, 0, 0) === 1 || i < 6, `it cannot see at ${i}`)
   }

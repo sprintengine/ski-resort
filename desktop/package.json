@@ -60,7 +60,7 @@
       "!node_modules/koffi/src/**/*.{hh,inc,S,asm,cc,def,txt}",
       "!**/*.map",
       { "from": "natives/${os}-${arch}", "to": "node_modules/@koromix" },
-      { "from": "..", "to": "game", "filter": ["server.js", "group.js", "public/**"] }
+      { "from": "..", "to": "game", "filter": ["server.js", "group.js", "names.js", "witness.js", "public/**"] }
     ],
     "extraResources": [{ "from": "steamworks_sdk/redistributable_bin", "to": "steamworks_sdk/redistributable_bin" }],
     "electronFuses": {

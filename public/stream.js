@@ -27,7 +27,8 @@ export async function fetchPlace() {
   return { ...first, worker }
 }
 const COLOUR = { green: [0.1, 0.55, 0.3], blue: [0.16, 0.36, 0.8], red: [0.86, 0.16, 0.12], black: [0.09, 0.07, 0.12] }
-const runOf = (r, flat) => {
+// A run as the page knows it, from what area.json says and its smooth line.
+export const runOf = (r, flat) => {
   const pts = [],
     wide = []
   for (let i = 0; i < flat.length; i += 3) {
@@ -112,6 +113,7 @@ export function open({ about, lines, roads = [], far, worker }) {
     ways: roads.map((p) => Array.from({ length: Math.ceil(p.length / 12) }, (_, i) => [p[i * 12], p[i * 12 + 2], p[i * 12 + 3]])),
     height,
     drawn: height,
+    coarse: farAt, // the same for everybody, whatever ground has come
     piste: (x, z) => (blend(x, z, (i) => M[i]) / 255) * near(x, z),
     road: (x, z) => (blend(x, z, (i) => R[i]) / 255) * near(x, z),
     normal(x, z) {

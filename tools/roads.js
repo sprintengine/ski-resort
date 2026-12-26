@@ -1,7 +1,7 @@
 // Finds the roads in the cover of the chunks, joins them to the runs, the lifts and the stations, and works out how somebody who comes
-// off a run gets to the next lift or train. It reads the chunks, area.json and far.bin in public/wengen, and writes roads.bin there.
-// village.js moves the houses out of the way of these roads, so it has to run after this:
-//   node tools/roads.js [folder] && node tools/village.js [folder]
+// off a run gets to the next lift or train. It reads the chunks, area.json, ways.json and far.bin in public/wengen, and writes
+// roads.bin there. village.js moves the houses out of the way of these roads, so it has to run after this:
+//   node tools/ways.js [folder] && node tools/roads.js [folder] && node tools/village.js [folder]
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -11,7 +11,7 @@ import { CELL, COLUMNS, COVER, FIRST, nearest, NORTH, ROWS, SIDE, SIZE, unpack, 
 import { rooms } from './rooms.js'
 const dir = process.argv[2] || new URL('../public/wengen', import.meta.url).pathname,
   read = (name) => fs.readFileSync(path.join(dir, name)),
-  area = JSON.parse(read('area.json')),
+  area = { ...JSON.parse(read('area.json')), ways: JSON.parse(read('ways.json')) },
   { level, lifts, trains, boxes } = rooms(area, await unpackFar(read('far.bin')))
 
 /* ---------- the map ---------- */
@@ -293,21 +293,22 @@ for (const n of starts.flat()) {
 
 /* ---------- where people want to go ---------- */
 const NAME = { cable: 'Cable car', gondola: 'Gondola', chair: 'Chairlift', drag: 'Drag lift' },
+  tail = (l) => l.pts.slice(l.mouth ?? 3), // a queue from its mouth on
   hubs = [
-    ...trains.stations.map((s) => ({ name: s.name, kind: 'rail', mouths: [s.lane.pts], foot: [] })),
+    ...trains.stations.map((s) => ({ name: s.name, kind: 'rail', mouths: [tail(s.lane)], foot: [] })),
     ...lifts.flatMap(({ kind, way, lanes, ends }) =>
       kind === 'cable'
-        ? ends.map((e) => ({ name: way.name || NAME[kind], kind, mouths: [e.lane.pts], foot: [] }))
-        : [{ name: way.name || NAME[kind], kind, mouths: lanes.map((l) => l.pts), foot: [[ends[0].x, ends[0].z]] }],
+        ? ends.map((e) => ({ name: way.name || NAME[kind], kind, mouths: [tail(e.lane)], foot: [] }))
+        : [{ name: way.name || NAME[kind], kind, mouths: lanes.map(tail), foot: [[ends[0].x, ends[0].z]] }],
     ),
   ]
 for (const h of hubs) {
-  h.n = node(...h.mouths[0][3], { hub: h })
+  h.n = node(...h.mouths[0][0], { hub: h })
   // It may be joined to a street anywhere along the tail of its queue, and to a run that ends there.
   for (const lane of h.mouths)
-    for (const p of lane.slice(3)) {
-      const m = lane[3],
-        list = [...near(p, 45), ...slopes.at(...p).map(({ n }) => ({ n, d: far(n.p, p) }))].filter(({ d }) => d < 45)
+    for (const p of lane) {
+      const m = lane[0],
+        list = [...near(p, 60), ...slopes.at(...p).map(({ n }) => ({ n, d: far(n.p, p) }))].filter(({ d }) => d < 60)
       for (const { n, d } of list.sort((a, b) => a.d - b.d).slice(0, 12)) {
         if (!open(n.p, p, 0.7) || (p !== m && !open(p, m, 0.7))) continue
         const q = p === m ? [n.p, m] : [n.p, p, m]
@@ -451,7 +452,7 @@ for (const list of starts) {
   if (starts.some((o) => o !== list && o.some((n) => n.i < o.length - 4 && far(n.p, end.p) < n.w + 8))) continue
   // Somebody who looks ahead leaves the run a little before it ends.
   const seeds = list.slice(-20).map((n) => [n, far(n.p, end.p) * 0.6]),
-    here = hubs.filter((h) => [...h.foot, ...h.mouths.flatMap((l) => l.slice(3))].some((p) => far(p, end.p) < 45))
+    here = hubs.filter((h) => [...h.foot, ...h.mouths.flat()].some((p) => far(p, end.p) < 45))
   // Where it ends at a lift, somebody may still want to go down into the village and home.
   if (here.length)
     goOn(name || number, seeds, 1, (r) => r.h.kind === 'rail' && !here.includes(r.h) && r.long > 150 && r.long < 1500)

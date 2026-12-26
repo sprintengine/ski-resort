@@ -16,6 +16,7 @@ export const newRig = () => ({
   turn: 0,
   gather: 0, // how fast that turning is speeding up
   arm: 6,
+  short: 0, // how much of the arm there is no room for
   rise: 0,
   dip: 0,
   over: 0,
@@ -56,12 +57,13 @@ export function clear(rig, head, dt, sight, height) {
   // Right behind a head there is nothing to see but the head.
   eye.y = Math.max(eye.y + 0.8 * clamp(1 - rig.close / 0.35, 0, 1), height(eye.x, eye.z) + 0.4)
 }
-// `yaw` is the way to look. `height` gives the height of the snow. `over` lifts the view above people's heads. `sight` says how far
-// the view is free.
-export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0, sight = null) {
+// `yaw` is the way to look. `height` gives the height of the snow. `over` lifts the view above people's heads, and
+// `room` is how long the arm may be where something stands behind them. `sight` says how far the view is free.
+export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0, room = Infinity, sight = null) {
   const { mid, eye, look } = rig
   if (!rig.on || mid.distanceTo(body) > 12) {
-    Object.assign(rig, { on: true, yaw, turn: 0, gather: 0, arm: 6, rise: 0, dip: 0, close: 1, tight: 0, aside: 0, goal: 0 })
+    Object.assign(rig, { on: true, yaw, turn: 0, gather: 0, arm: 6, rise: 0, dip: 0, over, short: Math.max(0, 6 - room) })
+    Object.assign(rig, { close: 1, tight: 0, aside: 0, goal: 0 })
     look.yaw = 0
     mid.copy(body)
   }
@@ -82,6 +84,8 @@ export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0,
   mid.y += gap.y * ease(6, dt)
   rig.over += (over - rig.over) * ease(1.5, dt)
   rig.arm += (6 + clamp(speed, 0, 30) * 0.03 - rig.arm) * ease(1, dt)
+  const lack = Math.max(0, rig.arm - room)
+  rig.short += (lack - rig.short) * ease(lack > rig.short ? 8 : 1.6, dt)
 
   look.idle = look.held ? 0 : look.idle + dt
   if (look.idle > 1.2 && speed > 3) {
@@ -89,11 +93,12 @@ export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0,
   }
   const a = rig.yaw + look.yaw + rig.aside,
     d = V(Math.sin(a), 0, Math.cos(a)),
-    ahead = 1 - clamp(Math.abs(look.yaw) / 0.8, 0, 1)
+    ahead = 1 - clamp(Math.abs(look.yaw) / 0.8, 0, 1),
+    arm = rig.arm - rig.short
   eye
     .copy(mid)
-    .addScaledVector(d, -rig.arm * Math.cos(look.up))
-    .add(V(0, 2.6 + rig.over + rig.arm * Math.sin(look.up), 0))
+    .addScaledVector(d, -arm * Math.cos(look.up))
+    .add(V(0, 2.6 - 0.2 * rig.short + rig.over + arm * Math.sin(look.up), 0))
   // Three points are averaged, so that bumps under the camera do not shake the picture.
   const hill = [-2.5, 0, 2.5].reduce((s, a) => s + height(eye.x + d.x * a, eye.z + d.z * a) / 3, 0),
     need = Math.max(0, hill + 1.7 - eye.y)

@@ -21,7 +21,8 @@ export function read({ axes, buttons, mapping }) {
     ...left,
     look: known ? stick(axes[2], axes[3]) : { x: 0, y: 0 },
     held: {
-      act: b(0) || b(2),
+      act: b(0),
+      use: b(2),
       yes: b(0),
       no: b(1),
       flick: b(1),
@@ -44,10 +45,10 @@ export function read({ axes, buttons, mapping }) {
 // What is written on the lowest button, the right one and the highest one.
 export const labels = (id = '') =>
   /playstation|dualshock|dualsense|054c/i.test(id)
-    ? { act: 'Cross', flick: 'Circle', together: 'Triangle' }
+    ? { act: 'Cross', flick: 'Circle', together: 'Triangle', use: 'Square' }
     : /nintendo|joy-con|057e/i.test(id)
-      ? { act: 'B', flick: 'A', together: 'X' }
-      : { act: 'A', flick: 'B', together: 'Y' }
+      ? { act: 'B', flick: 'A', together: 'X', use: 'Y' }
+      : { act: 'A', flick: 'B', together: 'Y', use: 'X' }
 // Which way a menu is moved: back for up and left, and on for down and right.
 export function way({ x, y, held }) {
   if (held.up || held.left) return -1
@@ -158,9 +159,9 @@ function poll() {
     if (held.go) pad.forward = true
     if (held.brake) pad.back = true
     // The buttons with a cross on them are keys, and so is the big one, which does whatever makes sense now.
-    for (const k of ['act', ...Object.keys(KEYS)])
+    for (const k of ['act', 'use', ...Object.keys(KEYS)])
       if (hit(k)) {
-        const code = KEYS[k] || pad.game.act()
+        const code = KEYS[k] || pad.game[k]()
         if (code) pad.game.press((pressed[k] = code))
       } else if (!held[k] && pressed[k]) {
         pad.game.release(pressed[k])
