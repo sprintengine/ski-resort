@@ -1,8 +1,9 @@
 // Serves the game, and passes each skier's position on to the others.
-import { createReadStream, promises as fs } from 'node:fs'
+import { createReadStream, promises as fs, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { extname, join, normalize, sep } from 'node:path'
+import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { AREAS, roomOf } from './public/areas.js'
@@ -21,6 +22,15 @@ export const TYPES = {
   '.md': 'text/plain; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
 }
+
+// What Cloudflare says with every file, such as what the page may load, is said here too. So whatever that would break is seen here first.
+const HEADERS = Object.fromEntries(
+  readFileSync(join(ROOT, '_headers'), 'utf8')
+    .split('\n')
+    .map((l) => /^\s+([\w-]+):\s*(.*?)\s*$/.exec(l))
+    .filter(Boolean)
+    .map(([, k, v]) => [k.toLowerCase(), v]),
+)
 
 // The books of records of every place, in one file. Without a path they are only kept until the server stops.
 async function library(path) {
@@ -84,9 +94,10 @@ export async function start({ port = 8080, host = '127.0.0.1', pulse = 10e3, boo
       res.writeHead(200, {
         'content-type': TYPES[extname(file)] || 'application/octet-stream',
         'cache-control': 'no-cache',
-        'x-content-type-options': 'nosniff',
+        ...HEADERS,
       })
-      createReadStream(file).pipe(res)
+      // It closes the file when somebody goes away halfway, and one that cannot be opened does not end the server for everybody else.
+      pipeline(createReadStream(file), res, () => {})
     } catch {
       res.writeHead(404).end('Not found')
     }
