@@ -11,6 +11,8 @@ const mouth = ({ pts }, on = 5) => {
     yaw = atan2(b[0] - a[0], b[1] - a[1])
   return { x: b[0] + on * sin(yaw), z: b[1] + on * cos(yaw), yaw }
 }
+// The end of the way off, for whoever gets off there.
+const out = ({ off }) => off && { x: off.to[0], z: off.to[1], yaw: off.gaze }
 
 // `area` is one of areas.js. The others are only there where a mountain has been surveyed: `about` is its area.json and `planned` what
 // rides.js has made of that. Every place has the spot where you stand and the way that you look, and `of`, which lists the ids of all that
@@ -26,7 +28,7 @@ export function places(area, about = {}, planned = { lifts: [], trains: { statio
     yaw: s.yaw ?? 0,
   }))
   for (const s of planned.trains.stations)
-    all.push({ id: id('rail', s.x, s.z), kind: 'rail', rank: 1, y: s.foot, name: s.name, ...mouth(s.lane) })
+    all.push({ id: id('rail', s.x, s.z), kind: 'rail', rank: 1, y: s.foot, name: s.name, ...(out(s) || mouth(s.lane)) })
   for (const { way, kind, ends } of planned.lifts) {
     const title = way.name?.replace(/^(Luftseilbahn|Sesselbahn|Skilift) /, ''),
       halves = title?.split(/ [–-] |-(?=\p{Lu})/u)
@@ -39,7 +41,7 @@ export function places(area, about = {}, planned = { lifts: [], trains: { statio
         rank: kind === 'cable' ? 2 : 3,
         y: e.foot,
         name,
-        ...(e.lane ? mouth(e.lane) : e.out),
+        ...(out(e) || mouth(e.lane)),
       })
     }
   }

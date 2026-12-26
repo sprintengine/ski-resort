@@ -147,6 +147,13 @@ const notes = (list, gap, volume) => {
 // One note more for each trick in the jump, and three that fall when they are lost.
 export const banked = (times) => notes([0, 4, 7, 12, 16, 19].slice(0, times + 1), 0.075, 0.16)
 export const lostAll = () => notes([-5, -9, -14], 0.13, 0.12)
+// The numbers before a timed run, and a higher note for the start.
+export const ticked = (left) => notes([left ? 7 : 19], 0, 0.16)
+// A camera: two short clicks, one for each curtain.
+export function shutter() {
+  play('step', 0.9, 0.05, 0.05)
+  setTimeout(() => play('step', 0.6, 0.75, 0.05), 70)
+}
 // A long way down. It gets quieter as you fall, and the answer is what ends it.
 const yell = take('scream', 2, 4)
 export function scream() {
