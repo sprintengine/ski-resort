@@ -41,8 +41,13 @@ const hexes = PALETTE.map(([hex]) => hex)
 // What has a colour of its own, in the order in which a look keeps them.
 export const SLOTS = ['coat', 'trousers', 'helmet', 'goggles', 'bag', 'gear', 'boots', 'gloves']
 export const KINDS = ['ski', 'board', 'sledge']
-// The kind as a number, whether the right foot is in front, whether there is a bag on the back, and a colour for each slot.
-const look = (colours, kind = 0, goofy = false, bag = true) => ({ kind, goofy, bag, colours })
+// The names of them for the player.
+export const KIND_NAMES = ['Skier', 'Snowboarder', 'Sledger']
+export const TONES = ['f2c6a4', 'dca37c', 'a86e4a', '6e452f']
+// Whoever has not said what their skin is like gets it from their clothes, so that it is the same for everybody who sees them.
+const toneOf = (colours) => [0, 1, 0, 2, 1, 3, 0][colours.reduce((n, c, i) => n + c * (i + 3), 0) % 7]
+// The kind as a number, whether the right foot is in front, whether there is a bag on the back, a colour for each slot, and one of TONES.
+const look = (colours, kind = 0, goofy = false, bag = true, skin = toneOf(colours)) => ({ kind, goofy, bag, colours, skin })
 // Eight looks to begin with. Older versions of the game know nothing but these, by their number.
 export const PRESETS = [
   look([0, 8, 13, 16, 1, 2, 20, 18]),
@@ -66,8 +71,8 @@ export function pack({ kind, goofy, bag, colours }) {
   bits |= BigInt(check(nibblesOf(bits))) << 44n
   return [0n, 16n, 32n].map((s) => Number((bits >> s) & 65535n))
 }
-// The look that three numbers stand for, or null when they are not from one look.
-export function unpack(pages) {
+// The look that three numbers stand for, or null when they are not from one look. There was no room in them for the skin.
+export function unpack(pages, skin) {
   if (pages?.length !== 3 || !pages.every((p) => Number.isInteger(p) && p >= 0 && p < 65536)) return null
   const bits = pages.reduce((all, p, i) => all | (BigInt(p) << BigInt(i * 16)), 0n),
     last = Number((bits >> 40n) & 15n)
@@ -77,6 +82,7 @@ export function unpack(pages) {
     last & 3,
     !!(last & 4),
     !!(last & 8),
+    skin,
   )
 }
 
@@ -92,9 +98,8 @@ export const nearest = ({ colours }) => {
   )
   return far.indexOf(Math.min(...far))
 }
-const TONES = ['f2c6a4', 'dca37c', 'a86e4a', '6e452f'],
-  // Under a dark panel the same cloth is deeper and a little cooler, but never black.
-  deeper = (hex, by) => {
+// Under a dark panel the same cloth is deeper and a little cooler, but never black.
+const deeper = (hex, by) => {
     const c = parts(hex),
       grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15
     return hexOf(c.map((v, i) => (grey + (v - grey) * 1.12) * by + [0.012, 0, 0.05][i]))
@@ -104,9 +109,8 @@ export const DYES = [
   ...['JACKET', 'LEGS', 'HAT', 'SKI', 'PACK', 'TRIM', 'BLACK', 'METAL'],
   ...['LENS', 'YOKE', 'POLE', 'BOOTS', 'GLOVES', 'STRAP', 'SKIN'],
 ]
-export function dyes({ colours }) {
-  const [coat, trousers, helmet, goggles, bag, gear, boots, gloves] = colours.map((c) => hexes[c]),
-    tone = colours.reduce((n, c, i) => n + c * (i + 3), 0) % 7
+export function dyes({ colours, skin = toneOf(colours) }) {
+  const [coat, trousers, helmet, goggles, bag, gear, boots, gloves] = colours.map((c) => hexes[c])
   return [
     ...[coat, trousers, helmet, gear, bag],
     ...['332a78', '2a2838', 'd5cfe0'],
@@ -114,15 +118,17 @@ export function dyes({ colours }) {
     deeper(coat, 0.62),
     ...['cfc6d6', boots, gloves],
     hexOf(blend(parts(goggles).map((v) => v * 0.3), parts('1c1830'), 0.55)),
-    TONES[[0, 1, 0, 2, 1, 3, 0][tone]],
+    TONES[skin],
   ]
 }
 // The presets as colours, for whatever only knows a person by the number of one.
 export const OUTFITS = PRESETS.map(dyes)
 
 /* ---------- strangers ---------- */
-// How somebody on the mountain is dressed, by a number. The first eight are the presets. The others take each thing from one of
-// them, so that everybody goes with everybody else, and every player sees the same people.
+export const STRANGERS = 64 // how many ways of being dressed there are among them
+// How somebody on the mountain is dressed, by a number, and what they have with them when they wait for a lift or ride on one. The
+// first eight are the presets. The others take each thing from one of them, so that everybody goes with everybody else, and every
+// player sees the same people.
 export function stranger(n) {
   if (n < PRESETS.length) return PRESETS[n]
   const from = (slot) => {
@@ -133,7 +139,28 @@ export function stranger(n) {
   const colours = SLOTS.map((_, i) => from(i).colours[i])
   // Nobody wears a coat and trousers that can hardly be told apart.
   if (apart(parts(hexes[colours[0]]), parts(hexes[colours[1]])) < 0.5) colours[1] = 20
-  return look(colours, 0, false, from(9).colours[0] !== 4)
+  const luck = (n * 37) % 100
+  return look(colours, luck < 30 ? 1 : luck < 36 ? 2 : 0, luck % 3 === 0, from(9).colours[0] !== 4)
+}
+
+/* ---------- a lucky dip ---------- */
+// Colours that go together, by their numbers in the palette, for somebody who does not want to choose each of them. The coat is always
+// another one than before.
+const BRIGHT = [0, 1, 2, 3, 4, 5, 7, 11, 14, 15, 16, 17, 19, 26, 27, 28],
+  DARK = [8, 9, 10, 12, 18, 20, 21, 22, 24, 25, 29],
+  LIGHT = [6, 13, 23, 30, 31]
+export function surprise(before, random = Math.random) {
+  const one = (all) => all[Math.floor(random() * all.length)],
+    far = (a, b) => apart(parts(hexes[a]), parts(hexes[b])),
+    unlike = (all, ...others) => {
+      const fit = all.filter((c) => others.every((o) => far(c, o) > 0.5))
+      return one(fit.length ? fit : all)
+    },
+    coat = unlike(random() < 0.75 ? BRIGHT : [...LIGHT, ...DARK], before[0]),
+    second = unlike(BRIGHT, coat), // comes back in more than one place, which is what makes it look chosen
+    trousers = unlike(random() < 0.7 ? DARK : [...LIGHT, second], coat),
+    quiet = one([...LIGHT, 20, 21])
+  return [coat, trousers, one([second, quiet, coat]), unlike(BRIGHT, coat), one([second, trousers]), second, one([20, 21, 22, 31]), one([trousers, quiet, second])]
 }
 
 /* ---------- what you chose last time ---------- */
@@ -148,16 +175,16 @@ const sound = (o) =>
 export function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEEP))
-    if (sound(o)) return look([...o.colours], o.kind, !!o.goofy, o.bag !== false)
+    if (sound(o)) return look([...o.colours], o.kind, !!o.goofy, o.bag !== false, TONES[o.skin] && o.skin)
   } catch {
     // There is no storage, or something else was in it.
   }
   const p = PRESETS[Math.floor(Math.random() * PRESETS.length)]
   return { ...p, colours: [...p.colours] }
 }
-export function save({ kind, goofy, bag, colours }) {
+export function save({ kind, goofy, bag, colours, skin }) {
   try {
-    localStorage.setItem(KEEP, JSON.stringify({ v: 1, kind, goofy, bag, colours }))
+    localStorage.setItem(KEEP, JSON.stringify({ v: 1, kind, goofy, bag, colours, skin }))
   } catch {
     // It only lasts until the page is closed.
   }

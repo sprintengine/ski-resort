@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { begin, CHEER, finished, follow, LESSONS, wanted, words } from '../public/lessons.js'
+import { begin, CHEER, finished, follow, lessonFor, LESSONS, wanted, words } from '../public/lessons.js'
 import { newSkier, press, SOON, step, tapped } from '../public/ski.js'
 import { dance, SCORES } from '../public/teacher.js'
 
@@ -13,8 +13,8 @@ const DT = 1 / 120,
     wall: () => null,
   }
 // Skis for real with the keys that `keys(t)` says are down, while the lesson `id` can be seen, and answers when it was done.
-function learn(id, keys, sec = 4, speed = 12) {
-  const me = newSkier(0, 0, world),
+function learn(id, keys, sec = 4, speed = 12, kind = 'ski') {
+  const me = newSkier(0, 0, world, kind),
     l = { ...begin(), i: LESSONS.findIndex((q) => q.id === id), phase: 'show', time: 1 },
     turning = { dir: 0, held: 0 },
     tap = { held: '', last: '', at: 0, time: 0 }
@@ -146,4 +146,16 @@ test('every lesson has something to say for every control, and a score that ends
 test('the two taps that are shown are as quick as the ones that count', () => {
   const [a, b] = SCORES.flick.press
   assert.ok(b.from - a.from < SOON.keys && b.from > a.until)
+})
+test('on a board and on a sledge the same keys teach what these can do', () => {
+  assert.ok(learn('stop', (t) => ({ S: t > 0.2 }), 5, 9, 'board') !== null, 'a board stops across the hill')
+  for (const kind of ['board', 'sledge']) {
+    const all = LESSONS.map((_, i) => lessonFor(i, kind)).filter(Boolean)
+    assert.ok(all.length > 3, `${all.length} for a ${kind}`)
+    for (const l of all)
+      for (const by of ['keys', 'touch', 'pad']) {
+        assert.ok(words(l, by), `${l.id} ${by}`)
+        assert.ok(!/poles|skis/i.test(words(l, by)), `${kind}: ${words(l, by)}`)
+      }
+  }
 })

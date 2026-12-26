@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { beam } from '../public/course.js'
 import { COURSES, TRAPS, VERSION } from '../public/courses.js'
 import { AIR, FALLEN, RIDING, TRICK } from '../public/flags.js'
-import { worth } from '../public/tricks.js'
-import { Witness } from '../witness.js'
+import { nameOf, worth } from '../public/tricks.js'
+import { tidy, Witness } from '../witness.js'
 
 const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // Skis from gate to gate at one speed, and reports it as a game does: 15 times a second, with a delay that changes and is now and then
@@ -140,4 +140,11 @@ test('a trick needs the air that it takes, and is worth what it is worth', () =>
   const flat = new Witness('home'),
     end = fly(flat, 1.2).t
   assert.equal(flat.doubt(end, 'trick', worth(flip), 0, flip), 'unseen', 'nothing turned over')
+})
+test('a trick keeps the names of whatever it was done on', () => {
+  const made = { flips: 0, halves: 0, off: false, held: [{ shape: 1, time: 1 }], landing: 'clean' }
+  assert.equal(nameOf(tidy(made)), 'Safety grab')
+  assert.equal(nameOf(tidy({ ...made, kind: 'board' })), 'Indy grab')
+  assert.equal(nameOf(tidy({ ...made, kind: 'sledge' })), nameOf({ ...made, kind: 'sledge' }))
+  for (const kind of ['constructor', '__proto__', 7, {}]) assert.equal(nameOf(tidy({ ...made, kind })), 'Safety grab')
 })

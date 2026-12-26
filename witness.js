@@ -4,7 +4,7 @@
 import { AIR, ELSEWHERE, FALLEN, QUEUE, RIDING, TRICK } from './public/flags.js'
 import { COURSES, TRAPS, VERSION } from './public/courses.js'
 import { beam, through } from './public/course.js'
-import { SHAPES, worth } from './public/tricks.js'
+import { SHAPES_OF, worth } from './public/tricks.js'
 
 const FAST = 60, // metres a second, which nobody reaches
   HOP = 8, // metres more than that between two reports, because they do not come at an even pace
@@ -141,7 +141,9 @@ export function tidy(m) {
   const flips = Math.trunc(+m.flips) || 0,
     halves = Math.trunc(+m.halves) || 0
   if (Math.abs(flips) > 5 || Math.abs(halves) > 14) return null
+  // Every kind of rider has shapes of their own, and whoever does not say so is on skis.
+  const kind = m.kind === 'board' || m.kind === 'sledge' ? m.kind : 'ski'
   const held = m.held.map((h) => ({ shape: h?.shape, time: Math.min(5, Math.max(0, +h?.time || 0)) }))
-  if (held.some((h) => !Number.isInteger(h.shape) || !SHAPES[h.shape])) return null
-  return { flips, halves, off: !!m.off, held, landing: m.landing === 'clean' ? 'clean' : 'sketchy' }
+  if (held.some((h) => !Number.isInteger(h.shape) || !SHAPES_OF[kind][h.shape])) return null
+  return { ...(kind !== 'ski' && { kind }), flips, halves, off: !!m.off, held, landing: m.landing === 'clean' ? 'clean' : 'sketchy' }
 }

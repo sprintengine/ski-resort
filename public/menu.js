@@ -285,6 +285,7 @@ export function menu({ entries, head, opened, closed } = {}) {
   const reachable = () => [...inner.querySelectorAll('button:not(:disabled, [tabindex="-1"]), input, .move')]
 
   function onKey(e) {
+    if (el.inert) return // something else lies over the menu
     if (waiting) {
       e.preventDefault()
       if (!e.repeat) hear(e.code === 'Escape' ? '' : e.code)

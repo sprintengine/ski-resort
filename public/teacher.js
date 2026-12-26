@@ -2,7 +2,7 @@
 // tracks in the snow. Both follow one short score for each lesson, so they always keep time. The browser is given the whole loop
 // at once and only has to move and fade things that are painted already. lessons.js decides what is shown and when.
 import { label, safe, stamp } from './keys.js'
-import { begin, finished, follow, LESSONS, words } from './lessons.js'
+import { begin, finished, follow, lessonFor, LESSONS, words } from './lessons.js'
 
 const mix = (a, b, t) => a + (b - a) * t
 const smooth = (a, b, v) => ((v = Math.max(0, Math.min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v))
@@ -111,6 +111,25 @@ export const SCORES = {
       }
     },
   },
+  // On a board, and on a sledge.
+  slip: {
+    time: 4.4,
+    still: 1.6,
+    press: [{ to: 'down', from: 0.35, until: 2.7, far: 1 }],
+    puff: 0.75,
+    at: (t) => ({
+      yaw: 1.45 * swell(t, 0.45, 0.85, 2.85, 3.4),
+      way: 0,
+      speed: PACE * (t < 3 ? 1 - smooth(0.7, 2.3, t) : smooth(2.9, 4.1, t)),
+    }),
+  },
+  drag: {
+    time: 4.4,
+    still: 1.6,
+    press: [{ to: 'down', from: 0.35, until: 2.7, far: 1 }],
+    puff: 0.75,
+    at: (t) => ({ yaw: 0, way: 0, speed: PACE * (t < 3 ? 1 - smooth(0.5, 2.5, t) : smooth(2.9, 4.1, t)) }),
+  },
 }
 // One button of a game pad does the whole flick, on the second beat.
 const onPad = (id, press) =>
@@ -121,8 +140,8 @@ const onGlass = (press) => press.map((p) => (p.to === 'dash' ? { ...p, to: 'up',
 const FPS = 30
 const LONG = 2.9 // how long a ski is
 const APART = 0.42 // how far each ski is from the middle
-// Where both skis are at every moment of a loop: `x` across, `s` along the way, and `yaw`.
-export function dance({ time, at }) {
+// Where both skis are at every moment of a loop: `x` across, `s` along the way, and `yaw`. A board or a sledge is only `one`.
+export function dance({ time, at }, one = false) {
   const n = Math.round(time * FPS),
     dt = time / n,
     all = []
@@ -141,10 +160,10 @@ export function dance({ time, at }) {
     mid = (Math.min(...xs) + Math.max(...xs)) / 2
   for (const p of all) {
     p.x -= mid
-    p.skis = [-1, 1].map((side, k) => {
+    p.skis = (one ? [0] : [-1, 1]).map((side, k) => {
       const wide = side * (APART + 0.42 * p.plough + 0.28 * p.kick[k]),
         yaw = p.yaw - side * 0.42 * p.plough + side * 0.36 * p.kick[k]
-      return { x: p.x + wide * Math.cos(p.yaw), s: p.s - wide * Math.sin(p.yaw) - 0.3 * p.kick[k], yaw }
+      return { x: p.x + wide * Math.cos(p.yaw), s: p.s - wide * Math.sin(p.yaw) - (one ? 0 : 0.3 * p.kick[k]), yaw }
     })
   }
   return all
@@ -177,11 +196,11 @@ export function stroke(seed, deep = 0.04, rough = 0.02) {
 }
 // The marks that both skis leave in two loops: everything that a ski has passed over, and a line under the
 // middle of it. In a clean carve that is one thin line, and in a skid it is a broad smear. Skis in the air leave none.
-function tracks(all) {
+function tracks(all, kind) {
   const whole = all.at(-1).s
   let smear = '',
     lines = ''
-  for (const k of [0, 1]) {
+  for (const [k, off] of { ski: [[0, 0], [1, 0]], board: [[0, 0]], sledge: [[0, -0.42], [0, 0.42]] }[kind]) {
     let pen = 'M'
     for (const back of [whole, 0])
       for (const p of all) {
@@ -190,9 +209,9 @@ function tracks(all) {
           continue
         }
         const q = p.skis[k],
-          x = WIDE / 2 + q.x,
+          x = WIDE / 2 + q.x + off * Math.cos(q.yaw),
           y = whole - (q.s - back),
-          half = Math.abs(0.45 * LONG * Math.sin(q.yaw - p.way))
+          half = Math.abs(0.45 * LONG * Math.sin(q.yaw - p.way)) + (kind === 'board' ? 0.22 : 0)
         smear += `M${f(x - half)} ${f(y)}H${f(x + half)}`
         lines += `${pen}${f(x)} ${f(y)}`
         pen = 'L'
@@ -225,6 +244,22 @@ const ski = svg(
   <path d="M.12 1.42Q.14 1.18.4 1.17.66 1.18.68 1.42L.66 2.02Q.62 2.2.4 2.2.18 2.2.14 2.02Z" fill="#3a2a78"/>
   <path d="M.2 1.42Q.24 1.26.42 1.26L.38 2.08Q.24 2.08.22 1.98Z" fill="#6a58b8"/>`,
 )
+const board = svg(
+  1.3,
+  3.4,
+  `<path d="M.65.05C1.05.05 1.2.3 1.17.8 1.1 1.4 1.1 2 1.17 2.6 1.2 3.1 1.05 3.35.65 3.35.25 3.35.1 3.1.13 2.6.2 2 .2 1.4.13.8.1.3.25.05.65.05Z" fill="#2fb5a8"/>
+  <path d="M.6.2C.3.22.24.5.26.85.34 1.5.34 1.9.28 2.5L.44 2.55.5.6Z" fill="#8ff0dc"/>
+  <path d="M.2.75Q.65.92 1.1.75L1.12 1Q.65 1.15.2 1Z" fill="#ff5a2e"/>
+  <rect x=".1" y="1.08" width="1.1" height=".42" rx=".18" fill="#3a2a78" transform="rotate(-8 .65 1.3)"/><rect x=".1" y="1.98" width="1.1" height=".42" rx=".18" fill="#3a2a78" transform="rotate(4 .65 2.2)"/>`,
+)
+const sledge = svg(
+  1.3,
+  3.1,
+  `<path d="M.2 2.95V.7Q.2.1.65.1T1.1.7V2.95" fill="none" stroke="#3a2a78" stroke-width=".16" stroke-linecap="round"/>
+  <g stroke="#2fb5a8" stroke-width=".17" stroke-linecap="round"><path d="M.37 1V2.9M.56 1V2.9M.75 1V2.9M.94 1V2.9"/></g><path d="M.37 1V2.9" stroke="#8ff0dc" stroke-width=".06"/>
+  <path d="M.25 1.25H1.05M.25 2.6H1.05" stroke="#ff5a2e" stroke-width=".12"/>`,
+)
+const PICTURE = { ski, board, sledge }
 const shade = svg(0.8, 3.1, '<rect x=".13" y=".05" width=".54" height="3" rx=".27" fill="#6d58b4"/>')
 const pole = svg(
   0.6,
@@ -265,24 +300,25 @@ const down = (p, t, soon) => swell(t, p.from, p.from + soon, p.until, p.until + 
 /* ---------- a card ---------- */
 // Everything on a card that moves goes through `move`, which takes the picture at each moment and gives it to the browser as one
 // loop. For someone who does not want things to move, it takes a single one.
-export function card(lesson, by, names, still) {
-  const score = SCORES[lesson.id],
+export function card(lesson, by, names, still, kind = 'ski') {
+  const score = SCORES[lesson.score || lesson.id],
+    nth = LESSONS.findIndex((l) => l.id === lesson.id),
     press = by === 'pad' ? onPad(lesson.id, score.press) : by === 'touch' ? onGlass(score.press) : score.press,
-    all = dance(score),
+    all = dance(score, kind !== 'ski'),
     whole = all.at(-1).s,
     o = document.createElement('div'),
     each = (q) => [...o.querySelectorAll(q)],
     loops = []
   o.className = `card ${by}`
-  o.innerHTML = `<div class="panel" style="clip-path:${stroke(LESSONS.indexOf(lesson) + 1, 0.022, 0.035)}"></div>
+  o.innerHTML = `<div class="panel" style="clip-path:${stroke(nth + 1, 0.022, 0.035)}"></div>
     <div class="all"><div class="hand">${control(by, press, names)}</div>
-    <div class="snow" style="clip-path:${stroke(LESSONS.indexOf(lesson) + 4, 0.05, 0.035)}">
+    <div class="snow" style="clip-path:${stroke(nth + 4, 0.05, 0.035)}">
       ${svg(WIDE, whole + TALL, snow(whole), ';top:0').replace('<svg', '<svg class="past"')}
-      <div class="behind">${svg(WIDE, whole * 2, tracks(all)).replace('<svg', '<svg class="track"')}</div>
+      <div class="behind">${svg(WIDE, whole * 2, tracks(all, kind)).replace('<svg', '<svg class="track"')}</div>
       ${score.puff ? `<i class="puff">${puff}</i>` : ''}
-      ${all.some((p) => p.high) ? `<i class="shade">${shade}</i><i class="shade">${shade}</i>` : ''}
-      <i class="ski">${ski}</i><i class="ski">${ski}</i>
-      ${score.poles ? `<i class="pole">${pole}</i><i class="pole">${pole}</i>` : ''}
+      ${all.some((p) => p.high) ? `<i class="shade ${kind}">${shade}</i>`.repeat(all[0].skis.length) : ''}
+      ${`<i class="ski ${kind}">${PICTURE[kind]}</i>`.repeat(all[0].skis.length)}
+      ${score.poles && kind === 'ski' ? `<i class="pole">${pole}</i><i class="pole">${pole}</i>` : ''}
     </div>
     <p role="status">${words(lesson, by)}</p></div>`
   const move = (e, look) => {
@@ -299,7 +335,7 @@ export function card(lesson, by, names, still) {
   }
   move(o.querySelector('.past'), (p) => ({ y: p.s - whole }))
   move(o.querySelector('.track'), (p) => ({ y: p.s - whole }))
-  each('.ski').forEach((e, k) =>
+  each('.ski:not(.shade)').forEach((e, k) =>
     move(e, (p) => {
       const q = p.skis[k]
       return { x: q.x, y: p.s - q.s - 0.25 * p.high, turn: q.yaw, size: 1 - 0.16 * p.low + 0.36 * p.high }
@@ -397,9 +433,9 @@ export function teacher(end) {
       c.o.remove()
     }, ms)
   }
-  function show(by, names) {
+  function show(by, names, kind) {
     const change = now
-    now = card(LESSONS[l.i], by, names, still)
+    now = card(lessonFor(l.i, kind), by, names, still, kind)
     if (change) {
       // Someone who picks up another control sees it at once.
       for (const a of change.loops) a.cancel()
@@ -446,12 +482,12 @@ export function teacher(end) {
       if (phase === 'over') return close()
       const want =
         phase === 'show'
-          ? `${i} ${by} ${by === 'pad' ? names.act + names.flick : by === 'keys' ? stamp() : ''}`
+          ? `${i} ${me.kind} ${by} ${by === 'pad' ? names.act + names.flick : by === 'keys' ? stamp() : ''}`
           : phase === 'cheer'
             ? `${i} cheer`
             : ''
       if (want === drawn) return
-      if (phase === 'show') show(by, names)
+      if (phase === 'show') show(by, names, me.kind)
       else if (phase === 'cheer') cheer()
       else {
         leave(now)

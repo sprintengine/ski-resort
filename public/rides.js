@@ -11,7 +11,7 @@ import * as queue from './queue.js'
 import { called, COME, needed, railway } from './railway.js'
 import * as R from './ropeway.js'
 import { beam, box, brushed, model, pillow, place } from './shapes.js'
-import { PRESETS } from './loadout.js'
+import { STRANGERS as LOOKS } from './loadout.js'
 import { bigWheel, chair, pylon, station } from './village.js'
 import * as W from './ways.js'
 const { clamp, mix, smooth } = R
@@ -499,7 +499,8 @@ export function rides(
     body.quaternion.copy(o.quaternion).multiply(turn.setFromAxisAngle(UP, yaw))
   }
   // Everybody on the rides, whom main.js draws with all the others. Each has a place, a way to face, which way up is for them, how
-  // they are dressed, and `how` they are: they 'sit', 'stand', or 'walk', which is with `push` and `stride`.
+  // they are dressed, and `how` they are: they 'sit', 'stand', 'walk', which is with `push` and `stride`, or 'carry' what they have with
+  // them in a cabin.
   const folk = []
   let folks = 0
   const person = () => (folk[folks] ??= { n: [0, 1, 0], stride: 0 }) && folk[folks++]
@@ -510,7 +511,7 @@ export function rides(
     up.set(0, 1, 0).applyQuaternion(body.quaternion)
     face.set(0, 0, 1).applyQuaternion(body.quaternion)
     const p = body.position
-    Object.assign(person(), { how, outfit, x: p.x, y: p.y, z: p.z, yaw: atan2(face.x, face.z), n: [up.x, up.y, up.z] })
+    Object.assign(person(), { how: how === 'stand' ? 'carry' : how, outfit, x: p.x, y: p.y, z: p.z, yaw: atan2(face.x, face.z), n: [up.x, up.y, up.z] })
   }
   const held = lifts.map(() => new Set()) // the tickets that players have had, less than zero for the left lane
   const taken = new Set() // the seats that players have now
@@ -585,7 +586,7 @@ export function rides(
         else {
           const [x, z, down] = kind === 'chair' ? [seat, 0.25, 3.15] : [seat * 0.8, 0, M.SMALL.drop - 0.08]
           Object.assign(person(), {
-            ...{ how: kind === 'chair' ? 'sit' : 'stand', outfit, yaw: to, y: c.y - down, n: [0, 1, 0] },
+            ...{ how: kind === 'chair' ? 'sit' : 'carry', outfit, yaw: to, y: c.y - down, n: [0, 1, 0] },
             ...{ x: c.x - c.fz * x + c.fx * z, z: c.z + c.fx * x + c.fz * z },
           })
         }
@@ -642,7 +643,7 @@ export function rides(
     })
     if (away > 260 && !(on?.lift === l)) return
     const w = cable.when(sec),
-      who = (j, trip, from) => (j * 3 + trip * 5 + from * 2 + l.id + 40) % PRESETS.length // the outfit of a stranger on one trip
+      who = (j, trip, from) => (j * 3 + trip * 5 + from * 2 + l.id + 40) % LOOKS // the outfit of a stranger on one trip
     ends.forEach((e, i) => {
       const c = [0, 1].find((c) => cable.rises(c, w.trip + 2) === (i === (w.moving ? 0 : 1))) ?? 0
       // `c` is the cabin that is at this end now, or that left it last.
@@ -1399,7 +1400,7 @@ export function rides(
       const [x, z] = SPOTS[spot] || SPOTS.at(-1),
         { o } = l.cabins[i ? 1 : 0]
       inside(body, o, x, -M.BIG.drop + 0.08, z, x > 0.5 ? PI * 0.62 : PI)
-      return body.pose({ crouch: 0.05 })
+      return body.pose({ crouch: 0.05, carry: 1 })
     }
     const c = l.loop.carrier(i, ran()),
       tilt = swinging(l, c, i)
@@ -1414,7 +1415,7 @@ export function rides(
       body.pose({ sit: 1 })
     } else {
       inside(body, frameOf, seat * 0.8, -M.SMALL.drop + 0.08, side > 0 ? -0.25 : 0.3, side > 0 ? PI : PI * 0.6)
-      body.pose({ crouch: 0.05 })
+      body.pose({ crouch: 0.05, carry: 1 })
     }
   }
   return api
