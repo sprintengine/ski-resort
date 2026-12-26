@@ -39,6 +39,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
+| Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the arrow keys, or drag |
 | Take the lift | ski into the queue, and hold W to move up |
 | Skip to the top, once you are on it | E |
@@ -58,6 +59,7 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | Crouch, and let go to jump | the lowest button or the left one (A or X on many pads) |
 | Get up, or skip to the top of a lift | the same buttons |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
+| Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the model | the right stick |
 | Choose from a list | the left stick or the cross, and then the lowest button |
 | Ski with the others | the highest button (Y on many pads) |
@@ -82,6 +84,31 @@ On the steep pitches, flick from side to side and hold the second tap to brake, 
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
 straighten up before you fall.
 
+## Tricks
+
+Crouch, let go two to four metres before the lip of a jump, and press again in the air. Then steer.
+
+| In the air | Keys | Game pad | Touch |
+| --- | --- | --- | --- |
+| Flip or spin | hold space, and steer | hold A, and steer | hold Trick, and steer |
+| Grab a ski | hold shift, and steer | hold B, and steer | hold Grab, and steer |
+| Strike a shape | hold Q, and steer | hold a bumper, and steer | tap Grab, hold it, and steer |
+
+| Steer | Flip or spin | Grab | Shape |
+| --- | --- | --- | --- |
+| nowhere | Safety | Safety | Spread eagle |
+| back | Back flip | Tail | Backscratcher |
+| forward | Front flip | Nose | Daffy |
+| left | Left 180, 360, 540, 720 | Mute | Spread eagle |
+| right | Right 180, 360, 540, 720 | Japan | Spread eagle |
+| back and to the side | Rodeo 540, cork 720 | Stalefish | Backscratcher |
+| forward and to the side | Misty 540 or 720 | Truck driver | Daffy |
+
+A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again. While you hold a
+grab, the turn that you are in goes on until it is round. Every flip, a spin, and each different grab or shape in one jump counts as
+a trick, and two of them make the jump worth twice as much, three of them three times, up to five times. The points are yours once
+you have landed. If you come down crooked you only keep half of them, and if you fall they are all gone.
+
 ## How it is painted
 
 There is no filter over the picture. Every stroke belongs to something in the world: a patch of snow, a
@@ -100,6 +127,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
+- `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
+  list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
 - `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
 - `public/skier.js` is the skier's body, and what happens when it falls.
@@ -110,6 +139,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   at any time, and `public/machines.js` builds them.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
+- `public/flags.js` names the bits in which friends tell each other what they are doing.
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
   computer, and `worker.js` runs them on Cloudflare.
 

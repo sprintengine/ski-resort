@@ -1,0 +1,350 @@
+// Turning over in the air, what the landing makes of it, and what friends are told.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import * as THREE from 'three'
+import { readFileSync } from 'node:fs'
+import { judge, newSkier, slant, step } from '../public/ski.js'
+import { hold, moves, MOST, nameOf, SHAPES, shapeFor, timesOf, worth } from '../public/tricks.js'
+import { shapeBits, shapeOf } from '../public/flags.js'
+import * as flags from '../public/flags.js'
+import { hint, jump as jumped, onJump } from '../public/score.js'
+import { joints, ragdoll, stand } from '../public/skier.js'
+import { between } from '../public/net.js'
+
+const slope = (fall = 0.25, bump = () => 0) => {
+  const l = Math.hypot(1, fall)
+  return { height: (x, z) => -z * fall + bump(z), normal: () => [0, 1 / l, fall / l], piste: () => 1, wall: () => null }
+}
+const still = { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, quick: '' }
+// Crouches, jumps, and does as `how(seconds in the air)` says until a while after the landing.
+function jump(how, { world = slope(), speed = 14, seconds = 3, before = {} } = {}) {
+  const me = newSkier(0, 0, world),
+    heard = []
+  me.v.set(0, 0, speed)
+  let left = 0,
+    over = 0
+  for (let i = 0; i < seconds * 120; i++) {
+    const t = i / 120
+    if (me.air && !left) left = t
+    const input = left ? how(t - left, me) : { ...before, tuck: t < 0.5 }
+    step(me, { ...still, ...input }, world, 1 / 120, (what, much, why) => heard.push({ what, much, why }))
+    over = Math.max(over, Math.abs(me.trick?.flip.at || 0))
+    if (heard.some((h) => h.what === 'crash')) break
+  }
+  return {
+    me,
+    heard,
+    over,
+    trick: heard.find((h) => h.what === 'trick')?.why,
+    points: heard.find((h) => h.what === 'trick')?.much,
+    flown: heard.find((h) => h.what === 'jump'),
+  }
+}
+const during = (from, to, keys) => (t) => (t > from && t < to ? { tuck: true, ...keys } : {})
+test('Space and back in the air is one back flip, on an ordinary hop, and forward is a front flip', () => {
+  for (const [keys, flips] of [
+    [{ back: true }, 1],
+    [{ forward: true }, -1],
+  ]) {
+    const { trick, heard } = jump(during(0.12, 0.85, keys))
+    assert.ok(trick.flips === flips && trick.landing !== 'crash', JSON.stringify(trick))
+    assert.ok(!heard.some((h) => h.what === 'crash'))
+  }
+})
+test('left and right spin that way, and a half spin comes round to the front by itself', () => {
+  for (const side of [1, -1]) {
+    const { me, trick } = jump(during(0.12, 0.8, { turn: side }))
+    assert.equal(Math.sign(trick.halves), side)
+    assert.ok(Math.abs(Math.sin(me.yaw)) < 0.3 && Math.cos(me.yaw) > 0.9, `ends at ${me.yaw}`)
+    assert.ok(me.v.z > 9, `and still goes on: ${me.v.z}`)
+  }
+})
+test('Space alone is a safety, and the grab button with a way is each of the others', () => {
+  assert.deepEqual(
+    jump(during(0.12, 0.6, {})).trick.held.map((h) => h.shape),
+    [1],
+  )
+  const asks = [
+    [{}, 'Safety'],
+    [{ forward: true }, 'Nose'],
+    [{ back: true }, 'Tail'],
+    [{ turn: 0.45 }, 'Mute'],
+    [{ turn: -0.45 }, 'Japan'],
+    [{ back: true, turn: 1 }, 'Stalefish'],
+    [{ forward: true, turn: -0.45 }, 'Truck driver'],
+  ]
+  for (const [keys, name] of asks) {
+    const { trick, over, me } = jump((t) => (t > 0.12 && t < 0.7 ? { grab: true, ...keys } : {}))
+    assert.deepEqual(
+      trick.held.map((h) => SHAPES[h.shape].name),
+      [name],
+    )
+    assert.ok(!over && !trick.halves && Math.abs(me.yaw) < 0.2, `${name} does not turn anybody`)
+  }
+  for (const [keys, name] of [
+    [{}, 'Spread eagle'],
+    [{ forward: true }, 'Daffy'],
+    [{ back: true }, 'Backscratcher'],
+  ])
+    assert.equal(nameOf(jump((t) => (t > 0.12 && t < 0.7 ? { shape: true, ...keys } : {})).trick), name)
+})
+test('a grab in the middle of a flip leaves it going round, and counts as well', () => {
+  const { trick, points } = jump((t) =>
+    t > 0.1 && t < 0.4 ? { tuck: true, back: true } : t >= 0.4 && t < 0.85 ? { grab: true, forward: true } : {},
+  )
+  assert.equal(nameOf(trick), 'Back flip + nose')
+  assert.equal(trick.times, 2)
+  assert.equal(points, worth(trick) * (trick.landing === 'clean' ? 1 : 0.5))
+})
+test('a hand that holds on until the snow comes lets go by itself', () => {
+  const { trick, heard } = jump((t) => (t > 0.12 ? { grab: true } : {}))
+  assert.equal(trick.landing, 'clean')
+  assert.ok(!heard.some((h) => h.what === 'crash'))
+})
+test('a flip and a spin at once go round on a slant, and one after the other they do not', () => {
+  const { trick } = jump(during(0.1, 0.9, { back: true, turn: 1 }))
+  assert.ok(trick.off && /^(Cork|Rodeo) \d+$/.test(nameOf(trick)), nameOf(trick))
+  assert.ok(!slant(null) && !slant({ off: true, flip: { at: 0 }, spin: { at: 1 } }))
+  assert.ok(Math.abs(slant({ off: true, flip: { at: Math.PI * 2 }, spin: { at: 1 } })) < 1e-9, 'level again when it is round')
+  assert.ok(slant({ off: true, flip: { at: Math.PI }, spin: { at: 1 } }) < -0.5)
+})
+test('nobody is turned over who did not press Space again in the air', () => {
+  const bumps = slope(0.25, (z) => 0.8 * Math.sin(z / 4))
+  let seed = 7
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (const tuck of [false, true])
+    for (let i = 0; i < 30; i++) {
+      const me = newSkier(0, 0, bumps),
+        asks = { ...still, tuck, grab: i % 2 > 0, shape: i % 3 > 1 }
+      me.v.set(0, 0, 8 + 12 * rnd())
+      for (let j = 0; j < 600; j++) {
+        if (j % 30 === 0) Object.assign(asks, { turn: Math.round(rnd() * 2 - 1), forward: rnd() < 0.5, back: rnd() < 0.3 })
+        step(me, asks, bumps, 1 / 120)
+        assert.equal(me.trick, null)
+      }
+    }
+})
+test('what was held since the ground does not turn you, and low air never does', () => {
+  assert.equal(jump((t) => ({ forward: true, tuck: t > 0.12 }), { before: { forward: true } }).over, 0)
+  assert.equal(jump(() => ({ grab: true }), { before: { grab: true } }).trick, undefined, 'a sprint is not a grab')
+  const flat = slope(0),
+    me = newSkier(0, 0, flat)
+  me.p.y = 0.5
+  me.air = true
+  me.v.set(0, 0, 14)
+  for (let i = 0; i < 60; i++) {
+    step(me, { ...still, back: i > 8, turn: i > 8 ? 1 : 0, tuck: i > 8, grab: i > 8 }, flat, 1 / 120)
+    assert.ok(!me.trick?.flip.at && !me.trick?.spin.at)
+  }
+})
+test('landing on your head is a fall, a little off is sketchy, and level is clean', () => {
+  const v = new THREE.Vector3(0, -4, 12),
+    land = (at, yaw = 0, spin = 0) => judge({ flip: { at }, spin: { at: spin }, off: false, held: [] }, yaw, v, 5)
+  assert.equal(land(6.2).landing, 'clean')
+  assert.equal(land(5.6).landing, 'sketchy')
+  assert.equal(land(4).landing, 'crash')
+  assert.equal(land(0), null)
+  assert.equal(land(0, Math.PI / 2, 2).landing, 'crash')
+  assert.ok(land(0, 3.1, 3.1).backward)
+  const { heard } = jump(during(0.12, 0.3, { back: true }))
+  assert.ok(heard.some((h) => h.what === 'crash' && h.why === 'trick'))
+})
+const made = (flips, halves, held = [], off = false) => ({
+  flips,
+  halves,
+  off,
+  held: held.map(([shape, time = 0.5]) => ({ shape, time })),
+})
+test('several tricks in one jump are worth two, three, four and at most five times as much', () => {
+  const alone = worth(made(1, 0))
+  assert.equal(timesOf(made(1, 0)), 1)
+  assert.equal(worth(made(2, 0)), 2 * 2 * alone)
+  const whole = made(1, 2, [[2], [4]])
+  assert.equal(timesOf(whole), 4)
+  const apart = worth(made(1, 0)) + worth(made(0, 2)) + worth(made(0, 0, [[2]])) + worth(made(0, 0, [[4]]))
+  assert.equal(worth(whole), 4 * apart)
+  assert.equal(timesOf(made(3, 4, [[2], [4], [8]])), MOST)
+  assert.equal(MOST, 5)
+  // One jump has nothing to do with the one before it.
+  const got = [],
+    world = slope(0.3),
+    me = newSkier(0, 0, world)
+  me.v.set(0, 0, 12)
+  let at = 0
+  for (let i = 0; i < 120 * 6; i++) {
+    at = me.air ? at + 1 / 120 : 0
+    const spin = at > 0.12 && at < 0.8
+    step(
+      me,
+      { ...still, tuck: me.air ? spin : i % 120 < 60, turn: spin ? 1 : 0 },
+      world,
+      1 / 120,
+      (w, h, c) => w === 'trick' && got.push(c.times),
+    )
+  }
+  assert.deepEqual(got.slice(0, 3), [1, 1, 1])
+})
+test('a fall loses everything, whatever it was that they ran into', () => {
+  const all = [jump(during(0.12, 0.3, { back: true }))]
+  // A tree in the way of someone who has a grab already.
+  const tree = { ...slope(), wall: (p) => (p.z > 18 ? new THREE.Vector3(0, 0, -1) : null) }
+  all.push(jump((t) => (t > 0.1 ? { grab: true } : {}), { world: tree }))
+  for (const { heard } of all) {
+    const names = heard.map((h) => h.what)
+    assert.equal(names.filter((n) => n === 'crash').length, 1)
+    const trick = heard.find((h) => h.what === 'trick')
+    assert.ok(trick.much === 0 && trick.why.landing === 'crash')
+    const end = heard.find((h) => h.what === 'jump').why
+    assert.ok(!end.landed && end.points === 0)
+  }
+  const lost = all[1].trick
+  assert.equal(lost.lost, worth(lost))
+  assert.ok(lost.lost > 0, 'and they are told how much it was')
+})
+test('a sketchy landing keeps half', () => {
+  const v = new THREE.Vector3(0, -4, 12)
+  assert.equal(judge({ flip: { at: 5.7 }, spin: { at: 0 }, held: [] }, 0, v, 5).landing, 'sketchy')
+  const found = [0.55, 0.6, 0.65, 0.7, 0.75]
+    .map((end) => jump(during(0.12, end, { back: true })))
+    .find((j) => j.trick?.landing === 'sketchy')
+  assert.equal(found.points, Math.round(worth(found.trick) / 10) * 5)
+})
+test('every jump is told of once, with how far, how high and how long it was', () => {
+  const { flown, heard } = jump(() => ({}))
+  assert.equal(heard.filter((h) => h.what === 'jump').length, 1)
+  assert.ok(flown.much > 10 && flown.much < 25, String(flown.much))
+  assert.ok(flown.why.landed && flown.why.points === 0)
+  assert.ok(flown.why.air > 0.8 && flown.why.height > 0.8 && flown.why.height < 3, JSON.stringify(flown.why))
+})
+test('tricks have the names that skiers give them', () => {
+  assert.equal(nameOf(made(2, 0)), 'Double back flip')
+  assert.equal(nameOf(made(-1, 0)), 'Front flip')
+  assert.equal(nameOf(made(0, -1, [[3]])), 'Right 180 + mute')
+  assert.equal(nameOf(made(0, 4)), 'Left 720')
+  assert.equal(nameOf(made(0, 0, [[1]])), 'Safety grab')
+  assert.equal(nameOf(made(0, 0, [[9]])), 'Daffy')
+  assert.equal(nameOf(made(1, 2, [], true)), 'Cork 720')
+  assert.equal(nameOf(made(2, -2, [], true)), 'Double cork 1080')
+  assert.equal(nameOf(made(1, 1, [], true)), 'Rodeo 540')
+  assert.equal(nameOf(made(-1, 2, [[6]], true)), 'Misty 720 + stalefish')
+  assert.equal(nameOf(made(1, 2)), 'Back flip + left 360')
+  assert.equal(nameOf(made(0, 0)), '')
+})
+test('the list names every trick once, with what to press, and so does the README', () => {
+  const all = moves({ act: 'Cross', flick: 'Circle' }).flatMap((g) => g.moves)
+  assert.equal(new Set(all.map((m) => m.id)).size, all.length)
+  for (const m of all)
+    assert.ok(m.name && m.what && m.points > 0 && m.keys.length && m.pad.length && m.touch.length, JSON.stringify(m))
+  assert.deepEqual(all.find((m) => m.id === 'nose').pad, ['Circle', 'stick up'])
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8').toLowerCase()
+  for (const s of SHAPES.slice(1)) {
+    assert.ok(all.some((m) => m.name === s.name))
+    assert.ok(readme.includes(s.name.toLowerCase()), s.name)
+  }
+  for (const g of [true, false])
+    for (const forward of [true, false])
+      for (const back of [true, false])
+        for (const side of [-1, 0, 1]) assert.ok(SHAPES[shapeFor({ grab: g, shape: !g, forward, back, side })])
+})
+test('no two flags share a bit, and a shape comes back as it was sent', () => {
+  const one = Object.values(flags).filter((v) => typeof v === 'number')
+  let all = shapeBits(15)
+  for (const bit of one) {
+    assert.equal(all & bit, 0)
+    all |= bit
+  }
+  for (let i = 0; i < 16; i++) assert.equal(shapeOf(shapeBits(i) | one.reduce((a, b) => a | b)), i)
+})
+test('a hand lets go of one grab before it takes the next', () => {
+  const look = { grab: 0, grip: 1 }
+  for (let i = 0; i < 40; i++) hold(look, 1, 1 / 60)
+  assert.ok(look.grab > 0.95)
+  let low = 1
+  for (let i = 0; i < 40; i++) {
+    const was = look.grip
+    hold(look, 2, 1 / 60)
+    if (look.grip !== was) low = look.grab
+  }
+  assert.ok(low < 0.2 && look.grip === 2 && look.grab > 0.9)
+})
+test('a flip goes round the middle of the body, and a hand reaches the ski in a grab', () => {
+  const o = new THREE.Object3D(),
+    up = new THREE.Vector3(0, 1, 0)
+  stand(o, new THREE.Vector3(0, 10, 0), up, 0, 0, { flip: Math.PI / 2 })
+  assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(o.quaternion).z < -0.99, 'a back flip begins with the head going back')
+  stand(o, new THREE.Vector3(0, 10, 0), up, 0, 0, { flip: Math.PI })
+  assert.ok(Math.abs(o.position.y - 11.5) < 1e-6)
+  SHAPES.forEach((s, grip) => {
+    if (!s) return
+    for (const crouch of [0, 0.95])
+      for (const grab of [0.3, 0.7, 1]) {
+        const J = joints({ crouch, air: 1, grab, grip })
+        for (const i of [0, 1]) {
+          assert.ok(J.hand[i].distanceTo(J.shoulder[i]) < 0.62, `${s.name} arm ${J.hand[i].distanceTo(J.shoulder[i])}`)
+          assert.ok(J.hipSide[i].distanceTo(J.foot[i]) < 0.92, `${s.name} leg`)
+          for (const k in J)
+            for (const v of [J[k]].flat()) assert.ok(!v.toArray || v.toArray().every(Number.isFinite), `${s.name} ${k}`)
+        }
+      }
+    const J = joints({ crouch: 0.5, air: 1, grab: 1, grip })
+    s.hands.forEach((h, i) => {
+      if (h.along === undefined) return
+      const away = J.hand[i].clone().sub(J.skiAt[h.ski])
+      away.addScaledVector(J.skiDir[h.ski], -away.dot(J.skiDir[h.ski]))
+      assert.ok(away.length() < 0.08, `${s.name} holds the ski`)
+    })
+  })
+})
+test('someone who lands on their head is not shot out of the snow', () => {
+  const o = new THREE.Object3D()
+  stand(o, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0), 0, 0, { flip: 2.6 })
+  o.show = () => {}
+  const doll = ragdoll(o, new THREE.Vector3(0, -4, 12), { height: () => 0, wall: () => null }, false, 7)
+  let top = 0
+  for (let i = 0; i < 240; i++) {
+    doll.step(1 / 120)
+    top = Math.max(top, doll.hip.y)
+  }
+  assert.ok(top < 2.6, `${top}`)
+})
+test('a flip that begins between two reports is not blended with the strides', () => {
+  const s = (stride, flags) => [0, 0, 0, 0, 0, 0, 0, stride, 0, flags]
+  assert.equal(
+    between(
+      [
+        { t: 0, s: s(37, 4) },
+        { t: 66, s: s(0.4, 260) },
+      ],
+      193,
+    )[7],
+    0.4,
+  )
+  assert.ok(
+    Math.abs(
+      between(
+        [
+          { t: 0, s: s(1, 260) },
+          { t: 66, s: s(2, 260) },
+        ],
+        193,
+      )[7] - 1.5,
+    ) < 1e-9,
+  )
+})
+test('whoever listens is told of every jump until they stop', () => {
+  const heard = [],
+    stop = onJump((j) => heard.push(j)),
+    about = { height: 2, air: 1.1, points: 0, landed: true }
+  jumped(18, about)
+  stop()
+  jumped(19, about)
+  assert.deepEqual(heard, [{ distance: 18, ...about }])
+})
+test('someone who jumps high and does nothing is told how, three times and no more', () => {
+  assert.equal(hint(0.5), null)
+  const words = hint(1)
+  assert.match(words('keys', {}), /Space/)
+  assert.match(words('pad', { act: 'Cross' }), /Cross/)
+  assert.match(words('touch', {}), /Trick/)
+  assert.ok(hint(1) && hint(1) && !hint(1))
+})
