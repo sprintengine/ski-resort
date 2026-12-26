@@ -43,7 +43,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Make a long carve | hold W, and turn with A or D |
 | Skid | keep holding A or D |
 | Flick the tails round to one side | tap A or D twice |
-| Slow down in a snowplough | hold S |
+| Slow down in a snowplough, and go backwards once you stand | hold S |
 | Stop hard, sideways | hold S and turn, or tap S twice |
 | Push with your poles, kick off from your skis, or climb | hold W when you are slow |
 | Skate off fast when you are slow | hold shift |

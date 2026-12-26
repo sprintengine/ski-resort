@@ -29,7 +29,7 @@ export function rename(code, label) {
 const touchOnly = () => !!globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches
 for (const [name, code, label] of [
   ['forward', 'KeyW', 'Push on'],
-  ['back', 'KeyS', 'Slow down'],
+  ['back', 'KeyS', 'Slow down, and go backwards'],
   ['left', 'KeyA', 'Turn left'],
   ['right', 'KeyD', 'Turn right'],
   ['crouch', 'Space', 'Crouch, jump and turn over in the air'],
