@@ -259,6 +259,8 @@ export function wardrobe(look, done, gifts = {}) {
     if (way) go(next(...way))
     else if (!e.repeat) close()
   }
+  // A finger does not move the ring that keys and pads leave round a button, so it would stay where they, or nobody, had put it.
+  el.addEventListener('pointerup', (e) => e.target.closest('button')?.focus({ preventScroll: true, focusVisible: false }))
   addEventListener('keydown', onKey, true)
   addEventListener('resize', size)
 
