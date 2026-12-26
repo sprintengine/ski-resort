@@ -1,5 +1,6 @@
 // The other people on the mountain: which runs they take, how well they ski, and where each of them is. All of that follows from the
 // shared clock alone, so that friends see the same people in the same places. This draws nothing, so it can be tested by itself.
+import { hypot } from './sums.js'
 export const VERSION = 2 // of the crowd. Two games only agree about who number 17 is if they have the same one.
 const TAU = Math.PI * 2,
   STEP = 0.5, // seconds between the entries of a course
@@ -66,7 +67,7 @@ export function steepest({ pts }, height) {
     far = [0]
   let most = 0
   for (let i = 1, j = 0; i < pts.length; i++) {
-    far.push(far[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+    far.push(far[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
     while (far[i] - far[j + 1] >= 40) j++
     if (far[i] - far[j] >= 40) most = Math.max(most, (y[j] - y[i]) / (far[i] - far[j]))
   }
@@ -80,7 +81,7 @@ const EDGE = 1, // metres that everybody keeps between their boots and the side 
 function lane(run) {
   return (run.lane ??= run.line.map((p, i) => {
     const wide = run.wide?.[i] ?? run.w,
-      off = run.pts[i] ? Math.hypot(p[0] - run.pts[i][0], p[1] - run.pts[i][1]) : 0
+      off = run.pts[i] ? hypot(p[0] - run.pts[i][0], p[1] - run.pts[i][1]) : 0
     return [p[0], p[1], Math.max(0, Math.min(wide * (p[2] ?? 1), wide - off) - EDGE)]
   }))
 }
@@ -97,7 +98,7 @@ function onward(run, runs) {
     let best = 1e9,
       at = 0
     for (let i = 0; i < b.length - 60; ) {
-      const d = Math.hypot(b[i][0] - x, b[i][1] - z) - b[i][2]
+      const d = hypot(b[i][0] - x, b[i][1] - z) - b[i][2]
       if (d < best) [best, at] = [d, i]
       i += Math.max(1, Math.floor((d - 20) / 2)) // the points are less than 2 m apart, so this many cannot be near
     }
@@ -120,7 +121,7 @@ function wayDown(run, from, far, joins, runs, pick) {
       off = old ? [old[0] - a[at][0], old[1] - a[at][1]] : [0, 0]
     // Nobody stops just short of the end.
     let rest = 0
-    for (let i = at + 1; i < a.length; i++) rest += Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1])
+    for (let i = at + 1; i < a.length; i++) rest += hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1])
     const most = long + rest < far * 1.35 ? 1e9 : far
     for (let i = at; i < a.length && long < most; i++) {
       // They come onto the next run at its side, and find its middle as they go.
@@ -128,7 +129,7 @@ function wayDown(run, from, far, joins, runs, pick) {
         [x, z, room] = a[i],
         p = [x + off[0] * k, z + off[1] * k, Math.max(0, room - Math.hypot(...off) * k)],
         last = pts.at(-1),
-        d = last ? Math.hypot(p[0] - last[0], p[1] - last[1]) : 0
+        d = last ? hypot(p[0] - last[0], p[1] - last[1]) : 0
       if (last && d < 0.6) continue
       long += d
       pts.push(p)
@@ -153,7 +154,7 @@ function rounded({ pts, off, end }, r = 6) {
       }
       x /= 2 * k + 1
       z /= 2 * k + 1
-      const free = (p[2] ?? 6) - Math.hypot(x - p[0], z - p[1])
+      const free = (p[2] ?? 6) - hypot(x - p[0], z - p[1])
       if (free >= 0 || k < 1) return [x, z, Math.max(0, free)]
     }
   })
@@ -170,7 +171,7 @@ export function course(path, height, level = LEVELS[INTERMEDIATE], clear = () =>
     v = [],
     phi = [0],
     { speed, turn } = level
-  for (let i = 0; i < n; i++) far.push(far[i] + Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]))
+  for (let i = 0; i < n; i++) far.push(far[i] + hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]))
   for (let i = 0; i <= n; i++) {
     const a = Math.max(0, i - 12),
       b = Math.min(n, i + 14),
@@ -325,14 +326,14 @@ function spot(o, m, still, drop, to) {
   let g = o.first + m * o.pace
   read(way, g, 0, X)
   read(way, g, 1, Z)
-  if (o.k) g -= (still * o.k * 2) / Math.max(1.5, Math.hypot(X[1], Z[1])) // friends line up when they rest
+  if (o.k) g -= (still * o.k * 2) / Math.max(1.5, hypot(X[1], Z[1])) // friends line up when they rest
   read(way, g, 2, P)
   g -= (level.swell / (2 * Math.max(0.2, P[1]) * o.beat)) * Math.sin(2 * (P[0] * o.beat + o.ph) - 0.6)
   read(way, g, 0, X)
   read(way, g, 1, Z)
   read(way, g, 2, P)
   read(way, g, 3, F)
-  const l = Math.hypot(X[1], Z[1]) || 1,
+  const l = hypot(X[1], Z[1]) || 1,
     phi = P[0] * o.beat + o.ph,
     every = Math.max(0.05, P[1]) * o.beat,
     room = F[0],
@@ -389,7 +390,7 @@ export function knock(o, sec, dx, dz, ok = () => true) {
     v = p.speed,
     gx = Math.sin(p.yaw - p.skid) * v + dx,
     gz = Math.cos(p.yaw - p.skid) * v + dz,
-    go = Math.hypot(gx, gz)
+    go = hypot(gx, gz)
   let far = Math.min(12, go * 0.6)
   // They stay on the run, whichever way they are thrown.
   const over = (gx * p.across[0] + gz * p.across[1]) / (go || 1)
@@ -439,7 +440,7 @@ function place(o, sec, lap, u, pace, out, near) {
     turn = wrap(y2 - y1) / D,
     { still } = b,
     go = 1 - still,
-    v = Math.hypot(C[0] - A[0], C[1] - A[1]) / (2 * D),
+    v = hypot(C[0] - A[0], C[1] - A[1]) / (2 * D),
     // What holds a turn up is a lean of the body: the pull of the turn against their weight.
     pull = clamp(Math.atan((v * turn * pace * pace) / G), -0.95, 0.95) * go
   out.lap = lap
@@ -477,7 +478,7 @@ function place(o, sec, lap, u, pace, out, near) {
     const t = sec - hit.since,
       up = hit.at + hit.down - hit.since
     if (t >= 0 && t < up) out.down = fallen(t, up)
-    const back = clamp((Math.hypot(hit.x, hit.z) * 1.5) / (0.4 * Math.max(2, hit.v)), 4, PEACE),
+    const back = clamp((hypot(hit.x, hit.z) * 1.5) / (0.4 * Math.max(2, hit.v)), 4, PEACE),
       k = t < 0 ? 0 : (t < hit.slide ? 1 - (1 - t / hit.slide) ** 2 : 1) * (1 - smooth(up, up + back, t))
     out.x += hit.x * k
     out.z += hit.z * k
@@ -621,7 +622,7 @@ export function spread(near, dt) {
         t = clamp(-(dx * u + dz * v) / (u * u + v * v + 1e-6), 0, AHEAD),
         mx = dx + u * t,
         mz = dz + v * t,
-        miss = Math.hypot(mx, mz)
+        miss = hypot(mx, mz)
       if (miss >= APART) continue
       const push = ((APART - miss) * dt * 2.4) / (0.35 + t),
         fast = p.speed > q.speed ? a : b

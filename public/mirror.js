@@ -45,6 +45,13 @@ const STANDS = {
 // A sledger sits, so everything is lower down.
 const LOW = 0.4
 
+// The same shape for this picture alone. A painter hangs on to every shape until it is thrown away, and the ones from body.js are kept for good.
+const own = (g) => {
+  const o = new THREE.BufferGeometry()
+  for (const k in g.attributes) o.setAttribute(k, g.attributes[k])
+  return o.setIndex(g.index)
+}
+
 export function mirror(canvas) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }),
     scene = new THREE.Scene(),
@@ -80,14 +87,14 @@ void main(){vec2 s=mat2(.86,.5,-.5,.86)*p;float brush=n(s*vec2(1.6,17.))*.6+n(s*
   )
   const DARK = `varying float a;void main(){stand();vec2 g=at.xz-sun.xz/sun.y*max(0.,at.y);a=length(g);gl_Position=projectionMatrix*viewMatrix*vec4(g.x,.003,g.y,1.);}`,
     shadow = add(
-      shape('ski', 1),
+      own(shape('ski', 1)),
       material(WHO + DARK, `${START}varying float a;void main(){vec3 c=mix(c_deep,c_shade,.6);gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(1.3,1.7,a)),1.);}`, {
         ...{ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MinEquation },
         ...{ blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor },
       }),
       1,
     ),
-    figure = add(shape('ski', 0), material(`${WHO}void main(){stand();gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`, START + CLOTH), 2)
+    figure = add(own(shape('ski', 0)), material(`${WHO}void main(){stand();gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`, START + CLOTH), 2)
   let look = null,
     kind = 'ski',
     view = VIEWS.all,
@@ -99,8 +106,10 @@ void main(){vec2 s=mat2(.86,.5,-.5,.86)*p;float brush=n(s*vec2(1.6,17.))*.6+n(s*
     wear(next) {
       look = next
       kind = KINDS[look.kind]
-      figure.geometry = shape(kind, 0, { hat: look.hat })
-      shadow.geometry = shape(kind, 1, { hat: look.hat })
+      for (const [o, level] of [[figure, 0], [shadow, 1]]) {
+        o.geometry.dispose()
+        o.geometry = own(shape(kind, level, { hat: look.hat }))
+      }
       u.dye.value = dyes(look).map(colour)
       u.bag.value = look.bag ? 1 : 0
     },
@@ -138,7 +147,10 @@ void main(){vec2 s=mat2(.86,.5,-.5,.86)*p;float brush=n(s*vec2(1.6,17.))*.6+n(s*
     },
     // Some phones allow only a few of these, so it is given back at once.
     free() {
-      for (const o of scene.children) o.material.dispose()
+      for (const o of scene.children) {
+        o.geometry.dispose()
+        o.material.dispose()
+      }
       gl.dispose()
       gl.forceContextLoss()
     },

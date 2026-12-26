@@ -26,6 +26,7 @@ test('each step up costs more, and shows more', () => {
 test('the size of the strokes comes on top of the quality', () => {
   assert.equal(choice('high', 'normal').grain, QUALITY.high.grain)
   assert.ok(choice('high', 'fine').grain < choice('high').grain && choice('high').grain < choice('high', 'coarse').grain)
+  assert.ok(STROKES.normal / STROKES.fine > 1.3 && STROKES.coarse / STROKES.normal > 1.9, 'and each can be told from the next at a glance')
   assert.equal(choice('low', 'coarse').grain, QUALITY.low.grain * STROKES.coarse)
   assert.deepEqual(choice('toString', 'constructor'), QUALITY.medium, 'a name that nobody knows')
   assert.equal(QUALITY.high.grain, 0.88, 'the list itself is left alone')

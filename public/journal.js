@@ -2,6 +2,7 @@
 // challenges.js has the pages, subjects.js says what is in a picture, and sketchbook.js shows the book itself.
 import { album, FREE } from './album.js'
 import { needed, pagesOf, PEAKS, SPOTS } from './challenges.js'
+import { runName } from './places.js'
 import { load, save } from './progress.js'
 import { meets, names, range, seen } from './subjects.js'
 
@@ -51,7 +52,7 @@ export function newJournal({ area, world, about, places = () => '', survey = [],
     for (const r of world.runs || [])
       for (let i = 0; i < r.pts.length; i += 3) {
         const d = Math.hypot(r.pts[i][0] - x, r.pts[i][1] - z)
-        if (d < least) [best, least] = [r.title || [r.number, r.name].filter(Boolean).join(' '), d]
+        if (d < least) [best, least] = [runName(r), d]
       }
     return best || 'Off the map'
   }
