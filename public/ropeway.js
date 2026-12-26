@@ -12,16 +12,17 @@ export const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v 
 // `side` is how far each rope is from the middle. `hang` is how high the rope is above the floor of a station, and `tall` how high
 // a pylon holds it at least. `clear` is how much room it needs above the snow. A rope hangs in the shape of a parabola, and `slack`
 // says how tight it is: the more, the straighter. `every` is how far apart pylons stand on a line that the survey has none for. `speed` is in
-// metres a second, and nobody rides for longer than `most` seconds.
+// metres a second, and nobody rides for longer than `most` seconds. What hangs there reaches `wide` to each side and `long` to the front
+// and the back, and has `air` below it at least, on the snow that people see. Whoever a drag lift pulls stands on the snow.
 export const KINDS = {
-  chair: { side: 2.9, hang: 3.2, tall: 10, clear: 6.5, slack: 500, every: 110, speed: 20, most: 85 },
-  gondola: { side: 2.9, hang: 3.2, tall: 14, clear: 7, slack: 900, every: 160, speed: 22, most: 140 },
+  chair: { side: 2.9, hang: 3.2, tall: 10, clear: 6.5, slack: 500, every: 110, speed: 20, most: 85, wide: 0.9, long: 0.8, air: 1.5 },
+  gondola: { side: 2.9, hang: 3.2, tall: 14, clear: 7, slack: 900, every: 160, speed: 22, most: 140, wide: 1, long: 1.1, air: 1.5 },
   drag: { side: 2.9, hang: 3.2, tall: 6, clear: 4.6, slack: 500, every: 90, speed: 9, most: 85 },
-  cable: { side: 4, hang: 5.75, tall: 14, clear: 11, slack: 2600, every: 1e9, speed: 30, most: 67 },
+  cable: { side: 4, hang: 5.75, tall: 14, clear: 11, slack: 2600, every: 1e9, speed: 30, most: 67, wide: 1.65, long: 3.1, air: 3 },
 }
 export const HIGHEST = 44 // metres, for an ordinary pylon
 export const FLOOR = 0.35 // how high the floor of a cable car station is above the snow
-const LEVEL = 7 // metres. The ropes of a cable car run level until they are out of the house, under its gable.
+const LEVEL = 10 // metres. The ropes of a cable car run level until the whole cabin is out of the house, under its gable.
 const HOUSE = 22 // metres. A rope comes down from its first pylon to the station over this far.
 
 // The way from a place that faces along (fx, fz): `u` is to the right of it and `v` is ahead.
@@ -31,8 +32,10 @@ export const turnTo = (fx, fz) => atan2(-fx, -fz)
 
 // The line of a lift: where its pylons stand and how its rope hangs between them. `points` go from the bottom to the top, each as
 // [x, y, z, h], where y is the ground and h is how high the rope is above it. The last two may be missing.
-// `ground` must give everyone the same answer, so it is asked once, when the area opens, and never while the ground streams in.
-export function route({ kind, name, points }, ground) {
+// `ground` must give everyone the same answer, so it is asked once, when the area opens, and never while the ground streams in. That
+// makes it coarse, and at the edge of a cliff the real snow may be far above it. `snow` says where: [d, y] is a place along the line
+// and how high the rope has to be there at least. tools/ways.js finds those places.
+export function route({ kind, name, points, snow = [] }, ground) {
   const k = KINDS[kind],
     far = [0]
   for (let i = 1; i < points.length; i++)
@@ -70,26 +73,6 @@ export function route({ kind, name, points }, ground) {
       return { a: posts[i], b, from, long, slack: max(k.slack, long * 3) } // a long rope never sags by more than a 24th of its length
     })
   const hung = (s, f) => mix(s.a.top, s.b.top, f) - ((s.long * s.long) / (2 * s.slack)) * f * (1 - f)
-  // Every span is lifted until whatever hangs from it clears the snow. Where neither end can go up, the rope is pulled tighter.
-  const most = { cable: 95, gondola: 70 }[kind] || HIGHEST
-  for (let n = 0; n < 60; n++)
-    spans.forEach((s, i) => {
-      const many = ceil(s.long / 10)
-      for (let j = 1; j < many; j++) {
-        const f = j / many,
-          d = s.from + f * s.long,
-          end = min(d, whole - d),
-          need = kind === 'cable' ? min(k.clear, k.hang + end * 0.05) : k.clear * smooth(0, HOUSE, end)
-        const short = ground(...plan(d)) + need - hung(s, f)
-        if (short <= 0) continue
-        const lift = (p, by) => (p.top = max(p.top, min(p.foot + most, p.top + by)))
-        if (!fixed(i)) lift(s.a, short * (fixed(i + 1) ? 1.05 : 0.55))
-        if (!fixed(i + 1)) lift(s.b, short * (fixed(i) ? 1.05 : 0.55))
-        if (kind === 'cable' || (fixed(i) && fixed(i + 1))) s.slack = min(s.slack * 1.05, 40000)
-      }
-    })
-  // Pylons come in steps of two metres, so that all the lifts can share a few shapes.
-  if (kind !== 'cable') for (const p of posts.slice(1, -1)) p.top = p.foot + 2 * ceil((p.top - p.foot) / 2)
   const cable = (d) => {
     d = clamp(d, 0, whole)
     let i = 0
@@ -98,7 +81,38 @@ export function route({ kind, name, points }, ground) {
   }
   // Wheels carry the rope round the top of a pylon in a gentle bend.
   const bend = { chair: 1, drag: 1, gondola: 4, cable: 11 }[kind]
-  const rope = (d) => (cable(d - bend) + cable(d - bend / 2) + cable(d) + cable(d + bend / 2) + cable(d + bend)) / 5
+  const rope = (d) => {
+    // The bend is tighter at a station, or a steep rope would begin to fall inside the house and pull the cabin through its floor.
+    const r = kind === 'cable' ? clamp(min(d, whole - d) - 2, 0, bend) : bend
+    return (cable(d - r) + cable(d - r / 2) + cable(d) + cable(d + r / 2) + cable(d + r)) / 5
+  }
+  // Every span is lifted until whatever hangs from it clears the snow. Where neither end can go up, the rope is pulled tighter.
+  const most = { cable: 95, gondola: 70 }[kind] || HIGHEST
+  const raise = (s, i, short) => {
+    if (short <= 0) return
+    const lift = (p, by) => (p.top = max(p.top, min(p.foot + most, p.top + by)))
+    if (!fixed(i)) lift(s.a, short * (fixed(i + 1) ? 1.05 : 0.55))
+    if (!fixed(i + 1)) lift(s.b, short * (fixed(i) ? 1.05 : 0.55))
+    if (kind === 'cable' || (fixed(i) && fixed(i + 1))) s.slack = min(s.slack * 1.05, 40000)
+  }
+  for (let n = 0; n < 60; n++)
+    spans.forEach((s, i) => {
+      const many = ceil(s.long / 10)
+      for (let j = 1; j < many; j++) {
+        const f = j / many,
+          d = s.from + f * s.long,
+          end = min(d, whole - d),
+          need = kind === 'cable' ? min(k.clear, k.hang + end * 0.05) : k.clear * smooth(0, HOUSE, end)
+        raise(s, i, ground(...plan(d)) + need - hung(s, f))
+      }
+    })
+  for (let n = 0; n < 60; n++)
+    for (const [d, y] of snow) {
+      const i = spans.findIndex((s) => s.b.d >= d)
+      raise(spans[i], i, y - rope(d))
+    }
+  // Pylons come in steps of two metres, so that all the lifts can share a few shapes.
+  if (kind !== 'cable') for (const p of posts.slice(1, -1)) p.top = p.foot + 2 * ceil((p.top - p.foot) / 2)
   const ahead = (d) => {
     const a = plan(clamp(d - 6, 0, whole)),
       b = plan(clamp(d + 6, 0, whole)),
@@ -339,7 +353,10 @@ export function entered(l, i, x, z, wide) {
 // even. A pad may be tilted, by `gx` and `gz` metres in a metre. Whatever makes the ground of an area should put every height that is
 // near a pad through this. The edges are a slope of up to `rim` metres. Where pads meet, each counts by how near it is, so that
 // nothing that stands on one is lifted by the edge of the next, and no step is left between them.
+//
+// A pad with a `slope` is a piece of a cutting, see `cuttings`. It never lifts the snow, and it comes after all of the others.
 export function level(pads, x, z, y, rim = 16) {
+  const cuts = []
   let sum = 0,
     all = 0,
     snow = 1
@@ -350,25 +367,70 @@ export function level(pads, x, z, y, rim = 16) {
     if (abs(dx) + abs(dz) > p.w + p.d + 2 * edge) continue
     const c = cos(p.a),
       s = sin(p.a),
-      off = hypot(max(0, abs(dx * c - dz * s) - p.w / 2), max(0, abs(dx * s + dz * c) - p.d / 2))
+      v = dx * s + dz * c,
+      off = hypot(max(0, abs(dx * c - dz * s) - p.w / 2), max(0, abs(v) - p.d / 2))
     if (off >= edge) continue
+    if (p.slope !== undefined) {
+      // Its sides are as steep as they have to be to reach the snow beside it.
+      cuts.push([p.y + p.slope * clamp(v, -p.d / 2, p.d / 2), 1 - smooth(0, edge, off)])
+      continue
+    }
     const k = 1 - smooth(0, edge, off),
       much = k / (1 - k + 1e-3)
     if (k === 1) snow = 0
     sum += much * (p.y + (p.gx || 0) * dx + (p.gz || 0) * dz)
     all += much
   }
-  return all ? (y * snow + sum) / (snow + all) : y
+  const made = all ? (y * snow + sum) / (snow + all) : y
+  return cuts.reduce((low, [to, k]) => min(low, mix(made, to, k)), made)
+}
+
+// How much air there is between the snow and the lowest corner of whatever hangs `d` metres along a line. `height` gives the snow.
+export function air(way, d, height) {
+  const { wide, long, hang } = way.k
+  let least = 1e9
+  for (const side of [-1, 1]) {
+    const { x, y, z, fx, fz } = way.at(d, side)
+    for (const v of [-long, 0, long])
+      for (const u of [-wide, wide]) least = min(least, y - hang - height(x - fz * u + fx * v, z + fx * u + fz * v))
+  }
+  return least
+}
+
+// Where the snow gives way to what hangs from the ropes. The level ground of a station reaches out in front of it, and beyond that is
+// a bank, which stands in the way where the rope falls steeply, or where another lift goes past. So near the `pads` of the stations
+// the snow stays below the cabins. That follows from the rope alone, so it is the same for everyone.
+const PIECE = 6, // metres of a cutting that are straight
+  NEAR = 24 // how far from a pad there may still be a bank
+export function cuttings(way, pads) {
+  const { k, whole } = way,
+    out = []
+  if (!k.air) return out
+  // What hangs there stays level on a steep rope, so the end of it that points up the slope is the lowest above the snow.
+  const under = (d) =>
+    min(...[-k.long, 0, k.long].map((o) => way.height(clamp(d + o, 0, whole)))) -
+    k.hang -
+    (k.air + 0.4) * smooth(4, 28, min(d, whole - d))
+  for (let d = 5; d < whole - 5; d += PIECE) {
+    const long = min(PIECE, whole - 5 - d),
+      [x, z] = way.plan(d + long / 2),
+      [fx, fz] = way.ahead(d + long / 2)
+    if (!pads.some((p) => beyond(p, x, z) < NEAR)) continue
+    const [a, b] = [under(d), under(d + long)]
+    out.push({ x, z, a: atan2(fx, fz), w: 2 * (k.side + k.wide + 1), d: long, y: (a + b) / 2, slope: (b - a) / long, rim: 7 })
+  }
+  return out
+}
+// How far a place is from the edge of a pad.
+function beyond(p, x, z) {
+  const [dx, dz, c, s] = [x - p.x, z - p.z, cos(p.a), sin(p.a)]
+  return hypot(max(0, abs(dx * c - dz * s) - p.w / 2), max(0, abs(dx * s + dz * c) - p.d / 2))
 }
 
 // How firm the snow of the pads is, from 0 to 1. Whoever waits there has trodden it down.
 export function trodden(pads, x, z) {
   let most = 0
-  for (const p of pads) {
-    const [dx, dz, c, s] = [x - p.x, z - p.z, cos(p.a), sin(p.a)],
-      off = hypot(max(0, abs(dx * c - dz * s) - p.w / 2), max(0, abs(dx * s + dz * c) - p.d / 2))
-    most = max(most, 1 - smooth(0, 3, off))
-  }
+  for (const p of pads) if (p.slope === undefined) most = max(most, 1 - smooth(0, 3, beyond(p, x, z)))
   return most
 }
 

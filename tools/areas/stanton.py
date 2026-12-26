@@ -11,8 +11,9 @@ rim = 6400, 6400, 6400, 6400
 railways = [dict(name='Arlbergbahn', kind='rail', refs=('',), through=['Langen am Arlberg', 'St. Anton am Arlberg'])]
 stations = {'Langen am Arlberg': 'Langen', 'St. Anton am Arlberg': 'St. Anton'}
 
-# Three lifts meet in one house on the crest of the Ochsenboden. Two small ones stand side by side on the Gampen.
-moved = {'Trittkopfbahn I': (None, (-2016, -1503)), 'Trittkopfbahn II': ((-1918, -1505), None)}
+# Three lifts meet in one house on the crest of the Ochsenboden. Two small ones stand side by side on the Gampen. The cabins of the
+# first cable car to the Valluga would brush against the house of the second one, and hang over the way into it.
+moved = {'Trittkopfbahn I': (None, (-2016, -1503)), 'Trittkopfbahn II': ((-1918, -1505), None), 'Vallugabahn I': (None, (551, -1653.8))}
 left_out = ('Übungslift Gampen II',)
 
 backcountry = False

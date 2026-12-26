@@ -30,7 +30,7 @@ export const PEOPLE = {
       splat: 'And now with bent knees.',
     },
     {
-      ...{ id: 'beat', name: 'Beat', at: 'the Lauberhorn', x: -1407, z: -2048, yaw: 0, stance: 'hips', prop: 'stretcher' },
+      ...{ id: 'beat', name: 'Beat', at: 'the Lauberhorn', x: -1413, z: -2050, yaw: 0, stance: 'hips', prop: 'stretcher' },
       look: dressed([16, 21, 16, 2, 21, 2, 21, 21], 1, { bag: true }),
       hello: ['Wind from the west. It will turn.', 'Down there is the start house. They go off it at a run.'],
       splat: 'That one had the wind behind it.',

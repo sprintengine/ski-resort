@@ -44,8 +44,9 @@ const YARD = 24 // metres from the end of the rope to the back of the snow that 
 // the snow has to be level, as { x, z, w, d, a, y }. `stands` is all that whoever makes the ground has to know, as plain numbers.
 // `edge` is how far people can ski, and whatever would leave them without room before it is left out, in `without`. `ways` is what
 // tools/ways.js has worked out on the fine ground: the queues and the ways off, by the name of the place. Whatever is not in it is
-// worked out here from `ground` and the `runs`. When it is false there are none, which is for whoever works them out.
-export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], ways: known } = {}, ground) {
+// worked out here from `ground` and the `runs`. When it is false there are none, which is for whoever works them out. `snow` is where a
+// rope has to be higher than `ground` says, see `route`.
+export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], ways: known, snow = known?.snow } = {}, ground) {
   const boxes = [],
     pads = []
   const add = (put, a, foot, u, v, w, d, top, stops = true) => {
@@ -69,7 +70,7 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
       continue
     }
     const points = R.settled(l, there, ground),
-      way = R.route({ ...l, points }, ground)
+      way = R.route({ ...l, points, snow: snow?.[W.named(l.kind, { x: points[0][0], z: points[0][2] })] }, ground)
     if (way.whole <= 60) continue
     if (l.kind === 'cable') there.push(R.house(points), R.house([...points].reverse()))
     ends.push([a, b])
@@ -136,6 +137,7 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
     const [x, z] = s.put(9, 0)
     pads.push({ x, z, a: s.yaw, y: s.foot, w: 22, d: 32 })
   }
+  pads.push(...all.flatMap(({ way }) => R.cuttings(way, pads)))
   for (const { kind, x, y, z } of lodges) {
     const { w, d, h } = M.LODGE[kind]
     add((u, v) => [x + u, z + v], 0, y, 0, 0, w, d, h)
@@ -1346,7 +1348,10 @@ export function rides(
       const near = 6 ** 2 - eye.x ** 2 - eye.z ** 2
       if (dock && near > 0) eye.add(V(dock[0] - body.x, 0, dock[1] - body.z).setLength(sqrt(near)))
       eye.applyAxisAngle(UP, yaw).add(body)
-      eye.y = max(eye.y + up * (kind === 'cable' ? 16 : 8), world.height(eye.x, eye.z) + 1.1)
+      eye.y += up * (kind === 'cable' ? 16 : 8)
+      // The snow lifts it at once, and lets it down gently, or it would drop with a jolt behind the edge of a cliff.
+      on.over = max(world.height(eye.x, eye.z) + 1.1 - eye.y, (on.over || 0) * (1 - ease(1.2, dt)))
+      eye.y += on.over
       at.copy(on.at)
         .multiplyScalar(1 - turned)
         .add(body)

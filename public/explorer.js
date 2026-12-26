@@ -37,9 +37,11 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     since = 0, // seconds since the map was kept
     free = 0, // and for which nothing has held the skier
     glance = 0
+  // Whoever has been nowhere yet begins at the top too, also with a map from when the first day began in the valley. Somebody who has only
+  // taken trains has ridden no lift, but knows more than one place.
+  const nowhere = !map.rode.size && map.places.size < 2
   E.beginAt(map, start)
-  // Whoever has ridden nothing yet begins at the top too, also with a map from when the first day began in the valley.
-  if (!map.rode.size) map.last = E.placed(start)
+  if (nowhere) map.last = E.placed(start)
   map.born ||= Date.now()
   paper.take(map.land, lines())
   // Another window may have written to the same map since then, or may have begun a new one.

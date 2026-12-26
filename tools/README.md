@@ -210,6 +210,9 @@ map at the start, which is some metres wrong round a station, and everybody has 
 - `offs`: for each end where people get off, how they get to where they can choose. The way ends at `to` with the skis pointing along
   `yaw`. `gaze` is the way to look, from `look` metres on, and after `clear` metres they may turn off it. An end may be changed by hand
   here for a try, but a test compares the file with what the tool makes.
+- `snow`: for each lift whose chairs or cabins would touch the snow, or nearly, where the rope has to be higher. The rope is planned on
+  the coarse map, which may be more than 20 metres too low at the edge of a cliff. Each entry is how far along the line a place is, and
+  how high the rope has to be there at least. `route` in `public/ropeway.js` makes the pylons taller until it is.
 
 ## `roads.bin`
 
