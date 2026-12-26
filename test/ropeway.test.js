@@ -153,6 +153,30 @@ test('a pad may be tilted, and where two meet there is no step', () => {
     was = y
   }
 })
+test('a cutting takes snow away in front of a station, and never puts any there', () => {
+  // The rope falls steeply from the upper station, which stands on level ground at the top of a slope.
+  const pads = [high.posts[0], high.posts.at(-1)].map((p) => ({ x: p.x, z: p.z, w: 20, d: 36, a: p.yaw, y: p.foot })),
+    all = [...pads, ...rope.cuttings(high, pads)]
+  assert.ok(all.length > pads.length)
+  let most = 0
+  for (let d = 0; d < high.whole; d += 1.5)
+    for (const u of [-12, -5, 0, 5, 12]) {
+      const p = high.at(d, 0),
+        [x, z] = rope.frame(p.x, p.z, p.fx, p.fz)(u, 0),
+        [was, now] = [pads, all].map((list) => rope.level(list, x, z, cliff(x, z)))
+      assert.ok(now <= was + 1e-9, `${now - was} m more at ${d}`)
+      most = Math.max(most, was - now)
+    }
+  assert.ok(most > 1, `${most}`)
+})
+test('a rope is lifted to where the real snow needs it, and only there', () => {
+  const l = { kind: 'chair', name: '', points: Array.from({ length: 9 }, (_, i) => [0, slope(0, 600 - i * 100), 600 - i * 100]) },
+    was = rope.route(l, slope),
+    now = rope.route({ ...l, snow: [[350, was.height(350) + 4]] }, slope)
+  assert.ok(now.height(350) > was.height(350) + 3.9)
+  for (let d = 0; d <= was.whole; d++) assert.ok(now.height(d) >= was.height(d) - 1e-9)
+  for (const d of [100, 700]) assert.equal(now.height(d), was.height(d))
+})
 test('no tree may stand in a strip, and those beside it and past its ends may', () => {
   const all = [rope.strip([0, 0], [100, 0], 5), rope.strip([0, 50], [0, 50], 3)]
   for (const [x, z] of [
