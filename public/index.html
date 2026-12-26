@@ -297,13 +297,14 @@
     @media (max-width: 1000px) {
       .touch #race { left: 44%; max-width: min(40vw, 300px) }
       .touch #news { top: calc(var(--t) + 62px) }
+      .touch #result { left: 44% }
     }
     /* Upright, there is only room under the speed. */
     @media (max-width: 760px) {
       .touch #race { left: 50%; top: calc(var(--t) + 108px); width: max-content; max-width: 86vw }
       .touch #race:not([hidden]) ~ #trick, .touch #race:not([hidden]) ~ #news { top: calc(var(--t) + 200px) }
       .touch #news { top: calc(var(--t) + 108px) }
-      .touch #result { top: calc(var(--t) + 108px) }
+      .touch #result { left: 50%; top: calc(var(--t) + 108px) }
     }
     /* The first lessons, which teacher.js draws. Everything in one is measured in em, so a small screen only needs smaller letters. */
     #lesson { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; width: max-content; pointer-events: none; font-size: 16px }
