@@ -27,6 +27,26 @@ export const CHALLENGES = {
     { id: 'lights', text: 'Wengen with its lights on', need: { ...see('village', { id: 'wengen' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
     { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
   ],
+  stanton: [
+    { id: 'valluga', text: 'The Valluga', need: { peak: 'Valluga' }, hint: 'The highest of them, with a cable car on top.', draw: 'schilthorn' },
+    { id: 'valluga-evening', text: 'The Valluga in the last sun', need: { peak: 'Valluga', hour: EVENING }, draw: 'schilthorn dusk' },
+    { id: 'patteriol', text: 'The Patteriol, from the Galzig', need: { peak: 'Patteriol', from: { x: 1485, z: 606, r: 900 } }, hint: 'The steep tooth in the south, at the end of the next valley. Zoom in.', draw: 'wetterhorn' },
+    { id: 'riffler', text: 'The Hoher Riffler, far off', need: { peak: 'Hoher Riffler' }, hint: 'Down the valley from St. Anton, and higher than everything round it. Zoom in.', draw: 'silver' },
+    { id: 'rogg', text: 'The Roggspitze', need: { peak: 'Roggspitze' }, hint: 'Behind the Valluga. Go up there, or look from the Trittkopf.', draw: 'tschuggen' },
+    { id: 'weiss', text: 'The Weißschrofenspitze, from the Kapall', need: { peak: 'Weißschrofenspitze', from: { x: 3263, z: -980, r: 900 } }, draw: 'eiger' },
+    { id: 'pair', text: 'The Valluga and the Schindlerspitze', need: { peak: ['Valluga', 'Schindlerspitze'] }, draw: 'three' },
+    { id: 'ibex', text: 'An ibex', need: see('animal', { id: 'ibex' }), hint: 'They live on the steep ground beside runs 14, 85, 134 and 145. Zoom in, because they do not let you come near.', draw: 'ibex' },
+    { id: 'ibex-dawn', text: 'An ibex at dawn', need: { ...see('animal', { id: 'ibex' }), hour: DAWN }, hint: 'Before a quarter past nine, on the steep ground beside runs 14, 85, 134 and 145.', draw: 'ibex sun' },
+    { id: 'chamois', text: 'Two chamois in one picture', need: see('animal', { id: 'chamois', n: 2 }), hint: 'They live beside runs 1, 43, 105 and 144, and are off before you are near. Zoom in.', draw: 'chamois' },
+    { id: 'lastchair', text: 'The last chairs of the day', need: { ...see('chair', { moving: true }), hour: [16.25, 17.1] }, hint: 'The lifts shut at half past four.', draw: 'chair dusk' },
+    { id: 'cable', text: 'A cable car in the air', need: see('cable', { moving: true }), hint: 'Two of them go up to the Valluga, one after the other.', draw: 'cable' },
+    { id: 'train', text: 'The train at St. Anton', need: { ...see('train'), from: { x: 4698, z: 1329, r: 450 } }, draw: 'train' },
+    { id: 'close', text: 'Somebody going past, close enough to feel', need: see(['skier', 'friend'], { near: 9, speed: 6 }), draw: 'skier' },
+    { id: 'six', text: 'Six people in one picture', need: see(['skier', 'friend', 'person'], { n: 6 }), draw: 'six' },
+    { id: 'resi', text: 'Resi, who keeps the hut', need: see('person', { id: 'resi' }), hint: 'She is on the Galzig, beside a pole with an orange pennant.', draw: 'person bench' },
+    { id: 'lights', text: 'St. Anton with its lights on', need: { ...see('village', { id: 'st-anton' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
+    { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
+  ],
   home: [
     { id: 'range', text: 'The mountains down the valley', need: { range: true }, draw: 'three' },
     { id: 'range-dawn', text: 'The mountains at dawn', need: { range: true, hour: DAWN }, draw: 'three sun' },
@@ -54,6 +74,7 @@ export const CHALLENGES = {
 // `wide` metres to either side of its middle.
 export const SPOTS = {
   wengen: [{ kind: 'village', id: 'wengen', name: 'Wengen', x: -3489, z: -3678, y: 14, tall: 25, wide: 80, most: 3500 }],
+  stanton: [{ kind: 'village', id: 'st-anton', name: 'St. Anton', x: 4640, z: 1080, y: 14, tall: 25, wide: 90, most: 3500 }],
   home: [
     { kind: 'spot', id: 'sign', name: 'The signpost', x: 21, z: -781, y: 2.4, tall: 3.4 },
     { kind: 'spot', id: 'hut', name: 'The hut', x: 42, z: -838, y: 4, tall: 9, most: 400 },
@@ -62,19 +83,27 @@ export const SPOTS = {
   ],
 }
 // The mountains that have a name in a photo, how much of each one you know it by in metres, and where the survey does not say it, where
-// it is.
+// it is and which area has it.
 export const PEAKS = [
   { id: 'Eiger', name: 'The Eiger', tall: 1500 },
   { id: 'Mönch', name: 'The Mönch', tall: 1200 },
   { id: 'Jungfrau', name: 'The Jungfrau', tall: 1300 },
   { id: 'Silberhorn', name: 'The Silberhorn', tall: 600 },
-  { id: 'Wetterhorn', name: 'The Wetterhorn', tall: 1300, x: 12350, z: -1590 },
+  { id: 'Wetterhorn', name: 'The Wetterhorn', tall: 1300, x: 12350, z: -1590, area: 'wengen' },
   { id: 'Schilthorn', name: 'The Schilthorn', tall: 900 },
   { id: 'Tschuggen', name: 'The Tschuggen', tall: 420 },
   { id: 'Lauberhorn', name: 'The Lauberhorn', tall: 300 },
   { id: 'Männlichen', name: 'The Männlichen', tall: 300 },
   { id: 'Bietenhorn', name: 'The Bietenhorn', tall: 500 },
   { id: 'Lobhörner', name: 'The Lobhörner', tall: 400 },
+  { id: 'Valluga', name: 'The Valluga', tall: 400 },
+  { id: 'Schindlerspitze', name: 'The Schindlerspitze', tall: 300 },
+  { id: 'Roggspitze', name: 'The Roggspitze', tall: 400 },
+  { id: 'Weißschrofenspitze', name: 'The Weißschrofenspitze', tall: 500 },
+  { id: 'Trittkopf', name: 'The Trittkopf', tall: 400 },
+  { id: 'Omeshorn', name: 'The Omeshorn', tall: 500 },
+  { id: 'Patteriol', name: 'The Patteriol', tall: 1000, x: -1216, z: 10752, area: 'stanton' },
+  { id: 'Hoher Riffler', name: 'The Hoher Riffler', tall: 1000, x: 12544, z: 2496, area: 'stanton' },
 ]
 // Every page that has to be filled for the book to be full. One that needs somebody else does not hold it back.
 export const pagesOf = (area) => CHALLENGES[area] || []

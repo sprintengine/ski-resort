@@ -32,7 +32,7 @@ export function newJournal({ area, world, about, places = () => '', survey = [],
   let still = null
   const fixed = () =>
     (still ??= [
-      ...PEAKS.map((p) => ({ ...p, ...survey.find((q) => q.name === p.id) }))
+      ...PEAKS.filter((p) => !p.area || p.area === area).map((p) => ({ ...p, ...survey.find((q) => q.name === p.id) }))
         .filter((p) => p.x !== undefined && yaw === undefined)
         .map((p) => ({ kind: 'peak', id: p.id, name: PEAKS.find((q) => q.id === p.id).name, tall: p.tall, p: [p.x, Math.max(world.height(p.x, p.z), p.y ?? -1e9), p.z] })),
       ...(SPOTS[area] || []).map((s) => ({ ...s, p: [s.x, world.height(s.x, s.z) + s.y, s.z] })),

@@ -5,7 +5,8 @@ import { area, AREAS, choose } from '../public/areas.js'
 import { carve, hit, lay, LAYOUT } from '../public/carve.js'
 import { hand } from '../public/model.js'
 
-const maps = JSON.parse(readFileSync(new URL('../public/relief.json', import.meta.url)))
+const SHOWN = AREAS.filter((a) => !a.hidden),
+  maps = SHOWN.map(({ id }) => JSON.parse(readFileSync(new URL(`../public/relief/${id}.json`, import.meta.url))))
 const at = (type, x, y, timeStamp, more) => ({
   type,
   pointerId: 1,
@@ -26,7 +27,7 @@ test('the place that was chosen is the one that is loaded, and an unknown one ch
 test('every place has a mountain on the model', () => {
   assert.deepEqual(
     maps.map((m) => m.id),
-    AREAS.map((a) => a.id),
+    SHOWN.map((a) => a.id),
   )
 })
 test('a hand that shakes a little still presses, and one that moves turns the model', () => {

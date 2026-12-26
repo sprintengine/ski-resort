@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
 import { along } from '../public/along.js'
+import { AREAS } from '../public/areas.js'
 import { apart, atlas, dots, inside, readVillage } from '../public/houses.js'
 import { lay, levelled, packRoads, readRoads, traced, unpackRoads } from '../public/roads.js'
 import { newSkier, step } from '../public/ski.js'
-import { nearest, NORTH, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
+import { nearest, SIZE, unpack, unpackFar } from '../public/unpack.js'
 import { rooms } from '../tools/rooms.js'
 import { paving, settle, shared, waymarks } from '../tools/streets.js'
 
@@ -135,16 +136,16 @@ test('no house stands on a road or in another house, and neither do the poles an
 })
 test('from the end of the run in Wengen you can ski through the village to the station', async () => {
   const area = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },
-    { level: flat } = rooms(area, await unpackFar(file('far.bin'))),
+    { level: flat } = rooms(area, await unpackFar(file('far.bin')), AREAS.find((a) => a.id === 'wengen').stops),
     paved = paving(roads),
     way = routes.find((r) => r.to === 'Wengen' && r.long < 300),
     chunks = new Map()
   for (const [x, z] of way.points) {
-    const [c, r] = nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE))
-    if (!chunks.has(`${c}_${r}`)) chunks.set(`${c}_${r}`, (await unpack(file(`${c}_${r}.bin`), c, r)).height)
+    const [c, r] = nearest(area, Math.floor((x - area.west) / SIZE), Math.floor((z - area.north) / SIZE))
+    if (!chunks.has(`${c}_${r}`)) chunks.set(`${c}_${r}`, (await unpack(file(`${c}_${r}.bin`), c, r, area)).height)
   }
   const height = (x, z) => {
-      const y = chunks.get(nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE)).join('_'))(x, z)
+      const y = chunks.get(nearest(area, Math.floor((x - area.west) / SIZE), Math.floor((z - area.north) / SIZE)).join('_'))(x, z)
       return flat(x, z, paved.level(x, z, y))
     },
     world = {
@@ -186,9 +187,9 @@ test('a road goes over the rails, and not under them', async () => {
       for (let t = 0; t < 1; t += 1 / Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]))) {
         const [x, y, z] = [0, 1, 2].map((e) => a[e] + (b[e] - a[e]) * t)
         if (!at(x, z).length || !busy(x, z, -1)) continue
-        const [c, r] = nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE)),
+        const [c, r] = nearest(area, Math.floor((x - area.west) / SIZE), Math.floor((z - area.north) / SIZE)),
           key = `${c}_${r}`
-        if (!chunks.has(key)) chunks.set(key, (await unpack(file(`${key}.bin`), c, r)).height)
+        if (!chunks.has(key)) chunks.set(key, (await unpack(file(`${key}.bin`), c, r, area)).height)
         const ground = chunks.get(key)(x, z)
         if (Math.abs(ground - y) > 1) continue // a bridge
         crossed++

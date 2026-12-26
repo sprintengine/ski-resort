@@ -26,8 +26,8 @@ function* rails([a, b], from, to, sides = [-2.2, 0, 2.2]) {
 }
 
 test('ways.json is what tools/ways.js makes now, and it knows every lift', async () => {
-  const { out } = await work(new URL('../public/wengen/', import.meta.url).pathname)
-  assert.ok(text(out) === text(about.ways), 'run node tools/ways.js && node tools/village.js')
+  const { out } = await work('wengen')
+  assert.ok(text(out) === text(about.ways), 'run node tools/ways.js wengen && node tools/village.js wengen')
   for (const l of loops) assert.ok(about.ways.queues[W.named(l.kind, l.low)], name(l))
   assert.equal(Object.keys(about.ways.offs).length, loops.length + 2 * (planned.lifts.length - loops.length) + stations.length)
 })

@@ -11,9 +11,10 @@ const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
   W = N + 2 * PAD,
   LONG = N * CELL,
-  { west, north, data } = area(),
+  here = area(),
+  { west, north, data } = here,
   from = new URL(data, import.meta.url)
-const WOOD = 0.4 // the part of the trees that is drawn, which makes a wood as thick as it is on the first mountain
+const WOOD = 0.4 // the part of the trees that is drawn, which makes a wood as thick as it is on the first mountain. An area may say its own
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   ss = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 const get = async (name) => {
@@ -169,7 +170,7 @@ function piece(key, { H: heights, trees }) {
     }
   // What casts the shadows: the ground, with the trees and the buildings on it.
   const tall = H.slice(),
-    many = Math.round((trees.length / 5) * WOOD),
+    many = Math.round((trees.length / 5) * (map.wood ?? WOOD)),
     stand = [], // six numbers for each tree: where it stands, how tall it is, a number of its own, and whether it is bare
     clear = stands.clear.filter((c) => by(c, c.r))
   const raise = (a, b, y) => {
@@ -214,8 +215,9 @@ function piece(key, { H: heights, trees }) {
 }
 // The map has one more row of pieces all round it. They have no trees and no houses, and their ground goes on from the last of the
 // survey in the shape of the coarse map.
-let farAt = null
-const inside = (key) => nearest(...key.split('_').map(Number)).join('_')
+let farAt = null,
+  map = null // area.json, which has come before any piece is asked for
+const inside = (key) => nearest(map, ...key.split('_').map(Number)).join('_')
 function beyond(key, { H: last }) {
   const [c, r, a, b] = `${key}_${inside(key)}`.split('_').map(Number),
     H = new Float32Array(W * W)
@@ -252,7 +254,7 @@ async function begin() {
     [json, bytes, homes, ways, paths] = await Promise.all(files.map(get)),
     read = (data) => JSON.parse(new TextDecoder().decode(data)),
     roads = paths ? (await readRoads(paths)).roads.map((r) => traced(r)) : [],
-    about = read(json)
+    about = (map = read(json))
   about.ways = ways ? read(ways) : undefined // the page can do without it, but less well
   lines = about.runs.map((r) => trace(r.points))
   index(roads)
@@ -314,7 +316,7 @@ async function work() {
     const bytes = packed.get(key)
     if (bytes) {
       const real = inside(key),
-        came = await unpack(bytes, ...real.split('_').map(Number)),
+        came = await unpack(bytes, ...real.split('_').map(Number), here),
         p = piece(key, real === key ? came : beyond(key, came))
       postMessage({ piece: p }, buffers(p))
     } else postMessage({ missing: key })

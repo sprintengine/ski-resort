@@ -319,7 +319,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/pace.js` decides when a picture is drawn, and how sharp it is.
 - `public/lessons.js` knows the first lessons and when each one has been done, and `public/teacher.js` draws them.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
-  worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
+  worker that fetches it in pieces from a folder such as `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
   chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
@@ -405,5 +405,8 @@ The songs in `public/music` were made with Suno.
 The ground of the Wengen valley comes from [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) (© swisstopo).
 Its runs, lifts, railways, roads, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
 contributors, ODbL), and the land round it from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
-`tools/relief.js` makes the small model of Wengen from the same survey and map.
+The ground of St. Anton comes from the survey of Austria (© [BEV](https://www.bev.gv.at), CC BY 4.0) by way of
+[Mapterhorn](https://mapterhorn.com/attribution), its map from OpenStreetMap by way of [Overture Maps](https://overturemaps.org), and its trees
+from the [canopy height maps](https://registry.opendata.aws/dataforgood-fb-forests/) of Meta and WRI (CC BY 4.0, source imagery © 2016 Vantor).
+`tools/relief.js` makes the small model of it from the same survey and map.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

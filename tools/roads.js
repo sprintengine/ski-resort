@@ -1,34 +1,31 @@
 // Finds the roads in the cover of the chunks, joins them to the runs, the lifts and the stations, and works out how somebody who comes
-// off a run gets to the next lift or train. It reads the chunks, area.json, ways.json and far.bin in public/wengen, and writes
+// off a run gets to the next lift or train. It reads the chunks, area.json, ways.json and far.bin in public/<area>, and writes
 // roads.bin there. village.js moves the houses out of the way of these roads, so it has to run after this:
-//   node tools/ways.js [folder] && node tools/roads.js [folder] && node tools/village.js [folder]
+//   node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area>
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { atlas, dots, inside } from '../public/houses.js'
 import { BRIDGE, LINK, packRoads, ROUTE } from '../public/roads.js'
-import { CELL, COLUMNS, COVER, FIRST, nearest, NORTH, ROWS, SIDE, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
+import { CELL, COVER, SIDE, SIZE } from '../public/unpack.js'
+import { chunks, openArea } from './open.js'
 import { rooms } from './rooms.js'
-const dir = process.argv[2] || new URL('../public/wengen', import.meta.url).pathname,
-  read = (name) => fs.readFileSync(path.join(dir, name)),
-  area = { ...JSON.parse(read('area.json')), ways: JSON.parse(read('ways.json')) },
-  { level, lifts, trains, boxes } = rooms(area, await unpackFar(read('far.bin')))
+const opened = await openArea(...process.argv.slice(2)),
+  { place, dir, about: area, maps } = opened,
+  { level, lifts, trains, boxes } = rooms(area, maps, place.stops)
 
 /* ---------- the map ---------- */
-const W = (COLUMNS - FIRST) * SIDE,
-  L = ROWS * SIDE,
+const { west: WEST, north: NORTH, first: FIRST } = area,
+  W = (area.columns - FIRST) * SIDE,
+  L = area.rows * SIDE,
   LEFT = WEST + FIRST * SIZE,
-  cover = new Uint8Array(W * L),
-  chunks = new Map()
-for (let c = FIRST; c < COLUMNS; c++)
-  for (let r = 0; r < ROWS; r++) {
-    if (!fs.existsSync(path.join(dir, `${c}_${r}.bin`))) continue
-    const chunk = await unpack(read(`${c}_${r}.bin`), c, r)
-    chunks.set(`${c}_${r}`, chunk.height)
-    for (let j = 0; j < SIDE; j++)
-      cover.set(chunk.cover.subarray(j * SIDE, j * SIDE + SIDE), (r * SIDE + j) * W + (c - FIRST) * SIDE)
-  }
-const survey = (x, z) => chunks.get(nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE)).join('_'))(x, z),
+  cover = new Uint8Array(W * L)
+const chunk = await chunks(opened, ({ height, cover: own, column, row }) => {
+  for (let j = 0; j < SIDE; j++)
+    cover.set(own.subarray(j * SIDE, j * SIDE + SIDE), (row * SIDE + j) * W + (column - FIRST) * SIDE)
+  return height
+})
+const survey = (x, z) => chunk(x, z)(x, z),
   height = (x, z) => level(x, z, survey(x, z)),
   coverAt = (x, z) => cover[Math.round((z - NORTH) / CELL) * W + Math.round((x - LEFT) / CELL)],
   far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),

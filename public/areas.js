@@ -43,6 +43,33 @@ export const AREAS = [
       { id: 'schilthorn', name: 'Schilthorn', x: -10059, z: 1698, yaw: 1.25 },
     ],
   },
+  {
+    ...{ id: 'stanton', name: 'St. Anton', size: 2048, cell: 2, data: 'stanton/', west: -7424, north: -5376 },
+    stops: ['Langen', 'St. Anton'],
+    model: { x: -7424, z: -5376, size: 10752, wide: 14848 },
+    bottom: 'st-anton',
+    peaks: [
+      { name: 'Valluga', x: 553, z: -1972 },
+      { name: 'Trittkopf', x: -925, z: -1694 },
+      { name: 'Schindlerspitze', x: 1229, z: -1080 },
+      { name: 'Weißschrofenspitze', x: 3093, z: -1852 },
+      { name: 'Vordere Rendlspitze', x: 6422, z: 4527 },
+      { name: 'Omeshorn', x: -5939, z: -5016 },
+      { name: 'Untere Wildgrubenspitze', x: -6027, z: -2696 },
+    ],
+    starts: [
+      { id: 'galzig', name: 'Galzig', x: 1485, z: 606, yaw: 1.16 },
+      { id: 'valluga', name: 'Valluga', x: 561, z: -1655, yaw: 2.37 },
+      { id: 'kapall', name: 'Kapall', x: 3263, z: -980, yaw: 2.24 },
+      { id: 'rendl', name: 'Rendl', x: 4780, z: 3824, yaw: 0.15 },
+      { id: 'st-anton', name: 'St. Anton', x: 4480, z: 1250, yaw: -2.3 },
+      { id: 'st-christoph', name: 'St. Christoph', x: 971, z: 1361, yaw: -2.03 },
+      { id: 'stuben', name: 'Stuben', x: -3700, z: 90, yaw: 1.8 },
+      { id: 'albona', name: 'Albona', x: -2372, z: 2293, yaw: -0.09 },
+      { id: 'zurs', name: 'Zürs', x: -3104, z: -3562, yaw: -2.18 },
+      { id: 'trittkopf', name: 'Trittkopf', x: -1588, z: -2407, yaw: 0.89 },
+    ],
+  },
 ]
 const find = (id) => AREAS.find((a) => a.id === id)
 // An address that ends in ?area=wengen has chosen already, so that friends can share it. It can add &from=murren.
