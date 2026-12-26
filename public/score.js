@@ -80,8 +80,10 @@ export function trick(points, made) {
       best = points > (score.best?.points || 0)
     if (points > (score.top?.points || 0)) score.top = { points, name }
     if (best) kept.best = score.best = { points, name }
-    if (best || !kept.landed) {
-      kept.landed = true
+    // Knees that are pulled up before a landing are a grab as well, but whoever does only that has not found the rest yet.
+    const turned = !!(made.flips || made.halves)
+    if (best || (turned && !kept.landed)) {
+      kept.landed ||= turned
       keep()
     }
     land(points, made, name, best && !first)
