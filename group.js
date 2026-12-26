@@ -14,6 +14,7 @@ const FIELDS = 10 // numbers in one report of where a skier is
 const RATE = 40 // messages that one player may send in a second
 const RARE = 6 // and how many of those may be more than a report
 const ASKS = 3 // seconds from one look at the book of records to the next
+const CLAIMS = 1 // seconds from one record to the next of the same kind, because each one is written down, and may be told to everybody
 // What this server can do besides passing on reports. A game that does not find the number in the first answer is on an older server
 // and keeps its records to itself.
 export const ABLE = 2
@@ -63,7 +64,7 @@ const SOON = 1.5, // seconds. Whoever has not been heard from for longer is not 
 const EVENTS = {
   hit(me, [who, dx, dz, close], group, t) {
     const them = group.near(who, t)
-    if (!them || them === me || !small(40, dx, dz) || !(close >= 5 && close <= 60)) return false
+    if (!them || them === me || !small(40, dx, dz) || !small(60.01, close) || close < 5) return false
     if (!(them.last.flags & OPEN) || apart(me.last, them.last) > 15) return false
     // Nobody is knocked over again and again, least of all by the same person.
     if (t - (them.struck.get(me.id) ?? -1e9) < 30 || !again(them.struck, 'any', t, 4)) return false
@@ -91,6 +92,7 @@ const EVENTS = {
 }
 const LENGTHS = { hit: 5, throw: 9, ball: 4, down: 6 } // with the name in front
 
+const SECRET = /^[\w-]{16,64}$/
 // Turns the secret that a game sends into what stands in the book, so that the book does not have the secret either.
 async function keyOf(who) {
   const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(who))
@@ -142,7 +144,7 @@ export class Group {
         outfit: Number.isInteger(m.hi.outfit) ? Math.abs(m.hi.outfit) % 8 : 0,
       }
       // It only tells the same person from another one in the book of records, and nobody else is ever told.
-      if (typeof m.hi.who === 'string' && /^[\w-]{16,64}$/.test(m.hi.who)) me.who = m.hi.who
+      this.known(me, m.hi.who)
       const all = [...this.players.values()].filter((p) => p.hi && p !== me).map((p) => p.hi)
       me.send(JSON.stringify({ clock: (now - this.began) / 1000, all, v: ABLE }))
       this.tell(me, { join: me.hi })
@@ -162,16 +164,21 @@ export class Group {
     if (m.e) this.event(me, m.e, now / 1000)
     else this.later(this.records(me, m, now).catch((e) => console.error('The book of records:', e.message)))
   }
+  known(me, who) {
+    if (!me.who && typeof who === 'string' && SECRET.test(who)) me.who = who
+  }
   event(me, e, t) {
     if (!Array.isArray(e) || typeof e[0] !== 'string' || !Object.hasOwn(LENGTHS, e[0]) || e.length !== LENGTHS[e[0]] || !this.near(me.id, t)) return
     if (EVENTS[e[0]](me, e.slice(1), this, t)) this.tell(me, { e: [me.id, ...e] })
   }
-  async records(me, { rec, board, forget }, now) {
+  async records(me, { rec, board, forget, who }, now) {
+    // Somebody may only want to be on the board, or off it, long after they said hello.
+    this.known(me, who)
     const say = (m) => this.players.get(me.id) === me && me.send(JSON.stringify(m)),
       key = me.who && (await (me.key ??= keyOf(me.who)))
     if (rec) {
       const { c, v, ver, more } = rec
-      if (typeof c !== 'string' || !this.kinds.has(c)) return
+      if (typeof c !== 'string' || !this.kinds.has(c) || !again(me.did, c, now / 1000, CLAIMS)) return
       const no = key ? me.seen.doubt(now / 1000, c, v, ver, more) : 'who'
       if (no) return say({ rec: { c, no } })
       const value = Math.round(v * 1000) / 1000,

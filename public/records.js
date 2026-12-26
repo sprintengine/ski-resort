@@ -64,7 +64,7 @@ export function open(area, { line = () => null, heard = () => {}, now = Date.now
         better = old === undefined || (low(c) ? v < old : v > old)
       if (better && live() && settings.get('game.board')) {
         sent.set(id, v)
-        setTimeout(() => live()?.tell({ rec: { c, v, ver: VERSION, more: made } }), SEEN)
+        setTimeout(() => live()?.tell({ rec: { c, v, ver: VERSION, more: made }, who: secret() }), SEEN)
       }
       return { best: !!all, today: !!day, was }
     },
@@ -81,7 +81,8 @@ export function open(area, { line = () => null, heard = () => {}, now = Date.now
       book.forget(ME)
       save('records', { ...load('records'), [area]: book.dump(now()) })
       const there = live()
-      there?.tell({ forget: 1 })
+      // The secret goes with it, because whoever does not want to be on the board has not told it yet.
+      there?.tell({ forget: 1, who: secret() })
       // The board that is on the screen loses them at once.
       for (const lists of shared ? [shared.day, shared.all] : [])
         for (const c in lists) lists[c] = lists[c].filter((r) => !r[4])

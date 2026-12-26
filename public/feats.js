@@ -109,7 +109,7 @@ export function crier(el) {
   const [what, value, why] = el.children
   return {
     cheer: (...all) => mine.push(all),
-    news: (...all) => theirs.push(all),
+    news: (...all) => theirs.length < 3 && theirs.push(all), // nobody wants to hear them minutes later
     // `later` holds them back while something else is on the screen.
     show(now, later) {
       if (later) until = 0

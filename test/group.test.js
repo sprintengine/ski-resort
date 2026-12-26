@@ -52,6 +52,7 @@ test('somebody who runs into you is believed when they are close and you can be 
   a.say({ e: ['hit', a.id, 1, 2, 9] })
   a.say({ e: ['hit', b.id, 1, 200, 9] })
   a.say({ e: ['hit', b.id, 1, 2, 3] })
+  a.say({ e: ['hit', b.id, 1, 2, '9'] })
   assert.equal(b.count('e'), 0)
   m.wait(1)
   a.at(0, 0)
@@ -254,6 +255,34 @@ test('an older game that has no secret can do everything but be written down', a
   a.say({ rec: { c: 'jump', v: 24 } })
   await m.done()
   assert.equal(a.last('rec').no, 'who')
+})
+test('somebody who said hello without the secret can still be written down, and taken out again', async () => {
+  const m = mountain(),
+    who = 'a-secret-of-her-own',
+    jump = async (o, v, more = {}) => {
+      for (let i = 0; i < 40; i++) {
+        m.wait(0.07)
+        o.at(i, 0, i > 5 && i < 30 ? AIR : 0)
+      }
+      o.say({ rec: { c: 'jump', v }, ...more })
+      await m.done()
+    }
+  const a = m.come('Ada', 5)
+  await jump(a, 24, { who })
+  assert.equal(a.last('rec').all, 1)
+  a.say({ rec: { c: 'jump', v: 24.1 }, who })
+  await m.done()
+  assert.equal(a.count('rec'), 1, 'one of a kind in a second')
+  m.g.drop(a.id)
+  const b = m.come('Ada', 5)
+  m.wait(1)
+  b.say({ forget: 1 })
+  await m.done()
+  assert.equal(b.count('forget'), 0)
+  b.say({ forget: 1, who })
+  await m.done()
+  assert.equal(b.count('forget'), 1)
+  assert.deepEqual(m.book.board(1e12 + 2e6).all, {})
 })
 test('the broom needs its secret', () => {
   assert.equal(broom('/play?area=home&name=Ada', 'Bearer x', 'x'), 'Ada')
