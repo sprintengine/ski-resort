@@ -3,6 +3,7 @@ import { area, start as chosen } from './areas.js'
 import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
+import * as headroom from './headroom.js'
 import * as clock from './clock.js'
 import { calm, newSkier, press as pressFor, rocky, sheer, slant, SOON, step, tapped, way } from './ski.js'
 import { shape } from './body.js'
@@ -99,11 +100,17 @@ const card = () => {
 }
 const wish = new URLSearchParams(location.search)
 let quality, sharp
+// A phone or a tablet does not say how strong it is, so it finds out while it is being played on.
+const remembered = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) } // it may not even let itself be touched
+const hand = matchMedia('(pointer: coarse)').matches,
+  known = hand ? headroom.load(remembered, Date.now()) : null
+let room = hand ? headroom.begin(known) : null, // which step of the ladder it is on
+  climbing = false // whether that ladder counts, and nobody has chosen a quality
 const page = { wide: 0, high: 0 } // how big the picture is, in points. The size of the window would also change while somebody zooms.
 const size = () => {
   page.wide = $('#c').clientWidth || innerWidth
   page.high = $('#c').clientHeight || innerHeight
-  gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp.at, devicePixelRatio, page.wide, page.high))
+  gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp.at, devicePixelRatio, page.wide, page.high, quality.dots ?? (hand ? headroom.DOTS : undefined)))
   gl.setSize(page.wide, page.high, false)
   U.res.value.set(page.wide, page.high)
   cam.aspect = page.wide / page.high
@@ -111,13 +118,37 @@ const size = () => {
 }
 // Changes it at any time, also while somebody is skiing. quality.js lists the names, and any other one is chosen here.
 export function enrich(name, strokes) {
-  quality = choice(name && name !== 'auto' ? name : guess(card(), matchMedia('(pointer: coarse)').matches), strokes)
+  climbing = hand && (!name || name === 'auto')
+  const step = headroom.LADDER[room?.at]
+  quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes)
   paint.rich(quality)
-  sharp = sharpness(Math.min(devicePixelRatio, quality.sharp), quality.least)
+  sharp = climbing
+    ? sharpness(Math.min(devicePixelRatio, step.sharp), step.sharp)
+    : sharpness(Math.min(devicePixelRatio, quality.sharp), quality.least)
   size()
 }
 // What the address names counts until something is chosen in the menu.
-enrich(wish.get('quality') || settings.get('graphics.quality'), wish.get('strokes') || settings.get('graphics.strokes'))
+const wished = () => [wish.get('quality') || settings.get('graphics.quality'), wish.get('strokes') || settings.get('graphics.strokes')]
+enrich(...wished())
+// Takes the picture to another step of the ladder.
+function climb(next) {
+  const { at } = room
+  room = next
+  if (climbing && room.at !== at) enrich(...wished())
+}
+let thrownOut = known?.at // when the browser last threw the page out, which is remembered for a while
+const note = (running) => room && headroom.save(remembered, room, running, thrownOut)
+// How many seconds one picture takes, all of it. A card draws when it likes, and only has to be done once somebody reads a dot.
+const dot = new Uint8Array(4)
+function costs() {
+  const c = gl.getContext(),
+    done = () => c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, dot)
+  done()
+  const from = performance.now()
+  draw()
+  done()
+  return (performance.now() - from) / 1000
+}
 addEventListener('resize', size)
 settings.on('graphics.scale', size, false)
 
@@ -910,9 +941,11 @@ function toggleMap() {
     el.inert = true
     el.style.opacity = 0
     last = performance.now()
+    // A phone has no room for two mountains for longer than it must.
+    if (hand) model?.free()
     setTimeout(() => {
       el.remove()
-      model?.free()
+      if (!hand) model?.free()
     }, 350)
     return
   }
@@ -1004,8 +1037,10 @@ document.addEventListener('visibilitychange', () => {
   for (const k in key) key[k] = false
   touch.drop()
   if (document.hidden && !net && !waits()) pause.open()
+  note(!document.hidden) // a page that is out of sight may be thrown out for any reason
   level({ still: document.hidden || !!stopped, away: document.hidden && document.documentElement.classList.contains('coarse') })
 })
+addEventListener('pagehide', () => playing && note(false))
 const still = () => (pause.on || glass.on) && !net
 function standStill() {
   if (stopped) return
@@ -1039,7 +1074,9 @@ settings.on('graphics.scale', redraw, false)
 settings.on(
   ['graphics.quality', 'graphics.strokes'],
   () => {
-    enrich(settings.get('graphics.quality'), settings.get('graphics.strokes'))
+    enrich(settings.get('graphics.quality'), settings.get('graphics.strokes')) // which counts more than the address from now on
+    wish.delete('quality')
+    wish.delete('strokes')
     redraw()
   },
   false,
@@ -1112,7 +1149,36 @@ function begin(name) {
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()
   frame(last)
+  if (hand) {
+    drawAll()
+    if (!known && climbing) climb(headroom.probed(room, 1000 * Math.min(...[0, 1, 2, 3].map(costs).slice(2))))
+    note(true)
+  }
   gl.setAnimationLoop(tick)
+}
+// A phone only builds what it needs to draw something when it is first drawn, and stands still for it. So one of everything that comes
+// later, such as a fall, is drawn once while the picture is still covered.
+function drawAll() {
+  const back = [],
+    ask = scene.onBeforeRender
+  scene.traverse((o) => {
+    const { geometry: g } = o
+    back.push([o, o.visible, o.frustumCulled, g?.instanceCount, o.count])
+    o.visible = true
+    o.frustumCulled = false
+    if (g?.isInstancedBufferGeometry) g.instanceCount = 1
+    if (o.isInstancedMesh) o.count = 1
+  })
+  scene.onBeforeRender = () => {}
+  gl.render(scene, cam)
+  scene.onBeforeRender = ask
+  // The other way round, because several things may share one shape.
+  for (const [o, visible, culled, many, count] of back.reverse()) {
+    o.visible = visible
+    o.frustumCulled = culled
+    if (o.geometry?.isInstancedBufferGeometry) o.geometry.instanceCount = many
+    if (o.isInstancedMesh) o.count = count
+  }
 }
 // start.js calls this once a mountain has been chosen and is ready.
 export async function play({ name, together: company }) {
@@ -1256,20 +1322,29 @@ function frame(now) {
   U.t.value = now / 1000
   paint.light(hour)
   // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
-  if (frames === 1 || shadowNow(now, 60)) paint.follow(gl, now, frames === 1)
+  if (frames === 1 || shadowNow(now, hand ? 30 : 60)) paint.follow(gl, now, frames === 1)
   if (map?.covers && (rides?.riding || ride)) map.model?.wake()
   // Frames that are late for another reason than the card do not count: under the map, in a window at the back, and at the start.
   // Nor do any while the player has chosen how sharp the picture is.
-  if (map?.covers || !inUse() || frames < 240 || settings.get('graphics.scale') !== 'auto') taken = drawn = 0
+  if (map?.covers || !inUse() || frames < (climbing ? 60 : 240) || settings.get('graphics.scale') !== 'auto') taken = drawn = 0
   else {
     taken += dt
     drawn++
   }
   if (taken > LOOK) {
-    const before = sharp.at
-    sharp = judge(sharp, taken / drawn, limit())
+    const gap = taken / drawn
+    if (climbing) {
+      const { held, hot } = room
+      climb(headroom.look(room, { gap, dt: taken, limit: limit(), quiet: !!(ride || rides?.on || doll || waits()), cost: costs }))
+      if (room.held !== held) note(true)
+      if (room.hot && !hot && settings.get('graphics.fps') > 30)
+        tell('Is it getting warm? A frame limit of 30 keeps it cooler, and the battery lasts longer. It is in the settings')
+    } else {
+      const before = sharp.at
+      sharp = judge(sharp, gap, limit())
+      if (sharp.at !== before) size()
+    }
     taken = drawn = 0
-    if (sharp.at !== before) size()
   }
 
   const chair = lift.count(clock.liftSeconds(sec)) // the number of the chair that is loading
@@ -1406,7 +1481,7 @@ function frame(now) {
   U.me.value.set(body.x, ride || rides?.riding ? 9 : Math.max(0, body.y - ground), body.z)
   drift(dt)
   if (WIDE) {
-    world.follow(body.x, body.z, me.v.x, me.v.z, dt, Math.min(1.2, 80 * dt)) // at most 8 % of a frame
+    world.follow(body.x, body.z, me.v.x, me.v.z, dt, Math.min(1.2, 80 * dt) * (hand && frames < 300 ? 0.5 : 1)) // at most 8 % of a frame, and less while a phone gets going
     paint.move(world.origin)
   }
   herd(body, now / 1000, dt)
@@ -1529,6 +1604,7 @@ async function travel(x, z, limit = Infinity) {
 }
 // The game is ready once its shaders are compiled, its ground is on the graphics card and its light is painted.
 export const ready = (async () => {
+  if (wanted()) import('./teacher.js').catch(() => {}) // it is not fetched in the first seconds of play
   await gl.compileAsync(scene, cam)
   paint.light(clock.hourAt(seconds()))
   if (WIDE) {
@@ -1538,7 +1614,14 @@ export const ready = (async () => {
   } else await paint.develop(gl, rest)
 })()
 // A tablet may take the graphics card away while another app is open, and with it everything that only the card had.
+$('#c').addEventListener('webglcontextlost', () => {
+  if (!room) return
+  thrownOut = Date.now()
+  room = headroom.lost(room)
+  note(playing)
+})
 $('#c').addEventListener('webglcontextrestored', async () => {
+  if (room) enrich(...wished())
   if (WIDE) {
     world.forget()
     around?.again()
@@ -1619,6 +1702,7 @@ window.G = {
     return { all: +all.toFixed(1), cpu: +(cpu / n).toFixed(1), calls: gl.info.render.calls, triangles: gl.info.render.triangles }
   },
   enrich,
+  room: () => room,
   sharp: () => gl.getPixelRatio(),
   pause,
   fps: async (ms = 2000) => {

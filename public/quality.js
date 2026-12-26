@@ -1,9 +1,12 @@
 // How rich the picture is, from the plainest to the richest. Nothing here loads anything, so a menu can show the lists.
 // `sharp` is the most dots for each point of the page, and `least` is how far that may fall when frames come late. `grain` is how
 // big the brush strokes are: half as big means four times as many. `close` turns on the coat of fine snow and the stone round you.
-// `trees` stretches how far the rich trees reach. `live` is how many of the other skiers hold themselves in a
+// `trees` stretches how far the rich trees reach, and beyond `far` metres a tree is only a mark. `live` is how many of the other skiers hold themselves in a
 // way of their own, `near` stretches how far away their bodies are finely made, and `folds` is whether clothes have any.
+// `phone` is for a device that is held in the hands, and for a computer that cannot do more. Fewer dots hardly help a phone, which has
+// to work out every corner of every stroke, so it has fewer of those. Nobody chooses it by the graphics card. headroom.js does.
 export const QUALITY = {
+  phone: { sharp: 1, least: 0.75, grain: 1.5, close: false, trees: 0.4, live: 5, near: 0.4, folds: false, dots: 0.9e6 },
   low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 0.6, live: 10, near: 0.5, folds: false },
   medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 0.8, live: 20, near: 0.75, folds: true },
   high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 1.1, live: 34, near: 1, folds: true },

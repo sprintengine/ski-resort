@@ -9,11 +9,12 @@ settings
     id: 'graphics.quality',
     tab: 'Graphics',
     label: 'Quality',
-    hint: 'Automatic goes by your graphics card.',
+    hint: 'Automatic goes by your graphics card, or by how well your phone or tablet keeps up.',
     type: 'choice',
     // `auto` is not a quality, so whoever looks it up finds none and works one out.
     options: [
       ['auto', 'Automatic'],
+      ['phone', 'Lightest'],
       ['low', 'Low'],
       ['medium', 'Medium'],
       ['high', 'High'],

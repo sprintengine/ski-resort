@@ -12,7 +12,7 @@ const IDLE = 0.07, // how fast it turns by itself, in radians a second
   FOV = 26,
   NEAR = { mouse: 17, touch: 26 }, // how many pixels from a place to start still count as pointing at it
   NAMES = 60, // pixels that are kept free for a name above the mountains and below them
-  DOTS = 2.4e6 // the most that it draws, so that it stays smooth and small on a big tablet
+  DOTS = globalThis.matchMedia?.('(pointer: coarse)').matches ? 1.2e6 : 2.4e6 // the most that it draws, so that it stays smooth and small on a big tablet
 
 // Tells a press from a drag. A finger is less steady than a mouse, so it may move further.
 export function hand() {

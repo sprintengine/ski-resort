@@ -16,5 +16,6 @@ export function pacer() {
 
 const MOST = 8.3e6 // the dots of a 4K screen
 // How many dots there are to one point of the page. `scale` is a part of what the screen has, in percent, or 'auto' for `auto`.
-export const dotsFor = (scale, auto, screen, wide, high) =>
-  Math.min(scale === 'auto' ? auto : (screen * scale) / 100, Math.sqrt(MOST / Math.max(1, wide * high)))
+// There are never more than `most` in the whole picture.
+export const dotsFor = (scale, auto, screen, wide, high, most = MOST) =>
+  Math.min(scale === 'auto' ? auto : (screen * scale) / 100, Math.sqrt(most / Math.max(1, wide * high)))
