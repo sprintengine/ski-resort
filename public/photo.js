@@ -3,6 +3,8 @@
 //   onPhoto(({ canvas, camera, hour, blob }) => ..)   `canvas` holds the whole photo only until the listener returns, `camera` is where it was
 //                                                     taken from, and `blob` is a promise of the finished file, or of null
 // It answers with a function that stops the listening.
+import { stroke } from './strokes.js'
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const half = (fov) => Math.tan((fov * Math.PI) / 360)
 
@@ -20,8 +22,10 @@ export const onPhoto = Object.assign((f) => (heard.add(f), () => heard.delete(f)
 
 /* ---------- the lens ---------- */
 const WIDE = 75,
-  LONG = 12,
+  LONG = 12, // which a longer lens may change, see `lengthen`
   PLAIN = 55 // degrees from the bottom of the picture to the top, as it is taken out
+let longest = LONG
+export const lengthen = (fov) => (longest = Math.min(longest, fov))
 export const newLens = (yaw) => ({ yaw, up: 0, fov: PLAIN, to: PLAIN })
 // Turns it, in radians.
 export function turn(l, yaw, up) {
@@ -29,7 +33,7 @@ export function turn(l, yaw, up) {
   l.up = clamp(l.up + up, -1.2, 1.3)
 }
 // Makes the picture `k` times as wide. The glass takes a moment to get there.
-export const zoom = (l, k) => (l.to = clamp(l.to * k, LONG, WIDE))
+export const zoom = (l, k) => (l.to = clamp(l.to * k, longest, WIDE))
 export const settle = (l, dt) => (l.fov += (l.to - l.fov) * (1 - Math.exp(-14 * dt)))
 // How many times as big everything is as without the lens.
 export const power = (fov) => half(PLAIN) / half(fov)
@@ -100,11 +104,19 @@ export function finder(l, { take, close, hint }) {
   note.innerHTML = hint
   el.append(note)
   let hush = setTimeout(() => (note.innerHTML = ''), 6000)
-  const say = (text) => {
+  const say = (text, ms = 2500) => {
     clearTimeout(hush)
     note.textContent = text
-    hush = setTimeout(() => (note.textContent = ''), 2500)
+    hush = setTimeout(() => (note.textContent = ''), ms)
   }
+  // What is in the picture, and under it what the sketchbook still waits for.
+  const about = document.createElement('div'),
+    names = document.createElement('span'),
+    want = document.createElement('b')
+  about.className = 'sees'
+  want.style.clipPath = stroke(5, 0.02, 0.05)
+  about.append(names, want)
+  el.append(about)
 
   const fingers = new Map(),
     apart = () => {
@@ -136,6 +148,11 @@ export function finder(l, { take, close, hint }) {
   let written = ''
   return {
     say,
+    sees({ names: all, want: text }) {
+      const line = all.join(', ')
+      if (names.textContent !== line) names.textContent = line
+      if (want.textContent !== text) want.textContent = text
+    },
     step() {
       const text = `${power(l.fov).toFixed(1)}×`
       if (text !== written) more.textContent = written = text
@@ -147,15 +164,26 @@ export function finder(l, { take, close, hint }) {
       el.append(o)
       o.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 160, easing: 'ease-out' }).onfinish = () => o.remove()
     },
-    // The photo itself, small, for a moment.
-    show(blob) {
-      el.querySelector('img')?.remove()
-      const o = Object.assign(new Image(), { src: URL.createObjectURL(blob), alt: 'The photo that you have taken' })
+    // The photo itself, small, for a moment. With `words`, as { head, text }, it is a print that goes into the sketchbook.
+    show(blob, words) {
+      el.querySelector('figure')?.remove()
+      const o = document.createElement('figure'),
+        img = Object.assign(new Image(), { src: URL.createObjectURL(blob), alt: 'The photo that you have taken' })
+      o.append(img)
+      if (words) {
+        const line = document.createElement('figcaption')
+        line.append(Object.assign(document.createElement('small'), { textContent: words.head }), Object.assign(document.createElement('b'), { textContent: words.text }))
+        o.className = 'kept'
+        o.append(line)
+      }
       el.append(o)
-      setTimeout(() => {
-        o.remove()
-        URL.revokeObjectURL(o.src)
-      }, 2500)
+      setTimeout(
+        () => {
+          o.remove()
+          URL.revokeObjectURL(img.src)
+        },
+        words ? 4500 : 2500,
+      )
     },
     remove() {
       clearTimeout(hush)

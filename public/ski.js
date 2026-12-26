@@ -214,6 +214,8 @@ export function fallen(me, world, p, down, dt) {
   if (me.firm > FIRM) me.below = 0
   return dead
 }
+// The same for somebody who tumbles, whatever has knocked them over: `hip` is where the middle of them is.
+export const tumbled = (me, world, hip, dt) => fallen(me, world, hip, hip.y < world.height(hip.x, hip.z) + 0.6, dt)
 // Whether somebody who goes on as they do now comes to a deadly wall within a few seconds.
 export function cliffAhead(world, p, v) {
   const speed = Math.hypot(v.x, v.z)

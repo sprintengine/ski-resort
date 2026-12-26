@@ -239,7 +239,8 @@ export function menu({ entries, head, opened, closed } = {}) {
     inner.replaceChildren(make('header', {}, make('h2', { textContent: 'Settings' }), back), bar, list)
     if (focus) bar.querySelector('[tabindex="0"]').focus({ preventScroll: true })
   }
-  // A page that is only there to be read. `all` has what is on it, as groups with a title, a note and the moves in it.
+  // A page that is only there to be read. `all` has what is on it, as groups with a title, a note and the moves in it. A move may
+  // have a button of its own, as `act`, which leaves the page.
   function sheet(title, all) {
     clear()
     page = 'list'
@@ -257,10 +258,21 @@ export function menu({ entries, head, opened, closed } = {}) {
             .map((k) => (by === 'keys' ? words(`<b>${k}</b>`) : `<b>${k}</b>`))
             .join(' or ')
         how.innerHTML = m[by].map(step).join(' + ')
+        if (m.act)
+          how.append(
+            make('button', {
+              type: 'button',
+              textContent: m.act.text,
+              onclick() {
+                m.act.does()
+                api.back()
+              },
+            }),
+          )
         list.append(
           make(
             'div',
-            { className: 'row move', tabIndex: 0 },
+            { className: 'row move', tabIndex: m.act ? -1 : 0 },
             make('div', { className: 'what' }, make('span', { textContent: m.name }), make('small', { textContent: m.what })),
             how,
             make('output', { textContent: m.points }),
@@ -318,7 +330,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     const tabs = settings.tabs()
     go(tabs[(tabs.indexOf(tab) + by + tabs.length) % tabs.length])
   }
-  const reachable = () => [...inner.querySelectorAll('button:not(:disabled, [tabindex="-1"]), input, .move')]
+  const reachable = () => [...inner.querySelectorAll('button:not(:disabled, [tabindex="-1"]), input, .move:not([tabindex="-1"])')]
 
   function onKey(e) {
     if (el.inert) return // something else lies over the menu

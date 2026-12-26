@@ -8,7 +8,8 @@ import { nameOf, partsOf, SHAPES, tally, timesOf, worth } from './tricks.js'
 import { banked, lostAll } from './sound.js'
 
 const KEY = 'tricks',
-  store = globalThis.localStorage
+  // A browser that has been told to keep nothing does not even let it be touched, so that only happens where it is caught.
+  store = { getItem: (k) => globalThis.localStorage.getItem(k), setItem: (k, v) => globalThis.localStorage.setItem(k, v) }
 const kept = { best: null, landed: false, hints: 0 }
 try {
   Object.assign(kept, JSON.parse(store.getItem(KEY)))

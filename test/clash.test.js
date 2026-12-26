@@ -19,6 +19,7 @@ function game(more = {}) {
     away: () => false,
     racing: () => false,
     calm: () => false,
+    always: () => [],
     ok: () => true,
     fall: (close, cause, words) => falls.push(words),
     ...{ tumble() {}, burst() {}, nudge() {}, gust() {} },
@@ -41,6 +42,27 @@ test('somebody who stands there is not shoved away by whoever runs into them', (
   clash.step(0.05, 0)
   assert.equal(falls.length, 0)
   assert.ok(Math.hypot(me.v.x, me.v.z) < 0.01, `${me.v.z}`)
+})
+test('whoever is always there rocks and stays where they are, and the one who was too fast falls', () => {
+  const rocks = [],
+    lotti = { id: 'lotti', name: 'Lotti', x: 0, y: 0, z: 0, p: { yaw: 0, skid: 0, speed: 0, down: 0 }, rock: (much) => rocks.push(much) },
+    against = (speed, more) => {
+      rocks.length = 0
+      const { me, falls, said, clash } = game({ always: () => [lotti], ...more })
+      for (let i = 0; i < 10; i++) {
+        me.p.z = -3 + (3 * i) / 10
+        me.v.z = speed
+        clash.step(0.05, 0)
+        if (falls.length) break
+      }
+      assert.ok(lotti.x === 0 && lotti.z === 0 && !lotti.hit && !said.length)
+      return { falls: falls.length, rocks: Math.max(0, ...rocks), v: me.v.z }
+    }
+  assert.deepEqual([against(12).falls, against(12).rocks], [1, 1])
+  assert.deepEqual([against(3.5).falls, against(3.5).rocks], [0, 1])
+  assert.equal(against(12, { calm: () => true }).falls, 0, 'not beside a lift')
+  const slow = against(0.3)
+  assert.ok(!slow.falls && !slow.rocks && slow.v < 0.3, 'whoever stops there to talk only touches them')
 })
 test('when two knock over the same one, both see what the server passed on', () => {
   const a = game(),

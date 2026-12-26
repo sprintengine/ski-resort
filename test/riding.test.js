@@ -51,10 +51,10 @@ test('a report has room for the kind and for a page of the look, and old games r
   const low = BALL | PLOUGH | kindBits(1) | 512
   for (const n of [1, 2, 3])
     for (const page of [0, 1, 65535])
-      for (const skin of [0, 3]) {
-        const flags = withPage(low, page, n, skin)
+      for (const [skin, hat] of [[0, false], [3, false], [0, true], [3, true]]) { // prettier-ignore
+        const flags = withPage(low, page, n, skin, hat)
         assert.ok(Number.isSafeInteger(flags))
-        assert.deepEqual(pageOf(JSON.parse(JSON.stringify(flags))), { n, page, skin })
+        assert.deepEqual(pageOf(JSON.parse(JSON.stringify(flags))), { n, page, skin, hat })
         assert.equal(flags | 0, low, 'the low bits are as they were')
         assert.equal(shapeOf(flags), shapeOf(low))
       }

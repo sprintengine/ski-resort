@@ -51,8 +51,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Leave the queue again | E, or hold S for a moment |
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
+| Talk to somebody, or use what is in front of you, such as the sign of a timed run | E |
 | Pick up a snowball, and throw it at whoever has the ring round them | F, and F again |
-| Use what is in front of you, such as the sign of a timed run | E |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
 | Turn the sound and music off and on | N |
@@ -80,7 +80,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Crouch, and let go to jump | the lowest button (A on many pads) |
 | Get up | the lowest button |
 | Skip to the top of a lift | the lowest button or the left one |
-| Use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
+| Talk to somebody, or use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
@@ -115,8 +115,21 @@ Off the runs it stays where you point it, and pushing on takes you there. If you
 hide you give way, and behind a house it comes closer, or swings round, so that you always see yourself. The drone keeps a mountain
 behind you, and turning it chooses another one.
 
-You stand still behind the camera in your hand, and everybody else goes on. On a lift you can take it out as well. A photo is as sharp as a
-4K screen, and goes to your downloads, to your pictures in the desktop game, or to whatever a phone shares it with.
+You stand still behind the camera in your hand, and everybody else goes on. On a lift you can take it out as well. It tells you what it
+sees, and the menu has a sketchbook that asks for about twenty photos on each mountain: a peak in the last sun, somebody going past, an ibex
+at dawn. A photo that fits takes the place of the pencil drawing. The camera gets a longer lens when you have ten of them.
+The book keeps small copies in the browser, and you can save or share one from there. A setting also saves every photo as a file, as sharp
+as a 4K screen. The desktop game does that by itself. Deer live in the woods, and in the Wengen valley there are ibex and
+chamois on the steep ground.
+
+A few people are always in the same place, each beside a pole with an orange pennant: at the hut at the top and at the foot of the lift,
+or at six places round Wengen. Stop beside one and press E, or the button that says Talk. They have something for you to do: take
+bread to somebody while it is warm, look for a glove, tell somebody that the last chair is about to go, or show Tim the way down, who skis
+where you have skied and calls when you are too far ahead. An orange name in the picture says where to go. Nobody is ever cross. If
+you do not stop on the way and do not fall, you get a star. The menu has a page with your jobs, where you can also leave one for today, and
+the sketchbook has a stamp for some of them. One job on each mountain earns you a woolly hat, which you can then wear instead of the
+helmet. When you ski alone, Ida and Lotti let you wait by the stove for the first light or the last. Your friends see your hat, but not what
+you carry, nor Tim.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
@@ -135,6 +148,7 @@ down in a burst of snow, with the skis flying. The people of the mountain get up
 
 For a snowball, come within 32 m of somebody. A ring closes round the nearest one in front of you, and the ball finds its own way to them.
 Your hits are counted.
+The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
 
 Friends can run into you and hit you with a snowball too, but never at the start, in a queue, on a lift, in a timed run or when you have
 only just got up, and not again and again. If you want none of it, turn off **Crash into people** or **Other players can hit you with
@@ -168,7 +182,7 @@ know, a train only tells you the names of stations that you know, and after a cl
 took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.
 
 Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
-**What you have explored** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
+**Explored** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
 trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with. Going back
 to skiing freely loses nothing.
 
@@ -293,6 +307,13 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
   `public/views.js` chooses between the near view, the far one and the drone, which is in `public/drone.js`.
 - `public/photo.js` is the camera in your hand. `onPhoto` in it tells whoever wants to know about each photo.
+- `public/subjects.js` works out what is in a photo, and `public/challenges.js` has the pages of the sketchbook that ask for it. Another page
+  is one more line there. `public/journal.js` keeps which are done, `public/album.js` the pictures, which stay in the browser, and
+  `public/sketchbook.js` draws the book, with the pencil drawings from `public/pencil.js`.
+- `public/people.js` has the people who are always there: their places, clothes and words. `public/jobs.js` has what they ask for. Another
+  person or job is one more entry in its list, and the tests look whether everybody stands clear on the real ground.
+  `public/guest.js` is how Tim follows you, `public/folk.js` draws the people and what is carried or lost, `public/talk.js`
+  is the card that somebody speaks on, and `public/errands.js` joins all of that with the game.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
@@ -318,7 +339,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/facade.js` paints what a wall is made of, dot by dot: planks, stones, shutters and the rooms behind the windows. A wall is only
   one flat piece, and `mark()` writes on it what to paint. `public/trim.js` has what every house shares, such as lanterns and icicles.
   `public/homes.js` has the shapes of the houses in a valley, and `public/hamlet.js` draws them all.
-- `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
+- `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer, the ibex and the
+  chamois.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
   at any time, and `public/machines.js` builds them.
 - `public/places.js` lists the places on the map that you can go to, and `public/journey.js` has the card for the one that you chose and

@@ -13,23 +13,29 @@ const SIDES = [-1, 1]
 
 // A rider that can be posed. `look` is one from loadout.js, or the number of a preset. `wear` changes everything about it except the kind,
 // which has another shape, and answers false for a look of another kind.
-export function skier(look = 0) {
+// Whoever is on `foot` has nothing under their boots, and shows their face under a hat.
+export function skier(look = 0, foot = false) {
   const lookOf = (v) => (typeof v === 'number' ? PRESETS[v % PRESETS.length] : v)
   look = lookOf(look)
-  const kind = KINDS[look.kind],
+  const kind = foot ? 'foot' : KINDS[look.kind],
+    head = ({ hat }) => ({ hat: !!hat, bare: !!hat && foot }),
     bones = newBones(),
-    root = figure(shape(kind, 0), shape(kind, 1), bones, dyes(look)),
+    root = figure(shape(kind, 0, head(look)), shape(kind, 1, head(look)), bones, dyes(look)),
     paint = root.wear,
     kept = {}
   root.kind = kind
+  root.bones = bones // for whatever is tied to them
   root.wear = (v) => {
     const next = lookOf(v)
-    if (KINDS[next.kind] !== kind) return false
+    if (!foot && KINDS[next.kind] !== kind) return false
+    if (!!next.hat !== !!look.hat) root.children.slice(0, 2).forEach((o, i) => (o.geometry = shape(kind, i, head(next))))
     look = next
     paint(dyes(look), look.bag)
     return true
   }
   root.wear(look)
+  // Close by they have the fine shape, and further away the one that otherwise only throws the shadow.
+  root.fine = (near) => (root.children[0].geometry = shape(kind, near ? 0 : 1, head(look)))
   Object.defineProperty(root, 'goofy', { get: () => look.goofy })
   root.show = (J) => place(J, bones)
   root.pose = (o) => root.show((root.J = joints({ goofy: look.goofy, ...o }, kind, kept)))

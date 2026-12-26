@@ -27,6 +27,7 @@ settings
 
 // `game` is what main.js lets this do:
 //   me, friends, nearby     you, the players by their number, and those of the crowd who are close
+//   always(x, z)            those who are always there and close to a place. Nothing knocks them over
 //   crowd                   all of the crowd, by number
 //   net()                   the connection, or nothing
 //   free()                  whether you are on your own skis, and nothing else has you
@@ -109,6 +110,25 @@ export function clashes(game) {
       tellBrush(o, how === 'stagger' ? 1 : 0.5)
     }
   }
+  // Whoever is always there stays on their feet. They rock a little, and the one who came too fast lies in the snow.
+  function withFolk(dt, a) {
+    const wish = settings.get('game.crash')
+    for (const o of game.always(me.p.x, me.p.z)) {
+      if (Math.abs(o.x - a.x) > 4 || Math.abs(o.z - a.z) > 4 || Math.abs(o.y - me.p.y) > TALL) continue
+      const hit = meet(a, { x: o.x, z: o.z, vx: Math.sin(o.p.yaw) * o.p.speed, vz: Math.cos(o.p.yaw) * o.p.speed }, dt)
+      if (!hit) continue
+      const calm = wish === 'off' || !mine.over(t) || mine.still || game.calm(o.x, o.z, CALM),
+        how = calm ? 'brush' : judge(hit.close)
+      if (how === 'brush' && hit.close < 0.5) {
+        push(hit)
+        continue // somebody who stands beside them to talk
+      }
+      o.rock(how === 'brush' ? 0.4 : 1)
+      if (how === 'fall') return over(hit, o.x, o.z, o.y, 'body')
+      push(hit)
+      tellBrush(o, how === 'stagger' ? 1 : 0.5)
+    }
+  }
   function withFriends(dt, a) {
     if (!shared() || settings.get('game.crash') !== 'all') return
     for (const f of friends.values()) {
@@ -156,6 +176,7 @@ export function clashes(game) {
       if (!dt || !game.free()) return
       const a = { x: p.x - v.x * dt, z: p.z - v.z * dt, vx: v.x, vz: v.z }
       withCrowd(dt, sec, a)
+      if (game.free()) withFolk(dt, a)
       if (game.free()) withFriends(dt, a)
     },
     // Every report of a friend comes by here.

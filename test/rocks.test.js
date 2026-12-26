@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { blocks, firm, MOST, PLOT, shape, SHAPES } from '../public/blocks.js'
-import { calm, DEADLY, fallen, newSkier, pitch, ROCK, rocky, step } from '../public/ski.js'
+import { calm, DEADLY, fallen, newSkier, pitch, ROCK, rocky, step, topple, tumbled } from '../public/ski.js'
 import { ragdoll } from '../public/skier.js'
 import { FIRST, unpack } from '../public/unpack.js'
 import { build } from '../public/world.js'
@@ -92,7 +92,7 @@ test('over a high cliff there is no way back, and a jump that ends well is left 
 let seed = 11
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // Goes over an edge at `speed`, down so many metres of wall and out onto a gentle slope below it, getting up again as the game lets them.
-function over(high, degrees, speed, input = {}) {
+function over(high, degrees, speed, input = {}, shoved = '') {
   const long = high / tan(degrees),
     world = ground((z) => (z < 2 ? 0 : z < 2 + long ? -(z - 2) * tan(degrees) : -high - (z - 2 - long) * tan(12)))
   let me = newSkier(0, 0, world),
@@ -102,8 +102,8 @@ function over(high, degrees, speed, input = {}) {
   for (let i = 0; i < 25 * 120; i++) {
     if (doll) {
       doll.step(1 / 120)
-      const { x, y, z } = doll.hip,
-        dead = fallen(me, world, doll.hip, y < world.height(x, z) + 0.6, 1 / 120)
+      const { x, z } = doll.hip,
+        dead = tumbled(me, world, doll.hip, 1 / 120)
       if (fatal ? !doll.flail : dead) return 'dead'
       if (doll.since > 2.4 && doll.speed < 0.5 && !rocky(world, x, z)) {
         me.p.set(x, world.height(x, z), z)
@@ -113,8 +113,8 @@ function over(high, degrees, speed, input = {}) {
         calm(me)
         doll = null
       }
-    } else
-      step(me, { ...still, ...input }, world, 1 / 120, (what, _, why) => {
+    } else {
+      const heard = (what, _, why) => {
         if (what !== 'crash') return
         const o = new THREE.Object3D()
         o.position.copy(me.p)
@@ -122,7 +122,14 @@ function over(high, degrees, speed, input = {}) {
         fatal = why === 'drop'
         doll = ragdoll(o, me.v.clone(), world, fatal)
         me.v.set(0, 0, 0)
-      })
+      }
+      // Somebody runs into them a metre before the edge.
+      if (shoved && me.p.z > 1) {
+        me.v.z += 6
+        topple(me, 8, shoved, heard)
+        shoved = ''
+      } else step(me, { ...still, ...input }, world, 1 / 120, heard)
+    }
   }
   return (doll?.hip || me.p).z > 2 + long ? 'alive' : 'never went over'
 }
@@ -134,6 +141,15 @@ test('a wall is deadly by how high it is, however steep it is and however fast s
         for (const high of [8, 14]) assert.notEqual(over(high, degrees, speed, input), 'dead', `${high} m, ${at}`)
         for (const high of [30, 60]) assert.notEqual(over(high, degrees, speed, input), 'alive', `${high} m, ${at}`)
         if (speed > 5) assert.equal(over(40, degrees, speed, input), 'dead', at)
+      }
+})
+test('whoever is knocked or shoved over a cliff dies of it as anybody does who falls there', () => {
+  for (const cause of ['body', 'ball'])
+    for (const degrees of [65, 82])
+      for (const speed of [6, 12]) {
+        const at = `by a ${cause}, ${degrees} degrees at ${speed} m/s`
+        assert.equal(over(40, degrees, speed, {}, cause), 'dead', at)
+        assert.equal(over(8, degrees, speed, {}, cause), 'alive', at)
       }
 })
 test('rock counts on through a knock on the way, and only snow under the feet begins it again', () => {

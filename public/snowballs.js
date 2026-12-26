@@ -46,6 +46,7 @@ const RING = `<svg viewBox="0 0 100 100"><g>${[0.1, 2.2, 4.3].map((a) => stroke(
 //   look()         which way you look, in radians
 //   clash          what clash.js has made
 //   bit(p, v, size, life, soft, tone)   one bit of snow
+//   always(x, z)   those whom nothing knocks over, and `says(who)` is for what one of them has to say about it
 //   splash(p, v)   a ball that bursts on somebody
 export function snowballs(scene, world, game) {
   const { me, friends, nearby, cam, page, clash } = game,
@@ -88,6 +89,7 @@ export function snowballs(scene, world, game) {
   function targets(sec) {
     list.length = 0
     for (const o of nearby) if (o.there > 0.9 && stands(o, sec, o.p)) list.push({ who: o, ...chest(o) })
+    for (const o of game.always(me.p.x, me.p.z)) list.push({ who: o, always: true, ...chest(o) })
     if (clash.shared())
       for (const f of friends.values())
         if (f.p && f.flags & OPENBALL && !(f.flags & (FALLEN | ELSEWHERE))) list.push({ who: f, friend: true, ...chest(f.p) })
@@ -131,7 +133,7 @@ export function snowballs(scene, world, game) {
     const r = (n) => Math.round(n * 100) / 100
     clash
       .shared()
-      ?.tell({ e: ['throw', to ? (to.o.friend ? 1 : 2) : 0, to ? (to.o.friend ? to.who.id : to.who.i) : 0, ...[from.x, from.y, from.z, v.x, v.y, v.z].map(r)] })
+      ?.tell({ e: ['throw', to && !to.o.always ? (to.o.friend ? 1 : 2) : 0, to && !to.o.always ? (to.o.friend ? to.who.id : to.who.i) : 0, ...[from.x, from.y, from.z, v.x, v.y, v.z].map(r)] })
   }
   const slope = (yaw) => (world.height(me.p.x + 12 * Math.sin(yaw), me.p.z + 12 * Math.cos(yaw)) - me.p.y) / 12
   // Who a ball that goes nowhere in particular flies into.
@@ -149,6 +151,11 @@ export function snowballs(scene, world, game) {
       clash.shared()?.tell({ e: ['ball', who.id, r(v.x), r(v.z)] })
       waiting = { who, left: WAITS, at }
       return
+    }
+    if (who.rock) {
+      who.rock(0.7)
+      shout('Splat!', at, false, who)
+      return game.says(who)
     }
     if (!clash.fells(who, sec, v.x, v.z, 7)) {
       who.shaken = 1
