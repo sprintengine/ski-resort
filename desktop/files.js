@@ -36,7 +36,8 @@ export const ours = (address) => typeof address === 'string' && address.startsWi
 // What the page may load. The one script that stands in the page itself is named by its hash, which is made again at each start.
 export function policy(html) {
   const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
-    ([, text]) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`,
+    // The browser turns the line ends of Windows into plain ones before it looks, and git may have put those into the file.
+    ([, text]) => `'sha256-${createHash('sha256').update(text.replace(/\r\n?/g, '\n')).digest('base64')}'`,
   )
   return [
     `default-src 'self'`,
