@@ -134,7 +134,7 @@ test('whoever skis up to a queue is taken in from any side in front, and glides 
           }
           const q = W.joins(me, got),
             floor = (s, x, z) => height(x, z)
-          for (let t = 0; t < 14 && q.mode === 'glide'; t += 1 / 60)
+          for (let t = 0; t < 30 && q.mode === 'glide'; t += 1 / 60)
             W.moveIn(q, me, 1 / 60, REST, 0, { floor, normal: () => [0, 1, 0] })
           assert.equal(q.mode, 'lane', `${who}: gets to the mouth`)
           assert.ok(q.v < 5.5, `${who}: goes in at ${q.v} m/s`)
@@ -142,6 +142,33 @@ test('whoever skis up to a queue is taken in from any side in front, and glides 
   }
   assert.ok(all > 250, `only ${all} tries`)
   assert.ok(missed.length < 0.05 * all, `${missed.length} of ${all}: ${missed.slice(0, 12)}`)
+})
+test('whoever comes slowly to the back of a station is taken round it, and not when they stand, look away or have come for something else', () => {
+  const home = build(),
+    door = W.doorOf([-1, 1].map((s) => lane(s))),
+    comesTo = (speed, turn = 0, ask = REST) => {
+      const me = newSkier(-65, 827, home)
+      me.yaw = Math.atan2(door.x + 65, door.z - 827) + turn
+      me.v.set(sin(me.yaw) * speed, 0, cos(me.yaw) * speed)
+      const mind = W.newMind()
+      for (let i = 0; i < 60; i++) {
+        const got = W.caught(me, door, mind, ask, 1 / 60, home)
+        if (got) return got
+      }
+      return null
+    },
+    { path } = comesTo(3)
+  for (let d = 0; d < path.long; d += 0.5) {
+    const { x, z } = path.spot(d)
+    assert.equal(home.wall({ x, y: home.height(x, z) + 0.5, z }, 0.5), null, 'glides through something')
+  }
+  const end = path.spot(path.long)
+  assert.ok(hypot(end.x - door.x, end.z - door.z) < 1.5)
+  assert.equal(comesTo(0), null)
+  assert.ok(comesTo(0, 0, { ...REST, forward: true })?.path, 'they push against the wall of the station')
+  assert.equal(comesTo(3, 2), null)
+  assert.equal(comesTo(9), null)
+  assert.equal(comesTo(3, 0, { ...REST, busy: true }), null)
 })
 test('whoever skis past on a run is left alone', () => {
   let all = 0,

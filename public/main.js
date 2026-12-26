@@ -2001,7 +2001,7 @@ function enterQueue(now, sec, dt) {
       all
         .map((l) => ({ l, n: next(l, queue.mouthAt(l) + 8), d: Math.abs(l.pts[2][0] - me.p.x) }))
         .sort((a, b) => a.n - b.n || a.d - b.d)[0].l,
-    got = W.caught(me, home.door, mind, asked(), dt, world, pick)
+    got = W.caught(me, home.door, mind, { ...asked(), busy: !!use.near(me.p, me.v.length()) }, dt, world, pick)
   if (!got) return
   wait = { ...W.joins(me, got), ticket: 0, hint: '' }
   wait.ticket = next(wait.lane, wait.s)
@@ -2438,7 +2438,7 @@ function frame(now) {
   balls.step(dt, sec)
   // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock.
   if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec, dt)
-  if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, asked(), dt)
+  if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, { ...asked(), busy: !!use.near(me.p, me.v.length()) }, dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
   if (trek && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
