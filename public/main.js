@@ -573,9 +573,22 @@ function wear(next) {
   worn = next
   me.goofy = worn.goofy
 }
-// The screen for that lies over the menu, so everything waits as it does there.
-async function dressUp() {
+// What lies over the menu may take a moment to come. Nobody gets two of them for pressing twice, or one after they have gone on.
+let coming = false
+async function layOver(open) {
+  if (coming) return
+  coming = true
   try {
+    await open()
+  } catch (e) {
+    console.error(e)
+    tell('That did not load. Try again in a while')
+  }
+  coming = false
+}
+// The screen for that lies over the menu, so everything waits as it does there.
+const dressUp = () =>
+  layOver(async () => {
     const { wardrobe } = await import('./wardrobe.js')
     if (pause.on)
       wardrobe(
@@ -586,11 +599,7 @@ async function dressUp() {
         },
         { hat: errands.hat },
       )
-  } catch (e) {
-    console.error(e)
-    tell('That did not load. Try again in a while')
-  }
-}
+  })
 const rig = newRig(),
   course = newCourse(), // the way that you have been going, which the view follows
   peaks = summits(area().peaks, world.height),
@@ -1729,15 +1738,11 @@ const journal = newJournal({
   places: (x, z) => nearest(spots, x, z, WIDE ? 600 : 60)?.name,
 })
 for (const s of journal.stamps()) if (s.has && s.lens) lens.lengthen(s.lens)
-async function openBook() {
-  try {
+const openBook = () =>
+  layOver(async () => {
     const { sketchbook } = await import('./sketchbook.js')
-    if (pause.on) await sketchbook(journal, { name: area().name, more: errands.stamps() })
-  } catch (e) {
-    console.error(e)
-    tell('That did not load. Try again in a while')
-  }
-}
+    await sketchbook(journal, { name: area().name, more: errands.stamps(), wanted: () => pause.on })
+  })
 
 // Escape stops the world for someone who is alone, and there is nothing to draw then. Friends share one clock and one lift, so
 // together it all goes on, and you wait where you are.
@@ -1760,7 +1765,15 @@ const pause = menu({
         : !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
       ['Settings', () => pause.open('last'), true],
       ['Choose another mountain', () => location.assign(location.pathname)],
-      ['Credits', async () => pause.page('Credits', (await import('./credits.js')).CREDITS), true],
+      [
+        'Credits',
+        () =>
+          layOver(async () => {
+            const { CREDITS } = await import('./credits.js')
+            if (pause.on) pause.page('Credits', CREDITS)
+          }),
+        true,
+      ],
       globalThis.desktop && ['Leave the game', () => desktop.quit()],
     ].filter(Boolean),
   opened() {
@@ -1791,7 +1804,7 @@ async function meet() {
       return together(myName)
     },
   })
-  pause.page('Ski together', companyPage)
+  if (pause.on) pause.page('Ski together', companyPage)
 }
 // A phone that is held upright, or a picture that is zoomed, stops everything as the menu does.
 glass.where = () => ({ area: area().id, x: me.p.x, z: me.p.z, yaw: me.yaw })
