@@ -41,7 +41,7 @@ import { HERDS, wildlife } from './wildlife.js'
 import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { input, offers } from './input.js'
-import { row, thumbs, thumbTo } from './touch.js'
+import { row, stays, steer, thumbs, thumbTo } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
 import './options.js'
@@ -1491,10 +1491,23 @@ pad.gone(() => {
 let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
+const NO_WISH = steer(0, 0)
+let took = null // where the thumb was when they left the snow, until it moves
+function byThumb() {
+  if (me.air) {
+    if (stays(took, touch.x, touch.y)) return NO_WISH
+    took = null
+    return touch
+  }
+  took = { x: touch.x, y: touch.y }
+  // The drone has a view of its own.
+  if (view.now === 'drone') cam.getWorldDirection(gazes)
+  return thumbTo(touch.x, touch.y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, me.yaw)
+}
+const gazes = new THREE.Vector3()
 function asked(dt = 0) {
   if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
-  const points = touch.on && !me.air,
-    thumb = pad.on ? pad : points ? thumbTo(touch.x, touch.y, rig.yaw + rig.look.yaw, me.yaw) : touch,
+  const thumb = pad.on ? pad : touch.on ? byThumb() : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
@@ -1502,7 +1515,7 @@ function asked(dt = 0) {
     grab = !!(key.ShiftLeft || key.ShiftRight),
     fresh = (k) => key[k] && from[k] !== 'air',
     // A thumb that pushes on for a moment skates off by itself.
-    dash = points && me.since.forward > 0.6 && me.v.length() < 9,
+    dash = touch.on && me.since.forward > 0.6 && me.v.length() < 9,
     sprint = !!(thumb.sprint || (dash && thumb.forward) || fresh('ShiftLeft') || fresh('ShiftRight')) && !me.air && !me.gripped
   if (dt) flick = ''
   return {
@@ -1511,6 +1524,7 @@ function asked(dt = 0) {
     face: loose && view.now !== 'drone' ? rig.yaw + rig.look.yaw : undefined,
     forward: (!!key.KeyW || thumb.forward || sprint) && !((pad.on || touch.on) && back),
     back,
+    round: !!thumb.round,
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,
