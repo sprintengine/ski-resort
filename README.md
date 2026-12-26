@@ -48,6 +48,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Leave the queue again | E, or hold S for a moment |
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
+| Pick up a snowball, and throw it at whoever has the ring round them | F, and F again |
 | Use what is in front of you, such as the sign of a timed run | E |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
@@ -58,7 +59,7 @@ On a tablet or a phone, a stick on the left steers and a button on the right cro
 little to the side to carve, further to skid, up to use your poles, and down to stop. Up at the very edge, you skate off fast. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
-something for them to do, such as Grab in the air, or Race at the sign of a timed run. The small buttons at the top take out the camera,
+something for them to do, such as Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small buttons at the top take out the camera,
 where two fingers zoom, change the view, and open the map and the menu. Everything else is in there.
 
 Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
@@ -78,6 +79,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Skip to the top of a lift | the lowest button or the left one |
 | Use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
+| Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
@@ -124,6 +126,16 @@ Your own stay longest.
 
 The others on the runs are beginners, who wander from side to side, people who ski well, and a few experts who make short, quick
 turns. Beginners keep to the easy runs. They have no eyes for you, so leave them room.
+
+Whoever you ski into feels it as much as you do. A slow bump is only a brush, a faster one makes you stagger, and a fast one puts you both
+down in a burst of snow, with the skis flying. The people of the mountain get up again and ski on.
+
+For a snowball, come within 32 m of somebody. A ring closes round the nearest one in front of you, and the ball finds its own way to them.
+Your hits are counted.
+
+Friends can run into you and hit you with a snowball too, but never at the start, in a queue, on a lift, in a timed run or when you have
+only just got up, and not again and again. If you want none of it, turn off **Crash into people** or **Other players can hit you with
+snowballs** in the settings. They count for you alone, and nobody can knock you down against them.
 
 Skis do not hold on bare rock, and nobody can climb a wall. You scrape along the front of a house, fall if you ski into it, and slide off
 its roof if you land there.
@@ -264,6 +276,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
   while you look. `knock` puts one of them down for some seconds, and they catch up afterwards. A change that puts anybody
   elsewhere needs a new `VERSION`.
+- `public/contact.js` knows when two people touch, how hard, and when somebody has to be left in peace. `public/clash.js` lets that happen to
+  you, the crowd and your friends. Everybody decides for themselves whether they fall, and says so with `OPEN` in `public/flags.js`, so
+  nothing happens with an older version of the game or of the server. `public/dolls.js` throws the people of the crowd about.
+- `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it and the ring.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
