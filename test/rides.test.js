@@ -24,7 +24,7 @@ const element = () => ({
   click() {
     this.onclick()
   },
-  getContext: () => ({ fillText() {} }),
+  getContext: () => ({ fillRect() {}, fillText() {} }),
 })
 globalThis.document = { createElement: element, querySelector: element, body: element(), activeElement: null }
 
