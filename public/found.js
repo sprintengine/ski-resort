@@ -88,7 +88,8 @@ function drops(g, w, h, colour, n) {
 }
 
 // `show(moment)` puts one in the queue: { size: 'full' or 'half', over, name, under, colour }, with the colour as [r, g, b] up to 255. Call
-// `step(dt, free)` on every frame, where `free` says that nothing else has the player's attention.
+// `step(dt, free, holds)` on every frame, where `free` says that nothing else has the player's attention, and `holds` that whatever waits
+// has to wait for as long as it takes.
 export function teller(parent = document.body) {
   const shade = make('div', 'shade'),
     paper = make('canvas', ''),
@@ -148,9 +149,9 @@ export function teller(parent = document.body) {
     get on() {
       return !!now || queue.length > 0
     },
-    step(dt, free) {
+    step(dt, free, holds) {
       if (!now) {
-        if (!queue.length) return
+        if (!queue.length || holds) return
         queue[0].waited += dt
         if (free || queue[0].waited > PATIENCE) begin(queue.shift())
         return

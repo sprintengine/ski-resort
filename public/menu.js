@@ -396,7 +396,13 @@ export function menu({ entries, head, opened, closed } = {}) {
         el = make('div', { id: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu' }, inner)
         document.body.append(el)
         addEventListener('keydown', onKey, true)
-        shut = pad.screen({ stops: reachable, back: api.back, close, turn })
+        shut = pad.screen({
+          ...{ stops: reachable, back: api.back, close, turn },
+          // The buttons of the first page stand side by side, so down has to go down.
+          get walk() {
+            return page === 'first'
+          },
+        })
       }
       if (show) {
         api.direct = fresh

@@ -1,9 +1,10 @@
 // Where everything that hangs from a rope is, at any moment: chairs, gondolas, the bars that pull you, and the two big
 // cabins. It all follows the shared clock, so that everyone on the mountain sees the same. Nothing here draws.
 import { DAY, EMPTIES, NIGHT, untilLast } from './clock.js'
+import { hypot } from './sums.js'
 import { lane, LOAD, PACE, SEAT } from './queue.js'
 import { LIFT } from './world.js'
-const { PI, abs, atan2, ceil, cos, exp, floor, hypot, max, min, round, sin } = Math
+const { PI, abs, atan2, ceil, cos, exp, floor, max, min, round, sin } = Math
 export const clamp = (v, a, b) => max(a, min(b, v))
 export const mix = (a, b, t) => a + (b - a) * t
 export const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
@@ -170,10 +171,30 @@ export function loop(way) {
     loadAt = times.when(LOAD),
     offAt = times.when(run - 2),
     count = (ran) => ran * PACE - loadAt * n
+  // Working out where the rope hangs takes a while, and there may be hundreds of chairs in the picture. So it is kept for every metre
+  // of the way, the first time that anybody asks, and what lies between two of them is off by a centimetre at most.
+  const cells = ceil(run)
+  let kept = null
+  const beside = (d, side, a) => {
+    if (!kept) {
+      kept = new Float32Array((cells + 1) * 5)
+      for (let i = 0; i <= cells; i++) {
+        const p = way.at((i / cells) * run, 0)
+        kept.set([p.x, p.y, p.z, p.fx, p.fz], i * 5)
+      }
+    }
+    const at = clamp((d / run) * cells, 0, cells),
+      i = min(cells - 1, floor(at)) * 5,
+      f = at - i / 5,
+      is = (k) => kept[i + k] + (kept[i + 5 + k] - kept[i + k]) * f,
+      fx = is(3),
+      fz = is(4)
+    return { x: is(0) - fz * side * k.side, y: is(1), z: is(2) + fx * side * k.side, fx, fz, a }
+  }
   // A place that is `d` metres round: up on the right, about the top wheel, down on the left, and about the bottom wheel.
   const along = (d) => {
-    if (d < run) return { ...way.at(d, 1), a: 0 }
-    if (d >= run + bend && d < 2 * run + bend) return { ...way.at(2 * run + bend - d, -1), a: PI }
+    if (d < run) return beside(d, 1, 0)
+    if (d >= run + bend && d < 2 * run + bend) return beside(2 * run + bend - d, -1, PI)
     const top = d < run + bend,
       a = top ? (d - run) / k.side : PI + (d - 2 * run - bend) / k.side,
       p = way.posts.at(top ? -1 : 0),
@@ -189,14 +210,13 @@ export function loop(way) {
     carrier(i, ran) {
       const u = (((i / n + (ran * PACE) / n) % 1) + 1) % 1,
         d = times.reach(u)
-      return {
-        ...along(d),
-        d,
-        up: d >= LOAD - 0.01 && d < run - 2,
-        off: d >= run - 2,
-        gone: ((u - offAt + 1) % 1) * times.total,
-        ticket: round(count(ran) - (u - loadAt) * n),
-      }
+      const c = along(d)
+      c.d = d
+      c.up = d >= LOAD - 0.01 && d < run - 2
+      c.off = d >= run - 2
+      c.gone = ((u - offAt + 1) % 1) * times.total
+      c.ticket = round(count(ran) - (u - loadAt) * n)
+      return c
     },
   }
 }

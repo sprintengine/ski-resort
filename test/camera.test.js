@@ -91,3 +91,26 @@ test('over the edge of a steep place the skier stays in sight', () => {
     }
   }
 })
+test('it comes round beside whoever is about to sit down on a lift, and goes back behind them, without a jump', () => {
+  const rig = newRig(),
+    p = new THREE.Vector3(),
+    was = new THREE.Vector3(),
+    level = () => 0
+  let jump = 0
+  const wait = (how, seconds) => {
+    for (let i = 0; i < seconds * 60; i++) {
+      was.copy(rig.eye)
+      chase(rig, p, 0, 0, 1 / 60, level, { foot: true, ...how })
+      if (i || how.beside) jump = Math.max(jump, rig.eye.distanceTo(was))
+    }
+    return rig.eye
+  }
+  for (const view of [NEAR, FAR]) {
+    wait({ ...view, over: 1.9 }, 4)
+    // The wheel and the next chair are up to 4.3 m to the side of the rope, and that is 2.9 m from the middle of the seat.
+    const eye = wait({ ...view, room: 5, beside: 1 }, 3)
+    assert.ok(Math.abs(eye.x) > 3.5 && eye.z < 0, `${eye.x} ${eye.z}`)
+    assert.ok(Math.abs(wait({ ...view }, 4).x) < 0.1)
+  }
+  assert.ok(jump < 0.8, `it jumps ${jump}`)
+})

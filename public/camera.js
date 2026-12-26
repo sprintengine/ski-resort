@@ -20,6 +20,7 @@ export const newRig = () => ({
   gather: 0, // how fast that turning is speeding up
   arm: NEAR.long,
   high: NEAR.high,
+  beside: 0, // how far round to the side of you it is, as an angle
   short: 0, // how much of the arm there is no room for
   rise: 0,
   dip: 0,
@@ -71,11 +72,11 @@ export function chase(
   speed,
   dt,
   height,
-  { foot = false, over = 0, free = false, room = Infinity, long = NEAR.long, high = NEAR.high } = {},
+  { foot = false, over = 0, free = false, room = Infinity, beside = 0, long = NEAR.long, high = NEAR.high } = {},
 ) {
   const { mid, eye, look } = rig
   if (!rig.on || mid.distanceTo(body) > 12) {
-    Object.assign(rig, { on: true, yaw, turn: 0, gather: 0, arm: long, high, rise: 0, dip: 0, over, short: Math.max(0, long - room) })
+    Object.assign(rig, { on: true, yaw, turn: 0, gather: 0, arm: long, high, rise: 0, dip: 0, over, beside, short: Math.max(0, long - room) })
     Object.assign(rig, { close: 1, tight: 0, aside: 0, goal: 0 })
     look.yaw = 0
     mid.copy(body)
@@ -96,10 +97,12 @@ export function chase(
   mid.addScaledVector(f, on * ease(9, dt)).addScaledVector(aside, ease(5, dt))
   mid.y += gap.y * ease(6, dt)
   rig.over += (over - rig.over) * ease(1.5, dt)
+  // Beside whoever is about to sit down, and not behind them, where the wheel, the roof and the next chair are.
+  rig.beside += (beside - rig.beside) * ease(2.5, dt)
   rig.arm += (long + clamp(speed, 0, 30) * 0.03 - rig.arm) * ease(2, dt)
   rig.high += (high - rig.high) * ease(2, dt)
   const lack = Math.max(0, rig.arm - room)
-  rig.short += (lack - rig.short) * ease(lack > rig.short ? 8 : 1.6, dt)
+  rig.short += (lack - rig.short) * ease(beside ? 2.5 : lack > rig.short ? 8 : 1.6, dt)
 
   look.idle = look.held ? 0 : look.idle + dt
   if (free) {
@@ -108,7 +111,7 @@ export function chase(
     rig.yaw = wrap(rig.yaw + k)
     look.yaw -= k
   } else if (look.idle > 1.2 && speed > 3) look.yaw *= 1 - ease(1.5, dt) // how high the camera is stays as it was left
-  const a = rig.yaw + look.yaw + rig.aside,
+  const a = rig.yaw + look.yaw + rig.aside + rig.beside,
     d = V(Math.sin(a), 0, Math.cos(a)),
     ahead = 1 - clamp(Math.abs(look.yaw) / 0.8, 0, 1),
     arm = rig.arm - rig.short

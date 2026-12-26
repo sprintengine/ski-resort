@@ -15,8 +15,9 @@ export const QUALITY = {
   high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 1.1, live: 34, tracks: 3600, near: 1, houses: 80, folds: true },
   ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 1.35, live: 48, tracks: 5000, near: 1.5, houses: 120, folds: true },
 }
-// How big the player likes the strokes, on top of that. The fine ones cost half as much again.
-export const STROKES = { fine: 0.82, normal: 1, coarse: 1.4 }
+// How big the player likes the strokes, on top of that. They are far enough apart to be told from each other at a glance. The fine ones
+// cost three quarters as much again.
+export const STROKES = { fine: 0.75, normal: 1, coarse: 2.1 }
 // The one to begin with, from the name of the graphics card, which some browsers keep to themselves.
 export const guess = (card = '', touch = false) =>
   touch || /swiftshader|llvmpipe/i.test(card)

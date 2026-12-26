@@ -1,4 +1,5 @@
 // What people leave in the snow, worked out for any kind of rider. It draws nothing: `tracks` in paint.js does.
+import { hypot } from './sums.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
 export const LASTS = { piste: 26, powder: 60 }, // seconds that the tracks of others stay
@@ -14,7 +15,7 @@ const GAP = 5 // metres. Two spots that are further apart than this have nothing
 //   edge     how much they lean into a turn, from -1 to 1, and positive to the left
 //   deep     0 on a groomed run and 1 in powder
 export function mark(kind, x, z, dx, dz, { slide = 0, plough = 0, edge = 0, deep = 0 }) {
-  const l = Math.hypot(dx, dz)
+  const l = hypot(dx, dz)
   if (!l) [dx, dz] = [0, 1]
   else [dx, dz] = [dx / l, dz / l]
   const k = Math.abs(Math.sin(slide))
@@ -48,7 +49,7 @@ export function leave(trail, to, piece, put, born, life, live = false) {
     trail.slot = -1
     return
   }
-  const d = Math.hypot(to[0] - last[0], to[1] - last[1]),
+  const d = hypot(to[0] - last[0], to[1] - last[1]),
     whole = d >= piece
   if (!whole && (!live || d < 0.03)) return
   if (born - trail.when > 2) trail.slot = -1 // by now somebody else may have it

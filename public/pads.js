@@ -213,7 +213,7 @@ function play(now, hit) {
     time = performance.now()
   // One press makes you sprint until you no longer go on. A pad without that button does it with the edge of the stick.
   if (!(s.forward || held.rt || held.up)) sprint = false
-  else if (hit('l3')) sprint = true
+  else if (held.l3) sprint = true // also when it went down just before the stick was pushed
   if (!now.known && s.forward && Math.hypot(now.x, now.y) > 0.97) rim ||= time
   else rim = 0
   Object.assign(pad, s, { x: now.x, y: now.y, look: now.look, zoom: now.zoom, sprint: sprint || (!!rim && time - rim > 250) })

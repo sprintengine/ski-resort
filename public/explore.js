@@ -3,6 +3,8 @@
 // count, and knows nothing of the page. See test/explore.test.js.
 //
 // `survey` works out what there is to find on a mountain, once. `newMap` is a blank map of it, and `step` and `arrive` say what is new.
+import { runName } from './places.js'
+
 const { ceil, floor, hypot, max, min, round } = Math
 export const BIT = 50, // metres of a run for each bit that is kept
   SEES = { ski: 260, ride: 200, new: 420, spot: 600 }, // how many metres round you are painted
@@ -20,9 +22,6 @@ const where = (id) => ((id = id.split(':')), { kind: id[0], x: +id[1], z: +id[2]
 const bits = (n) => new Uint8Array(ceil(n / 8)),
   has = (b, i) => (b[i >> 3] >> (i & 7)) & 1,
   set = (b, i) => (b[i >> 3] |= 1 << (i & 7))
-// What a run is called by somebody who has skied it: its number and its name, or nothing.
-const called = (r) =>
-  r.title || [r.number, r.name === r.number ? '' : r.name].filter(Boolean).join(' ')
 
 // `area` is one of areas.js, `runs` are those of the world or of area.json, `places` are what places.js made of the area and `planned` what
 // rides.js did. `hidden` is from hidden.js: the spots to find, and what nobody can get to with lifts, trains and skis, which counts for
@@ -38,7 +37,7 @@ export function survey(area, { runs, places, planned = { lifts: [], trains: { st
   let bit = 0
   for (const r of runs) {
     const pts = r.pts || r.points,
-      name = called(r)
+      name = runName(r)
     let long = 0
     const dots = []
     pts.forEach((p, i) => {
