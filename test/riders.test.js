@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import * as THREE from 'three'
 import { bone, BONES, BOOT, FORE, HAND, HEAD, RUNNER, shape, SHIN, THIGH, TORSO, UPPER } from '../public/body.js'
 import { DYES, KINDS } from '../public/loadout.js'
-import { joints, newBones, place, RIDERS } from '../public/riders.js'
+import { joints, newBones, place, RIDERS, tumbled } from '../public/riders.js'
 import { SHAPES } from '../public/tricks.js'
 
 const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5], skid: [0, 1.2], air: [0, 1] },
@@ -102,4 +102,18 @@ test('the shapes are within what they may cost, at each distance', () => {
       assert.ok(Math.max(...g.index.array) < position.count)
     }
   assert.ok(Object.keys(RIDERS).join() === KINDS.join())
+})
+test('somebody who falls lies on the snow, and is on their feet before and after', () => {
+  const bones = newBones()
+  for (const kind of KINDS)
+    for (const side of [-1, 1])
+      for (let d = 0; d <= 2; d += 0.05) {
+        const J = tumbled(d, side, kind),
+          what = `${kind} ${side} ${d.toFixed(2)}`
+        for (const m of place(J, bones)) assert.ok(Math.abs(m.determinant() - 1) < 1e-6, what)
+        for (const i of [0, 1])
+          assert.ok(J.hipSide[i].distanceTo(J.knee[i]) < 0.47 && J.knee[i].distanceTo(J.foot[i]) < 0.6, `${what}: ${J.knee[i].distanceTo(J.foot[i])}`)
+        if (Math.abs(d - 1) < 0.01) assert.ok(J.head.y < 0.45 && J.hip.x * side > 0.2, what)
+        if (d < 0.01 || d > 1.99) assert.ok(J.head.y > 1.1, what)
+      }
 })
