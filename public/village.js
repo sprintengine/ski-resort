@@ -100,8 +100,20 @@ export function plan(world) {
       turn = z < 0 ? a + Math.PI : a, // the front looks at the people who are skiing down to it
       c = Math.cos(turn),
       s = Math.sin(turn)
-    homes.push({ x, y, z, w, d, h, r, a: turn, ground: (u, v) => world.height(x + u * c + v * s, z - u * s + v * c) - y })
-    solid(x, z, w, d, y + h + r * 0.6, a, solidOf({ x, y, z, w, d, h, r, a: turn }))
+    const all = {
+      x,
+      y,
+      z,
+      w,
+      d,
+      h,
+      r,
+      a: turn,
+      wood: true,
+      ground: (u, v) => world.height(x + u * c + v * s, z - u * s + v * c) - y,
+    }
+    homes.push(all)
+    solid(x, z, w, d, y + h + r * 0.6, a, solidOf(all))
   }
   // The ropes of the queue, and the posts of its gates.
   const from = GATES[1] + 1,

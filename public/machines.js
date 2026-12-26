@@ -1,8 +1,9 @@
 // The shapes of the lifts and the trains: the cabins, the houses they stop in, the mast, the bars that pull you, and the track.
 import * as THREE from 'three'
-import { masonry, pick, PLANK, snowCap, tile } from './chalet.js'
+import { boarding, casement, masonry, pick, PLANK, snowCap } from './chalet.js'
 import { join, tint } from './paint.js'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, pipe, sheet, spin } from './shapes.js'
+import { timber } from './trim.js'
 import { roller } from './village.js'
 const { PI, abs, ceil, cos, floor, max, min, sin } = Math
 const STEEL = '4d4a8a',
@@ -208,107 +209,56 @@ export function hall(side, floorY, low, seed) {
       }
     return { W, on: put(wall, -E), shine: put(lit, -E), inside: put(warm, E - 0.3, 2) }
   }
-  // Boards from one end of a wall to the other, with a gap where `hole` says so.
-  const boards = (put, W, y0, y1, hole = () => null, tint_ = 0) => {
-    for (let y = y0; y < y1 - 0.1; y += 0.42) {
-      const half = y < h ? W / 2 : (W / 2) * (1 - (y + 0.3 - h) / r),
-        gap = hole(y),
-        runs = gap
-          ? [
-              [-half, -gap],
-              [gap, half],
-            ]
-          : [[-half, half]]
-      for (const [from, to] of runs)
-        for (let u = from; u < to - 0.05;) {
-          const long = to - u < 5 ? to - u : 2 + roll() * 3
-          put(
-            brushed(
-              tile(u + 0.01, u + long - 0.02, y + 0.02, y + 0.39, 0.05, blend(pick(PLANK, roll), '3b2247', tint_)),
-              1.3,
-              0.13,
-              1.7,
-            ),
-          )
-          u += long
-        }
-    }
-  }
-  const pane = (put, u, y, W, H) => {
-    for (const i of [0, 1])
-      for (const j of [0, 1])
-        put(
-          brushed(
-            tile(
-              u + (i - 1) * (W / 2),
-              u + (i * W) / 2,
-              y + (j - 1) * (H / 2),
-              y + (j * H) / 2,
-              0.17,
-              blend('ffb23c', 'ffe29a', roll()),
-              1,
-            ),
-            0.5,
-            0.16,
-            4,
-          ),
-        )
-    const bar = (a, b, wide, c) => put(brushed(beam([...a, -0.24], [...b, -0.24], wide, wide, c), 0.6, 0.08, 1.8))
-    bar([u, y - H / 2], [u, y + H / 2], 0.09, 'd08848')
-    bar([u - W / 2, y], [u + W / 2, y], 0.09, 'd08848')
-    for (const s of [-1, 1]) {
-      bar([u + (s * W) / 2, y - H / 2 - 0.1], [u + (s * W) / 2, y + H / 2 + 0.1], 0.2, 'c9743f')
-      bar([u - W / 2 - 0.2, y + (s * H) / 2], [u + W / 2 + 0.2, y + (s * H) / 2], 0.2, 'c9743f')
-    }
-  }
+  let rooms = seed * 50
+  const pane = (put, u, y, W, H) => casement(u, y, W, H, ++rooms).forEach(put)
   const slab = (w_, h_, d_, x, y, z, c = '5e3230') => wall.push(brushed(tint(box(w_, h_, d_, x, y, z), c), 1, 1, 0))
   for (const k of [1, 3]) {
     const f = face(k)
-    masonry(f.W, low, stone, 0.05, roll, (y) => 0.3 * max(0, (y - stone + 1.2) / 1.2)).forEach(f.on)
-    boards(f.on, f.W, stone, h, undefined, 0.05)
-    boards(f.inside, f.W, floorY - 1.4, h, undefined, 0.25)
+    masonry(f.W + 0.1, low, stone, 0.05, (y) => 0.3 * max(0, (y - stone + 1.2) / 1.2)).forEach(f.on)
+    boarding(f.W + 0.1, stone, h, 0, 0.05).forEach(f.on)
+    boarding(f.W, floorY - 1.4, h, 0, 0.05, { tone: 0.25 }).forEach(f.inside)
     for (const u of [-5.4, 0, 5.4]) pane(f.shine, u, 4.4, 2.5, 1.8)
-    for (const u of [-f.W / 2 + 0.15, -2.7, 2.7, f.W / 2 - 0.15]) f.on(beam([u, stone, -0.1], [u, h, -0.1], 0.36, 0.36, BEAM))
-    f.on(beam([-f.W / 2 - 0.2, stone, -0.12], [f.W / 2 + 0.2, stone, -0.12], 0.34, 0.36, BEAM))
+    for (const u of [-f.W / 2 + 0.15, -2.7, 2.7, f.W / 2 - 0.15]) f.on(timber([u, stone, -0.1], [u, h, -0.1], 0.36, 0.36, BEAM))
+    f.on(timber([-f.W / 2 - 0.2, stone, -0.12], [f.W / 2 + 0.2, stone, -0.12], 0.34, 0.36, BEAM))
     slab(0.3, h - low, d, (k === 1 ? -1 : 1) * (w / 2 - 0.16), (h + low) / 2, 0)
   }
   const top = floorY + 3.5,
     back_ = face(2),
-    hole = (y) => (y < top ? D : null)
-  masonry(w, low, floorY, 0.05, roll).forEach(back_.on)
+    gap = { half: D, top }
+  masonry(w, low, floorY, 0.05).forEach(back_.on)
   for (const s of [-1, 1])
-    masonry(w / 2 - D, floorY, stone, 0.05, roll).forEach((g) => {
+    masonry(w / 2 - D, floorY, stone, 0.05).forEach((g) => {
       const { brush } = g
       back_.on(Object.assign(g.translate(s * (w / 4 + D / 2), 0, 0), { brush }))
     })
-  boards(back_.on, w, stone, h + r - 0.5, hole, 0.05)
-  boards(back_.inside, w, floorY, h, hole, 0.25)
+  boarding(w + 0.1, stone, h, r, 0.05, { gap }).forEach(back_.on)
+  boarding(w, floorY, h, 0, 0.05, { tone: 0.25, gap }).forEach(back_.inside)
   for (const s of [-1, 1]) {
     slab(w / 2 - D, h - low, 0.28, s * (w / 4 + D / 2), (h + low) / 2, d / 2 - 0.16)
     pane(back_.shine, s * 4.8, 3.5, 2.3, 1.7)
-    back_.on(beam([s * (D + 0.1), floorY, -0.16], [s * (D + 0.1), top + 0.1, -0.16], 0.34, 0.4, BEAM))
-    back_.on(beam([s * (w / 2 - 0.15), stone, -0.1], [s * (w / 2 - 0.15), h, -0.1], 0.36, 0.36, BEAM))
+    back_.on(timber([s * (D + 0.1), floorY, -0.16], [s * (D + 0.1), top + 0.1, -0.16], 0.34, 0.4, BEAM))
+    back_.on(timber([s * (w / 2 - 0.15), stone, -0.1], [s * (w / 2 - 0.15), h, -0.1], 0.36, 0.36, BEAM))
   }
   slab(2 * D, h - top, 0.28, 0, (h + top) / 2, d / 2 - 0.16)
-  back_.on(beam([-D - 0.4, top + 0.1, -0.2], [D + 0.4, top + 0.1, -0.2], 0.4, 0.4, BEAM))
+  back_.on(timber([-D - 0.4, top + 0.1, -0.2], [D + 0.4, top + 0.1, -0.2], 0.4, 0.4, BEAM))
   back_.shine(brushed(tint(box(0.9, 0.24, 0.24, 0, top + 0.6, -0.2), 'fff0bd', 1, [1, 0, 0]), 0.4, 0.09, 3))
   pane(back_.shine, 0, h + r * 0.28, 1.7, 1.5)
   // The front is open below the gable, and that is where the cabins come in.
   const open = 7,
     f = face(0)
-  boards(f.on, w, open, h + r - 0.5, undefined, 0.05)
+  boarding(w + 0.1, open, h, r, 0.05).forEach(f.on)
   for (const s of [-1, 1]) pane(f.shine, s * 1.5, h + 1.15, 1.9, 1.5)
-  f.on(beam([-w / 2 - 0.3, open, -0.1], [w / 2 + 0.3, open, -0.1], 0.5, 0.6, BEAM))
+  f.on(timber([-w / 2 - 0.3, open, -0.1], [w / 2 + 0.3, open, -0.1], 0.5, 0.6, BEAM))
   for (const x of [-w / 2 + 0.25, 0, w / 2 - 0.25]) {
-    f.on(beam([x, low, 0.1], [x, open, 0.1], 0.5, 0.5, x ? BEAM : 'b0663c'))
+    f.on(timber([x, low, 0.1], [x, open, 0.1], 0.5, 0.5, x ? BEAM : 'b0663c'))
     for (const s of [-1, 1])
-      if (abs(x + s * 1.4) < w / 2) f.on(beam([x, open - 1.5, 0], [x + s * 1.4, open - 0.1, 0], 0.24, 0.26, 'cf7c47'))
+      if (abs(x + s * 1.4) < w / 2) f.on(timber([x, open - 1.5, 0], [x + s * 1.4, open - 0.1, 0], 0.24, 0.26, 'cf7c47'))
   }
-  masonry(w, low, floorY - 1.3, 0.05, roll).forEach(f.on)
+  masonry(w, low, floorY - 1.3, 0.05).forEach(f.on)
   // The ceiling, with its lamps, and the beams under the roof.
-  warm.push(brushed(beam([0, h - 0.3, -d / 2 + 0.2], [0, h - 0.3, d / 2 - 0.2], w - 0.5, 0.14, '9a5b3c'), 1.3, 0.2, 1.6))
+  warm.push(timber([0, h - 0.3, -d / 2 + 0.2], [0, h - 0.3, d / 2 - 0.2], w - 0.5, 0.14, '9a5b3c'))
   for (let z = -d / 2 + 1.6; z < d / 2; z += 2.7)
-    warm.push(beam([-w / 2 + 0.3, h - 0.5, z], [w / 2 - 0.3, h - 0.5, z], 0.26, 0.34, BEAM))
+    warm.push(timber([-w / 2 + 0.3, h - 0.5, z], [w / 2 - 0.3, h - 0.5, z], 0.26, 0.34, BEAM))
   for (const x of [-side, 0, side])
     for (const z of [-4.2, 1.2, 6.2])
       lit.push(brushed(tint(box(0.34, 0.16, 1.5, x, h - 0.78, z), 'fff0bd', 1, [0, 0, 1]), 0.5, 0.1, 3))
@@ -318,50 +268,36 @@ export function hall(side, floorY, low, seed) {
     far = d / 2 - 0.3
   for (let x = -mid + 0.18; x < mid; x += 0.36)
     warm.push(
-      brushed(
-        beam([x, floorY - 0.1, -d / 2 + 0.3], [x, floorY - 0.1, pier], 0.34, 0.2, pick(['8f5a44', '9c654c', 'a56f54'], roll)),
-        1.2,
-        0.12,
-        1.8,
-      ),
+      timber([x, floorY - 0.1, -d / 2 + 0.3], [x, floorY - 0.1, pier], 0.34, 0.2, pick(['8f5a44', '9c654c', 'a56f54'], roll)),
     )
   for (let x = -w / 2 + 0.5; x < w / 2 - 0.3; x += 0.36)
-    warm.push(
-      brushed(
-        beam([x, floorY - 0.1, pier], [x, floorY - 0.1, far], 0.34, 0.2, pick(['8f5a44', '9c654c', 'a56f54'], roll)),
-        1.2,
-        0.12,
-        1.8,
-      ),
-    )
+    warm.push(timber([x, floorY - 0.1, pier], [x, floorY - 0.1, far], 0.34, 0.2, pick(['8f5a44', '9c654c', 'a56f54'], roll)))
   slab(2 * mid - 0.1, floorY - 0.2 - low, pier + d / 2 - 0.3, 0, (floorY - 0.2 + low) / 2, (pier - d / 2 + 0.3) / 2, '453a66')
   slab(w - 0.6, floorY - 0.2 - low, far - pier, 0, (floorY - 0.2 + low) / 2, (far + pier) / 2, '453a66')
   slab(w - 0.4, 0.2, d - 0.3, 0, floorY - 1.35, 0, NIGHT)
   for (const s of [-1, 1]) {
     // The edge is painted, so that people can see it, and there is a rail beside the doors.
-    warm.push(
-      brushed(beam([s * mid, floorY + 0.01, -d / 2 + 0.3], [s * mid, floorY + 0.01, pier], 0.16, 0.05, 'f3c65a'), 0.8, 0.1, 2),
-    )
+    warm.push(timber([s * mid, floorY + 0.01, -d / 2 + 0.3], [s * mid, floorY + 0.01, pier], 0.16, 0.05, 'f3c65a'))
     for (const [a, b] of [
       [-4.4, -1.5],
       [1.5, 4.4],
     ]) {
       const post = (z) =>
-        warm.push(beam([s * (mid - 0.1), floorY, z - zc], [s * (mid - 0.1), floorY + 1.05, z - zc], 0.09, 0.09, ORANGE))
+        warm.push(timber([s * (mid - 0.1), floorY, z - zc], [s * (mid - 0.1), floorY + 1.05, z - zc], 0.09, 0.09, ORANGE))
       for (let i = 0; i < 3; i++) post(mix(a, b, i / 2))
       for (const y of [0.55, 1.05])
-        warm.push(beam([s * (mid - 0.1), floorY + y, a - zc], [s * (mid - 0.1), floorY + y, b - zc], 0.08, 0.08, ORANGE))
+        warm.push(timber([s * (mid - 0.1), floorY + y, a - zc], [s * (mid - 0.1), floorY + y, b - zc], 0.08, 0.08, ORANGE))
     }
     // The boards along the eaves, and the ends of the roof.
     const ex = w / 2 + 0.95,
       over = d / 2 + 1.2
-    wall.push(brushed(beam([0, line(0) + 0.12, 0], [s * ex, line(ex) + 0.12, 0], d + 2.4, 0.2, '7a3d2a'), 1.4, 0.2, 1.5))
-    for (const z of [-over, over]) wall.push(beam([0, line(0) - 0.02, z], [s * ex, line(ex) - 0.02, z], 0.2, 0.55, 'cf7c47'))
+    wall.push(timber([0, line(0) + 0.12, 0], [s * ex, line(ex) + 0.12, 0], d + 2.4, 0.2, '7a3d2a'))
+    for (const z of [-over, over]) wall.push(timber([0, line(0) - 0.02, z], [s * ex, line(ex) - 0.02, z], 0.2, 0.55, 'cf7c47'))
     for (let z = -d / 2 + 0.4; z < d / 2; z += 1.5)
-      wall.push(beam([s * (w / 2 - 0.1), line(w / 2) - 0.12, z], [s * (ex - 0.05), line(ex) - 0.1, z], 0.2, 0.26, '8a4830'))
+      wall.push(timber([s * (w / 2 - 0.1), line(w / 2) - 0.12, z], [s * (ex - 0.05), line(ex) - 0.1, z], 0.2, 0.26, '8a4830'))
   }
   for (const x of [0, -w * 0.26, w * 0.26, -w / 2, w / 2])
-    wall.push(beam([x, line(x) - 0.26, -d / 2 - 1.34], [x, line(x) - 0.26, d / 2 + 1.34], 0.36, 0.4, BEAM))
+    wall.push(timber([x, line(x) - 0.26, -d / 2 - 1.34], [x, line(x) - 0.26, d / 2 + 1.34], 0.36, 0.4, BEAM))
   wall.push(snowCap({ w, d, h, r }, roll() * 9))
   // Snow has blown up against the walls.
   for (const s of [-1, 1])

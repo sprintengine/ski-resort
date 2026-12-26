@@ -277,6 +277,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   end of every run to a station or a lift.
 - `public/solids.js` knows what is solid of a building: its walls, its roof and its balconies. Skiers are pushed out of them, and the
   camera comes closer rather than look through them.
+- `public/facade.js` paints what a wall is made of, dot by dot: planks, stones, shutters and the rooms behind the windows. A wall is only
+  one flat piece, and `mark()` writes on it what to paint. `public/trim.js` has what every house shares, such as lanterns and icicles.
+  `public/homes.js` has the shapes of the houses in a valley, and `public/hamlet.js` draws them all.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
   at any time, and `public/machines.js` builds them.
