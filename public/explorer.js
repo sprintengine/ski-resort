@@ -125,7 +125,15 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       return all
     },
     // The stations that the train goes to from the station `i`, as { i, name }.
-    stations: (i) => E.stops(planned.trains, i, (s) => api.knows({ of: [`rail:${round(s.x / 10) * 10}:${round(s.z / 10) * 10}`] })).map(({ i: k, blind }) => ({ i: k, name: blind ? 'Somewhere new' : planned.trains.stations[k].name })),
+    stations(i) {
+      const all = planned.trains.stations,
+        high = (s) => world.height(s.x, s.z),
+        known = (s) => api.knows({ of: [`rail:${round(s.x / 10) * 10}:${round(s.z / 10) * 10}`] })
+      return E.stops(planned.trains, i, known).map(({ i: k, blind }) => ({
+        i: k,
+        name: blind ? `Somewhere new, ${high(all[k]) > high(all[i]) ? 'up' : 'down'} the line` : all[k].name,
+      }))
+    },
     // What to say to somebody whose map is blank: where the nearest lift is, as they see it.
     welcome({ x, z, yaw }) {
       if (!fresh) return ''

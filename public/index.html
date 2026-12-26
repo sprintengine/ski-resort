@@ -388,6 +388,7 @@
     #menu .part .bar { flex: none; width: min(38%, 260px); height: 10px; border-radius: 5px; background: #1a1230a0; overflow: hidden }
     #menu .part .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ff5a2e, #ffb65a) }
     #menu .names { margin-top: 4px; opacity: 0.85 }
+    #menu .names:last-of-type { margin-bottom: 26px }
     /* Something has been discovered. The picture gets darker round the edges, and its name stands in one wide stroke of paint. */
     #found { position: fixed; inset: 0; pointer-events: none; display: grid; justify-items: center; align-content: start; font-size: clamp(28px, 7.6vmin + 6px, 70px) }
     #found[hidden] { display: none }
@@ -400,9 +401,9 @@
     #found .stroke { position: relative; margin-top: 6.5vh; width: min(70vw, 19em); height: 5.2em }
     #found canvas { position: absolute; left: 0; top: 0.72em; width: 100%; height: 3.55em; filter: drop-shadow(0 0.06em 0.12em #1a123066) }
     #found .words { position: absolute; inset: 0 -20vw; display: grid; justify-items: center; align-content: center; text-align: center; mask: linear-gradient(90deg, #000 calc(var(--far) - 12%), #0000 var(--far)); -webkit-mask: linear-gradient(90deg, #000 calc(var(--far) - 12%), #0000 var(--far)) }
-    #found small { position: absolute; top: 0.1em; font-size: max(15px, 0.4em); font-weight: 600; letter-spacing: 0.01em; text-shadow: 0 1px 2px #1a1230, 0 0 14px #1a1230cc }
+    #found small { position: absolute; top: 0.1em; font-size: max(15px, 0.4em); font-weight: 600; letter-spacing: 0.01em; text-shadow: 0 1px 2px #1a1230, 0 0 5px #1a1230, 0 0 14px #1a1230 }
     #found b { margin-top: -0.1em; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; color: #33215c }
-    #found span { position: absolute; bottom: 0.2em; width: max-content; max-width: 88vw; font-size: max(14px, 0.34em); font-weight: 600; text-shadow: 0 1px 2px #1a1230, 0 0 14px #1a1230cc }
+    #found span { position: absolute; bottom: 0.2em; width: max-content; max-width: 88vw; font-size: max(14px, 0.34em); font-weight: 600; text-shadow: 0 1px 2px #1a1230, 0 0 5px #1a1230, 0 0 14px #1a1230 }
     #found.half { font-size: clamp(20px, 4vmin + 4px, 36px) }
     #found.half .stroke { margin-top: 5vh }
     #found.off .shade { opacity: 0; transition-duration: 0.6s }
@@ -410,6 +411,8 @@
     @keyframes dry { to { mask-position: 0 0; -webkit-mask-position: 0 0; opacity: 0.4 } }
     @media (prefers-reduced-motion: reduce) { #found .stroke { opacity: 0; transition: opacity 0.4s } #found.on .stroke { opacity: 1 } #found.off .stroke { animation: none; mask: none; -webkit-mask: none; opacity: 0 } }
     .photo #found { visibility: hidden }
+    /* On a phone the list of stations comes to lie over the last line of it. */
+    @media (max-height: 480px) { body:has(#where:not([hidden])) #found span { visibility: hidden } }
     /* After a cliff it is dark, and there are two ways back. */
     #after { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; padding: 20px; animation: dawn 0.5s both }
     body:has(#after) #thumbs { visibility: hidden }

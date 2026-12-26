@@ -112,7 +112,8 @@ export function survey(area, { runs, places, planned = { lifts: [], trains: { st
     groups: [...groups.values()],
     cells,
     lifts,
-    places: places.map((p) => ({ ...p, counts: !without.has(p.id) })),
+    // Nobody has to find the place where the first day begins.
+    places: places.map((p) => ({ ...p, counts: !without.has(p.id) && !(p.from && p.from === area.bottom) })),
     spots: hidden.spots || [],
     reached,
     land: count(reached),
@@ -230,8 +231,9 @@ function look(map, x, z, events) {
       open(map, p)
       events.push({ kind: 'place', place: p })
     }
+  // A cable car lets people in at its top as well, but nobody is told there to ride it up.
   for (const l of facts.lifts)
-    if (!map.met.has(l.key) && l.feet.some((f) => far(f, me) < FOUND.foot)) {
+    if (!map.met.has(l.key) && far(l.feet[0], me) < FOUND.foot) {
       map.met.add(l.key)
       // Whoever has been at its top already knows it.
       if (!l.place || !knows(map, l.place)) events.push({ kind: 'foot', lift: l })

@@ -137,7 +137,11 @@ export function teller(parent = document.body) {
   }
   return {
     el,
-    show: (m) => queue.push({ ...m, waited: 0 }),
+    // The big ones go before the small ones that still wait.
+    show(m) {
+      const at = m.size === 'half' ? -1 : queue.findIndex((o) => o.size === 'half')
+      queue.splice(at < 0 ? queue.length : at, 0, { ...m, waited: 0 })
+    },
     // Whether something stands there, or is about to.
     get on() {
       return !!now || queue.length > 0

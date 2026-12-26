@@ -143,6 +143,20 @@ On the steep pitches, flick from side to side and hold the second tap to brake, 
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
 straighten up before you fall.
 
+## Explore a mountain
+
+When you choose a mountain, **Explore** stands beside **Ski freely**. You then begin at the bottom with a blank map. It paints itself in
+wherever you go, and shows a run in its colour once you have skied most of it and come out at its end, however many days that takes.
+
+Go up with a lift, and you have discovered its top. From then on you can start there. A map to explore only takes you to places that you
+know, a train only tells you the names of stations that you know, and after a cliff you go back to the last place that a lift or a train
+took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.
+
+Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
+**What you have explored** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
+trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with. Going back
+to skiing freely loses nothing.
+
 ## Skis, a snowboard or a sledge
 
 **Your rider**, on the title and in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
@@ -287,6 +301,11 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   at any time, and `public/machines.js` builds them.
 - `public/places.js` lists the places on the map that you can go to, and `public/journey.js` has the card for the one that you chose and
   the choice after a cliff. `map.knows` in `public/model.js` can hide a place.
+- `public/explore.js` knows what somebody has seen of a mountain, and draws nothing. `public/explorer.js` follows the skier with it,
+  `public/found.js` paints the moment when something is discovered, `public/sheet.js` is the paper that the map is painted on, and
+  `public/mode.js` keeps the choice and the maps. The spots that no map shows are in `public/hidden.js`, with an easel from
+  `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
+  of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
