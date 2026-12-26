@@ -1057,6 +1057,7 @@ export function rides(
     // Lets go of whatever you were on.
     drop() {
       if (on) away()
+      if (on?.mode === 'lane' && on.lift?.loop) held[on.lift.id].delete(on.ticket * on.lane.side) // or that place stays empty
       on = null
       dark = 0
     },

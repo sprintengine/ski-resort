@@ -92,11 +92,14 @@ let was = {}, // the buttons that were down the last time
 const heard = []
 pad.heard = (f) => heard.push(f)
 
-const nudge = repeater()
+const nudge = repeater(),
+  hop = repeater(420, 200)
 // The buttons that can be chosen now, if there is a choice to make. The menu knows its own.
 function menu() {
   if (pad.sheet) return pad.sheet.stops()
-  const at = ['#map', '#where', '#model', '#start'].map((q) => document.querySelector(q)).find((o) => o && !o.hidden && !o.inert)
+  const at = ['#map', '#after', '#where', '#model', '#start']
+    .map((q) => document.querySelector(q))
+    .find((o) => o && !o.hidden && !o.inert)
   return at ? [...at.querySelectorAll(at.id === 'map' ? 'p button' : 'button:not(:disabled)')] : null
 }
 function use(on) {
@@ -110,7 +113,7 @@ function drop() {
   for (const k in pressed) pad.game?.release(pressed[k])
   pressed = {}
   Object.assign(pad, REST)
-  pad.model?.spin(0, 0)
+  pad.model?.spin(0, 0, 0)
 }
 function poll() {
   if (!inUse()) return drop()
@@ -137,8 +140,18 @@ function poll() {
     drop()
     const i = list.indexOf(document.activeElement),
       side = nudge(sheet ? sideways(now) : 0, performance.now())
+    // On the map the stick goes from place to place, and up to the buttons at the top when there is none that way.
+    const onMap = !sheet && list[0]?.closest('#map') && pad.model?.jump ? pad.model : null,
+      far = Math.hypot(now.x, now.y) > 0.6 ? now : null,
+      x = far?.x || (held.right ? 1 : 0) - (held.left ? 1 : 0),
+      y = far?.y || (held.down ? 1 : 0) - (held.up ? 1 : 0),
+      goes = onMap && hop(x || y ? 10 + Math.round((Math.atan2(y, x) / Math.PI) * 4) : 0, performance.now())
+    if (onMap && goes && !fresh && (i < 0 || y > 0.5))
+      onMap.jump(x, y) || (y < -0.5 && list[0].focus({ preventScroll: true, focusVisible: true }))
+    else if (onMap && i < 0 && document.activeElement?.closest('#map .node'))
+      (hit('yes') || hit('away')) && !fresh && document.activeElement.click()
     // The first press only shows which button is chosen.
-    if (i < 0) list[0]?.focus({ preventScroll: true, focusVisible: true })
+    else if (i < 0) list[0]?.focus({ preventScroll: true, focusVisible: true })
     else if (to && to !== moved) list[(i + to + list.length) % list.length].focus({ preventScroll: true, focusVisible: true })
     else if (side) list[i].adjust?.(side)
     else if ((hit('yes') || (hit('away') && !sheet)) && !fresh) list[i].click()
@@ -151,7 +164,8 @@ function poll() {
       return void (was = held)
     }
     pad.back = held.no // it leaves the station
-    pad.model?.spin(-now.look.x, now.look.y)
+    pad.model?.spin(-now.look.x, now.look.y, onMap ? (held.go ? 1 : 0) - (held.brake ? 1 : 0) : 0)
+    if (onMap && hit('together')) return void ((was = held), pad.game?.home())
     if (pad.game && (hit('map') || (hit('no') && list[0]?.closest('#map')))) pad.game.map()
   } else if (pad.game) {
     Object.assign(pad, steer(now.x, now.y), { x: now.x, y: now.y, look: now.look, grab: held.flick, shape: held.shape })

@@ -93,7 +93,11 @@ export function runsFrom(runs, { x, z }, most = 4) {
     const pts = r.pts,
       begins = hypot(pts[0][0] - x, pts[0][1] - z)
     let d = begins < ALONG ? begins : 1e9
-    for (let i = 0; i < pts.length - 40; i += 4) d = Math.min(d, hypot(pts[i][0] - x, pts[i][1] - z) + 60)
+    // Its last bit does not count, because there is hardly anything left to ski.
+    for (let i = pts.length - 1, left = 0; i > 0; i--) {
+      left += hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
+      if (left > 300) d = Math.min(d, hypot(pts[i][0] - x, pts[i][1] - z) + 60)
+    }
     if (d < ALONG && d < (found.get(name)?.d ?? 1e9)) found.set(name, { name, d, colour: r.c || r.colour })
   }
   return [...found.values()].sort((a, b) => a.d - b.d).slice(0, most)

@@ -1,0 +1,68 @@
+// What stands on the page when you go somewhere else on the mountain: the card for the place that you have chosen on the map, and the
+// choice that you have after a cliff. main.js says what each of them does.
+const make = (tag, props = {}, ...inside) => {
+  const o = Object.assign(document.createElement(tag), props)
+  o.append(...inside.filter(Boolean))
+  return o
+}
+const css = (c) => (c ? `rgb(${c.map((v) => Math.round(v * 255)).join()})` : '#8a7fa8')
+
+// A place on the map. `facts(place)` gives its height in metres and the runs from there, and `go(place)` sets off.
+export function tripCard({ facts, go }) {
+  const name = make('b'),
+    more = make('span'),
+    button = make('button', { type: 'button', textContent: 'Ski from here' }),
+    el = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), button)
+  el.setAttribute('role', 'status')
+  let place = null
+  button.onclick = () => place && go(place)
+  return {
+    el,
+    show(p) {
+      place = p
+      el.hidden = !p
+      if (!p) return
+      const { height, runs = [] } = facts(p)
+      name.textContent = p.name
+      more.replaceChildren(
+        ...(height ? [make('em', { textContent: `${Math.round(height).toLocaleString('en')} m` })] : []),
+        ...runs.map((r) => {
+          const o = make('i', { textContent: r.name })
+          o.style.setProperty('--run', css(r.colour))
+          return o
+        }),
+      )
+    },
+  }
+}
+
+// Nobody walks away from a cliff, but they may say where they come round. `choices` are [text, what it does], and the first of them is
+// for whoever only wants to ski on: it has the focus, so the space bar, Enter and the first button of a pad all take it.
+export function after(title, choices) {
+  const all = choices.map(([text, f]) => make('button', { type: 'button', textContent: text, onclick: f })),
+    el = make('div', { id: 'after' }, make('h2', { textContent: title }), make('div', {}, ...all))
+  el.setAttribute('role', 'dialog')
+  el.setAttribute('aria-label', title)
+  document.body.append(el)
+  // A key or a thumb that was still busy with the fall must not choose.
+  el.inert = true
+  setTimeout(() => {
+    el.inert = false
+    api.focus()
+  }, 450)
+  const api = {
+    el,
+    focus: () => !el.inert && all[0].focus({ preventScroll: true }),
+    // The arrows and the keys that steer go from one button to the next. The answer says whether this was one of them.
+    key(code) {
+      const to = { ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1, ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1 }[code]
+      if (to && !el.inert) all[(Math.max(0, all.indexOf(document.activeElement)) + to + all.length) % all.length].focus()
+      return !!to
+    },
+    remove() {
+      el.inert = true
+      el.remove()
+    },
+  }
+  return api
+}

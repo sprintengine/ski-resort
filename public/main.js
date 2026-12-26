@@ -6,7 +6,7 @@ import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as clock from './clock.js'
 import { calm, fallen, newSkier, press as pressFor, rocky, slant, SOON, step, tapped, way } from './ski.js'
 import { shape } from './body.js'
-import { dyes, PRESETS, stranger } from './loadout.js'
+import { dyes, OUTFITS, PRESETS, stranger } from './loadout.js'
 import { joints, newBones, place as placed } from './riders.js'
 import { facing, ragdoll, skier, stand } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
@@ -31,6 +31,8 @@ import { free } from './lines.js'
 import * as stream from './stream.js'
 import * as riding from './rides.js'
 import * as deeds from './deeds.js'
+import { nearest, places, runsFrom } from './places.js'
+import { after, tripCard } from './journey.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -305,7 +307,7 @@ function moveCrowd(sec, taken) {
 }
 
 /* ---------- you ---------- */
-const start = chosen() // where the day begins, and where you come round after a cliff
+const start = chosen() // where the day begins
 const me = newSkier(start.x, start.z, world),
   key = {}
 let playing = false, // until then the title or the model is in front
@@ -472,35 +474,71 @@ function trails(dt) {
   if (cut && me.p.distanceTo(cut.p) < 2) next.skis.forEach((at, i) => grooves[i](cut.skis[i], at, [...cut.side, ...side]))
   cut = next
 }
-// Nobody walks away from a cliff. You come round beside the lift, with whatever is left of the day.
-async function wake() {
-  // It stays dark until the ground at the top is there. If it cannot be fetched, you get up where you are.
-  let there = true
-  if (WIDE) await travel(start.x, start.z, 15).catch(() => (there = false))
-  if (!there) {
-    me.below = 0
-    getUp()
-  } else if (built) {
-    Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
-    me.v.set(0, 0, 0)
-  } else toTop()
-  map?.model?.wake()
-  dead = 0
-  doll = null
-  rig.on = false
-  $('#dark').style.opacity = 0
-  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
+
+/* ---------- going somewhere else ---------- */
+// Everywhere that the map can take you.
+const spots = places(area(), world.about, planned)
+if (!WIDE) {
+  const [x, z] = world.runs[1].pts[6] // clear of the signs at the top
+  Object.assign(
+    spots.find((p) => p.from === 'top'),
+    { x, z },
+  )
 }
-function toTop() {
-  if (WIDE) {
-    Object.assign(me, newSkier(start.x, start.z, world), { yaw: start.yaw })
-    me.v.set(2 * Math.sin(start.yaw), 0, 2 * Math.cos(start.yaw))
-  } else {
-    const [x, z] = start.id === 'top' ? world.runs[1].pts[6] : [start.x, start.z]
-    Object.assign(me, newSkier(x, z, world))
-  }
+const here = () => (doll ? doll.hip : me.p)
+let back = spots.find((p) => p.from === start.id) || start, // where you were put down last, by a lift or by the map
+  rode = false, // whether you have been on a lift since then
+  leaving = false,
+  fate = null // the choice after a cliff, while it is there
+const lastTop = () => back
+const toLastTop = () => `Back to ${lastTop().name.replace(/^The /, 'the ')}`
+// A lift has let go of you.
+function gotOff() {
+  rode = false
+  const { x, z } = me.p
+  back = nearest(spots, x, z, 160) || { name: 'where you got off', x, z, yaw: me.yaw }
+}
+function standAt({ x, z, yaw = 0 }) {
+  Object.assign(me, newSkier(x, z, world), { yaw })
+  world.wall(me.p, 0.8)
+  me.p.y = world.height(me.p.x, me.p.z)
+  me.v.set(2 * Math.sin(yaw), 0, 2 * Math.cos(yaw))
   ride = wait = doll = null
-  rig.on = false
+  rode = rig.on = false
+  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0 })
+}
+// Takes you to a place in the dark, with whatever is left of the day. If the ground there cannot be fetched, you stay where you are.
+async function goTo(place) {
+  if (travelling || leaving) return false
+  leaving = true
+  const dark = $('#dark')
+  dark.style.transition = 'opacity 0.3s'
+  dark.style.opacity = 1
+  if (map) toggleMap()
+  fate?.remove()
+  fate = null
+  await new Promise((r) => setTimeout(r, 320))
+  let there = true
+  if (WIDE) await travel(place.x, place.z, 15).catch(() => (there = false))
+  if (there) {
+    doll?.hush?.()
+    rides?.drop()
+    if (wait) held.delete(wait.ticket * wait.l.side) // or the place in the queue stays empty
+    standAt(place)
+    back = place
+  } else {
+    tell('The ground there did not load. Try again in a while')
+    if (dead && doll) {
+      me.below = 0
+      getUp()
+    }
+  }
+  dead = 0
+  last = performance.now()
+  leaving = false
+  dark.style.opacity = 0
+  setTimeout(() => leaving || (dark.style.transition = ''), 320)
+  return there
 }
 const onRock = () => doll.still < 1 && rocky(world, doll.hip.x, doll.hip.z)
 // Nobody gets up while they are still on their way down a wall.
@@ -779,7 +817,7 @@ function hint(sec) {
   const other = rides?.hint(me, hurry())
   if (rides?.on) return touch.on && rides.riding ? '' : pad.on ? other?.replace('<b>E</b>', `<b>${pad.names.act}</b>`) : other
   if (ride) return touch.on ? '' : `Press <b>${pad.on ? pad.names.act : 'E'}</b> to skip to the top`
-  if (dead) return 'That was a cliff'
+  if (dead) return ''
   if (doll?.iced) return 'Go straight over the ice, and turn after it'
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
   if (doll) return canRise() && !touch.on ? `Press <b>${pad.on ? pad.names.act : 'space'}</b> to get up` : ''
@@ -799,6 +837,12 @@ addEventListener('keydown', (e) => {
   // The menu listens for itself, and says so when it has used a key.
   if (!playing || pause.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
+  if (fate && !map) {
+    if (code === 'KeyM' && !e.repeat) toggleMap()
+    else if (fate.key(code)) e.preventDefault()
+    else if (code === 'Escape' && !e.repeat) pause.open()
+    return
+  }
   if (map) {
     if (/KeyM|Escape/.test(code) && !e.repeat) toggleMap()
     return
@@ -896,7 +940,8 @@ addEventListener('blur', () => {
   for (const k in key) key[k] = false
   touch.drop()
 })
-// The map of the mountain. It is only to look at, and you wait where you are until it is closed. A lift goes on, and so does the day.
+// The map of the mountain. Any place on it can be chosen, and you wait where you are until it is closed. A lift goes on, and so does
+// the day.
 let map = null
 const credit = $('#model small').textContent // the page lets go of the model once play begins
 function toggleMap() {
@@ -910,6 +955,7 @@ function toggleMap() {
       el.remove()
       model?.free()
     }, 350)
+    fate?.focus()
     return
   }
   for (const k in key) key[k] = false
@@ -921,16 +967,24 @@ function toggleMap() {
   el.id = 'map'
   stage.className = 'model'
   stage.append(document.createElement('canvas'), Object.assign(document.createElement('small'), { textContent: credit }))
+  const trip = tripCard({
+    go: goTo,
+    facts: (p) => ({
+      height: WIDE ? world.about.base + world.height(p.x, p.z) : 0,
+      runs: runsFrom(world.runs, p),
+    }),
+  })
   for (const [text, f] of [
-    ['Back to skiing', toggleMap],
-    ['Start somewhere else', () => location.assign(location.pathname)],
+    [dead ? 'Back' : 'Back to skiing', toggleMap],
+    [toLastTop(), () => goTo(lastTop())],
+    ['Another mountain', () => location.assign(location.pathname)],
   ]) {
     const b = document.createElement('button')
     b.textContent = text
     b.onclick = f
     row.append(b)
   }
-  el.append(stage, row)
+  el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
   el.offsetWidth // so that it fades in
@@ -942,7 +996,19 @@ function toggleMap() {
     row.style.pointerEvents = ''
   }, 350)
   import('./model.js')
-    .then((m) => m.model(stage, { only: area().id, you: () => ({ x: me.p.x, z: me.p.z, yaw: me.yaw }) }))
+    .then((m) =>
+      m.model(stage, {
+        only: area().id,
+        you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
+        places: spots,
+        chosen: trip.show,
+        go: goTo,
+        others: () =>
+          [...friends.values()]
+            .filter((f) => f.p)
+            .map((f) => ({ id: f.id, name: f.name, x: f.p.x, z: f.p.z, colour: `#${OUTFITS[f.outfit % OUTFITS.length][0]}` })),
+      }),
+    )
     .then((model) => {
       if (map !== mine) return model.free()
       mine.model = pad.model = model
@@ -966,7 +1032,7 @@ const pause = menu({
       ['Tricks', () => pause.show('Tricks', moves(pad.names)), true],
       ['Map', toggleMap],
       !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
-      ['Back to where you started', again],
+      [toLastTop(), () => goTo(lastTop())],
       ['Choose another mountain', () => location.assign(location.pathname)],
       globalThis.desktop && ['Leave the game', () => desktop.quit()],
     ].filter(Boolean),
@@ -1015,28 +1081,11 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && playing && !map && !pause.on) pause.open()
 })
 if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
-// Goes back to where the day began, with whatever is left of it.
-async function again() {
-  if (travelling) return
-  $('#dark').style.opacity = 1
-  let there = true
-  if (WIDE) await travel(start.x, start.z, 15).catch(() => (there = false))
-  if (there) {
-    doll?.hush?.()
-    rides?.drop()
-    if (wait) held.delete(wait.ticket * wait.l.side) // or the place in the queue stays empty
-    dead = 0
-    toTop()
-    Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0 })
-  } else tell('The ground there did not load. Try again in a while')
-  last = performance.now()
-  $('#dark').style.opacity = 0
-}
 function begin(name) {
   playing = true
   deeds.again()
   deeds.presence(`Skiing at ${area().name}`)
-  toTop()
+  standAt(back)
   intro = performance.now() + 8e3
   teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
   document.activeElement?.blur()
@@ -1072,6 +1121,7 @@ function begin(name) {
     together: () => !b.hidden && !b.disabled && b.click(),
     away: () => lessons?.dismiss() || pause.open(),
     map: toggleMap,
+    home: () => goTo(lastTop()),
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
   last = performance.now()
@@ -1259,9 +1309,13 @@ function frame(now) {
     // Someone who slides down a few metres of rock gets up at the foot of it and skis on. A high wall is the end of them.
     if (!dead && (doll.fatal ? !doll.flail : over)) dead = performance.now()
     const gone = dead ? (now - dead) / 1000 : 0
-    $('#dark').style.opacity = clamp((gone - 2.2) / 1.2, 0, 1)
+    if (!leaving) $('#dark').style.opacity = clamp((gone - 1.8) / 1, 0, 1)
     if (dead) {
-      if (gone > 4.2 && !travelling) wake()
+      if (gone > 2.8 && !fate && !leaving)
+        fate = after('That was a cliff', [
+          [toLastTop(), () => goTo(lastTop())],
+          ['Choose on the map', toggleMap],
+        ])
     } else if (onRock()) {
       // Nobody can stand up there. Whoever is still on it after a while has to be fetched.
       if (doll.since > 14) dead = performance.now()
@@ -1288,6 +1342,8 @@ function frame(now) {
   }
   if (!wait && !ride && !doll) enterQueue(chair, sec)
   if (!wait && !ride && !doll) rides?.enter(me, sec)
+  if (ride || rides?.riding) rode = true
+  else if (rode && !rides?.on && !doll) gotOff()
   rides?.update(sec, cam.position, dt)
   lift.update(clock.liftSeconds(sec), now)
   moveQueue(chair, dt)
@@ -1514,13 +1570,21 @@ window.G = {
   put: (x, z, yaw = 0, speed = 0) => {
     ride = wait = doll = null
     rides?.drop()
+    fate?.remove()
+    fate = null
     dead = 0
+    rode = false
     rig.on = false
     Object.assign(me, newSkier(x, z, world))
     me.yaw = yaw
     me.v.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed)
   },
   travel,
+  goTo,
+  lastTop,
+  spots,
+  toggleMap,
+  map: () => map,
   me,
   key,
   world,
