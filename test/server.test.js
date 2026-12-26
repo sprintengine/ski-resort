@@ -146,6 +146,17 @@ test('a place that does not exist is refused', async () => {
       /404/,
     )
 })
+test('other people’s pages cannot join a mountain on this computer', async () => {
+  const join = (origin) =>
+    new Promise((yes, no) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play?area=home`, { origin })
+      ws.on('open', () => yes(ws.close())).on('error', no)
+    })
+  await assert.rejects(join('https://example.com'), /403/)
+  await assert.rejects(join('null'), /403/)
+  await join(`http://127.0.0.1:${server.port}`)
+  await join('freshpaint://game')
+})
 test('the page itself, the desktop game and other programs may join, and other pages may not', () => {
   const host = 'freshpaint.gamedog.dev'
   assert.ok(welcome(`https://${host}`, host))
