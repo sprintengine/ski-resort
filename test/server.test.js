@@ -61,6 +61,9 @@ test('only the game itself is served', async () => {
   assert.equal(await get('/sounds'), 404)
 })
 
+test('a port that another program has is not taken', async () => {
+  await assert.rejects(start({ port: server.port }), /EADDRINUSE/)
+})
 test('a malformed greeting does no harm', async () => {
   const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play`)
   await new Promise((r) => ws.on('open', r))

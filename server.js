@@ -9,7 +9,7 @@ import { roomOf } from './public/areas.js'
 import { beganAt, FULL, Group, KEEP, MOST } from './group.js'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), 'public')
-const TYPES = {
+export const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
   '.json': 'application/json',
@@ -71,7 +71,12 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
       if (!group.players.size) group.emptied = Date.now()
     })
   })
-  return new Promise((resolve) =>
+  return new Promise((resolve, reject) => {
+    // Most likely another program has the port. The sockets hear of it from `http`.
+    wss.once('error', (e) => {
+      clearInterval(round)
+      reject(e)
+    })
     http.listen(port, host, () =>
       resolve({
         port: http.address().port,
@@ -82,8 +87,8 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
           http.close()
         },
       }),
-    ),
-  )
+    )
+  })
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Lets everybody on the same network in.
