@@ -39,7 +39,7 @@ function button(el, { press, release }, code = () => el.does?.code) {
     press((held = code(e)))
   }
   el.onpointerup = el.onpointercancel = up
-  el.inert = false
+  show()
   return {
     up,
     offer(o) {

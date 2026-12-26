@@ -321,6 +321,8 @@
     @keyframes fly { from { opacity: 1; transform: scale(0.3) } 60% { opacity: 1 } to { opacity: 0; transform: translate(var(--x), var(--y)) } }
     .touch #lesson { bottom: max(20px, env(safe-area-inset-bottom)) }
     @media (max-height: 500px) { #lesson { font-size: 9.6px } #lesson .all { padding-block: 0.3em } .touch #lesson { bottom: max(6px, env(safe-area-inset-bottom)) } }
+    /* On the smallest phones there is no room for it between the thumbs. */
+    @media (max-width: 700px) and (max-height: 500px) { .touch #lesson { left: var(--l); translate: none; bottom: auto; top: calc(var(--t) + 58px) } }
     @media (max-width: 900px) and (min-height: 501px) { #lesson { font-size: 13.5px } }
     @media (max-width: 520px) { #lesson .all { flex-wrap: wrap; justify-content: center; gap: 0.5em 1.3em; width: 20em } #lesson p { width: 100%; text-align: center } }
     @media (max-width: 700px) and (min-height: 501px) { #lesson, .touch #lesson { bottom: auto; top: 84px } .touch #lesson { top: calc(var(--t) + 114px) } }
