@@ -3,6 +3,8 @@ import { musician } from './music.js'
 const FILES = ['glide', 'powder', 'carve', 'wind', 'lift', 'step', 'fall', 'scream']
 let ctx,
   out,
+  effects, // everything but the music
+  songs,
   music = () => {}
 const buf = {},
   loops = {}
@@ -31,7 +33,7 @@ function loop(name, freq) {
   f.type = 'lowpass'
   f.frequency.value = freq
   g.gain.value = 0
-  s.connect(f).connect(g).connect(out)
+  s.connect(f).connect(g).connect(effects)
   s.start(0, Math.random() * s.buffer.duration)
   loops[name] = { s, g, f }
 }
@@ -42,10 +44,12 @@ export async function startSound() {
     // A tablet holds the sound back until you touch it, and stops it when you go to another app.
     const wake = () => ctx.state !== 'running' && ctx.resume().catch(() => {})
     for (const e of ['keydown', 'pointerup']) addEventListener(e, wake)
-    out = ctx.createGain()
-    out.gain.value = 0.9
+    ;[out, effects, songs] = Array.from({ length: 3 }, () => ctx.createGain())
     out.connect(ctx.destination)
-    music = musician(ctx, out)
+    effects.connect(out)
+    songs.connect(out)
+    settle(0)
+    music = musician(ctx, songs)
     await Promise.all(
       FILES.map(async (n) => {
         const r = await fetch(`sounds/${n}.mp3`)
@@ -91,7 +95,7 @@ function play(name, volume, at, length) {
   s.buffer = buf[name]
   s.playbackRate.value = 0.97 + Math.random() * 0.06
   g.gain.value = volume
-  s.connect(g).connect(out)
+  s.connect(g).connect(effects)
   s.start(0, at, length)
   return g.gain
 }
@@ -99,6 +103,42 @@ function play(name, volume, at, length) {
 const take = (name, takes, gap) => (volume) => play(name, volume, Math.floor(Math.random() * takes) * gap, gap)
 export const tread = take('step', 8, 0.7)
 export const thud = take('fall', 4, 1.2)
+// A rush of air for each whole turn. It is a piece of the wind that swells and dies away.
+export function whoosh() {
+  const g = play('wind', 0.0001, 1 + Math.random() * 3, 0.42)
+  if (!g) return
+  const t = ctx.currentTime
+  g.setValueAtTime(0.0001, t)
+  g.linearRampToValueAtTime(0.5, t + 0.14)
+  g.linearRampToValueAtTime(0.0001, t + 0.4)
+}
+// The only sounds that are not recordings: a few soft notes, like a small wooden bell, because no recording climbs with the points.
+const notes = (list, gap, volume) => {
+  if (!ctx || silent()) return
+  list.forEach((half, i) => {
+    const t = ctx.currentTime + i * gap,
+      g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.008)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
+    g.connect(effects)
+    for (const [times, much] of [
+      [1, 1],
+      [3.9, 0.18],
+    ]) {
+      const o = ctx.createOscillator(),
+        part = ctx.createGain()
+      o.frequency.value = 523.25 * 2 ** (half / 12) * times
+      part.gain.value = much
+      o.connect(part).connect(g)
+      o.start(t)
+      o.stop(t + 0.55)
+    }
+  })
+}
+// One note more for each trick in the jump, and three that fall when they are lost.
+export const banked = (times) => notes([0, 4, 7, 12, 16, 19].slice(0, times + 1), 0.075, 0.16)
+export const lostAll = () => notes([-5, -9, -14], 0.13, 0.12)
 // A long way down. It gets quieter as you fall, and the answer is what ends it.
 const yell = take('scream', 2, 4)
 export function scream() {
@@ -111,8 +151,25 @@ export function scream() {
 }
 // Whether the browser still holds the sound back. It waits for a key or a click, and a game pad does not count.
 export const silent = () => !!ctx && ctx.state !== 'running'
+// How loud everything is, and the music and the rest of it, from 0 to 1. The key for the sound goes over the top of that, and so does
+// a world that stands `still`, which has only its music.
+const loud = { all: 1, music: 1, effects: 1, still: false, muted: false }
+function settle(soon = 0.05) {
+  if (!ctx) return
+  for (const [g, v] of [
+    [out, loud.muted ? 0 : 0.9 * loud.all],
+    [effects, loud.still ? 0 : loud.effects],
+    [songs, loud.music],
+  ])
+    if (soon) g.gain.setTargetAtTime(v, ctx.currentTime, soon)
+    else g.gain.value = v
+}
+export function level(how) {
+  Object.assign(loud, how)
+  settle()
+}
 export const mute = () => {
   if (!ctx) return false
-  out.gain.value = out.gain.value ? 0 : 0.9
-  return !out.gain.value
+  level({ muted: !loud.muted })
+  return loud.muted
 }

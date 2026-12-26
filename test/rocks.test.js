@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { newSkier, pitch, ROCK, step } from '../public/ski.js'
+import { blocks, firm, MOST, PLOT, shape, SHAPES } from '../public/blocks.js'
+import { newSkier, pitch, ROCK, rocky, step } from '../public/ski.js'
 import { ragdoll } from '../public/skier.js'
 import { FIRST, unpack } from '../public/unpack.js'
 import { build } from '../public/world.js'
@@ -104,6 +105,39 @@ test('no run is anywhere near as steep as rock', async () => {
       const s = pitch(pieces.get(key).height, x, z)
       assert.ok(s < ROCK * 0.85, `${name} at ${x} ${z}: ${s}`)
     }
+})
+test('loose blocks lie on bare rock and nowhere else, and at the same places for everybody', () => {
+  const world = build()
+  let many = 0
+  for (let c = -20; c < 20; c++)
+    for (let r = -20; r < 20; r++) {
+      const all = blocks(world, c, r)
+      assert.deepEqual(all, blocks(world, c, r))
+      for (const [x, y, z, size, turn] of all) {
+        many++
+        // Its middle is sunk into the slope, so look for the place on the snow that it was put at.
+        let near = false
+        for (let a = -1; a <= 1; a += 0.25) for (let b = -1; b <= 1; b += 0.25) near ||= rocky(world, x + a * size, z + b * size)
+        assert.ok(near, `${x} ${z}`)
+        assert.ok(size >= 0.3 && size <= 2 && turn >= 0 && world.piste(x, z) < 0.3)
+        assert.ok(y < world.height(x, z) + size, 'it does not hang in the air')
+        assert.ok(x > (c - 0.1) * PLOT && x < (c + 1.1) * PLOT && z > (r - 0.1) * PLOT && z < (r + 1.1) * PLOT)
+      }
+    }
+  assert.ok(many > 200, `${many}`)
+})
+test('there is room for all the blocks round you, even where everything is rock', () => {
+  // The steepest ground there is: a wall as far as anybody can see.
+  const wall = { height: (x) => x * 3, normal: () => [-0.95, 0.32, 0], piste: () => 0 },
+    many = Array(SHAPES * 2).fill(0)
+  assert.ok(rocky(wall, 5, 5))
+  for (let c = -3; c <= 3; c++) for (let r = -3; r <= 3; r++) for (const b of blocks(wall, c, r)) many[shape(b)]++
+  assert.ok(Math.min(...many) > 0 && Math.max(...many) <= MOST, `${many}`)
+})
+test('no blocks are laid out before the ground of the whole plot is there', () => {
+  assert.ok(firm({}, 3, 4))
+  assert.ok(firm({ sure: () => true }, 3, 4))
+  assert.ok(!firm({ sure: (x, z) => x < 4 * PLOT || z < 5 * PLOT }, 3, 4))
 })
 test('whoever falls beats the air with their arms and legs until the ground comes, and stays in one piece', () => {
   const o = new THREE.Object3D()

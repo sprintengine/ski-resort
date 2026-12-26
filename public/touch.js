@@ -14,14 +14,25 @@ export function steer(x, y) {
   return { turn: turn && -Math.sign(x) * turn, forward, back }
 }
 
+const TWICE = 350 // milliseconds between two taps that belong together
 // `press` and `release` are told the key that a button stands for.
 export function thumbs({ press, release }) {
   const $ = (q) => document.querySelector(q),
     zone = $('#steer'),
     stick = $('#stick'),
     knob = $('#stick i'),
-    act = $('#act')
-  const me = { on: matchMedia('(pointer: coarse)').matches, turn: 0, forward: false, back: false, x: 0, y: 0 }
+    act = $('#act'),
+    hand = $('#grab')
+  const me = {
+    on: matchMedia('(pointer: coarse)').matches,
+    turn: 0,
+    forward: false,
+    back: false,
+    x: 0,
+    y: 0,
+    grab: false,
+    shape: false,
+  }
   let finger = null,
     mid = null,
     does = ''
@@ -73,13 +84,31 @@ export function thumbs({ press, release }) {
     press(held)
   }
   act.onpointerup = act.onpointercancel = unpress
+  // The other button is only there in the air. Holding it is a grab, and tapping it before that makes it a shape instead.
+  let tapped = -1e9
+  const loose = () => {
+    me.grab = me.shape = false
+    hand.classList.remove('held')
+  }
+  hand.onpointerdown = (e) => {
+    hand.setPointerCapture(e.pointerId)
+    hand.classList.add('held')
+    me[e.timeStamp - tapped < TWICE ? 'shape' : 'grab'] = true
+    tapped = e.timeStamp
+  }
+  hand.onpointerup = hand.onpointercancel = loose
   me.hide = () => use(false)
   me.drop = () => {
     letGo()
     unpress()
+    loose()
   }
   // The big button does whatever makes sense now. An empty name hides it.
-  me.offer = (name) => {
+  me.offer = (name, inAir = false) => {
+    if (hand.hidden === inAir) {
+      hand.hidden = !inAir
+      if (!inAir) loose()
+    }
     if (name === does) return
     does = name
     act.textContent = name

@@ -22,12 +22,15 @@ export function read({ axes, buttons, mapping }) {
     look: known ? stick(axes[2], axes[3]) : { x: 0, y: 0 },
     held: {
       act: b(0) || b(2),
-      yes: b(0) || b(9),
+      yes: b(0),
       no: b(1),
       flick: b(1),
+      shape: b(4) || b(5),
       go: b(7),
       brake: b(6),
       together: b(3),
+      before: b(4),
+      after: b(5),
       map: b(8),
       mute: b(11),
       away: b(9),
@@ -53,13 +56,34 @@ export function way({ x, y, held }) {
   return Math.abs(far) > 0.6 ? Math.sign(far) : 0
 }
 
+// The two ways apart, for a menu whose rows can also be changed from side to side.
+export const updown = ({ x, y, held }) =>
+  held.up ? -1 : held.down ? 1 : Math.abs(y) > 0.6 && Math.abs(y) >= Math.abs(x) ? Math.sign(y) : 0
+export const sideways = ({ x, y, held }) =>
+  held.left ? -1 : held.right ? 1 : Math.abs(x) > 0.6 && Math.abs(x) > Math.abs(y) ? Math.sign(x) : 0
+// Answers how often something that is held counts now: once, and after a moment again and again.
+export function repeater(first = 400, then = 90) {
+  let held = 0,
+    due = 0
+  return (dir, now) => {
+    if (dir !== held) {
+      held = dir
+      due = now + first
+      return dir
+    }
+    if (!dir || now < due) return 0
+    due = now + then
+    return dir
+  }
+}
+
 const KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' }
-const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 } }
+const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, grab: false, shape: false }
 const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches
 // A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
 export const inUse = () => !document.hidden && (coarse || document.hasFocus())
 // `on` is whether a pad was the last thing that you used.
-export const pad = { ...REST, on: false, names: labels(), poll, drop, game: null, model: null }
+export const pad = { ...REST, on: false, names: labels(), poll, drop, game: null, model: null, sheet: null }
 let was = {}, // the buttons that were down the last time
   moved = 0,
   pressed = {}, // the keys that stand for buttons which are down
@@ -68,8 +92,10 @@ let was = {}, // the buttons that were down the last time
 const heard = []
 pad.heard = (f) => heard.push(f)
 
-// The buttons that can be chosen now, if there is a choice to make.
+const nudge = repeater()
+// The buttons that can be chosen now, if there is a choice to make. The menu knows its own.
 function menu() {
+  if (pad.sheet) return pad.sheet.stops()
   const at = ['#map', '#where', '#model', '#start'].map((q) => document.querySelector(q)).find((o) => o && !o.hidden && !o.inert)
   return at ? [...at.querySelectorAll(at.id === 'map' ? 'p button' : 'button:not(:disabled)')] : null
 }
@@ -104,20 +130,31 @@ function poll() {
   if (pad.id !== now.id) Object.assign(pad, { id: now.id, names: labels(now.id) })
   const { held } = now,
     hit = (k) => held[k] && !was[k],
-    to = way(now),
+    { sheet } = pad,
+    to = sheet ? updown(now) : way(now),
     list = menu()
   if (list) {
     drop()
-    const i = list.indexOf(document.activeElement)
+    const i = list.indexOf(document.activeElement),
+      side = nudge(sheet ? sideways(now) : 0, performance.now())
     // The first press only shows which button is chosen.
     if (i < 0) list[0]?.focus({ preventScroll: true, focusVisible: true })
     else if (to && to !== moved) list[(i + to + list.length) % list.length].focus({ preventScroll: true, focusVisible: true })
-    else if (hit('yes') && !fresh) list[i].click()
+    else if (side) list[i].adjust?.(side)
+    else if ((hit('yes') || (hit('away') && !sheet)) && !fresh) list[i].click()
+    if (sheet) {
+      if (hit('no')) sheet.back()
+      else if (hit('away') && !fresh) sheet.close()
+      else if (hit('before')) sheet.turn(-1)
+      else if (hit('after')) sheet.turn(1)
+      moved = to
+      return void (was = held)
+    }
     pad.back = held.no // it leaves the station
     pad.model?.spin(-now.look.x, now.look.y)
     if (pad.game && (hit('map') || (hit('no') && list[0]?.closest('#map')))) pad.game.map()
   } else if (pad.game) {
-    Object.assign(pad, steer(now.x, now.y), { x: now.x, y: now.y, look: now.look })
+    Object.assign(pad, steer(now.x, now.y), { x: now.x, y: now.y, look: now.look, grab: held.flick, shape: held.shape })
     if (held.go) pad.forward = true
     if (held.brake) pad.back = true
     // The buttons with a cross on them are keys, and so is the big one, which does whatever makes sense now.

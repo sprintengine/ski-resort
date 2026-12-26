@@ -5,6 +5,7 @@ import { DAY, EMPTIES, liftSeconds, NIGHT, untilLast } from './clock.js'
 import { chalet } from './chalet.js'
 import * as M from './machines.js'
 import { coatOnly, copies, fromRows, poster, tint } from './paint.js'
+import { calm } from './ski.js'
 import * as queue from './queue.js'
 import { called, COME, needed, railway } from './railway.js'
 import * as R from './ropeway.js'
@@ -763,6 +764,7 @@ export function rides(
   /* ---------- you ---------- */
   const still = (me) => {
     me.air = me.tuck = false
+    calm(me)
     me.edge =
       me.slip =
       me.slide =

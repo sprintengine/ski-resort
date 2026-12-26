@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { bone, BONES, BOOT, FORE, HAND, HEAD, HIPS, RUNNER, SHIN, THIGH, TORSO, UPPER } from './body.js'
 import { KINDS } from './loadout.js'
 import { PACE } from './ski.js'
+import { SHAPES } from './tricks.js'
 const mix = (a, b, t) => a + (b - a) * t
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const SIDES = [-1, 1]
@@ -36,15 +37,10 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 //   pole, stride, kick, pace                    pushing off, and stepping round on the spot
 //   spread                                      a snowplough
 //   sit                                         on a chair
-//   grab, grip                                  how far a hand is on its way to a hold, and to which one, from 1
+//   grab, grip                                  how far the body has got into what is held in the air, and its number in tricks.js
 // The answer has a point for each joint: hip, chest, head, and one for each side of hipSide, shoulder, knee, foot, elbow, hand, tip,
 // skiAt, skiDir and skiUp. `twist` is how far the body is turned. `look` is where the head points and `toe` where the boots do, if that
 // is not straight on.
-const HOLDS = [
-  [0.24, 0.27, 0.02],
-  [-0.2, 0.27, 0.42],
-  [-0.12, 0.27, 0.3],
-]
 function skis({
   crouch = 0,
   lean = 0,
@@ -62,6 +58,8 @@ function skis({
   grab = 0,
   grip = 0,
 }) {
+  const held = grab ? SHAPES[grip] : null
+  if (held) crouch = mix(crouch, held.crouch, grab)
   const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
   crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
   const hip = sit ? V(0, 0.5, -0.17) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch) + over * 0.16)
@@ -85,7 +83,6 @@ function skis({
     .add(V(lean * 0.4, 0, 0))
     .normalize()
   const chest = copy(hip).addScaledVector(dir, BACK)
-  const held = grab ? [1, -1, 1][grip - 1] || 1 : 0 // the hand that reaches down
   const J = {
     hip,
     chest,
@@ -113,7 +110,7 @@ function skis({
     const wide = s * (0.15 + spread * 0.1 + Math.abs(roll) * 0.05 + vee * 0.6 + off * 0.26),
       tip = clamp(roll + lean * 0.5, -1.1, 1.1),
       up = V(-Math.sin(tip - roll), Math.cos(tip - roll), 0),
-      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07 + lift * 0.09 + grab * 0.2 + (sit ? 0.09 : 0)
+      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07 + lift * 0.09 + (sit ? 0.09 : 0)
     const ski = V(
       wide * Math.cos(roll) + high * Math.sin(roll),
       high * Math.cos(roll) - wide * Math.sin(roll),
@@ -138,8 +135,6 @@ function skis({
       arms = Math.max(pole, much * 0.55)
     const push = V(s * 0.3, -0.22 - 0.12 * (1 - arm) * 0.5, 0.05 + 0.42 * arm)
     const hand = sit ? V(s * 0.27, 0.96, 0.12) : copy(chest).add(round(rest.lerp(push, arms)))
-    // One hand takes hold of a ski: outside the boot, by the tip, or across in front of the other boot. The other arm flies out.
-    if (grab) hand.lerp(s === held ? V(...HOLDS[grip - 1]) : copy(chest).add(V(s * 0.5, 0.22, -0.1)), grab)
     J.hand.push(hand)
     J.elbow.push(bend(shoulder, hand, ARMS, ARMS, round(V(s * 0.8, -0.9, -0.3))))
     const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(
@@ -147,6 +142,25 @@ function skis({
       arms,
     )
     J.tip.push(copy(hand).add(sit ? V(0, -0.95, 0.2) : round(lie.setLength(1.1))))
+  }
+  if (held) {
+    held.skis.forEach(([x, y, z, out, up], i) => {
+      J.skiAt[i].lerp(V(x, y, z), grab)
+      J.skiDir[i].lerp(V(Math.sin(out) * Math.cos(up), Math.sin(up), Math.cos(out) * Math.cos(up)), grab).normalize()
+      J.skiUp[i].addScaledVector(J.skiDir[i], -J.skiUp[i].dot(J.skiDir[i])).normalize()
+      J.foot[i].copy(J.skiAt[i]).addScaledVector(J.skiUp[i], 0.09)
+      J.knee[i].copy(bend(J.hipSide[i], J.foot[i], THIGHS, THIGHS, V(SIDES[i] * 0.15, 0.2, 1)))
+    })
+    // A hand that holds a ski goes wherever the ski is.
+    held.hands.forEach((h, i) => {
+      const free = h.along === undefined,
+        to = free ? copy(chest).add(V(...h)) : copy(J.skiAt[h.ski]).addScaledVector(J.skiDir[h.ski], h.along),
+        was = copy(J.hand[i])
+      if (!free) to.add(V().crossVectors(J.skiUp[h.ski], J.skiDir[h.ski]).multiplyScalar(h.across))
+      J.hand[i].lerp(to, grab)
+      J.elbow[i].copy(bend(J.shoulder[i], J.hand[i], ARMS, ARMS, V(SIDES[i] * 0.8, free ? -0.5 : -0.1, -0.5)))
+      J.tip[i].add(J.hand[i]).sub(was)
+    })
   }
   return J
 }

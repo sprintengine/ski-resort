@@ -26,24 +26,33 @@ export function skier(look = 0) {
   root.pose = (o) => root.show((root.J = joints({ goofy: look.goofy, ...o }, kind, kept)))
   return root
 }
-// Stands a skier on the snow, facing `yaw`, tipped over by `roll`.
-export function stand(o, p, n, yaw, roll = 0) {
+const MIDDLE = 0.75 // how high above the skis the middle of a gathered body is, which a flip goes round
+// Stands a skier on the snow, facing `yaw` and tipped over by `roll`. In the air, `flip` is how many radians they are into a back
+// flip, and `spin` how far round to the left if `yaw` does not say so already. A flip of someone who is tipped over goes round on a
+// slant, which is what makes a cork.
+export function stand(o, p, n, yaw, roll = 0, { flip = 0, spin = 0 } = {}) {
+  yaw += spin
   const f = V(Math.sin(yaw), 0, Math.cos(yaw))
   f.addScaledVector(n, -f.dot(n)).normalize()
   o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(n, f), n, f))
   o.rotateZ(roll)
   o.position.copy(p)
+  if (!flip) return
+  o.position.add(V(0, MIDDLE, 0).applyQuaternion(o.quaternion))
+  o.rotateX(-flip)
+  o.position.add(V(0, -MIDDLE, 0).applyQuaternion(o.quaternion))
 }
 
 // A fall: loose points joined by sticks. The skis come off and slide away by themselves.
-export function ragdoll(o, vel, world, falling = false) {
+export function ragdoll(o, vel, world, falling = false, tumble = 0) {
   o.updateMatrix()
   const J = o.J || joints({}),
     at = (v) => v.clone().applyMatrix4(o.matrix)
   const pts = [],
     add = (v, r = 0.09) => {
       const p = at(v)
-      pts.push({ p, o: p.clone(), r })
+      p.y = Math.max(p.y, world.height(p.x, p.z) + r) // or the snow would shoot out whatever is under it
+      pts.push({ p, o: p.clone(), was: p.clone(), at: p.clone(), r })
       return pts.length - 1
     }
   const hip = add(J.hip, 0.16),
@@ -89,6 +98,7 @@ export function ragdoll(o, vel, world, falling = false) {
   // Whatever stopped the skis did not stop the head, so the top is thrown forward.
   const base = o.position.y,
     spin = V(Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5).multiplyScalar(3)
+  spin.addScaledVector(V(1, 0, 0).applyQuaternion(o.quaternion), -tumble * 0.6)
   pts.forEach((q, i) => {
     const ski = i >= pts.length - 4,
       u = vel.clone().multiplyScalar(ski ? 0.75 : 0.55 + 0.4 * Math.max(0, q.p.y - base))
@@ -100,6 +110,7 @@ export function ragdoll(o, vel, world, falling = false) {
   const d = V()
   const doll = {
     hip: pts[hip].p,
+    seen: pts[hip].at, // where it was drawn last
     age: 0,
     speed: 9,
     flail: falling, // whether the arms and legs beat the air, until the ground comes
@@ -134,6 +145,7 @@ export function ragdoll(o, vel, world, falling = false) {
           vy = q.p.y - q.o.y,
           vz = q.p.z - q.o.z
         q.o.copy(q.p)
+        q.was.copy(q.p)
         q.p.x += vx * 0.9992
         q.p.y += vy * 0.9992 - 9.81 * dt * dt
         q.p.z += vz * 0.9992
@@ -164,10 +176,12 @@ export function ragdoll(o, vel, world, falling = false) {
       doll.speed = pts[hip].p.distanceTo(pts[hip].o) / dt
       doll.still = doll.speed < 0.6 ? doll.still + dt : 0
     },
-    draw() {
+    // It falls in fixed steps, and is drawn as far between the last two of them as `part` says, or a fast screen would show the steps.
+    draw(part = 1) {
+      for (const q of pts) q.at.lerpVectors(q.was, q.p, part)
       o.position.set(0, 0, 0)
       o.quaternion.identity()
-      const P = (i) => pts[i].p,
+      const P = (i) => pts[i].at,
         across = P(limb[1].sh).clone().sub(P(limb[0].sh)),
         spine = P(chest).clone().sub(P(hip))
       const face = across.cross(spine).normalize()

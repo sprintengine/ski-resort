@@ -39,11 +39,13 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
+| Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the arrow keys, or drag |
 | Take the lift | ski into the queue, and hold W to move up |
 | Skip to the top, once you are on it | E |
 | Open the map, to see where you are | M |
 | Turn the sound and music off and on | N |
+| Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
@@ -58,17 +60,24 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | Crouch, and let go to jump | the lowest button or the left one (A or X on many pads) |
 | Get up, or skip to the top of a lift | the same buttons |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
+| Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the model | the right stick |
 | Choose from a list | the left stick or the cross, and then the lowest button |
 | Ski with the others | the highest button (Y on many pads) |
 | Open the map | View, Share or minus |
 | Turn the sound and music off and on | press the right stick |
+| Open and close the menu | Menu, Options or plus |
+| Go to the next page of the settings | the buttons over the triggers |
+
+When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
+how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
+The frame limit goes as high as your screen does, because a browser draws no more often than that.
 
 A browser holds the sound back until you click or press a key once.
 
 The first time that you ski, short lessons show these moves one at a time, with the control that you are using. Each one goes once
-you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. An address with
-`?lessons` in it shows them again.
+you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. The settings can
+show them again, and so does an address with `?lessons` in it.
 
 The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
 
@@ -81,6 +90,33 @@ Skis do not hold on bare rock, and nobody can climb a wall.
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
 straighten up before you fall.
+
+## Tricks
+
+Crouch, let go two to four metres before the lip of a jump, and press again in the air. Then steer.
+
+| In the air | Keys | Game pad | Touch |
+| --- | --- | --- | --- |
+| Flip or spin | hold space, and steer | hold A, and steer | hold Trick, and steer |
+| Grab a ski | hold shift, and steer | hold B, and steer | hold Grab, and steer |
+| Strike a shape | hold Q, and steer | hold a bumper, and steer | tap Grab, hold it, and steer |
+
+| Steer | Flip or spin | Grab | Shape |
+| --- | --- | --- | --- |
+| nowhere | Safety | Safety | Spread eagle |
+| back | Back flip | Tail | Backscratcher |
+| forward | Front flip | Nose | Daffy |
+| left | Left 180, 360, 540, 720 | Mute | Spread eagle |
+| right | Right 180, 360, 540, 720 | Japan | Spread eagle |
+| back and to the side | Rodeo 540, cork 720 | Stalefish | Backscratcher |
+| forward and to the side | Misty 540 or 720 | Truck driver | Daffy |
+
+A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again if there is air
+for it. If you let go early you still come round, but more slowly, so begin early. While you hold a
+grab, the turn that you are in goes on until it is round. Every flip, a spin, and each different grab or shape in one jump counts as
+a trick, and two of them make the jump worth twice as much, three of them three times, up to five times. The points are yours once
+you have landed. If you come down crooked you only keep half of them, and if you fall they are all gone.
+The menu has the whole list, with the keys that you have chosen.
 
 ## How it is painted
 
@@ -95,11 +131,20 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
 - `public/touch.js` is the stick for a thumb, and `public/pads.js` does the same for a game pad and moves through the menus with it.
+- `public/settings.js` keeps what a player has chosen. Any part of the game adds its own options with `settings.add` and listens with
+  `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start.
+- `public/keys.js` turns the key that was pressed into the one that the game was made with, so only it knows that a key has moved.
+  A new key is added with `action`.
+- `public/pace.js` decides when a picture is drawn, and how sharp it is.
 - `public/lessons.js` knows the first lessons and when each one has been done, and `public/teacher.js` draws them.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
+- `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
+  chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. `public/blocks.js` knows where loose rocks lie.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
+- `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
+  list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
 - `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
@@ -112,10 +157,14 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   at any time, and `public/machines.js` builds them.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
+- `public/flags.js` names the bits in which friends tell each other what they are doing.
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
   computer, and `worker.js` runs them on Cloudflare.
 
-There is no build step. Run the tests with `npm test`.
+- `public/deeds.js` remembers what somebody has done for the first time, for Steam's achievements.
+- [`desktop`](desktop/README.md) makes a program of its own out of the game, for Steam.
+
+There is no build step on the web. Run the tests with `npm test`.
 
 ## Credits
 

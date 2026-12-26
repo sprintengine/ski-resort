@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import { afterEach, beforeEach, test } from 'node:test'
 import WebSocket from 'ws'
-import { Group } from '../group.js'
+import { Group, welcome } from '../group.js'
 import { start } from '../server.js'
 let server
 beforeEach(async () => {
@@ -61,6 +61,9 @@ test('only the game itself is served', async () => {
   assert.equal(await get('/sounds'), 404)
 })
 
+test('a port that another program has is not taken', async () => {
+  await assert.rejects(start({ port: server.port }), /EADDRINUSE/)
+})
 test('a malformed greeting does no harm', async () => {
   const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play`)
   await new Promise((r) => ws.on('open', r))
@@ -142,4 +145,23 @@ test('a place that does not exist is refused', async () => {
       }),
       /404/,
     )
+})
+test('other people’s pages cannot join a mountain on this computer', async () => {
+  const join = (origin) =>
+    new Promise((yes, no) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${server.port}/play?area=home`, { origin })
+      ws.on('open', () => yes(ws.close())).on('error', no)
+    })
+  await assert.rejects(join('https://example.com'), /403/)
+  await assert.rejects(join('null'), /403/)
+  await join(`http://127.0.0.1:${server.port}`)
+  await join('freshpaint://game')
+})
+test('the page itself, the desktop game and other programs may join, and other pages may not', () => {
+  const host = 'freshpaint.gamedog.dev'
+  assert.ok(welcome(`https://${host}`, host))
+  assert.ok(welcome('freshpaint://game', host))
+  assert.ok(welcome(null, host))
+  for (const other of ['https://example.com', `https://${host}.example.com`, 'null', 'freshpaint://other', 'https://game'])
+    assert.equal(welcome(other, host), false, other)
 })

@@ -7,6 +7,7 @@ import { CELL, S, HALF, rnd } from './world.js'
 import { REACH } from './lines.js'
 import { DYES } from './loadout.js'
 import { TILE } from './maps.js'
+import { blocks, firm, MOST, PLOT, shape, SHAPES } from './blocks.js'
 const V3 = (...a) => new THREE.Vector3(...a),
   hex = (h) => {
     const c = parseInt(h, 16)
@@ -79,10 +80,17 @@ const AREA = area(),
   LESS = CELL > 1 ? `-${f1(Math.log2(CELL))}` : '', // the sharper copy of a picture to use where its dots are bigger
   HAZE = WRAPS ? 8500 : 1500 // metres. The real mountains are far away, and have to be seen.
 // How deep the ripples look that the wind makes in untouched snow. The real sun of noon shines straight across them, and they lie on
-// every open slope there, so they are less deep, or the slopes would look striped.
-const RIPPLES = WRAPS ? '.5' : '1.25'
+// every open slope there, so they are less deep, or the slopes would look striped. Below the tree line the woods and the houses keep the
+// wind off, and it leaves hardly any: they were blue bands right across the meadows of the villages. `above` is how high the place is.
+const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
+// How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
+const RICH = { close: true, trees: 1, near: 1 }
+export function rich({ grain, close, trees, near }) {
+  U.grain.value = grain
+  Object.assign(RICH, { close, trees, near })
+}
 export const U = {
   hT: { value: null },
   tall: { value: null },
@@ -97,6 +105,7 @@ export const U = {
   sun: { value: V3(0, 1, 0) },
   stars: { value: 0 },
   t: { value: 0 },
+  zoom: { value: 1 }, // less than 1 while a camera looks through a long lens, so that the strokes do not grow with the picture. It counts down to a half.
   me: { value: V3() },
   glow: { value: 1 },
   disc: { value: 1 },
@@ -197,20 +206,24 @@ const WALLS = `float wall(vec2 g){return smoothstep(.3,.55,1.-sqrt(max(.02,1.-do
 vec4 hanging(vec2 p,vec2 g){vec2 a=abs(g)/max(.01,abs(g.x)+abs(g.y));float y=hgt(p)*.13,l=max(1.,faint+2.6);return textureLod(nT,vec2(p.y+31.,y)/90.,l)*a.x+textureLod(nT,vec2(p.x,y)/90.,l)*a.y;}
 `
 const COMMON = `precision highp float;precision highp int;
-uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,shA,shB,trk,nT;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,stars,t;uniform vec3 sun,me;
+uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,shA,shB,trk,nT;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 ${WRAPS ? DISTANT : ''}float hgt(vec2 p){${WRAPS ? `float near=nearby(p),away=near<1.?farhgt(p):0.;if(near<=0.)return away;vec2 q=${GRID('p')};ivec2 i=ivec2(floor(q));` : `vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);`}vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i${W},0).r,texelFetch(hT,(i+ivec2(1,0))${W},0).r,f.x),mix(texelFetch(hT,(i+ivec2(0,1))${W},0).r,texelFetch(hT,(i+ivec2(1,1))${W},0).r,f.x),f.y);${WRAPS ? 'return mix(away,h,near);' : `return h-.3*length(max(abs(p)-${HALF - 4}.,0.));`}}
-float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.;' : ''}vec4 nz;
+float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
 ${WRAPS ? WALLS : ''}vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
 ${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=mix(away.w,s,k);b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shA,st,l${LESS}).r,textureLod(shB,st,l${LESS}).r,shMix),l);}
+// How much of a slope is rock, from the way that it faces. Then what the rock there looks like, and how much snow lies on it.
+float bare(vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
+vec4 face(vec2 p,vec2 g){${WRAPS ? 'float up=wall(g);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g),up);k.z-=.13*up;' : ''}return k;}
+float lying(vec4 k,float more){return smoothstep(.55,.6,k.z+more);}
 vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,${WRAPS ? 'max(0.,faint+.2)' : '0.'});
  float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,${RIPPLES},off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
  float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
- float r=smoothstep(.22,.27,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))+(wide.w-.5)*.16+(nz.w-.5)*.1)*off;if(r>0.){${WRAPS ? 'float up=wall(g.xy);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g.xy),up);' : ''}float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*smoothstep(.55,.6,k.z+touch*.1${WRAPS ? '-.13*up' : ''})));}
+ float r=bare(g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
  ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
@@ -361,6 +374,7 @@ export function setup(world, pictures) {
   U.nT.value.wrapS = U.nT.value.wrapT = THREE.RepeatWrapping
   U.nT.value.minFilter = THREE.LinearMipmapLinearFilter
   U.nT.value.generateMipmaps = true
+  U.nT.value.anisotropy = 8
   U.mT.value = picture(pictures.range, 2048, 384)
   U.mT.value.wrapS = THREE.RepeatWrapping
   const br = new THREE.DataTexture(pictures.brush, 128, 48)
@@ -587,6 +601,137 @@ export function sky(scene) {
     -9,
   )
 }
+// Stone seen from close by. It lies in tilted beds, which step back into ledges where snow stays, or stand out over a dark hollow.
+// Across the beds it broke into blocks, each with a face of its own, and in the shadow of the ones that stand out beside it. `w` is
+// the place and `n` the way that the ground faces. `rough` breaks up the edge of the snow, and `shelf` is how much of a ledge it is.
+const STONE = `vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// The block that a place is in, as three numbers of its own, and how deep the place lies in the shadow of the block next to it.
+vec4 chip(vec3 q,float wide){vec3 i=floor(q-.5),b=vec3(0.),c=b,s=b,u=b;float a=9.,o=9.;for(int k=0;k<8;k++){vec3 j=i+vec3(k&1,(k>>1)&1,(k>>2)&1),r=h3(j),v=j+.15+.7*r-q;float e=dot(v,v);if(e<a){o=a;u=s;c=b;a=e;s=v;b=r;}else if(e<o){o=e;u=v;c=r;}}
+ return vec4(b,(1.-smoothstep(0.,wide,dot(.5*(s+u),normalize(u-s))))*clamp((c.y-b.y)*2.5,0.,1.));}
+// How far a place is under the bed above it, and how much it is the top of a bed that stands out.
+vec2 bed(float y,float own,float soft){float i=floor(y),f=y-i,out_=h1(vec2(i+1.,own))-h1(vec2(i,own));return vec2(smoothstep(.45,1.,f)*smoothstep(.05,.5,out_),smoothstep(.78-soft,.86,f)*smoothstep(.05,.35,-out_));}
+vec3 stone(vec3 w,vec3 n,float sunny,out float rough,out float shelf){float px=length(fwidth(w));vec3 a=abs(n);a/=a.x+a.y+a.z;
+ vec3 q=vec3(w.x+w.y*.25,w.y-w.x*.16+w.z*.1,w.z-w.y*.2);vec3 bend=vec3(vn(q.zy*.7),vn(q.xz*.7+7.),vn(q.xy*.7+3.))-.5;
+ vec4 A=chip(q*vec3(.3,.42,.3)+bend*.35,.22),B=chip(q*vec3(1.1,1.7,1.1)+bend*.4+A.xyz*3.,.3),C=chip(q*vec3(3.7,5.,3.7)+bend*.8,.3);
+ vec4 T=texture2D(nT,w.zy/5.3)*a.x+texture2D(nT,w.xz/5.3)*a.y+texture2D(nT,w.xy/5.3)*a.z,V=texture2D(nT,w.zy/1.1)*a.x+texture2D(nT,w.xz/1.1)*a.y+texture2D(nT,w.xy/1.1)*a.z;
+ float fine=1.-smoothstep(.03,.1,px),near=1.-smoothstep(.1,.4,px),y=q.y+bend.y*.7+A.x*1.3+(T.z-.5)*.5+(V.w-.5)*.12*near,upright=1.-smoothstep(.6,.82,n.y);
+ vec2 D=bed(y*.62+.35*sin(y*1.1),floor(A.z*9.),px*.6)*upright*(1.-smoothstep(.25,1.2,px)),E=bed(y*2.7+B.x*2.+T.w*.8,floor(B.z*9.),px*2.)*upright*near*.75;shelf=max(D.y,E.y*.8)*smoothstep(.6,.9,T.w*1.8+(V.z-.5)*.9*near);float under=max(D.x,E.x*.75);
+ rough=(B.x-.5)*.6+(T.z-.5)*.8;vec3 grain=((T.x-.5)*vec3(1.,.4,-1.)+(T.y-.5)*vec3(-.4,1.,.6))*1.1+((V.x-.5)*vec3(1.,.4,-1.)+(V.y-.5)*vec3(-.4,1.,.6))*1.2*near;
+ vec3 m=normalize(n+(A.xyz-.5)*1.1+(B.xyz-.5)*1.25*near+(C.xyz-.5)*.95*fine+grain+vec3(0.,2.2*shelf-.9*under,0.));
+ float hollow=max(under*.85,max(A.w*.6,max(B.w*.6*near,C.w*.45*fine))),l=smoothstep(.02,.7,dot(m,sun))*sunny*(1.-hollow),sky=clamp(.45+.65*m.y,0.,1.)*(1.-.75*hollow);
+ vec3 base=mix(c_rockA,vec3(dot(c_rockA,vec3(.33))),.4)*(.86+(h1(vec2(floor(y*2.7+B.x*2.+T.w*.8),3.))-.5)*.2*near+(B.z-.5)*.16*near+(T.w-.5)*.4+(V.z-.5)*.45*fine);base=mix(base,base*vec3(1.14,.97,.78),smoothstep(.55,.8,T.z+(A.z-.5)*.3)*.6);
+ return mix(mix(c_rockB*.55,base*mix(c_shade,vec3(1.),.3),.06+.9*sky),base*mix(vec3(1.),c_lit,.7)*1.3,l);}
+`
+const COAT = {
+  transparent: true,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -1,
+  polygonOffsetUnits: -1,
+  blending: THREE.CustomBlending,
+  blendSrc: THREE.OneFactor,
+  blendDst: THREE.OneMinusSrcAlphaFactor,
+}
+const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.)discard;float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
+ vec2 st=${UV('p')};vec4 g=laid(p,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,px)));float off=1.-g.w;vec4 trod=textureLod(trk,st,1.);
+ vec2 m=(texture2D(nT,p/13.).xy-.5)*mix(.12,.75,off)+(texture2D(nT,p.yx/3.1+.37).xy-.5)*mix(.14,.8,off);
+ if(g.w>.6){float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
+  float ph=at/.125,wide=fwidth(ph),K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))*(1.-.75*smoothstep(.3,.8,trod.g));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}
+ vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(78.,30.,d);
+ float dark=clamp(-by*1.5,0.,.6),light=clamp(by*1.3,0.,.5)*(.35+.65*l);vec4 o=vec4(mix(c_deep,c_shade,.45+.4*l)*dark+mix(c_shade,c_lit*1.02,l)*light,dark+light);
+ float far=smoothstep(34.,12.,d);if(far*l>0.){float cell=.014*exp2(max(0.,floor(log2(px*1.6/.014))));vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
+  float hit=smoothstep(.93,.99,dot(reflect(v,normalize(n1+(h.xyz-.5)*1.7)),sun))*smoothstep(.6,.85,n.y)*smoothstep(1.3,.5,length(fract(q)-.5)*cell/px*1.4)*step(.6,h.w);o.rgb+=c_lit*hit*far*l*.9;}
+ float r=bare(g.xy,textureLod(nT,p/431.,0.).w)*off;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
+ gl_FragColor=vec4(o.rgb,o.a);}`
+// The loose blocks round you. blocks.js knows where they lie.
+function boulders(scene, world) {
+  const FAR = 72, // metres. They are gone there, and at their full size 22 m before it.
+    ROUND = Math.ceil(FAR / PLOT),
+    KEEP = ROUND + 2
+  let seed = 5
+  const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const m = mat(
+    `attribute vec4 rock,sort;varying vec3 w,o;void main(){float c=cos(sort.x),s=sin(sort.x);vec3 p=position*vec3(1.,sort.y,sort.z);p.xz=mat2(c,s,-s,c)*p.xz;o=p*rock.w;w=rock.xyz+o*smoothstep(${FAR}.,${FAR - 22}.,distance(rock.xyz,cameraPosition));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    // The way that a face looks comes from the place within the block, because a place on the map is a number too big to be exact.
+    COMMON +
+      STONE +
+      `varying vec3 w,o;void main(){vec3 n=normalize(cross(dFdx(o),dFdy(o)));if(dot(n,cameraPosition-w)<0.)n=-n;vec4 g=ground(w.xz,0.);float rough,shelf;vec3 c=stone(w,n,g.z,rough,shelf);float cap=smoothstep(.62,.8,n.y+rough*.5);c=mix(c,mix(mix(c_deep,c_shade,.8),c_lit,smoothstep(-.05,.4,dot(n,sun))*g.z),cap);gl_FragColor=vec4(fogc(c,w),1.);}`,
+    // They come after the strokes, which lean a little towards you and would lie over the foot of them.
+    { p: { transparent: true } },
+  )
+  // A ball that is cut flat on many sides. The small ones have fewer corners, as nobody can count them.
+  const heap = (cuts, corners) => {
+    const at = new THREE.IcosahedronGeometry(1, corners).attributes.position,
+      g = new THREE.InstancedBufferGeometry(),
+      v = V3()
+    for (let i = 0; i < at.count; i++) {
+      v.fromBufferAttribute(at, i)
+      v.multiplyScalar(cuts.reduce((r, [n, d]) => Math.min(r, d / Math.max(0.01, v.dot(n))), 9))
+      at.setXYZ(i, v.x, v.y, v.z)
+    }
+    g.setAttribute('position', at)
+    const [a, b] = ['rock', 'sort'].map((name) => {
+      const four = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4)
+      four.setUsage(THREE.DynamicDrawUsage)
+      g.setAttribute(name, four)
+      return four
+    })
+    g.instanceCount = 0
+    return { g, a, b, o: add(scene, g, m, 21.5) }
+  }
+  const heaps = Array.from({ length: SHAPES }, () => {
+      const cuts = Array.from({ length: 13 }, () => [
+        V3(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(),
+        0.5 + 0.4 * dice(),
+      ])
+      // And on all six sides, so that nothing of the ball is left.
+      for (const side of [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)]) cuts.push([side, 0.9], [side.clone().negate(), 0.9])
+      return [heap(cuts, 5), heap(cuts, 3)]
+    }),
+    all = heaps.flat(),
+    plots = new Map() // the blocks of each plot near by, by its name
+  let was = ''
+  return (cam) => {
+    for (const h of all) h.o.visible = RICH.close && h.g.instanceCount > 0
+    if (!RICH.close) return
+    const c = Math.floor(cam.position.x / PLOT),
+      r = Math.floor(cam.position.z / PLOT)
+    let made = 0
+    for (let j = r - ROUND; j <= r + ROUND; j++)
+      for (let i = c - ROUND; i <= c + ROUND; i++) {
+        const key = `${i},${j}`
+        // A few in each frame, so that nobody feels it when somebody is carried off to another place.
+        if (made === 6 || plots.has(key) || !firm(world, i, j)) continue
+        made++
+        plots.set(key, { i, j, all: blocks(world, i, j) })
+      }
+    if (was === `${c},${r}` && !made) return
+    was = `${c},${r}`
+    for (const h of all) h.g.instanceCount = 0
+    for (const [key, p] of plots) {
+      const far = Math.max(Math.abs(p.i - c), Math.abs(p.j - r))
+      if (far > KEEP) plots.delete(key)
+      else if (far <= ROUND)
+        for (const v of p.all) {
+          const { g, a, b } = all[shape(v)],
+            n = g.instanceCount * 4
+          if (n === MOST * 4) continue
+          a.setXYZW(n / 4, v[0], v[1], v[2], v[3])
+          b.setXYZW(n / 4, v[4], v[5], v[6], 0)
+          g.instanceCount++
+        }
+    }
+    for (const h of all) {
+      for (const four of [h.a, h.b]) {
+        four.clearUpdateRanges()
+        four.addUpdateRange(0, h.g.instanceCount * 4)
+        four.needsUpdate = true
+      }
+      h.o.visible = h.g.instanceCount > 0
+    }
+  }
+}
+
 export function terrain(scene, world) {
   const n = 160,
     rings = [],
@@ -601,7 +746,7 @@ export function terrain(scene, world) {
       mat(
         `uniform vec2 mid;uniform float s;varying vec3 w;varying vec2 l;void main(){l=position.xz*s;vec2 p=mid+l;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
         COMMON +
-          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=${UV('w.xz')};vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));${WRAPS ? 'faint=log2(max(.06,length(fwidth(w.xz))));' : ''}vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
+          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=${UV('w.xz')};vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));${WRAPS ? 'faint=log2(max(.06,length(fwidth(w.xz))));above=w.y;' : ''}vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
         { u },
       ),
       0,
@@ -610,7 +755,8 @@ export function terrain(scene, world) {
   }
   // Strokes: rings of world cells round the camera, each ring twice as coarse as the last. They are
   // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing.
-  const N = 240,
+  const TURN = 80, // how many of its own cells away a band takes over from the finer one, when the grain is 1
+    MANY = 1200, // the most tiles in a band. A long lens needs up to 900 with the finest strokes.
     C = 24,
     corner = new Float32Array(C * C * 12),
     cell = new Float32Array(C * C * 8),
@@ -627,7 +773,7 @@ export function terrain(scene, world) {
     g.setAttribute('position', new THREE.BufferAttribute(corner, 3))
     g.setAttribute('s', new THREE.BufferAttribute(cell, 2))
     g.setIndex(idx)
-    const a = new THREE.InstancedBufferAttribute(new Float32Array(200 * 2), 2)
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 2), 2)
     a.setUsage(THREE.DynamicDrawUsage)
     g.setAttribute('tile', a)
     return g
@@ -635,8 +781,6 @@ export function terrain(scene, world) {
   const bands = []
   for (let k = 0; k < (WRAPS ? 13 : 11); k++) {
     const u = {
-      mid: { value: new THREE.Vector2() },
-      inn: { value: new THREE.Vector2() },
       s: { value: 1 },
       first: { value: k ? 0 : 1 },
     }
@@ -645,80 +789,113 @@ export function terrain(scene, world) {
       scene,
       g,
       mat(
-        `attribute vec2 s,tile;uniform vec2 mid,inn;uniform float s_,first;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
+        `attribute vec2 s,tile;uniform float s_,first;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
           `void main(){gl_Position=vec4(2.,2.,2.,1.);
-     vec2 q=s+tile*${C}.;vec4 r=h4(q);vec2 p=(q+r.xy)*cs;float R=${N / 2}.*cs;vec2 a=abs(p-mid),b=abs(p-inn);float o=1.-smoothstep(.76,.9,max(a.x,a.y)/R);float i=first>.5?1.:smoothstep(.72,.86,max(b.x,b.y)/(R*.5));float f=min(o,i);if(f<.02)return;
-     touch=r.z-.5;vec4 gd=ground(p,log2(cs));float K=0.,trough=0.;vec2 run=vec2(0.,1.);
-     if(gd.w>.5&&cs<4.){vec2 st=${UV('p')};float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;${CELL > 1 ? `x*=${1 / CELL};` : ''}float sure=length(x);x/=max(sure,.01);
-      float pitch=.25*max(1.,exp2(floor(log2(cs/.16)+.5)));K=smoothstep(.7,.95,gd.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*smoothstep(4.,10.,length(along(vec3(p.x,hgt(p),p.y),vec3(x.x,0.,x.y)*pitch)))*min(1.,.55/sqrt(pitch));
-      float ph=at/pitch*2.,to=floor(ph+.5);trough=mod(to,2.);p+=x*(to-ph)*min(pitch*.5,cs*1.1)*smoothstep(0.,.25,K);trough*=smoothstep(.12,.3,nz.w*.7+r.x*.45-.1);run=vec2(-x.y,x.x);}
-     vec3 w=vec3(p.x,hgt(p),p.y);vec4 k=projectionMatrix*viewMatrix*vec4(w,1.);if(k.w<.5||abs(k.x)>k.w*1.15||abs(k.y)>k.w*1.2)return;
-     float px=cs*foc/k.w;vec2 dn=normalize(gd.xy+vec2(.05,.11));
+     vec2 q=s+tile*${C}.;vec4 r=h4(q);vec2 p=(q+r.xy)*cs,odd=h4(q+71.).xy;
+     float d3=distance(vec3(p.x,hgt(p),p.y),cameraPosition)*max(zoom,.5),x3=log2(d3*grain/(cs*${TURN}.));
+     float f=min(first>.5?1.:smoothstep(-.1,.1,x3+(odd.x-.5)*.5),1.-smoothstep(-.1,.1,x3-1.+(odd.y-.5)*.5));if(f<.02)return;
+     float ce=max(d3*grain/95.,first*cs*.8),lod=log2(ce);
+     touch=r.z-.5;vec4 gd=ground(p,lod);float K=0.,trough=0.;vec2 run=vec2(0.,1.);
+     if(gd.w>.5&&ce<4.){vec2 st=${UV('p')};float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;${CELL > 1 ? `x*=${1 / CELL};` : ''}float sure=length(x);x/=max(sure,.01);
+      float m=max(0.,log2(ce/.14)),even=.25*exp2(m),pitch=.25*exp2(floor(m)+step(odd.x,smoothstep(.15,.85,fract(m))));K=smoothstep(.7,.95,gd.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*smoothstep(4.,10.,length(along(vec3(p.x,hgt(p),p.y),vec3(x.x,0.,x.y)*even)))*min(1.,.62/sqrt(even));
+      float ph=at/pitch*2.,to=floor(ph+.5);trough=1.-mod(to,2.);p+=x*(to-ph)*min(pitch*.5,ce*1.1)*smoothstep(0.,.25,K);trough*=smoothstep(.12,.3,nz.w*.7+r.x*.45-.1);run=vec2(-x.y,x.x);}
+     vec3 w=vec3(p.x,hgt(p),p.y),eye=w-cameraPosition;vec4 k=projectionMatrix*viewMatrix*vec4(w,1.);if(k.w<.5||abs(k.x)>k.w*1.15||abs(k.y)>k.w*1.2)return;
+     float px=ce*foc/k.w,flat_=abs(dot(normalize(eye),up3(gd.xy)));vec2 dn=normalize(gd.xy+vec2(.05,.11));
      float an=(nz.w-.5)*mix(3.,.7,gd.w)+(r.z-.5)*mix(.8,.3,gd.w);${WRAPS ? 'float steep=wall(gd.xy);an*=1.-.85*steep;' : ''}dn=mat2(cos(an),sin(an),-sin(an),cos(an))*dn;if(K>.01)dn=normalize(mix(dn,run*(dot(run,dn)<0.?-1.:1.)+(r.z-.5)*.12*dn.yx,min(1.,K*3.)));
-     float e=cs*1.5;vec2 z=along(w,vec3(dn.x*e,hgt(p+dn*e)-w.y,dn.y*e));float zl=length(z);vec2 d=zl>.01?z/zl:vec2(1.,0.);
-     vec2 sz=vec2(px*3.7,px*.7)*(.7+.6*r.w)*(.35+.65*f);sz.x*=mix(.55,1.,clamp(zl/(px*1.5),0.,1.))*(1.+.5*K);${WRAPS ? 'sz.x=max(sz.x,min(zl*1.7,96.)*steep*(.6+.8*r.y));' : ''}sz=clamp(sz,vec2(4.,1.7),vec2(96.,15.));
-     vec3 col=snow(p,gd);col+=(r.z-.5)*.05+vec3(1.,.1,-.9)*(r.w-.5)*.035;col=mix(col,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);col=mix(col,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*gd.z);
+     float e=ce*1.5;vec2 z=along(w,vec3(dn.x*e,hgt(p+dn*e)-w.y,dn.y*e));float zl=length(z);vec2 d=zl>.01?z/zl:vec2(1.,0.);
+     vec2 sz=vec2(px*3.7,px*.7)*(.7+.6*r.w)*(.35+.65*f);sz.y*=mix(clamp(flat_*2.6,.38,1.),1.,abs(d.y));sz.x*=mix(.55,1.,clamp(zl/(px*1.5),0.,1.))*(1.+.5*K);${WRAPS ? 'sz.x=max(sz.x,min(zl*1.7,96.)*steep*(.6+.8*r.y));' : ''}sz=clamp(sz,vec2(4.,1.7),vec2(96.,15.));
+     ${WRAPS ? 'above=w.y;' : ''}vec3 col=snow(p,gd);col+=(r.z-.5)*.05+vec3(1.,.1,-.9)*(r.w-.5)*.035;col=mix(col,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);col=mix(col,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*gd.z);
      col=mix(col,mix(c_deep,c_shade,.25+.6*gd.z),(1.-icy)*K*trough*(.28+.35*r.x));
      c=vec4(fogc(col,w),.93*smoothstep(0.,.3,f));u=vec2(position.x,position.y*.5+.5);
      gl_Position=place(w,d*(position.x-${WRAPS ? 'mix(.5,.15,steep)' : '.5'})*sz.x+vec2(-d.y,d.x)*position.y*sz.y*.5,.2+.006*k.w);}`,
         BRUSHF,
-        { u: { mid: u.mid, inn: u.inn, cs: u.s, first: u.first }, p: wet },
+        { u: { cs: u.s, first: u.first }, p: wet },
       ),
       20 - k,
     )
-    bands.push({ u, m, g })
+    bands.push({ u, m, g, tall: new Float64Array(0) })
   }
+  // Close by, one more coat lies over the strokes: the grain of the snow, the ridges of the groomer, glints, and real stone.
+  const coat = add(
+    scene,
+    pg,
+    mat(
+      `uniform vec2 mid;varying vec3 w;void main(){vec2 p=mid+position.xz;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+      COMMON + STONE + CLOSE,
+      { u: { mid: rings[0].u.mid }, p: COAT },
+    ),
+    21,
+  )
+  const rocks = boulders(scene, world)
   const f = V3(),
     fr = new THREE.Frustum(),
     pm = new THREE.Matrix4(),
     ball = new THREE.Sphere()
+  let turns = 0
   return (cam) => {
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const r of rings) {
       const q = r.s * 2
       r.u.mid.value.set(Math.round(cam.position.x / q) * q, Math.round(cam.position.z / q) * q)
     }
+    coat.visible = RICH.close
+    rocks(cam)
     cam.getWorldDirection(f)
+    // How far the picture opens to each side, as seen from above. Someone who looks steeply down sees all round.
+    const up = Math.tan((cam.fov * Math.PI) / 360),
+      open = Math.hypot(f.x, f.z) - up * Math.abs(f.y),
+      spread = open > 0.2 ? (up * cam.aspect) / open : 0
     f.y = 0
     f.normalize()
     const s0 = 0.055 * U.grain.value
+    turns++
     bands.forEach((b, k) => {
       const s = s0 * 2 ** k,
-        R = (N / 2) * s
-      b.m.visible = R < (WRAPS ? 30000 : 5200)
+        w = C * s,
+        turn = ((TURN / U.grain.value) * s) / Math.max(U.zoom.value, 0.5), // where it takes over from the finer one
+        from = k ? turn * 0.78 : 0,
+        reach = turn * 2.56,
+        M = 2 * Math.ceil(reach / w) + 3 // tiles along each side of the square that is looked through
+      b.m.visible = from < (WRAPS ? 30000 : 5200)
       b.u.s.value = s
-      b.u.mid.value.set(cam.position.x + f.x * R * 0.55, cam.position.z + f.z * R * 0.55)
-      b.u.inn.value.set(cam.position.x + f.x * R * 0.275, cam.position.z + f.z * R * 0.275)
       if (!b.m.visible) return
-      const w = C * s,
-        mx = b.u.mid.value.x,
-        mz = b.u.mid.value.y,
-        ix = b.u.inn.value.x,
-        iz = b.u.inn.value.y,
-        reach = R * 0.9,
-        x0 = Math.floor((mx - reach) / w),
-        z0 = Math.floor((mz - reach) / w),
+      const { x, y, z } = cam.position,
+        x0 = Math.floor(x / w) - (M >> 1),
+        z0 = Math.floor(z / w) - (M >> 1),
         at = b.g.attributes.tile
+      if (b.tall.length !== M * M * 3) b.tall = new Float64Array(M * M * 3).fill(NaN)
       let n = 0
-      for (let j = 0; j < 11; j++)
-        for (let i = 0; i < 11; i++) {
+      for (let j = 0; j < M; j++)
+        for (let i = 0; i < M; i++) {
           // Going round by remainder keeps neighbouring strokes overlapping in the same order as you move.
-          const X = x0 + ((((i - x0) % 11) + 11) % 11),
-            Z = z0 + ((((j - z0) % 11) + 11) % 11),
+          const X = x0 + ((((i - x0) % M) + M) % M),
+            Z = z0 + ((((j - z0) % M) + M) % M),
             cx = (X + 0.5) * w,
-            cz = (Z + 0.5) * w
-          if (Math.abs(cx - mx) > reach + w / 2 || Math.abs(cz - mz) > reach + w / 2) continue
-          if (k && Math.max(Math.abs(cx - ix), Math.abs(cz - iz)) + w / 2 < R * 0.36) continue
-          ball.center.set(
-            cx,
-            WRAPS
-              ? world.height(cx, cz)
-              : world.height(cx, cz) - 0.3 * Math.hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)),
-            cz,
-          )
-          ball.radius = w * 1.25 + 2
+            cz = (Z + 0.5) * w,
+            flat = Math.hypot(cx - x, cz - z),
+            ahead = (cx - x) * f.x + (cz - z) * f.z
+          if (flat > reach + w || ahead < -w * 3) continue
+          // Most tiles are thrown out before anybody asks how high they are, which is slow where the ground is streamed.
+          if (spread && Math.abs((cx - x) * f.z - (cz - z) * f.x) > ahead * spread + w * 1.4 * Math.hypot(1, spread)) continue
+          // How high a tile lies is worked out once, and again now and then, as better ground may have come since. The place in the
+          // list that it has is taken over by the next tile that comes there.
+          const own = ((((Z % M) + M) % M) * M + (((X % M) + M) % M)) * 3
+          if (b.tall[own] !== X || b.tall[own + 1] !== Z || (own / 3 + turns) % 40 === 0) {
+            b.tall[own] = X
+            b.tall[own + 1] = Z
+            b.tall[own + 2] =
+              world.height(cx, cz) -
+              (WRAPS ? 0 : 0.3 * Math.hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)))
+          }
+          const h = b.tall[own + 2],
+            far = Math.hypot(flat, h - y)
+          ball.radius = w * 0.95 + Math.min(2, w * 0.4)
+          if (far > reach + ball.radius || far < from - ball.radius || n === MANY) continue
+          ball.center.set(cx, h, cz)
           if (fr.intersectsSphere(ball)) at.setXY(n++, X, Z)
         }
+      at.clearUpdateRanges()
+      at.addUpdateRange(0, n * 2)
       at.needsUpdate = true
       b.g.instanceCount = n
       b.m.visible = n > 0
@@ -950,7 +1127,7 @@ export function forest(scene, trees, most = trees.length) {
   const plain = mat(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`)
   // Soft edges leave the picture a little see-through, and a pale page would shine round every stroke.
   document.querySelector('canvas').style.background = '#000'
-  const FAR = [45, 110, 260]
+  const STEPS = [45, 110, 260]
   const kinds = [0, 1, 2, 3].map((kind) =>
     [0, 1, 2, 3].map((level) => {
       const g = treeShape(kind, level),
@@ -992,7 +1169,8 @@ export function forest(scene, trees, most = trees.length) {
   scene.onBeforeRender = (_, __, cam) => {
     view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const k of kinds) for (const d of k) d.g.instanceCount = 0
-    const { x, y, z } = cam.position
+    const { x, y, z } = cam.position,
+      FAR = STEPS.map((d) => d * RICH.trees)
     for (const { mid, trees } of groves.values()) {
       if (!view.intersectsSphere(mid) || (WRAPS && mid.center.distanceTo(cam.position) - mid.radius > TREES)) continue
       const near = mid.center.distanceTo(cam.position) - mid.radius < FAR[0]
@@ -1273,7 +1451,7 @@ export function coatOnly(g) {
 // are poses that anybody can take, and two of them can be blended, and the others belong to whoever is close by. Another picture has a
 // row of colours for each look. `kinds` has the shapes of each kind of rider, from the finest to the plainest. Everyone is the same
 // body at every distance, so nobody changes when they come near.
-const LEVELS = [16, 70, 220] // metres. From here on the next plainer shape is enough.
+const LEVELS = [16, 70, 220] // metres. From here on the next plainer shape is enough, when `near` in quality.js is 1.
 const FAR = 1450 // metres. Nobody is drawn beyond this.
 export function riders(scene, kinds, { max, poses, looks }) {
   const wide = BONES * 4, // three rows of a matrix for each part, and after them the place of each once more
@@ -1374,9 +1552,10 @@ ${BODY}`,
       const what = this.sees(o.x, o.y, o.z)
       if (!what) return
       const far = sphere.center.distanceTo(eye),
+        fine = far / RICH.near,
         rank = ranks[o.kind || 0]
-      if (what === 2) one(rank[far < LEVELS[0] ? 0 : far < LEVELS[1] ? 1 : far < LEVELS[2] ? 2 : 3], o)
-      if (far < 170) one(rank[far < 30 ? 4 : 5], o)
+      if (what === 2) one(rank[fine < LEVELS[0] ? 0 : fine < LEVELS[1] ? 1 : fine < LEVELS[2] ? 2 : 3], o)
+      if (far < 170) one(rank[fine < 30 ? 4 : 5], o)
     },
     end() {
       if (changed) T.needsUpdate = true

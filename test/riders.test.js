@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { bone, BONES, BOOT, FORE, HAND, HEAD, RUNNER, shape, SHIN, THIGH, TORSO, UPPER } from '../public/body.js'
 import { DYES, KINDS } from '../public/loadout.js'
 import { joints, newBones, place, RIDERS } from '../public/riders.js'
+import { SHAPES } from '../public/tricks.js'
 
 const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5], skid: [0, 1.2], air: [0, 1] },
   poses = Object.entries(some).reduce((all, [k, vs]) => all.flatMap((o) => vs.map((v) => ({ ...o, [k]: v }))), [{}]),
@@ -14,7 +15,7 @@ const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5]
     { pole: 1, stride: 0.25, kick: 1 },
     { pace: 1, stride: 0.3 },
     { spread: 1 },
-    ...[1, 2, 3].map((grip) => ({ air: 1, crouch: 0.95, grab: 1, grip })),
+    ...SHAPES.slice(1).map((_, i) => i + 1).map((grip) => ({ air: 1, crouch: 0.95, grab: 1, grip })),
   ],
   numbers = (J) => Object.values(J).flatMap((v) => (v?.isVector3 ? v.toArray() : Array.isArray(v) ? v.flatMap((q) => q.toArray()) : []))
 test('every pose of every kind is a body that could be a person', () => {
