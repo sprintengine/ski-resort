@@ -11,11 +11,12 @@ import * as queue from './queue.js'
 import { called, COME, needed, railway } from './railway.js'
 import * as R from './ropeway.js'
 import { beam, box, brushed, model, pillow, place } from './shapes.js'
+import { hypot } from './sums.js'
 import { STRANGERS as LOOKS } from './loadout.js'
 import { bigWheel, chair, pylon, station } from './village.js'
 import * as W from './ways.js'
 const { clamp, mix, smooth } = R
-const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt } = Math
+const { PI, abs, atan2, ceil, cos, floor, max, min, round, sin, sqrt } = Math
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const UP = V(0, 1, 0)
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
@@ -250,6 +251,12 @@ export function rides(
     scene.add(o)
     return o
   }
+  // Whatever never moves is placed once. There are hundreds of such things.
+  const fixed = (o) => {
+    o.updateMatrix()
+    o.matrixAutoUpdate = false
+    return o
+  }
   const pool = (make) => {
     const all = []
     let n = 0
@@ -435,12 +442,15 @@ export function rides(
     }
   }
   // Everything that stands still is made before play begins, so that nothing has to be made while you ski.
+  const before = scene.children.length
   lifts.forEach(build)
   trains.stations.forEach(raise)
   for (const { kind, x, y, z } of lodges)
     (kind === 'chalet' ? chalet({ ...M.LODGE.chalet, ground: () => -1.6 }, 6) : M.lookout()).forEach((m, k) =>
       put(m, x, y, z, 0, k ? 1e9 : 60, 26 + k),
     )
+  const turns = new Set(lifts.flatMap((l) => [...(l.wheels || []), ...(l.arms || []).map((a) => a.o)]))
+  for (const o of scene.children.slice(before)) if (!turns.has(o)) fixed(o)
   // Pieces of track, which are laid as you come near to them and taken up again far behind you.
   const PIECE = 96,
     laid = new Map()
@@ -1187,7 +1197,7 @@ export function rides(
           const d = hypot(p.x - eye.x, p.z - eye.z)
           away = min(away, d)
           if (l.kind === 'cable' || p === way.posts[0] || p === way.posts.at(-1)) continue
-          if (d < TALL) (p.o ??= put(tall(p.top - p.foot), p.x, p.foot, p.z, p.yaw, 60)).visible = true
+          if (d < TALL) (p.o ??= fixed(put(tall(p.top - p.foot), p.x, p.foot, p.z, p.yaw, 60))).visible = true
           else {
             if (p.o) p.o.visible = false
             if (d < SEEN) far.pylon.put(p.x, p.top, p.z, p.yaw, 0, p.top - p.foot + 1)

@@ -69,6 +69,7 @@ import { ledger, value } from './ledger.js'
 import { categories } from './book.js'
 import * as records from './records.js'
 import { load, save } from './progress.js'
+import { hypot } from './sums.js'
 import { nearest, places, runsFrom } from './places.js'
 import { after, tripCard } from './journey.js'
 import { newJournal } from './journal.js'
@@ -124,6 +125,7 @@ const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPref
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
+scene.matrixAutoUpdate = false // or everything in it would be placed again for every picture, whether it had moved or not
 const { world, built, lines, planned, homes } = await (WIDE ? elsewhere() : atHome())
 loaded(0.4)
 await breathe()
@@ -376,7 +378,7 @@ const GLIDING = { pull: 0, crouch: 0.28, plough: 0, slip: 0, brake: 0, still: 0,
 function show(o) {
   const what = pack.sees(o.x, o.y, o.z)
   if (!what) return
-  o.d = Math.hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z)
+  o.d = hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z)
   if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01))) close.push(o)
   else paintOne(o, (o.own = false))
 }
@@ -420,7 +422,7 @@ function paintOne(o, own) {
 function noticed(x, z) {
   const y = world.height(x, z),
     e = cam.position,
-    d = Math.hypot(x - e.x, z - e.z)
+    d = hypot(x - e.x, z - e.z)
   if (!pack.sees(x, y, z)) return 0
   if (d > 550) return -1
   for (let k = 1; k < 14; k++) {
@@ -465,14 +467,19 @@ function moveCrowd(sec, taken) {
   }
   let histories = 3 // the tracks of those who have just come near are worked out for so many of them in one picture
   for (const o of crowd) {
+    // Nobody has to know where somebody is all the time who is out of the picture and a long way off. They are looked for again after
+    // `o.rests`, each at a moment of their own, or as soon as they could be about to come into it.
+    if (sec < o.rests && !sees.anew && !(o.out && pack.sees(o.x, o.y, o.z, 6))) continue
     const { p } = o
     o.there = attend(o, sec, outAt, p, sees)
     o.out = o.there > 0
     if (!o.out) {
+      o.rests = sec + 0.3 + (0.3 * o.outfit) / LOOKS
       if (o.trail.last) o.trail = newTrail()
       continue
     }
-    const d = Math.hypot(p.x - eye.x, p.z - eye.z)
+    const d = hypot(p.x - eye.x, p.z - eye.z)
+    o.rests = d > 200 ? sec + 0.1 + (0.1 * o.outfit) / LOOKS : 0
     if (o.shaken > 0) o.shaken -= sees.dt / 0.9
     if (d < 60) {
       swerve(o, p, players, sees.dt)
@@ -523,7 +530,7 @@ others.limit(quality.tracks)
 function follows(o, p, when, live, d) {
   const { last } = o.trail,
     piece = PIECE * clamp(d / 30, 1, 2.4)
-  if (last && !live && Math.hypot(p.x - last[0], p.z - last[1]) < piece) return
+  if (last && !live && hypot(p.x - last[0], p.z - last[1]) < piece) return
   const way = p.yaw - p.skid
   track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
