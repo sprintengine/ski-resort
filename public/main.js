@@ -58,6 +58,7 @@ import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
 import * as stream from './stream.js'
 import * as riding from './rides.js'
+import { nightshift } from './nightshift.js'
 import { frame as frameAt } from './ropeway.js'
 import * as W from './ways.js'
 import * as deeds from './deeds.js'
@@ -526,6 +527,7 @@ function moveCrowd(sec, taken) {
     else if (o.trail.last) o.trail = newTrail()
     show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw }))
   })
+  machines?.step(sec, eye, players, sees, [mine, others])
   spread(all, sees.dt)
   tumbling.step(sees.dt)
   // Your best run goes along with you, as somebody who is only half there.
@@ -2170,6 +2172,7 @@ if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () =
 // `data` has the lifts and the railway of an area, in the shape of area.json. `ready(x, z)` gives a promise for the ground at a place.
 // The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
 let rides = null,
+  machines = null, // those that comb the runs at night
   inflow = null // those who ski down to the queues
 const openRides = (data, ready, planned = riding.plan(data, world.height)) => {
   rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek.stations })
@@ -2352,6 +2355,7 @@ const QUIET = [
       tread(1)
     },
   })
+machines = await nightshift(scene, world, { planned, ends: QUIET, breathe })
 /* ---------- what can be pressed besides ---------- */
 input.add('leave', {
   does: () => wait && leaveQueue(),
@@ -2711,6 +2715,7 @@ function frame(now) {
       edge: Math.abs(me.edge),
       liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
       pubNear: chatter(pubs, body),
+      machineNear: machines.hum,
       riding: !!ride || !!rides?.riding,
     })
 }
@@ -2926,6 +2931,7 @@ window.G = {
   openRides,
   rides: () => rides,
   inflow: () => inflow,
+  machines: () => machines,
   rig,
   crowd,
   nearby,

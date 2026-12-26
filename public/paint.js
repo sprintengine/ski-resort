@@ -1836,5 +1836,124 @@ export function tracks(scene, max, order) {
       g.instanceCount = Math.max(g.instanceCount, slot + 1)
       return slot
     },
+    // Takes away every piece that ends at a place for which `gone(x, z)` is true, because something has flattened the snow there.
+    wipe(gone) {
+      const [, , to, , made] = parts
+      for (let k = 0; k < g.instanceCount; k++) {
+        if (made.array[k * 4 + 1] === 0 || !gone(to.array[k * 4], to.array[k * 4 + 1])) continue
+        made.array[k * 4 + 1] = 0
+        made.addUpdateRange(k * 4, 4)
+        made.needsUpdate = true
+      }
+    },
+  }
+}
+
+// Snow that a machine has just combed, as strips over the painted ground. Each strip is a list of { x, z, yaw, t }, and only what was
+// combed by the second `gone` of the machine's work is there. It is the colour of the ground below, without the tracks in it, and
+// with ridges along it, which get wider far away, so that they can still be seen. `fresh` goes to 0 as the strips wear off.
+export function combed(scene, strips, wide) {
+  const at = [],
+    ix = [],
+    ACROSS = [-1, -0.33, 0.33, 1]
+  for (const all of strips)
+    all.forEach(({ x, z, yaw, t }, i) => {
+      const n = at.length / 6
+      for (const q of ACROSS) at.push(x + (Math.cos(yaw) * q * wide) / 2, z - (Math.sin(yaw) * q * wide) / 2, (q * wide) / 2, Math.min(i, all.length - 1 - i) * 2, t, yaw)
+      if (i) for (let j = 0; j < 3; j++) ix.push(n + j - 4, n + j, n + j - 3, n + j, n + j + 1, n + j - 3)
+    })
+  const g = new THREE.BufferGeometry(),
+    all = new THREE.InterleavedBuffer(new Float32Array(at), 6),
+    u = { gone: { value: 0 }, fresh: { value: 1 }, trkF: { value: 0 } }
+  g.setAttribute('position', new THREE.InterleavedBufferAttribute(all, 3, 0))
+  g.setAttribute('how', new THREE.InterleavedBufferAttribute(all, 3, 3))
+  g.setIndex(ix)
+  const o = add(
+    scene,
+    g,
+    mat(
+      `attribute vec3 how;varying vec3 w,h;varying float q;void main(){q=position.z;h=how;w=vec3(position.x,hgt(position.xy),position.y);float vz=-(viewMatrix*vec4(w,1.)).z;gl_Position=place(w+vec3(0.,.012,0.),vec2(0.),.05+.006*max(0.,vz));}`,
+      COMMON +
+        `uniform float gone,fresh;varying vec3 w,h;varying float q;
+   // How high the ridges stand, and how steep they are, for a dot of the screen that is px metres wide.
+   vec2 ridges(float px){float m=max(0.,log2(px/.045)),f=smoothstep(.2,.8,fract(m)),p=.2*exp2(floor(m)),a=6.2832*q/p,b=a*.5;return mix(vec2(cos(a),sin(a)),vec2(cos(b),sin(b)),f)*smoothstep(3.4,1.6,m);}
+   void main(){if(h.y>gone)discard;float d=distance(w,cameraPosition),side=${(wide / 2).toFixed(2)}-abs(q),px=fwidth(q),there=fresh*smoothstep(1.,6.,h.x+4.*vn(vec2(q*3.,h.x*.5)))*smoothstep(0.,max(.22,px),side)*smoothstep(900.,600.,d);if(there<.01)discard;
+   vec2 st=${UV('w.xz')};float l=log2(max(.06,length(fwidth(w.xz))));${WRAPS ? 'faint=l;above=w.y;' : ''}vec4 gd=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),l);
+   vec3 c=snow(w.xz,gd);vec2 r=ridges(px);float n=vn(vec2(h.x*.7,q*7.)),lit=gd.z,tilt=dot(vec2(cos(h.z),-sin(h.z)),normalize(sun.xz))*r.y;
+   c=mix(c,mix(c_deep,c_shade,.45+.4*lit),clamp(-r.x*.75-tilt*.5,0.,1.)*(.3+.3*n));c=mix(c,c_lit,clamp(r.x*.6+tilt*.6,0.,1.)*(.1+.25*lit)*(.5+n));
+   // The snow lies the way that the machine went, so one strip looks brighter than the next.
+   c*=1.+.045*sin(h.z-atan(w.x-cameraPosition.x,w.z-cameraPosition.z)+1.57);
+   // A little snow is left standing where two strips meet.
+   c=mix(c,c_lit,.35*lit*exp(-pow((side-.3)/.1,2.))*smoothstep(.3,.1,px));c=mix(c,mix(c_deep,c_shade,.6),.4*exp(-pow((side-.12)/.09,2.))*smoothstep(.3,.1,px));
+   gl_FragColor=vec4(fogc(c+(n-.5)*.03,w),there*mix(.86,.7,smoothstep(100.,500.,d)));}`,
+      { u, p: { ...wet, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } },
+    ),
+    21.2,
+  )
+  return { o, u, drop: () => (scene.remove(o), g.dispose(), o.material.dispose()) }
+}
+// The light of lamps. `pools` is what lies on the snow in front of a machine and behind it, and `glints` are the lamps as somebody sees
+// them, who may be on the other side of the valley, so they never get smaller than a few dots.
+export function lamps(scene, max) {
+  const many = (g, sizes) => {
+      g.instanceCount = 0
+      return sizes.map(([k, n]) => {
+        const a = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n)
+        a.setUsage(THREE.DynamicDrawUsage)
+        g.setAttribute(k, a)
+        return a
+      })
+    },
+    floor = new THREE.InstancedBufferGeometry(),
+    grid = new THREE.PlaneGeometry(26, 52, 10, 20).rotateX(-Math.PI / 2).translate(0, 0, 12),
+    dots = quadGeo(),
+    shine = { ...wet, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor }
+  floor.setAttribute('position', grid.attributes.position)
+  floor.setIndex(grid.index)
+  const [spot] = many(floor, [['at', 4]]),
+    [where, tone] = many(dots, [['at', 4], ['tone', 4]])
+  const pool = add(
+    scene,
+    floor,
+    mat(
+      `attribute vec4 at;varying vec2 v;varying vec3 w;varying float on;void main(){float c=cos(at.z),s=sin(at.z);v=position.xz;vec2 p=at.xy+vec2(c*v.x+s*v.y,-s*v.x+c*v.y);w=vec3(p.x,hgt(p),p.y);on=at.w;float vz=-(viewMatrix*vec4(w,1.)).z;gl_Position=place(w+vec3(0.,.02,0.),vec2(0.),.1+.012*max(0.,vz));}`,
+      COMMON +
+        `varying vec2 v;varying vec3 w;varying float on;
+   float beam(vec2 p,float open){float d=max(p.y,.01);return smoothstep(open,open*.25,abs(p.x)/(d+1.6))*smoothstep(0.,2.5,p.y)*exp(-d*.075)*smoothstep(35.,22.,d);}
+   void main(){float a=.62*(beam(v-vec2(-1.,4.),.5)+beam(v-vec2(1.,4.),.5))+.5*beam(vec2(v.x,-v.y-3.6),.95)*smoothstep(-13.,-7.,v.y);if(a<.004)discard;
+   float n=vn(w.xz*1.7)*.5+vn(w.xz*vec2(5.,1.3))*.5,d=distance(w,cameraPosition);a=on*a*(.8+.4*n)*exp(-pow(d/${HAZE}.,1.35));gl_FragColor=vec4(vec3(1.,.8,.47)*a,1.);}`,
+      { p: shine },
+    ),
+    21.3,
+  )
+  const glint = add(
+    scene,
+    dots,
+    mat(
+      `attribute vec4 at,tone;varying vec2 u;varying vec4 c;void main(){gl_Position=vec4(2.,2.,2.,1.);float vz=-(viewMatrix*vec4(at.xyz,1.)).z;if(vz<1.)return;float px=foc/vz,s=max(at.w*px,6.+6.*tone.a);u=vec2(position.x*2.-1.,position.y);c=vec4(tone.rgb*tone.a*mix(1.,exp(-pow(vz/${HAZE}.,1.35)),.6)*smoothstep(1.,4.,vz),1.);gl_Position=place(at.xyz,u*s,1.2+.004*vz);}`,
+      `varying vec2 u;varying vec4 c;void main(){float r=length(u);if(r>1.)discard;gl_FragColor=vec4(c.rgb*(.6*pow(1.-r,2.)+smoothstep(.3,.12,r)),1.);}`,
+      { p: shine },
+    ),
+    41,
+  )
+  const put = (g, list) => {
+    const i = g.instanceCount
+    if (i === max) return
+    g.instanceCount++
+    for (const [a, v] of list) a.setXYZW(i, ...v)
+  }
+  return {
+    begin: () => (floor.instanceCount = dots.instanceCount = 0),
+    pool: (x, z, yaw, on) => put(floor, [[spot, [x, z, yaw, on]]]),
+    glint: (x, y, z, size, r, g, b, on) => on > 0.02 && put(dots, [[where, [x, y, z, size]], [tone, [r, g, b, on]]]),
+    end() {
+      pool.visible = floor.instanceCount > 0
+      glint.visible = dots.instanceCount > 0
+      for (const [a, g] of [[spot, floor], [where, dots], [tone, dots]]) {
+        a.clearUpdateRanges()
+        a.addUpdateRange(0, g.instanceCount * 4)
+        a.needsUpdate = g.instanceCount > 0
+      }
+    },
   }
 }

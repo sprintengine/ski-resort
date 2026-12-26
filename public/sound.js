@@ -1,4 +1,4 @@
-// The sounds. Each one is a public domain recording, listed in sounds/README.md.
+// The sounds. Each one is a public domain recording, listed in sounds/README.md, unless it says here that it is made.
 import { area } from './areas.js'
 import { musician } from './music.js'
 import { pubsOf } from './pubs.js'
@@ -41,6 +41,25 @@ function loop(name, freq) {
   s.start(0, Math.random() * s.buffer.duration)
   loops[name] = { s, g, f }
 }
+// The engine of a piste machine, which is no recording either: the slow knock of a big diesel with its overtones, the whine of what it
+// drives, and the rattle of the tracks. Everything in it goes round a whole number of times, so that it repeats without a click.
+function engine() {
+  const long = 4,
+    b = ctx.createBuffer(1, long * ctx.sampleRate, ctx.sampleRate),
+    d = b.getChannelData(0),
+    tone = (hertz, t, ph = 0) => Math.sin(2 * Math.PI * hertz * t + ph)
+  let dull = 0
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ctx.sampleRate,
+      knock = 0.5 + 0.5 * tone(12, t)
+    dull += (Math.random() * 2 - 1 - dull) * 0.12
+    let v = dull * (0.25 + 0.5 * knock ** 3)
+    for (let k = 1; k < 9; k++) v += (tone(36 * k, t, k * k) * (0.75 + 0.25 * tone(0.5, t, k))) / (1 + 0.8 * k)
+    v += 0.05 * tone(412.25, t, 2 * tone(0.75, t))
+    d[i] = Math.tanh(v * 0.8) * 0.5
+  }
+  return b
+}
 export async function startSound() {
   if (ctx) return
   try {
@@ -65,6 +84,8 @@ export async function startSound() {
       buf[n] = seamless(buf[n])
       loop(n, 6000)
     }
+    buf.engine = engine()
+    loop('engine', 300)
   } catch (e) {
     console.warn('The game is playing without sound:', e.message)
   }
@@ -78,7 +99,7 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice, side, edge, liftNear, pubNear = 0, riding }) {
+export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice, side, edge, liftNear, pubNear = 0, machineNear = 0, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
@@ -97,6 +118,7 @@ export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, s
   set('powder', on * (1 - piste) * 0.8 * mix(1, breath, deep), mix(1200 + 2600 * s, (500 + 1400 * s) * breath, deep))
   set('wind', (0.06 + s * s * 0.4) * (1 + 0.2 * deep) + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
   set('lift', liftNear * 0.7)
+  set('engine', machineNear ** 2 * 0.45, 160 + 900 * machineNear ** 2)
   set('pub', pubNear * 0.9, 700 + 9000 * pubNear) // from far away it is only a murmur
 }
 function play(name, volume, at, length) {
@@ -155,7 +177,7 @@ export function whoosh() {
   g.linearRampToValueAtTime(0.5, t + 0.14)
   g.linearRampToValueAtTime(0.0001, t + 0.4)
 }
-// The only sounds that are not recordings: a few soft notes, like a small wooden bell, because no recording climbs with the points.
+// These are not recordings: a few soft notes, like a small wooden bell, because no recording climbs with the points.
 const notes = (list, gap, volume) => {
   if (!ctx || silent()) return
   list.forEach((half, i) => {

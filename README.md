@@ -7,7 +7,8 @@ where a day can begin. The runs that you can ski to from the chosen place light 
 here**, to fly there. Escape goes back to all of the mountains, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
 tight turns. India Ink drops down four pitches of more than 30 degrees, one of them full of bumps. Palette Knife is a short
 cut off Vermilion, along a narrow shelf over a cliff. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
-the last chair goes at 16:30. After that you have one run left.
+the last chair goes at 16:30. After that you have one run left. At night the piste machines come out and comb the runs, and you can see their lamps from
+across the valley. They stop for whoever stands in front of them.
 
 ## Play
 
@@ -345,6 +346,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/guest.js` is how Tim follows you, `public/folk.js` draws the people and what is carried or lost, `public/talk.js`
   is the card that somebody speaks on, and `public/errands.js` joins all of that with the game.
 - `public/pubs.js` has the pubs, and `public/bars.js` draws them. Another one is one more line there, and a test looks for room.
+- `public/groomers.js` knows where the piste machines are at any second of the night, and `public/nightshift.js` draws them, their lamps and
+  the snow that they have combed. `lit` in both says which runs have floodlights, and nobody works on those before 21:20.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
