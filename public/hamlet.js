@@ -439,15 +439,22 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
   }
   // The finest shapes are only made when a picture is rich enough to show them, one in a frame, so that the game does not stop for them.
   // Until all of them are there, and always on a phone, the next plainer ones begin right in front of you.
-  let finest = -1
+  const ends = bands.map((b) => [b[1].to, b[2].to])
+  let finest = -1,
+    reach = 1
   const finer = () => {
     const more = RICH.houses > 0 && levels[0].some((s) => s.wake()),
-      to = more ? 0 : RICH.houses
-    if (to === finest) return
+      to = more ? 0 : RICH.houses,
+      near = RICH.spare ? 0.3 : 1 // how far the finer shapes reach
+    if (to === finest && near === reach) return
     finest = to
+    reach = near
     for (const i of SHAPES.keys()) {
-      bands[i][0].to = bands[i][1].from = to
-      for (const l of [0, 1]) levels[l][i].reach(bands[i][l].from, bands[i][l].to)
+      const b = bands[i]
+      b[0].to = b[1].from = to
+      b[1].to = b[2].from = ends[i][0] * near
+      b[2].to = b[3].from = ends[i][1] * near
+      for (const l of [0, 1, 2, 3]) levels[l][i].reach(b[l].from, l === 3 && i === CHURCH ? 1e9 : b[l].to)
     }
   }
   // Every house of the valley, all of the time, in a few big squares.

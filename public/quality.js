@@ -7,9 +7,11 @@
 // their bodies are finely made, and `folds` is whether clothes have any. `houses` is how many metres away the finest shape of a house
 // ends, or 0 where it is never drawn.
 // `phone` is for a device that is held in the hands, and for a computer that cannot do more. Fewer dots hardly help a phone, which has
-// to work out every corner of every stroke, so it has fewer of those. Nobody chooses it by the graphics card. headroom.js does.
+// to work out every corner of every stroke, so it has far fewer of those. `spare` also thins out the ground, the sky and the houses.
+// Nobody gets it by the graphics card. headroom.js does that, and climbs to `hand` where there is room.
 export const QUALITY = {
-  phone: { sharp: 1, least: 0.75, grain: 1.5, close: false, trees: 0.4, live: 5, tracks: 700, near: 0.4, houses: 0, folds: false, far: 120, plain: true, dots: 0.9e6 },
+  phone: { sharp: 1, least: 0.5, grain: 3, close: false, trees: 0.25, live: 3, tracks: 400, near: 0.25, houses: 0, folds: false, far: 70, plain: true, spare: true, dots: 0.6e6 },
+  hand: { sharp: 0.9, least: 0.5, grain: 1.5, close: false, trees: 0.4, live: 5, tracks: 700, near: 0.4, houses: 0, folds: false, far: 120, plain: true, dots: 0.9e6 },
   low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 0.6, live: 10, tracks: 1200, near: 0.5, houses: 0, folds: false, far: 160, plain: true },
   medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 0.8, live: 20, tracks: 2200, near: 0.75, houses: 55, folds: true, far: 500 },
   high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 1.1, live: 34, tracks: 3600, near: 1, houses: 80, folds: true },
