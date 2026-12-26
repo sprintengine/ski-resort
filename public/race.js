@@ -252,7 +252,9 @@ export function racing(area, courses, stage, game) {
     place(r) {
       if (card.hidden || !last || r.c !== id(last)) return
       const text = r.no
-        ? 'The mountain did not see all of it, so this time is only kept here'
+        ? r.no === 'time'
+          ? 'By the clock of the mountain it took longer, so this time is only kept here'
+          : 'The mountain did not see all of it, so this time is only kept here'
         : r.all
           ? `${nth(r.all)} on the shared board`
           : r.day

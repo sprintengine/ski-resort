@@ -10,6 +10,8 @@ const WOOD = 'b0663c',
   FONT = 'Inter, system-ui, sans-serif'
 export const COLOUR = { blue: '#295ccc', red: '#db291f', black: '#17121f' }
 const SEEN = 600 // metres
+const FLAG = 1.4, // how much bigger than a real one a flag is
+  GROWS = 32 // metres. The next gate may be 400 m off, so from here on its flags grow, and look as big as they do at this distance
 // A board on two posts, `wide` and `tall`, whose lower edge is 1.5 m up. The posts go deep, because the ground may fall away.
 function board(wide, tall, colour, frame = PLANK) {
   const up = 1.5,
@@ -232,6 +234,7 @@ export async function gates(scene, world, { courses, traps }, bestOf, breathe) {
           [x, z] = side(i ? g : [g[0], g[1], g[2], Math.min(g[3], 4)], k ? 1 : -1)
         o.position.set(x, world.height(x, z), z)
         o.rotation.y = g[2]
+        o.scale.setScalar(FLAG)
         o.visible = true
         slot.push(o)
       })
@@ -251,6 +254,10 @@ export async function gates(scene, world, { courses, traps }, bestOf, breathe) {
   let due = 0
   // Called for every frame. What stands far away is hidden, and the rest is put on the ground again now and then.
   function show(eye, now) {
+    for (let i = 0; i < 2 && i < slot.length; i++) {
+      const { x, z } = slot[i].position
+      slot[i].scale.setScalar(FLAG * Math.max(1, Math.min(6, Math.hypot(x - eye.x, z - eye.z) / GROWS)))
+    }
     if (now < due) return
     due = now + 400
     for (const o of all) {

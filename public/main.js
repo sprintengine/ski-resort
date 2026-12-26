@@ -851,6 +851,11 @@ function press(code) {
 // What E would do here, besides the lift.
 const offered = () =>
   ride || wait || doll || dead || rides?.on || me.air || map || pause.on || travelling || race.holds ? null : use.near(me.p, me.v.length())
+// The same for the one big button, which is also there for crouching. Whoever is still going fast after a run means that.
+const thumbed = () => {
+  const o = touch.on ? offered() : null
+  return o && (o.fast < Infinity || me.v.length() < 6) ? o : null
+}
 const release = (code) => (key[code] = false)
 const touch = thumbs({ press, release })
 // What the one big button does now, by name. It has none when there is nothing for it to do. On the glass it is also the button for
@@ -866,7 +871,7 @@ const does = () =>
           : ''
         : inAir() && !me.kept?.tuck
           ? 'Trick'
-          : (touch.on && offered()?.label) || 'Crouch'
+          : thumbed()?.label || 'Crouch'
 const inAir = () => me.air && me.airTime > 0.12 && !doll && !ride && !wait && !rides?.on
 if (pad.on) touch.hide() // it has been in use since the title
 pad.heard(() => {
@@ -1400,8 +1405,9 @@ function frame(now) {
       acc -= 1 / 120
     }
   }
-  if (!wait && !ride && !doll) enterQueue(chair, sec)
-  if (!wait && !ride && !doll) rides?.enter(me, sec)
+  // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock.
+  if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec)
+  if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
   rides?.update(sec, cam.position, dt)
   lift.update(clock.liftSeconds(sec), now)
@@ -1519,7 +1525,7 @@ function frame(now) {
     pad.on ? 'pad' : touch.on ? 'touch' : 'keys',
     pad.names,
   )
-  touch.offer(does(), inAir(), offered() || does() === 'Skip' ? 'KeyE' : 'Space')
+  touch.offer(does(), inAir(), thumbed() || does() === 'Skip' ? 'KeyE' : 'Space')
   score.live(doll ? null : me.trick)
   const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   if (soundNow(now, 60))
