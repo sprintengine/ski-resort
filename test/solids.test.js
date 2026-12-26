@@ -102,7 +102,8 @@ test('all that is drawn of a house is in what is solid of it', () => {
       const what = b.col[k * 4 + 3] % 8,
         [x, y, z] = b.at.subarray(k * 3, k * 3 + 3)
       // Chimneys and the top of a tower are too high for anybody. The struts under a balcony are left out, or nobody could go there.
-      if (y > shape.h + 1 || y < 0 || shape.style === 'church') continue
+      // The steps are low enough to ski over, and the skis and the lantern beside the door give way.
+      if (y > shape.h + 1 || y < 0.2 || shape.style === 'church' || what === MADE.plain) continue
       const low = y < shape.h - 1,
         far = (v, half, k) =>
           Math.sign(v) * (Math.min(Math.abs(v), half) * k + Math.max(0, Math.abs(v) - half) * (low && kind !== 4 ? 1 : k)),
@@ -143,8 +144,7 @@ test('whoever pushes on beside a wall gets along it, even with the skis turned t
   const world = hamlet([house(0, 0, { w: 40, d: 12 })]),
     me = newSkier(-12, 6.7, world)
   me.yaw = Math.PI / 2 + 0.7
-  for (let i = 0; i < 600; i++)
-    step(me, { ...idle, forward: true }, world, 1 / 120, (what) => assert.notEqual(what, 'crash'))
+  for (let i = 0; i < 600; i++) step(me, { ...idle, forward: true }, world, 1 / 120, (what) => assert.notEqual(what, 'crash'))
   assert.ok(me.p.x > -2, `${me.p.x}`)
 })
 test('whoever jumps on a roof slides off it, and is never inside the house', () => {

@@ -4,7 +4,7 @@ import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin }
 import { placed, shell } from './solids.js'
 import { mark } from './facade.js'
 import { tint } from './paint.js'
-import { icicles, LAMP, stack, threshold, timber } from './trim.js'
+import { icicles, LAMP, pile, PILE, stack, threshold, timber } from './trim.js'
 const { PI, abs, floor, hypot, max, min, round, sign, sin, sqrt } = Math
 export const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0', 'aaa0ab'],
   PLANK = ['a85a38', 'b8673f', '9a4f31', 'c07045', 'a35535'],
@@ -106,8 +106,8 @@ function cap({ w, d, h, r }, lump) {
 }
 export const smokeAt = ({ w, d, h, r }) => [w * 0.22, h + r * 0.85 + 1.75, d * 0.2]
 
-// `h` is how high the walls are and `r` how high the roof is above them. `ground(u, v)` is the height of the snow.
-export function chalet({ w, d, h, r, ground }, seed) {
+// `wood` is whether a stack of it stands at a side. `h` is how high the walls are and `r` how high the roof is above them. `ground(u, v)` is the height of the snow.
+export function chalet({ w, d, h, r, ground, wood }, seed) {
   let porch = null
   const roll = dice(seed * 7919 + 13),
     wall = [],
@@ -166,7 +166,7 @@ export function chalet({ w, d, h, r, ground }, seed) {
       for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + f.snow(p.getX(i), -p.getZ(i)) + 0.02)
       on(dye(bank, (_, __, ___, n) => blend(DRIFT, BLUE, max(0, 0.5 - n) * 0.8)))
     }
-    if (k === 3) stack((_, g) => on(g.translate(0, f.snow(0) + 0.1, 0)), W * 0.8, roll)
+    if (wood && k === 3) stack((_, g) => on(g.translate(0, f.snow(0) + 0.1, 0)), W * 0.8)
     if (k === 0) {
       const u = n > 2 ? 0 : place(0),
         y = f.snow(u) + 0.42,
@@ -277,21 +277,17 @@ export function chalet({ w, d, h, r, ground }, seed) {
   return made
 }
 // What is solid of it: walls, roof, and the balcony of a big one.
-export const solidOf = ({ x, y, z, w, d, h, r, a }) =>
-  placed(
-    shell({
-      w,
-      d,
-      h,
-      r,
-      side: 1.05,
-      end: 1.4,
-      snow: 1.2,
-      rows: h > 6.8 ? [[h * 0.46 + 0.1, w * 0.44]] : [],
-      deep: 1.75,
-      rail: 1.2,
-    }),
-    {
-      ...{ x, y, z, a, low: -1e9 },
-    },
-  )
+export function solidOf({ x, y, z, w, d, h, r, a, ground, wood }) {
+  const list = shell({
+    ...{ w, d, h, r, side: 1.05, end: 1.4, snow: 1.2, deep: 1.75, rail: 1.2 },
+    rows: h > 6.8 ? [[h * 0.46 + 0.1, w * 0.44]] : [],
+  })
+  if (wood) {
+    const { u, long } = pile(d * 0.8)
+    list.push({
+      ...{ u: (w + PILE.deep) / 2, v: u, w: PILE.deep, d: long },
+      ...{ low: -Infinity, top: ground(w / 2, 0) + PILE.high + 0.3 },
+    })
+  }
+  return placed(list, { x, y, z, a, low: -1e9 })
+}

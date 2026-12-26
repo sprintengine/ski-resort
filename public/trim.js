@@ -19,10 +19,16 @@ const tile = (u0, u1, y0, y1, out, c) =>
 export const timber = (a, b, wide, high, c, detail = 'timber') =>
   brushed(mark(beam(a, b, wide, high, c), detail, null, abs(a[0] * 3 + a[1])), 1, 1, 0)
 // Split wood for the stove, under the windows of a side. The ground is not flat, so it stands on a foot that goes down as far as the house.
-export function stack(on, W, roll) {
-  const long = min(W * 0.55, 3.4),
-    u = (roll() < 0.5 ? -1 : 1) * (W / 2 - long / 2 - 0.35),
-    [a, b, y, deep] = [u - long / 2, u + long / 2, 0.86, 0.5],
+// `pile` says how long it is and how far from the middle of the wall, so that it is solid where it is drawn.
+export const PILE = { high: 0.86, deep: 0.5 }
+export function pile(W) {
+  const long = min(W * 0.55, 3.4)
+  return { long, u: long / 2 + 0.35 - W / 2 }
+}
+export function stack(on, W, fine = true) {
+  const { long, u } = pile(W),
+    { high: y, deep } = PILE,
+    [a, b] = [u - long / 2, u + long / 2],
     log = (g) => on('wood', brushed(mark(g, 'timber', null, 3), 1, 1, 0), 1)
   on(
     'base',
@@ -30,7 +36,7 @@ export function stack(on, W, roll) {
     1,
   )
   on('wood', mark(tile(a, b, 0.16, y, deep, 'c79a70'), 'logs', [long, y - 0.16]), 1)
-  for (const x of [a, b]) {
+  for (const x of fine ? [a, b] : []) {
     log(tint(box(0.03, y - 0.16, deep, x, (y + 0.16) / 2, -deep / 2), '9c6a48', 0, [0, 0, 1]))
     log(beam([x, 0.1, -deep - 0.04], [x, y + 0.24, -deep - 0.04], 0.09, 0.09, BEAM))
   }
@@ -38,10 +44,10 @@ export function stack(on, W, roll) {
     'snow',
     mark(
       brushed(
-        pillow(long + 0.16, 0.34, deep + 0.22, SNOW, 0.45, [1, 0, 0], 10).translate(u, y + 0.08, -deep / 2 - 0.03),
+        pillow(long + 0.16, 0.34, deep + 0.22, SNOW, 0.45, [1, 0, 0], fine ? 10 : 7).translate(u, y + 0.08, -deep / 2 - 0.03),
         0.6,
         0.15,
-        0.5,
+        fine ? 0.5 : 0,
       ),
       'snow',
     ),

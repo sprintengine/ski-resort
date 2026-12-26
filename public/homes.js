@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin } from './shapes.js'
 import { tint } from './paint.js'
 import { mark } from './facade.js'
-import { icicles, LAMP, stack, threshold, timber } from './trim.js'
+import { icicles, LAMP, pile, PILE, stack, threshold, timber } from './trim.js'
 import { NAVE, roof, TOWER } from './houses.js'
 import { placed, shell } from './solids.js'
 const { PI, abs, floor, max, min, round, sign, sin, sqrt } = Math
@@ -145,7 +145,7 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
           on('wood', timber([-1.35, min(2.6, h - 0.2), -0.14], [1.35, min(2.6, h - 0.2), -0.14], 0.24, 0.24, BEAM), 1)
         }
       }
-      if (fine && k === (front ? 2 : 3)) stack(on, W, roll)
+      if (level < 2 && k === (front ? 2 : 3)) stack(on, W, fine)
       continue
     }
     // The windows, with their frames and shutters.
@@ -209,7 +209,7 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
         } else window(u, y, ww, wh)
       }
     }
-    if (fine && k === (front ? 2 : 3)) stack(on, W, roll)
+    if (level < 2 && k === (front ? 2 : 3)) stack(on, W, fine)
     if (gable && r > 2.6 && floors > 1)
       for (const s of w > 11 ? [-1, 1] : [0]) window(s * 1.5, h + r * 0.24, min(1, r * 0.3), min(1.1, r * 0.3))
     // The balconies look over the valley.
@@ -565,6 +565,14 @@ export function parts(h) {
       ...{ side: (barn ? 0.7 : 1.1) * across, end: church ? 0.75 * along : barn ? 0.75 : 1.25, snow: (barn ? 0.6 : 0.8) * rise },
       rows: barn ? [] : Array.from({ length: s.floors - 1 }, (_, i) => [(i + 1) * tall * up, half]),
     })
+  if (!church) {
+    const { u, long } = pile(s.front ? s.w : s.d),
+      out = PILE.deep / 2,
+      flat = s.front
+        ? { u: -u * across, v: (s.d / 2) * along + out, w: long * across, d: PILE.deep }
+        : { u: (s.w / 2) * across + out, v: u * along, w: PILE.deep, d: long * along }
+    list.push({ ...flat, low: -Infinity, top: (PILE.high + 0.2) * up })
+  }
   if (church)
     list.push({
       ...{ u: 0, v: TOWER.z * along, w: TOWER.wide * across, d: TOWER.wide * along },
