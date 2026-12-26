@@ -15,7 +15,7 @@ const N = 256, // heights along one side of a piece
   here = area(),
   { west, north, data } = here,
   from = new URL(data, import.meta.url)
-const WOOD = 0.4 // the part of the trees that is drawn where they stand at random, which makes a wood as thick as it is on the first mountain
+const WOOD = 0.4 // the part of the trees that is drawn where they stand at random, which makes a wood as thick as it is on the first mountain. An area may say its own
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   ss = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 const get = async (name) => {

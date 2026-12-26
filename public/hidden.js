@@ -40,4 +40,21 @@ export const HIDDEN = {
       '-@-10721,-6623',
     ],
   },
+  stanton: {
+    spots: [
+      { id: 'schindlergrat', name: 'The old top of the Schindlergrat', x: 1239, z: -1144 },
+      { id: 'kapallkopf', name: 'Kapallkopf', x: 3203, z: -1041 },
+      { id: 'galzig', name: 'The summit of the Galzig', x: 1465, z: 636 },
+      { id: 'ulmer', name: 'The edge above the Steißbachtal', x: 150, z: -720 },
+      { id: 'church', name: 'The church of St. Anton', x: 4857, z: 873 },
+      { id: 'st-christoph', name: 'The old pass', x: 695, z: 1303 },
+      { id: 'maiensee', name: 'Maiensee', x: 1080, z: 1650 },
+      { id: 'stuben', name: 'The last house before the pass', x: -3475, z: 137 },
+      { id: 'flexen', name: 'Flexenpass', x: -3100, z: -1950 },
+      { id: 'zurs', name: 'The church of Zürs', x: -3175, z: -3152 },
+      { id: 'seekopf', name: 'Seekopf', x: -4900, z: -3894 },
+      { id: 'madloch', name: 'Madlochjoch', x: -6430, z: -4006 },
+    ],
+    without: [],
+  },
 }

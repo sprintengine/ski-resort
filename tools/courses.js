@@ -35,6 +35,18 @@ const COURSES = {
     { id: 'schilthorn', name: 'Schilthorn', runs: [35] },
     { id: 'direttissima', name: 'Direttissima', runs: [34] },
   ],
+  stanton: [
+    { id: 'kandahar', name: 'Kandahar', runs: [42, 41] },
+    { id: 'ulmer', name: 'Ulmer Hütte to St. Anton', runs: [80, 60, 49] },
+    { id: 'galzig', name: 'Kandahar-Galzig', runs: [54] },
+    { id: 'steissbachtal', name: 'Steißbachtal', runs: [60] },
+    { id: 'rendl', name: 'Rendl Talabfahrt', runs: [0] },
+    { id: 'rauz', name: 'Valfagehr', runs: [92] },
+    { id: 'seelehang', name: 'Seelehang', runs: [110] },
+    { id: 'jazzi', name: 'Jazzi', runs: [154] },
+    { id: 'taeli', name: 'Muggengrat-Täli', runs: [150] },
+    { id: 'madloch', name: 'Madlochalm', runs: [163] },
+  ],
 }
 // Where the middle of the trap is, in metres down the run. `warn` puts a sign in front of one that comes as a surprise.
 const TRAPS = {
@@ -44,6 +56,14 @@ const TRAPS = {
     { id: 'gimmelwald', name: 'Gimmelwald', runs: [80], at: 1022 },
     { id: 'blackrock', name: 'Black Rock', runs: [83], at: 704 },
     { id: 'mannlichen', name: 'Männlichen', from: [-1937, -4564], to: [2850, -5214], at: 348 },
+  ],
+  stanton: [
+    { id: 'kandahar', name: 'Kandahar', runs: [42], at: 872 },
+    { id: 'galzig', name: 'Kandahar-Galzig', runs: [54], at: 306, warn: true },
+    { id: 'platti', name: 'Platti', runs: [30], at: 560 },
+    { id: 'valfagehr', name: 'Valfagehr', runs: [92], at: 1950 },
+    { id: 'seelehang', name: 'Seelehang', runs: [110], at: 942 },
+    { id: 'jazzi', name: 'Jazzi', runs: [154], at: 1440 },
   ],
 }
 const HOME = [

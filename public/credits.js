@@ -4,12 +4,14 @@ export const CREDITS = [
     title: 'The mountains',
     lines: [
       ['Heights of Wengen', 'swissALTI3D © swisstopo'],
+      ['Heights of St. Anton', '© BEV, Bundesamt für Eich- und Vermessungswesen, from Mapterhorn, CC BY 4.0'],
+      ['Trees of St. Anton', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
       [
-        'Runs, lifts, railways, roads, streams, houses and names',
-        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright',
+        'Runs, lifts, railways, roads, streams, woods, houses and names',
+        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright. Some of it from Overture Maps Foundation, overturemaps.org',
       ],
       [
-        'Trees',
+        'Trees of Wengen',
         'Canopy Height Maps v2 by Meta and World Resources Institute, 2026, CC BY 4.0, changed for the game. Source imagery © 2016 Vantor. Contains modified Copernicus Sentinel data 2022 and 2025',
       ],
       [

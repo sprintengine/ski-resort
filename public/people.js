@@ -48,6 +48,45 @@ export const PEOPLE = {
       splat: 'Good. A little more white, there.',
     },
   ],
+  stanton: [
+    {
+      ...{ id: 'resi', name: 'Resi', at: 'the Galzig', x: 1560, z: 572, yaw: 1.2, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([19, 10, 11, 20, 1, 2, 25, 13], 1, { hat: true }),
+      hello: ['Dumplings until three. After that, only soup.', 'Everything goes down from here. You only have to pick a side.'],
+      splat: 'That is what the stove is for.',
+      hour: [15.9, 17.2, 'Now it is quiet. This is the hour that I stay up here for.'],
+    },
+    {
+      ...{ id: 'toni', name: 'Toni', at: 'the Valluga', x: 594, z: -1653, yaw: 2.4, stance: 'hips', prop: 'stretcher' },
+      look: dressed([16, 21, 16, 2, 21, 2, 21, 21], 0, { bag: true }),
+      hello: ['On a clear day you see five countries. I have counted them.', 'Stay between the poles. The rest of it has not been looked at today.'],
+      splat: 'Loose snow. I shall write that down.',
+    },
+    {
+      ...{ id: 'burgi', name: 'Burgi', at: 'Nasserein', x: 4990, z: 480, yaw: 0.6, stance: 'wide', prop: 'cones' },
+      look: dressed([16, 9, 31, 16, 1, 2, 20, 31], 2),
+      hello: ['People have learned to ski on this meadow for a hundred years.', 'Look where you want to go, and not at your feet.'],
+      splat: 'Good arm. And now the legs.',
+    },
+    {
+      ...{ id: 'alois', name: 'Alois', at: 'the Rendl', x: 4780, z: 3824, yaw: -0.8, stance: 'leaning', prop: 'shovel' },
+      look: dressed([24, 22, 22, 20, 1, 2, 21, 25], 0, { hat: true }),
+      hello: ['They all go to the other side. More snow for us.', 'From here you see the whole Arlberg, and it does not see you.'],
+      splat: 'Now I have to shovel that as well.',
+    },
+    {
+      ...{ id: 'magda', name: 'Magda', at: 'St. Christoph', x: 749, z: 1318, yaw: 0.3, stance: 'folded', prop: 'crate' },
+      look: dressed([6, 18, 4, 20, 1, 2, 25, 22], 3, { hat: true }),
+      hello: ['There has been a house for travellers up here for six hundred years.', 'The pass was no joke in those days. Tea?'],
+      splat: 'Travellers. It was always the same with them.',
+    },
+    {
+      ...{ id: 'jakob', name: 'Jakob', at: 'Zürs', x: -3225, z: -3423, yaw: 2.2, stance: 'painting', prop: 'easel' },
+      look: dressed([5, 6, 1, 20, 1, 2, 10, 13], 2, { hat: true }),
+      hello: ['Not a single tree up here. You save a lot of green.', 'Snow is the hardest thing there is to paint. That is why I began with it.'],
+      splat: 'It stays in the picture.',
+    },
+  ],
   home: [
     {
       ...{ id: 'ida', name: 'Ida', at: 'the top', x: 33, z: -831, yaw: 0.2, stance: 'folded', prop: 'bench', stove: true },

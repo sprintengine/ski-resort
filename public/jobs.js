@@ -60,6 +60,56 @@ export const JOBS = {
       fell: 'Smudged. It looks more like snow now. Leave it like that',
     },
   ],
+  stanton: [
+    {
+      ...{ id: 'dumplings', name: 'Dumplings for St. Christoph', kind: 'carry', from: 'resi', to: { person: 'magda' }, item: 'bread', par: 330 },
+      ask: 'Magda has a full house, and I have made too many dumplings. Would you take her some, before they are cold?',
+      on: 'Magda is in St. Christoph. Run 64 goes there from the Galzig.',
+      thanks: 'Still hot. She always says that she has made too many.',
+      late: 'I will put them in the pan. They are better on the second day in any case.',
+      fell: 'Round they are not any more. In soup nobody will see it.',
+    },
+    {
+      ...{ id: 'lastcabin', name: 'The last cabin', kind: 'tell', from: 'resi', to: { person: 'toni' }, hours: [15.2, 16.1], gives: 'hat' },
+      ask: 'Toni is still up on the Valluga, and his radio is flat. The last cabin goes at half past four. Would you tell him?',
+      on: 'Toni is at the top of the first Valluga cable car, and the last cabin goes at half past four.',
+      thanks: 'So late? I was counting the countries again. Here, a hat. You came up without a warm one.',
+      lost: 'The cabin has stopped. Toni will see the lights go on and come down',
+    },
+    {
+      ...{ id: 'mitten', name: 'One yellow mitten', kind: 'find', from: 'burgi', to: { person: 'burgi' }, item: 'glove', what: 'the mitten' },
+      spots: [[4760, 526], [4860, 540], [4700, 458]], // prettier-ignore
+      ask: 'One of the little ones has come down with one mitten. It must be beside the practice slope at Nasserein.',
+      on: 'It is very small. It must be beside the practice slope at Nasserein.',
+      found: 'A very small mitten',
+      thanks: 'There it is. He has kept his hand in my pocket since ten o’clock.',
+    },
+    {
+      ...{ id: 'oneski', name: 'A ski without a skier', kind: 'find', from: 'toni', to: { person: 'resi' }, item: 'ski', what: 'the ski' },
+      spots: [[1476, 30], [1500, 30], [1890, 236]], // prettier-ignore
+      ask: 'A ski went down the Steißbachtal on its own. Whoever it belongs to is at Resi’s now, and walked all the way.',
+      on: 'It must be beside run 55, high up in the Steißbachtal. Its owner is at Resi’s, on the Galzig.',
+      found: 'One ski, a little ahead of its owner',
+      thanks: 'He has told everybody here how fast it was. I will tell him that it was found.',
+    },
+    {
+      ...{ id: 'rendlmap', name: 'The wrong side of the valley', kind: 'guide', from: 'alois', to: { x: 4688, z: 4587, r: 40, name: 'The foot of run 11' }, par: 300 },
+      ...{ guest: { name: 'Tim', x: 4921, z: 3932, yaw: 0.4 } },
+      ask: 'A young man went down run 11 with his map upside down. I think that he is looking for the Valluga over here.',
+      on: 'He is beside run 11, not far down. His name is Tim.',
+      met: 'So the Valluga is over there? All of it? May I ski behind you?',
+      thanks: 'I could see where you went. That was all I needed',
+      lost: 'Tim has found some other people to follow',
+    },
+    {
+      ...{ id: 'colours', name: 'A box of colours', kind: 'carry', from: 'magda', to: { person: 'jakob' }, item: 'parcel', par: 1500 },
+      ask: 'Jakob has left his colours here. He is in Zürs by now, on the far side of two passes. Is that too far for you?',
+      on: 'Jakob is in Zürs. Go to Rauz, take the Flexenbahn, and ski down from the Ochsenboden.',
+      thanks: 'From St. Christoph? With all of the blue still in it? Sit down, and I will paint you.',
+      late: 'I have done the morning in pencil. The afternoon will have colours. Thank you.',
+      fell: 'The red has got into the white. I have always wanted to try that.',
+    },
+  ],
   home: [
     {
       ...{ id: 'post', name: 'The post for the valley', kind: 'carry', from: 'ida', to: { person: 'karl' }, item: 'letters', par: 240 },

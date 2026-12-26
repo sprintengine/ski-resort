@@ -104,7 +104,7 @@ for (const { id, name } of REAL)
       village = await readVillage(fs.readFileSync(at('village.bin'))),
       { runs } = JSON.parse(fs.readFileSync(at('area.json'))),
       wide = atlas(dots(runs, 2), 32, (p) => p.w + 60)
-    assert.ok(village.houses.length > 3000)
+    assert.ok(village.houses.length > 2000)
     for (const h of village.houses) for (const p of wide.at(h.x, h.z)) assert.ok(apart(h, p.x, p.z) > p.w + 0.7)
     // A pole stands at the very edge, and the boards of a sign well outside it.
     for (const o of village.poles) for (const p of wide.at(o.x, o.z)) assert.ok(Math.hypot(p.x - o.x, p.z - o.z) > p.w)

@@ -17,10 +17,11 @@ const STEEP = 45 // degrees. Off the runs, ground that is a little steeper than 
 
 for (const place of REAL) {
   const file = (name) => readFileSync(new URL(`../public/${place.data}${name}`, import.meta.url)),
-    about = JSON.parse(file('area.json')),
+    about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },
     maps = await unpackFar(file('far.bin')),
-    planned = plan({ ...about, stops: place.stops }, coarse([maps.near, maps.rim])),
     { west, north } = about,
+    edge = [west + about.first * SIZE + 40, west + about.columns * SIZE - 40, north + 40, north + about.rows * SIZE - 40],
+    planned = plan({ ...about, stops: place.stops, edge }, coarse([maps.near, maps.rim])),
     pieces = new Map()
   // The ground as the worker makes it. Only what lies round the runs is loaded.
   for (const { points } of about.runs)
@@ -31,8 +32,7 @@ for (const place of REAL) {
         if (pieces.has(key)) continue
         const { H, x: x0, z: z0 } = await unpack(file(`${c}_${r}.bin`), c, r, about),
           pads = planned.pads.filter((p) => p.x > x0 - 60 && p.z > z0 - 60 && p.x < x0 + SIZE + 60 && p.z < z0 + SIZE + 60)
-        for (let i = 0; pads.length && i < H.length; i++)
-          H[i] = level(pads, x0 + ((i % 264) - 4) * 2, z0 + (Math.floor(i / 264) - 4) * 2, H[i])
+        for (let i = 0; pads.length && i < H.length; i++) H[i] = level(pads, x0 + ((i % 264) - 4) * 2, z0 + (Math.floor(i / 264) - 4) * 2, H[i])
         pieces.set(key, H)
       }
   const height = (x, z) => {
@@ -78,16 +78,21 @@ for (const place of REAL) {
     const bad = []
     for (const { number, name, points: q } of about.runs) {
       if (q.length < 25) continue
-      const me = newSkier(q[0][0], q[0][1], world),
+      // Some begin at the wall of the station on top. People come out of that by a way of its own, a few metres further down.
+      let k = q.findIndex(([x, z], i) => i > 8 || !world.wall({ x, y: height(x, z) + 0.5, z }, 6)) + 1
+      const me = newSkier(q[k - 1][0], q[k - 1][1], world),
         crashes = []
-      me.yaw = Math.atan2(q[1][0] - q[0][0], q[1][1] - q[0][1])
-      let k = 1
-      for (let t = 0; k < q.length - 1 && t < 60 + q.length * 3; t += 1 / 30) {
+      me.yaw = Math.atan2(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1])
+      for (let t = 0; k < q.length - 1 && t < 60 + q.length * 5; t += 1 / 30) {
         const v = Math.hypot(me.v.x, me.v.z)
         while (k < q.length - 1 && Math.hypot(q[k][0] - me.p.x, q[k][1] - me.p.z) < 6 + v * 0.6) k++
         const want = Math.atan2(q[k][0] - me.p.x, q[k][1] - me.p.z),
           off = Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)),
-          how = { turn: Math.max(-1, Math.min(1, off * 2.5)), forward: v < 8, back: v > 11, tuck: false, quick: 0 }
+          // They look three seconds ahead, and brake for a bend.
+          [a, b] = [q[Math.min(k + 2, q.length - 1)], q[Math.min(k + 2 + Math.ceil(v / 2), q.length - 1)]],
+          bend = Math.atan2(b[0] - a[0], b[1] - a[1]) - want,
+          fast = b === a ? 6 : 11 - 7 * Math.min(1, Math.abs(Math.atan2(Math.sin(bend), Math.cos(bend)))),
+          how = { turn: Math.max(-1, Math.min(1, off * 2.5)), forward: v < fast * 0.7, back: v > fast, tuck: false, quick: 0 }
         for (let j = 0; j < 4; j++)
           step(me, how, world, 1 / 120, (what, _, why) => {
             if (what === 'crash') crashes.push(`${why || 'snow'} at ${me.p.x.toFixed(0)}, ${me.p.z.toFixed(0)}`)
@@ -95,9 +100,7 @@ for (const place of REAL) {
         if (crashes.length > 2) break
       }
       if (k < q.length - 6 || crashes.length)
-        bad.push(
-          `${number} ${name}: point ${k} of ${q.length}, at ${me.p.x.toFixed(0)}, ${me.p.z.toFixed(0)}; ${crashes.join('; ')}`,
-        )
+        bad.push(`${number} ${name}: point ${k} of ${q.length}, at ${me.p.x.toFixed(0)}, ${me.p.z.toFixed(0)}; ${crashes.join('; ')}`)
     }
     assert.deepEqual(bad, [])
   })

@@ -15,7 +15,7 @@ const file = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url
 
 test('the numbers about the mountains are those of the mountains', async () => {
   assert.deepEqual(stored, await facts(), 'run node tools/facts.js')
-  assert.ok(file('facts.json').length < 2000, 'everybody loads them')
+  assert.ok(file('facts.json').length < 3000, 'everybody loads them')
 })
 test('every place to start has its numbers, and the runs of the model know where they can be skied to from', () => {
   for (const { id, starts } of AREAS) {

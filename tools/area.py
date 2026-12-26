@@ -1,6 +1,8 @@
 """Makes the ground of a ski area from open data. tools/README.md says how to use it:
 python3 -I tools/area.py fetch <area> <folder>
 python3 -I tools/area.py make <area> <folder> [where to put it]"""
+import http.client
+import io
 import json
 import math
 import runpy
@@ -11,6 +13,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -20,6 +24,9 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filt
 from scipy.optimize import linprog
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))  # python -I looks nowhere else
+import canopy
+
 if len(sys.argv) < 4 or sys.argv[1] not in ('fetch', 'make'):
     sys.exit(__doc__)
 TASK, NAME, DATA = sys.argv[1], sys.argv[2], Path(sys.argv[3])
@@ -43,7 +50,14 @@ SETTINGS = dict(
     nameless=(),  # how the names begin that are none, such as those of timed stretches
     widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
     left_out=(),  # names of lifts to leave out
+    moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name: lifts that share a house need one each in the game
     wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
+    source='overpass',  # where to ask for the map: the servers of OpenStreetMap, or 'overture' for the copy that Overture Maps keeps
+    backcountry=True,  # whether runs count that the map calls backcountry, which means that nobody grooms them
+    tree_line=2100,  # metres above the sea where the last trees stand, if the trees come from satellites
+    canopy=None,  # the EPSG number of the grid, such as 'EPSG:25832', to plant the trees where satellites have seen them
+    canopy_off=(0, 0),  # metres to move those trees to the east and to the south, so that the fewest of them stand on roads and houses
+    begins={},  # metres to leave out at the top of a run that no lift goes to any more, by where it begins on the map
     relief={},  # what tools/relief.js needs: see for_the_model
     pictures=None,  # what tools/scenery.py tells the leafy trees by
     start=None,  # the name of a place to begin, and the number of the run that goes from there
@@ -102,7 +116,84 @@ class Swiss:
         return np.asarray(Image.open(folder / f'{e}-{n}.tif'), 'f4')
 
 
-GRIDS = dict(swiss=Swiss)
+class Utm:
+    """ETRS89 / UTM, which is good to a metre for all of Europe, with the heights of Mapterhorn. That collects the surveys that countries
+    give away, such as the one of Austria with a height every metre, and keeps them as pictures in a public bucket. Its page says which
+    survey it has where, and each of them wants to be named: https://mapterhorn.com/attribution"""
+
+    zone = 32
+    source = 'https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/mapterhorn/mapterhorn/6-{}-{}.pmtiles'
+    zoom = 16  # pictures of 512 x 512 heights that stand about 0.8 m apart in the Alps
+
+    # The series of Krueger for the ellipsoid GRS80, with the numbers in kilometres.
+    n = 1 / 298.257222101 / (2 - 1 / 298.257222101)
+    a = 6378.137 / (1 + n) * (1 + n**2 / 4 + n**4 / 64)
+    up = n / 2 - 2 * n**2 / 3 + 5 * n**3 / 16, 13 * n**2 / 48 - 3 * n**3 / 5, 61 * n**3 / 240
+    down = n / 2 - 2 * n**2 / 3 + 37 * n**3 / 96, n**2 / 48 + n**3 / 15, 17 * n**3 / 480
+    round_ = 2 * n - 2 * n**2 / 3 - 2 * n**3, 7 * n**2 / 3 - 8 * n**3 / 5, 56 * n**3 / 15
+
+    def to(lat, lon):
+        U, p, l = Utm, np.radians(lat), np.radians(np.asarray(lon) - (Utm.zone * 6 - 183))
+        k = 2 * math.sqrt(U.n) / (1 + U.n)
+        t = np.sinh(np.arctanh(np.sin(p)) - k * np.arctanh(k * np.sin(p)))
+        x, y = np.arctan2(t, np.cos(l)), np.arctanh(np.sin(l) / np.sqrt(1 + t * t))
+        e = y + sum(c * np.cos(2 * j * x) * np.sinh(2 * j * y) for j, c in enumerate(U.up, 1))
+        n = x + sum(c * np.sin(2 * j * x) * np.cosh(2 * j * y) for j, c in enumerate(U.up, 1))
+        return 500000 + 999.6 * U.a * e, 999.6 * U.a * n
+
+    def back(e, n):
+        U, x, y = Utm, np.asarray(n) / (999.6 * Utm.a), (np.asarray(e) - 500000) / (999.6 * Utm.a)
+        u = x - sum(c * np.sin(2 * j * x) * np.cosh(2 * j * y) for j, c in enumerate(U.down, 1))
+        v = y - sum(c * np.cos(2 * j * x) * np.sinh(2 * j * y) for j, c in enumerate(U.down, 1))
+        c = np.arcsin(np.sin(u) / np.cosh(v))
+        lat = c + sum(d * np.sin(2 * j * c) for j, d in enumerate(U.round_, 1))
+        return np.degrees(lat), U.zone * 6 - 183 + np.degrees(np.arctan2(np.sinh(v), np.cos(u)))
+
+    @lru_cache(None)
+    def archive(x, y):
+        """One of the files of the bucket. It is hundreds of gigabytes, so only the pieces that are needed are read."""
+        from pmtiles.reader import Reader
+
+        url = Utm.source.format(x, y)
+
+        @lru_cache(64)
+        def get(start, size):
+            ask = urllib.request.Request(url, headers={'Range': f'bytes={start}-{start + size - 1}'})
+            for last in (False, False, False, True):
+                try:
+                    with urllib.request.urlopen(ask, timeout=60) as r:
+                        return r.read()
+                except (http.client.HTTPException, urllib.error.URLError, TimeoutError, ConnectionError):
+                    if last:
+                        raise
+                    time.sleep(2)
+
+        return Reader(get)
+
+    @lru_cache(400)
+    def picture(x, y):
+        data = Utm.archive(x >> Utm.zoom - 6, y >> Utm.zoom - 6).get(Utm.zoom, x, y)
+        if not data:
+            raise ValueError(f'there are no fine heights for picture {x}, {y}')
+        r, g, b = np.asarray(Image.open(io.BytesIO(data)).convert('RGB'), 'f4').transpose(2, 0, 1)
+        return r * 256 + g + b / 256 - 32768
+
+    def fetch(e, n, to):
+        """Puts together a square kilometre, with a height every 2 m that is the mean of the ones round it."""
+        east, north = np.meshgrid(e * 1000 + 1 + np.arange(500) * 2.0, n * 1000 + 999 - np.arange(500) * 2.0)
+        lat, lon = Utm.back(east, north)
+        side = 512 << Utm.zoom
+        u, v = (lon + 180) / 360 * side - 0.5, (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * side - 0.5
+        x0, x1, y0, y1 = int(u.min() - 4) >> 9, int(u.max() + 4) >> 9, int(v.min() - 4) >> 9, int(v.max() + 4) >> 9
+        h = np.vstack([np.hstack([Utm.picture(x, y) for x in range(x0, x1 + 1)]) for y in range(y0, y1 + 1)])
+        h = map_coordinates(gaussian_filter(h, 1), [v - y0 * 512, u - x0 * 512], order=1)
+        Image.fromarray(h.astype('f4')).save(to)
+
+    def tile(folder, e, n):
+        return np.asarray(Image.open(folder / f'{e}-{n}.tif'), 'f4')
+
+
+GRIDS = dict(swiss=Swiss, utm32=Utm)
 GRID = GRIDS[A.grid]
 
 
@@ -369,7 +460,7 @@ def find_runs(S, tracks):
         name, number = tag(e, 'piste:name', 'name'), tag(e, 'piste:ref', 'ref', 'piste:number') or tag(e, 'name').split(' ')[0]
         number = number if number[:1].isdigit() else ''
         # Areas only say how wide a run is. Nobody grooms the freeride lines, or a run that is closed for good.
-        if tag(e, 'area') == 'yes' or tag(e, 'piste:difficulty') not in COLOUR or any(w in name for w in A.not_groomed):
+        if tag(e, 'area') == 'yes' or tag(e, 'piste:difficulty') not in COLOUR or any(w in name for w in A.not_groomed) or (not A.backcountry and tag(e, 'piste:grooming') == 'backcountry'):
             continue
         q = line_of(e['geometry'])
         if len(q) < 2 or length(q) < 5:
@@ -398,6 +489,7 @@ def find_runs(S, tracks):
     runs = []
     for w in join(ways):
         p = resample(w['q'], STEP)
+        p = p[round(next((d for a, d in A.begins.items() if math.dist(a, p[0]) < 9), 0) / STEP) :]
         if len(p) < 8:
             continue
         ends = p[[0, -1]].copy()
@@ -584,6 +676,9 @@ def find_lifts(H):
         y = at(H, *q.T)
         if y[0] > y[-1]:
             q, y, real = q[::-1], y[::-1], real[::-1]
+        for end, to in zip((0, -1), A.moved.get(tag(e, 'name'), ())):
+            if to:
+                q[end], y[end] = to, at(H, *to)
         real[[0, -1]] = True
         usual, air = TALL[kind]
         q, y = q[real], y[real]
@@ -678,7 +773,8 @@ def trace_rail(S):
         name, kind = line['name'], line['kind']
         links, spot, mine = {}, {}, set()
         for e in tracks:
-            if (tag(e, 'name') == name) != (kind == 'funicular'):
+            # A train stays off the funiculars, and a funicular on its own tracks.
+            if tag(e, 'name') != name if kind == 'funicular' else tag(e, 'railway') == 'funicular':
                 continue
             own = kind == 'funicular' or tag(e, 'ref') in line['refs']
             ref, hidden = tag(e, 'ref'), 1 if tag(e, 'tunnel') not in ('', 'building_passage') else 2 if tag(e, 'bridge') else 0
@@ -921,6 +1017,30 @@ def plant(H, off, cover, wood, bush, clear):
     return out
 
 
+def seen_trees(H, off, cover, clear):
+    """The trees that really stand there, for every chunk. canopy.py finds them."""
+    dice = np.random.default_rng(7)
+    seen = np.load(DATA / 'canopy.npy', mmap_mode='r')
+    t = canopy.tops(seen)
+    t = np.vstack([t, canopy.fill(seen, t)])
+    # The canopy has pixels of 1 m, and the first of them begins where the first one of the survey does.
+    t[:, :2] += dice.uniform(-0.4, 0.4, (len(t), 2)) + [X0 - 0.5 + A.canopy_off[0], Z0 - 0.5 + A.canopy_off[1]]
+    t = t[(np.abs(t[:, 1]) < -NORTH) & (t[:, 0] > LEFT) & (t[:, 0] < -WEST)]
+    i, j = np.round((t[:, 1] - Z0) / CELL).astype(int), np.round((t[:, 0] - X0) / CELL).astype(int)
+    up, steep = H[i, j] + BASE, np.hypot(H[i + 1, j] - H[i - 1, j], H[i, j + 1] - H[i, j - 1]) / (2 * CELL)
+    ok = (clear[i, j] == 0) & (off[i, j] > 2.5) & (steep < 1.5) & np.isin(cover[i, j], (SNOW, FOREST, SCREE, ROCK))
+    # Above the last trees it is boulders and their shadows that look like something.
+    ok &= up < A.tree_line
+    t, up = t[ok], up[ok]
+    keep = canopy.thin(t, 5)
+    print(len(t), 'trees were seen or stand between those, and', int(keep.sum()), 'of them stay')
+    bare = dice.random(len(t)) < 0.45 * (1 - smooth(900, 1350, up))
+    t = np.column_stack([t[:, :2], np.clip(t[:, 2], 3.25, 29.5), bare])[keep]
+    dice.shuffle(t)
+    c, r = np.floor((t[:, 0] - WEST) / SIZE).astype(int), np.floor((t[:, 1] - NORTH) / SIZE).astype(int)
+    return {(a, b): t[(c == a) & (r == b)] for b in range(ROWS) for a in range(FIRST, COLUMNS)}
+
+
 def draw_cover(H, off, lifts, rail, houses):
     """What lies where, and where no tree may stand."""
     land, roads = read('land'), read('ways')
@@ -1146,7 +1266,8 @@ def make():
     houses = find_houses(H, runs, lifts)
     cover, wood, bush, clear = draw_cover(H, off, lifts, rail, houses)
     np.save(WORK / 'cover.npy', cover)
-    trees = {k: keep_trees(*k, t, off) for k, t in plant(H, off, cover, wood, bush, clear).items()}
+    planted = seen_trees(H, off, cover, clear) if A.canopy else plant(H, off, cover, wood, bush, clear)
+    trees = {k: keep_trees(*k, t, off) for k, t in planted.items()}
     nodes = read('nodes') + [e for e in read('valley') if e['type'] == 'node']
     places, peaks = [], []
     for e in nodes:
@@ -1168,7 +1289,7 @@ def make():
             x, z = next(shapes([e]))[0][0].mean(0)
             if inside(np.array([[x, z]]))[0]:
                 places.append(dict(name=tag(e, 'name'), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
-    for_the_model(S)
+    for_the_model(S, np.vstack(list(planted.values())) if A.canopy else None)
     near, near_cover = far_grid(S, H, cover, peaks)
     write_far(near, near_cover, *rim_grid(near, near_cover))
     by = {}
@@ -1193,6 +1314,7 @@ def make():
         columns=COLUMNS,
         rows=ROWS,
         **start,
+        **({'wood': 1} if A.canopy else {}),
         runs=[
             dict(number=r['number'], name=r['name'], colour=r['colour'], points=[[one(v) for v in p] for p in np.column_stack([r['p'], r['wide']])[kept(len(r['p']))]])
             for r in runs
@@ -1211,15 +1333,19 @@ def make():
     print('heights', round(float(H.min()) + BASE), 'to', round(float(H.max()) + BASE), 'm;', len(places), 'places')
 
 
-def for_the_model(S):
+def for_the_model(S, trees):
     """What tools/relief.js needs: the heights every 4 m, and the lines of the map in the metres of the game. `relief` in the
     settings has the summit to fly to (`top`), how high the forest goes (`trees`), and `villages`: the latitude and longitude of each,
-    how many houses to draw, and how many metres it spreads over."""
+    how many houses to draw, and how many metres it spreads over. Where the real trees are
+    known, a few thousand of them stand for all, and otherwise it finds places for them itself."""
     h = np.concatenate([S[r : r + 500].reshape(250, 2, W // 2, 2).mean((1, 3)) for r in range(0, H_, 500)])
     np.save(WORK / 'heights.npy', h + np.float32(BASE))
     ways = [dict(tags=e['tags'], points=line_of(e['geometry']).tolist()) for e in read('valley') if e['type'] == 'way' and e.get('geometry')]
     villages = [dict(at=place(lat, lon), houses=n, metres=far) for lat, lon, n, far in A.relief['villages']]
     about = dict(x=X0 - 1, z=Z0 - 1, wide=WIDE, middle=MIDDLE, trees=A.relief['trees'], top=place(*A.relief['top']), villages=villages, ways=ways)
+    if trees is not None:
+        some = np.random.default_rng(3).choice(len(trees), min(len(trees), round(WIDE * -2 * NORTH / 20000)), replace=False)
+        about['seen'] = np.round(trees[some, :2]).astype(int).tolist()
     (WORK / 'lines.json').write_text(json.dumps(about))
 
 
@@ -1254,21 +1380,64 @@ def load(url, to, data=None, good=lambda b: True):
     return True
 
 
+CANOPY = '/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/{}.tif'
+
+
+def fetch_canopy():
+    """How high whatever grows stands above the ground, for every metre, from pictures that satellites took. By Meta and the World
+    Resources Institute. It needs rasterio."""
+    to = DATA / 'canopy.npy'
+    if to.exists():
+        return
+    import rasterio
+    from rasterio.warp import Resampling, reproject
+
+    lat, lon = GRID.back(np.array([X0, X0, X0 + W * CELL, X0 + W * CELL]) + MIDDLE[0], MIDDLE[1] - np.array([Z0, Z0 + H_ * CELL] * 2))
+    x, y = (lon + 180) / 360 * 1024, (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * 1024
+    out = np.zeros((H_ * CELL, W * CELL), 'u1')
+    # Pixel (0, 0) of the survey is 2 m wide, and its middle is at (X0, Z0).
+    grid = rasterio.transform.from_origin(X0 + MIDDLE[0] - 1, MIDDLE[1] - Z0 + 1, 1, 1)
+    for i in range(int(x.min()), int(x.max()) + 1):
+        for j in range(int(y.min()), int(y.max()) + 1):
+            name = ''.join(str((i >> b & 1) + 2 * (j >> b & 1)) for b in range(9, -1, -1))
+            with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR'), rasterio.open(CANOPY.format(name)) as f:
+                part = np.zeros_like(out)
+                reproject(rasterio.band(f, 1), part, dst_transform=grid, dst_crs=A.canopy, resampling=Resampling.bilinear, num_threads=4)
+                np.maximum(out, part, out=out)
+    np.save(to, out)
+
+
 def fetch():
     for part in ('tiles', 'rim', 'osm'):
         (DATA / part).mkdir(parents=True, exist_ok=True)
     missing = []
-    for e in range(E0, E0 + TILES):
-        for n in range(N0, N0 - DOWN, -1):
-            name, urls = GRID.files(e, n)
-            if not any(load(u, DATA / 'tiles' / name) for u in urls):
-                missing.append(name)
+    def square_kilometre(at):
+        to = DATA / 'tiles' / f'{at[0]}-{at[1]}.tif'
+        if hasattr(GRID, 'fetch'):
+            if not to.exists():
+                GRID.fetch(*at, to.with_suffix('.part.tif'))
+                to.with_suffix('.part.tif').rename(to)
+        elif not any(load(u, to) for u in GRID.files(*at)[1]):
+            missing.append(to.name)
+
+    with ThreadPoolExecutor(8 if hasattr(GRID, 'fetch') else 1) as pool:
+        list(pool.map(square_kilometre, [(e, n) for e in range(E0, E0 + TILES) for n in range(N0, N0 - DOWN, -1)]))
     for north, east in squares(*rim_places()):
         name = 'Copernicus_DSM_COG_10_{}_00_{}_00_DEM'.format(*square(north, east).split('_'))
         if not load(f'https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif', DATA / 'rim' / f'{square(north, east)}.tif'):
             missing.append(name)
     lat, lon = GRID.back(np.array([LEFT, LEFT, -WEST, -WEST]) + MIDDLE[0], MIDDLE[1] - np.array([NORTH, -NORTH] * 2))
-    box = f'{lat.min():.4f},{lon.min():.4f},{lat.max():.4f},{lon.max():.4f}'
+    around = lat.min(), lon.min(), lat.max(), lon.max()
+    if A.canopy:
+        fetch_canopy()
+    if A.source == 'overture':
+        import overture
+
+        if not (DATA / 'osm' / 'land.json').exists():
+            overture.fetch(around, DATA / 'osm')
+        print('missing:', ', '.join(missing) or 'nothing')
+        return
+    box = ','.join(f'{v:.4f}' for v in around)
     whole = lambda b: b'"elements"' in b and b'"remark"' not in b
     for name, query in QUERIES.items():
         data = urllib.parse.urlencode(dict(data=f'[out:json][timeout:240][bbox:{box}];{query}')).encode()
