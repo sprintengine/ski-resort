@@ -32,6 +32,11 @@ export function thumbTo(x, y, cam, yaw) {
 // The keys as a stick, for whoever steers them like a thumb. A key takes a moment to be all the way down, so a tap is a small turn. `at` is
 // where the stick is, and `x` and `y` are where the keys push it.
 export function lean(at, x, y, dt) {
+  // The brake lets go at once. On its way back it would ask for a turn, and a board would stay across the hill.
+  if (y <= 0 && at.y > 0) {
+    at.y = 0
+    if (!x) at.x = 0
+  }
   const l = Math.hypot(x, y) || 1,
     k = 1 - Math.exp(-dt * (x || y ? 7 : 12))
   at.x += (x / l - at.x) * k
