@@ -173,8 +173,7 @@ straighten up before you fall.
 
 ## Explore a mountain
 
-When you choose a mountain, **Explore** stands beside **Ski freely**. You then begin at the bottom with a blank map. It paints itself in
-wherever you go, and shows a run in its colour once you have skied most of it and come out at its end, however many days that takes.
+You begin at the bottom of each mountain with a blank map. It paints itself in wherever you go, and shows a run in its colour once you have skied most of it and come out at its end, however many days that takes.
 
 The first lift to take has its name over it, and is on the map. Whoever explores alone does not wait long for a cable car, because the
 clock goes on in the dark until the next cabin comes in.
@@ -185,8 +184,10 @@ took you to. A dotted ring on the map is a lift that you have seen and not taken
 
 Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
 **Explored** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
-trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with. Going back
-to skiing freely loses nothing.
+trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
+
+To start at any place at once, switch on **Go anywhere on the map** in the settings, under **Game**. It works in the middle of the game too,
+and your map goes on painting itself.
 
 ## Skis, a snowboard or a sledge
 

@@ -6,7 +6,9 @@ import { AREAS } from '../public/areas.js'
 const kept = new Map()
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, `${v}`) }
 const { sheet } = await import('../public/sheet.js'),
-  mode = await import('../public/mode.js')
+  mode = await import('../public/mode.js'),
+  { settings } = await import('../public/settings.js')
+await import('../public/options.js')
 
 const COLS = 128
 // The dot of a picture, `cols` wide, that shows a place on the mountain.
@@ -74,28 +76,33 @@ test('what is new is painted from where you are outwards, and a whole run comes 
     assert.equal(s.take(m.bits, [[dots, true]], { x: you[0], z: you[1] }), false, 'and the next time nothing is new')
   }
 })
-test('each mountain remembers how it is skied, and its map beside that', () => {
-  assert.equal(mode.explores('wengen'), false)
+test('everybody explores until they switch on that they can go anywhere, and that loses nothing', () => {
+  assert.equal(mode.free(), false)
   assert.equal(mode.about('wengen').title, 'A blank map')
-  mode.choose('wengen', true)
   mode.keep('wengen', { all: 12, last: { name: 'The top' } })
-  assert.deepEqual([mode.explores('wengen'), mode.explores('home')], [true, false])
   assert.equal(mode.about('wengen').title, '12 % explored')
   assert.equal(mode.about('wengen').note, 'You go on from the top')
-  mode.choose('wengen', false)
-  assert.equal(mode.explores('wengen'), false)
-  assert.equal(mode.kept('wengen').all, 12, 'skiing freely loses nothing')
+  settings.set('game.free', true)
+  assert.equal(mode.free(), true)
+  assert.equal(mode.kept('wengen').all, 12)
+  settings.set('game.free', false)
+  assert.equal(mode.free(), false)
 })
-
+test('whoever chose to ski freely in an older version still does', () => {
+  assert.equal(mode.wasFree(), false)
+  kept.set('progress.explore', JSON.stringify({ v: 1, modes: { wengen: 'explore' } }))
+  assert.equal(mode.wasFree(), false)
+  kept.set('progress.explore', JSON.stringify({ v: 1, modes: { wengen: 'explore', home: 'free' } }))
+  assert.equal(mode.wasFree(), true)
+})
 test('whatever is broken in what was kept does not stop anybody from choosing a mountain', () => {
   for (const map of ['x', 7, [], { last: {} }, { last: { name: 5 }, all: 'much' }, { last: 'here' }]) {
     kept.set('progress.explore', JSON.stringify({ v: 1, maps: { wengen: map } }))
     assert.equal(mode.about('wengen').title, 'A blank map')
   }
   kept.set('progress.explore', '{"maps":{"weng')
-  assert.equal(mode.explores('wengen'), false)
-  mode.choose('wengen', true)
-  assert.equal(mode.explores('wengen'), true)
+  assert.equal(mode.wasFree(), false)
+  assert.equal(mode.keep('wengen', { all: 1 }), true)
   assert.equal(kept.get('progress.explore.bad'), '{"maps":{"weng', 'it is put aside')
   kept.set('progress.explore', JSON.stringify({ v: 9, maps: { wengen: { all: 4 } } }))
   assert.equal(mode.keep('wengen', { all: 1 }), false, 'a newer game has kept it')

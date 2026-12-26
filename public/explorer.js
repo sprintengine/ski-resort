@@ -1,11 +1,11 @@
 // Explorer mode in the game: it follows the skier with their map, says what they have found, keeps the map, and has what the paper map
-// and the menu show of it. The counting is in explore.js, and the paint of the moment in found.js. main.js only makes one of these when
-// somebody has chosen to explore.
+// and the menu show of it. The counting is in explore.js, and the paint of the moment in found.js. Whoever can go
+// anywhere has a map as well, which paints itself without a word.
 import * as E from './explore.js'
 import { easels } from './easel.js'
 import { teller } from './found.js'
 import { HIDDEN } from './hidden.js'
-import { keep, kept } from './mode.js'
+import { free as anywhere, keep, kept } from './mode.js'
 import { sheet } from './sheet.js'
 
 const EVERY = 20, // seconds between two times that the map is kept, besides when something has been found
@@ -90,11 +90,11 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
   function news(events) {
     if (!events.length) return
     for (const e of events) {
-      tell.show(say(e))
+      if (!anywhere()) tell.show(say(e))
       if (e.kind === 'spot') stand.again(e.spot.id)
     }
     write()
-    heard?.()
+    if (!anywhere()) heard?.()
   }
   addEventListener('pagehide', write)
 
@@ -113,7 +113,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       map.last = p
       write()
     },
-    knows: (p) => E.knows(map, p),
+    knows: (p) => anywhere() || E.knows(map, p),
     // Something has let the skier out. `n` is the number of the lift, and a train has none.
     arrived: (at) => news(E.arrive(map, at)),
     // On every frame, except while somebody is on their way to somewhere else in the dark. `ready` says that nothing else has the player's attention,
@@ -179,6 +179,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         { className: 'explored' },
         make('b', { textContent: `${E.percent(s.all)} % explored` }),
         make('span', { textContent: `${s.lifts.have} of ${s.lifts.of} lifts, ${s.runs.have} of ${s.runs.of} runs, ${s.spots.have} of ${s.spots.of} hidden spots` }),
+        make('small', { textContent: 'To go anywhere, switch it on in Settings, under Game' }),
       )
     },
     // A page of the menu, see `page` in menu.js. `again` is called when somebody begins with a blank map again.
@@ -219,7 +220,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         bar('Places to start', s.places),
         bar('Spots that no map shows', s.spots),
         bar('The land round the runs', s.land, `${Math.floor((100 * s.land.have) / s.land.of)} %`),
-        ...list('Places that you know', facts.places.filter(api.knows).map((p) => p.name), ''),
+        ...list('Places that you know', facts.places.filter((p) => E.knows(map, p)).map((p) => p.name), ''),
         ...list('Whole runs', facts.groups.filter((g) => map.done.has(g.name)).map((g) => g.name), 'Ski a run from its top to its end, and it is painted here and on the map.'),
         ...list('Hidden spots', facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), 'An easel stands at each of them. The map has a pencil cross where you have been near one.'),
         reset,
