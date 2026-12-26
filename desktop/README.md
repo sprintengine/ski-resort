@@ -18,7 +18,7 @@ npm run mac          # dist/mac, not signed, so it is only for trying things out
 ```
 
 Windows can be built on Linux as well. `npm run smoke` starts the real program without a graphics card, asks its page some thirty
-questions, and takes pictures of the title and of both mountains. `node smoke.js dist/linux-unpacked/fresh-paint` does that with the
+questions, and takes pictures of the title and of all three mountains. `node smoke.js dist/linux-unpacked/fresh-paint` does that with the
 finished program. On a computer without a screen, put `xvfb-run -a -s '-screen 0 1280x800x24'` in front. `npm run icon` draws
 `build/icon.png` again after a change to `public/icon.svg`.
 

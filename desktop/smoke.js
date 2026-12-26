@@ -154,7 +154,7 @@ try {
     check('an address where nobody is says so', /Nobody/.test(await g.run(`desktop.join('${new URL(there).hostname}:9')`)))
   } else console.log('       (this computer is on no private network, so joining was not tried)')
 
-  for (const [area, from] of [['home', 'top'], ['wengen', 'lauberhorn']]) {
+  for (const [area, from] of [['home', 'top'], ['wengen', 'lauberhorn'], ['stanton', 'galzig']]) {
     const began = Date.now()
     await g.go(`freshpaint://game/?area=${area}&from=${from}`)
     await g.until(`document.readyState === 'complete'`)
