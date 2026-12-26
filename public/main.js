@@ -8,10 +8,15 @@ import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { wildlife } from './wildlife.js'
-import { hear, mute, scream, silent, startSound, thud, tread } from './sound.js'
+import { hear, level, mute, scream, silent, startSound, thud, tread } from './sound.js'
 import { thumbs } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
+import './options.js'
+import { settings } from './settings.js'
+import * as keys from './keys.js'
+import { menu } from './menu.js'
+import { lateness, pacer, sharpness } from './pace.js'
 import { chase, drag, newRig } from './camera.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
@@ -79,13 +84,13 @@ if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
 let sharp = Math.min(devicePixelRatio, 1.25)
 const size = () => {
-  gl.setPixelRatio(sharp)
+  gl.setPixelRatio(sharpness(settings.get('graphics.scale'), sharp, devicePixelRatio, innerWidth, innerHeight))
   gl.setSize(innerWidth, innerHeight, false)
   U.res.value.set(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
 }
 addEventListener('resize', size)
-size()
+settings.on('graphics.scale', size)
 
 /* ---------- people ---------- */
 const sitting = [],
@@ -478,8 +483,9 @@ function getUp() {
 
 /* ---------- the clock, the lift and friends ---------- */
 let base = clock.START,
-  baseAt = performance.now()
-const seconds = () => base + (performance.now() - baseAt) / 1000
+  baseAt = performance.now(),
+  stopped = 0 // when the world came to stand still behind the menu, or 0 while it moves
+const seconds = () => base + ((stopped || performance.now()) - baseAt) / 1000
 const friends = new Map()
 let net = null,
   sent = 0
@@ -613,12 +619,13 @@ function showFriends(now, dt) {
       f.o.pose({ crouch: 0.08 })
     } else if (flags & FALLEN) {
       if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world)
-      f.doll.hip.lerp(p, 0.02)
-      for (let i = 0; i < 2; i++) f.doll.step(1 / 120)
-      f.doll.draw()
+      f.doll.hip.lerp(p, ease(1.2, dt))
+      f.late = Math.min((f.late || 0) + dt, 0.05)
+      for (; f.late > 1 / 120; f.late -= 1 / 120) f.doll.step(1 / 120)
+      f.doll.draw(f.late * 120)
     } else {
       f.doll = null
-      f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.005)), 0.2)
+      f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.001)), ease(13, dt))
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
       if (chair) {
@@ -704,6 +711,7 @@ let said = '',
 const tell = (text) => (notice = { text, until: performance.now() + 7e3 })
 for (const back of ['keydown', 'pointerdown']) addEventListener(back, () => notice.until === Infinity && tell(notice.text), true)
 const say = (h) => {
+  if (h && !pad.on) h = keys.words(h) // a pad has letters of its own
   if (h === said) return
   said = h
   if (h) $('#say').innerHTML = h
@@ -732,15 +740,19 @@ function hint(sec) {
 }
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
-  if (!playing || inField(e) || e.metaKey || e.ctrlKey) return
+  // The menu listens for itself, and says so when it has used a key.
+  if (!playing || pause.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
+  const code = keys.code(e.code)
   if (map) {
-    if (/KeyM|Escape/.test(e.code) && !e.repeat) toggleMap()
+    if (/KeyM|Escape/.test(code) && !e.repeat) toggleMap()
     return
   }
-  if (/Arrow|Space/.test(e.code)) e.preventDefault()
-  if (!e.repeat) press(e.code)
+  if (code === 'Escape') return void (e.repeat || pause.open())
+  if (/Arrow|Space/.test(code) || e.code === 'Space') e.preventDefault()
+  if (!e.repeat) press(keys.press(e.code))
 })
 function press(code) {
+  if (!code) return
   if (rides?.press(code)) return
   key[code] = true
   if (code === 'Space' && canRise()) {
@@ -765,7 +777,7 @@ let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
-  if (map) return { turn: 0, forward: false, back: false, tuck: false, quick: '' }
+  if (map || pause.on) return { turn: 0, forward: false, back: false, tuck: false, quick: '' }
   const thumb = pad.on ? pad : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
@@ -785,6 +797,11 @@ function asked(dt = 0) {
 // Dragging looks round. The view goes back to the way ahead once you are moving.
 const canvas = $('#c')
 let hold = null
+const swing = { yaw: 1, up: 1 } // how fast the player likes the camera to turn, and which way up is
+settings.on(['camera.speed', 'camera.invert'], () => {
+  swing.yaw = settings.get('camera.speed') / 100
+  swing.up = settings.get('camera.invert') ? -swing.yaw : swing.yaw
+})
 canvas.onpointerdown = (e) => {
   if (!playing || hold) return
   canvas.setPointerCapture(e.pointerId)
@@ -793,7 +810,7 @@ canvas.onpointerdown = (e) => {
 }
 canvas.onpointermove = (e) => {
   if (e.pointerId !== hold?.id) return
-  drag(rig, (hold.x - e.clientX) * 0.005, (e.clientY - hold.y) * 0.004)
+  drag(rig, (hold.x - e.clientX) * 0.005 * swing.yaw, (e.clientY - hold.y) * 0.004 * swing.up)
   hold.x = e.clientX
   hold.y = e.clientY
 }
@@ -803,7 +820,7 @@ canvas.onpointerup = canvas.onpointercancel = (e) => {
   rig.look.held = false
 }
 addEventListener('keyup', (e) => {
-  key[e.code] = false
+  key[keys.release(e.code)] = false
 })
 addEventListener('blur', () => {
   for (const k in key) key[k] = false
@@ -868,6 +885,73 @@ function toggleMap() {
       tell('The map did not load. Try again in a while')
     })
 }
+// Escape stops the world for someone who is alone, and there is nothing to draw then. Friends share one clock and one lift, so
+// together it all goes on, and you wait where you are.
+const pause = menu({
+  head: () => ({ title: net ? 'Menu' : 'Paused', note: net ? 'The others ski on.' : '' }),
+  entries: () =>
+    [
+      ['Back to skiing', () => {}],
+      ['Settings', () => pause.open('last'), true],
+      ['Map', toggleMap],
+      !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
+      ['Back to where you started', again],
+      ['Choose another mountain', () => location.assign(location.pathname)],
+      globalThis.desktop && ['Leave the game', () => desktop.quit()],
+    ].filter(Boolean),
+  opened() {
+    if (hold) canvas.onpointerup({ pointerId: hold.id })
+    for (const k in key) key[k] = false
+    touch.drop()
+    if (still()) standStill()
+  },
+  closed: () => moveOn(),
+})
+const still = () => pause.on && !net
+function standStill() {
+  if (stopped) return
+  stopped = performance.now()
+  level({ still: true })
+}
+// Everything that was going to happen at a certain time happens that much later.
+function moveOn() {
+  if (!stopped) return
+  const gone = performance.now() - stopped
+  stopped = 0
+  baseAt += gone
+  intro += gone
+  notice.until += gone
+  late += gone
+  if (dead) dead += gone
+  last = performance.now()
+  level({ still: false })
+}
+// A picture that stands still has to be drawn again when something about it has changed.
+const redraw = () => stopped && draw()
+addEventListener('resize', redraw)
+settings.on('graphics.scale', redraw, false)
+settings.on('game.lessons', () => playing && !lessons && teach(), false)
+// A browser that leaves the full screen on Escape keeps the key to itself. One press is meant to do both.
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && playing && !map && !pause.on) pause.open()
+})
+if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
+// Goes back to where the day began, with whatever is left of it.
+async function again() {
+  if (travelling) return
+  $('#dark').style.opacity = 1
+  let there = true
+  if (WIDE) await travel(start.x, start.z, 15).catch(() => (there = false))
+  if (there) {
+    doll?.hush?.()
+    rides?.drop()
+    dead = 0
+    toTop()
+    Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
+  } else tell('The ground there did not load. Try again in a while')
+  last = performance.now()
+  $('#dark').style.opacity = 0
+}
 function begin(name) {
   playing = true
   toTop()
@@ -878,8 +962,13 @@ function begin(name) {
   $('#thumbs').hidden = false
   // Nobody is connected to anything until they want company.
   const b = $('#invite'),
-    chart = $('#chart')
-  chart.hidden = false
+    chart = $('#chart'),
+    button = $('#pause')
+  chart.hidden = button.hidden = false
+  button.onclick = () => {
+    button.blur()
+    pause.open()
+  }
   chart.onclick = () => {
     chart.blur()
     toggleMap()
@@ -899,7 +988,7 @@ function begin(name) {
       if (!wait && !ride && !doll && !rides?.on) flick = (side || -me.last) > 0 ? 'left' : 'right'
     },
     together: () => !b.hidden && !b.disabled && b.click(),
-    away: () => lessons?.dismiss(),
+    away: () => lessons?.dismiss() || pause.open(),
     map: toggleMap,
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
@@ -1003,15 +1092,23 @@ let last = performance.now(),
   late = -1e9, // when somebody last had to wait for the ground in front of them
   frames = 1, // `ready` has painted the light already
   slow = 0,
-  wasRunning = null
-const FRAME = 1000 / 60
+  wasRunning = null,
+  veer = 0 // how fast the skis are turning, in radians a second
+const tip = V() // and how fast the way that they lie is changing
 // The skier moves in fixed steps, so a frame that falls between two of them is carried on by what is left over.
 const shown = () => me.p.clone().addScaledVector(me.v, acc)
+// The same for the way that the skis point and lie. Without it a turn would be seen in steps on a fast screen.
+const pointed = () => me.yaw + veer * acc,
+  lying = () => me.n.clone().addScaledVector(tip, acc).normalize()
+const drawNow = pacer(),
+  shadowNow = pacer(),
+  soundNow = pacer(),
+  limit = () => (inUse() ? settings.get('graphics.fps') : 15) // a window that nobody is using needs few
 function tick(now) {
   if (travelling) return
-  // A fast screen gains nothing from more than 60 frames a second, and a window that nobody is using needs far fewer.
-  const gap = inUse() ? FRAME : FRAME * 4
-  if (now - last < gap - 3) return
+  if (still()) return standStill()
+  if (stopped) moveOn() // the others came or went while the menu was open
+  if (!drawNow(now, limit())) return
   frame(now)
 }
 // How far a skier's body is turned from the skis to face the way that they are going. Someone who is crossing flat snow looks ahead.
@@ -1023,6 +1120,11 @@ function turned(x, z, yaw, speed) {
 // How much they kick off from their skis, and do not only push with the poles.
 const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
 const herd = WIDE ? () => {} : wildlife(scene, world)
+// The page only has to lay itself out again when a number has changed.
+const written = {}
+const write = (where, text) => {
+  if (written[where] !== text) $(where).innerHTML = written[where] = text
+}
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05)
   last = now
@@ -1032,8 +1134,9 @@ function frame(now) {
     hour = clock.hourAt(sec)
   U.t.value = now / 1000
   paint.light(hour)
-  paint.follow(gl, now, frames === 1)
-  slow = slow * 0.98 + dt * 0.02
+  // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
+  if (frames === 1 || shadowNow(now, 60)) paint.follow(gl, now, frames === 1)
+  if (inUse()) slow += (lateness(dt, limit()) - slow) * ease(1.2, dt)
   if (map?.covers) {
     slow = 0
     if (rides?.riding || ride) map.model?.wake()
@@ -1051,7 +1154,7 @@ function frame(now) {
       doll.step(1 / 120)
       acc -= 1 / 120
     }
-    if (doll.speed > 3 && Math.random() < 0.6 && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
+    if (doll.speed > 3 && Math.random() < 1 - 0.4 ** (dt * 60) && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
       puff(doll.hip, V(0, 1, 0), 2, 3)
     // The whole drop counts, because the first knock is often against the face of the cliff.
     if (doll.hush && !doll.flail) {
@@ -1080,12 +1183,16 @@ function frame(now) {
     rides.step(me, sec, dt, asked(), rig)
     acc = 0
   } else if (wait) stepQueue(chair, dt)
-  else if (map) acc = 0
+  else if (map || pause.on) acc = 0
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
-      const { x, z } = me.p
+      const { x, z } = me.p,
+        { yaw } = me
+      tip.copy(me.n)
       step(me, asked(1 / 120), world, 1 / 120, heard)
+      veer = Math.atan2(Math.sin(me.yaw - yaw), Math.cos(me.yaw - yaw)) * 120
+      tip.subVectors(me.n, tip).multiplyScalar(120)
       // Nobody skis on ground that has not come yet. It is asked for long before, so this only happens when the network has gone.
       if (WIDE && !doll && world.hold(me, { x, z }, 1 / 120)) late = now
       if (!doll) trails(1 / 120)
@@ -1098,7 +1205,7 @@ function frame(now) {
   lift.update(clock.liftSeconds(sec), now)
   moveQueue(chair, dt)
   const speed = me.v.length()
-  if (doll) doll.draw()
+  if (doll) doll.draw(acc * 120)
   else if (rides?.pose(me, hero)) {
     // It has put you in your seat.
   } else if (ride) {
@@ -1124,7 +1231,7 @@ function frame(now) {
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
     // On ice you totter from side to side, more and more until you fall.
-    look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15)
+    look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15) * dt * 60
     // The body keeps facing down the run while the skis turn under it.
     const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed)
     look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
@@ -1140,7 +1247,7 @@ function frame(now) {
     )
     look.crouch += (crouch - look.crouch) * ease(13, dt)
     look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
-    stand(hero, shown().add(V(0, look.lift + HOP * me.light, 0)), me.n, me.yaw, look.roll)
+    stand(hero, shown().add(V(0, look.lift + HOP * me.light, 0)), lying(), pointed(), look.roll)
     hero.pose({
       crouch: look.crouch,
       lean: look.lean,
@@ -1155,12 +1262,12 @@ function frame(now) {
       stride: me.stride,
     })
   }
-  const body = doll ? doll.hip : ride ? me.p : shown(),
+  const body = doll ? doll.seen : ride ? me.p : shown(),
     ground = world.height(body.x, body.z)
   U.me.value.set(body.x, ride || rides?.riding ? 9 : Math.max(0, body.y - ground), body.z)
   drift(dt)
   if (WIDE) {
-    world.follow(body.x, body.z, me.v.x, me.v.z, dt)
+    world.follow(body.x, body.z, me.v.x, me.v.z, dt, Math.min(1.2, 80 * dt)) // at most 8 % of a frame
     paint.move(world.origin)
   }
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
@@ -1171,8 +1278,8 @@ function frame(now) {
   report(now)
   if (!map?.covers) draw()
   if (!playing) return // a test can ask for frames before play begins
-  $('#speed').innerHTML = ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`
-  $('#clock').textContent = clock.face(hour)
+  write('#speed', ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
+  write('#clock', clock.face(hour))
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
   const words = hint(sec)
@@ -1180,31 +1287,32 @@ function frame(now) {
   lessons?.step(
     me,
     dt,
-    !!(map || words || doll || ride || wait || rides?.on),
+    !!(map || pause.on || words || doll || ride || wait || rides?.on),
     pad.on ? 'pad' : touch.on ? 'touch' : 'keys',
     pad.names,
   )
   touch.offer(does())
   const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
-  hear({
-    hour,
-    speed: ride || rides?.riding ? 6 : map ? 0 : doll ? doll.speed * 0.6 : speed,
-    onSnow: !map && !me.air && !ride && !doll && !wait && !rides?.on,
-    piste: me.piste,
-    slip: me.slip,
-    ice: me.lost,
-    side: me.side,
-    edge: Math.abs(me.edge),
-    liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
-    riding: !!ride || !!rides?.riding,
-  })
+  if (soundNow(now, 60))
+    hear({
+      hour,
+      speed: ride || rides?.riding ? 6 : map || pause.on ? 0 : doll ? doll.speed * 0.6 : speed,
+      onSnow: !map && !pause.on && !me.air && !ride && !doll && !wait && !rides?.on,
+      piste: me.piste,
+      slip: me.slip,
+      ice: me.lost,
+      side: me.side,
+      edge: Math.abs(me.edge),
+      liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
+      riding: !!ride || !!rides?.riding,
+    })
 }
 const pan = { yaw: 0, up: 0 }
 function aim(body, speed, dt) {
   // The arrow keys move the camera round you and up and down, and it starts and stops gently.
   const want = {
-    yaw: (key.ArrowLeft ? 1 : 0) - (key.ArrowRight ? 1 : 0) - pad.look.x,
-    up: (key.ArrowUp ? 1 : 0) - (key.ArrowDown ? 1 : 0) + pad.look.y,
+    yaw: ((key.ArrowLeft ? 1 : 0) - (key.ArrowRight ? 1 : 0) - pad.look.x) * swing.yaw,
+    up: ((key.ArrowUp ? 1 : 0) - (key.ArrowDown ? 1 : 0) + pad.look.y) * swing.up,
   }
   for (const k in pan) pan[k] += (want[k] - pan[k]) * ease(8, dt)
   if (want.yaw || want.up || Math.abs(pan.yaw) + Math.abs(pan.up) > 0.02) drag(rig, pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)
@@ -1289,6 +1397,7 @@ $('#c').addEventListener('webglcontextrestored', async () => {
     await atHome()
     await paint.develop(gl, rest)
   }
+  redraw()
 })
 // Handles for the tests and for the browser's console.
 window.G = {
@@ -1358,7 +1467,8 @@ window.G = {
     last = performance.now()
     return { all: +all.toFixed(1), cpu: +(cpu / n).toFixed(1), calls: gl.info.render.calls, triangles: gl.info.render.triangles }
   },
-  sharp: () => sharp,
+  sharp: () => gl.getPixelRatio(),
+  pause,
   fps: async (ms = 2000) => {
     const a = frames,
       t = performance.now()
