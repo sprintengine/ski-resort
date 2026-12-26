@@ -102,7 +102,7 @@ export const U = {
   sun: { value: V3(0, 1, 0) },
   stars: { value: 0 },
   t: { value: 0 },
-  zoom: { value: 1 }, // less than 1 while a camera looks through a long lens, so that the strokes do not grow with the picture
+  zoom: { value: 1 }, // less than 1 while a camera looks through a long lens, so that the strokes do not grow with the picture. It counts down to a half.
   me: { value: V3() },
   glow: { value: 1 },
   disc: { value: 1 },
@@ -751,7 +751,7 @@ export function terrain(scene, world) {
   // Strokes: rings of world cells round the camera, each ring twice as coarse as the last. They are
   // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing.
   const TURN = 80, // how many of its own cells away a band takes over from the finer one, when the grain is 1
-    MANY = 400, // the most tiles in a band
+    MANY = 640, // the most tiles in a band
     C = 24,
     corner = new Float32Array(C * C * 12),
     cell = new Float32Array(C * C * 8),
@@ -787,7 +787,7 @@ export function terrain(scene, world) {
         `attribute vec2 s,tile;uniform float s_,first;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
           `void main(){gl_Position=vec4(2.,2.,2.,1.);
      vec2 q=s+tile*${C}.;vec4 r=h4(q);vec2 p=(q+r.xy)*cs,odd=h4(q+71.).xy;
-     float d3=distance(vec3(p.x,hgt(p),p.y),cameraPosition)*zoom,x3=log2(d3*grain/(cs*${TURN}.));
+     float d3=distance(vec3(p.x,hgt(p),p.y),cameraPosition)*max(zoom,.5),x3=log2(d3*grain/(cs*${TURN}.));
      float f=min(first>.5?1.:smoothstep(-.1,.1,x3+(odd.x-.5)*.5),1.-smoothstep(-.1,.1,x3-1.+(odd.y-.5)*.5));if(f<.02)return;
      float ce=max(d3*grain/95.,first*cs*.8),lod=log2(ce);
      touch=r.z-.5;vec4 gd=ground(p,lod);float K=0.,trough=0.;vec2 run=vec2(0.,1.);
@@ -808,7 +808,7 @@ export function terrain(scene, world) {
       ),
       20 - k,
     )
-    bands.push({ u, m, g })
+    bands.push({ u, m, g, tall: new Float64Array(0) })
   }
   // Close by, one more coat lies over the strokes: the grain of the snow, the ridges of the groomer, glints, and real stone.
   const coat = add(
@@ -826,6 +826,7 @@ export function terrain(scene, world) {
     fr = new THREE.Frustum(),
     pm = new THREE.Matrix4(),
     ball = new THREE.Sphere()
+  let turns = 0
   return (cam) => {
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const r of rings) {
@@ -842,10 +843,11 @@ export function terrain(scene, world) {
     f.y = 0
     f.normalize()
     const s0 = 0.055 * U.grain.value
+    turns++
     bands.forEach((b, k) => {
       const s = s0 * 2 ** k,
         w = C * s,
-        turn = ((TURN / U.grain.value) * s) / U.zoom.value, // where it takes over from the finer one
+        turn = ((TURN / U.grain.value) * s) / Math.max(U.zoom.value, 0.5), // where it takes over from the finer one
         from = k ? turn * 0.78 : 0,
         reach = turn * 2.56,
         M = 2 * Math.ceil(reach / w) + 3 // tiles along each side of the square that is looked through
@@ -856,6 +858,7 @@ export function terrain(scene, world) {
         x0 = Math.floor(x / w) - (M >> 1),
         z0 = Math.floor(z / w) - (M >> 1),
         at = b.g.attributes.tile
+      if (b.tall.length !== M * M * 3) b.tall = new Float64Array(M * M * 3).fill(NaN)
       let n = 0
       for (let j = 0; j < M; j++)
         for (let i = 0; i < M; i++) {
@@ -869,9 +872,17 @@ export function terrain(scene, world) {
           if (flat > reach + w || ahead < -w * 3) continue
           // Most tiles are thrown out before anybody asks how high they are, which is slow where the ground is streamed.
           if (spread && Math.abs((cx - x) * f.z - (cz - z) * f.x) > ahead * spread + w * 1.4 * Math.hypot(1, spread)) continue
-          const h = WRAPS
-              ? world.height(cx, cz)
-              : world.height(cx, cz) - 0.3 * Math.hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)),
+          // How high a tile lies is worked out once, and again now and then, as better ground may have come since. The place in the
+          // list that it has is taken over by the next tile that comes there.
+          const own = ((((Z % M) + M) % M) * M + (((X % M) + M) % M)) * 3
+          if (b.tall[own] !== X || b.tall[own + 1] !== Z || (own / 3 + turns) % 40 === 0) {
+            b.tall[own] = X
+            b.tall[own + 1] = Z
+            b.tall[own + 2] =
+              world.height(cx, cz) -
+              (WRAPS ? 0 : 0.3 * Math.hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)))
+          }
+          const h = b.tall[own + 2],
             far = Math.hypot(flat, h - y)
           ball.radius = w * 0.95 + Math.min(2, w * 0.4)
           if (far > reach + ball.radius || far < from - ball.radius || n === MANY) continue
