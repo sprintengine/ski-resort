@@ -11,7 +11,7 @@
       { "name": "BOOKS", "class_name": "Book" }
     ]
   },
-  // Cloudflare never goes back past one of these, so a deployment that adds one should bring nothing else that might have to go back.
+  // Cloudflare never goes back past one of these, so a deployment that adds one should bring nothing else that might have to go back. See Deploying in README.md.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Room"] },
     { "tag": "v2", "new_sqlite_classes": ["Book"] }

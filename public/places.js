@@ -86,11 +86,13 @@ export const nearest = (list, x, z, within = Infinity) => {
   }
   return best
 }
+// What a run is called: its number and its name, or nothing. In the game a run without a name of its own has its number for one.
+export const runName = (r) => r.title || [r.number, r.name === r.number ? '' : r.name].filter(Boolean).join(' ')
 // The runs that begin at a place or go past it, nearest first and each of them once. `runs` are those of the world.
 export function runsFrom(runs, { x, z }, most = 4) {
   const found = new Map()
   for (const r of runs) {
-    const name = r.title || [r.number, r.name].filter(Boolean).join(' ')
+    const name = runName(r)
     if (!name) continue
     const pts = r.pts,
       begins = hypot(pts[0][0] - x, pts[0][1] - z)

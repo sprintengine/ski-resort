@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { request } from 'node:http'
 import { afterEach, beforeEach, test } from 'node:test'
 import WebSocket from 'ws'
@@ -60,7 +62,35 @@ test('only the game itself is served', async () => {
   assert.equal(await get('/..%2fserver.js'), 404)
   assert.equal(await get('/sounds'), 404)
 })
+// The browser would refuse the import map, and with it the whole game, if public/_headers had the hash of an older one.
+test('the page may load its own scripts and no others', async () => {
+  const page = await fetch(`http://127.0.0.1:${server.port}/`),
+    rules = page.headers.get('content-security-policy').split('; '),
+    [inline, ...more] = [...(await page.text()).matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+  assert.equal(more.length, 0)
+  assert.ok(rules.includes(`script-src 'self' 'sha256-${createHash('sha256').update(inline[1]).digest('base64')}'`))
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff')
+  assert.ok(readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').split('\n').every((l) => l.length < 2000), 'Cloudflare reads no longer lines')
+})
 
+test('whoever goes away in the middle of a file leaves nothing open', { skip: !existsSync('/proc/self/fd') }, async () => {
+  const song = '/music/last-run-of-the-day.mp3',
+    open = () =>
+      readdirSync('/proc/self/fd').filter((n) => {
+        try {
+          return readlinkSync(`/proc/self/fd/${n}`).endsWith(song)
+        } catch {
+          return false // it was the list itself
+        }
+      }).length
+  for (let i = 0; i < 5; i++)
+    await new Promise((done) => {
+      const r = request({ port: server.port, path: song }, (a) => a.once('data', () => (r.destroy(), done())))
+      r.on('error', () => {}).end()
+    })
+  for (let i = 0; i < 40 && open(); i++) await new Promise((r) => setTimeout(r, 50))
+  assert.equal(open(), 0)
+})
 test('a port that another program has is not taken', async () => {
   await assert.rejects(start({ port: server.port }), /EADDRINUSE/)
 })

@@ -50,7 +50,9 @@ if (document) {
   document.addEventListener('dblclick', stop, firm)
   document.addEventListener('touchmove', (e) => (e.touches.length > 1 || (e.scale ?? 1) !== 1) && stop(e), firm)
   // A browser makes no click of a tap while another finger is down, so nobody could press a button and steer. And it makes a zoom of
-  // two quick ones. So a button is pressed here, and the browser hears nothing of it. The thumbs and the model look after themselves.
+  // two quick ones. So a button is pressed here, and the browser hears nothing of it. The thumbs look after themselves, and so does the
+  // model, but for the card on it and the way back.
+  const mine = (o) => !!o && !o.closest('#thumbs') && (!o.closest('.model') || !!o.closest('.trip, .back'))
   const from = new Map()
   let last = -1e9,
     done = null // the buttons that have just been pressed here
@@ -100,7 +102,7 @@ if (document) {
       last = e.timeStamp
       for (const t of e.changedTouches) from.delete(t.identifier)
       if (glass.zoomed || field(e.target)) return
-      const buttons = new Set(taps.map((t) => t.target.closest?.('button')).filter((o) => o && !o.closest('.model, #thumbs')))
+      const buttons = new Set(taps.map((t) => t.target.closest?.('button')).filter(mine))
       if (!buttons.size && !quick) return
       if (e.cancelable) e.preventDefault()
       if (buttons.size && field(document.activeElement)) document.activeElement.blur() // as it would by itself

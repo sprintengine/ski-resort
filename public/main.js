@@ -69,6 +69,7 @@ import { ledger, value } from './ledger.js'
 import { categories } from './book.js'
 import * as records from './records.js'
 import { load, save } from './progress.js'
+import { hypot } from './sums.js'
 import { nearest, places, runsFrom } from './places.js'
 import { after, tripCard } from './journey.js'
 import { newJournal } from './journal.js'
@@ -124,6 +125,7 @@ const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPref
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
+scene.matrixAutoUpdate = false // or everything in it would be placed again for every picture, whether it had moved or not
 const { world, built, lines, planned, homes } = await (WIDE ? elsewhere() : atHome())
 loaded(0.4)
 await breathe()
@@ -376,7 +378,7 @@ const GLIDING = { pull: 0, crouch: 0.28, plough: 0, slip: 0, brake: 0, still: 0,
 function show(o) {
   const what = pack.sees(o.x, o.y, o.z)
   if (!what) return
-  o.d = Math.hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z)
+  o.d = hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z)
   if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01))) close.push(o)
   else paintOne(o, (o.own = false))
 }
@@ -420,7 +422,7 @@ function paintOne(o, own) {
 function noticed(x, z) {
   const y = world.height(x, z),
     e = cam.position,
-    d = Math.hypot(x - e.x, z - e.z)
+    d = hypot(x - e.x, z - e.z)
   if (!pack.sees(x, y, z)) return 0
   if (d > 550) return -1
   for (let k = 1; k < 14; k++) {
@@ -465,14 +467,24 @@ function moveCrowd(sec, taken) {
   }
   let histories = 3 // the tracks of those who have just come near are worked out for so many of them in one picture
   for (const o of crowd) {
+    // Nobody has to know where somebody is all the time who is out of the picture and a long way off. They are looked for again after
+    // `o.rests`, each at a moment of their own, or as soon as they could be about to come into it.
+    if (sec < o.rests && !sees.anew && !(o.out && pack.sees(o.x, o.y, o.z, 6))) continue
+    // And nobody sees a few centimetres at 300 m, so whoever is that far away is only moved in every other picture.
+    if (o.d > 300 && o.out && !sees.anew && (frames + o.i) % 2) {
+      show(o)
+      continue
+    }
     const { p } = o
     o.there = attend(o, sec, outAt, p, sees)
     o.out = o.there > 0
     if (!o.out) {
+      o.rests = sec + 0.3 + (0.3 * o.outfit) / LOOKS
       if (o.trail.last) o.trail = newTrail()
       continue
     }
-    const d = Math.hypot(p.x - eye.x, p.z - eye.z)
+    const d = hypot(p.x - eye.x, p.z - eye.z)
+    o.rests = d > 200 ? sec + 0.1 + (0.1 * o.outfit) / LOOKS : 0
     if (o.shaken > 0) o.shaken -= sees.dt / 0.9
     if (d < 60) {
       swerve(o, p, players, sees.dt)
@@ -523,7 +535,7 @@ others.limit(quality.tracks)
 function follows(o, p, when, live, d) {
   const { last } = o.trail,
     piece = PIECE * clamp(d / 30, 1, 2.4)
-  if (last && !live && Math.hypot(p.x - last[0], p.z - last[1]) < piece) return
+  if (last && !live && hypot(p.x - last[0], p.z - last[1]) < piece) return
   const way = p.yaw - p.skid
   track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
@@ -564,6 +576,7 @@ function wear(next) {
     scene.remove(hero)
     hero = bodies[KINDS[next.kind]] ??= skier(next)
     hero.wear(next)
+    hero.visible = true // it may have been put away while it held the camera
     scene.add(hero)
     calm(me)
     me.kind = hero.kind
@@ -572,9 +585,22 @@ function wear(next) {
   worn = next
   me.goofy = worn.goofy
 }
-// The screen for that lies over the menu, so everything waits as it does there.
-async function dressUp() {
+// What lies over the menu may take a moment to come. Nobody gets two of them for pressing twice, or one after they have gone on.
+let coming = false
+async function layOver(open) {
+  if (coming) return
+  coming = true
   try {
+    await open()
+  } catch (e) {
+    console.error(e)
+    tell('That did not load. Try again in a while')
+  }
+  coming = false
+}
+// The screen for that lies over the menu, so everything waits as it does there.
+const dressUp = () =>
+  layOver(async () => {
     const { wardrobe } = await import('./wardrobe.js')
     if (pause.on)
       wardrobe(
@@ -585,11 +611,7 @@ async function dressUp() {
         },
         { hat: errands.hat },
       )
-  } catch (e) {
-    console.error(e)
-    tell('That did not load. Try again in a while')
-  }
-}
+  })
 const rig = newRig(),
   course = newCourse(), // the way that you have been going, which the view follows
   peaks = summits(area().peaks, world.height),
@@ -1355,8 +1377,8 @@ function hint(sec) {
 }
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
-  // The menu listens for itself, and says so when it has used a key.
-  if (!playing || pause.on || glass.on || errands.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
+  // The menu and the records listen for themselves, and say so when they have used a key.
+  if (!playing || pause.on || glass.on || errands.on || board.holds || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
   if (photo) return photoKey(e, code)
   if (fate && !map) {
@@ -1401,7 +1423,7 @@ const release = (code) => {
 }
 // What E would do here, besides the lift.
 const offered = () =>
-  ride || wait || doll || dead || rides?.on || me.air || waits() || travelling ? null : use.near(me.p, me.v.length())
+  ride || wait || doll || dead || rides?.on || me.air || waits() || travelling || leaving ? null : use.near(me.p, me.v.length())
 const touch = thumbs({ press, release }),
   icons = row({ press, release })
 // Lets go of everything, or somebody who opens the menu in a turn would still be turning after it.
@@ -1512,7 +1534,9 @@ function toggleMap() {
     fate?.focus()
     return
   }
+  closePhoto()
   letGo()
+  noRecords()
   const el = document.createElement('div'),
     stage = document.createElement('div'),
     row = document.createElement('p'),
@@ -1610,11 +1634,14 @@ const seat = () =>
       : wait || rides?.on
         ? 'queue'
         : 'snow'
+// Records that somebody only looks at while they ski would lie under the map or over the camera, and still take the keys.
+const noRecords = () => board?.holds || board?.close()
 function togglePhoto() {
   if (photo) return closePhoto()
-  if (!playing || travelling || waits() || doll || dead || seat() === 'queue') return
+  if (!playing || travelling || leaving || waits() || doll || dead || seat() === 'queue') return
   if (me.air && seat() === 'snow') return // nobody has a hand free
   letGo()
+  noRecords()
   if (hold) canvas.onpointerup({ pointerId: hold.id })
   const to = cam.getWorldDirection(V()),
     l = lens.newLens(Math.atan2(to.x, to.z)),
@@ -1728,15 +1755,11 @@ const journal = newJournal({
   places: (x, z) => nearest(spots, x, z, WIDE ? 600 : 60)?.name,
 })
 for (const s of journal.stamps()) if (s.has && s.lens) lens.lengthen(s.lens)
-async function openBook() {
-  try {
+const openBook = () =>
+  layOver(async () => {
     const { sketchbook } = await import('./sketchbook.js')
-    if (pause.on) await sketchbook(journal, { name: area().name, more: errands.stamps() })
-  } catch (e) {
-    console.error(e)
-    tell('That did not load. Try again in a while')
-  }
-}
+    await sketchbook(journal, { name: area().name, more: errands.stamps(), wanted: () => pause.on })
+  })
 
 // Escape stops the world for someone who is alone, and there is nothing to draw then. Friends share one clock and one lift, so
 // together it all goes on, and you wait where you are.
@@ -1759,11 +1782,20 @@ const pause = menu({
         : !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
       ['Settings', () => pause.open('last'), true],
       ['Choose another mountain', () => location.assign(location.pathname)],
-      ['Credits', async () => pause.page('Credits', (await import('./credits.js')).CREDITS), true],
+      [
+        'Credits',
+        () =>
+          layOver(async () => {
+            const { CREDITS } = await import('./credits.js')
+            if (pause.on) pause.page('Credits', CREDITS)
+          }),
+        true,
+      ],
       globalThis.desktop && ['Leave the game', () => desktop.quit()],
     ].filter(Boolean),
   opened() {
     closePhoto()
+    noRecords()
     if (hold) canvas.onpointerup({ pointerId: hold.id })
     letGo()
     if (still()) standStill()
@@ -1790,7 +1822,7 @@ async function meet() {
       return together(myName)
     },
   })
-  pause.page('Ski together', companyPage)
+  if (pause.on) pause.page('Ski together', companyPage)
 }
 // A phone that is held upright, or a picture that is zoomed, stops everything as the menu does.
 glass.where = () => ({ area: area().id, x: me.p.x, z: me.p.z, yaw: me.yaw })
@@ -1865,7 +1897,7 @@ document.addEventListener('fullscreenchange', () => {
   if (photo) closePhoto()
   else if (!waits(false)) pause.open()
 })
-if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
+if (globalThis.desktop) addEventListener('blur', () => playing && !net && !waits(false) && pause.open())
 function begin(name) {
   playing = true
   myName = name
@@ -2001,7 +2033,7 @@ function enterQueue(now, sec, dt) {
       all
         .map((l) => ({ l, n: next(l, queue.mouthAt(l) + 8), d: Math.abs(l.pts[2][0] - me.p.x) }))
         .sort((a, b) => a.n - b.n || a.d - b.d)[0].l,
-    got = W.caught(me, home.door, mind, asked(), dt, world, pick)
+    got = W.caught(me, home.door, mind, { ...asked(), busy: !!use.near(me.p, me.v.length()) }, dt, world, pick)
   if (!got) return
   wait = { ...W.joins(me, got), ticket: 0, hint: '' }
   wait.ticket = next(wait.lane, wait.s)
@@ -2279,7 +2311,7 @@ input.during('photo', {
   },
 })
 // The list of stations comes and goes by itself.
-pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], pull: true })
+pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], walk: true, pull: true })
 
 /* ---------- each frame ---------- */
 const remember = deeds.watcher(area().id, WIDE ? [] : world.runs)
@@ -2436,9 +2468,10 @@ function frame(now) {
   boom(dt)
   clash.step(dt, sec)
   balls.step(dt, sec)
-  // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock.
-  if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec, dt)
-  if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, asked(), dt)
+  // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock. Nor is anybody who stands still
+  // behind the map or a camera, and only has the speed that they will go on with.
+  if (!wait && !ride && !doll && !waits()) enterQueue(chair, sec, dt)
+  if (!wait && !ride && !doll && !waits()) rides?.enter(me, sec, { ...asked(), busy: !!use.near(me.p, me.v.length()) }, dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
   if (trek && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
@@ -2573,6 +2606,7 @@ function frame(now) {
       ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
       away: leaving,
       talks: errands.on,
+      races: race.on || race.told,
       ready: !(me.air || doll || dead || race.on || waits() || leaving || wait?.mode === 'off' || rides?.on?.mode === 'off' || $('#news').className),
     },
     cam.position,
@@ -2674,21 +2708,27 @@ function aim(body, speed, dt) {
     const stays = loose && (rig.look.idle < 3 || (walking && !steers)),
       yaw = off
         ? gaze
-        : wait
-          ? wait.mode === 'quit'
-            ? 0
-            : Math.PI
-          : stays
-            ? rig.yaw
-            : walking
-              ? me.yaw
-              : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
-                ? ahead
-                : rig.yaw,
+        : race.holds
+          ? me.yaw // the run lies ahead, wherever they were looking when they read the sign
+          : wait
+            ? wait.mode === 'quit'
+              ? 0
+              : Math.PI
+            : stays
+              ? rig.yaw
+              : walking
+                ? me.yaw
+                : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
+                  ? ahead
+                  : rig.yaw,
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
-      arm = { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
+      queues = wait || (rides?.on?.lift?.loop && rides.on),
+      seated = queues?.mode === 'lane' && queues.s < 6, // soon
+      arm = seated
+        ? { ...view.arm, room: 5, beside: 1 }
+        : { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
-    else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking, free: loose })
+    else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose })
   }
   loose &&= chased
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
@@ -2775,7 +2815,9 @@ $('#c').addEventListener('webglcontextrestored', async () => {
     world.forget()
     around?.again()
     stage.again()
-    await travel(me.p.x, me.p.z)
+    // Somebody may be on their way already, and two at a time would each wait for ground that the other one has given up.
+    while (travelling) await rest()
+    await travel(here().x, here().z)
   } else {
     await atHome()
     stage.again()

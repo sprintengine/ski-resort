@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { AREAS } from '../public/areas.js'
 import { coarse } from '../public/maps.js'
-import { nearest, places, runsFrom, towards } from '../public/places.js'
+import { nearest, places, runName, runsFrom, towards } from '../public/places.js'
 import { plan } from '../public/rides.js'
 import { newSkier, pitch, ROCK, step } from '../public/ski.js'
 import { unpackFar } from '../public/unpack.js'
@@ -78,6 +78,14 @@ test('at home there are the two places where a day may begin, and the runs go fr
   assert.equal(list.length, 2)
   assert.deepEqual(named('top').sort(), ['India Ink', 'Vermilion', 'Watercolour'])
   assert.deepEqual(named('lift'), [])
+})
+test('a run that only has a number says it once', () => {
+  assert.equal(runName({ number: '6', name: '6' }), '6')
+  assert.equal(runName({ number: '7', name: 'Allmi' }), '7 Allmi')
+  assert.equal(runName({ title: 'Vermilion', name: 'red' }), 'Vermilion')
+  assert.equal(runName({}), '')
+  const pts = [[0, 0], [0, 400], [0, 800]]
+  assert.deepEqual(runsFrom([{ number: '6', name: '6', pts }], { x: 0, z: 0 }).map((r) => r.name), ['6'])
 })
 test('the nearest place is found, and none when all are too far away', () => {
   assert.equal(nearest(all, -1400, -2000).name, 'Lauberhorn')

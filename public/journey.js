@@ -42,20 +42,22 @@ export function tripCard({ facts, go }) {
 // the other buttons of a pad do here, see `screen` in pads.js.
 export function after(title, choices, more = {}) {
   const all = choices.map(([text, f]) => make('button', { type: 'button', textContent: text, onclick: f })),
-    el = make('div', { id: 'after' }, make('h2', { textContent: title }), make('div', {}, ...all))
+    row = make('div', {}, ...all),
+    el = make('div', { id: 'after' }, make('h2', { textContent: title }), row)
   el.setAttribute('role', 'dialog')
   el.setAttribute('aria-label', title)
   document.body.append(el)
-  const shut = pad.screen({ stops: () => (el.inert ? [] : all), ...more })
-  // A key or a thumb that was still busy with the fall must not choose.
-  el.inert = true
+  const shut = pad.screen({ stops: () => (row.inert ? [] : all), ...more })
+  // A key or a thumb that was still busy with the fall must not choose. Only the row of them waits, because the menu makes all of this wait
+  // while it lies over it, and that is not over when these are ready.
+  row.inert = true
   setTimeout(() => {
-    el.inert = false
+    row.inert = false
     api.focus()
   }, 450)
   const api = {
     el,
-    focus: () => !el.inert && all[0].focus({ preventScroll: true }),
+    focus: () => all[0].focus({ preventScroll: true }),
     // The arrows and the keys that steer go from one button to the next. The answer says whether this was one of them. A click beside the
     // buttons takes the focus away from both, and then the space bar and Enter bring it back.
     key(code) {
@@ -64,7 +66,7 @@ export function after(title, choices, more = {}) {
         return true
       }
       const to = { ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1, ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1 }[code]
-      if (to && !el.inert) all[(Math.max(0, all.indexOf(document.activeElement)) + to + all.length) % all.length].focus()
+      if (to) all[(Math.max(0, all.indexOf(document.activeElement)) + to + all.length) % all.length].focus()
       return !!to
     },
     remove() {

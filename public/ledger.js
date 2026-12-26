@@ -168,10 +168,9 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
       addEventListener('keyup', onUp, true)
       fill()
       records.ask(() => el && fill())
-      if (halts) {
-        shut = pad.screen({ stops: api.stops, back: api.back, turn: api.turn })
-        el.querySelector('nav button').focus({ preventScroll: true })
-      }
+      // Tab does not stop the skier, but whoever takes up a pad while the board is there has to get rid of it as well.
+      shut = pad.screen({ stops: api.stops, back: api.back, turn: api.turn })
+      if (halts) el.querySelector('nav button').focus({ preventScroll: true })
       el.offsetWidth // so that it fades in
       el.style.opacity = 1
     },

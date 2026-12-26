@@ -288,6 +288,7 @@ function tail(middle, { height, free, runs }) {
 export const JOIN = {
   slow: { speed: 6, near: 22, miss: 5, held: 0.6 }, // metres a second, metres to the mouth, metres past it, and seconds
   fast: { speed: 14, near: 18, miss: 4, held: 0.35, turn: 75 * deg }, // these are on their way in already
+  round: { speed: 6, near: 36, held: 0.6 }, // slow, and on the way to a station from behind
   town: { speed: 7, near: 10, miss: 2.5, held: 0.35, turn: 75 * deg }, // the roads go past the stations
   ropes: 9, // metres a second. Somebody faster than this skis on, also from between the ropes.
   again: 25, // metres that you have to be away from a queue which you have left
@@ -322,7 +323,7 @@ export function caught(me, door, mind, ask, dt, world, pick = (all) => all[0]) {
         const { yaw } = spot(lane, s)
         if (me.v.x * sin(yaw) + me.v.z * cos(yaw) > (speed > 3 ? speed / 2 : -0.3)) return { lane, s }
       }
-  if (d > JOIN.slow.near || mind.left || mind.rest > 0) {
+  if (d > (door.town ? JOIN.slow : JOIN.round).near || mind.left || mind.rest > 0) {
     if (mind.door === door) mind.held = 0
     mind.rest = max(0, mind.rest - dt)
     return null
@@ -339,11 +340,21 @@ export function caught(me, door, mind, ask, dt, world, pick = (all) => all[0]) {
         .filter((p) => p.left > PASSES)).some((p) => hypot(p.x - x, p.z - z) < p.w),
     // Whoever is on no run that goes on has come for the lift, unless they are on their way from it.
     here = () => speed <= JOIN.slow.speed && (off < 1.9 || speed < 1.5) && !passing(),
-    how = door.town ? heads(JOIN.town) && JOIN.town : heads(JOIN.slow) || here() ? JOIN.slow : heads(JOIN.fast) && JOIN.fast
+    // The runs come down to the back of most stations, and the ropes are in front. Whoever only stands there is left alone, and so is
+    // whoever has come to something else, which is what `busy` says.
+    round = () =>
+      d < JOIN.round.near && (speed > 0.5 || ask.forward) && speed <= JOIN.round.speed && off < 1.3 && !ask.busy && !passing(),
+    how = door.town
+      ? heads(JOIN.town) && JOIN.town
+      : d < JOIN.slow.near && (heads(JOIN.slow) || here())
+        ? JOIN.slow
+        : (heads(JOIN.fast) && JOIN.fast) || (round() && JOIN.round)
   if (!how || ask.tuck || ask.grab) {
     if (mind.door === door) mind.held = 0
     return null
   }
+  // The way round never comes between somebody and a mouth that they are nearer to.
+  if (how === JOIN.round && mind.door !== door && mind.held > 0) return null
   mind.held = mind.door === door ? mind.held + dt : dt
   mind.door = door
   if (mind.held < how.held && !(how === JOIN.slow && heads(JOIN.fast) && mind.held >= JOIN.fast.held)) return null
@@ -378,7 +389,28 @@ export function glideTo(me, lane, door, world) {
     const way = trail(make())
     if (way.long < 45 && open(way)) return way
   }
-  return null
+  if (door.town) return null
+  // From behind the station they go round it, on whichever side is shorter.
+  const at = (out, aside) => [end[0] + dx * out + dz * aside, end[1] + dz * out - dx * aside],
+    sides = [9, -9, 13, -13, 17, -17],
+    back = [16, 23, 30].flatMap((far) => sides.map((aside) => [at(-far, aside), aside]))
+  return (
+    back
+      .map(([past, aside]) => {
+        const front = at(5, aside * 0.7),
+          lead = atan2(past[0] - from[0], past[1] - from[1]),
+          out = yaw + PI,
+          turn = atan2(end[0] - front[0], end[1] - front[1])
+        return trail([
+          ...curve(from, lead, past, out),
+          ...curve(past, out, front, turn).slice(1),
+          ...curve(front, turn, end, yaw).slice(1),
+        ])
+      })
+      .filter((way) => way.long < 85)
+      .sort((a, b) => a.long - b.long)
+      .find(open) || null
+  )
   function open(way) {
     let was = me.p.y
     for (let d = 1; d < way.long; d += 1) {

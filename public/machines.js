@@ -605,7 +605,7 @@ export function track(n, at) {
       [s * 2.3, 0.4],
       [s * 3.6, -0.5],
     ]
-    strip(s > 0 ? bank : bank.reverse(), 'f3eefb', [1.4, 0.26, 1.8], 0.8)
+    strip(s > 0 ? bank : bank.reverse(), SNOW, [1.4, 0.26, 1.8], 0.8)
   }
   for (let i = 0.15; i < n; i += 0.27)
     parts.push(
