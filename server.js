@@ -6,10 +6,10 @@ import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { roomOf } from './public/areas.js'
-import { beganAt, FULL, Group, KEEP, MOST } from './group.js'
+import { beganAt, FULL, Group, KEEP, MOST, welcome } from './group.js'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), 'public')
-const TYPES = {
+export const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
   '.json': 'application/json',
@@ -42,7 +42,11 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
     server: http,
     path: '/play',
     maxPayload: 1024,
-    verifyClient: ({ req }, answer) => (roomOf(req.url) ? answer(true) : answer(false, 404, 'There is no such place')),
+    // Any page that somebody on this network has open could knock here, so they are kept out as in worker.js.
+    verifyClient: ({ req, origin }, answer) => {
+      if (!welcome(origin, req.headers.host)) return answer(false, 403, 'Not from here')
+      roomOf(req.url) ? answer(true) : answer(false, 404, 'There is no such place')
+    },
   })
   // Drops anyone who has silently gone, keeps quiet connections open, and forgets the time once nobody has been there for a while.
   const round = setInterval(() => {
@@ -71,7 +75,12 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
       if (!group.players.size) group.emptied = Date.now()
     })
   })
-  return new Promise((resolve) =>
+  return new Promise((resolve, reject) => {
+    // Most likely another program has the port. The sockets hear of it from `http`.
+    wss.once('error', (e) => {
+      clearInterval(round)
+      reject(e)
+    })
     http.listen(port, host, () =>
       resolve({
         port: http.address().port,
@@ -82,8 +91,8 @@ export function start({ port = 8080, host = '127.0.0.1', pulse = 10e3 } = {}) {
           http.close()
         },
       }),
-    ),
-  )
+    )
+  })
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Lets everybody on the same network in.

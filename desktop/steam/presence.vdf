@@ -1,0 +1,11 @@
+// What friends see on Steam. Upload it on the partner site: Community, Rich Presence Localization.
+"lang"
+{
+	"english"
+	{
+		"tokens"
+		{
+			"#Status" "%status%"
+		}
+	}
+}

@@ -2,15 +2,13 @@
 // sleeps when nobody needs it, joins up the people who ski together.
 import { DurableObject } from 'cloudflare:workers'
 import { roomOf } from './public/areas.js'
-import { beganAt, FULL, Group, IDLE, KEEP, LEFT, MOST } from './group.js'
+import { beganAt, FULL, Group, IDLE, KEEP, LEFT, MOST, welcome } from './group.js'
 
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname !== '/play') return env.ASSETS.fetch(req)
     if (req.headers.get('upgrade') !== 'websocket') return new Response('This is for the game', { status: 426 })
-    // Other people's pages may not use this one's allowance.
-    const from = req.headers.get('origin')
-    if (from && new URL(from).host !== new URL(req.url).host) return new Response('Not from here', { status: 403 })
+    if (!welcome(req.headers.get('origin'), new URL(req.url).host)) return new Response('Not from here', { status: 403 })
     const room = roomOf(req.url)
     if (!room) return new Response('There is no such place', { status: 404 })
     return env.ROOMS.get(env.ROOMS.idFromName(ROOM(room.id))).fetch(req)

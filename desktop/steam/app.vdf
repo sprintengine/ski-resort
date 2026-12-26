@@ -1,0 +1,17 @@
+// What Steam's upload program sends. upload.js fills in the names in capitals and puts the result in ../steam-out.
+"AppBuild"
+{
+	"AppID" "STEAM_APP"
+	"Desc" "VERSION"
+	// 1 only shows what would be sent
+	"Preview" "PREVIEW"
+	// The branch that gets it. The one that everybody plays can only be changed on Steam's own site.
+	"SetLive" "BRANCH"
+	"ContentRoot" "DIST"
+	"BuildOutput" "LOGS"
+	"Depots"
+	{
+		"STEAM_DEPOT_WINDOWS" "depot_windows.vdf"
+		"STEAM_DEPOT_LINUX" "depot_linux.vdf"
+	}
+}

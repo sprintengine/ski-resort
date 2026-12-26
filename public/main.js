@@ -23,6 +23,7 @@ import * as queue from './queue.js'
 import { free } from './lines.js'
 import * as stream from './stream.js'
 import * as riding from './rides.js'
+import * as deeds from './deeds.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -956,6 +957,8 @@ async function again() {
 }
 function begin(name) {
   playing = true
+  deeds.again()
+  deeds.presence(`Skiing at ${area().name}`)
   toTop()
   intro = performance.now() + 8e3
   teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
@@ -1087,6 +1090,7 @@ if (planned)
   )
 
 /* ---------- each frame ---------- */
+const remember = deeds.watcher(area().id, WIDE ? [] : world.runs)
 let last = performance.now(),
   acc = 0,
   shot = null,
@@ -1284,6 +1288,15 @@ function frame(now) {
   write('#clock', clock.face(hour))
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
+  remember(dt, {
+    p: me.p,
+    speed,
+    hour,
+    carried: !!(wait || ride || rides?.on),
+    lift: !!(ride || rides?.riding),
+    off: !!doll || me.air,
+    friends: friends.size,
+  })
   const words = hint(sec)
   say(words)
   lessons?.step(

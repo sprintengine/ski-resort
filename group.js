@@ -7,6 +7,18 @@ const STIR = 10 // metres. A skier left alone on a slope can creep a little, and
 export const LEFT = 4000 // what a player is told when that happens
 const FIELDS = 10 // numbers in one report of where a skier is
 const RATE = 40 // messages that one player may send in a second
+export const OURS = ['freshpaint://game'] // the desktop game, whose pages do not come from this server
+
+// Other people's pages may not use this server's allowance. A program that is not a browser names no origin, and no web page can
+// say that it is one of OURS.
+export function welcome(origin, host) {
+  if (!origin || OURS.includes(origin)) return true
+  try {
+    return new URL(origin).host === host
+  } catch {
+    return false // a page without a place of its own calls itself "null"
+  }
+}
 
 // Everyone who chose the same place skis together there. The first to arrive brings the time on their own clock, in seconds, with them.
 export function beganAt(url) {
