@@ -1,7 +1,9 @@
 // What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
 import { choose, linked } from './areas.js'
 import { pad } from './pads.js'
-import { startSound } from './sound.js'
+import './options.js'
+import { settings } from './settings.js'
+import { level, startSound } from './sound.js'
 
 const $ = (s) => document.querySelector(s),
   title = $('#start'),
@@ -16,6 +18,14 @@ try {
 } catch {}
 // Safari only shows a button going down on a page that listens for touches.
 addEventListener('touchstart', () => {}, { passive: true })
+
+settings.on(['sound.all', 'sound.music', 'sound.effects'], (v, id) => level({ [id.slice(6)]: v / 100 }))
+let sheet = null
+form.querySelector('.quiet').onclick = async (e) => {
+  e.currentTarget.blur()
+  sheet ||= import('./menu.js').then((m) => m.menu())
+  ;(await sheet).open()
+}
 
 // The title comes first, and the rest is fetched while it is being read.
 let coming = null

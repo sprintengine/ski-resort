@@ -96,3 +96,9 @@ export function finished(store) {
     ;(store || localStorage).setItem(KEY, 'done')
   } catch {} // a private window may not remember anything
 }
+// Forgets that they are over.
+export function again(store) {
+  try {
+    ;(store || localStorage).setItem(KEY, '')
+  } catch {}
+}

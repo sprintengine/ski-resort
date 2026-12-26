@@ -1,6 +1,7 @@
 // Draws the first lessons. Beside a control that moves by itself, a pair of skis seen from above makes the same move and leaves its
 // tracks in the snow. Both follow one short score for each lesson, so they always keep time. The browser is given the whole loop
 // at once and only has to move and fade things that are painted already. lessons.js decides what is shown and when.
+import { label, safe, stamp } from './keys.js'
 import { begin, finished, follow, LESSONS, words } from './lessons.js'
 
 const mix = (a, b, t) => a + (b - a) * t
@@ -224,15 +225,18 @@ const tick = `<svg viewBox="0 0 42 42" aria-hidden="true"><path d="M3 20C6 18 9 
 const CARD_PAINT = ['#ff5a2e', '#1f9e94', '#e5487f', '#e08a12', '#3f74e0', '#8a55d6']
 
 /* ---------- the controls ---------- */
-const LETTERS = { left: 'A', right: 'D', up: 'W', down: 'S', act: 'space' }
-const ORDER = ['left', 'down', 'up', 'right', 'act'] // as they lie on the keys
+const DOES = { left: 'left', down: 'back', up: 'forward', right: 'right', act: 'crouch' } // as they lie on the keys
 const key = (to, text, kind = '') =>
   `<i class="key ${kind}" data-to="${to}"><u></u><u class="lit"></u><s><u class="lit"></u><em>${text}</em></s></i>`
 function control(by, press, names) {
   const used = new Set(press.map((p) => p.to))
   if (by === 'keys')
-    return ORDER.filter((to) => used.has(to))
-      .map((to) => key(to, LETTERS[to], to === 'act' ? 'bar' : ''))
+    return Object.keys(DOES)
+      .filter((to) => used.has(to))
+      .map((to) => {
+        const text = label(DOES[to])
+        return key(to, safe(text), text.length > 2 ? 'bar' : '')
+      })
       .join('')
   if (used.has('act')) return key('act', by === 'pad' ? names.act : 'Crouch', 'round')
   if (used.has('flick')) return key('flick', names.flick, 'round')
@@ -411,8 +415,12 @@ export function teacher(end) {
     end()
   }
   return {
-    // For a game pad, whose button does nothing while no lesson can be seen.
-    dismiss: () => now && close(),
+    // For a game pad, whose button does something else while no lesson can be seen. The answer says whether one was.
+    dismiss() {
+      const any = !!now
+      if (any) close()
+      return any
+    },
     // Called on every frame. `by` is what the player is using: 'keys', 'touch' or 'pad'.
     step(me, dt, away, by, names) {
       if (over) return
@@ -420,7 +428,11 @@ export function teacher(end) {
       const { phase, i } = l
       if (phase === 'over') return close()
       const want =
-        phase === 'show' ? `${i} ${by} ${by === 'pad' ? names.act + names.flick : ''}` : phase === 'cheer' ? `${i} cheer` : ''
+        phase === 'show'
+          ? `${i} ${by} ${by === 'pad' ? names.act + names.flick : by === 'keys' ? stamp() : ''}`
+          : phase === 'cheer'
+            ? `${i} cheer`
+            : ''
       if (want === drawn) return
       if (phase === 'show') show(by, names)
       else if (phase === 'cheer') cheer()
