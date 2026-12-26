@@ -1,14 +1,13 @@
 // What the desktop program is made of, without Electron. smoke.js tries the program itself.
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:net'
-import { connect } from 'node:net'
+import { connect, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { TYPES as SERVED } from '../../server.js'
 import { locate, ours, outside, policy, TYPES, typeOf } from '../files.js'
-import { address, mine, relay } from '../lan.js'
+import { address, greeting, mine, relay } from '../lan.js'
 import { keep, kind, named } from '../photos.js'
 import { open } from '../save.js'
 import { nameOf, steam } from '../steam.js'
@@ -34,6 +33,10 @@ test('the page may run its own scripts and no others', () => {
   const rules = policy(readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8'))
   assert.equal(rules.match(/'sha256-/g).length, 1, 'the import map is the only script that stands in the page')
   assert.doesNotMatch(rules.split('; ').find((r) => r.startsWith('script-src')), /unsafe|\*/)
+})
+test('line ends of Windows do not lock the page out', () => {
+  const page = '<script type="importmap">\n{ "imports": {} }\n</script>'
+  assert.equal(policy(page.replaceAll('\n', '\r\n')), policy(page))
 })
 test('links open only the pages that the game names', () => {
   assert.ok(outside('https://www.openstreetmap.org/copyright'))
@@ -109,14 +112,44 @@ test('only addresses inside a private network are read', () => {
     '172.20.0.1',
   ])
 })
+const HELLO = 'GET /play?area=home HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: freshpaint://game\r\n\r\n'
+test('only the game may use the relay, and not a page in a browser', async () => {
+  assert.ok(greeting(HELLO))
+  for (const bad of [
+    HELLO.replace('freshpaint://game', 'https://example.com'),
+    HELLO.replace('freshpaint://game', 'freshpaint://game.example'),
+    HELLO.replace(/Origin.*\r\n/, ''),
+    HELLO.replace('/play', '/admin'),
+    HELLO.replace('/play', '/player'),
+    HELLO.replace('GET', 'POST'),
+  ])
+    assert.equal(greeting(bad), false, bad)
+  let heard = ''
+  const far = createServer((s) => s.on('data', (d) => (heard += d)).on('error', () => {}))
+  await new Promise((r) => far.listen(0, '127.0.0.1', r))
+  const way = await relay({ host: '127.0.0.1', port: far.address().port })
+  for (const bad of [HELLO.replace('freshpaint://game', 'https://example.com'), 'x'.repeat(2e4)]) {
+    const s = connect(way.port, '127.0.0.1').on('error', () => {})
+    s.write(bad)
+    await new Promise((r) => s.once('close', r))
+  }
+  assert.equal(heard, '')
+  way.close()
+  await new Promise((r) => far.close(r))
+})
 test('the relay passes everything on, and says when nobody answers', async () => {
   const far = createServer((s) => s.on('data', (d) => s.write(String(d).toUpperCase())).on('error', () => {}))
   await new Promise((r) => far.listen(0, '127.0.0.1', r))
   const { port } = far.address(),
     way = await relay({ host: '127.0.0.1', port }),
     s = connect(way.port, '127.0.0.1')
-  s.write('hello')
-  assert.equal(String(await new Promise((r) => s.once('data', r))), 'HELLO')
+  s.write(HELLO.slice(0, 30)) // it may come in pieces
+  setTimeout(() => s.write(HELLO.slice(30)), 50)
+  let back = ''
+  while (back.length < HELLO.length) back += await new Promise((r) => s.once('data', r))
+  assert.equal(back, HELLO.toUpperCase())
+  s.write('more')
+  assert.equal(String(await new Promise((r) => s.once('data', r))), 'MORE')
   const over = new Promise((r) => s.once('close', r))
   s.on('error', () => {})
   way.close()
