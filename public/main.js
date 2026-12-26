@@ -564,6 +564,7 @@ function wear(next) {
     scene.remove(hero)
     hero = bodies[KINDS[next.kind]] ??= skier(next)
     hero.wear(next)
+    hero.visible = true // it may have been put away while it held the camera
     scene.add(hero)
     calm(me)
     me.kind = hero.kind
@@ -1401,7 +1402,7 @@ const release = (code) => {
 }
 // What E would do here, besides the lift.
 const offered = () =>
-  ride || wait || doll || dead || rides?.on || me.air || waits() || travelling ? null : use.near(me.p, me.v.length())
+  ride || wait || doll || dead || rides?.on || me.air || waits() || travelling || leaving ? null : use.near(me.p, me.v.length())
 const touch = thumbs({ press, release }),
   icons = row({ press, release })
 // Lets go of everything, or somebody who opens the menu in a turn would still be turning after it.
@@ -1612,7 +1613,7 @@ const seat = () =>
         : 'snow'
 function togglePhoto() {
   if (photo) return closePhoto()
-  if (!playing || travelling || waits() || doll || dead || seat() === 'queue') return
+  if (!playing || travelling || leaving || waits() || doll || dead || seat() === 'queue') return
   if (me.air && seat() === 'snow') return // nobody has a hand free
   letGo()
   if (hold) canvas.onpointerup({ pointerId: hold.id })
@@ -1865,7 +1866,7 @@ document.addEventListener('fullscreenchange', () => {
   if (photo) closePhoto()
   else if (!waits(false)) pause.open()
 })
-if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
+if (globalThis.desktop) addEventListener('blur', () => playing && !net && !waits(false) && pause.open())
 function begin(name) {
   playing = true
   myName = name
@@ -2436,9 +2437,10 @@ function frame(now) {
   boom(dt)
   clash.step(dt, sec)
   balls.step(dt, sec)
-  // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock.
-  if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec, dt)
-  if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, asked(), dt)
+  // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock. Nor is anybody who stands still
+  // behind the map or a camera, and only has the speed that they will go on with.
+  if (!wait && !ride && !doll && !waits()) enterQueue(chair, sec, dt)
+  if (!wait && !ride && !doll && !waits()) rides?.enter(me, sec, asked(), dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
   if (trek && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
@@ -2775,7 +2777,9 @@ $('#c').addEventListener('webglcontextrestored', async () => {
     world.forget()
     around?.again()
     stage.again()
-    await travel(me.p.x, me.p.z)
+    // Somebody may be on their way already, and two at a time would each wait for ground that the other one has given up.
+    while (travelling) await rest()
+    await travel(here().x, here().z)
   } else {
     await atHome()
     stage.again()
