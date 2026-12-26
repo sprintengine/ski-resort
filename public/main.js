@@ -408,6 +408,20 @@ function wear(next) {
   worn = next
   me.goofy = worn.goofy
 }
+// The screen for that lies over the menu, so everything waits as it does there.
+async function dressUp() {
+  try {
+    const { wardrobe } = await import('./wardrobe.js')
+    if (pause.on)
+      wardrobe(laid || worn, (next) => {
+        wear(next)
+        setTimeout(() => stopped && frame(last)) // the picture behind the menu shows it already
+      })
+  } catch (e) {
+    console.error(e)
+    tell('That did not load. Try again in a while')
+  }
+}
 const rig = newRig(),
   course = newCourse(), // the way that you have been going, which the view follows
   held = new Set() // the tickets that players have had, less than zero for the left lane
@@ -630,9 +644,9 @@ const welcome = (f) => {
 function dress(f, flags) {
   const kind = kindOf(flags),
     part = pageOf(flags)
-  if (part && f.pages[part.n - 1] !== part.page) {
+  if (part && (f.pages[part.n - 1] !== part.page || f.wears.skin !== part.skin)) {
     f.pages[part.n - 1] = part.page
-    f.wears = unpack(f.pages) || f.wears
+    f.wears = unpack(f.pages, part.skin) || f.wears
   } else if (f.wears.kind === kind) return
   if (f.wears.kind !== kind) f.wears = { ...f.wears, kind }
   if (f.o.wear(f.wears)) return
@@ -706,7 +720,7 @@ const ticketOf = (f) => {
 // Sends a report, with what you ride and the next third of what you wear.
 function tellNow(s) {
   page = (page % 3) + 1
-  s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[page - 1], page)
+  s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[page - 1], page, worn.skin)
   net.send(s)
 }
 const HOP = 0.1 // how far the skis come off the snow in a flick
@@ -1077,6 +1091,7 @@ const pause = menu({
       ['Back to skiing', () => {}],
       ['Settings', () => pause.open('last'), true],
       ['Tricks', () => pause.show('Tricks', moves(pad.names, hero.kind)), true],
+      ['Your rider', dressUp, true],
       ['Map', toggleMap],
       !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
       ['Back to where you started', again],

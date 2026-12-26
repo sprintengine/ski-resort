@@ -27,11 +27,12 @@ ${BODY}void stand(){float c=cos(yaw),s=sin(yaw);turn=mat3(c,0.,-s,0.,1.,0.,s,0.,
 
 // What the picture shows, by the thing that is being chosen: how high to look, from how far, how far round, and from how high up.
 export const VIEWS = {
-  all: { at: 0.86, far: 3.7, turn: 0.55, up: 0.3 },
+  all: { at: 0.78, far: 3.8, turn: 0.55, up: 0.3 },
   head: { at: 1.42, far: 1.35, turn: 0.5, up: 0.12 },
   coat: { at: 1.12, far: 2.1, turn: 0.45, up: 0.2 },
   legs: { at: 0.55, far: 2.3, turn: 0.6, up: 0.25 },
-  feet: { at: 0.2, far: 2.1, turn: 0.75, up: 0.75 },
+  feet: { at: 0.14, far: 1.9, turn: 0.75, up: 0.6 },
+  gear: { at: 0.12, far: 3.3, turn: 0.95, up: 0.7 },
   hands: { at: 0.95, far: 1.7, turn: 0.8, up: 0.3 },
   back: { at: 1.08, far: 2.2, turn: 2.75, up: 0.3 },
 }
@@ -116,15 +117,16 @@ void main(){vec2 s=mat2(.86,.5,-.5,.86)*p;float brush=n(s*vec2(1.6,17.))*.6+n(s*
       gl.setPixelRatio(dots)
       gl.setSize(w, h, false)
     },
-    // Draws them at a time in seconds. `ease` is how much of the way to the new view is gone since the last picture, from 0 to 1.
-    draw(t, ease = 1, how = STANDS[kind](t)) {
+    // Draws them at a time in seconds. `ease` is how much of the way to the new view is gone since the last picture, from 0 to 1, and `dip`
+    // how far they bend their knees. `how` is any other pose.
+    draw(t, ease = 1, dip = 0, how = STANDS[kind](t)) {
       const low = kind === 'sledge' && view.at > 0.3 ? LOW * Math.min(1, view.at) : 0,
         // On a high and narrow picture they stand further away, or there would be no room for the skis.
         fits = Math.max(1, 0.8 / (wide / high)),
         want = { at: view.at - low, far: view.far * fits, turn: view.turn + (kind === 'board' && view !== VIEWS.back ? (look.goofy ? 0.75 : -0.75) : 0) + spun, up: view.up }
       for (const k in now) now[k] = mix(now[k], want[k], ease)
       u.yaw.value = now.turn
-      place(joints({ goofy: look.goofy, ...how }, kind), bones)
+      place(joints({ goofy: look.goofy, ...how, crouch: (how.crouch || 0) + dip }, kind), bones)
       cam.aspect = wide / high
       cam.position.set(0, now.at + now.far * now.up * 0.5, now.far)
       cam.lookAt(0, now.at, 0)

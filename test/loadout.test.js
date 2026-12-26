@@ -2,16 +2,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { dyes, DYES, load, nearest, pack, PALETTE, PRESETS, save, SLOTS, stranger, unpack } from '../public/loadout.js'
+import { dyes, DYES, load, nearest, pack, PALETTE, PRESETS, save, SLOTS, stranger, STRANGERS, surprise, unpack } from '../public/loadout.js'
 
 const any = (n) => Math.floor(Math.random() * n),
-  random = () => ({ kind: any(3), goofy: !any(2), bag: !any(2), colours: SLOTS.map(() => any(32)) })
+  random = () => ({ kind: any(3), goofy: !any(2), bag: !any(2), colours: SLOTS.map(() => any(32)), skin: any(4) })
 test('a look comes back whole from three small numbers', () => {
   for (let i = 0; i < 1000; i++) {
     const look = random(),
       pages = pack(look)
     assert.ok(pages.every((p) => Number.isInteger(p) && p >= 0 && p < 65536))
-    assert.deepEqual(unpack(pages), look)
+    assert.deepEqual(unpack(pages, look.skin), look)
   }
 })
 test('a look that was changed on the way is refused', () => {
@@ -47,6 +47,23 @@ test('every look gives a colour for everything on a body', () => {
   for (let i = 0; i < 64; i++) assert.ok(unpack(pack(stranger(i))))
   assert.deepEqual(stranger(40), stranger(40))
 })
+test('some of the strangers have a board and a few a sledge, but none of those who are older than that', () => {
+  const kinds = Array.from({ length: STRANGERS }, (_, i) => stranger(i).kind),
+    many = (kind) => kinds.filter((k) => k === kind).length / STRANGERS
+  assert.ok(PRESETS.every((_, i) => kinds[i] === 0))
+  assert.ok(many(1) > 0.15 && many(1) < 0.4, `${many(1)} on boards`)
+  assert.ok(many(2) > 0 && many(2) < 0.12, `${many(2)} on sledges`)
+})
+test('a lucky dip is always another coat, and never one that looks like the trousers', () => {
+  let look = PRESETS[0].colours
+  for (let i = 0; i < 500; i++) {
+    const next = surprise(look)
+    assert.ok(next.length === SLOTS.length && next.every((c) => PALETTE[c]))
+    assert.notEqual(next[0], look[0])
+    assert.notEqual(next[0], next[1])
+    look = next
+  }
+})
 test('what was chosen is there again the next time, and nonsense in its place is not', () => {
   const kept = new Map()
   globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }
@@ -69,6 +86,6 @@ test('the screen where you choose does not load the painter, which would settle 
       const text = readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8')
       for (const [, next] of text.matchAll(/from '\.\/([\w.]+)'/g)) read(next)
     }
-  ;['loadout.js', 'body.js', 'cloth.js', 'riders.js'].forEach(read)
+  ;['loadout.js', 'body.js', 'cloth.js', 'riders.js', 'mirror.js', 'wardrobe.js'].forEach(read)
   for (const bad of ['paint.js', 'world.js', 'areas.js']) assert.ok(!seen.has(bad), `${[...seen]}`)
 })
