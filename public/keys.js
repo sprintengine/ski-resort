@@ -18,6 +18,14 @@ export function action(name, code, label, hint = '') {
   actions.set(name, { code, label })
   settings.on(id(name), () => changes++, false)
 }
+// The action that listens for a code, whichever key it is on now.
+export const actionOf = (code) => [...actions].find(([, a]) => a.code === code)?.[0]
+export const taken = (code) => !!actionOf(code)
+// A key that has got one more thing to do.
+export function rename(code, label) {
+  const name = actionOf(code)
+  actions.get(name).label = settings.list().find((s) => s.id === id(name)).label = label
+}
 const touchOnly = () => !!globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches
 for (const [name, code, label] of [
   ['forward', 'KeyW', 'Push on'],
@@ -112,7 +120,8 @@ globalThis.navigator?.keyboard
     changes++
   })
   .catch(() => {})
-const plain = (physical) => PRINTED[physical] || physical.replace(/^(Key|Digit)/, '').replace(/([a-z])([A-Z0-9])/g, '$1 $2')
+// What is written on a key where nobody has said otherwise.
+export const plain = (physical) => PRINTED[physical] || physical.replace(/^(Key|Digit)/, '').replace(/([a-z])([A-Z0-9])/g, '$1 $2')
 export const printed = (physical) => {
   const own = !/^(Space|Shift)/.test(physical) && layout?.get(physical)
   return own ? own.toUpperCase() : plain(physical)

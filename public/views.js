@@ -3,7 +3,6 @@
 import * as THREE from 'three'
 import { FAR, NEAR } from './camera.js'
 import { fly, newDrone, turn } from './drone.js'
-import { action } from './keys.js'
 import { settings } from './settings.js'
 
 const V = () => new THREE.Vector3()
@@ -12,7 +11,6 @@ export const VIEWS = [
   ['far', 'Far'],
   ['drone', 'Drone'],
 ]
-action('view', 'KeyC', 'Near view, far view or drone')
 settings.add({
   id: 'camera.view',
   tab: 'Camera',

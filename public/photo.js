@@ -3,11 +3,8 @@
 //   onPhoto(({ canvas, camera, hour, blob }) => ..)   `canvas` holds the whole photo only until the listener returns, `camera` is where it was
 //                                                     taken from, and `blob` is a promise of the finished file, or of null
 // It answers with a function that stops the listening.
-import { action } from './keys.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const half = (fov) => Math.tan((fov * Math.PI) / 360)
-
-action('photo', 'KeyP', 'Take out the camera')
 
 const heard = new Set()
 export const onPhoto = Object.assign((f) => (heard.add(f), () => heard.delete(f)), {

@@ -44,7 +44,7 @@ export async function startSound() {
     ctx = new AudioContext()
     // A tablet holds the sound back until you touch it, and stops it when you go to another app.
     const wake = () => ctx.state !== 'running' && ctx.resume().catch(() => {})
-    for (const e of ['keydown', 'pointerup']) addEventListener(e, wake)
+    for (const e of ['keydown', 'pointerup', 'touchend']) addEventListener(e, wake) // not every Safari counts the second one
     ;[out, effects, songs] = Array.from({ length: 3 }, () => ctx.createGain())
     out.connect(ctx.destination)
     effects.connect(out)
@@ -169,12 +169,12 @@ export function scream() {
 // Whether the browser still holds the sound back. It waits for a key or a click, and a game pad does not count.
 export const silent = () => !!ctx && ctx.state !== 'running'
 // How loud everything is, and the music and the rest of it, from 0 to 1. The key for the sound goes over the top of that, and so does
-// a world that stands `still`, which has only its music.
-const loud = { all: 1, music: 1, effects: 1, still: false, muted: false }
+// a world that stands `still`, which has only its music. A phone that has been put `away` is silent.
+const loud = { all: 1, music: 1, effects: 1, still: false, away: false, muted: false }
 function settle(soon = 0.05) {
   if (!ctx) return
   for (const [g, v] of [
-    [out, loud.muted ? 0 : 0.9 * loud.all],
+    [out, loud.muted || loud.away ? 0 : 0.9 * loud.all],
     [effects, loud.still ? 0 : loud.effects],
     [songs, loud.music],
   ])
@@ -184,9 +184,4 @@ function settle(soon = 0.05) {
 export function level(how) {
   Object.assign(loud, how)
   settle()
-}
-export const mute = () => {
-  if (!ctx) return false
-  level({ muted: !loud.muted })
-  return loud.muted
 }

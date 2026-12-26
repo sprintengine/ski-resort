@@ -86,10 +86,10 @@ const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-const RICH = { close: true, trees: 1, near: 1 }
-export function rich({ grain, close, trees, near }) {
+const RICH = { close: true, trees: 1, near: 1, far: Infinity, plain: false }
+export function rich({ grain, close, trees, near, far = Infinity, plain = false }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, near })
+  Object.assign(RICH, { close, trees, near, far, plain })
 }
 export const U = {
   hT: { value: null },
@@ -561,6 +561,7 @@ export function follow(gl, now, all) {
     ;[front, behind] = [behind, front]
   }
 }
+let skyline = null // leaves out the part of the sky that cannot be seen
 export function sky(scene) {
   add(
     scene,
@@ -572,9 +573,11 @@ export function sky(scene) {
     ),
     -10,
   )
+  // The strokes are kept by which way they lie, so that those behind you cost nothing.
   const n = 100003,
-    a = new Float32Array(n * 4),
-    g = quadGeo()
+    PARTS = 12,
+    WIDE = (2 * Math.PI) / PARTS,
+    parts = Array.from({ length: PARTS }, () => [])
   let step = 61819
   for (let i = 0; i < n; i++) {
     const k = (i * step) % n,
@@ -583,14 +586,9 @@ export function sky(scene) {
       r = Math.sqrt(1 - Math.min(1, y * y)),
       w = rnd(),
       p = k * 2.399963 + ((w * 31) % 1) * 0.012
-    a.set([Math.cos(p) * r, y + ((w * 57) % 1) * 0.008, Math.sin(p) * r, w], i * 4)
+    parts[Math.floor(((p % (2 * Math.PI)) / WIDE + PARTS) % PARTS)].push(Math.cos(p) * r, y + ((w * 57) % 1) * 0.008, Math.sin(p) * r, w)
   }
-  g.setAttribute('s', new THREE.InstancedBufferAttribute(a, 4))
-  g.instanceCount = n
-  add(
-    scene,
-    g,
-    mat(
+  const strokes = mat(
       SKYF +
         `attribute vec4 s;varying vec2 u;varying vec4 c;void main(){vec3 d=normalize(s.xyz);vec3 w=cameraPosition+d*4000.;vec4 q=projectionMatrix*viewMatrix*vec4(w,1.);if(q.w<0.||abs(q.x)>q.w*1.1||abs(q.y)>q.w*1.1){gl_Position=vec4(2.,2.,2.,1.);return;}
    vec3 e=normalize(cross(vec3(0,1,0),d));float a=acos(clamp(dot(d,sun),-1.,1.));vec3 ring=normalize(cross(sun,d));if(dot(ring,e)<0.)ring=-ring;
@@ -602,8 +600,29 @@ export function sky(scene) {
       BRUSHF,
       { p: wet },
     ),
-    -9,
-  )
+    all = parts.map((list) => {
+      const g = quadGeo()
+      g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(list), 4))
+      g.instanceCount = list.length / 4
+      return add(scene, g, strokes, -9)
+    }),
+    f = V3()
+  skyline = (cam) => {
+    cam.getWorldDirection(f)
+    const wide = openTo(cam, f),
+      at = Math.atan2(f.z, f.x)
+    all.forEach((o, i) => {
+      const off = (i + 0.5) * WIDE - at
+      o.visible = !wide || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < Math.atan(wide) + WIDE / 2 + 0.16
+    })
+  }
+}
+// How far the picture opens to each side for each metre ahead, as seen from above. `f` is the way that the camera looks. Someone who
+// looks steeply up or down sees all round, and the answer is 0.
+function openTo(cam, f) {
+  const up = Math.tan((cam.fov * Math.PI) / 360),
+    open = Math.hypot(f.x, f.z) - up * Math.abs(f.y)
+  return open > 0.2 ? (up * cam.aspect) / open : 0
 }
 // Stone seen from close by. It lies in tilted beds, which step back into ledges where snow stays, or stand out over a dark hollow.
 // Across the beds it broke into blocks, each with a face of its own, and in the shadow of the ones that stand out beside it. `w` is
@@ -741,10 +760,21 @@ export function terrain(scene, world) {
     rings = [],
     pg = new THREE.PlaneGeometry(n, n, n, n)
   pg.rotateX(-Math.PI / 2)
+  // The same with every second corner, for the ground further out when there is little to spare. It lies under the strokes.
+  const sparse = new THREE.BufferGeometry(),
+    half = []
+  for (const k in pg.attributes) sparse.setAttribute(k, pg.attributes[k])
+  for (let j = 0; j < n; j += 2)
+    for (let i = 0; i < n; i += 2) {
+      const a = j * (n + 1) + i,
+        b = a + 2 * (n + 1)
+      half.push(a, b, a + 2, b, b + 2, a + 2)
+    }
+  sparse.setIndex(half)
   for (let k = 0; k < (WRAPS ? 9 : 7); k++) {
     const s = 2 ** k,
       u = { mid: { value: new THREE.Vector2() }, s: { value: s }, hole: { value: k ? ((n / 2 - 5) * s) / 2 : 0 } }
-    add(
+    const o = add(
       scene,
       pg,
       mat(
@@ -755,7 +785,7 @@ export function terrain(scene, world) {
       ),
       0,
     )
-    rings.push({ u, s })
+    rings.push({ u, s, o })
   }
   // Strokes: rings of world cells round the camera, each ring twice as coarse as the last. They are
   // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing.
@@ -838,17 +868,17 @@ export function terrain(scene, world) {
   let turns = 0
   return (cam) => {
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    const first = RICH.plain ? 1 : 0 // the finest strokes only show within a few steps of the camera, which stands behind the skier
     for (const r of rings) {
       const q = r.s * 2
+      r.o.geometry = RICH.plain && r.s > 1 ? sparse : pg
       r.u.mid.value.set(Math.round(cam.position.x / q) * q, Math.round(cam.position.z / q) * q)
     }
     coat.visible = RICH.close
     rocks(cam)
     cam.getWorldDirection(f)
-    // How far the picture opens to each side, as seen from above. Someone who looks steeply down sees all round.
-    const up = Math.tan((cam.fov * Math.PI) / 360),
-      open = Math.hypot(f.x, f.z) - up * Math.abs(f.y),
-      spread = open > 0.2 ? (up * cam.aspect) / open : 0
+    const spread = openTo(cam, f)
+    skyline?.(cam)
     f.y = 0
     f.normalize()
     const s0 = 0.055 * U.grain.value
@@ -857,10 +887,11 @@ export function terrain(scene, world) {
       const s = s0 * 2 ** k,
         w = C * s,
         turn = ((TURN / U.grain.value) * s) / Math.max(U.zoom.value, 0.5), // where it takes over from the finer one
-        from = k ? turn * 0.78 : 0,
+        from = k > first ? turn * 0.78 : 0,
         reach = turn * 2.56,
         M = 2 * Math.ceil(reach / w) + 3 // tiles along each side of the square that is looked through
-      b.m.visible = from < (WRAPS ? 30000 : 5200)
+      b.m.visible = k >= first && from < (WRAPS ? 30000 : 5200)
+      b.u.first.value = k === first ? 1 : 0
       b.u.s.value = s
       if (!b.m.visible) return
       const { x, y, z } = cam.position,
@@ -1108,9 +1139,11 @@ function treeShape(kind, level) {
 // longer than it is. A tree between the camera and `who` gives way, and so does one whose branches they are under, while its shadow stays.
 // `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
 export function forest(scene, trees, most = trees.length) {
+  // What is left of the height of one where the ground is only a coarse map, or too far away for trees.
+  const SHRUNK = WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''
   const shape =
     LIGHT +
-    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;uniform vec4 who;varying vec2 u;varying vec4 c;void main(){float h=tree.w${WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''};
+    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;uniform vec4 who;varying vec2 u;varying vec4 c;void main(){float h=tree.w${SHRUNK};
    float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
    o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
    o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
@@ -1135,10 +1168,29 @@ export function forest(scene, trees, most = trees.length) {
   const plain = mat(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`)
   // Soft edges leave the picture a little see-through, and a pale page would shine round every stroke.
   document.querySelector('canvas').style.background = '#000'
+  // Beyond that, where there is little to spare, a tree is two triangles that always face you: a side in the light and one out of it.
+  // The snow lies on it in tiers, as long as anybody could tell them apart.
+  const mark = mat(
+    LIGHT +
+      `attribute vec4 tree;attribute float sd,larch;varying vec3 a,b;varying vec4 u;void main(){float h=tree.w${SHRUNK};vec3 w=tree.xyz,away=w-cameraPosition;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z);
+     vec3 side=normalize(vec3(-away.z,0.,away.x));w+=(side*position.x*(.86+.3*fract(sd*17.))+vec3(0.,position.y,0.))*h;vec3 n=normalize(side*sign(position.z)*.8+vec3(0.,.45,0.)-.5*normalize(vec3(away.x,0.,away.z)));
+     float q=fract(sd*7.),s=dot(n,sun),l=smoothstep(-.2,.5,s+(q-.5)*.22);vec3 white=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,s+n.y*.35)),c_lit,l);white=mix(white,c_warm,l*(1.-l)*1.5);
+     vec3 green=mix(c_treeB,c_treeA,l*.62+q*.3)*mix(vec3(.8,1.08,1.02),vec3(1.),.35),haze=mix(green,white,.5);if(larch>.5){green=lamp(vec3(.5,.29,.22),n,0.);white=haze=mix(green,white,.35);}
+     float far=.55*smoothstep(260.,1000.,vz);a=fogc(mix(green*.8,haze,far),w);b=fogc(mix(white,haze,far),w);u=vec4(position.xy,smoothstep(7.,16.,foc/vz*h),q);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    `varying vec3 a,b;varying vec4 u;void main(){float tier=fract(u.y*(3.2+u.w)-abs(u.x)*(1.5+u.w)+u.w*3.);gl_FragColor=vec4(mix(a,b,mix(.34,tier*tier*.85+.05,u.z)),1.);}`,
+  )
+  const marks = [0.16, 0.27, 0.32, 0.1].map((w, kind) => {
+    const g = new THREE.InstancedBufferGeometry(),
+      low = kind === 3 ? 0.3 : 0.14
+    // `z` is which side a corner belongs to.
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, -1, -w, low, -1, 0, 0.03, -1, 0, 1, 1, 0, 0.03, 1, w, low, 1], 3))
+    g.setAttribute('larch', new THREE.Float32BufferAttribute(Array(6).fill(kind === 3 ? 1 : 0), 1))
+    return g
+  })
   const STEPS = [45, 110, 260]
   const kinds = [0, 1, 2, 3].map((kind) =>
-    [0, 1, 2, 3].map((level) => {
-      const g = treeShape(kind, level),
+    [0, 1, 2, 3, 4].map((level) => {
+      const g = level < 4 ? treeShape(kind, level) : marks[kind],
         a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4),
         b = new THREE.InstancedBufferAttribute(new Float32Array(most), 1)
       a.setUsage(THREE.DynamicDrawUsage)
@@ -1146,7 +1198,7 @@ export function forest(scene, trees, most = trees.length) {
       g.setAttribute('tree', a)
       g.setAttribute('sd', b)
       g.instanceCount = 0
-      return { g, a, b, o: add(scene, g, level < 2 || kind === 3 ? rich : plain, 0) }
+      return { g, a, b, o: add(scene, g, level === 4 ? mark : level < 2 || kind === 3 ? rich : plain, 0) }
     }),
   )
   // Trees that stand together are kept together. The place of a tree decides what kind it is.
@@ -1185,7 +1237,8 @@ export function forest(scene, trees, most = trees.length) {
       for (const [a, b, c, h, sd, kind] of trees) {
         if (near && !view.intersectsSphere(ball.set(spot.set(a, b + h / 2, c), h * 0.62))) continue
         const far = Math.hypot(a - x, b - y, c - z),
-          d = kinds[kind][far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]
+          // They become marks one by one, and not all along a line.
+          d = kinds[kind][far > RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)) ? 4 : far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]
         if ((WRAPS && far > TREES) || d.g.instanceCount === most) continue
         const i = d.g.instanceCount++,
           to = d.a.array

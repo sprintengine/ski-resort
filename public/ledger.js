@@ -22,6 +22,7 @@ const HEADS = { run: 'Timed runs', trap: 'Speed traps', '': 'On the whole mounta
 export function ledger(area, { records, where = () => [0, 0], closed = () => {} }) {
   const all = categories(area)
   let el = null,
+    shut = null, // takes it away from the pad
     chosen = all[0].c,
     ever = false,
     halts = false,
@@ -140,10 +141,10 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
           make(
             'div',
             { className: 'both' },
-            make('nav', {}, ...groups.filter((g) => g.list.length).flatMap((g) => [make('h4', { textContent: HEADS[g.k] }), ...g.list.map(line)])),
+            make('nav', { className: 'scrolls' }, ...groups.filter((g) => g.list.length).flatMap((g) => [make('h4', { textContent: HEADS[g.k] }), ...g.list.map(line)])),
             make(
               'section',
-              {},
+              { className: 'scrolls' },
               make('h3'),
               make(
                 'div',
@@ -168,7 +169,7 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
       fill()
       records.ask(() => el && fill())
       if (halts) {
-        pad.sheet = api
+        shut = pad.screen({ stops: api.stops, back: api.back, turn: api.turn })
         el.querySelector('nav button').focus({ preventScroll: true })
       }
       el.offsetWidth // so that it fades in
@@ -180,7 +181,8 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
       el = null
       removeEventListener('keydown', onKey, true)
       removeEventListener('keyup', onUp, true)
-      if (pad.sheet === api) pad.sheet = null
+      shut?.()
+      shut = null
       old.inert = true
       old.style.opacity = 0
       setTimeout(() => old.remove(), 200)
