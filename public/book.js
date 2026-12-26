@@ -22,7 +22,9 @@ const better = (c, a, b) => (low(c) ? a < b : a > b)
 
 export class Book {
   // A list is named by what it is about, and the list of a run by its layout too, because times on another one mean nothing.
-  constructor(data) {
+  // `keeps` is for how long a row stays that nobody touches, in milliseconds.
+  constructor(data, keeps = YEARS) {
+    this.keeps = keeps
     const d = data?.v === 1 ? data : {}
     this.all = d.all && typeof d.all === 'object' ? d.all : {}
     this.day = d.day && typeof d.day === 'object' ? d.day : { date: '', lists: {} }
@@ -71,7 +73,7 @@ export class Book {
           .filter(([id]) => !id.includes('@') || id.endsWith(`@${VERSION}`))
           .map(([id, list]) => [
             id.split('@')[0],
-            list.filter((r) => now - r.at < YEARS).map((r) => [r.n, r.v, r.at, r.m ?? '', r.k === key ? 1 : 0]),
+            list.filter((r) => now - r.at < this.keeps).map((r) => [r.n, r.v, r.at, r.m ?? '', r.k === key ? 1 : 0]),
           ]),
       )
     return { day: plain(this.day.lists), all: plain(this.all) }
@@ -91,7 +93,7 @@ export class Book {
   forget = (key) => this.strike((r) => r.k === key)
   remove = (name) => this.strike((r) => r.n.toLowerCase() === name.toLowerCase())
   dump(now = Date.now()) {
-    for (const id in this.all) this.all[id] = this.all[id].filter((r) => now - r.at < YEARS)
+    for (const id in this.all) this.all[id] = this.all[id].filter((r) => now - r.at < this.keeps)
     return { v: 1, all: this.all, day: this.day }
   }
 }

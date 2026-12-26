@@ -19,15 +19,16 @@ const IN = 6,
   ASIDE = 35,
   STEP = 4,
   BEAMS = 30 // metres between the two beams of a trap
-// `runs` are places in the list of area.json. A course that goes down many of them only names its two ends.
+// `runs` are places in the list of area.json. A course that goes down many of them only names its two ends. `skip` and `out` are metres
+// that are left out at its ends, where something stands in the way.
 const WENGEN = [
   { id: 'lauberhorn', name: 'Lauberhorn', runs: [101] },
   { id: 'slalom', name: 'Lauberhorn Slalom', runs: [104] },
   { id: 'stocki', name: 'Stöckipiste', runs: [93] },
   { id: 'blackrock', name: 'Black Rock', runs: [83] },
   { id: 'punchball', name: 'Punchball', runs: [75] },
-  { id: 'mannlichen', name: 'Männlichen to Grindelwald', from: [-1937, -4564], to: [2850, -5214] },
-  { id: 'wengen', name: 'Kleine Scheidegg to Wengen', runs: [87] },
+  { id: 'mannlichen', name: 'Männlichen to Grindelwald', from: [-1937, -4564], to: [2850, -5214], skip: 36 }, // past the signpost
+  { id: 'wengen', name: 'Kleine Scheidegg to Wengen', runs: [87], out: 190 }, // before the lanes of the village
   { id: 'grund', name: 'Kleine Scheidegg to Grund', runs: [61] },
   { id: 'schilthorn', name: 'Schilthorn', runs: [35] },
   { id: 'direttissima', name: 'Direttissima', runs: [34] },
@@ -146,10 +147,10 @@ function best(id, list, f) {
   if (!all[0]) throw new Error(`No room for a sign of ${id}`)
   return { ...all[0], sign: all[0].spot.at }
 }
-function course({ id, name, colour, pts, skip = 0}, place) {
+function course({ id, name, colour, pts, skip = 0, out = OUT }, place) {
   const whole = resample(pts, STEP),
     back = Math.ceil(6 / STEP),
-    end = whole.length - Math.round(OUT / STEP)
+    end = whole.length - Math.round(out / STEP)
   // The start may move a little way down the run, to where there is a better place for its sign.
   const { first, sign } = best(
     id,

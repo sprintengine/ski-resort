@@ -71,16 +71,16 @@ export function track(run, dt, from, to) {
 // How a trap measures: the seconds between its two beams, which are BEAMS metres apart. `air` is how much of it was flown.
 export const BEAMS = 30
 export const beam = (t, which) => [...t[which], t.yaw, t.w]
-export const newTrap = (trap) => ({ trap, t: 0, on: false, air: 0 })
+export const newTrap = (trap) => ({ trap, a: beam(trap, 'a'), b: beam(trap, 'b'), t: 0, on: false, air: 0 })
 // Answers with the speed in metres a second once somebody has gone through both beams, on their skis for half of it at least.
 export function measure(m, dt, from, to, air) {
   const { trap } = m
   if (!m.on) {
-    const f = through(beam(trap, 'a'), ...from, ...to)
+    const f = through(m.a, ...from, ...to)
     if (typeof f === 'number') Object.assign(m, { on: true, t: dt * (1 - f), air: 0 })
     return null
   }
-  const f = through(beam(trap, 'b'), ...from, ...to)
+  const f = through(m.b, ...from, ...to)
   if (air) m.air += dt
   if (typeof f !== 'number') {
     m.t += dt

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import { test } from 'node:test'
 import { clockOf, find, gap, measure, newRun, newTrap, through, track } from '../public/course.js'
 import { COURSES, TRAPS } from '../public/courses.js'
+import { apart, readVillage } from '../public/houses.js'
 import { build } from '../public/world.js'
 import { long, resample, text } from '../tools/courses.js'
 
@@ -35,6 +36,20 @@ test('no two signs stand in each other, and each is close to its start', () => {
     const signs = [...list.map((c) => c.sign), ...TRAPS[area].flatMap((t) => (t.warn ? [t.board, t.warn] : [t.board]))]
     signs.forEach((a, i) => signs.forEach((b, j) => i < j && assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 12, `${area} ${i} ${j}`)))
     for (const c of list) assert.ok(Math.hypot(c.sign[0] - c.gates[0][0], c.sign[1] - c.gates[0][1]) < 40, c.id)
+  }
+})
+test('nothing stands on the straight way from the start to the first gate, or around the finish', async () => {
+  const { houses, signs } = await readVillage(fs.readFileSync(new URL('../public/wengen/village.bin', import.meta.url)))
+  for (const { id, gates } of COURSES.wengen) {
+    const [a, b] = gates,
+      n = Math.ceil(Math.min(60, Math.hypot(b[0] - a[0], b[1] - a[1]))),
+      l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    for (let i = -3; i < n; i++) {
+      const [x, z] = [a[0] + ((b[0] - a[0]) * i) / l, a[1] + ((b[1] - a[1]) * i) / l]
+      assert.ok(!signs.some((s) => Math.hypot(s.x - x, s.z - z) < 4), `a signpost on ${id}`)
+    }
+    const [x, z] = gates.at(-1)
+    assert.ok(!houses.some((h) => apart(h, x, z) < 12), `a house at the finish of ${id}`)
   }
 })
 // Goes through the points at one speed, and answers with everything that happened.
