@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import * as THREE from 'three'
 import { DETAIL } from '../public/facade.js'
 import { bake, choose, lamps, lantern, MADE, pieces, SHAPES } from '../public/homes.js'
 import { inside, solids } from '../public/houses.js'
 import { gable } from '../public/trim.js'
 
+const both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
 test('a house takes a shape that is near to it in size, and is stretched to its own footprint', () => {
   for (const [w, d, wall] of [
     [9, 9, 5.5],
@@ -105,4 +107,18 @@ test('the tower of a church is solid where it is drawn', () => {
 test('both halves of a gable face the same way as the wall under them', () => {
   for (const g of gable(10, 5, 3, 0, 'ffffff', '000000'))
     for (let i = 0; i < g.attributes.normal.count; i++) assert.equal(g.attributes.normal.getZ(i), -1)
+})
+test('no boards show through the snow on a roof, however big it is', () => {
+  const down = new THREE.Raycaster()
+  for (const [i, s] of SHAPES.entries()) {
+    if (s.style === 'church') continue // its tower stands in the way
+    const meshes = pieces(i, 0).map((g) => Object.assign(new THREE.Mesh(g, both), { kind: g.attributes.col.getW(0) % 8 })),
+      over = s.d / 2 + (s.style === 'barn' ? 0.6 : 1.1)
+    for (const end of [-1, 1])
+      for (const v of [0.08, 0.5, 1])
+        for (let u = -0.92; u < 0.93; u += 0.08) {
+          down.set(new THREE.Vector3(u * (s.w / 2), 60, end * (over - v)), new THREE.Vector3(0, -1, 0))
+          assert.equal(down.intersectObjects(meshes)[0].object.kind, MADE.snow, `shape ${i}: ${u}, ${v} from the end ${end}`)
+        }
+  }
 })

@@ -332,7 +332,8 @@ function cover(out, { w, d, h, r, level, barn, roll }) {
                 full = sqrt(max(0, 1 - abs(a) ** 9)) * sqrt(max(0, 1 - abs(b) ** 11)),
                 wave = 0.1 * sin(x * 1.7 + lump) + 0.07 * sin(x * 3.9 + lump * 2),
                 deep = thick + 0.13 * sin(x * 0.9 + lump) * sin(b * 5 + lump),
-                tall = h + r - soft * pitch + 0.12 + full * deep - (1 - full) * (0.06 + 0.08 * sin(b * 11 + lump + x)),
+                lip = 0.06 + 0.08 * sin(b * 11 + lump + x) - 0.2 * b ** 6 * (1 - a ** 8), // at the gables it stays above the boards
+                tall = h + r - soft * pitch + 0.12 + full * deep - (1 - full) * lip,
                 l = Math.hypot(1, pitch)
               return [x, tall, b * (over + 0.18 + wave * abs(b) ** 6), [sign(x || 1) / l, -pitch / l, 0]]
             },

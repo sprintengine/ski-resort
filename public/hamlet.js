@@ -3,7 +3,7 @@
 // near, dot by dot, so that nothing ever pops in.
 import * as THREE from 'three'
 import { BRUSHF, LIGHT, mat, poster, RICH, wet } from './paint.js'
-import { FACADE, FACADE_IN } from './facade.js'
+import { DETAIL, FACADE, FACADE_IN } from './facade.js'
 import { bake, CHURCH, chimney, choose, FOOT, lamps, lantern, MADE, parts, pieces, SHAPES, speck } from './homes.js'
 import { rise, roof } from './houses.js'
 import { face, frame, letters, sheet, TALL, WIDE } from './boards.js'
@@ -26,7 +26,7 @@ const HOUSE = `attribute vec4 nor,dir,col,cor,here,size,more,tone;attribute vec2
  vec2 spin(vec2 p,vec2 r){return vec2(p.x*r.x+p.y*r.y,p.y*r.x-p.x*r.y);}
  void main(){gl_Position=vec4(2.,2.,2.,1.);u=vec2(-9.);float foot=snug>.5?hgt(here.xz)+here.y:here.y+more.y*(1.-nearby(here.xz)),d=length(vec3(here.x,foot,here.z)-cameraPosition);melt=vec2(band.x>0.?smoothstep(band.x*${1 - MELT},band.x,d):1.,smoothstep(band.y*${1 - MELT},band.y,d));if(melt.x<=0.||melt.y>=1.)return;
  float own=floor(col.w*255.+.5),kind=mod(own,8.),over=mod(floor(own/8.),2.),id=floor(own/16.);vec2 r=vec2(cos(here.w),sin(here.w));
- vec3 k=vec3(size.x,position.y<0.?more.x:position.y>tall?size.w:size.y,size.z),q=position*k;if(position.y>tall)q.y=tall*size.y+(position.y-tall)*size.w;vec2 past=max(abs(position.xz)-walls.xy,0.);if(position.y>walls.z)past.x=0.;q.xz-=sign(position.xz)*past*(k.xz-1.);
+ vec3 k=vec3(size.x,position.y<0.?more.x:position.y>tall?size.w:size.y,size.z),q=position*k;if(position.y>tall)q.y=tall*size.y+(position.y-tall)*size.w;vec2 past=max(abs(position.xz)-walls.xy,0.);if(position.y>walls.z||(cor.z<=0.&&cor.x==${DETAIL.ice}.))past.x=0.;q.xz-=sign(position.xz)*past*(k.xz-1.);
  vec3 n=nor.xyz/k;n.xz=spin(n.xz,r);n=normalize(n);vec3 w=vec3(here.x,foot,here.z);w.y+=q.y;w.xz+=spin(q.xz,r);float vz=-(viewMatrix*vec4(w,1.)).z,fore=vz*mix(.004,.0075,smoothstep(150.,800.,vz));
  vec3 a=col.rgb;float em=0.,home=step(.02,more.w);
  if(kind==${MADE.wood}.)a*=tone.rgb;else if(kind==${MADE.base}.)a*=mix(vec3(.74,.72,.8),vec3(1.),tone.w);else if(kind==${MADE.board}.)a=tone.rgb;
