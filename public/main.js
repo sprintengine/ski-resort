@@ -1025,12 +1025,15 @@ function report(now) {
       ),
   )
 }
-// A friend in a queue does not say how far they are in their stride, so that comes from how far they get.
-function onFoot(f, p, last) {
-  const gone = Math.min(0.3, Math.hypot(p.x - last.x, p.z - last.z))
+// A friend in a queue does not say how far they are in their stride, so that comes from how far they get. Nobody walks that fast on the way
+// in and on the way off, where they glide.
+function onFoot(f, p, last, dt) {
+  const gone = Math.min(0.3, Math.hypot(p.x - last.x, p.z - last.z)),
+    glides = gone > 3.9 * dt && gone < 9 * dt
   f.steps += gone / 1.6
-  f.push = mix(f.push || 0, gone > 0.004 ? 1 : 0, 0.12)
-  return { crouch: 0.08, walk: 1, pole: f.push, stride: f.steps }
+  f.push = mix(f.push || 0, gone > 0.004 && !glides ? 1 : 0, 0.12)
+  f.foot = mix(f.foot ?? 1, glides ? 0 : 1, 0.12)
+  return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps }
 }
 function showFriends(now, dt) {
   for (const f of friends.values()) {
@@ -1048,7 +1051,7 @@ function showFriends(now, dt) {
     if (seat) p.copy(f.o.position)
     else if (flags & ELSEWHERE) {
       stand(f.o, p, V(0, 1, 0), yaw)
-      f.o.pose(onFoot(f, p, last))
+      f.o.pose(onFoot(f, p, last, dt))
     } else if (flags & FALLEN) {
       if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world)
       f.doll.hip.lerp(p, ease(1.2, dt))
@@ -1082,7 +1085,7 @@ function showFriends(now, dt) {
         holds((f.look ??= { grab: 0, grip: 1 }), flags & TRICK ? shapeOf(flags) : 0, dt)
         f.o.pose(
           flags & QUEUE
-            ? onFoot(f, p, last)
+            ? onFoot(f, p, last, dt)
             : {
                 crouch,
                 lean,
@@ -2087,7 +2090,10 @@ function frame(now) {
   rides?.update(sec, cam.position, dt)
   lift.update(clock.liftSeconds(sec), now)
   moveQueue(chair, dt)
-  const speed = me.v.length()
+  const speed = me.v.length(),
+    queues = wait || rides?.on
+  // They get off a chair and a drag lift as they sat there, and walk out of a cabin.
+  if (ride || queues?.mode === 'ride') look.walk = ride || /chair|drag/.test(queues.lift.kind) ? 0 : 1
   if (doll) doll.draw(acc * 120)
   else if (rides?.pose(me, hero)) {
     // It has put you in your seat.
@@ -2132,7 +2138,8 @@ function frame(now) {
       1,
     )
     look.brake += ((me.mode === 'stop' && !me.air ? 1 : 0) - look.brake) * ease(8, dt)
-    look.walk += ((wait || rides?.on ? 1 : 0) - look.walk) * ease(6, dt)
+    // On foot as far as the lift, but not on the way into the queue and on the way off, which is much faster than anybody walks.
+    look.walk += ((queues && queues.mode !== 'glide' && queues.mode !== 'off' ? 1 : 0) - look.walk) * ease(6, dt)
     look.crouch += (crouch - look.crouch) * ease(13, dt)
     look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
     holds(look, me.trick?.shape || 0, dt)
