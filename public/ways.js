@@ -515,7 +515,7 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
   const at = spot(lane, min(s, mouth)),
     // Past the mouth it is straight on, whichever way the queue comes from.
     past = max(0, s - mouth),
-    over = q.from ? 1 - clamp(q.t / 0.8, 0, 1) : 0
+    over = q.from ? 1 - clamp((q.over = (q.over || 0) + dt) / 0.8, 0, 1) : 0 // not by q.t, which begins again when they turn round
   q.off ??= q.from && [q.from[0] - at.x, q.from[1] - at.z]
   const x = at.x - sin(at.yaw) * past + (over && q.off[0] * over),
     z = at.z - cos(at.yaw) * past + (over && q.off[1] * over),

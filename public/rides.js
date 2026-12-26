@@ -905,7 +905,11 @@ export function rides(
   function waits() {
     const { lift: l, station: s } = on
     if (l?.loop) on.ticket = hold(l, on.lane, ticket(l, on.lane, on.s))
-    else if (s && needed(trains.due(s.i, sec))) calls.push((on.call = { station: s.i, t0: sec, t1: 0, who: 'me' }))
+    if (!s) return
+    // The train that they called before is still here or on its way, so it waits for them after all.
+    const mine = calls.find((c) => c.who === 'me' && c.station === s.i && !c.over && (!c.t1 || sec < c.t1))
+    if (mine) Object.assign(mine, { t1: 0 })
+    if (mine || needed(trains.due(s.i, sec))) on.call = mine || calls[calls.push({ station: s.i, t0: sec, t1: 0, who: 'me' }) - 1]
   }
   // Whoever is on their way out turns round.
   function again() {

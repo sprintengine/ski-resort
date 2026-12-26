@@ -249,6 +249,18 @@ test('you can turn back while you glide, in the queue and at the seat, but not w
     assert.ok(hypot(me.p.x - door.x, me.p.z - door.z) < 5, 'they come out where they went in')
     assert.ok(me.v.x * sin(door.yaw) + me.v.z * cos(door.yaw) < -2, 'on their way out')
   }
+  // Somebody who came in from beside the ropes steps over once, and never jumps, whatever they press then.
+  me = from(door, 0, 0, 0, flat)
+  me.p.x += cos(door.yaw) * 3
+  me.p.z -= sin(door.yaw) * 3
+  q = W.joins(me, W.wayIn(me, door, flat))
+  for (let i = 0, was = me.p.clone(); i < 400; i++) {
+    if (i === 150) W.quits(q)
+    if (i === 200) W.backIn(q)
+    W.moveIn(q, me, 1 / 60, REST, 0, on)
+    assert.ok(me.p.distanceTo(was) < 0.15, `jumps ${me.p.distanceTo(was)} m in picture ${i}`)
+    was = me.p.clone()
+  }
   // Whoever is still on the way out can turn round.
   ;[me, q] = begin()
   until(me, q, REST, 40, (q) => q.mode === 'lane' && q.s < 6)

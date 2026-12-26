@@ -245,6 +245,25 @@ test('you can always leave a platform, also after you have chosen, and the train
   assert.equal(friend.hum, quiet.hum)
   assert.equal(api.hum, quiet.hum)
 })
+test('whoever leaves a platform and goes back in gets the train that they had called, and not a second one', async () => {
+  const s = stations.find((s) => s.name === stops[1])
+  await bring(...mouth(s.lane))
+  let t = noon
+  while (!needed(planned.trains.due(s.i, t))) t++
+  const me = comes(s.lane)
+  api.enter(me, t)
+  const { call } = api.on
+  assert.ok(call)
+  t = await run(api, me, t, 2, () => false)
+  api.press('KeyE')
+  t = await run(api, me, t, 0.9, () => false)
+  assert.ok(call.t1 > t)
+  api.press('KeyE')
+  assert.equal(api.on.mode, 'lane')
+  assert.equal(api.on.call, call)
+  assert.equal(call.t1, 0)
+  api.drop()
+})
 test('nobody gets on when nothing leaves any more, and whoever waits then can ski out again', async () => {
   const loops = planned.lifts.filter((l) => l.loop),
     long = loops.find((l) => l.loop.secs > 140) || loops.reduce((a, b) => (b.loop.secs > a.loop.secs ? b : a))
