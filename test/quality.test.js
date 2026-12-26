@@ -31,6 +31,14 @@ test('the size of the strokes comes on top of the quality', () => {
   assert.deepEqual(choice('toString', 'constructor'), QUALITY.medium, 'a name that nobody knows')
   assert.equal(QUALITY.high.grain, 0.88, 'the list itself is left alone')
 })
+test('light and paint come with the quality, unless somebody says otherwise', () => {
+  const { relief, rays, cast } = QUALITY.ultra
+  assert.ok(relief && rays && cast)
+  for (const k of ['phone', 'hand', 'low', 'medium', 'high']) assert.ok(!QUALITY[k].relief && !QUALITY[k].rays && !QUALITY[k].cast, k)
+  assert.equal(choice('ultra', 'normal', 'plain').relief, 0)
+  assert.equal(choice('medium', 'normal', 'full').cast, cast)
+  assert.deepEqual(choice('high', 'normal', 'auto'), QUALITY.high)
+})
 test('the graphics card decides where to begin', () => {
   for (const [card, touch, want] of [
     ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11 vs_5_0 ps_5_0, D3D11)', false, 'ultra'],

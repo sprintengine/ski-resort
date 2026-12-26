@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { area } from './areas.js'
 import { BONES } from './body.js'
+import { AIR, BEAMS, CAST, caster, HAZE_OF, RELIEF, RELIEF_IN } from './daylight.js'
 import { BODY, CLOTH } from './cloth.js'
 import { CELL, S, HALF, rnd } from './world.js'
 import { REACH } from './lines.js'
@@ -87,14 +88,31 @@ const AREA = area(),
 // wind off, and it leaves hardly any: they were blue bands right across the meadows of the villages. `above` is how high the place is.
 const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
 export { HAZE, UV }
+const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze as far as this.
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 1, near: 1, far: Infinity, spare: false, fine: false, houses: 55 }
-export function rich({ grain, close, trees, near, far = Infinity, spare = false, fine = false, houses }) {
+export const RICH = { close: true, trees: 1, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0 }
+export function rich({ grain, close, trees, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0 }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, near, far, spare, fine, houses })
+  Object.assign(RICH, { close, trees, near, far, spare, fine, houses, relief, rays, cast })
+  const now = defines()
+  if (JSON.stringify(now) === JSON.stringify(chosen)) return
+  chosen = now
+  for (const m of all) {
+    m.defines = { ...now }
+    m.needsUpdate = true
+  }
 }
+// What the shaders are told about the choice. They are made anew when that changes, so that whatever is left out costs nothing.
+const all = new Set(),
+  defines = () => ({
+    ...(RICH.relief && { RELIEF: RICH.relief }),
+    ...((RICH.rays || RICH.cast) && { AIRY: 1 }),
+    ...(RICH.rays && { RAYS: 1 }),
+    ...(RICH.cast && { CAST: 1 }),
+  })
+let chosen = {}
 export const U = {
   hT: { value: null },
   tall: { value: null },
@@ -121,6 +139,15 @@ export const U = {
   shA: { value: null },
   shB: { value: null },
   shMix: { value: 0 },
+  air: { value: null }, // how high up the shadows reach, see daylight.js
+  beams: { value: null }, // how much sun is in the haze, for this picture
+  beamsM: { value: new THREE.Matrix4() },
+  beamsI: { value: new THREE.Matrix4() },
+  castT: { value: null }, // and the trees and houses near by, as the sun sees them
+  castM: { value: new THREE.Matrix4() },
+  castOn: { value: 0 },
+  impasto: { value: 1 }, // how thick the paint is
+  misty: { value: 1 }, // and how much haze there is for the sun to shine on
   trk: { value: null },
   trkH: { value: 8 },
   trkF: { value: 1 },
@@ -238,9 +265,14 @@ float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fr
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 ${WRAPS ? DISTANT : ''}float hgt(vec2 p){${WRAPS ? `float near=nearby(p),away=near<1.?farhgt(p):0.;if(near<=0.)return away;vec2 q=${GRID('p')};ivec2 i=ivec2(floor(q));` : `vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);`}vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i${W},0).r,texelFetch(hT,(i+ivec2(1,0))${W},0).r,f.x),mix(texelFetch(hT,(i+ivec2(0,1))${W},0).r,texelFetch(hT,(i+ivec2(1,1))${W},0).r,f.x),f.y);${WRAPS ? 'return mix(away,h,near);' : `return h-.3*length(max(abs(p)-${HALF - 4}.,0.));`}}
-float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
+${AIR({
+  uv: UV,
+  inside: WRAPS ? (p) => `all(lessThan(abs((${p}-vec2(${AREA.west}.,${AREA.north}.))/${CELL}.-square-${S / 2}.),vec2(${S / 2 - 3}.)))` : (p) => `(max(abs(${p}.x),abs(${p}.y))<${HALF - 3}.)`,
+  reach: REACH_OF_HAZE,
+  thick: WRAPS ? 3200 : 1500,
+})}${CAST}float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
 ${WRAPS ? WALLS : ''}vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
-${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=mix(away.w,s,k);b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
+${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=shaped(p,mix(away.w,s,k));b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);s=shaped(p,s);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shA,st,l${LESS}).r,textureLod(shB,st,l${LESS}).r,shMix),l);}
 // How much of a slope is rock, from the way that it faces. Then what the rock there looks like, and how much snow lies on it.
 float bare(vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
@@ -254,28 +286,37 @@ float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  snowy=1.;return c;}
-${FLOOD}vec3 fogc(vec3 c,vec3 p){c=flooded(c,p.xz);vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));return mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/${HAZE}.,1.35)));}
+${FLOOD}vec3 fogc(vec3 c,vec3 p){c=flooded(c,p.xz);vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));c=mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/${HAZE}.,1.35)));
+#ifdef RAYS
+ c=shone(c,p,1.);
+#endif
+ return c;}
 `
 // A corner that is behind you stays where it is, so that the graphics card can cut the shape off there. All four corners of a brush
 // stroke are given the same place, so a stroke that is behind you shrinks to nothing.
 const PLACE = `vec4 place(vec3 w,vec2 o,float bias){vec4 v=viewMatrix*vec4(w,1.);vec4 c=projectionMatrix*v;float z=min(v.z+bias,-.31);if(v.z>-.35)return c;c.z=(projectionMatrix[2][2]*z+projectionMatrix[3][2])/(-z)*c.w;c.xy+=o/res*2.*c.w;return c;}
 vec2 along(vec3 w,vec3 d){vec3 v=(viewMatrix*vec4(w,1.)).xyz,e=mat3(viewMatrix)*d;float z=max(-v.z,.5);return foc*(e.xy/z+v.xy*e.z/(z*z));}
 `
-export const BRUSHF = `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;gl_FragColor=vec4(c.rgb+(b.r-.5)*.085+h*.14,b.a*c.a);}`
+export const BRUSHF = `uniform sampler2D brush;uniform vec3 c_lit,c_deep,c_shade;${RELIEF_IN}varying vec2 u;varying vec4 c;${RELIEF}void main(){vec4 o=laidOn(u,c.rgb);gl_FragColor=vec4(o.rgb,o.a*c.a);}`
 const quadGeo = () => {
   const g = new THREE.InstancedBufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3))
   g.setIndex([0, 1, 2, 0, 2, 3])
   return g
 }
-export const mat = (vs, fs, o = {}) =>
-  new THREE.ShaderMaterial({
+export const mat = (vs, fs, o = {}) => {
+  const m = new THREE.ShaderMaterial({
     uniforms: { ...U, ...(o.u || {}) },
+    defines: { ...chosen },
     vertexShader: COMMON + PLACE + vs,
     fragmentShader: fs,
     side: THREE.DoubleSide,
     ...(o.p || {}),
   })
+  all.add(m)
+  m.addEventListener('dispose', () => all.delete(m))
+  return m
+}
 export const wet = { transparent: true, depthWrite: false }
 const add = (scene, geo, m, order) => {
   const o = new THREE.Mesh(geo, m)
@@ -461,7 +502,7 @@ function plate(fragment, extra = {}) {
     gl.setRenderTarget(null)
   }
 }
-const blank = new THREE.Camera()
+const blank = new THREE.Camera() // it stands where the real one does, for the plates that ask
 // A phone has them half as wide, because every dot looks a long way towards the sun.
 const SHADE = globalThis.matchMedia?.('(pointer: coarse)').matches ? S / 2 : S
 const shade = () =>
@@ -475,7 +516,7 @@ const shade = () =>
 // Which pictures of the shadows have been begun and which are being shown, and whether somebody waits for the next one.
 const shadows = { begun: 0, done: 0, wanted: false }
 export const move = ([c, r]) => U.square.value.set(c * 256, r * 256)
-let paintSky, castShadow, castFar, front, behind
+let paintSky, castShadow, castFar, front, behind, paintAir, airRT
 const STRIPS = 96
 let strip = 0,
   moved = 0
@@ -512,7 +553,29 @@ function wideShadows() {
   castFar = (gl, from, to) => own.forEach((draw) => draw(gl, from, to))
 }
 // Keeps the sky and the shadows up with the sun. A new set of shadows is drawn out of sight, and then faded in.
+// How high up the shadow of everything reaches over a place: a ray goes towards the sun from there, and whatever it finds is lowered by
+// as much as the ray has climbed.
+function openAir() {
+  const far = WRAPS
+    ? `vec2 w=(p-vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))*${f1(CELL)};s=max(s*${f1(CELL)},60.);for(int i=0;i<58;i++){top=max(top,farhgt(w+d*s)-s*up);s*=1.09;}`
+    : ''
+  paintAir = plate(
+    `uniform highp sampler2D tall;uniform vec3 from;varying vec2 v;void main(){vec2 c=v*${S}.-.5,p=${WRAPS ? `square+mod(c-square,${S}.)` : 'c'};float top=texelFetch(hT,ivec2(c),0).r-30.,l=max(length(from.xz),.001);vec2 d=from.xz/l;float up=max(from.y,.05)/l,s=1.2;
+    for(int i=0;i<88;i++){vec2 q=p+d*s${WRAPS ? '' : ''};if(min(q.x${WRAPS ? '-square.x' : ''},q.y${WRAPS ? '-square.y' : ''})<1.||max(q.x${WRAPS ? '-square.x' : ''},q.y${WRAPS ? '-square.y' : ''})>${S - 2}.)break;top=max(top,texelFetch(tall,ivec2(floor(q+.5))${WRAPS ? `&${S - 1}` : ''},0).r-s*${f1(CELL)}*up);s+=max(.9,s*.055);}
+    ${far}gl_FragColor=vec4(top,0.,0.,1.);}`,
+    { from: castSun, tall: U.tall, air: { value: null } },
+  )
+  airRT = new THREE.WebGLRenderTarget(S / 2, S / 2, {
+    ...(WRAPS && { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }),
+    depthBuffer: false,
+    minFilter: THREE.LinearFilter,
+    format: THREE.RedFormat,
+    type: THREE.FloatType,
+  })
+  U.air.value = airRT.texture
+}
 function prepare() {
+  if ((RICH.rays || RICH.cast) && !paintAir) openAir()
   if (!paintSky) {
     paintSky = plate(
       HEAVEN +
@@ -537,6 +600,7 @@ function draw(gl, k) {
   castShadow(gl, behind, k / STRIPS, (k + 1) / STRIPS)
   castFar?.(gl, k / STRIPS, (k + 1) / STRIPS)
   paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS)
+  if (RICH.rays || RICH.cast) paintAir(gl, airRT, k / STRIPS, (k + 1) / STRIPS)
 }
 // Both pictures of the shadows are painted, so there is nothing left to blend.
 function settled(now) {
@@ -561,8 +625,13 @@ export async function develop(gl, breathe) {
   }
   settled(performance.now())
 }
+let airy = false // whether the picture of the shadows in the air has been painted since somebody wanted it
 export function follow(gl, now, all) {
   prepare()
+  if (airy !== !!(RICH.rays || RICH.cast)) {
+    airy = !airy
+    if (airy) paintAir(gl, airRT, 0, 1)
+  }
   if (all) {
     castSun.value.copy(U.sun.value)
     for (let n = 0; n < 2; n++) {
@@ -634,7 +703,11 @@ const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraP
  if(g.w>.6){float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
   float ph=at/.125,wide=fwidth(ph),K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))*(1.-.75*smoothstep(.3,.8,trod.g));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}
  vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(78.,30.,d);
- float dark=clamp(-by*1.5,0.,.6),light=clamp(by*1.3,0.,.5)*(.35+.65*l);float f=lamplight(p);vec4 o=vec4(mix(mix(c_deep,c_shade,.45+.4*l),vec3(.62,.53,.64),f)*dark+mix(mix(c_shade,c_lit*1.02,l),vec3(1.,.97,.88),f)*light,dark+light);
+ float dark=clamp(-by*1.5,0.,.6),light=clamp(by*1.3,0.,.5)*(.35+.65*l);float f=lamplight(p);
+#ifdef RELIEF
+ dark*=.8;light*=.8;
+#endif
+ vec4 o=vec4(mix(mix(c_deep,c_shade,.45+.4*l),vec3(.62,.53,.64),f)*dark+mix(mix(c_shade,c_lit*1.02,l),vec3(1.,.97,.88),f)*light,dark+light);
  float far=smoothstep(34.,12.,d);if(far*l>0.){float cell=.014*exp2(max(0.,floor(log2(px*1.6/.014))));vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
   float hit=smoothstep(.93,.99,dot(reflect(v,normalize(n1+(h.xyz-.5)*1.7)),sun))*smoothstep(.6,.85,n.y)*smoothstep(1.3,.5,length(inverse(mat2(dFdx(p),dFdy(p)))*(fract(q)-.5)*cell))*step(.6,h.w);o.rgb+=c_lit*hit*far*l*.9;}
  float r=dot(g.xy,g.xy)*off>.27?bare(g.xy,textureLod(nT,p/431.,0.).w)*off:0.;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
@@ -760,6 +833,14 @@ export function terrain(scene, world) {
     21,
   )
   const rocks = boulders(scene, world)
+  // The snow as the sun sees it. It lies a little lower there, so that no slope is covered in stripes of its own shadow.
+  crust = new THREE.Mesh(
+    new THREE.PlaneGeometry(160, 160, 160, 160).rotateX(-Math.PI / 2),
+    mat('uniform vec2 mid;void main(){vec2 p=mid+position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(p.x,hgt(p)-.6,p.y,1.);}', 'void main(){gl_FragColor=vec4(1.);}', {
+      u: { mid: { value: new THREE.Vector2() } },
+    }),
+  )
+  crust.frustumCulled = false
   const f = V3()
   return (cam) => {
     mid.value.set(Math.round(cam.position.x / 2) * 2, Math.round(cam.position.z / 2) * 2)
@@ -977,6 +1058,7 @@ function treeShape(kind, level) {
 // A stroke that is nearly level with you would be drawn across the whole picture, so it is left out, and none is ever drawn much
 // longer than it is. A tree between the camera and `who` gives way, and so does one whose branches they are under, while its shadow stays.
 // `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
+let wood, crust, near, paintBeams, beamsRT
 export function forest(scene, trees, most = trees.length) {
   // What is left of the height of one where the ground is only a coarse map, or too far away for trees.
   const SHRUNK = WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''
@@ -986,7 +1068,7 @@ export function forest(scene, trees, most = trees.length) {
    float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
    o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
    o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
-   float s=dot(n,sun),l=smoothstep(-.2,.5,s+(q-.5)*.22);vec3 col;
+   basked=sunlit(w,max(3.5,h*.45));float s=dot(n,sun),l=smoothstep(-.2,.5,s+(q-.5)*.22)*basked;vec3 col;
    vec3 white=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,s+n.y*.35)),c_lit,l);white=mix(white,c_warm,l*(1.-l)*1.5);if(own.x>.5&&own.x<1.5)white=mix(white,mix(c_shade,c_deep,.35),.62*own.z);
    vec3 green=mix(c_treeB,c_treeA,(l*.62+q*.3)*(1.-own.z*.8))*mix(vec3(.8,1.08,1.02),vec3(1.),.35);
    if(own.x<.5)col=green*(1.-.3*own.z);else if(own.x<1.5)col=white;else col=lamp(vec3(.5,.29,.22),n,0.);
@@ -1000,8 +1082,8 @@ export function forest(scene, trees, most = trees.length) {
   // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
   const rich = mat(
     shape,
-    `uniform sampler2D brush;varying vec2 u;varying vec4 c;void main(){vec4 b=texture2D(brush,u);float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;if(c.a<1.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>=c.a)discard;
-   if(u.x<-1.){gl_FragColor=vec4(c.rgb,1.);return;}float a=smoothstep(.4,.7,b.a);if(a<.1)discard;gl_FragColor=vec4(c.rgb+(b.r-.5)*.1+h*.14,a);}`,
+    `uniform sampler2D brush;uniform vec3 c_lit,c_deep,c_shade;${RELIEF_IN}varying vec2 u;varying vec4 c;${RELIEF}void main(){vec4 b=laidOn(u,c.rgb);if(c.a<1.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>=c.a)discard;
+   if(u.x<-1.){gl_FragColor=vec4(c.rgb,1.);return;}float a=smoothstep(.4,.7,b.a);if(a<.1)discard;gl_FragColor=vec4(b.rgb,a);}`,
     { p: { alphaToCoverage: true } },
   )
   const plain = mat(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`)
@@ -1013,7 +1095,7 @@ export function forest(scene, trees, most = trees.length) {
     LIGHT +
       `attribute vec4 tree;attribute float sd,larch;varying vec3 a,b;varying vec4 u;void main(){float h=tree.w${SHRUNK};vec3 w=tree.xyz,away=w-cameraPosition;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z);
      vec3 side=normalize(vec3(-away.z,0.,away.x));w+=(side*position.x*(.86+.3*fract(sd*17.))+vec3(0.,position.y,0.))*h;vec3 n=normalize(side*sign(position.z)*.8+vec3(0.,.45,0.)-.5*normalize(vec3(away.x,0.,away.z)));
-     float q=fract(sd*7.),s=dot(n,sun),l=smoothstep(-.2,.5,s+(q-.5)*.22);vec3 white=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,s+n.y*.35)),c_lit,l);white=mix(white,c_warm,l*(1.-l)*1.5);
+     float q=fract(sd*7.),s=dot(n,sun),l=smoothstep(-.2,.5,s+(q-.5)*.22)*sunlit(w,max(3.5,h*.45));vec3 white=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,s+n.y*.35)),c_lit,l);white=mix(white,c_warm,l*(1.-l)*1.5);
      vec3 green=mix(c_treeB,c_treeA,l*.62+q*.3)*mix(vec3(.8,1.08,1.02),vec3(1.),.35),haze=mix(green,white,.5);if(larch>.5){green=lamp(vec3(.5,.29,.22),n,0.);white=haze=mix(green,white,.35);}
      float far=.55*smoothstep(260.,1000.,vz);a=fogc(mix(green*.8,haze,far),w);b=fogc(mix(white,haze,far),w);u=vec4(position.xy,smoothstep(7.,16.,foc/vz*h),q);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     `varying vec3 a,b;varying vec4 u;void main(){float tier=fract(u.y*(3.2+u.w)-abs(u.x)*(1.5+u.w)+u.w*3.);gl_FragColor=vec4(mix(a,b,mix(.34,tier*tier*.85+.05,u.z)),1.);}`,
@@ -1104,14 +1186,15 @@ export function forest(scene, trees, most = trees.length) {
         }
       }
   }
+  wood = { shapes: kinds.map((k) => k[1].g), groves }
   // Where the ground follows you, no grove belongs to two pieces of it.
   return { plant, fell: (trees) => trees.forEach((t) => groves.delete(keyOf(t))) }
 }
 // Solid things: a plain shape underneath, and strokes laid over its surface.
-export const LIGHT = `vec3 lamp(vec3 col,vec3 n,float em){float l=smoothstep(-.25,.75,dot(n,sun));vec3 s=col*mix(c_deep,vec3(.75),.35)*1.05;return mix(mix(s,col*mix(vec3(1.),c_lit,.7)*1.06,l),col,em);}`
+export const LIGHT = `vec3 lamp(vec3 col,vec3 n,float em){float l=smoothstep(-.25,.75,dot(n,sun))*basked;vec3 s=col*mix(c_deep,vec3(.75),.35)*1.05;return mix(mix(s,col*mix(vec3(1.),c_lit,.7)*1.06,l),col,em);}`
 const SOLID = (at) => [
   LIGHT +
-    `attribute vec4 col;varying vec4 c;void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);c=vec4(fogc(lamp(col.rgb,n,col.a),w.xyz),1.);gl_Position=${at};}`,
+    `attribute vec4 col;varying vec4 c;void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);basked=sunlit(w.xyz,3.);c=vec4(fogc(lamp(col.rgb,n,col.a),w.xyz),1.);gl_Position=${at};}`,
   `varying vec4 c;void main(){gl_FragColor=c;}`,
 ]
 const solid = mat(...SOLID('projectionMatrix*viewMatrix*w'))
@@ -1119,8 +1202,8 @@ const solid = mat(...SOLID('projectionMatrix*viewMatrix*w'))
 const NOWHERE = V3(0, -1e3, 0)
 const housed = mat(
   LIGHT +
-    `${FACADE_IN}attribute vec4 col,mark;attribute vec2 span;attribute vec3 grain_;uniform vec3 porch;varying vec4 c;void main(){vec4 w=modelMatrix*vec4(position,1.);mat3 r=mat3(modelMatrix);vec3 n=normalize(r*normal);c=vec4(fogc(lamp(col.rgb,n,col.a),w.xyz),1.);
-  kin=vec4(mark.x,mark.w,1.,smoothstep(-.25,.75,dot(n,sun)));pane=vec4(mark.yz,span);lp=position;ln=normal;lt=grain_;lv=(w.xyz-cameraPosition)*r;pool=lp-porch;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    `${FACADE_IN}attribute vec4 col,mark;attribute vec2 span;attribute vec3 grain_;uniform vec3 porch;varying vec4 c;void main(){vec4 w=modelMatrix*vec4(position,1.);mat3 r=mat3(modelMatrix);vec3 n=normalize(r*normal);basked=sunlit(w.xyz,9.);c=vec4(fogc(lamp(col.rgb,n,col.a),w.xyz),1.);
+  kin=vec4(mark.x,mark.w,1.,smoothstep(-.25,.75,dot(n,sun))*basked);pane=vec4(mark.yz,span);lp=position;ln=normal;lt=grain_;lv=(w.xyz-cameraPosition)*r;pool=lp-porch;gl_Position=projectionMatrix*viewMatrix*w;}`,
   `${FACADE}varying vec4 c;void main(){gl_FragColor=facade(c.rgb);}`,
   { u: { porch: { value: NOWHERE } }, p: { alphaToCoverage: true } },
 )
@@ -1135,7 +1218,7 @@ const COATED = [
   LIGHT +
     `attribute vec4 iCol,iPos;attribute vec3 iNor,iTan;attribute vec2 iSize;varying vec2 u;varying vec4 c;void main(){gl_Position=vec4(2.,2.,2.,1.);vec4 w=modelMatrix*vec4(iPos.xyz,1.);vec3 n=normalize(mat3(modelMatrix)*iNor);if(dot(n,cameraPosition-w.xyz)<0.&&iPos.w<2.)return;
   vec3 d=mat3(modelMatrix)*iTan;float vz=-(viewMatrix*w).z;if(vz<max(.9,iSize.x*1.1))return;float px=foc/vz;vec2 z=along(w.xyz,d*iSize.x);float zl=min(length(z),iSize.x*px*1.5);vec2 e=zl>.01?normalize(z):vec2(1.,0.);float r=fract(iPos.w*7.7);
-  float ln=iPos.w<2.?max(zl,iSize.y*px):zl*1.15;vec2 sz=vec2(max(ln,2.),max(iSize.y*px,iPos.w<2.?1.2:1.3));vec3 k=lamp(iCol.rgb,n,iCol.a)+(r-.5)*.09;c=vec4(fogc(k,w.xyz),.96);u=vec2(position.x,position.y*.5+.5);
+  float ln=iPos.w<2.?max(zl,iSize.y*px):zl*1.15;vec2 sz=vec2(max(ln,2.),max(iSize.y*px,iPos.w<2.?1.2:1.3));basked=sunlit(w.xyz,3.);dither=.3+.4*r;vec3 k=lamp(iCol.rgb,n,iCol.a)+(r-.5)*.09;c=vec4(fogc(k,w.xyz),.96);u=vec2(position.x,position.y*.5+.5);
   gl_Position=place(w.xyz,e*(position.x-.5)*sz.x+vec2(-e.y,e.x)*position.y*sz.y*.5,.03+.002*vz);}`,
   BRUSHF,
 ]
@@ -1271,6 +1354,7 @@ export function inShade(o) {
   for (const m of o.children) m.material = m.material === coat ? shadedCoat : m.material === solid ? shadedSolid : m.material
   return o
 }
+const things = new Set()
 export function thing(g, coatG) {
   const late = g.userData.onSnow,
     walls = !!g.attributes.mark,
@@ -1285,6 +1369,7 @@ export function thing(g, coatG) {
   }
   b.renderOrder = 30
   o.add(a, b)
+  things.add(a)
   return o
 }
 // Many copies of one plain shape in a single go, for things that are too far away for strokes. Each has a place, a way that it is
@@ -1304,7 +1389,7 @@ export function copies(scene, shape, max) {
     mat(
       LIGHT +
         `attribute vec4 col,at;attribute vec2 how;varying vec4 c;void main(){float ct=cos(how.x),st=sin(how.x),cy=cos(at.w),sy=sin(at.w);mat3 m=mat3(cy,0.,-sy,0.,1.,0.,sy,0.,cy)*mat3(1.,0.,0.,0.,ct,st,0.,-st,ct);
-   vec3 p=position;if(p.y<0.)p.y*=how.y;vec3 w=at.xyz+m*p;c=vec4(fogc(lamp(col.rgb,normalize(m*normal),col.a),w),1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+   vec3 p=position;if(p.y<0.)p.y*=how.y;vec3 w=at.xyz+m*p;basked=sunlit(w,3.);c=vec4(fogc(lamp(col.rgb,normalize(m*normal),col.a),w),1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
       `varying vec4 c;void main(){gl_FragColor=c;}`,
     ),
     0,
@@ -1812,4 +1897,23 @@ export function lamps(scene, max) {
       }
     },
   }
+}
+
+// The beams in the haze and the shadows with a shape, which have to be there before the picture is drawn. `solids(x, z, r)` are the parts of the houses near a place.
+export function castNear(gl, cam, solids) {
+  if (RICH.rays && U.glow.value > 0) {
+    if (!paintBeams) {
+      paintBeams = plate(HAZE_OF(REACH_OF_HAZE))
+      beamsRT = new THREE.WebGLRenderTarget(...BEAMS, { depthBuffer: false, format: THREE.RedFormat })
+      U.beams.value = beamsRT.texture
+    }
+    U.beamsM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+    U.beamsI.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
+    blank.position.copy(cam.position)
+    blank.updateMatrixWorld()
+    paintBeams(gl, beamsRT, 0, 1)
+  }
+  if (!RICH.cast && !near) return
+  near ||= caster({ U, trees: wood, solids, things, ground: crust })
+  near.draw(gl, cam.position, U.glow.value > 0 ? RICH.cast : 0)
 }

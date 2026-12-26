@@ -196,6 +196,7 @@ const card = () => {
   return c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)
 }
 const wish = new URLSearchParams(location.search)
+let tried = {} // what the sandbox changes about the quality
 const DENSE = 1.8 // how many times as many dots there are to a point on a device in the hand
 let quality, sharp, mine, others // the last two are your own tracks and those of everybody else
 let room = hand ? headroom.begin(known) : null, // which step of the ladder it is on
@@ -213,11 +214,14 @@ const size = () => {
 // Changes it at any time, also while somebody is skiing. quality.js lists the names, and any other one is chosen here.
 export function enrich(name, strokes) {
   climbing = hand && (!name || name === 'auto')
-  const step = headroom.LADDER[room?.at]
-  quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes)
+  const step = headroom.LADDER[room?.at],
+    cast = quality?.cast
+  quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes, settings.get('graphics.light'))
   // Its dots are so small that it has to have more of them to be sharp, and that nobody can see how thick the paint is.
-  if (hand) Object.assign(quality, { fine: false, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
+  if (hand) Object.assign(quality, { fine: false, relief: 0, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
+  Object.assign(quality, tried)
   paint.rich(quality)
+  if (cast !== quality.cast) flat?.again()
   others?.limit(quality.tracks)
   mine?.limit(quality.tracks)
   sharp = climbing
@@ -1947,7 +1951,7 @@ new ResizeObserver(() => {
 }).observe($('#c'))
 settings.on('graphics.scale', redraw, false)
 settings.on(
-  ['graphics.quality', 'graphics.strokes'],
+  ['graphics.quality', 'graphics.strokes', 'graphics.light'],
   () => {
     enrich(settings.get('graphics.quality'), settings.get('graphics.strokes')) // which counts more than the address from now on
     wish.delete('quality')
@@ -2027,6 +2031,7 @@ function begin(name) {
     note(true)
   }
   gl.setAnimationLoop(tick)
+  if (wish.has('sandbox')) import('./sandbox.js').then((m) => m.sandbox(window.G, paint)).catch(console.error)
 }
 // A phone only builds what it needs to draw something when it is first drawn, and stands still for it. So one of everything that comes
 // later, such as a fall, is drawn once while the picture is still covered.
@@ -2875,9 +2880,10 @@ function draw() {
   U.foc.value = page.high / 2 / Math.tan((cam.fov * Math.PI) / 360)
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
-  flat.draw(cam)
   around?.draw(cam, U.stars.value)
   ropes?.draw(cam.position)
+  paint.castNear(gl, cam, world.parts)
+  flat.draw(cam) // it paints those shadows
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
@@ -3016,6 +3022,11 @@ window.G = {
     return { all: +all.toFixed(1), cpu: +(cpu / n).toFixed(1), calls: gl.info.render.calls, triangles: gl.info.render.triangles }
   },
   enrich,
+  // Changes some of what quality.js says, for the sandbox.
+  tryOut: (o, name, strokes) => {
+    tried = o
+    enrich(name, strokes)
+  },
   room: () => room,
   asked,
   sharp: () => gl.getPixelRatio(),

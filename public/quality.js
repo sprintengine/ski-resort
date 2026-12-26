@@ -2,21 +2,32 @@
 // `sharp` is the most dots for each point of the page, and `least` is how far that may fall when frames come late. `grain` is how
 // big the brush strokes are: half as big means four times as many. `close` turns on the coat of fine snow and the stone round you.
 // `trees` stretches how far the rich trees reach, and beyond `far` metres a tree is only a mark,
-// because its boughs would be smaller than a dot there. `fine` paints the snow and the sky from pictures that are twice as fine, with
-// paint so thick that it catches the sun, see fresco.js. `live` is how many of the other skiers hold themselves in
+// because its boughs would be smaller than a dot there. `fine` paints the snow and the sky from pictures that are twice as fine,
+// see fresco.js. `live` is how many of the other skiers hold themselves in
 // a way of their own, `tracks` is how many pieces of track all of them leave behind, and you as well, `near` stretches how far away
 // their bodies are finely made, and `folds` is whether clothes have any. `houses` is how many metres away the finest shape of a house
 // ends, or 0 where it is never drawn.
 // `phone` is for a device that is held in the hands, and for a computer that cannot do more. `dots` is the most of them in a picture, and
 // `spare` thins out the houses.
 // Nobody gets it by the graphics card. headroom.js does that, and climbs to `hand` where there is room.
+const FULL = { relief: 2, rays: 1, cast: 2048 }
+// `relief` is how much depth the paint has: 1 lights its ridges, and 2 lets it throw shadows as well. `rays` is whether the sun
+// throws beams through the haze, and `cast` is how many dots wide the picture is that gives the shadows of trees and houses a shape.
+// All three are in daylight.js, and cost nothing where they are not named.
 export const QUALITY = {
   phone: { sharp: 1, least: 0.5, grain: 1.4, close: false, trees: 0.25, live: 3, tracks: 400, near: 0.25, houses: 0, folds: false, far: 70, spare: true, dots: 1.4e6 },
   hand: { sharp: 0.9, least: 0.5, grain: 1.3, close: false, trees: 0.4, live: 5, tracks: 700, near: 0.4, houses: 0, folds: false, far: 120, dots: 1.8e6 },
   low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 0.6, live: 10, tracks: 1200, near: 0.5, houses: 0, folds: false, far: 160 },
   medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 0.8, live: 20, tracks: 2200, near: 0.75, houses: 55, folds: true, far: 500 },
   high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 1.1, live: 34, tracks: 3600, near: 1, houses: 80, folds: true, far: 550 },
-  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 1.35, live: 48, tracks: 5000, near: 1.5, houses: 120, folds: true, far: 650, fine: true },
+  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 1.35, live: 48, tracks: 5000, near: 1.5, houses: 120, folds: true, far: 650, fine: true, ...FULL },
+}
+// What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
+export const LIGHTS = {
+  auto: {},
+  plain: { relief: 0, rays: 0, cast: 0 },
+  paint: { relief: 2, rays: 0, cast: 0 },
+  full: FULL,
 }
 // How big the player likes the strokes, on top of that. They are far enough apart to be told from each other at a glance. The fine ones
 // cost three quarters as much again.
@@ -31,10 +42,10 @@ export const guess = (card = '', touch = false) =>
         ? 'high'
         : 'medium'
 // Everything about one choice. A name that nobody knows, such as one from a newer version, counts as the middle one.
-export function choice(quality, strokes) {
+export function choice(quality, strokes, light) {
   const tier = Object.hasOwn(QUALITY, quality) ? QUALITY[quality] : QUALITY.medium,
     size = Object.hasOwn(STROKES, strokes) ? STROKES[strokes] : 1
-  return { ...tier, grain: tier.grain * size }
+  return { ...tier, ...(Object.hasOwn(LIGHTS, light) && LIGHTS[light]), grain: tier.grain * size }
 }
 
 // The picture gets less sharp when frames come late, and sharper again once they have come in time for a while. `at` is how sharp

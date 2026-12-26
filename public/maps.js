@@ -175,6 +175,13 @@ export function brush() {
       const a = cl((u - s) * 20) * cl((e - u) * 8) * cl((1 - Math.abs(v)) * 5) * (0.7 + 0.3 * b),
         i = (y * w + x) * 4
       d[i] = 255 * cl(0.5 + (b - 0.5) * 0.8 + (Math.abs(v) > 0.72 ? 0.16 : 0))
+      // How high the paint stands: along the hairs, and most of all where the brush has pushed it aside and where it was lifted.
+      d[i + 1] =
+        255 *
+        cl(0.34 + (b - 0.5) * 0.5 + 0.4 * cl((Math.abs(v) - 0.5) * 3) + 0.45 * cl((u - e + 0.22) * 5)) *
+        cl((u - s) * 14) *
+        cl((e - u) * 11) *
+        cl((1 - Math.abs(v)) * 6)
       d[i + 3] = 255 * a
     }
   return d

@@ -37,6 +37,21 @@ settings
     default: 'normal',
   })
   .add({
+    id: 'graphics.light',
+    tab: 'Graphics',
+    label: 'Light and paint',
+    hint: 'Thick oil paint, beams of sun and sharper shadows. They look best, and make a laptop warmer.',
+    type: 'choice',
+    options: [
+      ['auto', 'Automatic'],
+      ['plain', 'Plain'],
+      ['paint', 'Thick paint'],
+      ['full', 'Everything'],
+    ],
+    default: 'auto',
+    here: true,
+  })
+  .add({
     id: 'graphics.fps',
     tab: 'Graphics',
     label: 'Frame limit',

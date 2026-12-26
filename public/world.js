@@ -542,6 +542,7 @@ export function obstacles() {
     sight: (a, b) => walls().sight(a, b),
     roof: (x, z) => walls().roof(x, z),
     facing: built.facing,
+    parts: (x, z, r) => walls().near(x, z, r), // of all buildings near a place
     // Pushes a point out of the buildings only, see solids.js.
     push: (p, r, tall) => walls().push(p, r, tall),
     // Adds buildings to a place that has thousands of them. They are like those in `solids`, but only the near ones are looked at.
