@@ -77,10 +77,7 @@ export const talk = Object.assign(
       const api = { close: () => end(choices.at(-1)[0]) }
       now = api
     }),
-  {
-    get on() {
-      return !!now
-    },
-    close: () => now?.close(),
-  },
+  { close: () => now?.close() },
 )
+// Whether a card is there. `assign` would only take over what the answer is before anybody has said anything.
+Object.defineProperty(talk, 'on', { get: () => !!now })
