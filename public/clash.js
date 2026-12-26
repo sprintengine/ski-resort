@@ -1,0 +1,189 @@
+// Running into people: into the others on the runs, and into friends when the server can tell them. contact.js works out how hard it was.
+// Whoever saw it first says so, and the other one falls as well, unless they are at peace or do not want any of this.
+import { knock, stands, VERSION } from './crowd.js'
+import { FALLEN, OPEN, pageOf, QUEUE, RIDING, ELSEWHERE } from './flags.js'
+import { judge, meet, peace, SOON, TALL } from './contact.js'
+import { settings } from './settings.js'
+
+const ALIKE = 2, // the version of the server that passes such things on, see ABLE in group.js
+  LATE = 0.2, // seconds. A friend is drawn a little behind where they really are, so they are carried on by this much
+  CALM = 40, // metres round a lift, a station and a start in which nobody is knocked over
+  ROUND = (v) => Math.round(v * 100) / 100
+settings
+  .add({
+    id: 'game.crash',
+    tab: 'Game',
+    label: 'Crash into people',
+    hint: 'Other players only knock you over while you ski together, and never at a lift, in a timed run or when you have only just got up.',
+    type: 'choice',
+    options: [
+      ['all', 'Everybody'],
+      ['folk', 'Not other players'],
+      ['off', 'Nobody'],
+    ],
+    default: 'all',
+  })
+  .add({ id: 'game.snowballs', tab: 'Game', label: 'Other players can hit you with snowballs', type: 'switch', default: true })
+
+// `game` is what main.js lets this do:
+//   me, friends, nearby     you, the players by their number, and those of the crowd who are close
+//   crowd                   all of the crowd, by number
+//   net()                   the connection, or nothing
+//   free()                  whether you are on your own skis, and nothing else has you
+//   away()                  whether nobody is at the controls, or a timed run has you
+//   calm(x, z, r)           whether a place is within `r` metres of a lift or a start, or in a village
+//   ok(x, z)                whether somebody can lie there
+//   fall(how, cause, words) you go down, with whatever speed you have
+//   tumble(o, v, close)     one of the crowd does, and it can be seen
+//   burst(p, v, close)      the snow that flies up
+//   nudge(much)             you stay up, but only just
+//   gust(p)                 somebody went through you
+export function clashes(game) {
+  const { me, friends, nearby } = game,
+    mine = peace(),
+    seen = new Map() // when the sound of touching somebody was last made
+  let t = 0
+  const shared = () => (game.net()?.can >= ALIKE ? game.net() : null),
+    may = () => game.free() && !game.away() && mine.over(t) && !game.calm(me.p.x, me.p.z, CALM),
+    mayFall = () => settings.get('game.crash') === 'all' && !mine.still && may(),
+    mayBall = () => settings.get('game.snowballs') && may(),
+    tellBrush = (who, much) => {
+      if (t - (seen.get(who) ?? -9) < 0.6) return
+      seen.set(who, t)
+      game.nudge(much)
+    }
+  // They push apart, and what of their speed went into each other is gone.
+  const push = ({ n, deep, a }) => {
+    me.v.x += a[0]
+    me.v.z += a[1]
+    me.p.x -= n[0] * Math.min(deep, 0.08)
+    me.p.z -= n[1] * Math.min(deep, 0.08)
+  }
+  const over = (hit, x, z, y, cause, words) => {
+    const { n, close, a, b } = hit,
+      v = { x: me.v.x + (a[0] + b[0]) * 0.5, z: me.v.z + (a[1] + b[1]) * 0.5 }
+    me.v.x += a[0]
+    me.v.z += a[1]
+    game.burst({ x: x - n[0] * 0.45, y: y + 0.5, z: z - n[1] * 0.45 }, v, close, n)
+    game.fall(close, cause, words)
+  }
+
+  // One of the crowd goes down. The others are told, so that they see it too.
+  function fells(o, sec, dx, dz, close) {
+    const at = ROUND(sec)
+    ;[dx, dz] = [ROUND(dx), ROUND(dz)]
+    if (!knock(o, at, dx, dz, game.ok)) return false
+    game.tumble(o, { x: dx, z: dz }, close)
+    shared()?.tell({ e: ['down', o.i, ROUND(at - game.began), dx, dz, VERSION] })
+    return true
+  }
+  function withCrowd(dt, sec, a) {
+    const wish = settings.get('game.crash')
+    for (const o of nearby) {
+      const dx = o.x - a.x,
+        dz = o.z - a.z
+      if (dx > 4 || dx < -4 || dz > 4 || dz < -4 || Math.abs(o.y - me.p.y) > TALL || !(o.there > 0.5)) continue
+      const { p } = o,
+        way = p.yaw - p.skid,
+        hit = meet(a, { x: o.x, z: o.z, vx: Math.sin(way) * p.speed, vz: Math.cos(way) * p.speed }, dt)
+      if (!hit) continue
+      const calm = wish === 'off' || !mine.over(t) || game.calm(o.x, o.z, CALM),
+        how = calm ? 'brush' : judge(hit.close)
+      if (how === 'fall') {
+        const down = stands(o, sec, p) && fells(o, sec, hit.b[0], hit.b[1], hit.close)
+        if (!down && !p.down) o.shaken = 1
+        // Whoever only stood there wobbles, and it is the other one who lies in the snow.
+        if (mine.still) {
+          game.burst({ x: o.x, y: o.y + 0.5, z: o.z }, { x: 0, z: 0 }, hit.close, hit.n)
+          tellBrush(o, 1)
+          continue
+        }
+        return over(hit, o.x, o.z, o.y, 'body')
+      }
+      if (!p.down) o.shaken = Math.max(o.shaken || 0, how === 'stagger' ? 1 : 0.5)
+      push(hit)
+      tellBrush(o, how === 'stagger' ? 1 : 0.5)
+    }
+  }
+  function withFriends(dt, a) {
+    if (!shared() || settings.get('game.crash') !== 'all') return
+    for (const f of friends.values()) {
+      // Whoever has never said that they can be knocked over has an older game, or does not want it, and is not there to be run into.
+      if (!f.meets || !f.p || f.flags & (RIDING | QUEUE | ELSEWHERE) || Math.abs(f.p.y - me.p.y) > TALL) continue
+      const lies = f.flags & FALLEN,
+        v = lies || !f.v ? { x: 0, z: 0 } : f.v,
+        b = { x: f.p.x + v.x * LATE, z: f.p.z + v.z * LATE, vx: v.x, vz: v.z }
+      if (Math.abs(b.x - a.x) > 4 || Math.abs(b.z - a.z) > 4) continue
+      const hit = meet(a, b, dt)
+      if (!hit) continue
+      if (game.racing()) {
+        if (t - (seen.get(f.id) ?? -9) > 1) game.gust(f.p)
+        seen.set(f.id, t)
+        continue
+      }
+      const again = mine.knows(t, f.id),
+        how = !mine.over(t) || again || game.calm(b.x, b.z, CALM) ? 'brush' : judge(hit.close)
+      if (how === 'fall' && !mine.still) {
+        mine.met(t, f.id)
+        mine.fell(t)
+        if (f.flags & OPEN) shared().tell({ e: ['hit', f.id, ROUND(hit.b[0]), ROUND(hit.b[1]), ROUND(Math.min(60, hit.close))] })
+        return over(hit, b.x, b.z, f.p.y, 'body', lies ? `You fell over ${f.name}` : `You ran into ${f.name}`)
+      }
+      if (!again) push(hit) // two who have just fallen over each other can pass
+      tellBrush(f.id, how === 'brush' ? 0.5 : 1)
+    }
+  }
+  return {
+    peace: mine,
+    mayFall,
+    mayBall,
+    fells,
+    shared,
+    get t() {
+      return t
+    },
+    // After the skier has moved, and before anybody else does: `sec` is the time of the clock that all of them share.
+    step(dt, sec) {
+      t += dt
+      const { p, v } = me
+      mine.step(dt, Math.hypot(v.x, v.z))
+      if (!dt || !game.free()) return
+      const a = { x: p.x - v.x * dt, z: p.z - v.z * dt, vx: v.x, vz: v.z }
+      withCrowd(dt, sec, a)
+      if (game.free()) withFriends(dt, a)
+    },
+    // Every report of a friend comes by here.
+    flags(f, flags) {
+      f.flags = flags
+      if (flags & OPEN && pageOf(flags)) f.meets = true
+    },
+    // What the others say about it, which the server has looked at already.
+    hit([from, , who, dx, dz, close]) {
+      const f = friends.get(from),
+        them = friends.get(who)
+      if (!f) return
+      if (them) {
+        if (them.p) game.burst({ x: them.p.x, y: them.p.y + 0.5, z: them.p.z }, { x: dx, z: dz }, close, [0, 1])
+        return
+      }
+      // Whoever is not one of the friends is you. Both of you may have seen it, and nobody falls twice for it.
+      if (mine.knows(t, from, SOON) || !mayFall()) return
+      mine.met(t, from)
+      mine.fell(t)
+      me.v.x += dx
+      me.v.z += dz
+      game.burst({ x: me.p.x, y: me.p.y + 0.5, z: me.p.z }, { x: dx, z: dz }, close, [0, 1])
+      game.fall(close, 'body', `${f.name} ran into you`)
+    },
+    down([, , bot, at, dx, dz, version]) {
+      const o = game.crowd[bot]
+      if (!o || version !== VERSION || !knock(o, at + game.began, dx, dz, game.ok)) return
+      game.tumble(o, { x: dx, z: dz }, 8)
+      if (o.out && nearby.includes(o)) game.burst({ x: o.x, y: o.y + 0.5, z: o.z }, { x: dx, z: dz }, 8, [0, 1])
+    },
+    forget: (id) => {
+      mine.forget(id)
+      seen.delete(id)
+    },
+  }
+}

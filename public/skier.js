@@ -54,7 +54,8 @@ export function stand(o, p, n, yaw, roll = 0, { flip = 0, spin = 0 } = {}) {
 }
 
 // A fall: loose points joined by sticks. The skis come off and slide away by themselves, and so does a sledge, but a board stays on the feet.
-export function ragdoll(o, vel, world, falling = false, tumble = 0) {
+// `blast`, from 0 to 1, is how hard they ran into somebody: then the skis fly up and out, each its own way, and the body turns over more.
+export function ragdoll(o, vel, world, falling = false, tumble = 0, blast = 0) {
   o.updateMatrix()
   const J = o.J || joints({}),
     at = (v) => v.clone().applyMatrix4(o.matrix)
@@ -123,13 +124,15 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
       }
   // Whatever stopped the skis did not stop the head, so the top is thrown forward.
   const base = o.position.y,
-    spin = V(Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5).multiplyScalar(3)
+    spin = V(Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5).multiplyScalar(3 + 9 * blast)
   spin.addScaledVector(V(1, 0, 0).applyQuaternion(o.quaternion), -tumble * 0.6)
+  const flung = skis.map(() => V(Math.random() - 0.5, 0.5 + 0.5 * Math.random(), Math.random() - 0.5).multiplyScalar(8 * blast))
   pts.forEach((q, i) => {
     const ski = i >= first && kind !== 'board',
       u = vel.clone().multiplyScalar(ski ? (kind === 'sledge' ? 0.9 : 0.75) : 0.55 + 0.4 * Math.max(0, q.p.y - base))
     if (falling) u.copy(vel)
     else u.y += ski ? (kind === 'sledge' ? 0.4 : 1.5 + Math.random()) : 2
+    if (ski && blast) u.add(flung[(i - first) >> 1]).add(V(0, (i % 2 ? 2.5 : -1) * blast, 0)) // one end goes up faster, so they turn over
     if (!ski) u.add(V().crossVectors(spin, q.p.clone().sub(o.position)))
     q.o.addScaledVector(u, -1 / 120)
   })
@@ -203,6 +206,14 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
       }
       doll.speed = pts[hip].p.distanceTo(pts[hip].o) / dt
       doll.still = doll.speed < 0.6 ? doll.still + dt : 0
+    },
+    // Takes all of it a little to the side, whatever it is doing.
+    shift(x, z) {
+      for (const q of pts)
+        for (const p of [q.p, q.o, q.was]) {
+          p.x += x
+          p.z += z
+        }
     },
     // It falls in fixed steps, and is drawn as far between the last two of them as `gone` says, or a fast screen would show the steps.
     draw(gone = 1) {
