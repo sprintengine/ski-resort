@@ -2279,7 +2279,7 @@ input.during('photo', {
   },
 })
 // The list of stations comes and goes by itself.
-pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], pull: true })
+pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], walk: true, pull: true })
 
 /* ---------- each frame ---------- */
 const remember = deeds.watcher(area().id, WIDE ? [] : world.runs)
