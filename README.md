@@ -263,7 +263,7 @@ own, called Book, with one for each mountain.
 ### Deploying
 
 `npm run deploy` sends the game and its server together, from the files in this folder and not from GitHub, so check out what you mean to
-send. Nothing goes out when something is merged. The game and the server also work when one of them is older than the other: records,
+send. Nothing goes out when something is merged, unless you have told Cloudflare to build from GitHub. The game and the server also work when one of them is older than the other: records,
 crashes and snowballs between friends then stay off, and everything else goes on. Only the desktop game needs the new server to join at all.
 
 1. Run `npm ci` and `npm test`.
