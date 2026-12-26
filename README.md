@@ -99,6 +99,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
+- `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. An address with
+  `&quality=ultra` or `&strokes=coarse` chooses one. `public/blocks.js` knows where loose rocks lie.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
 - `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
