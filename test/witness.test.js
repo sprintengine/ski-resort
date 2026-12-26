@@ -39,7 +39,7 @@ test('an honest run is believed on every course, however uneven the reports come
     for (let seed = 1; seed <= 12; seed++) {
       const w = new Witness(area),
         { mine, now } = ski(w, c.gates, { jitter: dice(seed), v: Math.min(28, c.long / c.floor) })
-      assert.equal(w.doubt(now, `run:${c.id}`, mine, VERSION), '', `${c.id} ${seed} ${mine} ${w.done?.v}`)
+      assert.equal(w.doubt(now, `run:${c.id}`, mine, VERSION), '', `${c.id} ${seed} ${mine} ${w.done.get(c.id)}`)
       assert.equal(w.doubt(now, `run:${c.id}`, mine, VERSION), 'unseen', 'and one run is one time')
     }
 })
@@ -65,6 +65,17 @@ test('a run that was not skied, or not all of it, is not', () => {
   run = ski(w, c.gates, { v: 58 })
   assert.equal(w.doubt(run.now, id, run.mine, VERSION), 'time', 'faster than anybody can be')
 })
+test('a run that goes past the start of another one still counts', () => {
+  const [, c] = all.find(([, c]) => c.id === 'wengen'),
+    [x, z, yaw] = COURSES.wengen.find((c) => c.id === 'slalom').gates[0],
+    // They go wide between two gates, and through the first gate of the slalom.
+    i = c.gates.findIndex((g, i) => i && Math.hypot(g[0] - x, g[1] - z) < 250 && g[1] > z && c.gates[i + 1][1] < z),
+    aside = [-4, 4].map((d) => [x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, yaw, 5]),
+    w = new Witness('wengen'),
+    { mine, now } = ski(w, [...c.gates.slice(0, i + 1), ...aside, ...c.gates.slice(i + 1)], { v: 13 })
+  assert.ok(i > 0)
+  assert.equal(w.doubt(now, 'run:wengen', mine, VERSION), '')
+})
 test('nobody jumps ahead, takes a lift or goes quiet in the middle of a run', () => {
   const [, c] = all.find(([, c]) => c.id === 'lauberhorn'),
     half = Math.floor(c.gates.length / 2)
@@ -75,9 +86,9 @@ test('nobody jumps ahead, takes a lift or goes quiet in the middle of a run', ()
   ]) {
     const w = new Witness('wengen')
     ski(w, c.gates.slice(0, half + 1))
-    assert.ok(w.run)
+    assert.ok(w.runs.has(c.id))
     cheat(w, w.last.t)
-    assert.equal(w.run, null)
+    assert.equal(w.runs.size, 0)
   }
 })
 test('a trap needs both beams and the speed', () => {

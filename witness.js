@@ -22,8 +22,10 @@ export class Witness {
     this.last = null
     this.path = [] // the last few places, as [time, metres skied]
     this.gone = 0
-    this.run = null // the course that they are on: { course, next, from, t }
-    this.done = null // and the one that they came to the end of
+    // The courses that they are on, by name: { course, next, from }. There can be more than one, because a long one goes past the start
+    // of another, and nobody here knows which of them the player means.
+    this.runs = new Map()
+    this.done = new Map() // and the time of each that they came to the end of
     this.air = null
     this.jumps = []
     this.fast = [] // the best second in each second
@@ -61,19 +63,18 @@ export class Witness {
   }
   course(t, dt, was) {
     const { x, z } = this.last,
-      { run } = this,
       cross = (g) => through(g, was.x, was.z, x, z)
-    // The first gate of any course begins that one, also in the middle of another.
+    for (const [id, run] of this.runs) {
+      const f = cross(run.course.gates[run.next])
+      if (f === false) this.runs.delete(id)
+      else if (f !== null && ++run.next === run.course.gates.length) {
+        this.done.set(id, was.t + dt * f - run.from)
+        this.runs.delete(id)
+      }
+    }
     for (const course of this.courses) {
       const f = cross(course.gates[0])
-      if (typeof f === 'number') return void (this.run = { course, next: 1, from: was.t + dt * f })
-    }
-    if (!run) return
-    const f = cross(run.course.gates[run.next])
-    if (f === false) this.run = null
-    else if (f !== null && ++run.next === run.course.gates.length) {
-      this.done = { id: run.course.id, floor: run.course.floor, v: was.t + dt * f - run.from }
-      this.run = null
+      if (typeof f === 'number') this.runs.set(course.id, { course, next: 1, from: was.t + dt * f })
     }
   }
   flight(t, was, flags) {
@@ -103,12 +104,13 @@ export class Witness {
     const [kind, id] = c.split(':'),
       quick = () => v < FAST && this.fast.some((o) => t - o.t < AGE && v <= o.v * 1.15 + 2)
     if (kind === 'run') {
-      if (!this.courses.some((o) => o.id === id)) return 'what'
+      const course = this.courses.find((o) => o.id === id)
+      if (!course) return 'what'
       if (ver !== VERSION) return 'version'
-      const { done } = this
-      if (done?.id !== id) return 'unseen'
-      if (Math.abs(v - done.v) > Math.max(1.5, done.v * 0.01) || v < done.floor * 0.6) return 'time'
-      this.done = null // one run is one time
+      const seen = this.done.get(id)
+      if (!seen) return 'unseen'
+      if (Math.abs(v - seen) > Math.max(1.5, seen * 0.01) || v < course.floor * 0.6) return 'time'
+      this.done.delete(id) // one run is one time
       return ''
     }
     if (kind === 'trap') {
