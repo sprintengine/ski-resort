@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { bone, HAND } from './body.js'
 import { poster, RICH } from './paint.js'
-import { GUESTS, spot, TABLES } from './pubs.js'
+import { GUESTS, POSTS, spot, TABLES } from './pubs.js'
 import { beam, brushed, model, pillow, pipe, place } from './shapes.js'
 import { skier } from './skier.js'
 
@@ -127,8 +127,7 @@ export async function bars(scene, world, pubs, breathe = async () => {}) {
       return [
         ...TABLES.map(([u, v]) => solid(u, v, 0.8, 1.1)),
         ...GUESTS.map(([u, v]) => solid(u, v, 0.6, 1.8)),
-        ...[-2.2, 2.2].map((u) => solid(u, BACK, 0.25, 3.7)),
-        ...[-3.3, 3.3].map((u) => solid(u, 1.9, 0.2, 2.7)),
+        ...POSTS.map(([u, v]) => solid(u, v, 0.25, v < 0 ? 3.7 : 2.7)),
       ]
     }),
   )

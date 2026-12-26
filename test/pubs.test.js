@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { about, bring, height, inHouse, planned, world } from './ground.js'
-import { area as here } from '../public/areas.js'
-import { chatter, GUESTS, PUBS, pubsOf, spot, TABLES } from '../public/pubs.js'
+import fs from 'node:fs'
+import { about, bring, height, inHouse, planned, village, world } from './ground.js'
+import { area as here, AREAS } from '../public/areas.js'
+import { chatter, GUESTS, POSTS, PUBS, pubsOf, spot, TABLES } from '../public/pubs.js'
+import { readRoads } from '../public/roads.js'
+import { paving } from '../tools/streets.js'
 
 const REAL = here().data ? here().id : 'wengen',
   pubs = PUBS[REAL],
@@ -20,7 +23,7 @@ test('there is room for every pub: on level snow, clear of trees, houses, runs a
   for (const p of pubs) {
     await bring(p.x, p.z)
     assert.ok(Math.abs(height(p.x, p.z) - p.y) < 0.3, `${p.name} is at ${height(p.x, p.z).toFixed(1)}`)
-    for (const [u, v] of [...TABLES, ...GUESTS, [-2.2, -1.9], [2.2, -1.9], [-3.3, 1.9], [3.3, 1.9]]) {
+    for (const [u, v] of [...TABLES, ...GUESTS, ...POSTS]) {
       const [x, z] = spot(p, u, v)
       assert.ok(world.clear(x, z, 0.4) && !inHouse(x, z, 0.4), `${p.name} stands in nothing`)
       assert.ok(Math.abs(height(x, z) - p.y) < 0.85, `${p.name} is on a slope: ${(height(x, z) - p.y).toFixed(2)}`)
@@ -30,6 +33,19 @@ test('there is room for every pub: on level snow, clear of trees, houses, runs a
     assert.ok(queue > 20, `${p.name} is ${queue.toFixed(0)} m from a queue`)
     // A pub needs a house behind it.
     assert.ok([3, 4, 5, 6, 7, 8].some((back) => inHouse(...spot(p, 0, -back), 0)), `${p.name} has a house`)
+  }
+})
+test('no pub stands on a road, on the way to a lift or a station, or at a sign or a place to start', async () => {
+  const { roads, routes } = await readRoads(fs.readFileSync(new URL(`../public/${REAL}/roads.bin`, import.meta.url))),
+    { busy } = paving(roads),
+    { starts } = here().data ? here() : AREAS.find((a) => a.id === REAL)
+  assert.ok(roads.some(({ points: [[x, , z]] }) => busy(x, z, 0)), 'the roads are there')
+  for (const p of pubs) {
+    for (const [x, z] of [...TABLES, ...GUESTS, ...POSTS].map(([u, v]) => spot(p, u, v))) {
+      assert.ok(!busy(x, z, 0.5), `${p.name} stands on a road`)
+      for (const r of routes) assert.ok(beside(r.points.map(([x, z]) => [x, z, 0]), x, z) > 2, `${p.name} is on the way to ${r.to}`)
+    }
+    for (const o of [...village.signs, ...starts]) assert.ok(Math.hypot(o.x - p.x, o.z - p.z) > 12, p.name)
   }
 })
 test('no pub is on the rails', () => {
