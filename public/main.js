@@ -149,7 +149,6 @@ scene.matrixAutoUpdate = false // or everything in it would be placed again for 
 const { world, built, lines, planned, homes, beams, masts } = await (WIDE ? elsewhere() : atHome())
 loaded(0.4)
 await breathe()
-paint.sky(scene)
 await breathe()
 const snow = paint.terrain(scene, world),
   flat = fresco(gl, scene, WIDE)
@@ -216,8 +215,8 @@ export function enrich(name, strokes) {
   climbing = hand && (!name || name === 'auto')
   const step = headroom.LADDER[room?.at]
   quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes)
-  // Its dots are so small that nobody can tell painted strokes from loose ones, and that it has to have more of them to be sharp.
-  if (hand) Object.assign(quality, { flat: true, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
+  // Its dots are so small that it has to have more of them to be sharp, and that nobody can see how thick the paint is.
+  if (hand) Object.assign(quality, { fine: false, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
   paint.rich(quality)
   others?.limit(quality.tracks)
   mine?.limit(quality.tracks)

@@ -338,9 +338,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from a folder such as `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
-- `public/fresco.js` paints the ground and the sky as one coat, for every quality but ultra. The colours of the snow are worked out once,
+- `public/fresco.js` paints the ground and the sky as one coat. The colours of the snow are worked out once,
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
-  where the middle of its stroke is. That is a third of the work of loose strokes, and as sharp as the screen.
+  where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. On ultra the paint is
+  thick, and catches the sun.
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
   chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
   `public/headroom.js` finds out while you ski what it can do. `public/blocks.js` knows where loose rocks lie.

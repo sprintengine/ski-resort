@@ -1,16 +1,16 @@
-// The ground and the sky for whoever has little to spare, such as a phone. Everywhere else the snow is thousands of strokes that lie over
-// each other, and each of them works out its colour again for every picture. Here the colours of the ground are worked out once, into a few
-// square pictures round you, a strip at a time, and are used again until you have moved on. The strokes come from a small picture of their
+// The ground and the sky. Thousands of loose strokes that lie over each other would each have to work out their colour again for every
+// picture, and most of them would then be covered by the next. Here the colours of the ground are worked out once, into a few square
+// pictures round you, a strip at a time, and are used again until you have moved on. The strokes come from a small picture of their
 // own, which says for every spot where the middle of the stroke over it is. The whole stroke has the colour that the ground has there.
-// So there is one coat instead of many, with edges as sharp as the screen, and a dot of it costs a few looks at a picture.
+// So there is one coat, with edges as sharp as the screen, and a dot of it costs a few looks at a picture.
 import * as THREE from 'three'
 import { COMMON, HAZE, mat, RICH, U, UV } from './paint.js'
 import { CELL, S } from './world.js'
 
 const LAYERS = 6, // the ways that strokes can lie, half a turn in all
-  TILE = 256, // dots along each side of the picture of the strokes
+  tile = () => (RICH.fine ? 512 : 256), // dots along each side of the picture of the strokes
   LONG = 0.27, // how long a stroke is there, as a part of the picture
-  WIDE = 512, // dots along each side of a picture of the ground
+  wide = () => (RICH.fine ? 1024 : 512), // dots along each side of a picture of the ground
   N = 80, // cells along each side of a ring
   HALF = N, // how far a ring reaches, in its own metres. Each cell is two of them.
   HOLE = 37, // and how far the finer one covers it
@@ -50,13 +50,14 @@ const LOOKUP = {
 let palette = null // the picture of the strokes
 function dip(gl) {
   if (palette) return
-  palette = new THREE.WebGLArrayRenderTarget(TILE, TILE, LAYERS, { depthBuffer: false, generateMipmaps: true })
+  palette = new THREE.WebGLArrayRenderTarget(tile(), tile(), LAYERS, { depthBuffer: false, generateMipmaps: true })
   const t = palette.texture
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.minFilter = THREE.LinearMipmapLinearFilter
   t.magFilter = THREE.LinearFilter
-  t.anisotropy = 4
+  t.anisotropy = RICH.fine ? 8 : 4
   look.dabs.value = t
+  look.dots.value = tile()
   const scene = new THREE.Scene(),
     way = { value: 0 },
     g = strokes(),
@@ -84,10 +85,17 @@ function dip(gl) {
   m.dispose()
 }
 const blank = new THREE.Camera(),
-  look = { dabs: { value: null } }
+  // `dots` is how wide the picture of the strokes is, and `impasto` is how much the paint stands up, where it does at all.
+  look = { dabs: { value: null }, dots: { value: 256 }, impasto: { value: 1 } }
 
 // Finds the stroke over a spot. `way` is twice the direction that it should lie in, as a vector, so that both of its ends are the same.
 const DAB = `uniform mediump sampler2DArray dabs;
+#ifdef RELIEF
+uniform highp float dots;uniform float impasto;
+// Thick paint catches the sun on the side of a stroke that faces it, and is dark on the other. b is the stroke, and to is the way to the sun.
+float rise(vec4 b,highp vec2 at,float l,highp vec2 to){return b.z-texture(dabs,vec3(at+to*2.5/dots,l)).z;}
+vec3 raised(vec3 c,float up){up*=impasto;float bright=dot(c,vec3(.3,.55,.15));return up>0.?c+(c_lit*1.08-c*.92)*min(1.,up*3.5)*bright*bright*.6:mix(c,c*c_shade,min(.5,-up*3.));}
+#endif
 float layer(vec2 way){return mod(floor(atan(way.y,way.x)*${(LAYERS / 2 / Math.PI).toFixed(5)}+.5+${LAYERS}.),${LAYERS}.);}
 `
 // What the haze lays over a place: its colour, and how much of it there is. It is the same as in `fogc`.
@@ -126,19 +134,23 @@ function heaven(scene) {
     new THREE.PlaneGeometry(2, 2),
     mat(
       `uniform mat4 inv;varying vec3 d;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=p.xyz/p.w-cameraPosition;gl_Position=vec4(position.xy,.99999,1.);}`,
-      `precision mediump float;${DAB}uniform sampler2D skyT;uniform highp vec3 sun;uniform highp float foc;varying highp vec3 d;
+      `precision mediump float;uniform highp vec3 sun,c_lit,c_shade;${DAB}uniform sampler2D skyT;uniform highp float foc;varying highp vec3 d;
       vec4 heaven(highp vec2 at){return textureLod(skyT,vec2(at.x*.1591549+.5,(at.y+.4)/1.4),0.);}
-      void main(){highp vec3 v=normalize(d);highp vec2 at=vec2(atan(v.x,v.z),v.y);float open=smoothstep(.12,.26,v.y),lod=log2(${TILE}./(foc*.17453));
+      void main(){highp vec3 v=normalize(d);highp vec2 at=vec2(atan(v.x,v.z),v.y);float open=smoothstep(.12,.26,v.y),lod=log2(float(textureSize(dabs,0).x)/(foc*.17453));
       // Round the sun they lie in rings.
       float n=heaven(at).a*3.14159,a=acos(clamp(dot(v,sun),-1.,1.));vec3 e=normalize(vec3(v.z,0.,-v.x)),ring=cross(sun,v);vec2 r=vec2(dot(ring,e),dot(ring,cross(v,e)));vec2 f=vec2(cos(n),sin(n));r/=max(.001,length(r));
       f=normalize(mix(f,r*(dot(r,f)<0.?-1.:1.),clamp(1.35*exp(-a*3.2),0.,1.)*open));float l=layer(vec2(f.x*f.x-f.y*f.y,2.*f.x*f.y));
       // The ones of the open sky are bigger than those of the mountains.
       float wide=.17453293;vec4 b=textureLod(dabs,vec3(at/wide,l),lod);if(b.a<open){wide*=2.;b=textureLod(dabs,vec3(at/wide,l),lod-1.);}
-      gl_FragColor=vec4(heaven(at+(b.xy*2.-1.)*wide*${LONG.toFixed(4)}).rgb+(b.z-.5)*.4+vec3(b.a-.5,0.,.5-b.a)*.03,1.);}`,
+      vec3 c=heaven(at+(b.xy*2.-1.)*wide*${LONG.toFixed(4)}).rgb+(b.z-.5)*.4+vec3(b.a-.5,0.,.5-b.a)*.03;
+#ifdef RELIEF
+      c=raised(c,.6*rise(b,at/wide,l,normalize(vec2(dot(sun,e),dot(sun,cross(v,e)))+vec2(0.,.2))));
+#endif
+      gl_FragColor=vec4(c,1.);}`,
       { u: look, p: { depthWrite: false } },
     ),
   )
-  o.frustumCulled = o.visible = false
+  o.frustumCulled = false
   o.renderOrder = 20 // after everything that hides a part of it
   scene.add(o)
   return o
@@ -153,18 +165,18 @@ export function fresco(gl, scene, wraps) {
     cut = ring(true),
     pictures = [],
     rings = [],
-    combs = { value: 1 }, // whether the ridges of the groomed runs are painted here, and not by the finer coat of paint.js
+    combs = { value: 1 }, // how strong the ridges of the groomed runs are. The finer coat of paint.js adds to them.
     sky = heaven(scene)
-  const target = () => new THREE.WebGLRenderTarget(WIDE, WIDE, { depthBuffer: false })
+  const target = () => new THREE.WebGLRenderTarget(wide(), wide(), { depthBuffer: false })
   let easel = null // the picture that is being painted, which takes the place of an old one once it is done
   const wash = new THREE.Scene(),
     eye = new THREE.Camera(), // the light on ice and the lamps far away look different from another place
-    paints = { mid: { value: V2() }, cell: { value: 1 }, me: { value: new THREE.Vector3(1e6, 0, 1e6) } },
+    paints = { mid: { value: V2() }, broad: { value: 1 }, cell: { value: 1 }, me: { value: new THREE.Vector3(1e6, 0, 1e6) } },
     cloth = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       mat(
         `varying vec2 v;void main(){v=position.xy*.5;gl_Position=vec4(position.xy,0.,1.);}`,
-        `${COMMON}uniform vec2 mid;uniform float cell;varying vec2 v;void main(){vec2 p=mid+v*cell*${WIDE}.;float l=log2(max(.06,cell));vec4 r=h4(floor(gl_FragCoord.xy));touch=r.z-.5;vec4 g=ground(p,l);${wraps ? 'faint=l;above=hgt(p);' : ''}vec3 c=snow(p,g);
+        `${COMMON}uniform vec2 mid;uniform float cell,broad;varying vec2 v;void main(){vec2 p=mid+v*broad;float l=log2(max(.06,cell));vec4 r=h4(floor(gl_FragCoord.xy));touch=r.z-.5;vec4 g=ground(p,l);${wraps ? 'faint=l;above=hgt(p);' : ''}vec3 c=snow(p,g);
          // No two strokes have quite the same paint.
          c=mix(c,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);c=mix(c,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*g.z);
          gl_FragColor=vec4(flooded(c,p),1.);}`,
@@ -174,12 +186,14 @@ export function fresco(gl, scene, wraps) {
   cloth.frustumCulled = false
   wash.add(cloth)
   const paint = (into, mid, s, strip, strips) => {
-    const from = Math.floor((WIDE * strip) / strips),
-      to = Math.floor((WIDE * (strip + 1)) / strips)
+    const all = into.width,
+      from = Math.floor((all * strip) / strips),
+      to = Math.floor((all * (strip + 1)) / strips)
     paints.mid.value.copy(mid)
-    paints.cell.value = (REACH * s) / WIDE
+    paints.broad.value = REACH * s
+    paints.cell.value = (REACH * s) / all
     into.scissorTest = true
-    into.scissor.set(0, from, WIDE, to - from)
+    into.scissor.set(0, from, all, to - from)
     gl.setRenderTarget(into)
     gl.render(wash, eye)
     gl.setRenderTarget(null)
@@ -203,13 +217,16 @@ export function fresco(gl, scene, wraps) {
       vec4 g=ground(p,log2(max(.5,s)));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
       float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)));}}
       way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-          `precision mediump float;${DAB}uniform sampler2D pic,next;uniform highp vec4 at,then;uniform highp float size;uniform highp vec3 me;uniform highp vec3 c_deep;uniform highp sampler2D lane;uniform float combs;varying highp vec4 tile,pick;varying vec4 haze;varying highp vec4 way;
-      void main(){float n=layer(way.xy),out_=max(abs(pick.z),abs(pick.w));vec4 b=texture(dabs,vec3(tile.xy,n));highp float wide=size*${LONG.toFixed(4)};
+          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next;uniform highp vec4 at,then;uniform highp float size;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs;varying highp vec4 tile,pick;varying vec4 haze;varying highp vec4 way;
+      void main(){float n=layer(way.xy),out_=max(abs(pick.z),abs(pick.w));highp vec2 spot=tile.xy;vec4 b=texture(dabs,vec3(tile.xy,n));highp float wide=size*${LONG.toFixed(4)};
       // One by one, they give way to strokes that are twice as big, which the next ring begins with.
-      if(b.a<smoothstep(.5,.95,out_)*1.02){b=texture(dabs,vec3(tile.zw,n));wide*=2.;}
+      if(b.a<smoothstep(.5,.95,out_)*1.02){spot=tile.zw;b=texture(dabs,vec3(spot,n));wide*=2.;}
       highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec3 c=texture2D(pic,q).rgb;float far=smoothstep(.82,.97,out_);if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy).rgb,far);
       c+=(b.z-.5)*.4+vec3(1.,.1,-.9)*(b.a-.5)*.03;
-      float K=length(way.xy)-.01;if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
+#ifdef RELIEF
+      c=raised(c,rise(b,spot,n,normalize(sun.xz+.001)));
+#endif
+      float K=length(way.xy)-.01;if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
       highp float near=dot(way.zw,way.zw);if(near<20.){float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));}
       gl_FragColor=vec4(mix(c,haze.rgb,haze.a),1.);}`,
           { u, p: { side: THREE.FrontSide } },
@@ -243,9 +260,24 @@ export function fresco(gl, scene, wraps) {
       palette = null
     },
     draw(cam) {
-      sky.visible = RICH.flat
+      // A finer choice has bigger pictures.
+      if (easel && easel.width !== wide()) {
+        easel.dispose()
+        easel = null
+        for (const p of pictures) {
+          p.rt?.dispose()
+          p.rt = null
+        }
+        this.again()
+      }
+      for (const { material: m } of [sky, ...rings.map((r) => r.o)])
+        if ('RELIEF' in m.defines !== !!RICH.fine) {
+          if (RICH.fine) m.defines.RELIEF = 1
+          else delete m.defines.RELIEF
+          m.needsUpdate = true
+        }
       dip(gl)
-      combs.value = RICH.close ? 0 : 1
+      combs.value = RICH.close ? 0.6 : 1
       easel ||= target()
       const { x, z } = cam.position,
         now = performance.now(),

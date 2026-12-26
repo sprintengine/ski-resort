@@ -182,7 +182,7 @@ export async function nightshift(scene, world, { planned, ends = [], lit, breath
       }
       glow.end()
       out.sort((a, b) => a.far - b.far)
-      const most = min(bodies.length, RICH.flat ? 3 : 6)
+      const most = min(bodies.length, RICH.close ? 6 : 3)
       bodies.forEach((o, i) => {
         const m = i < most && out[i]
         o.visible = !!m && m.far < SEEN * min(1, RICH.near + 0.2)
@@ -192,7 +192,7 @@ export async function nightshift(scene, world, { planned, ends = [], lit, breath
       // The snow that they have combed stays until the first skiers have been over it for a while.
       const fresh = t < 0 ? 1 - smooth(9.5, 11, hour) : 1
       for (const c of crews) {
-        const there = fresh > 0 && (t < 0 || t > c.from) && c.away < (RICH.flat ? 350 : COMBED)
+        const there = fresh > 0 && (t < 0 || t > c.from) && c.away < (RICH.close ? COMBED : 350)
         if (there && !c.snow && !made) {
           made = true // one in each picture
           c.snow = combed(scene, c.all.flatMap((_, k) => strips(c, k)), WIDE)
