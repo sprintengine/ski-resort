@@ -83,12 +83,13 @@ export async function picker(el, { back, go }) {
       card.remove()
       away.remove()
       const { name, starts } = AREAS.find((a) => a.id === id),
+        place = (start || starts[0]).name,
         full = make('i'),
         o = make(
           'div',
           { className: 'going' },
-          make('b', { textContent: (start || starts[0]).name }),
-          make('span', { textContent: name }),
+          make('b', { textContent: place }),
+          ...(place === name ? [] : [make('span', { textContent: name })]),
           make('div', { className: 'bar' }, full),
         )
       o.setAttribute('role', 'status')

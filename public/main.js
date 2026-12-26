@@ -1499,6 +1499,7 @@ async function meet() {
       net?.close()
       net = null
       for (const id of [...friends.keys()]) goodbye(id)
+      book.lost() // the board of the last mountain
       return together(myName)
     },
   })
