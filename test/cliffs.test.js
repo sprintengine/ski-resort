@@ -54,6 +54,12 @@ test('a rope holds the slow, lets the fast through, and is open from the other s
   assert.equal(crossed(line, 5, -1, { x: 5, z: 1 }, 2).held, true)
   assert.equal(crossed(line, 9, -1, { x: 9, z: 1 }, 8).held, false)
 
+  // Whoever leans on it and slides along it is held, however fast that goes, or the hill would pull them through.
+  assert.equal(crossed(line, 5, -0.05, { x: 5.2, z: 0.02 }, 6).held, true)
+  assert.equal(crossed(line, 5, -0.05, { x: 5.1, z: 0.05 }, 6).held, false)
+  // The poles may stand far apart, and the rope between them holds up to the next one.
+  assert.equal(crossed([[0, 0, 28, 0]], 27, -1, { x: 27, z: 1 }, 2)?.held, true)
+
   let words = 0
   const rope = hang(new THREE.Scene(), { ropes: line }, () => words++),
     go = (speed, over = 0) => {

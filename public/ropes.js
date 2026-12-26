@@ -6,7 +6,7 @@ import { mat } from './paint.js'
 const SEEN = 320, // metres
   HIGH = 1.28, // metres that a rope hangs over the snow at a pole
   SAG = 0.24, // and how much lower it is half way to the next
-  HOLDS = 3, // metres a second. Whoever goes slower than this is held by a rope, and anybody else goes through it
+  HOLDS = 3, // metres a second. Whoever comes at a rope slower than this is held by it, and anybody else goes through it
   YELLOW = [1, 0.79, 0.16],
   BLACK = [0.12, 0.09, 0.15]
 const { hypot, max, min, sin, cos } = Math
@@ -20,16 +20,19 @@ export function crossed(lines, x, z, p, speed) {
     for (let i = 0; i < l.length - 2; i += 2) {
       const ax = l[i] - x,
         az = l[i + 1] - z
-      if (ax * ax + az * az > 200) continue
       const dx = l[i + 2] - l[i],
         dz = l[i + 3] - l[i + 1],
-        out = ux * -dz + uz * dx
+        reach = Math.abs(dx) + Math.abs(dz) + 2
+      if (Math.abs(ax) > reach || Math.abs(az) > reach) continue
+      const out = ux * -dz + uz * dx
       if (out <= 0) continue // along it, or on the way back to the run
       const t = (ax * -dz + az * dx) / out, // how far on the way the rope is
         along = ((ux * t - ax) * dx + (uz * t - az) * dz) / (dx * dx + dz * dz)
       if (t < 0 || t > 1 || along < 0 || along > 1) continue
-      const long = hypot(dx, dz)
-      return { x: x + ux * t, z: z + uz * t, nx: -dz / long, nz: dx / long, held: speed < HOLDS }
+      // Only the speed straight into it counts. The hill always pulls whoever leans on a rope along it, and must not pull them through.
+      const long = hypot(dx, dz),
+        into = (speed * out) / (long * hypot(ux, uz))
+      return { x: x + ux * t, z: z + uz * t, nx: -dz / long, nz: dx / long, held: into < HOLDS }
     }
   return null
 }
