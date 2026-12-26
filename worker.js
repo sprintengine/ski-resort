@@ -92,9 +92,10 @@ export class Room extends DurableObject {
       ours.close(FULL, 'full')
       return answer
     }
-    if (!this.group) {
-      const area = roomOf(req.url).id
-      this.group = this.made(beganAt(req.url), area)
+    // The room that an older version of this file kept does not say what place it is, so its first visitor does.
+    const area = roomOf(req.url).id
+    if (!this.group?.players.size && this.group?.area !== area) {
+      this.group = this.made(this.group?.began ?? beganAt(req.url), area)
       await this.ctx.storage.put({ began: this.group.began, area })
     }
     this.ctx.acceptWebSocket(ours)
