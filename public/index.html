@@ -174,7 +174,8 @@
       #menu header { padding-block: 8px 6px }
       #menu .tabs { padding-bottom: 12px }
     }
-    @media (max-height: 500px) and (min-width: 760px) { #menu .first { grid-template-columns: repeat(3, 1fr); width: 780px } }
+    @media (max-height: 500px) and (min-width: 560px) { #menu .first { grid-template-columns: repeat(3, 1fr); width: 780px } }
+    @media (max-height: 500px) and (max-width: 760px) { #menu .first { padding-inline: 0; gap: 12px 10px } #menu .first button { padding-inline: 8px; font-size: 15px } }
     #wardrobe { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 660px); background: radial-gradient(circle at 28% 40%, #7f8fe0, #4a4aa8 45%, #2c2050 100%); opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
     #wardrobe button { position: relative; border-radius: 12px; padding: 8px 14px; min-height: 44px; --deep: 5px }
     #wardrobe [aria-pressed=true]:not(.dab) { --face: #ff5a2e; --lip: #b5321a }
@@ -226,7 +227,7 @@
       #wardrobe .palette { grid-template-columns: repeat(11, 1fr); gap: 7px 5px }
       #wardrobe .dab { height: 44px }
       #wardrobe .skins .dab { width: 44px; padding: 0; min-height: 40px; height: 40px }
-      #wardrobe .looks { grid-template-columns: repeat(8, 1fr); gap: 6px }
+      #wardrobe .looks { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px }
       #wardrobe .palette, #wardrobe .looks { min-height: 150px }
       #wardrobe .preset svg { height: 74px }
       #wardrobe .chance { bottom: max(14px, env(safe-area-inset-bottom)); padding: 8px 16px; font-size: 15px }
@@ -247,6 +248,12 @@
     #where button:focus { --face: #ff5a2e; --lip: #b5321a }
     @media (max-height: 500px) { #where { padding-block: 14px max(14px, var(--b)); gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
     @media (max-aspect-ratio: 1) { #where { place-content: center flex-start; padding: 76px 20px; gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
+    /* On glass the list leaves the stick, the button that leaves the station and the row at the top alone. */
+    .touch #where { padding-bottom: calc(var(--b) + 128px) }
+    @media (max-height: 500px) {
+      .coarse #where { display: grid; grid-template-columns: repeat(2, minmax(0, 250px)); place-content: center; gap: 11px 10px; padding: calc(var(--t) + 58px) calc(var(--r) + 118px) 12px calc(var(--l) + 148px) }
+      .coarse #where button { min-width: 0; min-height: 42px; padding: 5px 6px 7px; font-size: 16px }
+    }
     #tags span { position: fixed; left: 0; top: 0; padding: 2px 9px; border-radius: 9px; background: #241a3899; font-size: 14px; white-space: nowrap; pointer-events: none }
     #tags small { margin-left: 6px; font-size: 12px; opacity: 0.75 }
     #tags small:empty { display: none }
@@ -325,6 +332,7 @@
     @media (max-height: 500px) {
       #start { padding-block: max(5vh, var(--t)) max(5vh, var(--b)) }
     }
+    @media (pointer: coarse) { #start .quiet { min-height: 44px } }
     .model { position: fixed; inset: 0; overflow: hidden; background: #3f3384; opacity: 0; transition: opacity 0.6s; user-select: none; -webkit-user-select: none; cursor: grab }
     .model:focus { outline: none !important }
     .model:active { cursor: grabbing }
@@ -419,9 +427,9 @@
     .modes button::before { content: none }
     .modes button[aria-pressed='true'], #start .modes button[aria-pressed='true'], .trip .modes button[aria-pressed='true'] { background: #fff0da; color: #2c1f52; opacity: 1 }
     .model .trip { width: max-content }
-    .trip .about { max-width: 330px }
+    .trip .about { max-width: 330px; min-width: 0 }
     .trip .modes { flex: none; flex-direction: column; margin-left: -8px }
-    @media (max-height: 500px) { .trip .modes { flex-direction: row; margin-left: -10px } .modes button, .trip .modes button { padding-inline: 11px } .model .trip { gap: 16px } }
+    @media (max-height: 500px) { .trip .modes { flex-direction: row; margin-left: -10px } .trip .about span { flex-wrap: wrap; gap: 0 12px } .modes button, .trip .modes button { padding-inline: 11px } .model .trip { gap: 16px } }
     @media (max-width: 640px) { .model .trip { flex-wrap: wrap; width: calc(100vw - 28px) } .trip .modes { flex-direction: row; margin: 0 } }
     #start .modes { justify-self: center }
     @media (pointer: coarse) { .modes button, .trip .modes button, #start .modes button { min-height: 44px } }
@@ -432,7 +440,7 @@
     #map p button { border-radius: 12px; padding: 10px 16px; --deep: 5px; position: relative }
     .touch #map p { right: var(--r); top: var(--t) }
     @media (max-width: 640px) { #map p { left: 14px; right: 14px !important; top: 14px; flex-wrap: wrap; justify-content: flex-end } .trip { width: calc(100vw - 28px); justify-content: space-between } }
-    @media (max-height: 500px) { #map p { top: 14px } #map p button { padding: 9px 13px; font-size: 15px } .trip { bottom: max(12px, env(safe-area-inset-bottom)); padding: 8px 12px 13px 18px } .trip b { font-size: 18px } .trip span { flex-wrap: nowrap; overflow: hidden } #map small { display: none } }
+    @media (max-height: 500px) { #map p { top: 14px } #map p button { padding: 9px 13px; font-size: 15px; min-height: 44px } .trip { bottom: max(12px, env(safe-area-inset-bottom)); padding: 8px 12px 13px 18px } .trip b { font-size: 18px } .trip span { flex-wrap: nowrap; overflow: hidden } #map small { display: none } }
     /* The map of explorer mode: how far it has come, and what somebody has noted on it with a pencil. */
     #map .explored { position: absolute; z-index: 3; left: max(28px, env(safe-area-inset-left)); top: 24px; pointer-events: none; text-shadow: 0 1px 3px #1d1546, 0 2px 20px #1d1546 }
     #map .explored b { display: block; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15 }
@@ -569,6 +577,7 @@
     .touch #photo .closer { left: auto; right: calc(var(--x) + 124px); bottom: calc(var(--y) + 78px) }
     .touch #photo p { bottom: calc(var(--y) + 18px); max-width: 40vw }
     .touch #photo:has(.kept) p { left: 54% }
+    @media (max-width: 760px) { .touch #photo p { left: 46%; max-width: 34vw } .touch #photo:has(.kept) p { left: 51% } }
     .touch #photo figure { width: min(20vw, 200px) }
     .touch #photo .kept { width: min(26vw, 230px) }
     @media (max-height: 500px) { #photo .kept figcaption { padding: 5px 5px 3px } #photo .kept figure b, #photo .sees, #photo .sees b { font-size: 15px } #photo .sees b { padding: 5px 20px 6px } }
@@ -658,6 +667,7 @@
       #book .row button { padding: 7px 14px; font-size: 15px }
     }
     #book.single .cover { max-width: 560px }
+    #book.single header { padding-right: 34px }
     /* A timed run: its name and the clock at the top, the countdown over everything, and the card at the end. */
     #race { position: fixed; left: 50%; top: 22px; translate: -50% 0; display: grid; grid-template-columns: auto auto; align-items: baseline; justify-content: center; column-gap: 14px; padding: 7px 18px 9px; border-radius: 14px; background: #241a38d9; pointer-events: none; line-height: 1.15; max-width: 60vw; border-top: 5px solid #295ccc }
     #race.red { border-color: #ff4a34 }
@@ -726,13 +736,17 @@
     #ledger footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: auto; padding-top: 14px; font-size: 14px; line-height: 1.35 }
     #ledger footer p { opacity: 0.75 }
     #ledger .forget { flex: none; font-size: 14px }
+    @media (pointer: coarse) { #ledger button { min-height: 44px } }
     @media (max-width: 700px) {
       #ledger { padding: 10px }
       #ledger .panel { height: 100% }
-      #ledger .both { grid-template: minmax(0, 2fr) minmax(0, 3fr) / 1fr }
-      #ledger nav, #ledger section { border-radius: 0 }
-      #ledger section { padding-inline: 14px; border-radius: 0 0 22px 22px }
       #ledger :is(td, th):last-child { display: none }
+      #ledger section { padding-inline: 14px }
+    }
+    @media (max-width: 700px) and (min-height: 501px) {
+      #ledger .both { grid-template: minmax(0, 2fr) minmax(0, 3fr) / 1fr }
+      #ledger nav { border-radius: 0 }
+      #ledger section { border-radius: 0 0 22px 22px }
     }
     @media (max-height: 500px) {
       #ledger { padding-block: 8px }
@@ -763,11 +777,19 @@
     }
     @media (max-height: 500px) { .touch #race[hidden] ~ #news { top: var(--t) } }
     /* Upright, there is only room under the speed. */
-    @media (max-width: 760px) {
+    @media (max-width: 760px) and (min-height: 501px) {
       .touch #race { left: 50%; top: calc(var(--t) + 108px); width: max-content; max-width: 86vw }
       .touch #race:not([hidden]) ~ #trick, .touch #race:not([hidden]) ~ #news { top: calc(var(--t) + 200px) }
       .touch #news { top: calc(var(--t) + 108px) }
       .touch #result { left: 50%; top: calc(var(--t) + 108px) }
+    }
+    /* A small phone on its side has no room between the speed and the buttons, so it goes under the speed. */
+    @media (max-width: 760px) and (max-height: 500px) {
+      .touch #race { left: var(--l); translate: none; top: calc(var(--t) + 54px); max-width: 45vw }
+      .touch #race:not([hidden]) ~ #trick { top: calc(var(--t) + 122px) }
+      .touch #race:not([hidden]) ~ #score { visibility: hidden }
+      .touch:has(#grand.on:not(.go)) #race { visibility: hidden } /* the count has the same name in it */
+      .coarse :is(.touch, .pad) #result { left: 50%; top: calc(var(--t) + 58px) }
     }
     /* The first lessons, which teacher.js draws. Everything in one is measured in em, so a small screen only needs smaller letters. */
     #lesson { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; width: max-content; pointer-events: none; font-size: 16px }
@@ -848,6 +870,9 @@
     .touch #lesson { bottom: max(20px, env(safe-area-inset-bottom)) }
     @media (max-height: 500px) { #lesson { font-size: 9.6px } #lesson .all { padding-block: 0.3em } .touch #lesson { bottom: max(6px, env(safe-area-inset-bottom)) } }
     /* On the smallest phones there is no room for it between the thumbs. */
+    @media (max-width: 700px) and (max-height: 500px) { .pad #lesson { left: calc(50% - 14px) } #wardrobe .tab { font-size: 9px } }
+    /* Away from the thumb that throws and grabs, or it would press the cross of the lesson. */
+    @media (max-width: 900px) and (max-height: 500px) { .touch #lesson { left: calc(50% - 30px) } }
     @media (max-width: 700px) and (max-height: 500px) { .touch #lesson { left: var(--l); translate: none; bottom: auto; top: calc(var(--t) + 58px) } }
     @media (max-width: 900px) and (min-height: 501px) { #lesson { font-size: 13.5px } }
     @media (max-width: 520px) { #lesson .all { flex-wrap: wrap; justify-content: center; gap: 0.5em 1.3em; width: 20em } #lesson p { width: 100%; text-align: center } }
