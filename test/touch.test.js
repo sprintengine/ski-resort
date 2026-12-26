@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { newSkier, step } from '../public/ski.js'
-import { stays, steer, thumbTo } from '../public/touch.js'
+import { lean, stays, steer, thumbTo } from '../public/touch.js'
 
 const nothing = { turn: 0, forward: false, back: false }
 test('a thumb that rests on the middle of the stick asks for nothing', () => assert.deepEqual(steer(0.1, -0.1), nothing))
@@ -42,6 +42,15 @@ test('a thumb that points up the hill brings them right round, and they go up', 
       for (let i = 0; i < 960; i++) step(me, { tuck: false, ...thumbTo(0, -1, Math.PI, me.yaw) }, world, 1 / 120)
       assert.ok(Math.cos(me.yaw) < -0.6 && me.v.z < -0.2, `${kind} ${fall}: ${me.yaw} ${me.v.z}`)
     }
+})
+test('a tap of a key is a small push, and a key that is held goes all the way', () => {
+  const at = { x: 0, y: 0 }
+  for (let i = 0; i < 6; i++) lean(at, 1, 0, 1 / 120)
+  assert.ok(at.x > 0.2 && at.x < 0.5, String(at.x))
+  for (let i = 0; i < 120; i++) lean(at, 1, -1, 1 / 120)
+  assert.ok(Math.abs(at.x - Math.SQRT1_2) < 0.01 && Math.abs(at.y + Math.SQRT1_2) < 0.01, 'two keys go between them')
+  for (let i = 0; i < 60; i++) lean(at, 0, 0, 1 / 120)
+  assert.ok(Math.hypot(at.x, at.y) < 0.01)
 })
 test('a thumb that has not moved since they left the snow means nothing in the air', () => {
   assert.ok(stays({ x: -1, y: 0 }, -0.9, 0.1))
