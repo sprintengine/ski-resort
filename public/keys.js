@@ -27,6 +27,19 @@ export function rename(code, label) {
   actions.get(name).label = settings.list().find((s) => s.id === id(name)).label = label
 }
 const touchOnly = () => !!globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches
+settings.add({
+  id: 'controls.steering',
+  tab: 'Controls',
+  label: 'Steering',
+  hint: 'Whose left and right the keys turn to. With the camera, you go where you look.',
+  type: 'choice',
+  options: [
+    ['skier', 'Relative to the skier'],
+    ['camera', 'Relative to the camera'],
+  ],
+  default: 'skier',
+  when: () => !touchOnly(), // a thumb always steers like that
+})
 for (const [name, code, label] of [
   ['forward', 'KeyW', 'Push on'],
   ['back', 'KeyS', 'Slow down, and go backwards'],

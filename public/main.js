@@ -42,7 +42,7 @@ import { HERDS, wildlife } from './wildlife.js'
 import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { input, offers } from './input.js'
-import { row, stays, steer, thumbs, thumbTo } from './touch.js'
+import { lean, row, stays, steer, thumbs, thumbTo } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
 import './options.js'
@@ -1509,15 +1509,36 @@ function byThumb() {
     return touch
   }
   took = { x: touch.x, y: touch.y }
-  // The drone has a view of its own.
-  if (view.now === 'drone') cam.getWorldDirection(gazes)
-  return thumbTo(touch.x, touch.y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, me.yaw)
+  return towards(touch)
 }
 const gazes = new THREE.Vector3()
+function towards({ x, y }) {
+  // The drone has a view of its own.
+  if (view.now === 'drone') cam.getWorldDirection(gazes)
+  return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, me.yaw)
+}
+// The same for the keys, for whoever has chosen it. In the air it gives nothing once they have moved, and they do what they always do.
+const leant = { x: 0, y: 0 }
+let pressed = null // the keys that were down when they left the snow, until they change
+function byKeys(dt) {
+  const x = (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0),
+    y = (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0)
+  if (me.air) {
+    leant.x = leant.y = 0
+    if (pressed?.x === x && pressed.y === y) return NO_WISH
+    return (pressed = null)
+  }
+  pressed = { x, y }
+  lean(leant, x, y, dt)
+  if (key.KeyS && !x) return steer(0, 1)
+  const to = towards(leant)
+  return { ...to, turn: to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1), back: to.back || !!key.KeyS }
+}
 function asked(dt = 0) {
   if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
-  const thumb = pad.on ? pad : touch.on ? byThumb() : touch,
-    back = !!key.KeyS || thumb.back,
+  const keyed = !pad.on && !touch.on && settings.get('controls.steering') === 'camera' ? byKeys(dt) : null,
+    thumb = keyed || (pad.on ? pad : touch.on ? byThumb() : touch),
+    back = keyed ? keyed.back : !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
     // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
@@ -1528,10 +1549,10 @@ function asked(dt = 0) {
     sprint = !!(thumb.sprint || (dash && thumb.forward) || fresh('ShiftLeft') || fresh('ShiftRight')) && !me.air && !me.gripped
   if (dt) flick = ''
   return {
-    turn: thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
+    turn: keyed ? keyed.turn : thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
     sprint,
     face: loose && view.now !== 'drone' ? rig.yaw + rig.look.yaw : undefined,
-    forward: (!!key.KeyW || thumb.forward || sprint) && !((pad.on || touch.on) && back),
+    forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
     back,
     round: !!thumb.round,
     tuck: !!key.Space,
