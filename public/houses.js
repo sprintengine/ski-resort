@@ -265,6 +265,24 @@ export const roof = (w) => Math.max(1.2, Math.min(w * 0.36, 1.3 + w * 0.24, 7))
 export const NAVE = { w: 9, d: 16, h: 6 }
 export const TOWER = { wide: NAVE.w * 0.42, z: -NAVE.d / 2 - NAVE.w * 0.42 * 0.3, up: NAVE.w * 0.55 + 4.5 }
 
+// Where the snow is trodden down because people live there: round every house that has at least `MANY` others near by. A hut on its own
+// keeps its deep snow. The answer says how firm it is at a place, from 0 to 1, and `at` gives the houses that count there.
+const MANY = 5,
+  NEAR = 90, // metres
+  YARD = 48 // metres from the walls of a house, and it gets deeper over the last of them
+export function town(houses, cell = 64, west = 0, north = 0) {
+  const all = atlas(houses, NEAR, () => NEAR),
+    lived = houses.filter((h) => all.at(h.x, h.z).filter((o) => Math.hypot(o.x - h.x, o.z - h.z) < NEAR).length > MANY),
+    yards = lived.map((h) => ({ x: h.x, z: h.z, r: Math.hypot(h.w, h.d) / 2 + YARD })),
+    { at } = atlas(yards, cell, (y) => y.r, west, north)
+  const firm = (x, z, near = at(x, z)) => {
+    let most = 0
+    for (const y of near) most = Math.max(most, clamp((y.r - Math.hypot(x - y.x, z - y.z)) / 6, 0, 1))
+    return most
+  }
+  return { at, firm }
+}
+
 // What skiers run into. The roof is as good as solid up to half its height, so that nobody stands inside it.
 export const rise = (h) => clamp(Math.min(h.w, h.d) * 0.36, 1.2, 6)
 const body = (h) => ({

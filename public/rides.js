@@ -95,6 +95,8 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
           add(e.put, e.yaw, e.foot, s * (w / 2 - 0.2), -(front + back) / 2, 0.6, back - front, h)
           add(e.put, e.yaw, e.foot, s * (w / 4 + door / 2), -back + 0.2, w / 2 - door, 0.6, h)
         }
+        // Nobody skis in through the door. The lane leads whoever takes the lift through it, and there is only a floor to stand on for them.
+        add(e.put, e.yaw, e.foot, 0, -back + 0.2, 2 * door, 0.6, h)
         add(e.put, e.yaw, e.foot, 0, -front, w, 0.6, 1.4)
         add(e.put, e.yaw, e.foot, 0, -(front + back) / 2, w, back - front, h + r * 0.6, false)
       }
@@ -126,6 +128,7 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
     add(s.put, s.yaw + PI / 2, s.foot, s.home.u, s.home.v, w, d, h + r * 0.6)
     for (const [a, b] of [
       [-half, DOCK.along - 1.7],
+      [DOCK.along - 1.7, DOCK.along + 1.7], // the steps, which only the lane goes up
       [DOCK.along + 1.7, half],
     ])
       add(s.put, s.yaw, s.foot, (from + to) / 2, (a + b) / 2, to - from, b - a, M.PLATFORM.y)
@@ -849,8 +852,7 @@ export function rides(
     me.p.set(x, y, z)
     me.yaw += atan2(sin(yaw - me.yaw), cos(yaw - me.yaw)) * ease(rate, dt)
   }
-  const mind = W.newMind(),
-    snow = { floor: (s, x, z) => world.height(x, z), normal: (s, x, z) => world.normal(x, z) },
+  const snow = { floor: (s, x, z) => world.height(x, z), normal: (s, x, z) => world.normal(x, z) },
     // Under the roof of a station the floor is higher than the snow, and even.
     floorOf = (end) => ({
       floor: (s, x, z) => deck(end, s, x, z),
@@ -866,13 +868,18 @@ export function rides(
   const ticket = (l, lane, s, missed) =>
       queue.ticketFor(lane, s, l.loop.count(ran()), crowd(l)[lane.side > 0 ? 1 : 0], held[l.id], missed),
     hold = (l, lane, n) => held[l.id].add(n * lane.side) && n
-  // Takes you in when you come to one of them. `ask` is what the keys and the thumbs ask for.
-  function enter(me, at, ask = {}, dt = 1 / 60) {
+  const NAMES = { chair: 'chairlift', drag: 'drag lift', gondola: 'gondola', cable: 'cable car', rail: 'train' },
+    within = ({ door }) => (door.town ? W.JOIN.town : W.JOIN.near),
+    opens = ({ lift: l }) => !l || (l.cable ? !R.gone(l.cable, sec) : R.open(l.loop.secs, sec))
+  // Takes you in at one of them, or at the nearest that you can reach. The answer is whether it has.
+  function enter(me, at, only) {
     sec = at
-    if (on || me.air) return
-    for (const { lift: l, station: s, end, door } of doors) {
-      if (abs(door.x - me.p.x) + abs(door.z - me.p.z) > 60) continue
-      if (l && (l.cable ? R.gone(l.cable, sec) : !R.open(l.loop.secs, sec))) continue
+    if (on || me.air) return false
+    const far = ({ door }) => hypot(door.x - me.p.x, door.z - me.p.z),
+      near = only ? [only.d] : doors.filter((d) => far(d) < within(d)).sort((a, b) => far(a) - far(b))
+    for (const d of near) {
+      const { lift: l, station: s, end, door } = d
+      if (!opens(d)) continue
       // The lane where the next free chair comes first, and of two the nearer one.
       const shorter = (all) =>
         l?.loop
@@ -884,15 +891,27 @@ export function rides(
               }))
               .sort((a, b) => a.n - b.n || a.d - b.d)[0].lane
           : all[0]
-      const got = W.caught(me, door, mind, ask, dt, world, shorter)
+      const got = W.wayIn(me, door, world, shorter)
       if (!got) continue
       const goes = W.joins(me, got)
       still(me)
       on = { ...goes, lift: l, station: s, end, door }
-      if (l?.loop) on.ticket = hold(l, on.lane, ticket(l, on.lane, on.s))
-      else if (s && needed(trains.due(s.i, sec))) calls.push((on.call = { station: s.i, t0: sec, t1: 0, who: 'me' }))
-      return
+      waits()
+      return true
     }
+    return false
+  }
+  // A place on one of the next chairs, or a train if none is coming.
+  function waits() {
+    const { lift: l, station: s } = on
+    if (l?.loop) on.ticket = hold(l, on.lane, ticket(l, on.lane, on.s))
+    else if (s && needed(trains.due(s.i, sec))) calls.push((on.call = { station: s.i, t0: sec, t1: 0, who: 'me' }))
+  }
+  // Whoever is on their way out turns round.
+  function again() {
+    if (!opens(on)) return
+    W.backIn(on)
+    waits()
   }
   function away() {
     if (on.call && !on.call.t1) on.call.t1 = max(sec, on.call.t0 + COME)
@@ -903,7 +922,6 @@ export function rides(
   // Now it is up to you, and the queue that you were in lets you go.
   function free() {
     away()
-    mind.left = on.door
     on = null
   }
   const tells = (l, end, boards) => {
@@ -927,7 +945,6 @@ export function rides(
     if (on.mode === 'board') return board(me, dt, ask)
     if (on.mode === 'off') {
       if (W.moveOff(on, me, dt, ask, on.end.lane ? floorOf(on.end) : snow)) {
-        mind.left = doors.find((d) => d.end === on.end)?.door || null // or the way in would take you back
         view = { gaze: on.way.gaze, way: on.way, until: sec + CALM }
         choice.until = max(choice.until, sec + CALM)
         on = null
@@ -1110,7 +1127,6 @@ export function rides(
               [p, q] = [mine.left.pts[m - 1], mine.left.pts[m]],
               yaw = atan2(q[0] - p[0], q[1] - p[1])
             const back = (mine.back = { x: q[0] + 2 * sin(yaw), z: q[1] + 2 * cos(yaw), yaw })
-            mind.left = back
             me.p.set(back.x, me.p.y, back.z)
             return go(back.x, back.z, 3) // most of it is still in memory
           })
@@ -1165,15 +1181,20 @@ export function rides(
     },
     // Whether there is a queue that you can leave.
     get leaves() {
-      return !!on && W.leaves(on)
+      return !!on && (W.leaves(on) || W.returns(on))
     },
+    get quits() {
+      return on?.mode === 'quit'
+    },
+    // Every way in, for whoever offers it: where it is, from how near, what it is called and whether anything goes from there now.
+    doors: doors.map((d) => ({ x: d.door.x, z: d.door.z, r: within(d), what: NAMES[d.lift?.kind ?? 'rail'], open: () => !on && opens(d), d })),
     get skips() {
       return on?.mode === 'ride' && !on.done
     },
     // Lets go of whatever you were on.
     drop() {
       if (on) away()
-      on = view = choice = mind.left = null
+      on = view = choice = null
       dark = 0
     },
     enter,
@@ -1333,18 +1354,18 @@ export function rides(
       const leave = 'Press <b>E</b> to leave the queue'
       if (on?.mode === 'glide') return 'Gliding to the lift. Press <b>E</b> to ski on'
       if (on?.mode === 'lane') return !names.hidden ? '' : shut(on.lift) ? `${SHUT}. ${leave}` : on.next || leave
+      if (on?.mode === 'quit') return 'Press <b>E</b> to go back in'
       if (on && on.mode !== 'off') return ''
       const what = chosen()
       if (on || what) return what
       for (const { lift: l, door } of doors)
-        if (hypot(me.p.x - door.x, me.p.z - door.z) < (l ? 45 : 25) && mind.left !== door)
-          return l && (shut(l) || !(l.cable || R.open(l.loop.secs, sec))) ? SHUT : 'Ski to the ropes and slow down'
+        if (l && hypot(me.p.x - door.x, me.p.z - door.z) < 45 && (shut(l) || !(l.cable || R.open(l.loop.secs, sec)))) return SHUT
       return ''
     },
     // Keys that mean something here. The answer says whether this was one.
     press(code) {
-      const leaves = () => (on.mode === 'glide' ? free() : (W.quits(on), away()), true)
-      if (code === 'Leave' && on && W.leaves(on)) return leaves()
+      const leaves = () => (on.mode === 'quit' ? again() : on.mode === 'glide' ? free() : (W.quits(on), away()), true)
+      if (code === 'Leave' && api.leaves) return leaves()
       if (!names.hidden) {
         const all = [...names.children],
           i = all.indexOf(document.activeElement),
@@ -1361,7 +1382,7 @@ export function rides(
       if (code !== 'KeyE' || !on) return false
       // Whoever has only just been taken in, or has just skipped a ride, may have meant something else with it.
       if (on.mode === 'ride') on.done = true
-      else if (W.leaves(on)) return leaves()
+      else if (api.leaves) return leaves()
       return true
     },
     // The chairs, cabins and trains within `far` metres of a place, for whoever takes a photo of them: { kind, p, moving, taken, tall }.

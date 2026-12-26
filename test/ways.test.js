@@ -83,15 +83,6 @@ const lanesOf = [
   ...stations.map((s) => [s.name, [s.lane], true]),
 ]
 const REST = { turn: 0, forward: false, back: false, tuck: false }
-// Lets somebody ski, straight on unless `ask` says otherwise, until they are taken in or `secs` are over.
-function comes(me, door, mind, secs, ask = REST, w = world) {
-  for (let t = 0; t < secs; t += 1 / 60) {
-    const got = W.caught(me, door, mind, ask, 1 / 60, w)
-    if (got) return got
-    for (const _ of [0, 1]) step(me, ask, w, 1 / 120, () => {})
-  }
-  return null
-}
 const from = (door, d, a, speed, w = world) => {
   // `d` metres in front of the mouth, `a` to the side of straight, on the way to it.
   const x = door.x - sin(door.yaw + a) * d,
@@ -104,7 +95,7 @@ const from = (door, d, a, speed, w = world) => {
 const flat = { ...world, height: () => 0, normal: () => [0, 1, 0], wall: () => null, runs: [], clear: () => true, B: null }
 const flatDoor = () => W.doorOf(loops.find((l) => l.lanes[0].mouth === 3).lanes)
 
-test('whoever skis up to a queue is taken in from any side in front, and glides to the mouth without crossing a rope or a wall', async () => {
+test('whoever asks for a lift gets in from any side in front, at any speed that it is offered at, and glides to the mouth without crossing a rope or a wall', async () => {
   let all = 0,
     missed = []
   for (const [who, lanes, town] of lanesOf) {
@@ -112,7 +103,7 @@ test('whoever skis up to a queue is taken in from any side in front, and glides 
     await bring(door.x, door.z)
     for (const d of town ? [8] : [10, 16])
       for (const a of town ? [-0.5, 0, 0.5] : [-1, -0.5, 0, 0.5, 1])
-        for (const speed of [3, 5.5]) {
+        for (const speed of [0, 3, 10]) {
           const me = from(door, d, a, speed)
           // Not from inside a house, or from a wall of snow.
           if (
@@ -122,7 +113,7 @@ test('whoever skis up to a queue is taken in from any side in front, and glides 
           )
             continue
           all++
-          const got = comes(me, door, W.newMind(), 4)
+          const got = W.wayIn(me, door, world)
           if (!got) {
             missed.push(`${who} ${d} ${a} ${speed}`)
             continue
@@ -143,79 +134,68 @@ test('whoever skis up to a queue is taken in from any side in front, and glides 
   assert.ok(all > 250, `only ${all} tries`)
   assert.ok(missed.length < 0.05 * all, `${missed.length} of ${all}: ${missed.slice(0, 12)}`)
 })
-test('whoever comes slowly to the back of a station is taken round it, and not when they stand, look away or have come for something else', () => {
+test('whoever asks at the back of a station is taken round it', () => {
   const home = build(),
-    door = W.doorOf([-1, 1].map((s) => lane(s))),
-    comesTo = (speed, turn = 0, ask = REST) => {
-      const me = newSkier(-65, 827, home)
-      me.yaw = Math.atan2(door.x + 65, door.z - 827) + turn
-      me.v.set(sin(me.yaw) * speed, 0, cos(me.yaw) * speed)
-      const mind = W.newMind()
-      for (let i = 0; i < 60; i++) {
-        const got = W.caught(me, door, mind, ask, 1 / 60, home)
-        if (got) return got
-      }
-      return null
-    },
-    { path } = comesTo(3)
-  for (let d = 0; d < path.long; d += 0.5) {
-    const { x, z } = path.spot(d)
-    assert.equal(home.wall({ x, y: home.height(x, z) + 0.5, z }, 0.5), null, 'glides through something')
+    door = W.doorOf([-1, 1].map((s) => lane(s)))
+  for (const turn of [0, 2, -2]) {
+    const me = newSkier(-65, 827, home)
+    me.yaw = Math.atan2(door.x + 65, door.z - 827) + turn
+    const { path } = W.wayIn(me, door, home)
+    for (let d = 0; d < path.long; d += 0.5) {
+      const { x, z } = path.spot(d)
+      assert.equal(home.wall({ x, y: home.height(x, z) + 0.5, z }, 0.5), null, 'glides through something')
+    }
+    const end = path.spot(path.long)
+    assert.ok(hypot(end.x - door.x, end.z - door.z) < 1.5)
   }
-  const end = path.spot(path.long)
-  assert.ok(hypot(end.x - door.x, end.z - door.z) < 1.5)
-  assert.equal(comesTo(0), null)
-  assert.ok(comesTo(0, 0, { ...REST, forward: true })?.path, 'they push against the wall of the station')
-  assert.equal(comesTo(3, 2), null)
-  assert.equal(comesTo(9), null)
-  assert.equal(comesTo(3, 0, { ...REST, busy: true }), null)
 })
-test('whoever skis past on a run is left alone', () => {
-  let all = 0,
-    taken = []
+test('wherever a lift is offered there is a way to it, also from its door and from right beside a wall', async () => {
+  let all = 0
+  const none = []
   for (const [who, lanes, town] of lanesOf) {
-    const door = W.doorOf(lanes, town)
-    for (const r of new Set(runs.near(door.x, door.z, 45).map((p) => p.run))) {
-      const pts = runs.list.filter((p) => p.run === r),
-        close = pts.filter((p) => hypot(p.x - door.x, p.z - door.z) < 45)
-      if (close.at(-1).left < 120) continue // they come to the end of it, and so for the lift
-      for (const speed of [6, 10, 18])
-        for (const aside of [-0.7, 0, 0.7]) {
-          all++
-          const mind = W.newMind(),
-            me = { p: new THREE.Vector3(), v: new THREE.Vector3(), yaw: 0, air: false }
-          let got = null
-          for (let i = 1; i < close.length && !got; i++) {
-            const [a, b] = [close[i - 1], close[i]],
-              l = hypot(b.x - a.x, b.z - a.z)
-            if (!l || l > 9) continue
-            me.yaw = Math.atan2(b.x - a.x, b.z - a.z)
-            me.v.set(sin(me.yaw) * speed, 0, cos(me.yaw) * speed)
-            for (let d = 0; d < l && !got; d += speed / 60) {
-              me.p.set(a.x + sin(me.yaw) * d + cos(me.yaw) * a.w * aside, 0, a.z + cos(me.yaw) * d - sin(me.yaw) * a.w * aside)
-              me.p.y = height(me.p.x, me.p.z)
-              got = W.caught(me, door, mind, REST, 1 / 60, world)
-            }
-          }
-          if (got) taken.push(`${who} at ${speed}`)
-          assert.ok(!got || speed < 14, `${who}: nobody is taken in at ${speed} m/s`)
-        }
+    const door = W.doorOf(lanes, town),
+      hall = lanes.length === 1 && !town
+    await bring(door.x, door.z)
+    if (hall) {
+      // Right at the door of a cable car, a little to each side.
+      const [a, b] = lanes[0].pts[2]
+      for (const o of [-1.4, 0, 1.4]) {
+        const me = newSkier(a - sin(door.yaw) * 0.8 + cos(door.yaw) * o, b - cos(door.yaw) * 0.8 - sin(door.yaw) * o, world)
+        assert.ok(W.wayIn(me, door, world), `${who}: at the door`)
+      }
+    }
+    for (let i = 0; i < 40; i++) {
+      const d = (town ? W.JOIN.town : W.JOIN.near) * Math.sqrt((i + 0.5) / 40),
+        [u, v] = [sin(i * 2.4) * d, cos(i * 2.4) * d], // across the way in, and along it
+        x = door.x + cos(door.yaw) * u + sin(door.yaw) * v,
+        z = door.z - sin(door.yaw) * u + cos(door.yaw) * v,
+        p = { x, y: height(x, z), z }
+      if ((hall && v > 11 && abs(u) < 8) || abs(p.y - height(door.x, door.z)) > 4) continue // in the house, or up or down a cliff
+      world.wall(p, 0.4) // they lean on whatever is there
+      if (world.wall({ ...p }, 0.38)) continue
+      const me = newSkier(p.x, p.z, world)
+      me.yaw = i * 7
+      all++
+      const got = W.wayIn(me, door, world)
+      if (!got) none.push(`${who} ${u.toFixed(0)} ${v.toFixed(0)}`)
+      for (let s = 2.5; s < (got?.path?.long ?? 0); s += 0.5) {
+        const { x, z } = got.path.spot(s)
+        assert.equal(world.wall({ x, y: height(x, z) + 0.5, z }, 0.45), null, `${who}: through something from ${u} ${v}`)
+      }
     }
   }
-  assert.ok(all > 100, `only ${all} passed`)
-  assert.ok(taken.length <= 0.05 * all, `${taken.length} of ${all}: ${taken}`)
+  assert.ok(all > 1500, `only ${all} tries`)
+  assert.ok(none.length < 0.01 * all, `${none.length} of ${all}: ${none.slice(0, 20)}`)
 })
-test('whoever crosses the ropes on their way down a run is not turned round, and whoever comes up between them is taken', () => {
+test('whoever stands between the ropes is in the queue at once, whichever way they look', () => {
   const door = flatDoor(),
-    [a, b] = door.ropes.slice(-2),
-    skis = (speed, turn) => {
-      const me = from(door, 0, turn, speed, flat)
-      me.p.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2)
-      return W.caught(me, door, W.newMind(), REST, 1 / 60, flat)
-    }
-  for (const turn of [-1.6, -1.2, 1.2, 1.6]) assert.equal(skis(8, turn), null)
-  assert.ok(skis(8, 0.4)?.lane)
-  assert.ok(skis(0, 1.6)?.lane)
+    [a, b] = door.ropes.slice(-2)
+  for (const turn of [0, 1.6, 3.1]) {
+    const me = from(door, 0, turn, 0, flat)
+    me.p.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2)
+    const got = W.wayIn(me, door, flat)
+    assert.ok(got.lane && !got.path)
+  }
 })
 test('the view stays under the roof with whoever gets off, and before the posts', () => {
   for (const { ends } of loops) {
@@ -232,25 +212,12 @@ test('the view stays under the roof with whoever gets off, and before the posts'
     assert.equal(W.roomBehind(off, { x: x + sin(yaw) * 30, z: z + cos(yaw) * 30 }, yaw), Infinity)
   }
 })
-test('nobody is taken in who is in the air, tucks or sprints, and nobody twice', () => {
-  const door = flatDoor()
-  for (const ask of [{ tuck: true }, { grab: true }])
-    assert.equal(comes(from(door, 14, 0, 5, flat), door, W.newMind(), 1.2, { ...REST, ...ask }, flat), null)
-  const me = from(door, 14, 0, 5, flat)
-  assert.equal(W.caught({ ...me, air: true }, door, W.newMind(), REST, 9, flat), null)
-  const mind = W.newMind()
-  mind.left = door
-  assert.equal(comes(me, door, mind, 2, REST, flat), null, 'they have just left')
-  me.p.set(door.x - sin(door.yaw) * 30, 0, door.z - cos(door.yaw) * 30)
-  W.caught(me, door, mind, REST, 0.1, flat)
-  assert.equal(mind.left, null)
-})
 test('you can turn back while you glide, in the queue and at the seat, but not with the brake that you came in on', () => {
   const door = flatDoor(),
     on = { floor: () => 0, normal: () => [0, 1, 0] },
     begin = () => {
       const me = from(door, 16, 0.3, 5, flat)
-      return [me, W.joins(me, comes(me, door, W.newMind(), 2, REST, flat))]
+      return [me, W.joins(me, W.wayIn(me, door, flat))]
     }
   const path = (q) => q.path.long
   const until = (me, q, ask, secs, done = () => false) => {
@@ -268,13 +235,11 @@ test('you can turn back while you glide, in the queue and at the seat, but not w
   until(me, q, REST, 0.2)
   assert.equal(until(me, q, { ...REST, back: true }, 1), 'free')
   assert.ok(me.v.length() > 1, 'and they keep going')
-  // The arrow or the letter that steers, which does not ask for much at first.
-  for (const turn of [-0.45, 0.45]) {
+  // Steering and pushing on do nothing there, so nobody falls out of the queue by a key that they still hold.
+  for (const turn of [-1, 1]) {
     ;[me, q] = begin()
-    until(me, q, { ...REST, turn }, 0.6, (q) => q.d > path(q) - 1)
-    assert.equal(q.mode, 'glide', 'they steered already when they were taken in')
-    until(me, q, REST, 0.1)
-    assert.equal(until(me, q, { ...REST, turn }, 1.6), 'free', 'they steer away')
+    assert.equal(until(me, q, { ...REST, turn, forward: true }, 40, (q) => q.s < 1), '')
+    assert.equal(q.mode, 'lane')
   }
   for (const s of [30, 14, 6, 1]) {
     ;[me, q] = begin()
@@ -284,6 +249,16 @@ test('you can turn back while you glide, in the queue and at the seat, but not w
     assert.ok(hypot(me.p.x - door.x, me.p.z - door.z) < 5, 'they come out where they went in')
     assert.ok(me.v.x * sin(door.yaw) + me.v.z * cos(door.yaw) < -2, 'on their way out')
   }
+  // Whoever is still on the way out can turn round.
+  ;[me, q] = begin()
+  until(me, q, REST, 40, (q) => q.mode === 'lane' && q.s < 6)
+  W.quits(q)
+  assert.ok(!W.returns(q), 'not by the press that has only just turned them')
+  until(me, q, REST, 1)
+  assert.ok(W.returns(q))
+  W.backIn(q)
+  assert.equal(until(me, q, REST, 40, (q) => q.s < 1), '')
+  assert.equal(q.mode, 'lane')
 })
 
 const offs = [
@@ -302,7 +277,8 @@ test('everybody who gets off comes to a place that is clear, with the snow falli
     for (let t = 0, done = false; !done; t += 1 / 60) {
       assert.ok(t < 14, `${who}: is still not free`)
       done = W.moveOff(q, me, 1 / 60, REST, on)
-      if (q.d > 1.5) assert.equal(world.wall(me.p.clone(), 0.4), null, `${who}: goes through something after ${q.d} m`)
+      // Out of a house or off a platform the way goes through the door, which is shut to everybody else.
+      if (q.d > (loop ? 1.5 : end.lane.far[2] + 1.5)) assert.equal(world.wall(me.p.clone(), 0.4), null, `${who}: goes through something after ${q.d} m`)
     }
     assert.ok(abs(me.v.length() - W.SLIDE) < 0.1)
     const [x, z] = off.to,
@@ -389,7 +365,7 @@ test('on the first mountain you glide in from the run, and see all the runs at t
     lanes = [-1, 1].map((s) => lane(s)),
     door = W.doorOf(lanes),
     me = from(door, 15, 0.4, 6, home)
-  assert.ok(comes(me, door, W.newMind(), 3, REST, home)?.path)
+  assert.ok(W.wayIn(me, door, home)?.path)
   const top = { x: LIFT.x, z: LIFT.z1, fx: 0, fz: -1, s: -1, put: (u, v) => [LIFT.x - u, LIFT.z1 + v] },
     { from: at, yaw, under } = W.stepping(top, 'chair'),
     free = (x, z, r) => !home.wall({ x, y: home.height(x, z) + 0.5, z }, r),
