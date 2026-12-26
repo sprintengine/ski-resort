@@ -472,7 +472,7 @@ function moveCrowd(sec, taken) {
     const d = Math.hypot(shade.x - me.p.x, shade.z - me.p.z)
     const n = world.normal(shade.x, shade.z),
       p = { pull: shade.lean, crouch: 0.28 + 0.3 * Math.abs(shade.lean), plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 8 }
-    show(Object.assign(shade, { n, p, kind: 0, outfit: GHOST, there: 0.5 * clamp((d - 3) / 2, 0, 1) }))
+    show(Object.assign(shade, { n, p, kind: Math.max(0, KINDS.indexOf(shade.kind)), outfit: GHOST, there: 0.5 * clamp((d - 3) / 2, 0, 1) }))
   }
   // Those who are nearest move in their own way, and the others take the poses that anybody can.
   close.sort(nearer)
