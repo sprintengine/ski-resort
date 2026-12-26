@@ -166,6 +166,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
   at any time, and `public/machines.js` builds them.
+- `public/places.js` lists the places on the map that you can go to, and `public/journey.js` has the card for the one that you chose and
+  the choice after a cliff. `map.knows` in `public/model.js` can hide a place.
+- `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
 - `public/flags.js` names the bits in which friends tell each other what they are doing.
