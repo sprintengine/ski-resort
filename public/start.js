@@ -96,13 +96,18 @@ const how = () =>
     button('Back', (back = () => answer(false))).className = 'quiet'
     form.classList.add('asks')
     form.append(el)
-    el.firstChild.focus({ preventScroll: true })
+    // The second tap of a double tap lands where the answers are now.
+    el.inert = true
+    setTimeout(() => {
+      el.inert = false
+      el.firstChild.focus({ preventScroll: true })
+    }, 400)
   })
 
 // A game pad works everything before the game as well. It leaves out the name, which nobody can write with it.
 const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')].filter((b) => !b.closest('[hidden]')),
   shown = (o) => () => !o.hidden && !o.inert
-pad.screen({ on: shown(title), stops: () => buttonsOf(title)().filter((b) => b.offsetParent), back: () => back?.() })
+pad.screen({ on: shown(title), stops: () => buttonsOf(title)().filter((b) => b.offsetParent && !b.closest('[inert]')), get back() { return back } })
 pad.screen({ on: () => glass.on, first: true, stops: () => [...document.querySelectorAll('#zoomed button')] })
 let off = null // takes the model away from the pad
 
@@ -194,7 +199,8 @@ form.onsubmit = async (e) => {
   turnOff(true)
   if (!told && !(await how())) return turnOff(false)
   try {
-    if (linked) choose(linked.id, from, !mode.free())
+    // Whoever follows a link to a spot begins there, also with a map that is still blank.
+    if (linked) choose(linked.id, from, !named() && !mode.free())
     const model = linked ? null : await choice(),
       game = await import('./main.js')
     await game.ready
