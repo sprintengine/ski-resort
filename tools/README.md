@@ -102,6 +102,16 @@ reads. The game loads it at the start, so that every village can be seen from ac
 
 Run `node tools/village.js` again whenever the chunks or `area.json` have changed.
 
+## `cliffs.json`
+
+`node tools/cliffs.js` makes this file in a few seconds. It lets somebody slide down the hill from every 6 m of the edge of every run, and
+notes where they come to a wall that kills. `public/ropes.js` puts it up. Without the file there are no ropes.
+
+- `ropes` are lists `[x, z, x, z, ..]`, one pole at each place. The cliff is on the side of (-dz, dx).
+- `signs` are `[x, z, yaw]`, where yaw is the way towards the cliff.
+
+Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the houses or the signs have changed. A test fails until you do.
+
 ## Making it again
 
 Run `python3 -I tools/wengen.py <folder> [where to put it]`. It needs numpy, scipy and Pillow, about 3 GB of memory and two minutes. The folder holds

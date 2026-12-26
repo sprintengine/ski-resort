@@ -43,7 +43,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Move the camera | the arrow keys, or drag |
 | Take the lift | ski into the queue, and hold W to move up |
 | Skip to the top, once you are on it | E |
-| Open the map, to see where you are | M |
+| Open the map, to see where you are or to go somewhere else | M |
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
@@ -65,9 +65,15 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | Choose from a list | the left stick or the cross, and then the lowest button |
 | Ski with the others | the highest button (Y on many pads) |
 | Open the map | View, Share or minus |
+| Choose a place on the map, and go there | the left stick or the cross, and then the lowest button. The triggers bring it nearer |
+| Go back to the last lift top from the map | the highest button |
 | Turn the sound and music off and on | press the right stick |
 | Open and close the menu | Menu, Options or plus |
 | Go to the next page of the settings | the buttons over the triggers |
+
+On the map, a triangle is the top of a lift, a square is a station and a dot is a place to start. Click or tap one, or go from one to the
+next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Zoom with the wheel, two fingers or + and -.
+The way back to the top of the last lift that you took is on the map and in the menu.
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
@@ -84,8 +90,13 @@ The camera looks along the run by itself, and down the hill beside it. If you tu
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
-runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
+runs are quick and quiet. Beside them the snow is deep: you sink in to your knees, float up as you go faster, and swing round in long soft
+turns, because there is nothing for an edge to hold on to. There are cliffs out there, and deer.
 Skis do not hold on bare rock, and nobody can climb a wall.
+
+A few metres of rock only throw you, but nobody lives through a fall down more than 22 m of it. You then choose between the top of the last
+lift and any other place on the map. Yellow and black ropes hang where a run goes close by such a wall. They stop you when you are slow, and
+at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
