@@ -22,7 +22,7 @@ const EVERY = 6, // metres between two places along an edge
   MORE = 9, // how much longer a rope is at each end, in metres
   OUTSIDE = 2, // and how far beyond the edge of the run it hangs
   APART = 60, // metres between two signs
-  AWAY = SIGNED + 140 // how far from a run anybody is followed
+  AWAY = SIGNED + 160 // how far from a run anybody is followed
 
 export async function cliffs(id, folder) {
   const opened = await openArea(id, folder),

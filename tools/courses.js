@@ -37,15 +37,15 @@ const COURSES = {
   ],
   stanton: [
     { id: 'kandahar', name: 'Kandahar', runs: [42, 41] },
-    { id: 'schindlergrat', name: 'Schindlergrat to St. Anton', from: [1232, -1132], to: [4387, 1239] },
+    { id: 'ulmer', name: 'Ulmer Hütte to St. Anton', runs: [80, 60, 49] },
     { id: 'galzig', name: 'Kandahar-Galzig', runs: [54] },
     { id: 'steissbachtal', name: 'Steißbachtal', runs: [60] },
     { id: 'rendl', name: 'Rendl Talabfahrt', runs: [0] },
-    { id: 'rauz', name: 'Valfagehr', runs: [90] },
-    { id: 'stuben', name: 'Albona to Stuben', from: [-2268, 2257], to: [-3134, 346] },
-    { id: 'trittkopf', name: 'Trittkopf to Zürs', from: [-1588, -2407], to: [-3144, -3086] },
-    { id: 'taeli', name: 'Muggengrat-Täli', runs: [145] },
-    { id: 'madloch', name: 'Madlochalm', runs: [157] },
+    { id: 'rauz', name: 'Valfagehr', runs: [92] },
+    { id: 'seelehang', name: 'Seelehang', runs: [110] },
+    { id: 'jazzi', name: 'Jazzi', runs: [154] },
+    { id: 'taeli', name: 'Muggengrat-Täli', runs: [150] },
+    { id: 'madloch', name: 'Madlochalm', runs: [163] },
   ],
 }
 // Where the middle of the trap is, in metres down the run. `warn` puts a sign in front of one that comes as a surprise.
@@ -61,9 +61,9 @@ const TRAPS = {
     { id: 'kandahar', name: 'Kandahar', runs: [42], at: 872 },
     { id: 'galzig', name: 'Kandahar-Galzig', runs: [54], at: 306, warn: true },
     { id: 'platti', name: 'Platti', runs: [30], at: 560 },
-    { id: 'valfagehr', name: 'Valfagehr', runs: [90], at: 1950 },
-    { id: 'seelehang', name: 'Seelehang', runs: [108], at: 942 },
-    { id: 'jazzi', name: 'Jazzi', runs: [149], at: 1440 },
+    { id: 'valfagehr', name: 'Valfagehr', runs: [92], at: 1950 },
+    { id: 'seelehang', name: 'Seelehang', runs: [110], at: 942 },
+    { id: 'jazzi', name: 'Jazzi', runs: [154], at: 1440 },
   ],
 }
 const HOME = [

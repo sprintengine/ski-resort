@@ -11,14 +11,17 @@ rim = 6400, 6400, 6400, 6400
 railways = [dict(name='Arlbergbahn', kind='rail', refs=('',), through=['Langen am Arlberg', 'St. Anton am Arlberg'])]
 stations = {'Langen am Arlberg': 'Langen', 'St. Anton am Arlberg': 'St. Anton'}
 
-# Three lifts meet in one house on the Ochsenboden, and two small ones stand side by side on the Gampen.
-apart = {'Trittkopfbahn II': (48, 0), 'Flexenbahn': (0, 34)}
+# Three lifts meet in one house on the crest of the Ochsenboden. Two small ones stand side by side on the Gampen.
+moved = {'Trittkopfbahn I': (None, (-2016, -1503)), 'Trittkopfbahn II': ((-1918, -1505), None)}
 left_out = ('Übungslift Gampen II',)
 
 backcountry = False
+# The old lift to the Schindlergrat went higher than the new one. The other one begins in the house of the lift.
+begins = {(1229, -1229): 130, (1232, -1132): 320, (4791, 3804): 24}
 # The lifts of the Schüttboden and the Monzabonsee are beyond the edge of the map, so nobody would ever get to their runs.
-not_groomed = 'Skiroute', 'Schüttboden', 'Monzabonsee'
-forget = 'Piste ', 'Multifunktionsweg ', 'Aufschließungsweg ', ' Zufahrt', ' zufahrt'
+# One route goes to Zug, which is not on it either.
+not_groomed = 'Schüttboden', 'Monzabonsee', 'Madloch - Zug', 'Madloch-Zug'
+forget = 'Skiroute - ', 'Piste ', 'Multifunktionsweg ', 'Aufschließungsweg ', ' Zufahrt', ' zufahrt'
 relief = dict(
     top=(47.1576, 10.2127),
     trees=1900,

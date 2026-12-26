@@ -4,9 +4,11 @@ export const CREDITS = [
     title: 'The mountains',
     lines: [
       ['Heights of Wengen', 'swissALTI3D © swisstopo'],
+      ['Heights of St. Anton', '© BEV, Bundesamt für Eich- und Vermessungswesen, from Mapterhorn, CC BY 4.0'],
+      ['Trees of St. Anton', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
       [
         'Runs, lifts, railways, roads, woods, houses and names',
-        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright',
+        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright, and for St. Anton from Overture Maps Foundation, overturemaps.org',
       ],
       [
         'The land round the valley',

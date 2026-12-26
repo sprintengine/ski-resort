@@ -381,5 +381,8 @@ The songs in `public/music` were made with Suno.
 The ground of the Wengen valley comes from [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) (© swisstopo).
 Its runs, lifts, railways, roads, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
 contributors, ODbL), and the land round it from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
+The ground of St. Anton comes from the survey of Austria (© [BEV](https://www.bev.gv.at), CC BY 4.0) by way of
+[Mapterhorn](https://mapterhorn.com/attribution), its map from OpenStreetMap by way of [Overture Maps](https://overturemaps.org), and its trees
+from the [canopy height maps](https://registry.opendata.aws/dataforgood-fb-forests/) of Meta and WRI (CC BY 4.0, source imagery © 2016 Vantor).
 `tools/relief.js` makes the small model of it from the same survey and map.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

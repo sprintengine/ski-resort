@@ -22,8 +22,7 @@ export async function openArea(id, folder) {
 export async function chunks({ about, read }, keep, wanted) {
   const { west, north } = about,
     all = new Map()
-  for (const [c, r] of pieces(about))
-    if (!wanted || wanted.has(`${c}_${r}`)) all.set(c * 1000 + r, keep(await unpack(read(`${c}_${r}.bin`), c, r, about)))
+  for (const [c, r] of pieces(about)) if (!wanted || wanted.has(`${c}_${r}`)) all.set(c * 1000 + r, keep(await unpack(read(`${c}_${r}.bin`), c, r, about)))
   let last = [] // most questions are about the chunk that the one before was about
   return (x, z) => {
     const c = Math.floor((x - west) / SIZE),

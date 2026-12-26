@@ -89,10 +89,7 @@ function skisOn(me, what) {
   for (let t = 0; t < 4 && !crash; t += 1 / 120)
     step(me, { turn: 0, forward: true }, world, 1 / 120, (name, much, why) => name === 'crash' && (crash = why || 'crash'))
   // A house further on is for them to steer round.
-  assert.ok(
-    !crash || (crash === 'wall' && me.p.distanceTo(from) > 20),
-    `${what}: skis on, and not into a ${crash} after ${me.p.distanceTo(from)} m`,
-  )
+  assert.ok(!crash || (crash === 'wall' && me.p.distanceTo(from) > 20), `${what}: skis on, and not into a ${crash} after ${me.p.distanceTo(from)} m`)
   assert.ok(me.p.distanceTo(from) > 5, `${what}: gets away, and not only ${me.p.distanceTo(from).toFixed(1)} m`)
 }
 const name = (l) => `${l.id} ${l.way.name}`
@@ -117,8 +114,7 @@ test('every lane can be skied into, and none goes through a wall or across anoth
     for (const [x, z] of spots(lane)) {
       assert.equal(world.wall({ x, y: height(x, z), z }, 0.4), null, `${who}: the lane is clear`)
       for (const [other, l] of lanes.slice(i + 1))
-        if (other !== who)
-          for (const [a, b] of spots(l)) assert.ok(Math.hypot(a - x, b - z) > 3, `${who} and ${other} are apart`)
+        if (other !== who) for (const [a, b] of spots(l)) assert.ok(Math.hypot(a - x, b - z) > 3, `${who} and ${other} are apart`)
     }
   })
 })
@@ -178,7 +174,10 @@ test('you can always leave a platform, also after you have chosen, and the train
   friend.friend(7, api.report(), body)
   friend.update(t + 0.1, eye, 0.05)
   stationButton(s.reach[0]).click()
-  t = await run(api, me, t, 60, () => !api.on, { back: true })
+  // Where no train stands ready, the first pull on the brakes only takes back the choice, and the second one leaves.
+  const ask = { back: true },
+    from = t
+  t = await run(api, me, t, 60, (now) => ((ask.back = (now - from) % 1 > 0.2), !api.on), ask)
   assert.equal(api.on, null)
   // Nothing more is heard from them. Once the train is out of the way, it is as quiet as if nobody had called one.
   const quiet = open()
@@ -188,7 +187,9 @@ test('you can always leave a platform, also after you have chosen, and the train
   assert.equal(api.hum, quiet.hum)
 })
 test('nobody gets on when nothing leaves any more, and whoever waits then can ski out again', async () => {
-  for (const l of [planned.lifts.find((l) => l.cable), planned.lifts.find((l) => l.loop?.secs > 140)]) {
+  const loops = planned.lifts.filter((l) => l.loop),
+    long = loops.find((l) => l.loop.secs > 140) || loops.reduce((a, b) => (b.loop.secs > a.loop.secs ? b : a))
+  for (const l of [planned.lifts.find((l) => l.cable), long]) {
     const lane = l.cable ? l.ends[0].lane : l.lanes[0]
     await bring(...mouth(lane))
     for (const early of [1, 4, 8, 20, 40]) {

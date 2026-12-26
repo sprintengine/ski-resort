@@ -50,13 +50,14 @@ SETTINGS = dict(
     nameless=(),  # how the names begin that are none, such as those of timed stretches
     widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
     left_out=(),  # names of lifts to leave out
-    apart={},  # metres to take off the low and the top end of a lift, by its name, where lifts share a building: the game has one for each
+    moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name: lifts that share a house need one each in the game
     wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
     source='overpass',  # where to ask for the map: the servers of OpenStreetMap, or 'overture' for the copy that Overture Maps keeps
     backcountry=True,  # whether runs count that the map calls backcountry, which means that nobody grooms them
     tree_line=2100,  # metres above the sea where the last trees stand, if the trees come from satellites
     canopy=None,  # the EPSG number of the grid, such as 'EPSG:25832', to plant the trees where satellites have seen them
     canopy_off=(0, 0),  # metres to move those trees to the east and to the south, so that the fewest of them stand on roads and houses
+    begins={},  # metres to leave out at the top of a run that no lift goes to any more, by where it begins on the map
     relief={},  # what tools/relief.js needs: see for_the_model
     start=None,  # the name of a place to begin, and the number of the run that goes from there
 )
@@ -487,6 +488,7 @@ def find_runs(S, tracks):
     runs = []
     for w in join(ways):
         p = resample(w['q'], STEP)
+        p = p[round(next((d for a, d in A.begins.items() if math.dist(a, p[0]) < 9), 0) / STEP) :]
         if len(p) < 8:
             continue
         ends = p[[0, -1]].copy()
@@ -673,13 +675,9 @@ def find_lifts(H):
         y = at(H, *q.T)
         if y[0] > y[-1]:
             q, y, real = q[::-1], y[::-1], real[::-1]
-        if tag(e, 'name') in A.apart:
-            low, top = A.apart[tag(e, 'name')]
-            d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
-            to = [low, d[-1] - top]
-            keep = (d > to[0] + 15) & (d < to[1] - 15)
-            q = np.vstack([[np.interp(v, d, q[:, i]) for i in (0, 1)] for v in to[:1]] + [q[keep]] + [[np.interp(v, d, q[:, i]) for i in (0, 1)] for v in to[1:]])
-            y, real = at(H, *q.T), np.concatenate([[True], real[keep], [True]])
+        for end, to in zip((0, -1), A.moved.get(tag(e, 'name'), ())):
+            if to:
+                q[end], y[end] = to, at(H, *to)
         real[[0, -1]] = True
         usual, air = TALL[kind]
         q, y = q[real], y[real]
@@ -1036,7 +1034,7 @@ def seen_trees(H, off, cover, clear):
     keep = canopy.thin(t, 5)
     print(len(t), 'trees were seen or stand between those, and', int(keep.sum()), 'of them stay')
     bare = dice.random(len(t)) < 0.45 * (1 - smooth(900, 1350, up))
-    t = np.column_stack([t[:, :2], np.clip(t[:, 2], 3, 34), bare])[keep]
+    t = np.column_stack([t[:, :2], np.clip(t[:, 2], 3.25, 29.5), bare])[keep]
     dice.shuffle(t)
     c, r = np.floor((t[:, 0] - WEST) / SIZE).astype(int), np.floor((t[:, 1] - NORTH) / SIZE).astype(int)
     return {(a, b): t[(c == a) & (r == b)] for b in range(ROWS) for a in range(FIRST, COLUMNS)}

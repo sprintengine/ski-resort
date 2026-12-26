@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { AREAS } from '../public/areas.js'
 import { EDGE, nearest, pieces, SIDE, SIZE, unpack, unpackFar } from '../public/unpack.js'
 const WIDE = SIDE + 2 * EDGE,
-  KNOWN = { wengen: ['Kleine Scheidegg', 2061] } // a station of each place, and how high it is
+  KNOWN = { wengen: ['Kleine Scheidegg', 2061], stanton: ['St. Anton', 1301] } // a station of each place, and how high it is
 for (const place of AREAS.filter((a) => a.data)) {
   const folder = new URL(`../public/${place.data}`, import.meta.url),
     area = JSON.parse(readFileSync(new URL('area.json', folder))),
