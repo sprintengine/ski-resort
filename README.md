@@ -47,8 +47,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Move the camera | the arrow keys, or drag |
 | See yourself from near, from far or from a drone | C |
 | Take out the camera, and put it away | P. Then drag or steer to look, + and - to zoom, and space to take a photo |
-| Take the lift | ski to the ropes and slow down. The rest happens by itself |
-| Leave the queue again | E, or hold S for a moment |
+| Take a lift, a cable car or a train | E, when you are near it. The rest happens by itself |
+| Leave the queue again | E, or hold S for a moment. E on the way out takes you back in |
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
 | Talk to somebody, or use what is in front of you, such as the sign of a timed run | E |
@@ -58,11 +58,13 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
+The snow in the villages and round the stations is trodden down, so it is as firm as a run. Everywhere else beside the runs it is deep.
+
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
 little to the side to carve, further to skid, up to use your poles, and down to stop. Up at the very edge, you skate off fast. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
-something for them to do, such as Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small buttons at the top take out the camera,
+something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small buttons at the top take out the camera,
 where two fingers zoom, change the view, and open the map and the menu. Everything else is in there.
 
 Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
@@ -80,7 +82,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Crouch, and let go to jump | the lowest button (A on many pads) |
 | Get up | the lowest button |
 | Skip to the top of a lift | the lowest button or the left one |
-| Talk to somebody, or use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
+| Take a lift, talk to somebody, or use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |

@@ -38,7 +38,7 @@ for (const area of [REAL, 'home']) {
   test(`everybody in ${area} stands on snow, clear of the houses and the queues`, async () => {
     for (const p of PEOPLE[area]) await look(area, p.name, p.x, p.z, { steep: 0.16, free: 1.6, lane: 8 })
   })
-  test(`nobody in ${area} stands where a lift takes in whoever slows down`, () => {
+  test(`nobody in ${area} stands so close to a lift that E would be about both of them`, () => {
     const doors =
       area === 'home'
         ? [W.doorOf([-1, 1].map(Q.lane))]
@@ -48,9 +48,9 @@ for (const area of [REAL, 'home']) {
           ]
     for (const p of PEOPLE[area])
       for (const d of doors) {
-        // The 5 m are from where one can talk to them.
+        // Whatever is nearer wins, so both have some metres of their own.
         const far = Math.hypot(d.x - p.x, d.z - p.z)
-        assert.ok(far > (d.town ? W.JOIN.town : W.JOIN.slow).near + 5, `${p.name} is ${far.toFixed(1)} m from the ropes`)
+        assert.ok(far > (d.town ? 15 : 27), `${p.name} is ${far.toFixed(1)} m from the ropes`)
       }
   })
   test(`what is lost in ${area}, and whoever has lost their way, can be reached`, async () => {

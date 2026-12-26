@@ -4,7 +4,7 @@
 // Nothing here draws, and it needs neither a page nor three.js.
 import { atlas, dots } from './houses.js'
 import { mouthAt, spot, WALK } from './queue.js'
-import { entered, level } from './ropeway.js'
+import { level } from './ropeway.js'
 const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, sin, sqrt } = Math
 const clamp = (v, a, b) => max(a, min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
@@ -284,17 +284,14 @@ function tail(middle, { height, free, runs }) {
 }
 
 /* ---------- into the queue ---------- */
-// Being taken along when you did not want to is worse than having to try again, so these are on the strict side.
+// Nobody is taken in who has not asked for it, with the same key as for everything else that can be used.
 export const JOIN = {
-  slow: { speed: 6, near: 22, miss: 5, held: 0.6 }, // metres a second, metres to the mouth, metres past it, and seconds
-  fast: { speed: 14, near: 18, miss: 4, held: 0.35, turn: 75 * deg }, // these are on their way in already
-  round: { speed: 6, near: 36, held: 0.6 }, // slow, and on the way to a station from behind
-  town: { speed: 7, near: 10, miss: 2.5, held: 0.35, turn: 75 * deg }, // the roads go past the stations
-  ropes: 9, // metres a second. Somebody faster than this skis on, also from between the ropes.
-  again: 25, // metres that you have to be away from a queue which you have left
+  near: 30, // metres to the mouth from which somebody can ask. The runs come down to the back of most stations, and the ropes are in front.
+  town: 14, // the same at a railway station, because the roads go past it
+  fast: 10, // metres a second
 }
 const BACK = 0.4, // how many seconds you hold back to leave
-  AWAY = 0.3, // or steer the other way while you glide
+  GLIDE = 6, // metres a second, on the way there
   SOON = 0.7 // and for how long a key that was meant for something else does not count
 // The way in between the ropes, for the lanes of a queue or the one of a station.
 export function doorOf(lanes, town = false) {
@@ -302,67 +299,104 @@ export function doorOf(lanes, town = false) {
     mid = (i) => [0, 1].map((k) => lanes.reduce((sum, l) => sum + l.pts[i][k], 0) / lanes.length),
     ropes = Array.from({ length: m - 1 }, (_, i) => mid(i + 2)),
     [a, b] = ropes.slice(-2)
-  return { lanes, town, ropes, x: b[0], z: b[1], yaw: atan2(a[0] - b[0], a[1] - b[1]), passing: null }
+  return { lanes, town, ropes, x: b[0], z: b[1], yaw: atan2(a[0] - b[0], a[1] - b[1]) }
 }
-// What is remembered from one frame to the next: which mouth somebody makes for, and which one they have just left.
-export const newMind = () => ({ door: null, held: 0, left: null, rest: 0 })
-// Whether somebody who skis near a mouth is to be taken in. It answers with nothing, or with { lane, s } for whoever stands between the
-// ropes, or with a `path` as well for whoever has to glide there. `pick` chooses one of the lanes.
-export function caught(me, door, mind, ask, dt, world, pick = (all) => all[0]) {
-  const { x, z } = me.p,
-    d = hypot(door.x - x, door.z - z)
-  if (mind.left && hypot(mind.left.x - x, mind.left.z - z) > JOIN.again) mind.left = null
-  if (me.air || d > 40) return null
-  const speed = hypot(me.v.x, me.v.z)
-  if (speed < JOIN.ropes && (mind.left?.x !== door.x || mind.left.z !== door.z))
-    for (const lane of door.lanes)
-      for (let i = 2; i < (lane.mouth ?? 3); i++) {
-        const s = entered(lane, i, x, z, door.lanes.length > 1 ? 0.76 : 1.4)
-        if (s < 0) continue
-        // Whoever only crosses the ropes on their way down a run goes on, unless they are nearly standing.
-        const { yaw } = spot(lane, s)
-        if (me.v.x * sin(yaw) + me.v.z * cos(yaw) > (speed > 3 ? speed / 2 : -0.3)) return { lane, s }
-      }
-  if (d > (door.town ? JOIN.slow : JOIN.round).near || mind.left || mind.rest > 0) {
-    if (mind.door === door) mind.held = 0
-    mind.rest = max(0, mind.rest - dt)
-    return null
-  }
-  const to = atan2(door.x - x, door.z - z),
-    going = speed > 0.5 ? atan2(me.v.x, me.v.z) : me.yaw,
-    off = abs(wrap(to - going)),
-    miss = off < PI / 2 ? d * sin(off) : 1e9,
-    heads = ({ speed: most, near, miss: past, turn = 9 }) =>
-      speed <= most && d < near && miss < past && abs(wrap(door.yaw - going)) < turn,
-    passing = () =>
-      (door.passing ??= known(world.runs)
-        .near(door.x, door.z, 70)
-        .filter((p) => p.left > PASSES)).some((p) => hypot(p.x - x, p.z - z) < p.w),
-    // Whoever is on no run that goes on has come for the lift, unless they are on their way from it.
-    here = () => speed <= JOIN.slow.speed && (off < 1.9 || speed < 1.5) && !passing(),
-    // The runs come down to the back of most stations, and the ropes are in front. Whoever only stands there is left alone, and so is
-    // whoever has come to something else, which is what `busy` says.
-    round = () =>
-      d < JOIN.round.near && (speed > 0.5 || ask.forward) && speed <= JOIN.round.speed && off < 1.3 && !ask.busy && !passing(),
-    how = door.town
-      ? heads(JOIN.town) && JOIN.town
-      : d < JOIN.slow.near && (heads(JOIN.slow) || here())
-        ? JOIN.slow
-        : (heads(JOIN.fast) && JOIN.fast) || (round() && JOIN.round)
-  if (!how || ask.tuck || ask.grab) {
-    if (mind.door === door) mind.held = 0
-    return null
-  }
-  // The way round never comes between somebody and a mouth that they are nearer to.
-  if (how === JOIN.round && mind.door !== door && mind.held > 0) return null
-  mind.held = mind.door === door ? mind.held + dt : dt
-  mind.door = door
-  if (mind.held < how.held && !(how === JOIN.slow && heads(JOIN.fast) && mind.held >= JOIN.fast.held)) return null
+// How somebody who asks for it gets into a queue: { lane, s } for whoever stands between the ropes or right beside them, with a `path` as
+// well for whoever has to glide there, or null where there is no way. `pick` chooses one of the lanes.
+export function wayIn(me, door, world, pick = (all) => all[0]) {
   const lane = pick(door.lanes),
-    path = glideTo(me, lane, door, world)
-  mind.held = 0
-  if (!path) return void (mind.rest = 0.5)
-  return { lane, path, s: mouthAt(lane) + path.long }
+    m = lane.mouth ?? 3,
+    [x, z] = [me.p.x, me.p.z]
+  let near = 3.2, // metres. The house of a railway station stands so close to the ropes that nobody can get out from between the two
+    s = -1
+  for (let i = 2; i < m; i++) {
+    const [a, b] = [lane.pts[i], lane.pts[i + 1]],
+      [dx, dz] = [b[0] - a[0], b[1] - a[1]],
+      t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1),
+      d = hypot(x - a[0] - dx * t, z - a[1] - dz * t)
+    if (d < near) [near, s] = [d, mix(lane.far[i], lane.far[i + 1], t)]
+  }
+  if (s >= 0) return { lane, s }
+  const path = glideTo(me, lane, door, world) || wayRound(me, lane, door, world)
+  return path && { lane, path, s: mouthAt(lane) + path.long }
+}
+// The shortest way to the mouth past whatever stands there, for whoever is right at a wall or behind something. It looks at every metre
+// round the lift, which is only worth it once for each press.
+function wayRound(me, lane, door, world) {
+  const FAR = 48,
+    N = 2 * FAR + 1,
+    end = lane.pts[lane.mouth ?? 3],
+    [dx, dz] = [-sin(door.yaw), -cos(door.yaw)],
+    from = [me.p.x, me.p.z],
+    goal = [end[0] + dx * 3, end[1] + dz * 3],
+    place = (k) => [goal[0] + (k % N) - FAR, goal[1] + floor(k / N) - FAR],
+    // Whoever leans on a wall already may be as near to it as they are for the first steps.
+    free = (x, z) => {
+      const y = world.height(x, z),
+        r = hypot(x - from[0], z - from[1]) < 2 ? 0.3 : 0.6
+      if (world.wall({ x, y: y + 0.5, z }, r)) return false
+      const past = (door.x - x) * dx + (door.z - z) * dz
+      return past < -0.4 || !door.ropes.some((b, i) => i && beside(door.ropes[i - 1], b, x, z) < 2.3)
+    },
+    // Whether somebody can go straight from one place to another.
+    straight = ([a, b], [c, d]) => {
+      const l = hypot(c - a, d - b),
+        n = max(1, ceil(l / 0.5))
+      let was = world.height(a, b)
+      for (let i = 1; i <= n; i++) {
+        const [x, z] = [mix(a, c, i / n), mix(b, d, i / n)],
+          y = world.height(x, z)
+        if (abs(y - was) > (0.8 * l) / n || !free(x, z)) return false
+        was = y
+      }
+      return true
+    }
+  const start = [0, 1].map((i) => clamp(floor(from[i] - goal[i] + 0.5) + FAR, 1, N - 2)),
+    aim = FAR * N + FAR,
+    cost = new Map(),
+    back = new Map(),
+    done = new Set(),
+    rows = [] // the places to look at next, by how long the way through them is at least
+  const see = (k, c, by) => {
+    if (cost.get(k) <= c) return
+    cost.set(k, c)
+    back.set(k, by)
+    const [x, z] = place(k),
+      row = floor(4 * (c + hypot(x - goal[0], z - goal[1])))
+    ;(rows[row] ||= []).push(k)
+  }
+  for (let i = -1; i < 2; i++)
+    for (let j = -1; j < 2; j++) {
+      const k = (start[1] + j) * N + start[0] + i,
+        p = place(k)
+      if (straight(from, p)) see(k, hypot(p[0] - from[0], p[1] - from[1]), -1)
+    }
+  for (let row = 0; row < rows.length && !done.has(aim); row++)
+    for (const k of rows[row] || []) {
+      if (done.has(k)) continue
+      done.add(k)
+      if (k === aim) break
+      const [u, v] = [k % N, floor(k / N)]
+      for (let i = -1; i < 2; i++)
+        for (let j = -1; j < 2; j++) {
+          if ((!i && !j) || u + i < 0 || v + j < 0 || u + i >= N || v + j >= N) continue
+          const to = k + j * N + i,
+            c = cost.get(k) + hypot(i, j)
+          if (!done.has(to) && !(cost.get(to) <= c) && straight(place(k), place(to))) see(to, c, k)
+        }
+    }
+  if (!done.has(aim)) return null
+  const all = []
+  for (let k = aim; k >= 0; k = back.get(k)) all.unshift(place(k))
+  // Only the corners that are needed stay.
+  const pts = [from]
+  for (let i = 0; i < all.length;) {
+    let j = all.length - 1
+    while (j > i && !straight(pts.at(-1), all[j])) j--
+    pts.push(all[j])
+    i = j + 1
+  }
+  return trail([...pts, end])
 }
 // The way from where somebody skis to the mouth of a lane, clear of everything and never across the ropes. When they cannot go straight
 // there they go round to the front of it first.
@@ -433,11 +467,14 @@ function beside([ax, az], [bx, bz], x, z) {
 }
 // Begins the way in. `q` is what somebody does there from now on: they 'glide' to the mouth, walk up the 'lane' or 'quit' it.
 export const joins = (me, { lane, s, path }) => ({
-  ...{ mode: path ? 'glide' : 'lane', lane, s, path, d: 0, t: 0, fresh: false, back: 0, aside: 0 },
+  ...{ mode: path ? 'glide' : 'lane', lane, s, path, d: 0, t: 0, fresh: false, back: 0 },
   v: hypot(me.v.x, me.v.z),
+  from: path ? null : [me.p.x, me.p.z], // they step over to the middle of the lane, and are not there at once
 })
 // Whether a key that leaves counts yet.
 export const leaves = (q) => (q.mode === 'glide' || q.mode === 'lane') && q.t > SOON
+// And whether one counts that turns somebody round who is on their way out.
+export const returns = (q) => q.mode === 'quit' && q.t > SOON
 // Moves somebody by one frame. `most` is how near to the seat they may go, because of whoever is ahead, and `floor(s, x, z)` how high
 // they stand. The answer is 'quit' when they turn back, 'free' when it is up to them again, and otherwise empty.
 export function moveIn(q, me, dt, ask, most, { floor, normal }) {
@@ -451,17 +488,11 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
   let said = ''
   if (q.mode === 'glide') {
     const { path } = q,
-      left = path.long - q.d,
-      need = wrap(path.spot(q.d + 3).yaw - me.yaw)
-    // A key that is held gets to 0.45 at once and to the whole of a turn only later. Whoever still steers towards the queue, as they
-    // did when they were taken in, has not changed their mind either.
-    const steers = abs(ask.turn) > 0.4 ? Math.sign(ask.turn) : 0
-    q.came ??= steers
-    if (steers !== q.came) q.came = 0
-    q.aside = steers && !q.came && (abs(need) < 0.15 || need * ask.turn < 0) ? q.aside + dt : 0
-    if (q.back > BACK || q.aside > AWAY) return 'free'
+      left = path.long - q.d
+    if (q.back > BACK) return 'free'
     const brake = clamp((q.v * q.v - WALK * WALK) / (2 * max(left, 0.5)), 1.5, 9)
-    q.v = mouth + left < most ? max(0, q.v - 5 * dt) : q.v > WALK ? max(WALK, q.v - brake * dt) : min(WALK, q.v + 3 * dt)
+    const pace = min(GLIDE, sqrt(WALK * WALK + 3 * max(0, left - 2)))
+    q.v = mouth + left < most ? max(0, q.v - 5 * dt) : q.v > pace ? max(pace, q.v - brake * dt) : min(pace, q.v + 3 * dt)
     q.d += q.v * dt
     q.s = mouth + max(0, path.long - q.d)
     const { x, z, yaw } = path.spot(q.d)
@@ -484,7 +515,10 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
   const at = spot(lane, min(s, mouth)),
     // Past the mouth it is straight on, whichever way the queue comes from.
     past = max(0, s - mouth),
-    [x, z] = [at.x - sin(at.yaw) * past, at.z - cos(at.yaw) * past],
+    over = q.from ? 1 - clamp((q.over = (q.over || 0) + dt) / 0.8, 0, 1) : 0 // not by q.t, which begins again when they turn round
+  q.off ??= q.from && [q.from[0] - at.x, q.from[1] - at.z]
+  const x = at.x - sin(at.yaw) * past + (over && q.off[0] * over),
+    z = at.z - cos(at.yaw) * past + (over && q.off[1] * over),
     out = q.mode === 'quit' ? PI : 0
   put(x, z, at.yaw + out, floor(s, x, z), 6)
   me.v.set(sin(at.yaw), 0, cos(at.yaw)).multiplyScalar(q.v)
@@ -499,8 +533,11 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
 // Turns back in the lane. The answer is for whoever has to give up the ticket.
 export function quits(q) {
   q.mode = 'quit'
+  q.t = 0
   return 'quit'
 }
+// And in again, for whoever has not come out yet. They need a new ticket.
+export const backIn = (q) => void Object.assign(q, { mode: 'lane', t: 0, back: 0, fresh: false })
 
 /* ---------- the way off ---------- */
 export const SLIDE = 4.5 // metres a second, by the end of it

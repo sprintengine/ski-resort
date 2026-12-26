@@ -361,6 +361,17 @@ export function level(pads, x, z, y, rim = 16) {
   return all ? (y * snow + sum) / (snow + all) : y
 }
 
+// How firm the snow of the pads is, from 0 to 1. Whoever waits there has trodden it down.
+export function trodden(pads, x, z) {
+  let most = 0
+  for (const p of pads) {
+    const [dx, dz, c, s] = [x - p.x, z - p.z, cos(p.a), sin(p.a)],
+      off = hypot(max(0, abs(dx * c - dz * s) - p.w / 2), max(0, abs(dx * s + dz * c) - p.d / 2))
+    most = max(most, 1 - smooth(0, 3, off))
+  }
+  return most
+}
+
 // A strip of the ground where no tree may stand: `w` metres to each side of a line from one place to another.
 export const strip = ([ax, az], [bx, bz], w) => {
   const dx = bx - ax,

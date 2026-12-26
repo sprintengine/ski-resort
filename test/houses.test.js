@@ -132,3 +132,12 @@ for (const { id, name, stops } of REAL)
     for (const h of houses) assert.ok(!solid.at(h.x, h.z).some((b) => meets(h, b, 0.5)), `the house at ${h.x}, ${h.z}`)
     for (const p of [...poles, ...signs]) assert.ok(!solid.at(p.x, p.z).some((b) => inside(b, p.x, p.z)), `${p.x}, ${p.z}`)
   })
+
+test('the snow is firm all over a village, and deep round a hut on its own', async () => {
+  const { town } = await import('../public/houses.js'),
+    row = Array.from({ length: 12 }, (_, i) => ({ x: (i % 4) * 40, z: Math.floor(i / 4) * 40, w: 10, d: 12 })),
+    { firm } = town([...row, { x: 900, z: 900, w: 8, d: 8 }])
+  for (let x = 0; x <= 120; x += 5) for (let z = 0; z <= 80; z += 5) assert.equal(firm(x, z), 1)
+  assert.equal(firm(905, 905), 0)
+  assert.equal(firm(60, 200), 0)
+})

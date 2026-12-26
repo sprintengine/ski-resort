@@ -871,7 +871,7 @@ const gotOff = ({ id, x, z, yaw } = { x: me.p.x, z: me.p.z, yaw: me.yaw }) => {
 W.onLift((what) => what.on || gotOff(what))
 // Stands you at a place, in the middle of nothing: no trick, no track that goes on from where you were, and nothing that had you before.
 function put(x, z, yaw = 0, speed = 0) {
-  ride = wait = doll = steady = mind.left = null
+  ride = wait = doll = steady = null
   dead = 0
   rode = rig.on = false
   Object.assign(me, newSkier(x, z, world), { yaw })
@@ -1348,7 +1348,7 @@ const say = (h) => {
   o.style.opacity = h ? 1 : 0
   roof = h && touch.on && o.offsetTop < page.high / 2 ? o.offsetTop + o.offsetHeight + 42 : 0
 }
-const atLift = () => built && !mind.left && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
+const atLift = () => built && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {
   const left = clock.untilLast(sec)
   const other = rides?.hint(me)
@@ -1368,7 +1368,7 @@ function hint(sec) {
   if (performance.now() < notice.until) return o?.rank && !touch.on ? `${notice.text}. ${press}` : notice.text
   if (race.on || (race.told && touch.on)) return '' // the card with the time is where the words would be
   if (o && !touch.on) return press
-  if (atLift()) return clock.liftOpen(sec) ? 'Ski to the ropes and slow down' : 'The lift is shut until 8:00'
+  if (atLift() && !clock.liftOpen(sec)) return 'The lift is shut until 8:00'
   if (other) return other
   if (pad.on && silent() && performance.now() < intro) return hand ? 'Touch the screen once to hear the game' : 'Click once, or press any key, to hear the game'
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
@@ -1995,8 +1995,7 @@ export async function play({ name, together: company }) {
 /* ---------- the queue for the lift ---------- */
 // ways.js moves you in the queue and away from the top, as it does at every other lift. `wait` is where you are in that, and its `mode`
 // is 'off' for whoever is getting off.
-const mind = W.newMind(),
-  LANES = [-1, 1].map((side) => queue.lane(side)),
+const LANES = [-1, 1].map((side) => queue.lane(side)),
   onSnow = { floor: (s, x, z) => world.height(x, z), normal: (s, x, z) => world.normal(x, z) },
   home = built && {
     door: W.doorOf(LANES),
@@ -2020,25 +2019,35 @@ const giveUp = () => {
   wait.ticket = 0
 }
 function leaveQueue() {
+  if (wait.mode === 'quit') {
+    if (!clock.liftOpen(seconds())) return
+    W.backIn(wait)
+    return takeTicket(chairNow())
+  }
   giveUp()
   if (wait.mode !== 'glide') return void W.quits(wait)
-  mind.left = home.door
   wait = null
 }
-function enterQueue(now, sec, dt) {
-  if (!built || !clock.liftOpen(sec)) return
+const chairNow = () => lift.count(clock.liftSeconds(seconds()))
+function takeTicket(now) {
+  wait.ticket = queue.ticketFor(wait.lane, wait.s, now, crowdIn(wait.lane), held)
+  held.add(wait.ticket * wait.lane.side)
+}
+// The answer is whether there was a way in.
+function enterQueue() {
   // The lane where the next free chair comes first, and of two the nearer one.
-  const next = (l, s, missed) => queue.ticketFor(l, s, now, crowdIn(l), held, missed),
+  const now = chairNow(),
+    next = (l, s) => queue.ticketFor(l, s, now, crowdIn(l), held),
     pick = (all) =>
       all
         .map((l) => ({ l, n: next(l, queue.mouthAt(l) + 8), d: Math.abs(l.pts[2][0] - me.p.x) }))
         .sort((a, b) => a.n - b.n || a.d - b.d)[0].l,
-    got = W.caught(me, home.door, mind, { ...asked(), busy: !!use.near(me.p, me.v.length()) }, dt, world, pick)
-  if (!got) return
+    got = W.wayIn(me, home.door, world, pick)
+  if (!got) return false
   wait = { ...W.joins(me, got), ticket: 0, hint: '' }
-  wait.ticket = next(wait.lane, wait.s)
-  held.add(wait.ticket * wait.lane.side)
+  takeTicket(now)
   settle()
+  return true
 }
 // Whatever the skis were doing is over.
 function settle() {
@@ -2069,14 +2078,13 @@ function stepQueue(now, dt) {
   const { lane: l } = wait,
     left = wait.ticket - now,
     said = W.moveIn(wait, me, dt, asked(dt), wait.mode === 'quit' ? 0 : queue.due(l, left), onSnow)
-  if (said === 'quit') return giveUp()
+  if (said === 'quit') giveUp()
   if (said === 'free') {
     giveUp()
-    mind.left = home.door
     wait = null
     return
   }
-  if (wait.mode === 'quit') return
+  if (wait.mode === 'quit') return void (wait.hint = 'Press <b>E</b> to go back in')
   const { s } = wait
   wait.hint =
     wait.mode === 'glide'
@@ -2117,12 +2125,23 @@ function getOff(skipped) {
   tellHome(1, false)
 }
 
+// Every lift and every train is taken with the key for whatever is there, and by nobody who has not pressed it.
+const offerLift = (id, { x, z, r }, what, when, enter) =>
+  use.offer(`lift ${id}`, {
+    ...{ x, z, r, when, fast: W.JOIN.fast, words: `take the ${what}`, label: 'Get on' },
+    act: () => enter() || tell('There is no way to the ropes from here. Go round to the front of them'),
+  })
+if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () => clock.liftOpen(seconds()), enterQueue)
+
 /* ---------- the lifts and trains of other mountains ---------- */
 // `data` has the lifts and the railway of an area, in the shape of area.json. `ready(x, z)` gives a promise for the ground at a place.
 // The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
 let rides = null
-const openRides = (data, ready, planned = riding.plan(data, world.height)) =>
-  (rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek?.stations }))
+const openRides = (data, ready, planned = riding.plan(data, world.height)) => {
+  rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek?.stations })
+  rides.doors.forEach((d, i) => offerLift(i, d, d.what, d.open, () => rides.enter(me, seconds(), d)))
+  return rides
+}
 if (planned)
   openRides(
     world.about,
@@ -2292,7 +2311,11 @@ const QUIET = [
     },
   })
 /* ---------- what can be pressed besides ---------- */
-input.add('leave', { does: () => wait && leaveQueue(), when: () => (wait ? W.leaves(wait) : !!rides?.leaves) })
+input.add('leave', {
+  does: () => wait && leaveQueue(),
+  when: () => (wait ? W.leaves(wait) || W.returns(wait) : !!rides?.leaves),
+  text: () => (wait?.mode === 'quit' || rides?.quits ? 'Go back in' : 'Leave'),
+})
 input.add('use', {
   does: () => use.press(me.p, me.v.length()),
   when: () => !!offered(),
@@ -2468,10 +2491,6 @@ function frame(now) {
   boom(dt)
   clash.step(dt, sec)
   balls.step(dt, sec)
-  // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock. Nor is anybody who stands still
-  // behind the map or a camera, and only has the speed that they will go on with.
-  if (!wait && !ride && !doll && !waits()) enterQueue(chair, sec, dt)
-  if (!wait && !ride && !doll && !waits()) rides?.enter(me, sec, { ...asked(), busy: !!use.near(me.p, me.v.length()) }, dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
   if (trek && !net) hurry(sec)
   if (ride || rides?.riding) rode = true

@@ -3,11 +3,11 @@
 import { area } from './areas.js'
 import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
-import { atlas, inside as covers, readVillage, solids } from './houses.js'
+import { atlas, inside as covers, readVillage, solids, town } from './houses.js'
 import { BANK, lay, paved, readRoads, traced } from './roads.js'
 import { byPiece, mark, readStreams } from './streams.js'
 import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
-import { cleared, level } from './ropeway.js'
+import { cleared, level, trodden } from './ropeway.js'
 const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
   W = N + 2 * PAD,
@@ -66,6 +66,7 @@ const chance = (x, z) => {
   return v - Math.floor(v)
 }
 let wet = new Map() // the streams, by the piece that they touch
+let lived = null // where the villages are
 let built = null // the houses of the whole valley, by the piece that they touch
 // Where the lifts and the stations stand: the snow that is level for them, what throws a shadow, and where no tree may be.
 let stands = { pads: [], boxes: [], clear: [] }
@@ -150,6 +151,13 @@ function piece(key, { H: heights, trees }) {
         lane[id] = half((((a - u) * (by[2] - z) - (b - v) * (by[0] - x)) * CELL) / l)
       }
   })
+  // So is the snow in and round a station, and where people wait. There are no ruts in it, so it is written down as far from the middle.
+  for (let id = 0; pads.length && id < M.length; id++) {
+    const firm = M[id] > 100 ? 0 : 255 * trodden(pads, x0 + (id % N) * CELL, z0 + Math.floor(id / N) * CELL)
+    if (firm <= street[id]) continue
+    street[id] = firm
+    lane[id] = half(5)
+  }
   for (let id = 0; id < M.length; id++) M[id] = Math.max(M[id], street[id])
   const e = 4 / CELL // the hollows of the ground are measured over 4 m
   for (let j = 0; j < N; j++)
@@ -170,11 +178,26 @@ function piece(key, { H: heights, trees }) {
       )
       ground[id * 4 + 3] = M[id]
     }
+  // Between the houses of a village it is trodden down as well. What is steep there stays as it is, or a cliff would turn into a run, and so
+  // do the streams, which is why this comes into the picture and not into M until they are drawn.
+  const yards = lived.at(x0 + LONG / 2, z0 + LONG / 2),
+    trod = yards.length ? new Uint8Array(N * N) : null
+  for (const y of yards)
+    for (let b = Math.max(0, Math.ceil((y.z - y.r - z0) / CELL)); b <= Math.min(N - 1, (y.z + y.r - z0) / CELL); b++)
+      for (let a = Math.max(0, Math.ceil((y.x - y.r - x0) / CELL)); a <= Math.min(N - 1, (y.x + y.r - x0) / CELL); a++) {
+        const id = b * N + a,
+          [u, v] = [ground[id * 4] - 128, ground[id * 4 + 1] - 128]
+        trod[id] = Math.max(trod[id], 255 * lived.firm(x0 + a * CELL, z0 + b * CELL, [y]) * (1 - ss(0.5, 0.65, Math.hypot(u, v) / 127)))
+      }
+  const dryLane = trod && wet.has(key) && lane.slice()
   // Snow lies over the streams wherever something crosses them, and where people wait.
   if (wet.has(key)) {
     const dry = stands.clear.filter((c) => by(c, c.r))
     mark(lane, half, H, N, CELL, x0, z0, wet.get(key), (id, x, z) => !M[id] && !cleared(dry, x, z))
   }
+  if (trod)
+    for (let id = 0; id < M.length; id++)
+      if (trod[id] > M[id] && !(dryLane && dryLane[id] !== lane[id])) ground[id * 4 + 3] = M[id] = trod[id]
   // What casts the shadows: the ground, with the trees and the buildings on it.
   const tall = H.slice(),
     many = Math.round((trees.length / 5) * (map.wood ?? WOOD)),
@@ -267,6 +290,7 @@ async function begin() {
   index(roads)
   if (water) wet = byPiece(await readStreams(water), LONG, west, north)
   const village = await readVillage(homes)
+  lived = town(village.houses, LONG, west, north)
   built = atlas(village.houses.flatMap(solids), LONG, (b) => b.reach, west, north)
   const maps = await unpackFar(bytes),
     far = [maps.near, maps.rim].map(distant),

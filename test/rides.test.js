@@ -34,7 +34,7 @@ const { area } = await import('../public/areas.js'),
   { DAY, EMPTIES, NIGHT, untilLast } = await import('../public/clock.js'),
   { plan, rides } = await import('../public/rides.js'),
   { needed } = await import('../public/railway.js'),
-  { gone, TRIPS } = await import('../public/ropeway.js'),
+  { gone, TRIPS, trodden } = await import('../public/ropeway.js'),
   { newSkier, step } = await import('../public/ski.js'),
   { onLift, tops } = await import('../public/ways.js')
 const { id, stops } = area(),
@@ -55,7 +55,7 @@ function comes(lane) {
     [a, b] = [lane.pts[m], lane.pts[m - 1]],
     yaw = Math.atan2(b[0] - a[0], b[1] - a[1]),
     me = newSkier(a[0] + Math.sin(yaw) * 0.6, a[1] + Math.cos(yaw) * 0.6, world)
-  api.drop() // or a queue that somebody has just left would not take them in again
+  api.drop()
   me.yaw = yaw
   me.v.set(2 * Math.sin(yaw), 0, 2 * Math.cos(yaw))
   return me
@@ -67,7 +67,7 @@ async function run(r, me, t, secs, done, ask = {}) {
     const dt = r.on?.mode === 'ride' ? 0.25 : 0.05
     t += dt
     if (r.on) r.step(me, t, dt, ask, rig)
-    if (!r.on) r.enter(me, t, ask, dt)
+    if (!r.on && !done(t)) r.enter(me, t)
     r.update(t, me.p, dt)
     r.pose(me, hero)
     if (r.on?.mode === 'leap') await new Promise((q) => setImmediate(q))
@@ -112,11 +112,70 @@ test('every lane can be skied into, and none goes through a wall or across anoth
   lanes.forEach(([who, lane], i) => {
     assert.ok(lane.far[lane.mouth ?? 3] - lane.far[2] > 8, `${who}: the lane is long enough`)
     for (const [x, z] of spots(lane)) {
-      assert.equal(world.wall({ x, y: height(x, z), z }, 0.4), null, `${who}: the lane is clear`)
+      // The door of a house and the steps of a platform are shut to everybody who is not in the lane.
+      const inside = lane.pts.length === 4 && Math.hypot(x - lane.pts[2][0], z - lane.pts[2][1]) + Math.hypot(x - lane.pts[0][0], z - lane.pts[0][1]) < lane.far[2] + 2.5
+      if (!inside) assert.equal(world.wall({ x, y: height(x, z), z }, 0.4), null, `${who}: the lane is clear`)
       for (const [other, l] of lanes.slice(i + 1))
         if (other !== who) for (const [a, b] of spots(l)) assert.ok(Math.hypot(a - x, b - z) > 3, `${who} and ${other} are apart`)
     }
   })
+})
+test('nobody is taken along who has not asked, and whoever has left can get on again at once', async () => {
+  const l = planned.lifts.find((l) => l.cable),
+    { lane } = l.ends[0]
+  await bring(...mouth(lane))
+  const me = comes(lane)
+  for (let t = noon; t < noon + 5; t += 0.05) api.update(t, me.p, 0.05)
+  assert.equal(api.on, null)
+  const door = api.doors.find((d) => Math.hypot(d.x - mouth(lane)[0], d.z - mouth(lane)[1]) < 0.1)
+  assert.ok(door.open() && door.what === 'cable car')
+  assert.ok(api.enter(me, noon, door))
+  let t = await run(api, me, noon, 60, () => api.on.s < 9)
+  api.press('KeyE')
+  assert.equal(api.on.mode, 'quit')
+  t = await run(api, me, t, 1, () => false)
+  api.press('KeyE')
+  assert.equal(api.on.mode, 'lane', 'they turn round on the way out')
+  t = await run(api, me, t, 1, () => false)
+  api.press('KeyE')
+  t = await run(api, me, t, 30, () => !api.on)
+  assert.equal(api.on, null)
+  assert.ok(door.open() && api.enter(me, t, door), 'and get on from right there')
+  await run(api, me, t, 200, () => api.on?.mode === 'ride')
+  assert.equal(api.on?.lift, l)
+  api.drop()
+  told.length = 0
+})
+test('nobody skis into the house of a cable car or onto a platform, from any side', async () => {
+  const at = [
+    ...planned.lifts.filter((l) => l.cable).flatMap((l) => l.ends.map((e) => [name(l), e.lane, 1.5])),
+    ...stations.map((s) => [s.name, s.lane, 4]), // the platform begins that far behind the place where its steps end
+  ]
+  for (const [who, lane, far] of at) {
+    const [x, z] = lane.pts[1],
+      [a, b] = lane.pts[2],
+      yaw = Math.atan2(x - a, z - b)
+    await bring(x, z)
+    for (const speed of [2, 8, 16])
+      for (const aside of [-1, 0, 1]) {
+        const me = newSkier(a - Math.sin(yaw) * 5 + Math.cos(yaw) * aside, b - Math.cos(yaw) * 5 - Math.sin(yaw) * aside, world)
+        me.yaw = yaw
+        me.v.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed)
+        for (let i = 0; i < 360; i++) step(me, { turn: 0, forward: true }, world, 1 / 120, () => {})
+        const past = (me.p.x - a) * Math.sin(yaw) + (me.p.z - b) * Math.cos(yaw)
+        assert.ok(past < far, `${who}: ${past.toFixed(1)} m past the door at ${speed} m/s`)
+      }
+  }
+})
+test('the snow is firm wherever people walk to a lift', () => {
+  for (const [who, lane, m] of [
+    ...planned.lifts.flatMap((l) => (l.lanes ? l.lanes.map((q) => [name(l), q, q.mouth ?? 3]) : l.ends.map((e) => [name(l), e.lane, 3]))),
+    ...stations.map((s) => [s.name, s.lane, 3]),
+  ])
+    for (let i = 1; i <= m; i++) {
+      const firm = trodden(planned.stands.pads, ...lane.pts[i])
+      assert.ok(firm > 0.45, `${who}: ${firm.toFixed(2)} at ${i}`)
+    }
 })
 for (const skip of [false, true])
   test(`every lift takes people to its other end, ${skip ? 'when they skip the ride' : 'when they ride all the way'}`, async () => {
@@ -185,6 +244,25 @@ test('you can always leave a platform, also after you have chosen, and the train
   for (const r of [api, friend, quiet]) r.update(t + 40, eye, 0.1)
   assert.equal(friend.hum, quiet.hum)
   assert.equal(api.hum, quiet.hum)
+})
+test('whoever leaves a platform and goes back in gets the train that they had called, and not a second one', async () => {
+  const s = stations.find((s) => s.name === stops[1])
+  await bring(...mouth(s.lane))
+  let t = noon
+  while (!needed(planned.trains.due(s.i, t))) t++
+  const me = comes(s.lane)
+  api.enter(me, t)
+  const { call } = api.on
+  assert.ok(call)
+  t = await run(api, me, t, 2, () => false)
+  api.press('KeyE')
+  t = await run(api, me, t, 0.9, () => false)
+  assert.ok(call.t1 > t)
+  api.press('KeyE')
+  assert.equal(api.on.mode, 'lane')
+  assert.equal(api.on.call, call)
+  assert.equal(call.t1, 0)
+  api.drop()
 })
 test('nobody gets on when nothing leaves any more, and whoever waits then can ski out again', async () => {
   const loops = planned.lifts.filter((l) => l.loop),
