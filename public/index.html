@@ -137,9 +137,10 @@
     #menu .told { min-height: 1.4em; margin: 10px 0 0; color: #ffd257; opacity: 1 }
     #menu .address { font-size: 20px; font-variant-numeric: tabular-nums; color: #ffd257; user-select: text; -webkit-user-select: text }
     #menu input[type=text] { width: 190px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: #4a3870; outline: 0 }
-    #menu .digits { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; flex: 1 1 100% }
+    #menu .digits { display: grid; grid-template-columns: repeat(13, 1fr); gap: 5px; flex: 1 1 100% }
     #menu .digits button { padding: 8px 0 }
     #menu .row:has(.digits) { flex-wrap: wrap }
+    #menu .row > button { white-space: nowrap }
     #menu .reset { margin-top: 18px; font-size: 15px; --face: #33265a }
     #menu .button-row { justify-content: flex-start }
     @media (pointer: coarse) { #menu :is(button:not(.switch), .choice button) { min-height: 44px } #menu .switch { height: 44px } #menu .switch i { top: 6px } }

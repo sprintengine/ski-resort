@@ -32,7 +32,7 @@ const quiet = form.querySelector('.quiets'),
       disabled: true,
     })
     b.onclick = async () => {
-      b.blur()
+      if (!pad.on) b.blur() // a pad comes back to it afterwards
       sheet ||= import('./menu.js').then((m) => m.menu())
       f(await sheet)
     }
