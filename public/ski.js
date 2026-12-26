@@ -146,7 +146,8 @@ export const ROCK = 1.2
 const HOLD = 0.3 // seconds on rock before the skis go
 // Keeps somebody out of whatever stands in the way, and answers which way is out of it, or null. Their arms need more room beside a
 // house than beside a tree, and their skis are longer than they are wide.
-const REACH = 0.8
+const REACH = 0.8,
+  BUMP = 8.5 // metres a second
 const ski = { x: 0, y: 0, z: 0 }
 function blocked({ p, yaw }, world) {
   let out = world.push?.(p, 0.55) || world.wall(p, 0.4)
@@ -469,11 +470,19 @@ export function step(me, input, world, dt, tell = () => {}) {
   const wall = blocked(me, world)
   if (wall) {
     const into = -v.dot(wall)
-    // Along the front of a house you scrape past, and into it you fall. The trunk of a tree throws you either way.
-    if (into > 5 && !(wall.flat && into < speed * 0.35)) return emit('crash', into, 'wall')
+    // Along the front of a house you scrape past, and into it you fall, unless you go no faster than people do in a street: there you
+    // only come to a stop. The trunk of a tree throws you either way.
+    if (into > (wall.flat ? BUMP : 5) && !(wall.flat && into < speed * 0.35)) return emit('crash', into, 'wall')
     if (into > 0) {
       v.addScaledVector(wall, into)
       v.multiplyScalar(1 - Math.min(0.1, into * 0.02))
+    }
+    // The tips glance off a wall and turn along it. Skis that went on pointing into it would hold whoever is on them there, because they
+    // do not go sideways. Whoever stands right in front of it has to turn by themselves.
+    const [a, b] = [Math.sin(me.yaw), Math.cos(me.yaw)],
+      facing = a * wall.x + b * wall.z
+    if (wall.flat && facing < 0 && facing > -0.94) {
+      me.yaw += wrap(Math.atan2(a - facing * wall.x, b - facing * wall.z) - me.yaw) * ease(12, dt)
     }
   }
 

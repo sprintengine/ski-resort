@@ -118,10 +118,10 @@ test('all that is drawn of a house is in what is solid of it', () => {
 const idle = { turn: 0, forward: false, back: false, tuck: false }
 test('along the front of a house you scrape past, and into it you fall', () => {
   const world = hamlet([house(0, 0, { w: 40, d: 12 })]),
-    go = (yaw, x, z) => {
+    go = (yaw, x, z, v = 14) => {
       const me = newSkier(x, z, world)
       me.yaw = yaw
-      me.v.set(14 * Math.sin(yaw), 0, 14 * Math.cos(yaw))
+      me.v.set(v * Math.sin(yaw), 0, v * Math.cos(yaw))
       const heard = []
       for (let i = 0; i < 120 && !heard.length; i++)
         step(me, idle, world, 1 / 120, (what) => what === 'crash' && heard.push(what))
@@ -134,6 +134,18 @@ test('along the front of a house you scrape past, and into it you fall', () => {
   assert.deepEqual(along.heard, [])
   assert.ok(along.me.v.length() > 8 && along.me.p.z > 6.5)
   assert.deepEqual(go(Math.PI, 5, 14).heard, ['crash'])
+  // As fast as people go in a street, it only stops them.
+  const slow = go(Math.PI, 5, 11, 7)
+  assert.deepEqual(slow.heard, [])
+  assert.ok(slow.me.v.length() < 1 && slow.me.p.z > 6)
+})
+test('whoever pushes on beside a wall gets along it, even with the skis turned towards it', () => {
+  const world = hamlet([house(0, 0, { w: 40, d: 12 })]),
+    me = newSkier(-12, 6.7, world)
+  me.yaw = Math.PI / 2 + 0.7
+  for (let i = 0; i < 600; i++)
+    step(me, { ...idle, forward: true }, world, 1 / 120, (what) => assert.notEqual(what, 'crash'))
+  assert.ok(me.p.x > -2, `${me.p.x}`)
 })
 test('whoever jumps on a roof slides off it, and is never inside the house', () => {
   const h = house(0, 0),
