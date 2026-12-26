@@ -868,6 +868,7 @@
     .touch #lesson { bottom: max(20px, env(safe-area-inset-bottom)) }
     @media (max-height: 500px) { #lesson { font-size: 9.6px } #lesson .all { padding-block: 0.3em } .touch #lesson { bottom: max(6px, env(safe-area-inset-bottom)) } }
     /* On the smallest phones there is no room for it between the thumbs. */
+    @media (max-width: 700px) and (max-height: 500px) { .pad #lesson { left: calc(50% - 14px) } #wardrobe .tab { font-size: 9px } }
     /* Away from the thumb that throws and grabs, or it would press the cross of the lesson. */
     @media (max-width: 900px) and (max-height: 500px) { .touch #lesson { left: calc(50% - 30px) } }
     @media (max-width: 700px) and (max-height: 500px) { .touch #lesson { left: var(--l); translate: none; bottom: auto; top: calc(var(--t) + 58px) } }

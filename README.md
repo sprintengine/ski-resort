@@ -372,7 +372,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/deeds.js` remembers what somebody has done for the first time, for Steam's achievements.
 - [`desktop`](desktop/README.md) makes a program of its own out of the game, for Steam.
 
-There is no build step on the web. Run the tests with `npm test`.
+There is no build step on the web. Run the tests with `npm test`. `docs/phone-check.md` is what to try on a real phone before a release.
 
 ## Credits
 
