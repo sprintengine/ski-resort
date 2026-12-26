@@ -113,7 +113,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
   computer, and `worker.js` runs them on Cloudflare.
 
-There is no build step. Run the tests with `npm test`.
+- `public/deeds.js` remembers what somebody has done for the first time, for Steam's achievements.
+- [`desktop`](desktop/README.md) makes a program of its own out of the game, for Steam.
+
+There is no build step on the web. Run the tests with `npm test`.
 
 ## Credits
 
