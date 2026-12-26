@@ -2,11 +2,18 @@
 // sleeps when nobody needs it, joins up the people who ski together.
 import { DurableObject } from 'cloudflare:workers'
 import { roomOf } from './public/areas.js'
-import { beganAt, FULL, Group, IDLE, KEEP, LEFT, MOST, welcome } from './group.js'
+import { Book as Records } from './public/book.js'
+import { beganAt, broom, FULL, Group, IDLE, KEEP, LEFT, MOST, welcome } from './group.js'
 
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname !== '/play') return env.ASSETS.fetch(req)
+    if (req.method === 'DELETE') {
+      const room = roomOf(req.url),
+        name = broom(req.url, req.headers.get('authorization'), env.ADMIN)
+      if (!name || !room) return new Response('Not found', { status: 404 })
+      return new Response(`${await bookOf(env, room.id).remove(name)} taken out`)
+    }
     if (req.headers.get('upgrade') !== 'websocket') return new Response('This is for the game', { status: 426 })
     if (!welcome(req.headers.get('origin'), new URL(req.url).host)) return new Response('Not from here', { status: 403 })
     const room = roomOf(req.url)
@@ -16,8 +23,39 @@ export default {
 }
 // The first place keeps the name that its room had when it was the only one, so that nobody there is cut off.
 const ROOM = (id) => (id === 'home' ? 'MOUNTAIN' : id)
+const bookOf = (env, id) => env.BOOKS.get(env.BOOKS.idFromName(id))
 const CHECK = 60e3 // how often to look for players who have silently gone
 const SILENT = 150e3 // a page in the background may only speak once a minute
+
+// The records of one place. A room forgets everything ten minutes after the last player has left, so they are kept here, in an object
+// of their own that never forgets.
+export class Book extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env)
+    ctx.blockConcurrencyWhile(async () => {
+      this.book = new Records(await ctx.storage.get('book'))
+    })
+  }
+  async save() {
+    await this.ctx.storage.put('book', this.book.dump())
+  }
+  async offer(...what) {
+    const places = this.book.offer(...what)
+    await this.save()
+    return places
+  }
+  board(now, key) {
+    return this.book.board(now, key)
+  }
+  async forget(key) {
+    if (this.book.forget(key)) await this.save()
+  }
+  async remove(name) {
+    const n = this.book.remove(name)
+    if (n) await this.save()
+    return n
+  }
+}
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -25,15 +63,19 @@ export class Room extends DurableObject {
     // The browser says "ping" now and then. Cloudflare answers for us, without waking the group.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
     ctx.blockConcurrencyWhile(async () => {
-      const began = await ctx.storage.get('began')
+      const kept = await ctx.storage.get(['began', 'area']),
+        began = kept.get('began')
       if (began === undefined) return
       // The group may have been put to sleep with its players still connected.
-      this.group = new Group(began)
+      this.group = this.made(began, kept.get('area') || 'home')
       for (const ws of ctx.getWebSockets()) {
         const a = ws.deserializeAttachment()
-        if (a && !a.gone) this.group.add(this.sender(ws), a.id, a.hi, a.moved ?? a.since)
+        if (a && !a.gone) this.group.add(this.sender(ws), a.id, a.hi, a.moved ?? a.since, a.who)
       }
     })
+  }
+  made(began, area) {
+    return new Group(began, { area, book: bookOf(this.env, area), later: (work) => this.ctx.waitUntil(work) })
   }
   sender(ws) {
     return (s) => {
@@ -51,8 +93,9 @@ export class Room extends DurableObject {
       return answer
     }
     if (!this.group) {
-      this.group = new Group(beganAt(req.url))
-      await this.ctx.storage.put('began', this.group.began)
+      const area = roomOf(req.url).id
+      this.group = this.made(beganAt(req.url), area)
+      await this.ctx.storage.put({ began: this.group.began, area })
     }
     this.ctx.acceptWebSocket(ours)
     const id = this.group.add(this.sender(ours))
@@ -64,7 +107,7 @@ export class Room extends DurableObject {
     const a = ws.deserializeAttachment()
     if (typeof data !== 'string' || data.length > 1024 || a.gone) return
     const hi = this.group?.hear(a.id, data)
-    if (hi) ws.serializeAttachment({ ...a, hi })
+    if (hi) ws.serializeAttachment({ ...a, hi, who: this.group.players.get(a.id).who })
   }
   async webSocketClose(ws) {
     await this.gone(ws)
