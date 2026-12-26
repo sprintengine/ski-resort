@@ -89,10 +89,10 @@ const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 1, near: 1, far: Infinity, plain: false, houses: 55 }
-export function rich({ grain, close, trees, near, far = Infinity, plain = false, houses }) {
+export const RICH = { close: true, trees: 1, near: 1, far: Infinity, plain: false, spare: false, houses: 55 }
+export function rich({ grain, close, trees, near, far = Infinity, plain = false, spare = false, houses }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, near, far, plain, houses })
+  Object.assign(RICH, { close, trees, near, far, plain, spare, houses })
 }
 export const U = {
   hT: { value: null },
@@ -621,7 +621,7 @@ export function sky(scene) {
    vec3 e=normalize(cross(vec3(0,1,0),d));float a=acos(clamp(dot(d,sun),-1.,1.));vec3 ring=normalize(cross(sun,d));if(dot(ring,e)<0.)ring=-ring;
    vec4 sk=skyb(d);float open=smoothstep(.12,.26,d.y),an=sk.a*3.14159+(s.w-.5)*mix(.3,.45,open);vec3 up=cross(d,e);vec3 f=e*cos(an)+up*sin(an);
    f=normalize(mix(f,ring*(dot(ring,f)<0.?-1.:1.),clamp(1.35*exp(-a*3.2),0.,1.)*open));
-   vec2 r=normalize(along(w,f));float k=clamp(foc/900.,.6,1.6)*mix(.7,1.,grain)*(.75+.5*fract(s.w*7.3));if(a<.065)k*=.45;vec2 z=mix(vec2(22.,5.6),vec2(58.,13.),open)*k;
+   vec2 r=normalize(along(w,f));float k=clamp(foc/900.,.6,1.6)*mix(.7,1.,min(grain,2.4))*(.75+.5*fract(s.w*7.3));if(a<.065)k*=.45;vec2 z=mix(vec2(22.,5.6),vec2(58.,13.),open)*k;
    vec3 col=sk.rgb+(s.w-.5)*.05+vec3(fract(s.w*91.)-.5,0.,.5-fract(s.w*91.))*.03;c=vec4(col,mix(.95,.8,open));u=vec2(position.x,position.y*.5+.5);
    gl_Position=place(w,r*(position.x-.5)*z.x+vec2(-r.y,r.x)*position.y*z.y*.5,0.);gl_Position.z=.99995*gl_Position.w;}`,
       BRUSHF,
@@ -630,7 +630,7 @@ export function sky(scene) {
     all = parts.map((list) => {
       const g = quadGeo()
       g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(list), 4))
-      g.instanceCount = list.length / 4
+      g.instanceCount = list.length / 4 // they are in no order, so any part of them covers the whole sky
       return add(scene, g, strokes, -9)
     }),
     f = V3()
@@ -640,6 +640,7 @@ export function sky(scene) {
       at = Math.atan2(f.z, f.x)
     all.forEach((o, i) => {
       const off = (i + 0.5) * WIDE - at
+      o.geometry.instanceCount = Math.floor(o.geometry.attributes.s.count * (RICH.spare ? 0.2 : 1))
       o.visible = !wide || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < Math.atan(wide) + WIDE / 2 + 0.16
     })
   }
@@ -815,44 +816,53 @@ export function terrain(scene, world) {
     rings.push({ u, s, o })
   }
   // Strokes: rings of world cells round the camera, each ring twice as coarse as the last. They are
-  // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing.
+  // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing. Where there are few strokes such a tile would reach far
+  // out of the picture, so those are 8 by 8.
   const TURN = 80, // how many of its own cells away a band takes over from the finer one, when the grain is 1
     MANY = 1200, // the most tiles in a band. A long lens needs up to 900 with the finest strokes.
-    C = 24,
-    corner = new Float32Array(C * C * 12),
-    cell = new Float32Array(C * C * 8),
-    idx = []
-  for (let i = 0; i < C * C; i++) {
-    const k = (i * 361) % (C * C),
-      b = i * 4
-    corner.set([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], i * 12)
-    for (let j = 0; j < 4; j++) cell.set([k % C, Math.floor(k / C)], (b + j) * 2)
-    idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
-  }
+    WHOLE = 24,
+    SMALL = 8,
+    tile = (C) => {
+      const corner = new Float32Array(C * C * 12),
+        cell = new Float32Array(C * C * 8),
+        idx = []
+      for (let i = 0; i < C * C; i++) {
+        const k = (i * 361) % (C * C),
+          b = i * 4
+        corner.set([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], i * 12)
+        for (let j = 0; j < 4; j++) cell.set([k % C, Math.floor(k / C)], (b + j) * 2)
+        idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
+      }
+      return { corner, cell, idx }
+    },
+    shapes = [tile(WHOLE), tile(SMALL)]
   const tiles = () => {
-    const g = new THREE.InstancedBufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(corner, 3))
-    g.setAttribute('s', new THREE.BufferAttribute(cell, 2))
-    g.setIndex(idx)
     const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 2), 2)
     a.setUsage(THREE.DynamicDrawUsage)
-    g.setAttribute('tile', a)
-    return g
+    return shapes.map(({ corner, cell, idx }) => {
+      const g = new THREE.InstancedBufferGeometry()
+      g.setAttribute('position', new THREE.BufferAttribute(corner, 3))
+      g.setAttribute('s', new THREE.BufferAttribute(cell, 2))
+      g.setIndex(idx)
+      g.setAttribute('tile', a)
+      return g
+    })
   }
   const bands = []
   for (let k = 0; k < (WRAPS ? 13 : 11); k++) {
     const u = {
       s: { value: 1 },
       first: { value: k ? 0 : 1 },
+      side: { value: WHOLE },
     }
     const g = tiles()
     const m = add(
       scene,
-      g,
+      g[0],
       mat(
-        `attribute vec2 s,tile;uniform float s_,first;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
+        `attribute vec2 s,tile;uniform float s_,first,side;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
           `void main(){gl_Position=vec4(2.,2.,2.,1.);
-     vec2 q=s+tile*${C}.;vec4 r=h4(q);vec2 p=(q+r.xy)*cs,odd=h4(q+71.).xy;
+     vec2 q=s+tile*side;vec4 r=h4(q);vec2 p=(q+r.xy)*cs,odd=h4(q+71.).xy;
      float d3=distance(vec3(p.x,hgt(p),p.y),cameraPosition)*max(zoom,.5),x3=log2(d3*grain/(cs*${TURN}.));
      float f=min(first>.5?1.:smoothstep(-.1,.1,x3+(odd.x-.5)*.5),1.-smoothstep(-.1,.1,x3-1.+(odd.y-.5)*.5));if(f<.02)return;
      float ce=max(d3*grain/95.,first*cs*.8),lod=log2(ce);
@@ -870,11 +880,11 @@ export function terrain(scene, world) {
      c=vec4(fogc(col,w),.93*smoothstep(0.,.3,f));u=vec2(position.x,position.y*.5+.5);
      gl_Position=place(w,d*(position.x-${WRAPS ? 'mix(.5,.15,steep)' : '.5'})*sz.x+vec2(-d.y,d.x)*position.y*sz.y*.5,.2+.006*k.w);}`,
         BRUSHF,
-        { u: { cs: u.s, first: u.first }, p: wet },
+        { u: { cs: u.s, first: u.first, side: u.side }, p: wet },
       ),
       20 - k,
     )
-    bands.push({ u, m, g, tall: new Float64Array(0) })
+    bands.push({ u, m, g, C: WHOLE, tall: new Float64Array(0) })
   }
   // Close by, one more coat lies over the strokes: the grain of the snow, the ridges of the groomer, glints, and real stone.
   const coat = add(
@@ -895,10 +905,11 @@ export function terrain(scene, world) {
   let turns = 0
   return (cam) => {
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
-    const first = RICH.plain ? 1 : 0 // the finest strokes only show within a few steps of the camera, which stands behind the skier
+    const C = RICH.spare ? SMALL : WHOLE,
+      first = RICH.plain ? 1 : 0 // the finest strokes only show within a few steps of the camera, which stands behind the skier
     for (const r of rings) {
       const q = r.s * 2
-      r.o.geometry = RICH.plain && r.s > 1 ? sparse : pg
+      r.o.geometry = RICH.spare || (RICH.plain && r.s > 1) ? sparse : pg
       r.u.mid.value.set(Math.round(cam.position.x / q) * q, Math.round(cam.position.z / q) * q)
     }
     coat.visible = RICH.close
@@ -922,10 +933,15 @@ export function terrain(scene, world) {
       b.u.first.value = k === first ? 1 : 0
       b.u.s.value = s
       if (!b.m.visible) return
+      if (b.C !== C) {
+        b.C = b.u.side.value = C
+        b.m.geometry = b.g[C === WHOLE ? 0 : 1]
+        b.tall = new Float64Array(0)
+      }
       const { x, y, z } = cam.position,
         x0 = Math.floor(x / w) - (M >> 1),
         z0 = Math.floor(z / w) - (M >> 1),
-        at = b.g.attributes.tile
+        at = b.m.geometry.attributes.tile
       if (b.tall.length !== M * M * 3) b.tall = new Float64Array(M * M * 3).fill(NaN)
       let n = 0
       for (let j = 0; j < M; j++)
@@ -960,7 +976,7 @@ export function terrain(scene, world) {
       at.clearUpdateRanges()
       at.addUpdateRange(0, n * 2)
       at.needsUpdate = true
-      b.g.instanceCount = n
+      b.m.geometry.instanceCount = n
       b.m.visible = n > 0
     })
   }

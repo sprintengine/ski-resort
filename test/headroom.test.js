@@ -56,7 +56,7 @@ test('the mountain only changes when nobody is looking at it, and the dots at an
   assert.ok(LADDER[then.seen.at(-1)].tier !== 'phone')
   // Something that can hardly be played does not wait.
   const s = { ...begin(null), at: at('low', 1.25), time: 100 }
-  assert.equal(play(s, 4, () => 0.045, { quiet: () => false }).s.at, at('phone', 1.25))
+  assert.equal(play(s, 4, () => 0.045, { quiet: () => false }).s.at, at('hand', 1.25))
 })
 test('a phone that saves its battery shows 30 pictures a second, and that is not its fault', () => {
   const { s, seen } = play(begin(null), 60, () => 0.008, { screen: 30 })
@@ -111,7 +111,7 @@ test('a page that is thrown out again and again gets less each time, but never t
     save(box, s, true, n)
     return s.top
   })
-  assert.deepEqual(tops, [5, 4, 3, 2, 2])
+  assert.deepEqual(tops, [6, 5, 4, 3, 2])
 })
 test('a phone on 30 that needs too long for 60 is not left with the plainest picture', () => {
   const { s, seen } = play(begin(null), 200, () => 0.018, { screen: 30 })

@@ -6,6 +6,7 @@ export const LADDER = [
   { tier: 'phone', sharp: 0.85 },
   { tier: 'phone', sharp: 1 },
   { tier: 'phone', sharp: 1.25 },
+  { tier: 'hand', sharp: 1.25 },
   { tier: 'low', sharp: 1.25 },
   { tier: 'low', sharp: 1.5 },
   { tier: 'medium', sharp: 1.5 },
@@ -75,7 +76,7 @@ export function look(s, { gap, dt, limit = 60, quiet = false, cost }) {
     may = (to) => quiet || LADDER[to].tier === LADDER[s.at].tier,
     go = (to, more) => ({ ...now, at: to, since: 0, calm: 0, bad: 0, tried: to > s.at, ...more })
   if (s.half && gap < 0.025) return { ...now, half: false, calm: 0 } // the battery is on its cable again
-  if (time < 60 && !(known < gap)) now.best = { ...s.best, [s.at]: gap }
+  if (time < 90 && !(known < gap)) now.best = { ...s.best, [s.at]: gap }
   if (since >= SETTLED) Object.assign(now, { held: s.at, tried: false })
   // Thirty a second, evenly: either the card is slow, or the screen does not show more. Where there is nothing left to take away it
   // makes no difference, and the picture may be as good as it can be at 30.
