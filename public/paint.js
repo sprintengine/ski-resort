@@ -107,6 +107,7 @@ export const U = {
   t: { value: 0 },
   zoom: { value: 1 }, // less than 1 while a camera looks through a long lens, so that the strokes do not grow with the picture. It counts down to a half.
   me: { value: V3() },
+  who: { value: new THREE.Vector4() }, // the middle of whoever the camera looks at, and whether trees in front of them give way
   glow: { value: 1 },
   disc: { value: 1 },
   shA: { value: null },
@@ -1101,11 +1102,12 @@ function treeShape(kind, level) {
   return g
 }
 // A stroke that is nearly level with you would be drawn across the whole picture, so it is left out, and none is ever drawn much
-// longer than it is. `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
+// longer than it is. A tree between the camera and `who` gives way, and so does one whose branches they are under, while its shadow stays.
+// `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
 export function forest(scene, trees, most = trees.length) {
   const shape =
     LIGHT +
-    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;varying vec2 u;varying vec4 c;void main(){float h=tree.w${WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''};
+    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;uniform vec4 who;varying vec2 u;varying vec4 c;void main(){float h=tree.w${WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''};
    float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
    o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
    o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
@@ -1114,7 +1116,10 @@ export function forest(scene, trees, most = trees.length) {
    vec3 green=mix(c_treeB,c_treeA,(l*.62+q*.3)*(1.-own.z*.8))*mix(vec3(.8,1.08,1.02),vec3(1.),.35);
    if(own.x<.5)col=green*(1.-.3*own.z);else if(own.x<1.5)col=white;else col=lamp(vec3(.5,.29,.22),n,0.);
    if(own.x<1.5)col=mix(col,mix(green,white,.5),.55*smoothstep(260.,1000.,vz));
-   float here=smoothstep(.27,.27+1.6/h,length(tree.xz-cameraPosition.xz)/h);if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
+   float here=smoothstep(.27,.27+1.6/h,length(tree.xz-cameraPosition.xz)/h);
+   if(who.w>0.&&vz<60.){vec2 a=who.xz-cameraPosition.xz,b=tree.xz-cameraPosition.xz;float far=dot(a,b)/max(dot(a,a),.01),k=clamp(far,0.,1.),y=(mix(cameraPosition.y,who.y,k)-tree.y)/h,r=.3*h*clamp(1.05-y,0.,1.)+.25,past=smoothstep(1.,1.3,far);if(y<1.05)here*=1.-who.w*(1.-smoothstep(r-.6*past,r+mix(1.2,.3,past),length(b-a*k)));}
+   if(here<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
+   if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
    if(vz<max(.9,cor.z*h*1.1)){gl_Position=vec4(2.,2.,2.,1.);return;}col+=(q-.5)*.09;c=vec4(fogc(col,w),here);u=vec2(cor.x,cor.y*.5+.5);vec2 z=along(w,d*h*cor.z);float zl=min(length(z),cor.z*px*1.5);vec2 e=zl>.01?normalize(z):vec2(0.,-1.);
    vec2 sz=vec2(max(zl,cor.w*px),max(cor.w*px,1.));gl_Position=place(w,e*(cor.x-.5)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5*(own.x==1.?1.:1.25-.85*cor.x),h*(own.x>1.5?0.:.012));}`
   // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
