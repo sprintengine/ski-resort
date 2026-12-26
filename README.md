@@ -163,6 +163,9 @@ In the Wengen valley the runs do not end where the village begins. Its roads are
 between the houses. Blue signs with a train, a cabin or a chair on them say which way it is to the next station or lift and how far,
 and orange stakes stand beside the way.
 
+Where there is a real bar, there is a pub. The names are made up, but the noise is not. You hear it as you ski past, and the guests raise
+their mugs to you.
+
 A few metres of rock only throw you, but nobody lives through a fall down more than 22 m of it. You then choose between the top of the last
 lift and any other place on the map. Yellow and black ropes hang where a run goes close by such a wall. They stop you when you are slow, and
 at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
@@ -341,6 +344,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   person or job is one more entry in its list, and the tests look whether everybody stands clear on the real ground.
   `public/guest.js` is how Tim follows you, `public/folk.js` draws the people and what is carried or lost, `public/talk.js`
   is the card that somebody speaks on, and `public/errands.js` joins all of that with the game.
+- `public/pubs.js` has the pubs, and `public/bars.js` draws them. Another one is one more line there, and a test looks for room.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
