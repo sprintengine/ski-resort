@@ -69,6 +69,7 @@ settings
     default: ({ desktop }) => !!desktop,
     when: () => !!desktop || !!document?.fullscreenEnabled, // an iPhone has none
     here: true,
+    passing: !desktop, // or one tab of a browser would take another out of it
   })
   .add({
     id: 'graphics.uncapped',

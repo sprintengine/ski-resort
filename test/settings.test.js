@@ -157,3 +157,19 @@ test('the options of the game itself are in order, and work without a page', asy
   assert.equal(settings.get('graphics.fps'), 144)
   assert.equal(settings.get('graphics.strokes'), 'normal')
 })
+test('what is only true of this page is neither written down nor changed by another tab', () => {
+  const kept = {},
+    store = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = v) },
+    s = make(store),
+    heard = []
+  s.add({ id: 'graphics.full', tab: 'Graphics', label: '', type: 'switch', default: false, passing: true })
+  s.on('graphics.full', (v) => heard.push(v), false)
+  s.set('graphics.full', true)
+  s.save()
+  assert.equal(kept.settings, undefined)
+  kept.settings = JSON.stringify({ v: 1, values: { 'graphics.full': false } })
+  s.again()
+  assert.equal(s.get('graphics.full'), true)
+  s.reset()
+  assert.deepEqual(heard, [true, false])
+})

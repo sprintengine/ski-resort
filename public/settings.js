@@ -23,7 +23,9 @@ export function make(store, here = store, where = {}) {
     // Only what differs from the default is kept. An id that nobody has added stays as it was, so that a part of the game which loads
     // later, or an older version, loses nothing.
     boxes = [...new Set([store, here])].map((store) => ({ store, kept: load(store) })),
-    box = (spec) => (spec.here ? boxes.at(-1) : boxes[0]).kept,
+    // What is only true of this page, such as whether it fills the screen, is not written down (`passing`).
+    now = { kept: Object.create(null) },
+    box = (spec) => (spec.passing ? now : spec.here ? boxes.at(-1) : boxes[0]).kept,
     known = (id) => {
       if (!specs.has(id)) throw new Error(`There is no setting called ${id}`)
       return specs.get(id)
@@ -88,7 +90,7 @@ export function make(store, here = store, where = {}) {
       const kept = box(s)
       if (v === s.default) delete kept[id]
       else kept[id] = v
-      soon()
+      if (!s.passing) soon()
       tell(id)
       return true
     },
