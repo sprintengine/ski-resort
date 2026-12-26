@@ -2,12 +2,13 @@
 // `sharp` is the most dots for each point of the page, and `least` is how far that may fall when frames come late. `grain` is how
 // big the brush strokes are: half as big means four times as many. `close` turns on the coat of fine snow and the stone round you.
 // `trees` stretches how far the rich trees reach. `live` is how many of the other skiers hold themselves in a
-// way of their own, `near` stretches how far away their bodies are finely made, and `folds` is whether clothes have any.
+// way of their own, `near` stretches how far away their bodies are finely made, `houses` is how
+// many metres away the finest shape of a house begins, or 0 for never, and `folds` is whether clothes have any.
 export const QUALITY = {
-  low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 0.6, live: 10, near: 0.5, folds: false },
-  medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 0.8, live: 20, near: 0.75, folds: true },
-  high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 1.1, live: 34, near: 1, folds: true },
-  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 1.35, live: 48, near: 1.5, folds: true },
+  low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 0.6, live: 10, near: 0.5, houses: 0, folds: false },
+  medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 0.8, live: 20, near: 0.75, houses: 55, folds: true },
+  high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 1.1, live: 34, near: 1, houses: 80, folds: true },
+  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 1.35, live: 48, near: 1.5, houses: 120, folds: true },
 }
 // How big the player likes the strokes, on top of that. The fine ones cost half as much again.
 export const STROKES = { fine: 0.82, normal: 1, coarse: 1.4 }

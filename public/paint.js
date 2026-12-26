@@ -5,6 +5,7 @@ import { BONES } from './body.js'
 import { BODY, CLOTH } from './cloth.js'
 import { CELL, S, HALF, rnd } from './world.js'
 import { REACH } from './lines.js'
+import { FACADE, FACADE_IN } from './facade.js'
 import { DYES } from './loadout.js'
 import { TILE } from './maps.js'
 import { blocks, firm, MOST, PLOT, shape, SHAPES } from './blocks.js'
@@ -86,10 +87,10 @@ const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-const RICH = { close: true, trees: 1, near: 1 }
-export function rich({ grain, close, trees, near }) {
+export const RICH = { close: true, trees: 1, near: 1, houses: 55 }
+export function rich({ grain, close, trees, near, houses }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, near })
+  Object.assign(RICH, { close, trees, near, houses })
 }
 export const U = {
   hT: { value: null },
@@ -1213,6 +1214,19 @@ const SOLID = (at) => [
   `varying vec4 c;void main(){gl_FragColor=c;}`,
 ]
 const solid = mat(...SOLID('projectionMatrix*viewMatrix*w'))
+// The same for the walls of a house, which have planks, stones and rooms behind their windows. `porch` is where its lantern hangs.
+const NOWHERE = V3(0, -1e3, 0)
+const housed = mat(
+  LIGHT +
+    `${FACADE_IN}attribute vec4 col,mark;attribute vec2 span;attribute vec3 grain_;uniform vec3 porch;varying vec4 c;void main(){vec4 w=modelMatrix*vec4(position,1.);mat3 r=mat3(modelMatrix);vec3 n=normalize(r*normal);c=vec4(fogc(lamp(col.rgb,n,col.a),w.xyz),1.);
+  kin=vec4(mark.x,mark.w,1.,smoothstep(-.25,.75,dot(n,sun)));pane=vec4(mark.yz,span);lp=position;ln=normal;lt=grain_;lv=(w.xyz-cameraPosition)*r;pool=lp-porch;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  `${FACADE}varying vec4 c;void main(){gl_FragColor=facade(c.rgb);}`,
+  { u: { porch: { value: NOWHERE } }, p: { alphaToCoverage: true } },
+)
+function atHome(_, __, ___, g) {
+  housed.uniforms.porch.value = g.userData.porch || NOWHERE
+  housed.uniformsNeedUpdate = true
+}
 // The same, for things that stand in the snow and are thin. It is drawn after the strokes of the snow, which would cover them,
 // and a little nearer, as its own strokes are, so that the two sink into the snow together.
 const onSnow = mat(...SOLID('place(w.xyz,vec2(0.),.0015*-(viewMatrix*w).z)'), { p: { transparent: true } })
@@ -1248,13 +1262,19 @@ export const join = (l) => {
     ['normal', 3],
     ['col', 4],
     ['along', 3],
+    // What facade.js paints on a piece. Most things have none of it.
+    ...(l.some((b) => b.attributes.mark)
+      ? [
+          ['mark', 4],
+          ['span', 2],
+        ]
+      : []),
   ]) {
-    const n = l.reduce((a, b) => a + b.attributes[k].array.length, 0),
-      a = new Float32Array(n)
+    const a = new Float32Array(l.reduce((n, b) => n + b.attributes.position.count, 0) * s)
     let o = 0
     for (const b of l) {
-      a.set(b.attributes[k].array, o)
-      o += b.attributes[k].array.length
+      if (b.attributes[k]) a.set(b.attributes[k].array, o)
+      o += b.attributes.position.count * s
     }
     g.setAttribute(k, new THREE.BufferAttribute(a, s))
   }
@@ -1342,11 +1362,16 @@ export function fromRows(out) {
 }
 export function thing(g, coatG) {
   const late = g.userData.onSnow,
-    a = new THREE.Mesh(g, late ? onSnow : solid),
+    walls = !!g.attributes.mark,
+    a = new THREE.Mesh(g, walls ? housed : late ? onSnow : solid),
     b = new THREE.Mesh(coatG, coat),
     o = new THREE.Group()
   a.frustumCulled = b.frustumCulled = false
   a.renderOrder = late ? 24 : 0
+  if (walls) {
+    g.setAttribute('grain_', g.attributes.along) // the shaders have a function that is called along
+    a.onBeforeRender = atHome
+  }
   b.renderOrder = 30
   o.add(a, b)
   return o
