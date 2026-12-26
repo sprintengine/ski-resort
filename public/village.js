@@ -352,7 +352,7 @@ function smoke(scene, homes) {
 }
 
 // It is a lot of work, so `breathe` is awaited now and then, for the page to draw and listen.
-export async function village(scene, world, { posts, pylons, ends, homes, thin, signs: boards }, sitters, breathe) {
+export async function village(scene, world, { posts, pylons, ends, homes, thin, signs: boards }, breathe) {
   // Windows are painted after the walls, so that no stroke of the wall ever crosses the light.
   for (const [i, h] of homes.entries()) {
     chalet(h, i + 1).forEach((m, k) => {
@@ -499,15 +499,7 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
   const chairs = Array.from({ length: CHAIRS }, () => {
     const o = place(seat, 9)
     scene.add(o)
-    const riders = [-1, 1].map((side) => {
-      const r = thing(sitters[0].g, sitters[0].coat)
-      r.position.set(SEAT * side, -3.15, -0.25)
-      r.rotation.y = Math.PI
-      r.visible = false
-      o.add(r)
-      return r
-    })
-    return { o, riders, t: 0, ticket: 0 }
+    return { o, t: 0, ticket: 0 }
   })
   // One arm across each lane, which swings away when somebody goes through.
   const arms = [-1, 1].map((side) => {
@@ -539,5 +531,5 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
   }
   // The chair that takes a ticket.
   const chairFor = (ticket) => ((-ticket % CHAIRS) + CHAIRS) % CHAIRS
-  return { chairs, update, count, chairFor, gate, sitters }
+  return { chairs, update, count, chairFor, gate }
 }
