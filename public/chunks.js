@@ -4,7 +4,7 @@ import { area } from './areas.js'
 import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { atlas, inside as covers, readVillage, solids } from './houses.js'
-import { COVER, nearest, unpack, unpackFar } from './unpack.js'
+import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
 import { cleared, level } from './ropeway.js'
 const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
@@ -20,30 +20,6 @@ const get = async (name) => {
   if (r.status === 404) return null
   if (!r.ok) throw new Error(`${name}: ${r.status}`)
   return r.arrayBuffer()
-}
-// A smooth line through the points of a run, as [x, z, half the width] at least a metre and a half apart, one after another.
-function trace(q) {
-  const out = []
-  let x = 1e9,
-    z = 1e9
-  for (let i = 0; i < q.length - 1; i++) {
-    const [a, b, c, d] = [-1, 0, 1, 2].map((k) => q[clamp(i + k, 0, q.length - 1)]),
-      n = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.3))
-    for (let k = 0; k < n; k++) {
-      const t = k / n,
-        at = (j) =>
-          0.5 *
-          (2 * b[j] +
-            (c[j] - a[j]) * t +
-            (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t +
-            (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t),
-        u = at(0),
-        v = at(1)
-      if (Math.hypot(u - x, v - z) < 1.5) continue
-      out.push((x = u), (z = v), b[2] + (c[2] - b[2]) * t)
-    }
-  }
-  return new Float32Array(out)
 }
 // Which points of which runs lie in a piece or beside it.
 const beside = new Map()

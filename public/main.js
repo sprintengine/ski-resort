@@ -1,19 +1,21 @@
 import * as THREE from 'three'
 import { area, start as chosen } from './areas.js'
-import { drawOn, LIFT, open, rnd } from './world.js'
+import { drawOn, LIFT, open } from './world.js'
 import * as paint from './paint.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as clock from './clock.js'
 import { calm, newSkier, press as pressFor, rocky, sheer, slant, SOON, step, tapped, way } from './ski.js'
 import { shape } from './body.js'
 import { dyes, PRESETS, stranger } from './loadout.js'
-import { joints, newBones, place as placed } from './riders.js'
+import { joints, newBones, place as placed, tumbled } from './riders.js'
+import { at as whereabouts, attend, patience, populate, swerve } from './crowd.js'
+import { LASTS, leave, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
 import { facing, ragdoll, skier, stand } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
-import { AIR, ELSEWHERE, FALLEN, LEFT, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK } from './flags.js'
+import { AIR, ELSEWHERE, FALLEN, LEFT, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK } from './flags.js'
 import { wildlife } from './wildlife.js'
 import { hear, level, mute, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { thumbs } from './touch.js'
@@ -27,7 +29,6 @@ import { pacer, dotsFor } from './pace.js'
 import { chase, drag, newRig } from './camera.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
-import { free } from './lines.js'
 import * as stream from './stream.js'
 import * as riding from './rides.js'
 import * as deeds from './deeds.js'
@@ -97,7 +98,7 @@ const card = () => {
   return c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)
 }
 const wish = new URLSearchParams(location.search)
-let quality, sharp
+let quality, sharp, mine, others // the last two are your own tracks and those of everybody else
 const size = () => {
   gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp.at, devicePixelRatio, innerWidth, innerHeight))
   gl.setSize(innerWidth, innerHeight, false)
@@ -109,6 +110,8 @@ const size = () => {
 export function enrich(name, strokes) {
   quality = choice(name && name !== 'auto' ? name : guess(card(), matchMedia('(pointer: coarse)').matches), strokes)
   paint.rich(quality)
+  others?.limit(quality.tracks)
+  mine?.limit(quality.tracks)
   sharp = sharpness(Math.min(devicePixelRatio, quality.sharp), quality.least)
   size()
 }
@@ -132,48 +135,50 @@ let hero = skier(outfit)
 scene.add(hero)
 // The other skiers follow the shared clock, so that friends see the same people in the same places.
 // A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts.
-const CROWD = WIDE ? 2400 : 800,
+const CROWD = WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
   LOOKS = 64, // how many ways of being dressed there are among them
   ways = lines.filter((l) => l.path)
-// Where there are many runs, each of them gets as many people as it is long.
-const long = [...world.runs].filter((r) => r.pts.length > 200),
-  whole = long.reduce((n, r) => n + r.pts.length, 0)
-function runFor(i) {
-  if (!WIDE) return world.runs[[0, 1, 0, 2, 1][i % 5]]
-  let at = ((i * 0.618034) % 1) * whole
-  return long.find((r) => (at -= r.pts.length) < 0) || long[0]
-}
-const crowd = Array.from({ length: CROWD }, (_, i) => {
-  const line = i % 4 === 3 && ways.length ? ways[i % ways.length] : null,
-    comes = 8 + 5 * Math.max(0, i / CROWD - 0.08) ** 0.8
-  return {
-    outfit: i % LOOKS,
-    path: line ? line.path : { pts: runFor(i).line },
-    comes: line ? Math.max(comes, line.born - 0.3) : comes,
-    goes: 14.8 + rnd() * 2,
-    from: rnd(),
-    v: 7.5 + rnd() * 7,
-    wide: 4 + rnd() * 7,
-    beat: 0.09 + rnd() * 0.06,
-    ph: rnd() * 6,
-  }
+const crowd = await populate(CROWD, {
+  ...{ runs: world.runs, ways, breathe },
+  height: world.coarse || world.height, // the same on every machine, whatever ground has come
+  clear: world.clear,
 })
-// Everybody but you and your friends is drawn in one go, near or far. These are the poses that any of them can take: 33 leans from one
-// side to the other, sitting on a chair and standing about. Whoever is close by has a row of their own after those.
-const LEANS = 33,
-  SIT = LEANS,
-  STAND = LEANS + 1,
-  FIRST = LEANS + 2,
+for (const [i, o] of crowd.entries()) Object.assign(o, { outfit: i % LOOKS, p: {}, n: [0, 1, 0], trail: newTrail() })
+// Everybody but you and your friends is drawn in one go, near or far. These are the poses that any of them can take, the same ones for each
+// kind of rider: 33 leans from one side to the other, the same in a snowplough, a fall to each side with getting up again, sitting on
+// a chair, and standing about. Whoever is close by has a row of their own after those.
+const RIDE = ['ski'], // the kinds that are out, by the numbers in `kind`
+  LEANS = 33,
+  FALL = 25,
+  PLOUGHS = LEANS,
+  FALLS = LEANS * 2,
+  SIT = FALLS + FALL * 2,
+  STAND = SIT + 1,
+  BLOCK = STAND + 1,
+  FIRST = BLOCK * RIDE.length,
   LIVE = Math.max(...Object.values(QUALITY).map((q) => q.live)),
-  pack = paint.riders(scene, [[0, 1, 2, 3].map((level) => shape('ski', level))], { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS }),
+  pack = paint.riders(
+    scene,
+    RIDE.map((kind) => [0, 1, 2, 3].map((level) => shape(kind, level))),
+    { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS },
+  ),
   frameOf = newBones(),
   kept = {},
-  pose = (row, o) => pack.pose(row, placed(joints(o, 'ski', kept), frameOf)),
+  pose = (row, o, kind = 0) => pack.pose(row, placed(joints(o, RIDE[kind], kept), frameOf)),
   // `lean` is from -1 to 1, and the skis stay on the snow while the body tips over.
-  leaning = (lean) => ({ crouch: 0.28 + 0.1 * Math.abs(lean), lean: -lean * 0.8, roll: -lean * 0.4 })
-for (let i = 0; i < LEANS; i++) pose(i, leaning((i / (LEANS - 1)) * 2 - 1))
-pose(SIT, { sit: 1 })
-pose(STAND, { crouch: 0.07 })
+  leaning = (lean) => ({ lean: -lean * 0.8, roll: -lean * 0.4 })
+RIDE.forEach((name, kind) => {
+  const row = kind * BLOCK
+  for (let i = 0; i < LEANS; i++) {
+    const lean = (i / (LEANS - 1)) * 2 - 1
+    pose(row + i, { crouch: 0.28 + 0.3 * Math.abs(lean), ...leaning(lean) }, kind)
+    pose(row + PLOUGHS + i, { crouch: 0.16, spread: 0.8, ...leaning(lean) }, kind)
+  }
+  for (const [k, side] of [-1, 1].entries())
+    for (let i = 0; i < FALL; i++) pack.pose(row + FALLS + k * FALL + i, placed(tumbled((i / (FALL - 1)) * 2, side, name), frameOf))
+  pose(row + SIT, { sit: 1 }, kind)
+  pose(row + STAND, { crouch: 0.07 }, kind)
+})
 for (let i = 0; i < LOOKS; i++) pack.look(i, dyes(stranger(i)))
 // The people in the queue, from the seat backwards, in the left lane and the right one.
 const PEOPLE = new Map()
@@ -233,61 +238,105 @@ function show(o) {
   if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01))) close.push(o)
   else paintOne(o, (o.own = false))
 }
+// A place in a strip of poses, from 0 to 1, lies between two of its rows.
+function strip(s, row, many, at) {
+  at = clamp(at, 0, 1) * (many - 1)
+  const i = Math.min(many - 2, at | 0)
+  s.row = row + i
+  s.next = s.row + 1
+  s.blend = at - i
+}
 function paintOne(o, own) {
-  const { d } = o,
-    s = Object.assign(shown_, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, n: o.n, look: o.outfit, roll: 0, next: 0, blend: 0 })
-  s.there = clamp((d - 1.6) / 1.4, 0, 1) // a helmet right at the eye would fill the picture
-  if (o.how === 'sit') s.row = SIT
+  const { d, kind = 0 } = o,
+    block = kind * BLOCK,
+    s = Object.assign(shown_, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, n: o.n, look: o.outfit, kind, roll: 0, next: 0, blend: 0 })
+  s.there = (o.there ?? 1) * clamp((d - 1.6) / 1.4, 0, 1) * clamp((1450 - d) / 200, 0, 1) // a helmet right at the eye would fill the picture
+  if (o.how === 'sit') s.row = block + SIT
   else if (o.how) {
-    s.row = STAND
-    if (own) pose((s.row = FIRST + live++), { crouch: 0.08, pole: o.push, stride: o.stride })
+    s.row = block + STAND
+    if (own) pose((s.row = FIRST + live++), { crouch: 0.08, pole: o.push, stride: o.stride }, kind)
   } else {
-    s.roll = -o.lean * 0.4
-    if (own) pose((s.row = FIRST + live++), { ...leaning(o.lean), skid: turned(o.x, o.z, o.yaw, o.v) * clamp((80 - d) / 25, 0, 1) }) // the others all face straight on
-    else {
-      const at = (o.lean * 0.5 + 0.5) * (LEANS - 1)
-      s.row = Math.min(LEANS - 2, at | 0)
-      s.next = s.row + 1
-      s.blend = at - s.row
-    }
+    const { p } = o
+    if (p.down) return strip(s, block + FALLS + (o.side > 0 ? FALL : 0), FALL, p.down / 2), pack.put(s)
+    s.roll = -p.pull * 0.4
+    if (own) {
+      const face = turned(o.x, o.z, o.yaw, p.speed) * clamp((80 - d) / 25, 0, 1) * (1 - p.still) // the others all face straight on
+      pose((s.row = FIRST + live++), { crouch: p.crouch, spread: p.plough, skid: face, ...leaning(p.pull) }, kind)
+    } else if (p.still > 0.7) s.row = block + STAND
+    else strip(s, block + (p.plough ? PLOUGHS : 0), LEANS, p.pull * 0.5 + 0.5)
   }
   pack.put(s)
 }
+// Whether somebody at a place would be noticed: 1 for yes, 0 when they are out of the picture or behind a hill, and -1 when they are
+// so far away that nobody sees them come or go.
+function noticed(x, z) {
+  const y = world.height(x, z),
+    e = cam.position,
+    d = Math.hypot(x - e.x, z - e.z)
+  if (!pack.sees(x, y, z)) return 0
+  if (d > 550) return -1
+  for (let k = 1; k < 14; k++) {
+    const t = k / 14
+    if (world.height(mix(e.x, x, t), mix(e.z, z, t)) > mix(e.y, y + 2, t) + 0.3) return 0
+  }
+  return 1
+}
+const sight = { x: 1e9, y: 0, z: 0, sec: 0 }, // where the picture was seen from last, and when
+  within = (x, z) => (x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 < 1450 ** 2,
+  // They come out and go home between two laps, and never in the middle of a run.
+  outAt = (o, began) => {
+    const hour = clock.hourAt(Math.max(0, began))
+    return hour >= o.comes && hour < o.goes
+  },
+  waiting = patience(),
+  tired = (x, z) => waiting.tired(Math.hypot(x - cam.position.x, z - cam.position.z)),
+  tally = { sec: 0, n: 0 }, // of the pieces of track that were made lately
+  view = { seen: noticed, near: within, anew: true, dt: 0, tired },
+  nearby = [] // those of the crowd who are within 60 m, for whoever wants to run into them
 function moveCrowd(sec, taken) {
   pack.begin(cam)
   live = 0
   fillChairs(taken)
   for (const o of PEOPLE.values()) show(o)
   for (const o of rides?.folk || []) show(o)
+  const eye = cam.position,
+    players = [me.p, ...[...friends.values()].map((f) => f.p).filter(Boolean)]
+  // Whoever has just been carried elsewhere, or has joined another clock, has a picture that is all new.
+  view.anew = Math.hypot(eye.x - sight.x, eye.y - sight.y, eye.z - sight.z) > 60 || Math.abs(sec - sight.sec) > 2
+  view.dt = clamp(sec - sight.sec, 0, 0.1)
+  waiting.next(view.dt)
+  Object.assign(sight, { x: eye.x, y: eye.y, z: eye.z, sec })
+  nearby.length = 0
+  if ((tally.sec += view.dt) > 1) {
+    const { total } = others,
+      lasts = (quality.tracks * tally.sec) / Math.max(1, total() - tally.n)
+    reach = clamp(reach * clamp(lasts / LEAST, 0.8, 1.1), 45, 130)
+    Object.assign(tally, { sec: 0, n: total() })
+  }
+  let histories = 3 // the tracks of those who have just come near are worked out for so many of them in one picture
   for (const o of crowd) {
-    const q = o.path.pts,
-      len = q.length - 110,
-      along = (o.from * len + (o.v * sec) / 1.5) % len,
-      s = 20 + along,
-      set = clock.hourAt(Math.max(0, sec - (along * 1.5) / o.v)) // the hour at which they left the top
-    o.out = set >= o.comes && set < o.goes
-    if (!o.out) continue
-    const at = (s) => {
-      const i = s | 0,
-        f = s - i,
-        a = q[i],
-        b = q[i + 1],
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        w = Math.sin(s * o.beat + o.ph) * o.wide * free(o.path, s) * (a[2] ?? 1)
-      return [mix(a[0], b[0], f) - ((b[1] - a[1]) / l) * w, mix(a[1], b[1], f) + ((b[0] - a[0]) / l) * w]
+    const { p } = o
+    o.there = attend(o, sec, outAt, p, view)
+    o.out = o.there > 0
+    if (!o.out) {
+      if (o.trail.last) o.trail = newTrail()
+      continue
     }
-    const a = at(s)
-    o.d = Math.hypot(a[0] - cam.position.x, a[1] - cam.position.z)
-    if (o.d > 1400) continue
-    const b = at(s + 1),
-      c = at(s + 3)
-    o.x = a[0]
-    o.z = a[1]
-    o.y = world.height(...a)
-    o.n = world.normal(...a)
-    o.yaw = Math.atan2(b[0] - a[0], b[1] - a[1])
-    const bend = Math.atan2(c[0] - b[0], c[1] - b[1]) - o.yaw
-    o.lean = clamp(Math.atan2(Math.sin(bend), Math.cos(bend)) * o.v * 0.35, -1, 1)
+    const d = Math.hypot(p.x - eye.x, p.z - eye.z)
+    if (d < 60) {
+      swerve(o, p, players, view.dt)
+      nearby.push(o)
+    } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, view.dt) // they had made way for a friend
+    else o.aside = 0
+    if (d < reach) {
+      if (o.trail.last) follows(o, p, snowTime, d < 25, d)
+      else if (histories-- > 0) history(o, sec, d)
+    } else if (d > reach + 30 && o.trail.last) o.trail = newTrail()
+    o.x = p.x
+    o.z = p.z
+    o.y = world.height(p.x, p.z)
+    o.n = world.normal(p.x, p.z)
+    o.yaw = p.yaw
     show(o)
   }
   // Those who are nearest move in their own way, and the others take the poses that anybody can.
@@ -295,6 +344,30 @@ function moveCrowd(sec, taken) {
   close.forEach((o, i) => paintOne(o, (o.own = i < quality.live)))
   close.length = 0
   pack.end()
+}
+// What everybody else leaves in the snow. It fades once they are gone, and stays longer in powder.
+const PIECE = 1.1, // metres of track between two spots, for people close by
+  LEAST = 14 // seconds that tracks ought to stay before new ones need their place
+let snowTime = 0, // seconds that this game has been moving, by which tracks fade
+  reach = 130 // metres within which people leave any. On a busy run there would soon be too many of them.
+others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tracks)), 21.5)
+others.limit(quality.tracks)
+function follows(o, p, when, live, d) {
+  const { last } = o.trail,
+    piece = PIECE * clamp(d / 30, 1, 2.4)
+  if (last && !live && Math.hypot(p.x - last[0], p.z - last[1]) < piece) return
+  const way = p.yaw - p.skid
+  track(o.trail, RIDE[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough, p.pull, when, live, piece)
+}
+function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece = PIECE) {
+  const deep = 1 - world.piste(x, z)
+  leave(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+}
+// Whoever has just come near has been skiing all along, so their last tracks are there already.
+const before = {}
+function history(o, sec, d) {
+  const step = clamp(1.2 / Math.max(1, o.p.speed), 0.1, 0.4)
+  for (let t = 14; t >= 0; t -= step) if (whereabouts(o, sec - t, before) && before.lap === o.p.lap) follows(o, before, snowTime - t, false, d)
 }
 
 /* ---------- you ---------- */
@@ -313,8 +386,9 @@ const rig = newRig(),
   held = new Set() // the tickets that players have had, less than zero for the left lane
 const MOST = 2400,
   spray = paint.dabs(scene, MOST, 40),
-  grooves = [0, 1].map(() => paint.grooves(scene, 1500, 22)), // one for each ski
   bits = Array(MOST).fill(null)
+mine = paint.tracks(scene, 3200, 22)
+mine.limit(quality.tracks)
 let flying = 0
 // One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall.
 function fling(p, d, size, life, soft) {
@@ -403,9 +477,9 @@ function heard(what, how, cause) {
 }
 let flecks = 0,
   puffs = 0,
-  cut = null // where the last piece of the tracks ended
+  path = newTrail() // your own
 function trails(dt) {
-  if (me.air || me.v.lengthSq() < 0.5) return void (cut = null)
+  if (me.air || me.v.lengthSq() < 0.5) return offSnow(path)
   const speed = me.v.length(),
     deep = 1 - me.piste,
     ahead = V(Math.sin(me.yaw), 0, Math.cos(me.yaw)),
@@ -441,23 +515,10 @@ function trails(dt) {
       soft,
     )
   }
-  if (cut && me.p.distanceTo(cut.p) < 0.4) return
-  // The more the skis go sideways, the wider they sweep.
-  const d = me.v.clone().normalize(),
-    wide = mix(0.05, 0.075, deep) + 0.55 * clamp(me.side / speed - 0.12, 0, 1),
-    side = [d.z, -d.x],
-    next = {
-      p: me.p.clone(),
-      side,
-      skis: [-1, 1].map((s) => [
-        me.p.x + right.x * s * 0.17,
-        me.p.z + right.z * s * 0.17,
-        wide,
-        mix(0.85, 1, deep) - me.slip * 0.25,
-      ]),
-    }
-  if (cut && me.p.distanceTo(cut.p) < 2) next.skis.forEach((at, i) => grooves[i](cut.skis[i], at, [...cut.side, ...side]))
-  cut = next
+  // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
+  const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
+    spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep })
+  leave(path, spot, Math.max(0.4, speed * 0.06), mine.put, snowTime, mix(MINE.piste, MINE.powder, deep), true)
 }
 // Nobody walks away from a cliff. You come round beside the lift, with whatever is left of the day.
 async function wake() {
@@ -534,7 +595,7 @@ const welcome = (f) => {
   const o = skier(f.outfit)
   o.visible = false
   scene.add(o)
-  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0, skid: 0 })
+  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0, skid: 0, trail: newTrail() })
 }
 const goodbye = (id) => {
   const f = friends.get(id)
@@ -626,6 +687,7 @@ function report(now) {
           (me.air ? AIR : 0) |
           (me.tuck ? TUCK : 0) |
           (me.trick && !doll && !ride && !wait && !rides?.on ? TRICK | shapeBits(me.trick.shape) : 0) |
+          (me.plough > 0.35 && !doll && !ride && !wait && !rides?.on ? PLOUGH : 0) |
           (ride || wait || rides?.on || me.trick || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
       ),
   )
@@ -657,6 +719,7 @@ function showFriends(now, dt) {
       f.doll = null
       f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.001)), ease(13, dt))
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
+      f.spread = (f.spread || 0) + ((flags & PLOUGH && !(flags & AIR) ? 0.8 : 0) - (f.spread || 0)) * ease(8, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
       if (chair) {
         f.o.position.copy(p)
@@ -686,9 +749,15 @@ function showFriends(now, dt) {
                 ...f.look,
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
+                spread: f.spread,
               },
         )
       }
+    }
+    if (chair || flags & (AIR | FALLEN | QUEUE | ELSEWHERE) || p.distanceTo(cam.position) > 200) offSnow(f.trail)
+    else if (f.v.lengthSq() > 1) {
+      const heading = Math.atan2(f.v.x, f.v.z)
+      track(f.trail, f.o.kind, x, z, f.v.x, f.v.z, Math.atan2(Math.sin(yaw - heading), Math.cos(yaw - heading)), f.spread, -lean, snowTime, true)
     }
     f.p = p
     f.at = p.clone().add(V(0, 2.3, 0))
@@ -1358,6 +1427,8 @@ function frame(now) {
   }
   herd(body, now / 1000, dt)
   aim(body, speed, dt)
+  snowTime += dt
+  mine.now.value = others.now.value = snowTime
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${s.seat > 0 ? 1 : 0}`)))
   showFriends(now, dt)
@@ -1525,6 +1596,9 @@ window.G = {
   rides: () => rides,
   rig,
   crowd,
+  nearby,
+  mine,
+  others,
   lines,
   pack,
   doll: () => doll,
