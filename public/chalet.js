@@ -1,6 +1,7 @@
 // The chalets: a stone ground floor, timber above it, and a deep roof under a thick cap of snow.
 import * as THREE from 'three'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin } from './shapes.js'
+import { placed, shell } from './solids.js'
 import { tint } from './paint.js'
 const { PI, abs, floor, hypot, max, min, round, sign, sin, sqrt } = Math
 export const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0', 'aaa0ab'],
@@ -276,3 +277,22 @@ export function chalet({ w, d, h, r, ground }, seed) {
       if (attributes.col.getZ(i) < 0.75) attributes.col.setW(i, max(0.22, attributes.col.getW(i)))
   return [model(wall, 0.95, 0.12, 1.3), model(lit, 0.6, 0.1, 1.8)]
 }
+// What is solid of it: walls, roof, and the balcony of a big one.
+export const solidOf = ({ x, y, z, w, d, h, r, a }) =>
+  placed(
+    shell({
+      w,
+      d,
+      h,
+      r,
+      side: 1.05,
+      end: 1.4,
+      snow: 1.2,
+      rows: h > 6.8 ? [[h * 0.46 + 0.1, w * 0.44]] : [],
+      deep: 1.75,
+      rail: 1.2,
+    }),
+    {
+      ...{ x, y, z, a, low: -1e9 },
+    },
+  )

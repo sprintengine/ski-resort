@@ -1,5 +1,6 @@
 // What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
 import { choose, linked } from './areas.js'
+import { glass } from './glass.js'
 import { pad } from './pads.js'
 import './options.js'
 import { settings } from './settings.js'
@@ -20,6 +21,7 @@ try {
 addEventListener('touchstart', () => {}, { passive: true })
 
 settings.on(['sound.all', 'sound.music', 'sound.effects'], (v, id) => level({ [id.slice(6)]: v / 100 }))
+settings.on('sound.on', (on) => level({ muted: !on }))
 let sheet = null
 form.querySelector('.quiet').onclick = async (e) => {
   e.currentTarget.blur()
@@ -39,6 +41,13 @@ dress.onclick = async () => {
     dress.disabled = false
   }
 }
+
+// A game pad works everything before the game as well. It leaves out the name, which nobody can write with it.
+const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')],
+  shown = (o) => () => !o.hidden && !o.inert
+pad.screen({ on: shown(title), stops: buttonsOf(title) })
+pad.screen({ on: () => glass.on, first: true, stops: () => [...document.querySelectorAll('#zoomed button')] })
+let off = null // takes the model away from the pad
 
 // The title comes first, and the rest is fetched while it is being read.
 let coming = null
@@ -65,7 +74,7 @@ async function choice() {
   stage.inert = true // so that the second tap of a double tap on the title does not choose a mountain
   stage.hidden = false
   model.show()
-  pad.model = model
+  off = pad.screen({ on: shown(stage), stops: buttonsOf(stage), walk: true, look: (x, y) => model.spin(-x, y) })
   await next()
   await next()
   stage.style.opacity = 1
@@ -75,7 +84,7 @@ async function choice() {
   const { id, from, arrived } = await model.picked
   choose(id, from)
   await arrived
-  pad.model = null
+  off()
   // The page may stand still for a moment while the game starts. The browser moves a finished picture by itself, so the
   // camera seems to drift on however busy the page is.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)

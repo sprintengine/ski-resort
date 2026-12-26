@@ -216,7 +216,7 @@ function letGo() {
 async function host() {
   if (hosting) return hosting.info
   letGo()
-  const child = utilityProcess.fork(join(HERE, 'host.js'), [join(GAME, 'server.js')], { serviceName: 'Fresh Paint host' }),
+  const child = utilityProcess.fork(join(HERE, 'host.js'), [join(GAME, 'server.js'), join(app.getPath('userData'), 'records.json')], { serviceName: 'Fresh Paint host' }),
     { port, why } = await new Promise((done) => {
       child.once('message', done)
       child.once('exit', () => done({ why: 'The mountain could not be opened' }))

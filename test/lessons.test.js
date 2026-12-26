@@ -23,7 +23,7 @@ function learn(id, keys, sec = 4, speed = 12, kind = 'ski') {
     const k = keys(t),
       side = (k.A ? 1 : 0) - (k.D ? 1 : 0),
       quick = tapped(tap, side, k.S ? 1 : 0, DT, SOON.keys)
-    step(me, { turn: press(turning, side, k.W, DT), forward: k.W, back: k.S, tuck: k.space, quick }, world, DT)
+    step(me, { turn: press(turning, side, k.W, DT), forward: k.W, back: k.S, tuck: k.space, quick, sprint: k.shift }, world, DT)
     if (follow(l, me, DT, false).phase === 'cheer') return t
   }
   return null
@@ -60,6 +60,14 @@ test('pushing on counts with the poles when you are slow, and pressing forward w
   assert.ok(learn('push', hold, 4, 14))
   assert.equal(
     learn('push', () => ({})),
+    null,
+  )
+})
+test('skating off counts once it has gone on for a while', () => {
+  const t = learn('sprint', (t) => ({ W: t > 0.2, shift: t > 0.2 }), 4, 0)
+  assert.ok(t > 0.9 && t < 1.8, String(t))
+  assert.equal(
+    learn('sprint', (t) => ({ W: t > 0.2 }), 4, 0),
     null,
   )
 })

@@ -188,8 +188,10 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
           B.sub(d)
         }
       for (const q of pts) {
-        world.wall(q.p, 0.12)
-        const y = world.height(q.p.x, q.p.z) + q.r
+        // Whoever falls on a roof lies on it, and not in the house.
+        const over = world.roof?.(q.p.x, q.p.z),
+          y = Math.max(world.height(q.p.x, q.p.z), over && q.was.y > over[0] - 0.35 ? over[0] : -Infinity) + q.r
+        if (q.p.y > y || !over) world.wall(q.p, 0.12, 0.2)
         if (q.p.y < y) {
           q.p.y = y
           doll.flail = false

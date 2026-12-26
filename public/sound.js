@@ -9,6 +9,7 @@ let ctx,
 const buf = {},
   loops = {}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const mix = (a, b, t) => a + (b - a) * t
 // Blends the end of a recording into its start, so that it repeats without a click.
 function seamless(b, fade = 0.5) {
   const f = Math.floor(fade * b.sampleRate),
@@ -43,7 +44,7 @@ export async function startSound() {
     ctx = new AudioContext()
     // A tablet holds the sound back until you touch it, and stops it when you go to another app.
     const wake = () => ctx.state !== 'running' && ctx.resume().catch(() => {})
-    for (const e of ['keydown', 'pointerup']) addEventListener(e, wake)
+    for (const e of ['keydown', 'pointerup', 'touchend']) addEventListener(e, wake) // not every Safari counts the second one
     ;[out, effects, songs] = Array.from({ length: 3 }, () => ctx.createGain())
     out.connect(ctx.destination)
     effects.connect(out)
@@ -74,7 +75,7 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, slip, ice, side, edge, liftNear, riding }) {
+export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice, side, edge, liftNear, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
@@ -82,9 +83,16 @@ export function hear({ hour, speed, onSnow, piste, slip, ice, side, edge, liftNe
     turn = clamp(slip * 0.8 + side / 9 + edge * 0.35, 0, 1)
   set('glide', on * piste * 0.55 * (1 - turn * 0.5), 2500 + 6500 * s)
   // Edges that find no hold on ice scrape loudly and high.
-  set('carve', on * Math.max(turn * (0.25 + 0.75 * piste) * 0.8, Math.min(1.3, ice * 4)), ice ? 15000 : 4000 + 9000 * s)
-  set('powder', on * (1 - piste) * 0.8, 1200 + 2600 * s)
-  set('wind', 0.06 + s * s * 0.4 + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
+  // Deep snow has no edge to scrape on.
+  set(
+    'carve',
+    on * (1 - 0.9 * deep) * Math.max(turn * (0.25 + 0.75 * piste) * 0.8, Math.min(1.3, ice * 4)),
+    ice ? 15000 : 4000 + 9000 * s,
+  )
+  // It breathes with the skis as they ride up and down: a whump, a hush, and a whump again.
+  const breath = clamp(1 - 0.9 * rise, 0.45, 1.9)
+  set('powder', on * (1 - piste) * 0.8 * mix(1, breath, deep), mix(1200 + 2600 * s, (500 + 1400 * s) * breath, deep))
+  set('wind', (0.06 + s * s * 0.4) * (1 + 0.2 * deep) + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
   set('lift', liftNear * 0.7)
 }
 function play(name, volume, at, length) {
@@ -102,6 +110,8 @@ function play(name, volume, at, length) {
 // Each of these files holds several takes, one after another, so that the same one is not heard every time.
 const take = (name, takes, gap) => (volume) => play(name, volume, Math.floor(Math.random() * takes) * gap, gap)
 export const tread = take('step', 8, 0.7)
+// The shutter of the camera is the shortest of those steps.
+export const click = () => play('step', 0.3, 0.7, 0.06)
 export const thud = take('fall', 4, 1.2)
 // A rush of air for each whole turn. It is a piece of the wind that swells and dies away.
 export function whoosh() {
@@ -139,6 +149,13 @@ const notes = (list, gap, volume) => {
 // One note more for each trick in the jump, and three that fall when they are lost.
 export const banked = (times) => notes([0, 4, 7, 12, 16, 19].slice(0, times + 1), 0.075, 0.16)
 export const lostAll = () => notes([-5, -9, -14], 0.13, 0.12)
+// The numbers before a timed run, and a higher note for the start.
+export const ticked = (left) => notes([left ? 7 : 19], 0, 0.16)
+// A camera: two short clicks, one for each curtain.
+export function shutter() {
+  play('step', 0.9, 0.05, 0.05)
+  setTimeout(() => play('step', 0.6, 0.75, 0.05), 70)
+}
 // A long way down. It gets quieter as you fall, and the answer is what ends it.
 const yell = take('scream', 2, 4)
 export function scream() {
@@ -152,12 +169,12 @@ export function scream() {
 // Whether the browser still holds the sound back. It waits for a key or a click, and a game pad does not count.
 export const silent = () => !!ctx && ctx.state !== 'running'
 // How loud everything is, and the music and the rest of it, from 0 to 1. The key for the sound goes over the top of that, and so does
-// a world that stands `still`, which has only its music.
-const loud = { all: 1, music: 1, effects: 1, still: false, muted: false }
+// a world that stands `still`, which has only its music. A phone that has been put `away` is silent.
+const loud = { all: 1, music: 1, effects: 1, still: false, away: false, muted: false }
 function settle(soon = 0.05) {
   if (!ctx) return
   for (const [g, v] of [
-    [out, loud.muted ? 0 : 0.9 * loud.all],
+    [out, loud.muted || loud.away ? 0 : 0.9 * loud.all],
     [effects, loud.still ? 0 : loud.effects],
     [songs, loud.music],
   ])
@@ -167,9 +184,4 @@ function settle(soon = 0.05) {
 export function level(how) {
   Object.assign(loud, how)
   settle()
-}
-export const mute = () => {
-  if (!ctx) return false
-  level({ muted: !loud.muted })
-  return loud.muted
 }

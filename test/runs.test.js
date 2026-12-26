@@ -1,7 +1,7 @@
 // The three runs and the shelf: how steep they are, and what becomes of people who ski down them in different ways.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newSkier, sheer, step } from '../public/ski.js'
+import { fallen, newSkier, step } from '../public/ski.js'
 import { build, LIFT } from '../public/world.js'
 import { plan } from '../public/village.js'
 const world = build(),
@@ -9,6 +9,14 @@ const world = build(),
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const place = (run, m) => run.far.findIndex((d) => d >= m)
+// Whether someone who comes down the snow from one place to another falls over a deadly wall on the way.
+const deadly = (a, b) => {
+  const me = newSkier(a.x, a.z, world),
+    n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) * 2)
+  for (let i = 0; i <= n; i++)
+    if (fallen(me, world, { x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n }, true, 0)) return true
+  return false
+}
 // How steep a run is between two places on it, in degrees.
 const steep = (run, a, b) => {
   const [i, j] = [place(run, a), place(run, b)],
@@ -105,14 +113,14 @@ test('the shelf is narrow for a hundred metres, with a bank on the right and a d
     assert.ok(world.height(...at(14)) > y + 5, 'the bank')
     assert.ok(world.height(...at(-12)) < y - 18, 'the drop')
     const [p, q] = [at(0), at(-14)].map(([x, z]) => ({ x, z }))
-    assert.ok(sheer(world.height, p, q))
+    assert.ok(deadly(p, q))
   }
   const { me, falls } = down(shelf, a + 20, b, () => ({ turn: 0.45 }), 12)
   assert.equal(falls[0], 'drop')
   // Where they come down, if nothing is in the way.
   const [far, t] = [me.p.clone(), 1.5]
   far.addScaledVector(me.v, t)
-  assert.ok(me.top - world.height(far.x, far.z) > 16 && sheer(world.height, me.left, far), 'over the edge')
+  assert.ok(me.top - world.height(far.x, far.z) > 16 && deadly(me.left, far), 'over the edge')
   // Someone who drifts off it slowly goes much further along the face than away from it.
   const [p, q] = [
     [170, -5],
@@ -124,12 +132,12 @@ test('the shelf is narrow for a hundred metres, with a bank on the right and a d
       l = Math.hypot(u - x, v - z)
     return { x: x - ((v - z) / l) * lat, z: z + ((u - x) / l) * lat }
   })
-  assert.ok(sheer(world.height, p, q), 'over the edge at a slant')
+  assert.ok(deadly(p, q), 'over the edge at a slant')
 })
 test('a fall on the steepest pitch is not taken for a cliff', () => {
   for (const [a, b] of black.pitches) {
     const [p, q] = [a, b].map((m) => black.pts[place(black, m)]).map(([x, z]) => ({ x, z }))
-    assert.ok(!sheer(world.height, p, q))
+    assert.ok(!deadly(p, q))
   }
 })
 test('the blue run is where it always was, and has no ice', () => {

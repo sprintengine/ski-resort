@@ -16,6 +16,29 @@ export const LESSONS = [
     done: (so, me, dt) => held(so, me.poling > 0.5 || me.drive > 0.5, dt) > 0.6,
   },
   {
+    id: 'sprint',
+    words: {
+      keys: '<b>Hold</b> to skate off fast when you are slow.',
+      stick: 'Push it up to the <b>edge</b>, and hold it there, to skate off fast.',
+      pad: 'Push up and <b>press</b> the stick to skate off fast.',
+    },
+    board: {
+      words: {
+        keys: '<b>Hold</b> to push off hard when you are slow.',
+        stick: 'Push it up to the <b>edge</b>, and hold it there, to push off hard.',
+        pad: 'Push up and <b>press</b> the stick to push off hard.',
+      },
+    },
+    sledge: {
+      words: {
+        keys: '<b>Hold</b> to run and jump on when you are slow.',
+        stick: 'Push it up to the <b>edge</b>, and hold it there, to run and jump on.',
+        pad: 'Push up and <b>press</b> the stick to run and jump on.',
+      },
+    },
+    done: (so, me, dt) => held(so, me.sprint > 0.5, dt) > 0.8,
+  },
+  {
     id: 'carve',
     words: { keys: 'Tap <b>left</b> and <b>right</b> to carve.', stick: 'Push <b>a little</b> to each side to carve.' },
     // Slow skis are swung round, because nothing holds them up on their edges yet.

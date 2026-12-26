@@ -1,5 +1,6 @@
 // Game pads. The left stick steers just as a thumb on the glass does, and the pad can press every button on the page as well, so
 // that nobody has to put it down. The title, the model and the game all use the same one.
+import { input, sent } from './input.js'
 import { steer } from './touch.js'
 const DRIFT = 0.16 // a stick that nobody touches does not always come back to its middle
 
@@ -11,43 +12,31 @@ export function stick(x = 0, y = 0) {
   return { x: x * k, y: y * k }
 }
 const down = (b) => !!b && (b.pressed || b.value > 0.5)
+// The buttons by name, in the order that a browser gives them: `a` is the lowest one, `b` the right one, `x` the left one and `y` the
+// highest one, whatever is written on them.
+const BUTTONS = 'a b x y lb rb lt rt view menu l3 r3 up down left right'.split(' ')
 // What a pad is asked to do now. The numbers of the buttons are only known for a pad that the browser knows, so any other pad just
 // has its stick and its first button.
 export function read({ axes, buttons, mapping }) {
   const known = mapping === 'standard',
-    b = (i) => (known || !i) && down(buttons[i]),
     left = stick(axes[0], axes[1])
   return {
     ...left,
     look: known ? stick(axes[2], axes[3]) : { x: 0, y: 0 },
-    held: {
-      act: b(0) || b(2),
-      yes: b(0),
-      no: b(1),
-      flick: b(1),
-      shape: b(4) || b(5),
-      go: b(7),
-      brake: b(6),
-      together: b(3),
-      before: b(4),
-      after: b(5),
-      map: b(8),
-      mute: b(11),
-      away: b(9),
-      up: b(12),
-      down: b(13),
-      left: b(14),
-      right: b(15),
-    },
+    zoom: known ? (buttons[7]?.value || 0) - (buttons[6]?.value || 0) : 0,
+    held: Object.fromEntries(BUTTONS.map((name, i) => [name, (known || !i) && down(buttons[i])])),
   }
 }
-// What is written on the lowest button, the right one and the highest one.
-export const labels = (id = '') =>
-  /playstation|dualshock|dualsense|054c/i.test(id)
-    ? { act: 'Cross', flick: 'Circle', together: 'Triangle' }
-    : /nintendo|joy-con|057e/i.test(id)
-      ? { act: 'B', flick: 'A', together: 'X' }
-      : { act: 'A', flick: 'B', together: 'Y' }
+// What is written on the buttons. `act`, `flick` and `sprint` are the lowest one, the right one and the
+// left stick, short enough for a picture of it, which the lessons and the list of tricks name.
+export function labels(id = '') {
+  const [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] = /playstation|dualshock|dualsense|054c/i.test(id)
+    ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
+    : /nintendo|joy-con|pro controller|057e/i.test(id)
+      ? ['B', 'A', 'Y', 'X', 'L', 'R', 'the left stick', 'the right stick', '−', '+', 'ZL', 'ZR']
+      : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'the left stick', 'the right stick', 'View', 'Menu', 'LT', 'RT']
+  return { a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, act: a, flick: b, sprint: l3.replace('the left stick', b === 'A' ? 'L stick' : 'LS') }
+}
 // Which way a menu is moved: back for up and left, and on for down and right.
 export function way({ x, y, held }) {
   if (held.up || held.left) return -1
@@ -77,103 +66,201 @@ export function repeater(first = 400, then = 90) {
   }
 }
 
+// Which of the places `all`, each as [x, y], somebody comes to who goes from `from` to one side. `dx` and `dy` point there. The answer is
+// the number of it, or -1 when there is nothing that way.
+export function toward(from, all, dx, dy) {
+  let best = -1,
+    near = Infinity
+  all.forEach(([x, y], i) => {
+    const on = (x - from[0]) * dx + (y - from[1]) * dy,
+      off = Math.abs((x - from[0]) * dy - (y - from[1]) * dx)
+    if (on < 4 || off > on * 2) return
+    if (on + off * 2 < near) [best, near] = [i, on + off * 2]
+  })
+  return best
+}
+
 const KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' }
-const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, grab: false, shape: false }
+const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, zoom: 0, sprint: false }
 const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches
 // A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
 export const inUse = () => !document.hidden && (coarse || document.hasFocus())
-// `on` is whether a pad was the last thing that you used.
-export const pad = { ...REST, on: false, names: labels(), poll, drop, game: null, model: null, sheet: null }
-let was = {}, // the buttons that were down the last time
-  moved = 0,
-  pressed = {}, // the keys that stand for buttons which are down
-  running = false
-// Whoever wants to know that you have begun to use a pad.
-const heard = []
-pad.heard = (f) => heard.push(f)
+export const pad = {
+  ...REST,
+  id: '',
+  names: labels(),
+  game: null, // what main.js does with it
+  // Whether a pad was the last thing that you used.
+  get on() {
+    return input.how === 'pad'
+  },
+  drop,
+  poll,
+  screen,
+}
+input.names = pad.names
 
-const nudge = repeater()
-// The buttons that can be chosen now, if there is a choice to make. The menu knows its own.
-function menu() {
-  if (pad.sheet) return pad.sheet.stops()
-  const at = ['#map', '#where', '#model', '#start'].map((q) => document.querySelector(q)).find((o) => o && !o.hidden && !o.inert)
-  return at ? [...at.querySelectorAll(at.id === 'map' ? 'p button' : 'button:not(:disabled)')] : null
+/* ---------- whatever has buttons ---------- */
+// Everything that lies in front of the game says here how a pad works it, or somebody who has nothing else is stuck. The one that came
+// last is the one that counts. The answer of `screen` takes it away again. Only `stops` has to be there.
+//   stops()   the buttons that can be chosen, in their order. One with `adjust(by)` is changed by going to the side.
+//   on()      whether it is there now, for a screen that is always known, such as a list that comes and goes
+//   first     it lies over all of the others, whenever it came
+//   pull      B is the same as pulling the stick back in play, which leaves a station
+//   back()    what B does, and close() what Menu does, which is the same as `back` when it is left out
+//   turn(by)  what LB and RB do, which is to go to the page before and the one after
+//   walk      the buttons stand all over the screen, so the stick goes to the nearest one that way, and not to the next one
+//   jump(x, y)   there are places on it besides the buttons, as on a map. The stick goes from one to the next, and back up to the
+//             buttons when there is none that way. The answer says whether there was one.
+//   look(x, y, nearer)   the right stick, and the triggers, on every frame, from -1 to 1
+//   also      what any other button does, such as { view() {}, y() {} }
+const screens = []
+function screen(o) {
+  screens.push(o)
+  return () => {
+    const i = screens.indexOf(o)
+    if (i >= 0) screens.splice(i, 1)
+  }
 }
-function use(on) {
-  if (pad.on === on) return
-  pad.on = on
-  document.body.classList.toggle('pad', on)
-  if (on) for (const f of heard) f()
-  else drop()
+const front = () => {
+  const there = screens.filter((s) => s.on?.() ?? true)
+  return there.findLast((s) => s.first) || there.at(-1)
 }
+
+let was = {}, // the buttons that were down the last time
+  moved = '', // the way that the stick was pushed
+  sprint = false,
+  rim = 0, // when the stick reached its edge
+  pressed = {}, // the codes of the buttons that are down
+  running = false
+const nudge = repeater(),
+  hop = repeater(420, 200),
+  gone = []
+// Whoever wants to know that the pad which you are using has gone.
+pad.gone = (f) => void gone.push(f)
+input.heard((how, was) => was === 'pad' && drop())
 function drop() {
   for (const k in pressed) pad.game?.release(pressed[k])
   pressed = {}
+  sprint = false
+  rim = 0
   Object.assign(pad, REST)
-  pad.model?.spin(0, 0)
+  front()?.look?.(0, 0)
+}
+const wayOf = way // `work` has a way of its own
+function work(s, now, hit, fresh) {
+  const list = s.stops(),
+    i = list.indexOf(document.activeElement),
+    go = (o) => o?.focus({ preventScroll: true, focusVisible: true }),
+    { held } = now
+  let way = '',
+    there = i >= 0 // whether something is chosen
+  if (s.jump) {
+    const far = Math.hypot(now.x, now.y) > 0.6,
+      x = (far && now.x) || (held.right ? 1 : 0) - (held.left ? 1 : 0),
+      y = (far && now.y) || (held.down ? 1 : 0) - (held.up ? 1 : 0),
+      goes = hop(x || y ? 10 + Math.round((Math.atan2(y, x) / Math.PI) * 4) : 0, performance.now()),
+      to = wayOf(now)
+    there ||= !!document.activeElement?.matches('.node')
+    way = to ? String(to) : ''
+    // One push goes to one of them, and never to a button and to a place as well.
+    if (goes && !fresh && (i < 0 || y > 0.5)) {
+      if (s.jump(x, y)) there = true
+      else if (y < -0.5) {
+        go(list[0])
+        there = true
+      }
+    } else if (i >= 0 && to && way !== moved) go(list[(i + to + list.length) % list.length])
+  } else if (s.walk) {
+    const x = (held.right ? 1 : 0) - (held.left ? 1 : 0) || (Math.abs(now.x) > 0.6 ? now.x : 0),
+      y = (held.down ? 1 : 0) - (held.up ? 1 : 0) || (Math.abs(now.y) > 0.6 ? now.y : 0)
+    way = x || y ? (Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up') : ''
+    if (i >= 0 && way && way !== moved) {
+      const mid = (o) => {
+          const b = o.getBoundingClientRect()
+          return [b.x + b.width / 2, b.y + b.height / 2]
+        },
+        [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[way]
+      go(list[toward(mid(list[i]), list.map(mid), dx, dy)])
+    }
+  } else {
+    const sides = list[i]?.adjust,
+      to = sides ? updown(now) : wayOf(now),
+      side = nudge(sides ? sideways(now) : 0, performance.now())
+    way = to ? String(to) : ''
+    if (i >= 0 && to && way !== moved) go(list[(i + to + list.length) % list.length])
+    else if (side) list[i].adjust(side)
+  }
+  moved = way
+  // The first press only shows which button is chosen.
+  if (!there) go(list[0])
+  else if (hit('a') && !fresh) document.activeElement.click()
+  if (hit('b')) s.back?.()
+  else if (hit('menu') && !fresh) (s.close || s.back || (() => i >= 0 && list[i].click()))()
+  else if (hit('lb')) s.turn?.(-1)
+  else if (hit('rb')) s.turn?.(1)
+  for (const k in s.also) if (hit(k)) s.also[k]()
+  s.look?.(now.look.x, now.look.y, now.zoom)
+  if (s.pull) pad.back = held.b
+}
+function play(now, hit) {
+  const { game } = pad,
+    { held } = now,
+    mode = game.mode(),
+    s = steer(now.x, now.y),
+    time = performance.now()
+  // One press makes you sprint until you no longer go on. A pad without that button does it with the edge of the stick.
+  if (!(s.forward || held.rt || held.up)) sprint = false
+  else if (hit('l3')) sprint = true
+  if (!now.known && s.forward && Math.hypot(now.x, now.y) > 0.97) rim ||= time
+  else rim = 0
+  Object.assign(pad, s, { x: now.x, y: now.y, look: now.look, zoom: now.zoom, sprint: sprint || (!!rim && time - rim > 250) })
+  if (held.rt) pad.forward = true
+  if (held.lt || (held.b && mode === 'queue' && !input.has('leave'))) pad.back = true
+  // A button stands for a code from the moment that it goes down until it comes up, whatever happens in between. So a bumper that was
+  // held at the take-off strikes no shape.
+  for (const k in held) {
+    if (hit(k)) {
+      const name = input.button(k, mode)
+      if (name === 'map') game.map()
+      else if (name === 'menu') game.away()
+      else if (name === 'flick') game.flick(Math.abs(now.x) > 0.2 ? -Math.sign(now.x) : 0)
+      else {
+        const code = KEYS[k] || (name && sent(name))
+        if (code && name !== 'sprint') game.press((pressed[k] = code))
+      }
+    } else if (!held[k] && pressed[k]) {
+      game.release(pressed[k])
+      delete pressed[k]
+    }
+  }
 }
 function poll() {
   if (!inUse()) return drop()
   const all = [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected),
-    each = all.map((p) => ({ id: p.id, ...read(p) })),
+    each = all.map((p) => ({ id: p.id, known: p.mapping === 'standard', ...read(p) })),
     busy = (p) => Object.values(p.held).some(Boolean) || Math.hypot(p.x, p.y) > 0.4 || Math.hypot(p.look.x, p.look.y) > 0.4,
     // Whichever pad is being used counts, and otherwise the one that was used last.
     now = each.find(busy) || each.find((p) => p.id === pad.id) || each[0]
   if (!now) {
-    if (pad.on) use(false)
     was = {}
+    if (!pad.on) return
+    input.set(coarse ? 'touch' : 'keys')
+    for (const f of gone) f()
     return
   }
   const fresh = busy(now) && !pad.on
-  if (fresh) use(true)
+  if (fresh || pad.id !== now.id) Object.assign(pad, { id: now.id, names: (input.names = labels(now.id)) })
+  if (fresh) input.set('pad')
   if (!pad.on) return void (was = now.held)
-  if (pad.id !== now.id) Object.assign(pad, { id: now.id, names: labels(now.id) })
-  const { held } = now,
-    hit = (k) => held[k] && !was[k],
-    { sheet } = pad,
-    to = sheet ? updown(now) : way(now),
-    list = menu()
-  if (list) {
-    drop()
-    const i = list.indexOf(document.activeElement),
-      side = nudge(sheet ? sideways(now) : 0, performance.now())
-    // The first press only shows which button is chosen.
-    if (i < 0) list[0]?.focus({ preventScroll: true, focusVisible: true })
-    else if (to && to !== moved) list[(i + to + list.length) % list.length].focus({ preventScroll: true, focusVisible: true })
-    else if (side) list[i].adjust?.(side)
-    else if ((hit('yes') || (hit('away') && !sheet)) && !fresh) list[i].click()
-    if (sheet) {
-      if (hit('no')) sheet.back()
-      else if (hit('away') && !fresh) sheet.close()
-      else if (hit('before')) sheet.turn(-1)
-      else if (hit('after')) sheet.turn(1)
-      moved = to
-      return void (was = held)
-    }
-    pad.back = held.no // it leaves the station
-    pad.model?.spin(-now.look.x, now.look.y)
-    if (pad.game && (hit('map') || (hit('no') && list[0]?.closest('#map')))) pad.game.map()
-  } else if (pad.game) {
-    Object.assign(pad, steer(now.x, now.y), { x: now.x, y: now.y, look: now.look, grab: held.flick, shape: held.shape })
-    if (held.go) pad.forward = true
-    if (held.brake) pad.back = true
-    // The buttons with a cross on them are keys, and so is the big one, which does whatever makes sense now.
-    for (const k of ['act', ...Object.keys(KEYS)])
-      if (hit(k)) {
-        const code = KEYS[k] || pad.game.act()
-        if (code) pad.game.press((pressed[k] = code))
-      } else if (!held[k] && pressed[k]) {
-        pad.game.release(pressed[k])
-        delete pressed[k]
-      }
-    if (hit('flick')) pad.game.flick(Math.abs(now.x) > 0.2 ? -Math.sign(now.x) : 0)
-    if (hit('together')) pad.game.together()
-    if (hit('mute')) pad.game.press('KeyN')
-    if (hit('map')) pad.game.map()
-    if (hit('away')) pad.game.away()
-  }
-  moved = to
-  was = held
+  const before = was,
+    hit = (k) => now.held[k] && !before[k],
+    s = front()
+  was = now.held
+  if (s) {
+    if (Object.keys(pressed).length || pad.x || pad.y || pad.forward || pad.back) drop()
+    work(s, now, hit, fresh)
+  } else if (pad.game) play(now, hit)
 }
 // A browser only tells of a pad once one of its buttons has been pressed.
 function run() {
@@ -186,11 +273,17 @@ function run() {
 }
 if (globalThis.document) {
   const begin = () => {
-    if (running) return
-    running = true
-    run()
-  }
+      if (running) return
+      running = true
+      run()
+    },
+    show = () => ['keys', 'touch', 'pad'].forEach((how) => document.body.classList.toggle(how, how === input.how))
+  input.set(coarse ? 'touch' : 'keys')
+  input.heard(show)
+  show()
   addEventListener('gamepadconnected', begin)
-  for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => use(false), true)
+  // Whatever was used last counts, on any machine.
+  addEventListener('keydown', (e) => e.target.tagName !== 'INPUT' && input.set('keys'), true)
+  addEventListener('pointerdown', (e) => input.set(e.pointerType === 'mouse' ? 'keys' : 'touch'), true)
   addEventListener('blur', drop)
 }

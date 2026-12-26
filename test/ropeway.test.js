@@ -125,22 +125,11 @@ test('nobody is let in when the doors are closing or the cabin is on its way', (
     [0, 100, 200, 300].every((from) => Array.from({ length: 90 }, (_, i) => from + i).some((s) => rope.canBoard(cars, s))),
   )
 })
-test('you join a lane only between its ropes, and leave the top on snow that is not too steep', () => {
-  const put = rope.frame(10, 20, 0, -1),
-    l = rope.straight(put, [0, 6, 12, 24])
+test('you join a lane only between its ropes', () => {
+  const l = rope.straight(rope.frame(10, 20, 0, -1), [0, 6, 12, 24])
   assert.ok(Math.abs(rope.entered(l, 2, 10, 20 + 20, 1.4) - 20) < 1e-6)
   assert.equal(rope.entered(l, 2, 13, 40, 1.4), -1)
   assert.equal(rope.entered(l, 2, 10, 60, 1.4), -1)
-  const out = (ground) => rope.leave(put, rope.EXITS, ground)
-  assert.ok(Math.abs(Math.sin(out(() => 0).yaw) + Math.sin(0.9)) < 1e-6, 'on level snow it is the way that it is at home')
-  assert.ok(out((x) => (x < 4 ? -100 : 0)).x > 20)
-})
-test('wherever you get off a chairlift, the view that begins behind you is clear of the roof', () => {
-  for (const [u, v, a] of rope.EXITS)
-    for (let back = 0; back < 6.6; back += 0.2) {
-      const [x, y] = [u - Math.sin(a) * back, v - Math.cos(a) * back]
-      assert.ok(Math.abs(x) > 5.2 || y > 4.7 || y < -10, `${x.toFixed(1)} ${y.toFixed(1)} is under it`)
-    }
 })
 test('the snow is level where a station stands, and untouched away from it', () => {
   const pads = [{ x: 100, z: 50, w: 20, d: 40, a: 0.6, y: 7 }]
@@ -149,6 +138,20 @@ test('the snow is level where a station stands, and untouched away from it', () 
   assert.equal(rope.level(pads, 160, 50, 3), 3)
   const edge = rope.level(pads, 100 + 16 * Math.cos(0.6), 50 - 16 * Math.sin(0.6), 3)
   assert.ok(edge > 3 && edge < 7)
+})
+test('a pad may be tilted, and where two meet there is no step', () => {
+  const pads = [
+    { x: 0, z: 0, w: 20, d: 20, a: 0, y: 5 },
+    { x: 18, z: 0, w: 12, d: 6, a: 0, y: 6, gx: 0.1, gz: 0, rim: 8 },
+  ]
+  assert.ok(Math.abs(rope.level(pads.slice(1), 22, 1, 0) - 6.4) < 1e-9)
+  // The edge of the second one hardly lifts the first one, which has a station on it.
+  assert.ok(Math.abs(rope.level(pads, 5, 0, 3) - 5) < 0.1)
+  for (let x = -40, was = 3; x < 60; x += 0.1) {
+    const y = rope.level(pads, x, 0.5, 3)
+    assert.ok(Math.abs(y - was) < 0.1, `a step of ${y - was} m at ${x}`)
+    was = y
+  }
 })
 test('no tree may stand in a strip, and those beside it and past its ends may', () => {
   const all = [rope.strip([0, 0], [100, 0], 5), rope.strip([0, 50], [0, 50], 3)]

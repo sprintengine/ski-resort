@@ -25,10 +25,12 @@ export function connect(me, on) {
         clearTimeout(late)
         met = true
         wait = 1000
+        line.can = m.v || 1 // an older server does not say
       }
       for (const k in m) on[k]?.(m[k])
     }
     ws.onclose = (e) => {
+      line.can = 0
       clearInterval(beat)
       clearTimeout(late)
       if (closed) return
@@ -43,8 +45,10 @@ export function connect(me, on) {
       wait = Math.min(15000, wait * 2)
     }
   }
-  open()
-  return {
+  const line = {
+    can: 0, // what the server can do, which is 2 once it knows of events and records. See ABLE in group.js
+    // Anything besides a report. A server that does not know it takes no notice.
+    tell: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)),
     send: (s) => {
       if (ws.readyState === 1 && ws.bufferedAmount < 4000) ws.send(JSON.stringify({ s }))
     },
@@ -53,6 +57,8 @@ export function connect(me, on) {
       ws.close()
     },
   }
+  open()
+  return line
 }
 // Where a friend was a moment ago, blended between the two reports on either side of it. In a trick the eighth number is how far a flip
 // has gone, and not how many strides.

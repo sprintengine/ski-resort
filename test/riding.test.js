@@ -36,6 +36,11 @@ test('nobody is much faster than the others', () => {
   const fast = ['ski', 'board', 'sledge'].map((kind) => go(kind, { steep: 0.35, seconds: 40, held: { tuck: true } }).v.length())
   for (const v of fast) assert.ok(Math.abs(v / fast[0] - 1) < 0.15, `${fast}`)
 })
+test('who sprints gets faster on the flat, and on skis the most', () => {
+  const [ski, board, sledge] = ['ski', 'board', 'sledge'].map((kind) => go(kind, { steep: 0, seconds: 12, held: { forward: true, sprint: true } }).v.length()),
+    slow = go('sledge', { steep: 0, seconds: 12, held: { forward: true } }).v.length()
+  assert.ok(ski > board && board > sledge && sledge > slow + 1, `${ski} ${board} ${sledge} ${slow}`)
+})
 test('whoever is put somewhere else still has what they rode', () => {
   const me = newSkier(0, 0, slope(0.2), 'sledge')
   assert.equal(Object.assign(me, newSkier(5, 5, slope(0.2))).kind, 'sledge')

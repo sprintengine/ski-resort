@@ -86,10 +86,10 @@ const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-const RICH = { close: true, trees: 1, near: 1 }
-export function rich({ grain, close, trees, near }) {
+const RICH = { close: true, trees: 1, near: 1, far: Infinity, plain: false }
+export function rich({ grain, close, trees, near, far = Infinity, plain = false }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, near })
+  Object.assign(RICH, { close, trees, near, far, plain })
 }
 export const U = {
   hT: { value: null },
@@ -107,6 +107,7 @@ export const U = {
   t: { value: 0 },
   zoom: { value: 1 }, // less than 1 while a camera looks through a long lens, so that the strokes do not grow with the picture. It counts down to a half.
   me: { value: V3() },
+  who: { value: new THREE.Vector4() }, // the middle of whoever the camera looks at, and whether trees in front of them give way
   glow: { value: 1 },
   disc: { value: 1 },
   shA: { value: null },
@@ -198,6 +199,9 @@ ${coarse(0)}${coarse(1)}float valley(vec2 p){vec2 a=p-fAt0.xy,b=fAt0.xy+(vec2(te
 float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1(p):mix(far1(p),far0(p),k);}
 vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS0,st0(p),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS1,st1(p),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
 `
+// The snow of a road is trodden and a little dirty, with two ruts along the middle and a bright bank on either side.
+const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*4.2,bank=road*(1.-road)*4.;
+  float seen=smoothstep(40.,160.,gone);c=mix(c,mix(c*mix(vec3(.68,.77,.93),vec3(.5,.6,.83),seen),c_shade,.18+.12*seen),road*(.72+.28*nz.w));c=mix(c,mix(c_deep,c_shade,.55+.3*l),road*.34*exp(-rut*rut)*smoothstep(110.,40.,gone));c=mix(c,c*vec3(.86,.77,.7),road*.5*smoothstep(.56,.7,nz.z+touch*.2));c=mix(c,c_lit,.4*bank*l);}icy=0.;`
 const FORESTS = `float wood=smoothstep(.25,.6,away.z+(nz.z-.5)*.7+touch*.25)*smoothstep(${TREES - 500}.,${TREES - 50}.,length(p-cameraPosition.xz));if(wood>0.)c=mix(c,mix(mix(c_treeB,c_treeA,.15+.5*l+.5*(nz.w-.5)),c,.12+.25*smoothstep(.5,.8,nz.w+touch*.4)),wood);`
 // Rock that stands nearly upright. The pattern of the slopes is drawn as if from above, and would lie on a wall in level bands. A
 // wall has a pattern of its own, which hangs down it, with snow only in a few of its gullies. Its strokes hang from where
@@ -224,7 +228,7 @@ vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 
  float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,${RIPPLES},off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
  float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
  float r=bare(g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
- ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+ ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);'}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  return c;}
@@ -557,6 +561,7 @@ export function follow(gl, now, all) {
     ;[front, behind] = [behind, front]
   }
 }
+let skyline = null // leaves out the part of the sky that cannot be seen
 export function sky(scene) {
   add(
     scene,
@@ -568,9 +573,11 @@ export function sky(scene) {
     ),
     -10,
   )
+  // The strokes are kept by which way they lie, so that those behind you cost nothing.
   const n = 100003,
-    a = new Float32Array(n * 4),
-    g = quadGeo()
+    PARTS = 12,
+    WIDE = (2 * Math.PI) / PARTS,
+    parts = Array.from({ length: PARTS }, () => [])
   let step = 61819
   for (let i = 0; i < n; i++) {
     const k = (i * step) % n,
@@ -579,14 +586,9 @@ export function sky(scene) {
       r = Math.sqrt(1 - Math.min(1, y * y)),
       w = rnd(),
       p = k * 2.399963 + ((w * 31) % 1) * 0.012
-    a.set([Math.cos(p) * r, y + ((w * 57) % 1) * 0.008, Math.sin(p) * r, w], i * 4)
+    parts[Math.floor(((p % (2 * Math.PI)) / WIDE + PARTS) % PARTS)].push(Math.cos(p) * r, y + ((w * 57) % 1) * 0.008, Math.sin(p) * r, w)
   }
-  g.setAttribute('s', new THREE.InstancedBufferAttribute(a, 4))
-  g.instanceCount = n
-  add(
-    scene,
-    g,
-    mat(
+  const strokes = mat(
       SKYF +
         `attribute vec4 s;varying vec2 u;varying vec4 c;void main(){vec3 d=normalize(s.xyz);vec3 w=cameraPosition+d*4000.;vec4 q=projectionMatrix*viewMatrix*vec4(w,1.);if(q.w<0.||abs(q.x)>q.w*1.1||abs(q.y)>q.w*1.1){gl_Position=vec4(2.,2.,2.,1.);return;}
    vec3 e=normalize(cross(vec3(0,1,0),d));float a=acos(clamp(dot(d,sun),-1.,1.));vec3 ring=normalize(cross(sun,d));if(dot(ring,e)<0.)ring=-ring;
@@ -598,8 +600,29 @@ export function sky(scene) {
       BRUSHF,
       { p: wet },
     ),
-    -9,
-  )
+    all = parts.map((list) => {
+      const g = quadGeo()
+      g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(list), 4))
+      g.instanceCount = list.length / 4
+      return add(scene, g, strokes, -9)
+    }),
+    f = V3()
+  skyline = (cam) => {
+    cam.getWorldDirection(f)
+    const wide = openTo(cam, f),
+      at = Math.atan2(f.z, f.x)
+    all.forEach((o, i) => {
+      const off = (i + 0.5) * WIDE - at
+      o.visible = !wide || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < Math.atan(wide) + WIDE / 2 + 0.16
+    })
+  }
+}
+// How far the picture opens to each side for each metre ahead, as seen from above. `f` is the way that the camera looks. Someone who
+// looks steeply up or down sees all round, and the answer is 0.
+function openTo(cam, f) {
+  const up = Math.tan((cam.fov * Math.PI) / 360),
+    open = Math.hypot(f.x, f.z) - up * Math.abs(f.y)
+  return open > 0.2 ? (up * cam.aspect) / open : 0
 }
 // Stone seen from close by. It lies in tilted beds, which step back into ledges where snow stays, or stand out over a dark hollow.
 // Across the beds it broke into blocks, each with a face of its own, and in the shadow of the ones that stand out beside it. `w` is
@@ -737,10 +760,21 @@ export function terrain(scene, world) {
     rings = [],
     pg = new THREE.PlaneGeometry(n, n, n, n)
   pg.rotateX(-Math.PI / 2)
+  // The same with every second corner, for the ground further out when there is little to spare. It lies under the strokes.
+  const sparse = new THREE.BufferGeometry(),
+    half = []
+  for (const k in pg.attributes) sparse.setAttribute(k, pg.attributes[k])
+  for (let j = 0; j < n; j += 2)
+    for (let i = 0; i < n; i += 2) {
+      const a = j * (n + 1) + i,
+        b = a + 2 * (n + 1)
+      half.push(a, b, a + 2, b, b + 2, a + 2)
+    }
+  sparse.setIndex(half)
   for (let k = 0; k < (WRAPS ? 9 : 7); k++) {
     const s = 2 ** k,
       u = { mid: { value: new THREE.Vector2() }, s: { value: s }, hole: { value: k ? ((n / 2 - 5) * s) / 2 : 0 } }
-    add(
+    const o = add(
       scene,
       pg,
       mat(
@@ -751,7 +785,7 @@ export function terrain(scene, world) {
       ),
       0,
     )
-    rings.push({ u, s })
+    rings.push({ u, s, o })
   }
   // Strokes: rings of world cells round the camera, each ring twice as coarse as the last. They are
   // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing.
@@ -834,17 +868,17 @@ export function terrain(scene, world) {
   let turns = 0
   return (cam) => {
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    const first = RICH.plain ? 1 : 0 // the finest strokes only show within a few steps of the camera, which stands behind the skier
     for (const r of rings) {
       const q = r.s * 2
+      r.o.geometry = RICH.plain && r.s > 1 ? sparse : pg
       r.u.mid.value.set(Math.round(cam.position.x / q) * q, Math.round(cam.position.z / q) * q)
     }
     coat.visible = RICH.close
     rocks(cam)
     cam.getWorldDirection(f)
-    // How far the picture opens to each side, as seen from above. Someone who looks steeply down sees all round.
-    const up = Math.tan((cam.fov * Math.PI) / 360),
-      open = Math.hypot(f.x, f.z) - up * Math.abs(f.y),
-      spread = open > 0.2 ? (up * cam.aspect) / open : 0
+    const spread = openTo(cam, f)
+    skyline?.(cam)
     f.y = 0
     f.normalize()
     const s0 = 0.055 * U.grain.value
@@ -853,10 +887,11 @@ export function terrain(scene, world) {
       const s = s0 * 2 ** k,
         w = C * s,
         turn = ((TURN / U.grain.value) * s) / Math.max(U.zoom.value, 0.5), // where it takes over from the finer one
-        from = k ? turn * 0.78 : 0,
+        from = k > first ? turn * 0.78 : 0,
         reach = turn * 2.56,
         M = 2 * Math.ceil(reach / w) + 3 // tiles along each side of the square that is looked through
-      b.m.visible = from < (WRAPS ? 30000 : 5200)
+      b.m.visible = k >= first && from < (WRAPS ? 30000 : 5200)
+      b.u.first.value = k === first ? 1 : 0
       b.u.s.value = s
       if (!b.m.visible) return
       const { x, y, z } = cam.position,
@@ -1101,11 +1136,14 @@ function treeShape(kind, level) {
   return g
 }
 // A stroke that is nearly level with you would be drawn across the whole picture, so it is left out, and none is ever drawn much
-// longer than it is. `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
+// longer than it is. A tree between the camera and `who` gives way, and so does one whose branches they are under, while its shadow stays.
+// `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
 export function forest(scene, trees, most = trees.length) {
+  // What is left of the height of one where the ground is only a coarse map, or too far away for trees.
+  const SHRUNK = WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''
   const shape =
     LIGHT +
-    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;varying vec2 u;varying vec4 c;void main(){float h=tree.w${WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''};
+    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;uniform vec4 who;varying vec2 u;varying vec4 c;void main(){float h=tree.w${SHRUNK};
    float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
    o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
    o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
@@ -1114,7 +1152,10 @@ export function forest(scene, trees, most = trees.length) {
    vec3 green=mix(c_treeB,c_treeA,(l*.62+q*.3)*(1.-own.z*.8))*mix(vec3(.8,1.08,1.02),vec3(1.),.35);
    if(own.x<.5)col=green*(1.-.3*own.z);else if(own.x<1.5)col=white;else col=lamp(vec3(.5,.29,.22),n,0.);
    if(own.x<1.5)col=mix(col,mix(green,white,.5),.55*smoothstep(260.,1000.,vz));
-   float here=smoothstep(.27,.27+1.6/h,length(tree.xz-cameraPosition.xz)/h);if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
+   float here=smoothstep(.27,.27+1.6/h,length(tree.xz-cameraPosition.xz)/h);
+   if(who.w>0.&&vz<60.){vec2 a=who.xz-cameraPosition.xz,b=tree.xz-cameraPosition.xz;float far=dot(a,b)/max(dot(a,a),.01),k=clamp(far,0.,1.),y=(mix(cameraPosition.y,who.y,k)-tree.y)/h,r=.3*h*clamp(1.05-y,0.,1.)+.25,past=smoothstep(1.,1.3,far);if(y<1.05)here*=1.-who.w*(1.-smoothstep(r-.6*past,r+mix(1.2,.3,past),length(b-a*k)));}
+   if(here<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
+   if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
    if(vz<max(.9,cor.z*h*1.1)){gl_Position=vec4(2.,2.,2.,1.);return;}col+=(q-.5)*.09;c=vec4(fogc(col,w),here);u=vec2(cor.x,cor.y*.5+.5);vec2 z=along(w,d*h*cor.z);float zl=min(length(z),cor.z*px*1.5);vec2 e=zl>.01?normalize(z):vec2(0.,-1.);
    vec2 sz=vec2(max(zl,cor.w*px),max(cor.w*px,1.));gl_Position=place(w,e*(cor.x-.5)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5*(own.x==1.?1.:1.25-.85*cor.x),h*(own.x>1.5?0.:.012));}`
   // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
@@ -1127,10 +1168,29 @@ export function forest(scene, trees, most = trees.length) {
   const plain = mat(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`)
   // Soft edges leave the picture a little see-through, and a pale page would shine round every stroke.
   document.querySelector('canvas').style.background = '#000'
+  // Beyond that, where there is little to spare, a tree is two triangles that always face you: a side in the light and one out of it.
+  // The snow lies on it in tiers, as long as anybody could tell them apart.
+  const mark = mat(
+    LIGHT +
+      `attribute vec4 tree;attribute float sd,larch;varying vec3 a,b;varying vec4 u;void main(){float h=tree.w${SHRUNK};vec3 w=tree.xyz,away=w-cameraPosition;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z);
+     vec3 side=normalize(vec3(-away.z,0.,away.x));w+=(side*position.x*(.86+.3*fract(sd*17.))+vec3(0.,position.y,0.))*h;vec3 n=normalize(side*sign(position.z)*.8+vec3(0.,.45,0.)-.5*normalize(vec3(away.x,0.,away.z)));
+     float q=fract(sd*7.),s=dot(n,sun),l=smoothstep(-.2,.5,s+(q-.5)*.22);vec3 white=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,s+n.y*.35)),c_lit,l);white=mix(white,c_warm,l*(1.-l)*1.5);
+     vec3 green=mix(c_treeB,c_treeA,l*.62+q*.3)*mix(vec3(.8,1.08,1.02),vec3(1.),.35),haze=mix(green,white,.5);if(larch>.5){green=lamp(vec3(.5,.29,.22),n,0.);white=haze=mix(green,white,.35);}
+     float far=.55*smoothstep(260.,1000.,vz);a=fogc(mix(green*.8,haze,far),w);b=fogc(mix(white,haze,far),w);u=vec4(position.xy,smoothstep(7.,16.,foc/vz*h),q);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    `varying vec3 a,b;varying vec4 u;void main(){float tier=fract(u.y*(3.2+u.w)-abs(u.x)*(1.5+u.w)+u.w*3.);gl_FragColor=vec4(mix(a,b,mix(.34,tier*tier*.85+.05,u.z)),1.);}`,
+  )
+  const marks = [0.16, 0.27, 0.32, 0.1].map((w, kind) => {
+    const g = new THREE.InstancedBufferGeometry(),
+      low = kind === 3 ? 0.3 : 0.14
+    // `z` is which side a corner belongs to.
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, -1, -w, low, -1, 0, 0.03, -1, 0, 1, 1, 0, 0.03, 1, w, low, 1], 3))
+    g.setAttribute('larch', new THREE.Float32BufferAttribute(Array(6).fill(kind === 3 ? 1 : 0), 1))
+    return g
+  })
   const STEPS = [45, 110, 260]
   const kinds = [0, 1, 2, 3].map((kind) =>
-    [0, 1, 2, 3].map((level) => {
-      const g = treeShape(kind, level),
+    [0, 1, 2, 3, 4].map((level) => {
+      const g = level < 4 ? treeShape(kind, level) : marks[kind],
         a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4),
         b = new THREE.InstancedBufferAttribute(new Float32Array(most), 1)
       a.setUsage(THREE.DynamicDrawUsage)
@@ -1138,7 +1198,7 @@ export function forest(scene, trees, most = trees.length) {
       g.setAttribute('tree', a)
       g.setAttribute('sd', b)
       g.instanceCount = 0
-      return { g, a, b, o: add(scene, g, level < 2 || kind === 3 ? rich : plain, 0) }
+      return { g, a, b, o: add(scene, g, level === 4 ? mark : level < 2 || kind === 3 ? rich : plain, 0) }
     }),
   )
   // Trees that stand together are kept together. The place of a tree decides what kind it is.
@@ -1177,7 +1237,8 @@ export function forest(scene, trees, most = trees.length) {
       for (const [a, b, c, h, sd, kind] of trees) {
         if (near && !view.intersectsSphere(ball.set(spot.set(a, b + h / 2, c), h * 0.62))) continue
         const far = Math.hypot(a - x, b - y, c - z),
-          d = kinds[kind][far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]
+          // They become marks one by one, and not all along a line.
+          d = kinds[kind][far > RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)) ? 4 : far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]
         if ((WRAPS && far > TREES) || d.g.instanceCount === most) continue
         const i = d.g.instanceCount++,
           to = d.a.array
@@ -1399,7 +1460,11 @@ const DARKEN = {
   blendDst: THREE.OneFactor,
 }
 // Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances.
-const onSnowOf = (w, on, reach) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};vec2 g=w.xz-d*max(0.,w.y-hgt(w.xz));g=w.xz-d*max(0.,w.y-hgt(g));
+const onSnowOf = (
+  w,
+  on,
+  reach,
+) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};vec2 g=w.xz-d*max(0.,w.y-hgt(w.xz));g=w.xz-d*max(0.,w.y-hgt(g));
   float y=hgt(g),lit=ground(g,0.).z*${on}*smoothstep(9.,2.,w.y-y)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12);`
 // One body whose parts move, for you and your friends: `g` is a shape from body.js, and the plainer `plain` throws the shadow.
 export const CLOTHES = { cloth: { value: 1 } } // 0 leaves out the folds, for a machine that has enough to do
@@ -1410,38 +1475,40 @@ mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3
 `,
     o = new THREE.Group(),
     part = (geo, order, vs, fs, p) => {
-      const m = new THREE.Mesh(geo, mat(`${who}${order === 24 ? '#define CLOSE\n' : ''}${BODY}void main(){turn=mat3(modelMatrix);spot=modelMatrix[3].xyz;${vs}}`, fs, { u, p }))
+      const m = new THREE.Mesh(
+        geo,
+        mat(
+          `${who}${order === 24 ? '#define CLOSE\n' : ''}${BODY}void main(){turn=mat3(modelMatrix);spot=modelMatrix[3].xyz;${vs}}`,
+          fs,
+          { u, p },
+        ),
+      )
       m.frustumCulled = false
       m.renderOrder = order
       o.add(m)
     }
   // It is drawn after the strokes of the snow, so that they do not cover the skis.
   part(g, 24, `body();gl_Position=place(at,vec2(0.),.05);`, COMMON + CLOTH, { transparent: true })
-  part(
-    plain,
-    23,
-    `body();${onSnowOf('at', '1.', '90.,50.')}`,
-    `varying vec4 dark;void main(){gl_FragColor=dark;}`,
-    DARKEN,
-  )
+  part(plain, 23, `body();${onSnowOf('at', '1.', '90.,50.')}`, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)
   o.wear = (dyes, bag = true) => {
     u.dye.value = dyes.map(hex)
     u.bag.value = bag ? 1 : 0
   }
   return o
 }
-// Something drawn on a canvas, hung in the world under the same light as everything else.
-export function poster(canvas, w, h) {
+// Something drawn on a canvas, hung in the world under the same light as everything else. What is on a `sign` has to be read, so no
+// shade and no night makes it dark.
+export function poster(canvas, w, h, sign = false) {
   const map = new THREE.CanvasTexture(canvas)
-  map.anisotropy = 8
+  map.anisotropy = sign ? 16 : 8 // the painter takes as much as there is
   const m = mat(
     LIGHT +
-      `varying vec2 v;varying vec4 k;void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);k=vec4(fogc(lamp(vec3(1.),normalize(mat3(modelMatrix)*normal),.25),w.xyz),1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
+      `varying vec2 v;varying vec4 k;void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);vec3 l=lamp(vec3(1.),normalize(mat3(modelMatrix)*normal),.25);${sign ? 'l=max(l,vec3(.84,.84,.88));' : ''}k=vec4(fogc(l,w.xyz),1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
     `uniform sampler2D map;varying vec2 v;varying vec4 k;void main(){vec4 c=texture2D(map,v);gl_FragColor=vec4(c.rgb*k.rgb,c.a);}`,
-    { u: { map: { value: map } }, p: wet },
+    { u: { map: { value: map } }, p: sign ? { transparent: true } : wet },
   )
   const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m)
-  o.renderOrder = 31
+  o.renderOrder = sign ? 32 : 31
   return o
 }
 export function coatOnly(g) {
@@ -1468,7 +1535,9 @@ export function riders(scene, kinds, { max, poses, looks }) {
     eye = new THREE.Vector3(),
     all = []
   T.needsUpdate = P.needsUpdate = true
-  const who = (define) => `uniform highp sampler2D bones;uniform sampler2D dyes;attribute vec4 iAt,iHow,iRow;mat3 turn;vec3 spot;varying float there;varying vec4 dark;
+  const who = (
+      define,
+    ) => `uniform highp sampler2D bones;uniform sampler2D dyes;attribute vec4 iAt,iHow,iRow;mat3 turn;vec3 spot;varying float there;varying vec4 dark;
 mat4 row_(int b,float r){int y=int(r+.5);b*=3;return transpose(mat4(texelFetch(bones,ivec2(b,y),0),texelFetch(bones,ivec2(b+1,y),0),texelFetch(bones,ivec2(b+2,y),0),vec4(0.,0.,0.,1.)));}
 mat4 bone(int b){mat4 m=row_(b,iRow.x);return iRow.z>0.?m*(1.-iRow.z)+row_(b,iRow.y)*iRow.z:m;}
 vec3 joint(int b){b+=${BONES * 3};vec3 p=texelFetch(bones,ivec2(b,int(iRow.x+.5)),0).xyz;return iRow.z>0.?mix(p,texelFetch(bones,ivec2(b,int(iRow.y+.5)),0).xyz,iRow.z):p;}
@@ -1503,7 +1572,11 @@ ${BODY}`,
     ranks = kinds.map(([fine, plain, far, dots]) => [
       level(fine, 24, '#define CLOSE', SHOW, PAINT, { transparent: true }),
       level(plain, 24, '#define CLOSE', SHOW, PAINT, { transparent: true }),
-      ...[far, dots].map((shape) => level(shape, 24, '#define FAR', SHOW, PAINT.replace('precision highp int;', 'precision highp int;\n#define FAR\n'), { transparent: true })),
+      ...[far, dots].map((shape) =>
+        level(shape, 24, '#define FAR', SHOW, PAINT.replace('precision highp int;', 'precision highp int;\n#define FAR\n'), {
+          transparent: true,
+        }),
+      ),
       ...[plain, far].map((shape) => level(shape, 23, '', SHADE, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)),
     ])
   const one = ({ g, parts: [a, b, c] }, o) => {

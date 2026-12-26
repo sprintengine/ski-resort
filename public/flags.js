@@ -14,6 +14,8 @@ export const RIDING = 1, // on the chairlift
   SLEDGE = 8192, // on a sledge
   HIT = 16384, // just knocked down by somebody
   BALL = 32768, // holding a snowball
+  OPEN = 262144, // may be knocked over by others right now
+  OPENBALL = 524288, // may be hit by a snowball right now
   PLOUGH = 1048576 // going down in a snowplough
 // What they ride, by its number in KINDS of loadout.js.
 export const kindBits = (kind) => (kind === 1 ? BOARD : kind === 2 ? SLEDGE : 0)

@@ -2,6 +2,7 @@
 // settings.js. Everything on it can be reached with the mouse, a finger, the keyboard and a game pad.
 import './options.js'
 import { free, give, keyOf, printed, stamp, words } from './keys.js'
+import { input } from './input.js'
 import { pad } from './pads.js'
 import { settings } from './settings.js'
 
@@ -124,6 +125,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     page = '', // 'first', 'settings' or 'list'
     from = 'Settings', // the button of the first page that led here
     stops = [], // the listeners of the rows that can be seen
+    shut = null, // takes it away from the game pad
     waiting = null // who wants the next key
 
   function listen(f) {
@@ -155,7 +157,7 @@ export function menu({ entries, head, opened, closed } = {}) {
           },
         }),
       )
-    inner.className = 'panel first'
+    inner.className = 'panel first scrolls'
     inner.replaceChildren(
       make('h2', { textContent: title || 'Menu' }),
       ...(note ? [make('p', { textContent: note })] : []),
@@ -189,7 +191,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         .map(row),
       list = make(
         'div',
-        { className: 'list', role: 'tabpanel', id: 'settings-list', 'aria-label': tab },
+        { className: 'list scrolls', role: 'tabpanel', id: 'settings-list', 'aria-label': tab },
         ...rows.map((r) => r.o),
       ),
       back = make('button', { type: 'button', className: 'leave', textContent: entries ? 'Back' : 'Done', onclick: api.back }),
@@ -242,8 +244,8 @@ export function menu({ entries, head, opened, closed } = {}) {
     clear()
     page = 'list'
     from = title
-    const by = pad.on ? 'pad' : globalThis.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys',
-      list = make('div', { className: 'list', role: 'region', 'aria-label': title })
+    const by = input.how,
+      list = make('div', { className: 'list scrolls', role: 'region', 'aria-label': title })
     for (const { title, note, moves } of all) {
       list.append(make('h3', { textContent: title }), make('p', { textContent: note }))
       for (const m of moves) {
@@ -322,7 +324,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     const old = el
     clear()
     removeEventListener('keydown', onKey, true)
-    if (pad.sheet === api) pad.sheet = null
+    shut()
     for (const o of behind) o.inert = false
     behind = []
     el = inner = null
@@ -346,7 +348,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         el = make('div', { id: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu' }, inner)
         document.body.append(el)
         addEventListener('keydown', onKey, true)
-        pad.sheet = api
+        shut = pad.screen({ stops: reachable, back: api.back, close, turn })
       }
       if (t || !entries) {
         if (settings.tabs().includes(t)) tab = t
@@ -375,8 +377,6 @@ export function menu({ entries, head, opened, closed } = {}) {
         )
       else close()
     },
-    turn,
-    stops: reachable,
     get on() {
       return !!el
     },
