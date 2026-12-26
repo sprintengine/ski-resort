@@ -164,6 +164,7 @@ function poll() {
       return void (was = held)
     }
     pad.back = held.no // it leaves the station
+    if (!sheet && !pad.game && hit('no')) pad.model?.back?.() // from one mountain to all of them
     pad.model?.spin(-now.look.x, now.look.y, onMap ? (held.go ? 1 : 0) - (held.brake ? 1 : 0) : 0)
     if (onMap && hit('together')) return void ((was = held), pad.game?.home())
     if (pad.game && (hit('map') || (hit('no') && list[0]?.closest('#map')))) pad.game.map()

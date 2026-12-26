@@ -2,6 +2,8 @@
 // as high as it really is, so that its peaks tower as they do when you are there. The ground that you ski on is not changed. This works
 // out where every stroke of paint goes. It runs in a worker, so that the title never stands still, and relief.js does the painting.
 
+import { AREAS } from './areas.js'
+
 const GAP = 0.13 // between two blocks
 const FOOT = 0.05 // how much of a block is under its lowest ground
 const ROUND = 0.09 // the radius of the corners of a block
@@ -71,6 +73,15 @@ export function block({ id, per, span, cols, rows, wide: ratio, tall, heights, t
     top: spot((top[0] / per) * span, (top[1] / per) * span),
   }
 }
+// Where a place of the real land is on its block.
+export function onBlock(b, { x, z }) {
+  const { model: m } = AREAS.find((a) => a.id === b.id),
+    u = ((x - m.x) / m.size) * 2 * b.deep,
+    v = ((z - m.z) / m.size) * 2 * b.deep,
+    X = b.x + (m.turned ? b.half - u : u - b.half),
+    Z = b.z + (m.turned ? b.deep - v : v - b.deep)
+  return [X, b.height(X, Z), Z]
+}
 // How far a spot is outside a block, or less than nothing when it is inside.
 const outside = (b, x, z) => {
   const u = Math.abs(x - b.x) - b.half + ROUND,
@@ -99,7 +110,9 @@ export function hit(b, from, way) {
 /* ---------- the paint ---------- */
 const SNOW = hex('#fff0dd'),
   ROCKS = ['#8d6b8e', '#6a5490', '#4d4180', '#a9788c', '#57488c'].map(hex),
-  RUNS = ['#2a5fd8', '#dc3328', '#1b1530'].map(hex),
+  RUNS = ['#2468ea', '#e02a22', '#17122c'].map(hex),
+  EDGE = hex('#fff0da'), // the pale line on both sides of a run
+  LIFTS = hex('#e8d3bd'),
   TREES = ['#4f7480', '#3c5a78', '#2f4270', '#5f7f86'].map(hex),
   WOOD = ['#2b2461', '#282159', '#302968', '#262055'].map(hex)
 export const ROSE = 8 // the number of ways round in which the skyline is known
@@ -226,7 +239,14 @@ function carved(blocks, b) {
   return paint.done(index)
 }
 
-function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
+// `paint` has a number that says how much of the colour hides the snow. Above 1 it says what else it is: a part of a run, with a bit for
+// each place to start that it can be skied to from, the light of a window, or something that no light falls on.
+export const RUN = 1.1,
+  BITS = 1024,
+  LAMP = 1.9
+export const runOf = (bits) => RUN + (bits / BITS) * 0.3
+// `leads` is from facts.json, see tools/facts.js.
+function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }, leads = []) {
   const paint = pot(blocks),
     area = 4 * b.half * b.deep,
     big = area > 1.5, // a big country has finer strokes and smaller trees
@@ -299,24 +319,7 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
     })
   }
   const above = ([x, z], up = 0) => [x, b.height(x, z) + up, z]
-  const line = (l, each) => l.slice(1).forEach((p, i) => each(l[i], p))
-  // The runs are drawn with a loaded brush, the railways with a thin one, and the lifts are drawn straight from post to post.
-  for (const [c, ...l] of [...runs].sort((p, q) => (p[0] === 0 ? 0 : p[0]) - q[0]))
-    line(list(l), (p, q) => {
-      const x = (p[0] + q[0]) / 2,
-        z = (p[1] + q[1]) / 2,
-        g = ground(b, x, z),
-        [s, e] = [above(p), above(q)],
-        d = e.map((v, k) => v - s[k]),
-        size = Math.hypot(...d) * 2.3,
-        broad = big ? 0.0052 : 0.0105
-      paint.add([x, g.p[1] + 0.002, z], {
-        ...g,
-        dir: along(d, size),
-        size: [size, broad * (0.8 + 0.4 * rnd()), rnd(), 0.96],
-        paint: [...RUNS[c], 0.95],
-      })
-    })
+  const line = (l, each) => l.slice(1).forEach((p, i) => each(l[i], p, i))
   const thread = (l, up, broad, colour) =>
     line(l, (p, q) => {
       const [s, e] = [above(p, up), above(q, up)],
@@ -348,18 +351,48 @@ function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }) {
       if (outside(b, ...q) < -0.008) upright(q, tall * 0.42, tall, tall * 0.55, [...TREES[(rnd() * 4) | 0], 0.94])
     }
   }
+  // The runs are drawn with a loaded brush, the railways with a thin one, and the lifts are drawn straight from post to post. Each run has
+  // a pale edge, so that it can be told from the rock and from the shadows, and no tree covers it.
+  const drawn = [...runs]
+      .map(([c, ...l], i) => {
+        const from = []
+        for (let k = 0; k < (leads[i]?.length || 0); k += 2) for (let n = leads[i][k + 1]; n; n--) from.push(leads[i][k])
+        return { c, pts: list(l), from }
+      })
+      .sort((p, q) => p.c - q.c),
+    broad = big ? 0.0076 : 0.0108
+  for (const [wide, colour] of [
+    [1.75, () => EDGE],
+    [1, (c) => RUNS[c]],
+  ])
+    for (const { c, pts, from } of drawn)
+      line(pts, (p, q, i) => {
+        const x = (p[0] + q[0]) / 2,
+          z = (p[1] + q[1]) / 2,
+          g = ground(b, x, z),
+          [s, e] = [above(p), above(q)],
+          d = e.map((v, k) => v - s[k]),
+          size = Math.hypot(...d) * 2.3
+        paint.add([x, g.p[1] + 0.002, z], {
+          ...g,
+          dir: along(d, size),
+          size: [size, broad * wide * (0.85 + 0.3 * rnd()), rnd(), wide > 1 ? 0.62 : 0.97],
+          paint: [...colour(c), runOf(from[i] || 0)],
+        })
+      })
   for (const l of lifts) {
     const posts = list(l)
-    thread(posts, big ? 0.009 : 0.014, big ? 0.0011 : 0.0017, hex('#2a2152'))
-    if (!big) posts.forEach((p, i) => i % 3 === 0 && upright(p, 0.007, 0.016, 0.0022, [...hex('#2a2152'), 2], -1))
+    thread(posts, big ? 0.009 : 0.014, big ? 0.0012 : 0.0019, LIFTS)
+    if (!big) posts.forEach((p, i) => i % 3 === 0 && upright(p, 0.007, 0.016, 0.0022, [...LIFTS, 2], -1))
+    for (const p of [posts[0], posts.at(-1)]) upright(p, big ? 0.009 : 0.014, 0.0075, 0.0075, [...LIFTS, 2], 0.98)
   }
   // The houses, each with a roof of snow and a light in its window.
   const cosy = big ? 0.72 : 1.2
   for (const p of list(houses)) {
     upright(p, 0.004 * cosy, 0.009 * cosy, 0.01 * cosy, [...hex('#5a3350'), 0.9], 0.98)
     upright(p, 0.0085 * cosy, 0.0035 * cosy, 0.011 * cosy, [...SNOW, 0.5], 0.98)
-    upright(p, 0.004, 0.036, 0.036, [...hex('#ff8f3d'), 2], 0.035)
-    upright(p, 0.0045 * cosy, 0.0062 * cosy, 0.0062 * cosy, [...hex('#ffd873'), 2], 0.99)
+    upright(p, 0.004, 0.036, 0.036, [...hex('#ff8f3d'), LAMP], 0.035)
+    upright(p, 0.0045 * cosy, 0.0062 * cosy, 0.0062 * cosy, [...hex('#ffd873'), LAMP], 0.99)
   }
   // A little cloud hangs about the mountain, and drifts while the table turns.
   for (const [u, v, y] of [
@@ -447,18 +480,24 @@ export function lay(maps, tall) {
     return tall ? block(m, 0, -mid) : block(m, mid, front - m.span / 2)
   })
 }
-export function carve(maps, tall) {
+export function carve(maps, tall, facts = {}) {
   const blocks = lay(maps, tall)
   return {
     table: table(blocks),
-    mountains: blocks.map((b, i) => ({ surface: carved(blocks, b), strokes: strokes(blocks, b, maps[i]) })),
+    mountains: blocks.map((b, i) => ({ surface: carved(blocks, b), strokes: strokes(blocks, b, maps[i], facts[b.id]?.leads) })),
   }
 }
 async function answer({ tall, only }) {
   const r = await fetch('relief.json')
   if (!r.ok) throw new Error(`relief.json ${r.status}`)
-  const maps = (await r.json()).filter((m) => !only || m.id === only),
-    made = carve(maps, tall),
+  // A map has nothing to light up, and without the facts the model only loses that.
+  const facts = only
+      ? {}
+      : await fetch('facts.json')
+          .then((r) => (r.ok ? r.json() : {}))
+          .catch(() => ({})),
+    maps = (await r.json()).filter((m) => !only || m.id === only),
+    made = carve(maps, tall, facts),
     parts = [made.table, ...made.mountains].flatMap((m) => [m.surface, m.strokes])
   postMessage(
     {

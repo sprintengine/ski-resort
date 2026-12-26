@@ -93,6 +93,14 @@
     #menu .how b { display: inline-block; font-weight: 600; color: #ffb27a }
     #menu .how b::first-letter { text-transform: uppercase }
     #menu .move output { min-width: 2.6em; color: #ffd257; font-weight: 600 }
+    #menu .line { padding: 9px 0 11px; min-height: 0 }
+    #menu .line small { line-height: 1.4 }
+    #menu .told { min-height: 1.4em; margin: 10px 0 0; color: #ffd257; opacity: 1 }
+    #menu .address { font-size: 20px; font-variant-numeric: tabular-nums; color: #ffd257; user-select: text; -webkit-user-select: text }
+    #menu input[type=text] { width: 190px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: #4a3870; outline: 0 }
+    #menu .digits { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; flex: 1 1 100% }
+    #menu .digits button { padding: 8px 0 }
+    #menu .row:has(.digits) { flex-wrap: wrap }
     #menu .reset { margin-top: 18px; font-size: 15px; --face: #33265a }
     #menu .button-row { justify-content: flex-start }
     @media (pointer: coarse) { #menu :is(button:not(.switch), .choice button) { min-height: 44px } #menu .switch { height: 44px } #menu .switch i { top: 6px } }
@@ -140,7 +148,8 @@
     #start input { width: 250px; border: 0; border-radius: 14px; padding: 14px 18px; background: #241a38cc; outline: 0 }
     #start input::placeholder { color: #fff6e699 }
     #start button { position: relative; --face: #ff5a2e; --lip: #b5321a; border-radius: 14px; padding: 14px 30px }
-    #start .quiet { justify-self: center; padding: 9px 20px; --face: #4a3870e6; --lip: #261a40; --deep: 5px }
+    #start .quiets { gap: 14px; margin-top: 2px }
+    #start .quiet { flex: none; padding: 9px 20px; --face: #4a3870e6; --lip: #261a40; --deep: 5px }
     @media (max-height: 500px) {
       #start { padding-block: 5vh }
     }
@@ -149,20 +158,64 @@
     .model:active { cursor: grabbing }
     .model.over:not(:active) { cursor: pointer }
     .model canvas { width: 100%; height: 100%; object-fit: cover }
-    /* The names are always there for the keyboard and for a screen reader. A finger cannot point, so on a tablet they can always be seen. */
-    .model button { position: absolute; left: 0; top: 0; padding: 6px 12px; background: none; box-shadow: none; translate: none; border-radius: 12px; font-size: clamp(20px, 2.4vw, 32px); letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; cursor: inherit; opacity: 0; pointer-events: none; text-shadow: 0 1px 3px #1d1546cc, 0 3px 22px #1d1546; transition: opacity 0.35s }
-    .model button::before { content: none }
-    .model button.lit { opacity: 1; pointer-events: auto }
-    @media (hover: none) { .model button { opacity: 0.8; pointer-events: auto } }
-    .model small { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 11px; opacity: 0.55; pointer-events: none }
-    .model button.away { opacity: 0; transition-duration: 0.2s }
-    .model[inert] :is(button, small) { opacity: 0 }
-    /* The places on the mountains where you can start. The dot is small, and the name of the one that is pointed at stands over it. */
-    .model .node { width: 14px; height: 14px; margin: -7px; padding: 0; border-radius: 50%; background: #fff0da; box-shadow: 0 0 0 3px #241a38cc; opacity: 0.95; font-size: 17px; letter-spacing: 0; transition: opacity 0.25s, background 0.2s, box-shadow 0.2s }
-    .model .node span { position: absolute; left: 50%; bottom: 20px; translate: -50% 0; padding: 5px 12px; border-radius: 10px; background: #241a38e6; text-shadow: none; opacity: 0; transition: opacity 0.2s }
+    /* Each mountain has its name over it, with a few numbers, and the one that is pointed at stands out. The table is empty at the bottom, and
+       that is where the words are: what to do, then the card of the place to start, and then the bar while the game loads. */
+    .model > button { position: absolute; left: 0; top: 0; white-space: nowrap; cursor: inherit; translate: none }
+    .model > button::before { content: none }
+    .model > .mountain { padding: 6px 12px; background: none; box-shadow: none; border-radius: 12px; line-height: 1.1; opacity: 0.86; text-shadow: 0 1px 3px #1d1546cc, 0 2px 20px #1d1546, 0 0 8px #1d154699; transition: opacity 0.35s }
+    .mountain b { display: block; font-size: clamp(22px, 2.5vw, 36px); font-weight: 600; letter-spacing: -0.02em }
+    .mountain small { display: flex; justify-content: center; gap: 0.9em; margin-top: 7px; font-size: 15px; font-weight: 500 }
+    .mountain .share { display: flex; gap: 3px; height: 6px; max-width: 250px; margin: 8px auto 0; transition: scale 0.4s }
+    .share i { flex: 1 1 0; border-radius: 3px; box-shadow: 0 0 0 1.5px #fff0da, 0 1px 8px #1d1546 }
+    i.blue { --run: #2f74f2 }
+    i.red { --run: #e5342a }
+    i.black { --run: #17122c }
+    .share i { background: var(--run) }
+    .model > .mountain.lit, .model.close .mountain.mine { opacity: 1 }
+    .model > .mountain.away, .model.close .mountain:not(.mine) { opacity: 0; transition-duration: 0.2s }
+    .model > .mountain:disabled { pointer-events: none }
+    .model > small { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 11px; opacity: 0.55; pointer-events: none }
+    .model .hint { position: absolute; left: 50%; bottom: max(46px, env(safe-area-inset-bottom)); translate: -50% 0; margin: 0; width: max-content; max-width: 90vw; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; text-shadow: 0 1px 3px #1d1546 }
+    .model .hint.on { opacity: 0.92 }
+    .model > .back { left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); padding: 10px 16px; border-radius: 12px; cursor: pointer; --deep: 5px }
+    .model > .back::before { content: ''; display: inline-block; position: static; width: 9px; height: 9px; margin: 0 9px 1px 2px; border: solid; border-width: 0 0 3px 3px; rotate: 45deg; border-radius: 1px }
+    .model > .back:active { translate: 0 4px }
+    .model .trip { cursor: default; animation: rise 0.5s 0.5s both }
+    @keyframes rise { from { opacity: 0; transform: translateY(18px) } }
+    .trip .last { padding: 0 7px; border-radius: 6px; background: #ffd257; color: #241a38; font-weight: 600 }
+    .model .going { position: absolute; left: 50%; bottom: 7vh; translate: -50% 0; width: min(380px, 70vw); text-align: center; animation: rise 0.7s 0.9s both; text-shadow: 0 1px 3px #1d1546, 0 2px 20px #1d1546 }
+    .going::before { content: ''; position: absolute; inset: -60px -170px; background: radial-gradient(closest-side, #1d1546d9, #1d154680 50%, #1d154600); z-index: -1 }
+    .going b { display: block; font-size: clamp(26px, 3vw, 42px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1 }
+    .going span { opacity: 0.85 }
+    /* The page may stand still while the game starts, but a browser goes on with this by itself. */
+    .going .bar { height: 16px; margin-top: 14px; background: #17102ae6; clip-path: polygon(1% 24%, 22% 8%, 60% 16%, 96% 0, 100% 30%, 97% 52%, 99.5% 78%, 71% 94%, 38% 84%, 4% 100%, 0 71%, 2.4% 50%); overflow: hidden }
+    .going .bar i { display: block; height: 100%; background: linear-gradient(#ff8a4e, #ff5a2e 45%, #e8451f); transform-origin: 0 50%; scale: 0 1; transition: scale 2.6s cubic-bezier(0.15, 0.6, 0.3, 1) }
+    .model[inert] :is(.mountain, .node, .friend, .trip, .back, small, .hint) { opacity: 0 !important }
+    .model[inert] button { pointer-events: none }
+    /* The places on the mountains where you can start. The dot is small, and the name of the one that is pointed at stands over it. When you have
+       come close to a mountain, all of its places have their names. */
+    .model .node { width: 14px; height: 14px; margin: -7px; padding: 0; border-radius: 50%; background: #fff0da; box-shadow: 0 0 0 3px #241a38cc; font-size: 17px; opacity: 0.95; transition: opacity 0.25s, background 0.2s, box-shadow 0.2s }
+    .model .node span { position: absolute; left: 50%; bottom: 20px; translate: -50% 0; padding: 5px 12px; border-radius: 10px; background: #241a38e6; opacity: 0; transition: opacity 0.2s; pointer-events: none }
     .model .node:is(.lit, .named) span { opacity: 1 }
     .model .node.lit { z-index: 1; background: #ff5a2e; box-shadow: 0 0 0 4px #fff0da }
     .model .node.behind:not(.lit) { opacity: 0 }
+    .model .node:disabled { pointer-events: none }
+    .close .node:disabled { opacity: 0 }
+    .close .node span { left: 50%; top: 50%; bottom: auto; translate: none; padding: 3px 9px 4px; border-radius: 9px; font-size: 16px; line-height: 1.25; background: #241a38cc; pointer-events: auto; transition: opacity 0.3s, background 0.2s, transform 0.25s }
+    .close .node:is(.chosen, .lit) span { background: #ff5a2e }
+    .close .node.chosen { z-index: 1; background: #ff5a2e; box-shadow: 0 0 0 4px #fff0da }
+    .close .node.behind.chosen { opacity: 0.5 }
+    @media (max-height: 500px) {
+      .mountain b { font-size: 21px }
+      .mountain small { margin-top: 3px; font-size: 12.5px }
+      .mountain .share { height: 5px; margin-top: 5px; max-width: 170px }
+      .model .hint { bottom: max(26px, env(safe-area-inset-bottom)); font-size: 14px }
+      .close .node span { font-size: 13.5px; padding: 2px 7px 3px }
+      .model.close > small { display: none }
+      .model > .back { top: max(12px, env(safe-area-inset-top)); padding: 8px 14px; font-size: 15px; min-height: 44px }
+      .model .trip button { min-height: 44px }
+    }
+    @media (max-aspect-ratio: 1) { .mountain small span:last-child { display: none } }
     #map { position: fixed; inset: 0; background: #3f3384; opacity: 0; transition: opacity 0.3s }
     /* The places on the map have a shape of their own for each kind: a triangle where a lift ends, a square for a station and a dot for the rest. */
     #map .node { width: 26px; height: 26px; margin: -13px; border-radius: 0; background: none; box-shadow: none; font-size: 14px; --shape: circle(50%) }
@@ -181,21 +234,21 @@
     #map .node.behind:not(.chosen) { pointer-events: none }
     #map .node.behind.chosen { opacity: 0.95 }
     @media (hover: none) { #map .node { width: 38px; height: 38px; margin: -19px } #map .node::before { inset: 10px } #map .node::after { inset: 13.5px } #map .lift::before { inset: 8px 9px 11px } #map .lift::after { inset: 13px 13.5px 14px } #map .node span { bottom: 31px } }
-    #map .friend { z-index: 1; width: 16px; height: 16px; margin: -8px; padding: 0; border-radius: 50%; opacity: 1; pointer-events: auto; background: var(--coat); box-shadow: 0 0 0 2.5px #fff0da, 0 0 0 5px #241a38cc }
+    #map .friend { cursor: pointer; z-index: 1; width: 16px; height: 16px; margin: -8px; padding: 0; border-radius: 50%; opacity: 1; pointer-events: auto; background: var(--coat); box-shadow: 0 0 0 2.5px #fff0da, 0 0 0 5px #241a38cc }
     #map .friend span { position: absolute; left: 50%; top: 19px; translate: -50% 0; padding: 2px 8px; border-radius: 9px; background: #241a38cc; font-size: 13px; letter-spacing: 0; text-shadow: none }
-    #map .trip { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 22px; max-width: calc(100vw - 32px); padding: 14px 16px 18px 22px; border-radius: 18px; background: #33265af2; box-shadow: 0 8px 26px #1a123088 }
-    #map .trip b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2 }
-    #map .trip span { display: flex; flex-wrap: wrap; gap: 3px 13px; margin-top: 4px; font-size: 14px; opacity: 0.9 }
-    #map .trip :is(i, em) { font-style: normal; white-space: nowrap }
-    #map .trip i::before { content: ''; display: inline-block; width: 13px; height: 6px; margin: 0 6px 2px 0; border-radius: 3px; background: var(--run); box-shadow: 0 0 0 1px #fff6e680 }
-    #map .trip button { position: relative; flex: none; border-radius: 14px; padding: 12px 22px; --face: #ff5a2e; --lip: #b5321a }
+    .trip { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 22px; max-width: calc(100vw - 32px); padding: 14px 16px 18px 22px; border-radius: 18px; background: #33265af2; box-shadow: 0 8px 26px #1a123088 }
+    .trip b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2 }
+    .trip span { display: flex; flex-wrap: wrap; gap: 3px 13px; margin-top: 4px; font-size: 14px; opacity: 0.9 }
+    .trip :is(i, em) { font-style: normal; white-space: nowrap }
+    .trip i::before { content: ''; display: inline-block; width: 13px; height: 6px; margin: 0 6px 2px 0; border-radius: 3px; background: var(--run); box-shadow: 0 0 0 1px #fff6e6b0 }
+    .trip button { position: relative; flex: none; border-radius: 14px; padding: 12px 22px; --face: #ff5a2e; --lip: #b5321a }
     #map .you { position: absolute; left: 0; top: 0; z-index: 2; width: 26px; height: 30px; margin: -17px -13px; background: #fff0da; clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%) }
     #map .you::before { content: ''; position: absolute; inset: 5px 5px 4px; background: #ff5a2e; clip-path: inherit }
     #map p { position: absolute; z-index: 3; right: 28px; top: 24px; margin: 0; display: flex; gap: 10px }
     #map p button { border-radius: 12px; padding: 10px 16px; --deep: 5px; position: relative }
     .touch #map p { right: var(--r); top: var(--t) }
-    @media (max-width: 640px) { #map p { left: 14px; right: 14px !important; top: 14px; flex-wrap: wrap; justify-content: flex-end } #map .trip { width: calc(100vw - 28px); justify-content: space-between } }
-    @media (max-height: 500px) { #map p { top: 14px } #map p button { padding: 9px 13px; font-size: 15px } #map .trip { bottom: max(12px, env(safe-area-inset-bottom)); padding: 8px 12px 13px 18px } #map .trip b { font-size: 18px } #map .trip span { flex-wrap: nowrap; overflow: hidden } #map small { display: none } }
+    @media (max-width: 640px) { #map p { left: 14px; right: 14px !important; top: 14px; flex-wrap: wrap; justify-content: flex-end } .trip { width: calc(100vw - 28px); justify-content: space-between } }
+    @media (max-height: 500px) { #map p { top: 14px } #map p button { padding: 9px 13px; font-size: 15px } .trip { bottom: max(12px, env(safe-area-inset-bottom)); padding: 8px 12px 13px 18px } .trip b { font-size: 18px } .trip span { flex-wrap: nowrap; overflow: hidden } #map small { display: none } }
     /* After a cliff it is dark, and there are two ways back. */
     #after { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; padding: 20px; animation: dawn 0.5s both }
     #after h2 { margin: 0; font-size: 38px; font-weight: 600; letter-spacing: -0.02em; text-align: center }
@@ -344,7 +397,7 @@
         <button value="alone" disabled>Ski alone</button>
         <button value="together" disabled>Ski together</button>
       </div>
-      <button type="button" class="quiet" disabled>Settings</button>
+      <div class="quiets"></div>
     </form>
   </div>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>

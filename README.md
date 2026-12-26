@@ -2,7 +2,9 @@
 
 A mountain made of brush strokes, and a day to ski it with your friends.
 
-First you choose a mountain on a small model of them, which you can turn round. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
+First you choose a mountain on a small model of them, which you can turn round. Press one and it comes close, with the names of the places
+where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
+here**, to fly there. Escape goes back to all of the mountains, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
 tight turns. India Ink drops down four pitches of more than 30 degrees, one of them full of bumps. Palette Knife is a short
 cut off Vermilion, along a narrow shelf over a cliff. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
 the last chair goes at 16:30. After that you have one run left.
@@ -18,7 +20,8 @@ Then open <http://localhost:8080>. **Ski alone** runs only on your own computer.
 puts you on the one mountain that everyone else is on, at the same time of day. Every player has their name over
 their head, and an arrow at the edge of the screen points to the ones you cannot see. There is room for 16.
 
-To ski together on one network, without the internet, one person runs `npm run host`. It shows the address that everybody
+In the desktop game, **Ski together** in the menu also opens your mountain to the others on your network, or joins theirs. The same
+page is on the title, under **Whom to ski with**. In a browser one person has to run `npm run host` for that. It shows the address that everybody
 opens in a browser. The others install nothing. If nobody else can open it, let Node through the firewall of that computer.
 Any laptop is fast enough, and a network cable helps more than a fast computer does. On the internet, put the game behind a
 web server that passes WebSockets through. `PORT` changes the port.
@@ -137,7 +140,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/start.js` shows the title and then the model of the mountains, and loads the game once you have chosen one from
   `public/areas.js`. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
   and flies into it. An address that ends in `?area=wengen` skips the model, and `&from=murren` says where to start. The game shows the
-  same model as its map.
+  same model as its map. `public/picker.js` has the words round the model, and `public/facts.json` the numbers in them. Run
+  `node tools/facts.js` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
+- `public/credits.js` names whoever has to be named, and `public/company.js` is the page of the desktop game for skiing on one network.
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.

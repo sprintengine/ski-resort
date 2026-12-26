@@ -271,6 +271,42 @@ export function menu({ entries, head, opened, closed } = {}) {
     inner.replaceChildren(make('header', {}, make('h2', { textContent: title }), back), list)
     back.focus({ preventScroll: true })
   }
+  // Any other page. `fill(redraw)` gives what is on it, and is asked again when it has to be drawn afresh.
+  function other(title, fill) {
+    clear()
+    page = 'list'
+    from = title
+    const back = make('button', {
+        type: 'button',
+        className: 'leave',
+        textContent: entries ? 'Back' : 'Done',
+        onclick: api.back,
+      }),
+      list = make('div', { className: 'list scrolls', role: 'region', 'aria-label': title }),
+      draw = () => {
+        if (!inner?.contains(list)) return // it has been left in the meantime
+        const had = list.contains(document.activeElement)
+        list.replaceChildren(...fill(draw))
+        if (had) back.focus({ preventScroll: true })
+      }
+    inner.className = 'panel settings'
+    inner.replaceChildren(make('header', {}, make('h2', { textContent: title }), back), list)
+    draw()
+    back.focus({ preventScroll: true })
+  }
+  // Lines that are only there to be read, with a title over each group. A line can have the focus, so that a pad can move the page.
+  const lines = (groups) => () =>
+    groups.flatMap(({ title, note, lines }) => [
+      make('h3', { textContent: title }),
+      ...lines.map(([name, what]) =>
+        make(
+          'div',
+          { className: 'row line move', tabIndex: 0 },
+          make('div', { className: 'what' }, make('span', { textContent: name }), make('small', { textContent: what })),
+        ),
+      ),
+      ...(note ? [make('p', { textContent: note })] : []),
+    ])
   const go = (t) => {
     tab = t
     chosen(true)
@@ -334,7 +370,7 @@ export function menu({ entries, head, opened, closed } = {}) {
   }
   const api = {
     // With the name of a tab it goes straight to the settings, and with any other text to the tab that was open last.
-    open(t) {
+    open(t, show) {
       const fresh = !el
       if (fresh) {
         focused = document.activeElement
@@ -347,7 +383,10 @@ export function menu({ entries, head, opened, closed } = {}) {
         addEventListener('keydown', onKey, true)
         pad.sheet = api
       }
-      if (t || !entries) {
+      if (show) {
+        api.direct = fresh
+        show()
+      } else if (t || !entries) {
         if (settings.tabs().includes(t)) tab = t
         api.direct = fresh
         chosen(true)
@@ -362,6 +401,8 @@ export function menu({ entries, head, opened, closed } = {}) {
       api.direct = false
       sheet(title, all)
     },
+    // The page `title` with whatever `fill` gives, or with the groups of lines that it is. It opens the menu if it has to.
+    page: (title, fill) => api.open(title, () => other(title, Array.isArray(fill) ? lines(fill) : fill)),
     // One step back: from waiting for a key, from another page to the first one, or out.
     back() {
       if (waiting) return hear('')
