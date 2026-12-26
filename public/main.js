@@ -4,7 +4,7 @@ import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as clock from './clock.js'
-import { calm, newSkier, press as pressFor, rocky, sheer, slant, SOON, step, tapped, way } from './ski.js'
+import { calm, fallen, newSkier, press as pressFor, rocky, slant, SOON, step, tapped, way } from './ski.js'
 import { shape } from './body.js'
 import { dyes, PRESETS, stranger } from './loadout.js'
 import { joints, newBones, place as placed } from './riders.js'
@@ -165,7 +165,11 @@ const LEANS = 33,
   STAND = LEANS + 1,
   FIRST = LEANS + 2,
   LIVE = Math.max(...Object.values(QUALITY).map((q) => q.live)),
-  pack = paint.riders(scene, [[0, 1, 2, 3].map((level) => shape('ski', level))], { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS }),
+  pack = paint.riders(scene, [[0, 1, 2, 3].map((level) => shape('ski', level))], {
+    max: CROWD + 700,
+    poses: FIRST + LIVE,
+    looks: LOOKS,
+  }),
   frameOf = newBones(),
   kept = {},
   pose = (row, o) => pack.pose(row, placed(joints(o, 'ski', kept), frameOf)),
@@ -215,7 +219,9 @@ function fillChairs(taken) {
     for (const i of [0, 1]) {
       const outfit = got[i].get(c.ticket)
       if (outfit === undefined || taken.has(`${lift.chairFor(c.ticket)} ${i}`)) continue
-      const p = V(queue.SEAT * (i ? 1 : -1), -3.15, -0.25).applyEuler(c.o.rotation).add(c.o.position),
+      const p = V(queue.SEAT * (i ? 1 : -1), -3.15, -0.25)
+          .applyEuler(c.o.rotation)
+          .add(c.o.position),
         n = V(0, 1, 0).applyEuler(c.o.rotation)
       show({ x: p.x, y: p.y, z: p.z, yaw: c.o.rotation.y + Math.PI, n: [n.x, n.y, n.z], outfit, how: 'sit' })
     }
@@ -243,7 +249,8 @@ function paintOne(o, own) {
     if (own) pose((s.row = FIRST + live++), { crouch: 0.08, pole: o.push, stride: o.stride })
   } else {
     s.roll = -o.lean * 0.4
-    if (own) pose((s.row = FIRST + live++), { ...leaning(o.lean), skid: turned(o.x, o.z, o.yaw, o.v) * clamp((80 - d) / 25, 0, 1) }) // the others all face straight on
+    if (own)
+      pose((s.row = FIRST + live++), { ...leaning(o.lean), skid: turned(o.x, o.z, o.yaw, o.v) * clamp((80 - d) / 25, 0, 1) }) // the others all face straight on
     else {
       const at = (o.lean * 0.5 + 0.5) * (LEANS - 1)
       s.row = Math.min(LEANS - 2, at | 0)
@@ -316,12 +323,12 @@ const MOST = 2400,
   grooves = [0, 1].map(() => paint.grooves(scene, 1500, 22)), // one for each ski
   bits = Array(MOST).fill(null)
 let flying = 0
-// One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall.
-function fling(p, d, size, life, soft) {
+// One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall. A `tone` near 0 is stone.
+function fling(p, d, size, life, soft, tone) {
   const k = spray.put(
     [p.x, p.y, p.z],
     [d.x, d.y, d.z],
-    soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25,
+    tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25),
   )
   if (!bits[k]) flying++
   bits[k] = { d, life, age: 0, soft, z: size }
@@ -370,14 +377,13 @@ function heard(what, how, cause) {
   if (what === 'crash' && cause === 'drop') {
     doll = ragdoll(hero, v, world, true)
     me.v.set(0, 0, 0)
-    doll.fell = true
+    doll.fatal = true
     doll.hush = scream()
   } else if (what === 'crash') {
     puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
     thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world, false, me.tumble)
     me.v.set(0, 0, 0)
-    doll.fell = cause === 'fall'
     doll.rock = cause === 'rock'
     doll.iced = cause === 'ice'
   } else if (what === 'land') {
@@ -400,6 +406,13 @@ function heard(what, how, cause) {
     if (more) tell(more(pad.on ? 'pad' : touch.on ? 'touch' : 'keys', pad.names))
   } else if (what === 'pole') tread(0.35)
   else if (what === 'slip') tread(0.9)
+  else if (what === 'scrape') {
+    tread(0.6)
+    for (let i = 0; i < 9; i++) {
+      const d = V(Math.random() * 3 - 1.5, 1 + Math.random() * 2, Math.random() * 3 - 1.5).addScaledVector(v, 0.5)
+      fling(me.p.clone().add(V(0, 0.05, 0)), d, 0.03 + 0.06 * Math.random(), 0.5, false, 0.12)
+    }
+  }
 }
 let flecks = 0,
   puffs = 0,
@@ -464,8 +477,10 @@ async function wake() {
   // It stays dark until the ground at the top is there. If it cannot be fetched, you get up where you are.
   let there = true
   if (WIDE) await travel(start.x, start.z, 15).catch(() => (there = false))
-  if (!there) getUp()
-  else if (built) {
+  if (!there) {
+    me.below = 0
+    getUp()
+  } else if (built) {
     Object.assign(me, newSkier(LIFT.x + 34, LIFT.z0 - 26, world))
     me.v.set(0, 0, 0)
   } else toTop()
@@ -488,7 +503,8 @@ function toTop() {
   rig.on = false
 }
 const onRock = () => doll.still < 1 && rocky(world, doll.hip.x, doll.hip.z)
-const canRise = () => !!doll && !dead && !doll.flail && doll.since > 1.2 && !onRock()
+// Nobody gets up while they are still on their way down a wall.
+const canRise = () => !!doll && !dead && !doll.flail && doll.since > 1.2 && !onRock() && (doll.speed < 2 || me.below === 0)
 function getUp() {
   let { x, z } = doll.hip
   // Whoever lies on rock gets up at the foot of it.
@@ -504,6 +520,7 @@ function getUp() {
   const n = world.normal(me.p.x, me.p.z)
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
+  me.ground = null // but the rock that they came down stays counted until they have stood on snow for a moment
   me.air = me.tuck = false
   calm(me)
   veer = 0
@@ -1222,10 +1239,13 @@ function frame(now) {
   const chair = lift.count(clock.liftSeconds(sec)) // the number of the chair that is loading
   for (const f of friends.values()) if (ticketOf(f)) held.add(ticketOf(f))
   if (doll) {
+    let over = false
     acc += dt
     while (acc > 1 / 120) {
       doll.step(1 / 120)
       acc -= 1 / 120
+      const { x, y, z } = doll.hip
+      over ||= fallen(me, world, doll.hip, y < world.height(x, z) + 0.6, 1 / 120)
     }
     if (doll.speed > 3 && Math.random() < 1 - 0.4 ** (dt * 60) && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
       puff(doll.hip, V(0, 1, 0), 2, 3)
@@ -1236,14 +1256,8 @@ function frame(now) {
       thud(1)
       puff(doll.hip, V(0, 2, 0), 70, 8, 1.4)
     }
-    // Someone who slides down a few metres of rock gets up at the foot of it and skis on.
-    if (
-      (doll.rock || (doll.fell && !doll.flail && doll.since < 3)) &&
-      !dead &&
-      me.top - doll.hip.y > (doll.rock ? 45 : 16) &&
-      sheer(world.height, me.left, doll.hip)
-    )
-      dead = performance.now()
+    // Someone who slides down a few metres of rock gets up at the foot of it and skis on. A high wall is the end of them.
+    if (!dead && (doll.fatal ? !doll.flail : over)) dead = performance.now()
     const gone = dead ? (now - dead) / 1000 : 0
     $('#dark').style.opacity = clamp((gone - 2.2) / 1.2, 0, 1)
     if (dead) {

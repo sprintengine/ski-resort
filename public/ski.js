@@ -52,6 +52,10 @@ export const newSkier = (x, z, world) => ({
   tumble: 0, // how fast they were turning over when they crashed
   revert: false, // the skis are swinging round to the front again, after landing backwards
   turned: false, // the last jump had a flip or a spin in it
+  bare: 0, // how many seconds they have been sliding on bare rock
+  below: 0, // how many metres of rock wall have gone by beneath them since they last stood on snow
+  firm: 0, // for how many seconds they have stood on snow since then
+  ground: null, // how high the snow under them was the last time that was counted
   since: { side: 0, forward: 0, back: 0 }, // for how many seconds each way has been asked for
 })
 
@@ -119,23 +123,6 @@ export function slipping(lost, ice, asks, side, dt) {
   return Math.max(0, lost - 2.5 * dt)
 }
 
-// Whether there is a cliff on the way from one place to another, and not only a steep slope. On the steepest pitch a long jump
-// falls just as far as one from a cliff does. The ground is measured in every direction, because someone who leaves a shelf at a
-// slant also crosses the face of the cliff at a slant.
-export function sheer(height, a, b) {
-  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)) + 1
-  for (let i = 0; i <= n; i++) {
-    const x = mix(a.x, b.x, i / n),
-      z = mix(a.z, b.z, i / n)
-    for (let way = 0; way < 8; way++) {
-      const u = 2.5 * Math.sin((way * Math.PI) / 4),
-        v = 2.5 * Math.cos((way * Math.PI) / 4)
-      if (height(x - u, z - v) - height(x + u, z + v) > 12) return true
-    }
-  }
-  return false
-}
-
 // How steep the ground is round a place, as metres down for each metre along. A bump or a bank is too small to count.
 export function pitch(height, x, z) {
   return Math.hypot(height(x - 4, z) - height(x + 4, z), height(x, z - 4) - height(x, z + 4)) / 8
@@ -145,19 +132,46 @@ export const ROCK = 1.2
 const HOLD = 0.3 // seconds on rock before the skis go
 // Whether a place is bare rock. The snow at the foot of a wall is not, although the ground round it is steep.
 export const rocky = (world, x, z) => pitch(world.height, x, z) > ROCK && world.normal(x, z)[1] < 0.7
-// Whether someone who has just left the ground is on the way to a crash far below, with nothing to be done about it.
-function doomed(me, height) {
-  const p = me.p.clone(),
+// Whether a place is part of a wall. This also counts the grey snow that lies in the gullies of one, but never a run.
+export const isWall = (world, x, z) => pitch(world.height, x, z) > ROCK && world.piste(x, z) < 0.5
+// Whoever has come down more metres of wall than this does not get up again, on their skis or not. A ledge of rock on the way is not
+// so high, and neither is a bank that the survey makes too steep.
+export const DEADLY = 22
+const FIRM = 0.4, // seconds on snow after which the last wall is forgotten
+  FATAL = 22 // metres a second, square onto the ground, that nobody gets up from either. That is a fall of 25 m
+// Adds up the rock that goes by beneath someone at `p`, whether they fly over it, slide or tumble. One knock in the middle does not
+// begin it again, because only snow under their feet does. A long jump down a steep run has no rock in it, so it counts nothing.
+// `me` needs `below`, `firm` and `ground`, and `down` says whether they touch the ground. The answer is whether it has killed them.
+export function fallen(me, world, p, down, dt) {
+  const y = world.height(p.x, p.z),
+    last = me.ground ?? y,
+    wall = isWall(world, p.x, p.z)
+  me.ground = y
+  if (wall) me.below = Math.max(0, me.below + last - y) // a gully that they fly across comes back up again
+  me.firm = down && !wall ? me.firm + dt : 0
+  const dead = down && me.below > DEADLY
+  if (me.firm > FIRM) me.below = 0
+  return dead
+}
+// Whether someone in the air is on the way to a crash far below, with nothing to be done about it. Then the scream begins at the lip.
+function doomed(me, world) {
+  const { height } = world,
+    p = me.p.clone(),
     v = me.v.clone(),
     dt = 0.05
+  let { below } = me,
+    ground = height(p.x, p.z)
   for (let t = 0; t < 12; t += dt) {
     v.y -= G * dt
     v.multiplyScalar(1 - 0.0032 * v.length() * dt)
     p.addScaledVector(v, dt)
-    if (p.y > height(p.x, p.z)) continue
+    const y = height(p.x, p.z)
+    if (isWall(world, p.x, p.z)) below = Math.max(0, below + ground - y)
+    ground = y
+    if (p.y > y) continue
     const a = (height(p.x - 2, p.z) - height(p.x + 2, p.z)) / 4,
       b = (height(p.x, p.z - 2) - height(p.x, p.z + 2)) / 4
-    return me.top - p.y > 16 && -(v.x * a + v.y + v.z * b) / Math.hypot(a, 1, b) > 14
+    return below > DEADLY || -(v.x * a + v.y + v.z * b) / Math.hypot(a, 1, b) > FATAL
   }
   return true
 }
@@ -380,7 +394,11 @@ export function step(me, input, world, dt, tell = () => {}) {
 
   // Someone who runs into the foot of a wall comes to a stop there, and only the way down throws them.
   const bare = !me.air && me.piste < 0.5 && speed > 2.5 && v.y < 0 && rocky(world, p.x, p.z)
-  me.bare = bare ? (me.bare || 0) + dt : 0
+  const scrapes = bare && Math.floor(me.bare * 10) !== Math.floor((me.bare + dt) * 10)
+  me.bare = bare ? me.bare + dt : 0
+  // The skis scrape for that moment and brake a little, so that one feels the mistake.
+  if (bare) v.multiplyScalar(Math.max(0, 1 - (6 * dt) / speed))
+  if (scrapes) emit('scrape', speed)
   if (me.bare > HOLD) {
     me.bare = 0
     return emit('crash', speed, 'rock')
@@ -400,7 +418,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     const before = me.airTime
     me.airTime += dt
     // A hop never lasts this long. It is asked again now and then, because a jump may still clear the ledge below it.
-    if (me.airTime > 0.6 && Math.floor(before * 4) !== Math.floor(me.airTime * 4) && doomed(me, world.height))
+    if (me.airTime > 0.6 && Math.floor(before * 4) !== Math.floor(me.airTime * 4) && doomed(me, world))
       return emit('crash', speed, 'drop')
     if (!fly(me, input, world, dt, emit)) {
       me.spin = turn * 1.6
@@ -457,6 +475,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.air = true
     me.airTime = me.high = 0
   } else p.y = y
+  if (fallen(me, world, p, !me.air, dt)) return emit('crash', speed, 'drop')
   function landed(made) {
     const clean = made.landing === 'clean'
     if (!clean && me.turned) {
@@ -549,7 +568,9 @@ export function step(me, input, world, dt, tell = () => {}) {
     const along = v.dot(f),
       lat = v.clone().addScaledVector(f, -along),
       loose = Math.max(mix(4.2, 8, slow), steep * 1.3),
-      hold = (stop ? 11 + steep : mix(grip, loose, me.slide)) * (1 - 0.7 * me.light) * (1 - 0.9 * slick)
+      // On snow that is nearly as steep as rock the edges hold less, and it all slides away to the side.
+      loosely = steep > 6 && me.piste < 0.5 ? 1 - 0.3 * smooth(1, 1.1, pitch(world.height, p.x, p.z)) : 1,
+      hold = (stop ? 11 + steep : mix(grip, loose, me.slide)) * (1 - 0.7 * me.light) * (1 - 0.9 * slick) * loosely
     me.side = lat.length()
     me.drift = me.side * Math.sign(lat.x * Math.cos(me.yaw) - lat.z * Math.sin(me.yaw))
     const lost = Math.min(me.side, hold * dt)
