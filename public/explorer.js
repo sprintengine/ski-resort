@@ -116,15 +116,16 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     knows: (p) => E.knows(map, p),
     // Something has let the skier out. `n` is the number of the lift, and a train has none.
     arrived: (at) => news(E.arrive(map, at)),
-    // On every frame, except while somebody is on their way to somewhere else in the dark. `ready` says that nothing else has the player's attention.
-    step(dt, { x, z, riding, snow, ready, away, talks }, eye) {
+    // On every frame, except while somebody is on their way to somewhere else in the dark. `ready` says that nothing else has the player's attention,
+    // and `races` that they are in a timed run or read its result, where nothing may lie over the gates.
+    step(dt, { x, z, riding, snow, ready, away, talks, races }, eye) {
       free = ready ? free + dt : 0
       if ((glance -= dt) < 0) {
         glance = 0.4
         stand.show(eye)
       }
       if (!away) news(E.step(map, { x, z, riding, snow }, dt))
-      tell.step(talks ? 0 : dt, free > CALM) // it stands still under the card of somebody who talks
+      tell.step(talks ? 0 : dt, free > CALM, races) // it stands still under the card of somebody who talks
       if ((since += dt) > EVERY) write()
     },
     // Puts what is new on the paper. The answer says whether there is anything to be painted while somebody looks.

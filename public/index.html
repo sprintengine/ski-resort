@@ -53,6 +53,7 @@
     #dark { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none }
     #ahead { position: fixed; inset: 0 0 auto; height: 24vh; background: linear-gradient(#e8433399, #e8433300); opacity: 0; pointer-events: none; transition: opacity 0.25s }
     #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; text-wrap: balance; max-width: 90vw; pointer-events: none }
+    @media (min-width: 640px) { body:not(.touch) #say { max-width: calc(100vw - 350px) } } /* clear of the clock and the speed */
     .drone #say { bottom: 12px } /* the drone has the skier low in the picture */
     #say b { font-weight: 600; color: #ffb27a }
     /* The number of a run, as it is on its signposts. */
@@ -291,7 +292,6 @@
       #talk .who { top: -18px; padding: 4px 24px 6px }
       #talk h2 { font-size: 19px }
       #talk .gift { top: -60px; width: 78px }
-      body:not(.touch) #say { max-width: calc(100vw - 330px); text-wrap: balance }
       #talk p { font-size: 18px; line-height: 1.36 }
       #talk .answers { margin-top: 12px; gap: 11px 10px }
       #talk button { min-height: 44px; padding: 7px 15px 8px; font-size: 16px }

@@ -2606,6 +2606,7 @@ function frame(now) {
       ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
       away: leaving,
       talks: errands.on,
+      races: race.on || race.told,
       ready: !(me.air || doll || dead || race.on || waits() || leaving || wait?.mode === 'off' || rides?.on?.mode === 'off' || $('#news').className),
     },
     cam.position,
