@@ -117,7 +117,7 @@ export function racing(area, courses, stage, game) {
     write(number, n ? String(n) : 'Go!')
     grand.className = n ? `on n${n}` : 'on go'
     ticked(n)
-    if (!n) setTimeout(() => !counted && (grand.className = ''), 900)
+    if (!n) setTimeout(() => !counted && (grand.className = 'go'), 900) // the name stays away while this fades
   }
   // Moves the skier while they are held. True as long as they are.
   function hold(dt) {
@@ -131,6 +131,11 @@ export function racing(area, courses, stage, game) {
     }
     me.p.y = game.height(me.p.x, me.p.z)
     me.v.set(0, 0, 0)
+    // The sign stands in deep snow, and the start is on the run.
+    const packed = Math.exp(-5 * dt)
+    me.deep *= packed
+    me.sink *= packed
+    me.rise = 0
     wait -= dt
     if (wait > 0) return count(), true
     wait = 0

@@ -2674,21 +2674,23 @@ function aim(body, speed, dt) {
     const stays = loose && (rig.look.idle < 3 || (walking && !steers)),
       yaw = off
         ? gaze
-        : wait
-          ? wait.mode === 'quit'
-            ? 0
-            : Math.PI
-          : stays
-            ? rig.yaw
-            : walking
-              ? me.yaw
-              : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
-                ? ahead
-                : rig.yaw,
+        : race.holds
+          ? me.yaw // the run lies ahead, wherever they were looking when they read the sign
+          : wait
+            ? wait.mode === 'quit'
+              ? 0
+              : Math.PI
+            : stays
+              ? rig.yaw
+              : walking
+                ? me.yaw
+                : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
+                  ? ahead
+                  : rig.yaw,
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
       arm = { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
-    else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking, free: loose })
+    else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose })
   }
   loose &&= chased
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
