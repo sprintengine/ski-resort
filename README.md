@@ -7,7 +7,11 @@ where a day can begin. The runs that you can ski to from the chosen place light 
 here**, to fly there. Escape goes back to all of the mountains, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
 tight turns. India Ink drops down four pitches of more than 30 degrees, one of them full of bumps. Palette Knife is a short
 cut off Vermilion, along a narrow shelf over a cliff. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
-the last chair goes at 16:30. After that you have one run left.
+the last chair goes at 21:00. After that you have one run left.
+
+You can ski at night too. A few runs have floodlights, which come on at dusk, and their lifts go on until 21:00. All the other lifts
+shut at 16:30. On Fresh Paint Mountain it is Watercolour. In Wengen it is Bodmi, a short slope with a drag lift above Grindelwald. In St. Anton the
+Nassereinbahn stays open, and nearly four kilometres of easy runs are lit from its top down to Nasserein.
 
 ## Play
 
@@ -344,6 +348,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   person or job is one more entry in its list, and the tests look whether everybody stands clear on the real ground.
   `public/guest.js` is how Tim follows you, `public/folk.js` draws the people and what is carried or lost, `public/talk.js`
   is the card that somebody speaks on, and `public/errands.js` joins all of that with the game.
+- `public/night.js` says which runs have floodlights and which lifts stay open for them, and finds room for the masts. Another lit run is one more
+  line there. `public/floodlights.js` draws the masts and their lamps, and the light on the snow is in the shaders of `public/paint.js`.
 - `public/pubs.js` has the pubs, and `public/bars.js` draws them. Another one is one more line there, and a test looks for room.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where

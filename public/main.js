@@ -80,6 +80,8 @@ import { explorer } from './explorer.js'
 import { free } from './mode.js'
 import { bars } from './bars.js'
 import { chatter, pubsOf } from './pubs.js'
+import * as night from './night.js'
+import { floodlights } from './floodlights.js'
 import { loaded } from './loading.js'
 
 const { U } = paint
@@ -107,7 +109,9 @@ async function atHome() {
         worker.onerror = (e) => no(new Error(e.message || 'the worker did not start'))
       }),
     world = open((await next()).ground),
-    built = plan(world)
+    built = plan(world),
+    beams = night.litParts(world.runs),
+    masts = night.masts(beams, world.runs, night.roomAtHome(world))
   worker.postMessage(world.solids)
   const { lines, pictures, trodden, B, drawn } = await next()
   worker.terminate()
@@ -115,24 +119,27 @@ async function atHome() {
   paint.setTracks(trodden)
   world.B = world.T = null // only the painter needs them, and it lets go of them as well
   drawOn(drawn)
-  return { world, built, lines }
+  return { world, built, lines, beams, masts }
 }
 async function elsewhere() {
   const place = await stream.fetchPlace(),
     world = stream.open(place),
     planned = riding.plan({ ...place.about, stops: area().stops, edge: world.edge }, world.height) // from the coarse map, which is all that there is yet
   riding.stand(planned, world)
+  const beams = night.litParts(world.runs),
+    masts = night.masts(beams, world.runs, night.room({ ...place, pubs: pubsOf(area().id) }, planned.stands, beams))
+  planned.stands.clear.push(...night.felled(masts))
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
   drawOn(place.drawn)
-  return { world, built: null, lines: [], planned, homes: place.village }
+  return { world, built: null, lines: [], planned, homes: place.village, beams, masts }
 }
 const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
 scene.matrixAutoUpdate = false // or everything in it would be placed again for every picture, whether it had moved or not
-const { world, built, lines, planned, homes } = await (WIDE ? elsewhere() : atHome())
+const { world, built, lines, planned, homes, beams, masts } = await (WIDE ? elsewhere() : atHome())
 loaded(0.4)
 await breathe()
 paint.sky(scene)
@@ -309,6 +316,7 @@ blocks.forEach(({ name, kind, goofy }, k) => {
 for (let i = 0; i < LOOKS; i++) pack.look(i, dyes(people[i]), people[i].bag)
 pack.look(GHOST, dyes(stranger(0)).map(() => 'bfe4ff'))
 pack.look(GUEST, dyes({ colours: [26, 8, 16, 3, 1, 2, 20, 22], skin: 0 }), false)
+const HOURS = night.hoursOf('home') // when the lift of the first mountain runs
 // The people in the queue, from the seat backwards, in the left lane and the right one.
 const PEOPLE = new Map()
 let lanes = [[], []],
@@ -318,7 +326,7 @@ function moveQueue(now, dt) {
   const seen = new Set(),
     gates = [false, false]
   if (!built) return
-  lanes = [-1, 1].map((side) => queue.people(now, side, held))
+  lanes = [-1, 1].map((side) => queue.people(now, side, held, HOURS))
   lanes.forEach((all, i) => {
     const l = queue.lane(i ? 1 : -1)
     for (const c of all) {
@@ -1373,7 +1381,6 @@ const say = (h) => {
 }
 const atLift = () => built && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {
-  const left = clock.untilLast(sec)
   const other = rides?.hint(me)
   if (rides?.on) return touch.on && rides.riding ? '' : other
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
@@ -1391,12 +1398,10 @@ function hint(sec) {
   if (performance.now() < notice.until) return o?.rank && !touch.on ? `${notice.text}. ${press}` : notice.text
   if (race.on || (race.told && touch.on)) return '' // the card with the time is where the words would be
   if (o && !touch.on) return press
-  if (atLift() && !clock.liftOpen(sec)) return 'The lift is shut until 8:00'
+  if (atLift() && !clock.liftOpen(sec, HOURS)) return night.shutWords(sec, HOURS)
   if (other) return other
   if (pad.on && silent() && performance.now() < intro) return hand ? 'Touch the screen once to hear the game' : 'Click once, or press any key, to hear the game'
-  if (left < 66 && left > 58) return 'The last lift goes in one minute'
-  if (left < 0 && left > -7) return 'The last lift has gone. Make this run count.'
-  return ''
+  return night.lastCall(sec)
 }
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
@@ -1772,7 +1777,7 @@ function about() {
   for (const o of rides?.folk || []) somebody('skier', '', 'A skier', o)
   for (const f of friends.values()) if (f.p && f.o.visible) somebody('friend', f.id, f.name, f.p, { air: f.air, speed: f.v?.length() || 0 })
   for (const o of rides?.shown([x, y, z]) || []) all.push({ name: { chair: 'A chair', drag: 'A ski lift', cabin: 'A cabin', cable: 'A cable car', train: 'A train' }[o.kind], ...o })
-  const moving = clock.untilLast(seconds()) > clock.untilLast(clock.EMPTIES - 0.1)
+  const moving = clock.liftRuns(seconds(), HOURS)
   for (const [i, c] of lift.chairs.entries()) {
     const p = c.o.position
     if (p.distanceTo(cam.position) > 220) continue
@@ -2053,7 +2058,7 @@ const giveUp = () => {
 }
 function leaveQueue() {
   if (wait.mode === 'quit') {
-    if (!clock.liftOpen(seconds())) return
+    if (!clock.liftOpen(seconds(), HOURS)) return
     W.backIn(wait)
     return takeTicket(chairNow())
   }
@@ -2061,7 +2066,7 @@ function leaveQueue() {
   if (wait.mode !== 'glide') return void W.quits(wait)
   wait = null
 }
-const chairNow = () => lift.count(clock.liftSeconds(seconds()))
+const chairNow = () => lift.count(clock.liftSeconds(seconds(), HOURS))
 function takeTicket(now) {
   wait.ticket = queue.ticketFor(wait.lane, wait.s, now, crowdIn(wait.lane), held)
   held.add(wait.ticket * wait.lane.side)
@@ -2164,7 +2169,7 @@ const offerLift = (id, { x, z, r }, what, when, enter) =>
     ...{ x, z, r, when, fast: W.JOIN.fast, words: `take the ${what}`, label: 'Get on' },
     act: () => enter() || tell('There is no way to the ropes from here. Go round to the front of them'),
   })
-if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () => clock.liftOpen(seconds()), enterQueue)
+if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () => clock.liftOpen(seconds(), HOURS), enterQueue)
 
 /* ---------- the lifts and trains of other mountains ---------- */
 // `data` has the lifts and the railway of an area, in the shape of area.json. `ready(x, z)` gives a promise for the ground at a place.
@@ -2190,7 +2195,7 @@ if (rides || built)
   inflow = arrivals({
     ...{ runs: world.runs, streets: world.ways, clear: world.clear, sure: world.sure },
     height: world.coarse || world.height,
-    queues: rides ? rides.queues : [{ lanes: [queue.lane(-1), queue.lane(1)], now: () => chairs }],
+    queues: rides ? rides.queues : [{ lanes: [queue.lane(-1), queue.lane(1)], hours: HOURS, now: () => chairs }],
   })
 
 // Whoever explores alone does not stand at a cable car for minutes. The clock is only theirs, so it goes on in the dark to when the next
@@ -2267,7 +2272,8 @@ const errands = await openErrands({
   signs: homes?.signs,
 })
 const pubs = pubsOf(area().id),
-  inns = await bars(scene, world, pubs, breathe)
+  inns = await bars(scene, world, pubs, breathe),
+  lamps = floodlights(scene, world, beams, masts)
 // Lets some time go by in the dark.
 async function later(sec) {
   if (leaving || travelling) return false
@@ -2463,7 +2469,7 @@ function frame(now) {
   }
 
   if (laid && !doll && !me.air) wear(laid)
-  const chair = lift.count(clock.liftSeconds(sec)) // the number of the chair that is loading
+  const chair = lift.count(clock.liftSeconds(sec, HOURS)) // the number of the chair that is loading
   for (const f of friends.values()) if (ticketOf(f)) held.add(ticketOf(f))
   if (doll) {
     let over = false
@@ -2539,7 +2545,7 @@ function frame(now) {
   if (ride || rides?.riding) rode = true
   else if (rode && !rides?.on && !doll) gotOff()
   rides?.update(sec, cam.position, dt)
-  lift.update(clock.liftSeconds(sec), now)
+  lift.update(clock.liftSeconds(sec, HOURS), now)
   moveQueue(chair, dt)
   const speed = me.v.length(),
     queues = wait || rides?.on
@@ -2640,6 +2646,7 @@ function frame(now) {
   herd.step(body, now / 1000, dt)
   errands.step(body, cam.position, dt)
   inns.step(body, cam.position, dt)
+  lamps.step(cam.position, dt)
   aim(body, speed, dt)
   const spotted = photo && !photo.busy && journal.look(insight(), now)
   if (spotted) photo.glass.sees(spotted)
@@ -2709,7 +2716,7 @@ function frame(now) {
       ice: me.lost,
       side: me.side,
       edge: Math.abs(me.edge),
-      liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
+      liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec, HOURS) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
       pubNear: chatter(pubs, body),
       riding: !!ride || !!rides?.riding,
     })

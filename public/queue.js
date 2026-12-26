@@ -2,7 +2,7 @@
 // holds a ticket, which is the number of the chair that they will take. The people in it follow the shared clock.
 import { STRANGERS } from './loadout.js'
 import { LIFT } from './world.js'
-import { DAY, EMPTIES, hourAt, liftOpen, NIGHT } from './clock.js'
+import { BY_DAY, DAY, hourAt, liftOpen, NIGHT } from './clock.js'
 export const CHAIRS = 46
 export const PACE = CHAIRS * 0.0055 // chairs in a second
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -56,7 +56,7 @@ const chance = (n, side, k) => {
   const v = Math.sin(n * 127.1 + side * 311.7 + k * 74.7) * 43758.5453
   return v - Math.floor(v)
 }
-const DAYS = EMPTIES * PACE
+const chairsOf = (hours) => hours.empties * PACE // how many go in one day
 // How many people come for each chair, by the hour. More than one makes the queue grow. It is busy twice a day and quiet in between,
 // so that the queue gets shorter again. Every player who takes a chair leaves one more person waiting.
 const BUSY = [
@@ -70,6 +70,8 @@ const BUSY = [
   [12.9, 1.1],
   [13.2, 0.7],
   [16.5, 0.6],
+  [18, 0.45],
+  [21, 0.35], // only at the lifts that are open in the evening
 ]
 const busy = (h) => {
   const i = BUSY.findIndex((b) => b[0] >= h)
@@ -80,31 +82,34 @@ export const SKI = 4.5 // metres a second, on the way in
 const COMING = 6 // chairs that go by while someone skis in
 const LONGEST = 11
 const days = new Map()
-// Everyone who takes the lift on one day, in one lane: when they come, and the first chair that they could have.
-function comers(day, side) {
-  const key = day * 2 + (side > 0 ? 1 : 0)
+// Everyone who takes the lift on one day, in one lane: when they come, and the first chair that they could have. `hours` are those of the
+// lift, as clock.js has them.
+function comers(day, side, hours) {
+  const key = `${day} ${side} ${hours.closes}`,
+    DAYS = chairsOf(hours)
   if (days.has(key)) return days.get(key)
   const out = []
   let last = -1e9
   for (let n = Math.ceil(day * DAYS); n < (day + 1) * DAYS; n++) {
     const sec = day * (DAY + NIGHT) + (n - day * DAYS) / PACE
-    if (!liftOpen(sec)) break
+    if (!liftOpen(sec, hours)) break
+    const late = sec % (DAY + NIGHT) > DAY // in the dark, when only the lit runs are open
     const many = Math.floor(busy(hourAt(sec)) + chance(n, side, 1))
     for (let k = 0; k < many; k++) {
       const chair = Math.max(n + COMING, last + 1)
       if (chair - n > LONGEST) break
       last = chair
-      out.push({ came: n, after: k, chair, side, outfit: Math.floor(chance(n, side, 3 + k) * STRANGERS) })
+      out.push({ came: n, after: k, chair, side, late, outfit: Math.floor(chance(n, side, 3 + k) * STRANGERS) })
     }
   }
-  if (days.size > 6) days.clear()
+  if (days.size > 12) days.clear()
   days.set(key, out)
   return out
 }
 // Those who come to one lane in the next `secs` seconds. The answer has them with how long it is until they reach the end of it.
-export function coming(now, side, secs) {
+export function coming(now, side, secs, hours = BY_DAY) {
   const out = []
-  for (const p of comers(Math.floor(now / DAYS), side)) {
+  for (const p of comers(Math.floor(now / chairsOf(hours)), side, hours)) {
     const left = (p.came - now) / PACE + (p.after * 2.5) / SKI
     if (p.came > now + secs * PACE) break
     if (left > 0) out.push({ p, left })
@@ -113,10 +118,10 @@ export function coming(now, side, secs) {
 }
 // The people in one lane around chair `now`, each with a chair. `held` has the tickets that players hold, and anyone
 // who would have had one of those takes a later chair.
-export function people(now, side, held) {
+export function people(now, side, held, hours = BY_DAY) {
   const out = []
   let last = -1e9
-  for (const p of comers(Math.floor(now / DAYS), side)) {
+  for (const p of comers(Math.floor(now / chairsOf(hours)), side, hours)) {
     if (p.came > now) break
     let ticket = Math.max(p.chair, last + 1)
     while (held.has(ticket * side)) ticket++

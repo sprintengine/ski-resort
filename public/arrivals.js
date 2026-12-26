@@ -3,6 +3,7 @@
 // clock, so friends see the same people.
 import { chance, course, lane, LEVELS, INTERMEDIATE, EXPERT, read, STEP } from './crowd.js'
 import { coming, SKI, spot } from './queue.js'
+import { lit } from './night.js'
 import { newTrail } from './tracks.js'
 import { curve } from './ways.js'
 const { atan2, hypot, max, min, sin } = Math
@@ -69,7 +70,7 @@ export function waysTo(l, lines, { height, clear }, { reach = REACH, far = FAR, 
       if (!link.every(([x, z]) => clear(x, z, 0.8) && height(x, z) > foot - 3)) continue
       const { pts, long } = above(line, at, far, lines)
       if (long < least) break
-      out.push({ pts: [...pts, ...link.slice(1).map(([x, z], k, all) => [x, z, max(0.2, a[2] * (1 - (k + 1) / all.length))])] })
+      out.push({ line, pts: [...pts, ...link.slice(1).map(([x, z], k, all) => [x, z, max(0.2, a[2] * (1 - (k + 1) / all.length))])] })
       break
     }
   }
@@ -92,11 +93,12 @@ function timed({ pts }, level, height, clear) {
   return { T: Float32Array.from([...T, ...more]), count: count + 4, long: long + rest, metres, level }
 }
 
-// `queues` are the lifts, as { lanes, now }, where `now()` counts the chairs that have gone. `step` calls `show` with everybody who is
+// `queues` are the lifts, as { lanes, now, hours }, where `now()` counts the chairs that have gone. `step` calls `show` with everybody who is
 // on their way, with where they are in `p`, as it is for the people of crowd.js.
 export function arrivals({ queues, runs, streets = [], height, clear, sure = () => true }) {
   let lines = null,
     roads = null
+  const bright = new Set() // the lines of the lit runs
   const list = queues.map((q) => {
       const l = q.lanes[0],
         { x, z } = spot(l, l.far.at(-1))
@@ -107,7 +109,7 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
     B = [0, 0],
     C = [0, 0]
   function find(q) {
-    lines ??= runs.filter((r) => r.name !== 'shelf').map(lane)
+    lines ??= runs.filter((r) => r.name !== 'shelf').map((r) => (lit(r) && bright.add(lane(r)), lane(r)))
     const about = { height, clear }
     return q.lanes.map((l) => {
       let ways = waysTo(l, lines, about)
@@ -115,7 +117,10 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
         roads ??= streets.flatMap((s) => [s, s.slice().reverse()])
         ways = waysTo(l, roads, about, { reach: 45, far: STREET, least: 45, drop: -4 })
       }
-      return ways.map((w) => [INTERMEDIATE, EXPERT].map((n) => timed(w, LEVELS[n], height, clear)))
+      const all = ways.map((w) => [INTERMEDIATE, EXPERT].map((n) => timed(w, LEVELS[n], height, clear)))
+      // In the evening they only come down the runs that are lit, if one of the ways is.
+      all.lit = all.filter((_, i) => bright.has(ways[i].line))
+      return all
     })
   }
   // Where somebody is after `g` seconds of their way.
@@ -156,10 +161,10 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
           q.ways = find(q)
         }
         q.lanes.forEach((l, i) => {
-          const ways = q.ways[i]
-          if (!ways.length) return
-          for (const { p: c, left } of coming(q.now(), l.side, OFTEN)) {
+          if (!q.ways[i].length) return
+          for (const { p: c, left } of coming(q.now(), l.side, OFTEN, q.hours)) {
             const luck = (k) => chance(c.came * 2 + (l.side > 0 ? 1 : 0), 80 + k, c.after + n * 7),
+              ways = c.late && q.ways[i].lit.length ? q.ways[i].lit : q.ways[i],
               way = ways[Math.floor(luck(0) * ways.length)][luck(1) < 0.35 ? 1 : 0],
               g = way.long - left
             if (g < 0) continue

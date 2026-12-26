@@ -31,7 +31,7 @@ globalThis.document = { createElement: element, querySelector: element, body: el
 const { area } = await import('../public/areas.js'),
   { about, bring, edge, far, height, planned, world } = await import('./ground.js'),
   THREE = await import('three'),
-  { DAY, EMPTIES, NIGHT, untilLast } = await import('../public/clock.js'),
+  { DAY, NIGHT, TILL_LATE, untilLast } = await import('../public/clock.js'),
   { plan, rides } = await import('../public/rides.js'),
   { needed } = await import('../public/railway.js'),
   { gone, TRIPS, trodden } = await import('../public/ropeway.js'),
@@ -267,17 +267,17 @@ test('whoever leaves a platform and goes back in gets the train that they had ca
 test('nobody gets on when nothing leaves any more, and whoever waits then can ski out again', async () => {
   const loops = planned.lifts.filter((l) => l.loop),
     long = loops.find((l) => l.loop.secs > 140) || loops.reduce((a, b) => (b.loop.secs > a.loop.secs ? b : a))
-  for (const l of [planned.lifts.find((l) => l.cable), long]) {
+  for (const l of [planned.lifts.find((l) => l.cable), long, loops.find((l) => l.hours === TILL_LATE)]) {
     const lane = l.cable ? l.ends[0].lane : l.lanes[0]
     await bring(...mouth(lane))
     for (const early of [1, 4, 8, 20, 40]) {
-      const last = l.cable ? untilLast(0) + 1 : untilLast(0) - Math.max(0, l.loop.secs - 85),
+      const last = l.cable ? untilLast(0) + 1 : untilLast(0, l.hours) - Math.max(0, l.loop.secs - 85),
         me = comes(lane)
       let t = await run(api, me, last - early, 60, () => api.on?.mode === 'ride')
       if (api.on?.mode === 'ride') {
         await bring(l.ends[1].x, l.ends[1].z)
         t = await run(api, me, t, 200, () => !api.on)
-        assert.ok(t % (DAY + NIGHT) < EMPTIES + 20, `${name(l)}: arrives before the night`)
+        assert.ok(t % (DAY + NIGHT) < l.hours.empties + 20, `${name(l)}: arrives before the night`)
       } else if (api.on) {
         assert.match(api.hint(me), /shut/)
         await run(api, me, t, 60, () => !api.on, { back: true })
