@@ -4,7 +4,21 @@ import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as clock from './clock.js'
-import { calm, deepAt, fallen, newSkier, press as pressFor, rocky, slant, SOON, step, sunk, tapped, way } from './ski.js'
+import {
+  calm,
+  cliffAhead,
+  deepAt,
+  fallen,
+  newSkier,
+  press as pressFor,
+  rocky,
+  slant,
+  SOON,
+  step,
+  sunk,
+  tapped,
+  way,
+} from './ski.js'
 import { shape } from './body.js'
 import { dyes, OUTFITS, PRESETS, stranger } from './loadout.js'
 import { joints, newBones, place as placed } from './riders.js'
@@ -92,6 +106,37 @@ const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 // The houses, the poles and the signposts of a place that is made from a map.
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
+// The ropes and the signs in front of the cliffs. Without them it is only less safe. The short cut at home is meant to be open, so
+// there is only a sign where it begins.
+const EDGE = [73.5, -128, 0]
+let ropes = null
+Promise.all([
+  import('./ropes.js'),
+  WIDE ? fetch(`${area().data}cliffs.json`).then((r) => (r.ok ? r.json() : {})) : { signs: [EDGE] },
+])
+  .then(([{ hang }, found]) => {
+    ropes = hang(scene, found, () => {
+      tread(1)
+      if (performance.now() < roped) return
+      roped = performance.now() + 20e3
+      tell('Closed. There is a cliff below')
+    })
+  })
+  .catch((e) => console.warn('There are no ropes at the cliffs:', e.message))
+let roped = 0, // until when nobody needs to hear that again
+  ahead = 0, // until when a cliff ahead is spoken of
+  looked = 0 // and when it was last looked for
+// Beyond the runs nothing is roped off, so a cliff that you are heading for is said a few seconds before.
+function lookAhead(now) {
+  const free = WIDE && !doll && !ride && !wait && !rides?.on && !map && me.piste < 0.3 && me.v.lengthSq() > 36
+  if (free && now - looked > 250) {
+    looked = now
+    if (cliffAhead(world, me.p, me.v)) ahead = now + 900
+  }
+  if (!free) ahead = 0
+  const shows = now < ahead ? 1 : 0
+  if (written.ahead !== shows) $('#ahead').style.opacity = written.ahead = shows
+}
 // How rich the picture is. The graphics card decides, unless the address names a quality or somebody chooses one.
 const card = () => {
   const c = gl.getContext(),
@@ -848,6 +893,7 @@ function hint(sec) {
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
   if (doll) return canRise() && !touch.on ? `Press <b>${pad.on ? pad.names.act : 'space'}</b> to get up` : ''
   if (wait) return wait.hint
+  if (performance.now() < ahead) return '<b>Cliff ahead</b>'
   if (performance.now() - late < 1500) return 'The mountain ahead is still loading'
   if (performance.now() < notice.until) return notice.text
   if (atLift())
@@ -1361,6 +1407,7 @@ function frame(now) {
       veer = Math.atan2(Math.sin(me.yaw - yaw), Math.cos(me.yaw - yaw)) * 120
       tip.subVectors(me.n, tip).multiplyScalar(120)
       // Nobody skis on ground that has not come yet. It is asked for long before, so this only happens when the network has gone.
+      ropes?.cross(me, x, z, me.p.y - world.height(me.p.x, me.p.z))
       if (WIDE && !doll && world.hold(me, { x, z }, 1 / 120)) late = now
       if (!doll) trails(1 / 120)
       acc -= 1 / 120
@@ -1454,6 +1501,8 @@ function frame(now) {
   }
   herd(body, now / 1000, dt)
   aim(body, speed, dt)
+  lookAhead(now)
+  ropes?.swing(dt)
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${s.seat > 0 ? 1 : 0}`)))
   showFriends(now, dt)
@@ -1556,6 +1605,7 @@ function draw() {
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
   around?.draw(cam, U.stars.value)
+  ropes?.draw(cam.position)
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.

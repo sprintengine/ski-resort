@@ -157,6 +157,28 @@ export function fallen(me, world, p, down, dt) {
   if (me.firm > FIRM) me.below = 0
   return dead
 }
+// Whether somebody who goes on as they do now comes to a deadly wall within a few seconds.
+export function cliffAhead(world, p, v) {
+  const speed = Math.hypot(v.x, v.z)
+  if (speed < 1) return false
+  const far = clamp(speed * 4, 40, 90)
+  let below = 0,
+    firm = 0,
+    last = world.height(p.x, p.z)
+  // A wall that begins near by is looked at a little further, to see how high it is.
+  for (let d = 0; d < far + (below ? 40 : 0); d += 3) {
+    const x = p.x + (v.x / speed) * d,
+      z = p.z + (v.z / speed) * d,
+      y = world.height(x, z)
+    if (isWall(world, x, z)) {
+      below = Math.max(0, below + last - y)
+      firm = 0
+    } else if ((firm += 3) > 8) below = 0
+    if (below > DEADLY) return true
+    last = y
+  }
+  return false
+}
 // Whether someone in the air is on the way to a crash far below, with nothing to be done about it. Then the scream begins at the lip.
 function doomed(me, world) {
   const { height } = world,

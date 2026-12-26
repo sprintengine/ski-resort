@@ -22,6 +22,7 @@
     #speed small { font-size: 17px; font-weight: 500; letter-spacing: 0; margin-left: 6px }
     #clock { left: 28px; font-size: 26px }
     #dark { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none }
+    #ahead { position: fixed; inset: 0 0 auto; height: 24vh; background: linear-gradient(#e8433399, #e8433300); opacity: 0; pointer-events: none; transition: opacity 0.25s }
     #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; max-width: 90vw; pointer-events: none }
     #say b { font-weight: 600; color: #ffb27a }
     #trick { position: fixed; left: 50%; top: 15%; translate: -50% 0; width: max-content; max-width: 92vw; display: grid; justify-items: center; pointer-events: none; text-shadow: 0 1px 2px #1d1546, 0 2px 12px #1d1546; opacity: 0; transition: opacity 0.3s; line-height: 1.2 }
@@ -320,6 +321,7 @@
   </style>
   <canvas id="c"></canvas>
   <div id="tags"></div>
+  <div id="ahead"></div>
   <div id="dark"></div>
   <div id="clock"></div>
   <div id="speed"></div>
