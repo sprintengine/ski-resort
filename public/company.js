@@ -110,7 +110,11 @@ export function company({ meet, together = () => false } = {}) {
           press('Open it', () =>
             doing('Opening…', async () => {
               const { addresses, why } = await desktop.host.start()
-              if (why || !addresses?.length) return why || 'This computer is not on a network.'
+              if (why) return why
+              if (!addresses.length) {
+                await desktop.host.stop() // nobody could come
+                return 'This computer is not on a network.'
+              }
               now({ hosting: addresses })
               const said = await arrive()
               redraw()
