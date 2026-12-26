@@ -64,10 +64,21 @@ if (document) {
     },
     true,
   )
+  // A finger that moves a list, or stops one that still rolls on, has not pressed what lies under it.
+  let rolled = -1e9
+  document.addEventListener(
+    'scroll',
+    () => {
+      rolled = performance.now()
+      for (const f of from.values()) f.far = true
+    },
+    { passive: true, capture: true },
+  )
   document.addEventListener(
     'touchstart',
     (e) => {
-      for (const t of e.changedTouches) from.set(t.identifier, { x: t.clientX, y: t.clientY, far: false })
+      const far = performance.now() - rolled < 80 && !!e.target.closest?.('.scrolls')
+      for (const t of e.changedTouches) from.set(t.identifier, { x: t.clientX, y: t.clientY, far })
     },
     { passive: true, capture: true },
   )
@@ -146,7 +157,12 @@ if (document) {
     else if (!glass.zoomed) due ||= setTimeout(ask, 300)
     lay()
   }
-  if (view) for (const what of ['resize', 'scroll']) view.addEventListener(what, look)
+  if (view) {
+    for (const what of ['resize', 'scroll']) view.addEventListener(what, look)
+    look() // a browser may bring a page back as it was, zoom and all
+  }
+  // An iPhone moves the page up to make room for its keyboard, and does not always move it back. Nobody could do that with a finger.
+  document.addEventListener('focusout', (e) => field(e.target) && setTimeout(() => field(document.activeElement) || scrollTo(0, 0), 100))
 
   /* ---------- only on its side ---------- */
   const portrait = matchMedia('(orientation: portrait)')

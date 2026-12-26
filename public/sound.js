@@ -43,7 +43,7 @@ export async function startSound() {
     ctx = new AudioContext()
     // A tablet holds the sound back until you touch it, and stops it when you go to another app.
     const wake = () => ctx.state !== 'running' && ctx.resume().catch(() => {})
-    for (const e of ['keydown', 'pointerup']) addEventListener(e, wake)
+    for (const e of ['keydown', 'pointerup', 'touchend']) addEventListener(e, wake) // not every Safari counts the second one
     ;[out, effects, songs] = Array.from({ length: 3 }, () => ctx.createGain())
     out.connect(ctx.destination)
     effects.connect(out)
