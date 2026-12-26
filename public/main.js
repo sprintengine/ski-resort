@@ -41,7 +41,7 @@ import { HERDS, wildlife } from './wildlife.js'
 import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { input, offers } from './input.js'
-import { row, thumbs } from './touch.js'
+import { row, thumbs, thumbTo } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
 import './options.js'
@@ -1493,26 +1493,31 @@ const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
   if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
-  const thumb = pad.on ? pad : touch,
+  const points = touch.on && !me.air,
+    thumb = pad.on ? pad : points ? thumbTo(touch.x, touch.y, rig.yaw + rig.look.yaw, me.yaw) : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
     // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
     grab = !!(key.ShiftLeft || key.ShiftRight),
     fresh = (k) => key[k] && from[k] !== 'air',
-    sprint = !!(thumb.sprint || fresh('ShiftLeft') || fresh('ShiftRight')) && !me.air && !me.gripped
+    // A thumb that pushes on for a moment skates off by itself.
+    dash = points && me.since.forward > 0.6 && me.v.length() < 9,
+    sprint = !!(thumb.sprint || (dash && thumb.forward) || fresh('ShiftLeft') || fresh('ShiftRight')) && !me.air && !me.gripped
   if (dt) flick = ''
   return {
     turn: thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
     sprint,
     face: loose && view.now !== 'drone' ? rig.yaw + rig.look.yaw : undefined,
-    forward: (!!key.KeyW || thumb.forward || sprint) && !(thumb.on && back),
+    forward: (!!key.KeyW || thumb.forward || sprint) && !((pad.on || touch.on) && back),
     back,
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,
     quick:
-      (thumb.on
+      (touch.on
+        ? '' // a thumb that comes back for another push does not mean a flick
+        : pad.on
         ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
         : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys)) || now,
   }

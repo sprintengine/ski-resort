@@ -2,7 +2,8 @@
 import { input, TABLE } from './input.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
-// What a thumb that is `x` across and `y` down from the middle of the stick asks for, where 1 is the edge of it.
+// What a stick that is `x` across and `y` down from the middle asks for, where 1 is the edge of it. A game pad steers like that, and so does a
+// thumb in the air.
 export function steer(x, y) {
   const l = Math.max(1, Math.hypot(x, y))
   x /= l
@@ -15,10 +16,19 @@ export function steer(x, y) {
   return { turn: turn && -Math.sign(x) * turn, forward, back }
 }
 
-const TWICE = 350, // milliseconds between two taps that belong together
-  RIM = 250 // and how long the stick has to be at its edge to skate off fast
-// Whether a thumb is at the upper edge of the stick. `since` is when it got there, or 0. Once there it may come back a little.
-export const rim = (x, y, since, now) => (steer(x, y).forward && Math.hypot(x, y) > (since ? 0.85 : 0.97) ? since || now : 0)
+// On the snow a thumb points where to go on the screen, whichever way the skis lie. `cam` is the way that the camera looks and `yaw` the way
+// that the skis point. Pulling down stops them, and a thumb near the middle asks for nothing.
+export function thumbTo(x, y, cam, yaw) {
+  const far = Math.hypot(x, y)
+  if (y > 0.5 && Math.abs(x) < 0.6 * far) return { turn: 0, forward: false, back: true }
+  if (far < 0.2) return { turn: 0, forward: false, back: false }
+  const to = cam - Math.atan2(x, -y) - yaw,
+    off = Math.atan2(Math.sin(to), Math.cos(to))
+  // They turn round first and push on afterwards.
+  return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1), forward: far > 0.45 && Math.abs(off) < 0.9, back: false }
+}
+
+const TWICE = 350 // milliseconds between two taps that belong together
 // Keeps a button while a finger is on it: what it stood for when it went down is what is let go of later, whatever it says by then.
 // And it only goes away once the finger has, or the next tap would land on what is under it.
 function button(el, { press, release }, code = () => el.does?.code) {
@@ -67,14 +77,9 @@ export function thumbs({ press, release }) {
     back: false,
     x: 0,
     y: 0,
-    // Pushing on right at the edge is a sprint, for as long as the thumb stays there.
-    get sprint() {
-      return !!edge && performance.now() - edge > RIM
-    },
   }
   let finger = null,
-    mid = null,
-    edge = 0
+    mid = null
   const move = (e) => {
     const r = stick.offsetWidth / 2,
       x = (e.clientX - mid.x) / r,
@@ -82,12 +87,10 @@ export function thumbs({ press, release }) {
       far = Math.hypot(x, y),
       l = Math.max(1, far)
     Object.assign(me, steer(x, y), { x, y })
-    edge = rim(x, y, edge, performance.now())
     knob.style.transform = `translate(${(x / l) * r * 0.6}px,${(y / l) * r * 0.6}px)`
   }
   const letGo = () => {
     finger = null
-    edge = 0
     Object.assign(me, steer(0, 0), { x: 0, y: 0 })
     knob.style.transform = ''
     stick.classList.remove('held')

@@ -134,7 +134,10 @@ test('they are remembered, and an address can bring them back', () => {
 })
 test('every lesson has something to say for every control, and a score that ends where it began', () => {
   for (const l of LESSONS) {
-    for (const by of ['keys', 'touch', 'pad']) assert.ok(words(l, by), `${l.id} ${by}`)
+    for (const by of ['keys', 'touch', 'pad']) {
+      const mine = lessonFor(LESSONS.indexOf(l), 'ski', by)
+      if (mine) assert.ok(words(mine, by) && SCORES[mine.score || mine.id], `${l.id} ${by}`)
+    }
     const all = dance(SCORES[l.id]),
       [a, z] = [all[0], all.at(-1)]
     for (const k of ['x', 'yaw', 'low', 'high', 'plough']) assert.ok(Math.abs(a[k] - z[k]) < 0.02, `${l.id} ${k}`)
