@@ -1053,8 +1053,10 @@ glass.heard(() => {
   if (still()) standStill()
 })
 // Whoever goes away to another page comes back to a game that has waited for them.
-let dim = 0
+let dim = 0,
+  back = -1e9 // when they last did
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) back = performance.now()
   if (!playing) return
   letGo()
   if (document.hidden && !net && !waits()) pause.open()
@@ -1649,7 +1651,8 @@ export const ready = (async () => {
 })()
 // A tablet may take the graphics card away while another app is open, and with it everything that only the card had.
 $('#c').addEventListener('webglcontextlost', () => {
-  if (!room) return
+  // A phone also takes it from whoever goes to another app, however little they use.
+  if (!room || document.hidden || performance.now() - back < 3000) return
   thrownOut = Date.now()
   room = headroom.lost(room)
   note(playing)

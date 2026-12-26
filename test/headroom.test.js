@@ -45,7 +45,7 @@ test('a slow one goes down at once', () => {
 test('one that can do so much and no more stays there', () => {
   const { s, seen } = play(begin(null), 1200, (i) => 0.01 + 0.0025 * i)
   assert.equal(seen.at(-1), 2)
-  assert.ok(changes(seen) <= 4, `${seen}`)
+  assert.ok(changes(seen) <= 8, `${seen}`) // two tries, and one more after 5 minutes and after 10
   assert.equal(s.held, 2)
 })
 test('the mountain only changes when nobody is looking at it, and the dots at any time', () => {
@@ -99,4 +99,41 @@ test('a card that was taken away comes back with one tier less', () => {
   assert.equal(LADDER[s.at].tier, 'low')
   assert.equal(LADDER[s.top].tier, 'low')
   assert.equal(lost(begin(null)).at, 0)
+  const box = store()
+  save(box, lost(begin(null)), true, 1000)
+  assert.equal(play(begin(load(box, 2000)), 300, () => 0.006).seen.at(-1), at('phone', 1), 'nobody is kept on the plainest one')
+})
+test('a page that is thrown out again and again gets less each time, but never the plainest', () => {
+  const box = store()
+  save(box, begin(null), true)
+  const tops = [1, 2, 3, 4, 5].map((n) => {
+    const s = begin(load(box, n))
+    save(box, s, true, n)
+    return s.top
+  })
+  assert.deepEqual(tops, [5, 4, 3, 2, 2])
+})
+test('a phone on 30 that needs too long for 60 is not left with the plainest picture', () => {
+  const { s, seen } = play(begin(null), 200, () => 0.018, { screen: 30 })
+  assert.ok(s.half)
+  assert.equal(seen.at(-1), LADDER.length - 1)
+  const slow = play(begin(null), 600, (i) => 0.022 + 0.004 * i)
+  assert.equal(slow.seen.at(-1), 2, 'and one that is only slow gets what it can do at 30')
+})
+test('a phone that starts to save its battery is not taken for a hot one', () => {
+  const cool = play(begin(null), 400, () => 0.008).s,
+    { s } = play(cool, 60, () => 0.008, { screen: 30 })
+  assert.ok(s.half && !s.hot)
+  assert.equal(s.at, cool.at)
+})
+test('heat is forgotten by the next day', () => {
+  const { s } = play({ ...begin({ top: 5 }) }, 900, (_, t) => (t < 320 ? 0.012 : 0.03)),
+    box = store()
+  assert.ok(s.hot && s.top < 5)
+  save(box, s, false, 1000)
+  assert.equal(load(box, 2000).top, 5)
+})
+test('a step that was too much twice, in two bad moments, is tried again later', () => {
+  const { seen } = play(begin(null), 900, (i, t) => (t < 120 && i > 2 ? 0.025 : 0.008))
+  assert.equal(seen.at(-1), LADDER.length - 1)
 })
