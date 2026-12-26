@@ -447,7 +447,7 @@ function moveCrowd(sec, taken) {
     else o.aside = 0
     if (d < reach) {
       if (o.trail.last) follows(o, p, snowTime, d < 25, d)
-      else if (histories-- > 0) history(o, sec, d)
+      else if (histories-- > 0) backdate(o, sec, d)
     } else if (d > reach + 30 && o.trail.last) o.trail = newTrail()
     o.x = p.x
     o.z = p.z
@@ -491,7 +491,7 @@ function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
 const before = {}
-function history(o, sec, d) {
+function backdate(o, sec, d) {
   const step = clamp(1.2 / Math.max(1, o.p.speed), 0.1, 0.4)
   for (let t = 14; t >= 0; t -= step) if (whereabouts(o, sec - t, before) && before.lap === o.p.lap) follows(o, before, snowTime - t, false, d)
 }
@@ -1113,8 +1113,8 @@ function hint(sec) {
   const o = offered(),
     press = o ? `Press <b>E</b> to ${o.words}` : ''
   if (race.holds) return touch.on ? '' : 'Press <b>E</b> to go at once'
-  if (performance.now() < notice.until) return o?.rank ? `${notice.text}. ${touch.on ? '' : press}` : notice.text
-  if (race.on) return ''
+  if (performance.now() < notice.until) return o?.rank && !touch.on ? `${notice.text}. ${press}` : notice.text
+  if (race.on || (race.told && touch.on)) return '' // the card with the time is where the words would be
   if (o && !touch.on) return press
   if (atLift()) return clock.liftOpen(sec) ? 'Ski to the ropes and slow down' : 'The lift is shut until 8:00'
   if (other) return other
