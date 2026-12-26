@@ -1,5 +1,8 @@
 import { TRICK } from './flags.js'
 import { area } from './areas.js'
+const VERSION = 2 // told to the server, so that a later one can say that a game is too old
+// The page's own server. The desktop game has none, and says itself where the others are.
+export const server = () => globalThis.desktop?.server() ?? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`
 // Playing together. Each player skis on their own computer and tells the others where they are.
 // `on.refused` hears why the first try failed. After that first try, a lost connection is made again.
 export function connect(me, on) {
@@ -9,7 +12,7 @@ export function connect(me, on) {
     closed = false,
     wait = 1000
   const open = () => {
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play?area=${area().id}&at=${on.at()}`)
+    ws = new WebSocket(`${server()}/play?area=${area().id}&at=${on.at()}&v=${VERSION}`)
     const late = setTimeout(() => ws.close(), 10e3)
     ws.onopen = () => {
       ws.send(JSON.stringify({ hi: me }))

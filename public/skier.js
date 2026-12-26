@@ -982,7 +982,7 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
     add = (v, r = 0.09) => {
       const p = at(v)
       p.y = Math.max(p.y, world.height(p.x, p.z) + r) // or the snow would shoot out whatever is under it
-      pts.push({ p, o: p.clone(), r })
+      pts.push({ p, o: p.clone(), was: p.clone(), at: p.clone(), r })
       return pts.length - 1
     }
   const hip = add(J.hip, 0.16),
@@ -1040,6 +1040,7 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
   const d = V()
   const doll = {
     hip: pts[hip].p,
+    seen: pts[hip].at, // where it was drawn last
     age: 0,
     speed: 9,
     flail: falling, // whether the arms and legs beat the air, until the ground comes
@@ -1074,6 +1075,7 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
           vy = q.p.y - q.o.y,
           vz = q.p.z - q.o.z
         q.o.copy(q.p)
+        q.was.copy(q.p)
         q.p.x += vx * 0.9992
         q.p.y += vy * 0.9992 - 9.81 * dt * dt
         q.p.z += vz * 0.9992
@@ -1104,10 +1106,12 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
       doll.speed = pts[hip].p.distanceTo(pts[hip].o) / dt
       doll.still = doll.speed < 0.6 ? doll.still + dt : 0
     },
-    draw() {
+    // It falls in fixed steps, and is drawn as far between the last two of them as `part` says, or a fast screen would show the steps.
+    draw(part = 1) {
+      for (const q of pts) q.at.lerpVectors(q.was, q.p, part)
       o.position.set(0, 0, 0)
       o.quaternion.identity()
-      const P = (i) => pts[i].p,
+      const P = (i) => pts[i].at,
         across = P(limb[1].sh).clone().sub(P(limb[0].sh)),
         spine = P(chest).clone().sub(P(hip))
       const face = across.cross(spine).normalize()
