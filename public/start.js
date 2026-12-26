@@ -1,5 +1,6 @@
 // What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
 import { choose, linked } from './areas.js'
+import './glass.js'
 import { pad } from './pads.js'
 import './options.js'
 import { settings } from './settings.js'

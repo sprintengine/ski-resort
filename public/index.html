@@ -1,14 +1,43 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
   <title>Fresh Paint</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon.png" />
   <style>
     * { box-sizing: border-box }
-    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: none; -webkit-tap-highlight-color: transparent; background: #a58acb; font: 500 16px Inter, system-ui, sans-serif; color: #fff6e6 }
+    :root { --l: max(16px, env(safe-area-inset-left)); --r: max(16px, env(safe-area-inset-right)); --t: max(16px, env(safe-area-inset-top)); --b: max(16px, env(safe-area-inset-bottom)) }
+    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: none; -webkit-tap-highlight-color: transparent; background: #a58acb; font: 500 16px Inter, system-ui, sans-serif; color: #fff6e6 }
+    /* No finger may zoom or scroll anything, because a page that is zoomed in the middle of a run can hardly be put back. Only what has
+       the class scrolls moves under a finger, up and down. glass.js does what a style cannot. */
+    html.coarse, html.coarse * { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+    html.coarse .scrolls, html.coarse .scrolls * { touch-action: pan-y }
+    html.coarse input { user-select: text; -webkit-user-select: text }
+    html.zoomed, html.zoomed * { touch-action: pan-x pan-y pinch-zoom !important }
+    html.coarse body { position: fixed; inset: 0 }
     canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none }
+    #c { position: fixed; inset: 0 }
+    #turn, #zoomed { position: fixed; z-index: 9; background: #33265a; text-align: center; line-height: 1.4 }
+    #turn { inset: 0; display: none; place-content: center; justify-items: center; gap: 14px; padding: 24px }
+    .upright #turn { display: grid }
+    #turn b { font-size: 28px; font-weight: 600; letter-spacing: -0.02em }
+    #turn small { max-width: 17em; font-size: 16px; opacity: 0; transition: opacity 0.5s }
+    #turn.late small { opacity: 0.8 }
+    #turn svg { width: 210px; height: 190px; fill: none; stroke-linecap: round; stroke-linejoin: round }
+    #turn .stroke { stroke: #ff5a2e; stroke-width: 13; stroke-dasharray: 1; stroke-dashoffset: 0 }
+    #turn .phone { transform-box: fill-box; transform-origin: 50% 50%; rotate: 90deg }
+    @media (prefers-reduced-motion: no-preference) {
+      #turn .phone { animation: lie 2.6s cubic-bezier(0.5, 0, 0.2, 1) infinite }
+      #turn .stroke { animation: paint 2.6s cubic-bezier(0.5, 0, 0.2, 1) infinite }
+    }
+    @keyframes lie { 0%, 18% { rotate: 0deg } 55%, 100% { rotate: 90deg } }
+    @keyframes paint { 0%, 12% { stroke-dashoffset: 1 } 50%, 100% { stroke-dashoffset: 0 } }
+    #zoomed { left: 0; top: 0; transform-origin: 0 0; display: grid; place-content: center; padding: 16px; background: #241a38e6 }
+    #zoomed div { max-width: 400px; padding: 22px 26px 26px; border-radius: 22px; background: #33265a }
+    #zoomed h2 { margin: 0; font-size: 24px; font-weight: 600 }
+    #zoomed p { margin: 8px 0 18px }
+    #zoomed button { position: relative; border-radius: 14px; padding: 12px 24px; --face: #ff5a2e; --lip: #b5321a }
     button, input { font: inherit; color: inherit }
     /* Every button stands on a lip in a darker shade of its own colour, and goes down onto it when it is pressed. */
     button { --face: #4a3870; --lip: #261a40; --deep: 6px; border: 0; background: var(--face); font-weight: 600; cursor: pointer; box-shadow: inset 0 2px 0 #fff6e640, 0 var(--deep) 0 var(--lip), 0 calc(var(--deep) + 5px) 14px 1px #1a123077; transition: translate 0.09s, box-shadow 0.09s, opacity 0.25s }
@@ -16,7 +45,7 @@
     /* The place where a button stood still counts as the button while it is down, so that no click is lost. */
     button:active::before { content: ''; position: absolute; inset: calc(var(--deep) * -1) 0 0 }
     button:disabled { opacity: 0.6; cursor: default }
-    #speed, #clock { position: fixed; bottom: 28px; font-weight: 600; font-variant-numeric: tabular-nums; background: #241a38aa; border-radius: 14px; padding: 8px 16px; line-height: 1.1 }
+    #speed, #clock { position: fixed; bottom: 28px; pointer-events: none; font-weight: 600; font-variant-numeric: tabular-nums; background: #241a38aa; border-radius: 14px; padding: 8px 16px; line-height: 1.1 }
     #speed:empty, #clock:empty { display: none }
     #speed { right: 28px; font-size: 44px; letter-spacing: -0.03em }
     #speed small { font-size: 17px; font-weight: 500; letter-spacing: 0; margin-left: 6px }
@@ -50,7 +79,7 @@
     #top button { position: relative; border-radius: 12px; padding: 10px 16px; --deep: 5px }
     @media (max-width: 560px) { .touch #invite { display: none } }
     /* The menu. The picture behind it is only dimmed, because blurring it would cost more than drawing it. */
-    #menu { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #241a38cc; opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
+    #menu { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: var(--t) var(--r) var(--b) var(--l); background: #241a38cc; opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
     #menu button { position: relative; border-radius: 12px; padding: 10px 16px; --deep: 5px }
     #menu h2 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1 }
     #menu .panel { max-width: 100%; max-height: 100%; min-height: 0 }
@@ -119,17 +148,17 @@
       #menu header { padding-block: 8px 6px }
       #menu .tabs { padding-bottom: 12px }
     }
-    #where { position: fixed; inset: 0; display: flex; flex-flow: column wrap; place-content: flex-end center; gap: 14px; padding: 28px 6vw; pointer-events: none }
+    #where { position: fixed; inset: 0; display: flex; flex-flow: column wrap; place-content: flex-end center; gap: 14px; padding: 28px max(6vw, var(--r)) max(28px, var(--b)) max(6vw, var(--l)); pointer-events: none }
     #where button { position: relative; min-width: 210px; padding: 12px 22px; border-radius: 14px; font-size: 19px; pointer-events: auto; --face: #4a3870f2 }
     #where button:focus { --face: #ff5a2e; --lip: #b5321a }
-    @media (max-height: 500px) { #where { padding-block: 14px; gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
+    @media (max-height: 500px) { #where { padding-block: 14px max(14px, var(--b)); gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
     @media (max-aspect-ratio: 1) { #where { place-content: center flex-start; padding: 76px 20px; gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
     #tags span { position: fixed; left: 0; top: 0; padding: 2px 9px; border-radius: 9px; background: #241a3899; font-size: 14px; white-space: nowrap; pointer-events: none }
     #tags small { margin-left: 6px; font-size: 12px; opacity: 0.75 }
     #tags small:empty { display: none }
     #tags .left::before { content: '←'; margin-right: 6px }
     #tags .right::after { content: '→'; margin-left: 6px }
-    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8vh 20px 9vh; background: url(landing.webp) 56% 100% / cover, linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee); transition: opacity 0.6s }
+    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(8vh, var(--t)) var(--r) max(9vh, var(--b)) var(--l); background: url(landing.webp) 56% 100% / cover, linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee); transition: opacity 0.6s }
     @media (max-aspect-ratio: 4/5) { #start { background-image: url(landing-tall.webp), linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee) } }
     #start h1 { margin: 0; width: min(38vw, 66vh) }
     #start h1 img { display: block; width: 100%; height: auto }
@@ -141,9 +170,9 @@
     #start button { position: relative; --face: #ff5a2e; --lip: #b5321a; border-radius: 14px; padding: 14px 30px }
     #start .quiet { justify-self: center; padding: 9px 20px; --face: #4a3870e6; --lip: #261a40; --deep: 5px }
     @media (max-height: 500px) {
-      #start { padding-block: 5vh }
+      #start { padding-block: max(5vh, var(--t)) max(5vh, var(--b)) }
     }
-    .model { position: fixed; inset: 0; overflow: hidden; background: #3f3384; opacity: 0; transition: opacity 0.6s; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab }
+    .model { position: fixed; inset: 0; overflow: hidden; background: #3f3384; opacity: 0; transition: opacity 0.6s; user-select: none; -webkit-user-select: none; cursor: grab }
     .model:focus { outline: none !important }
     .model:active { cursor: grabbing }
     .model.over:not(:active) { cursor: pointer }
@@ -177,9 +206,9 @@
     }
     #thumbs { display: none }
     .touch #thumbs { display: block }
-    .touch { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --l: max(28px, env(safe-area-inset-left)); --r: max(28px, env(safe-area-inset-right)); --b: max(28px, env(safe-area-inset-bottom)); --t: max(20px, env(safe-area-inset-top)) }
-    .touch input { user-select: text; -webkit-user-select: text }
-    #steer, #stick, #thumbs button { position: fixed; touch-action: none }
+    /* The bar at the bottom of an iPhone takes every swipe that begins on it. */
+    .touch { --l: max(28px, env(safe-area-inset-left)); --r: max(28px, env(safe-area-inset-right)); --b: max(28px, env(safe-area-inset-bottom)); --t: max(20px, env(safe-area-inset-top)) }
+    #steer, #stick, #thumbs button { position: fixed }
     #steer { left: 0; top: 90px; bottom: 0; width: 45% }
     #stick { left: var(--l); bottom: var(--b); width: 136px; height: 136px; border-radius: 50%; background: #4a387099; box-shadow: inset 0 5px 12px #1a123088, inset 0 -2px 0 #fff6e633, 0 6px 0 #261a40cc, 0 11px 16px 1px #1a123066; display: grid; place-items: center; pointer-events: none; transition: opacity 0.25s }
     #stick i { width: 60px; height: 60px; border-radius: 50%; background: #fff0da; box-shadow: inset 0 2px 0 #fff, 0 6px 0 #c79f80, 0 11px 12px #1a123088; translate: 0 -3px; transition: translate 0.09s, box-shadow 0.09s }
@@ -303,7 +332,7 @@
   <div id="top"><button id="pause" hidden>Menu</button><button id="chart" hidden>Map</button><button id="invite" hidden>Ski together</button></div>
   <div id="model" class="model" tabindex="-1" hidden><canvas></canvas><small>Map data © OpenStreetMap contributors, swisstopo and Copernicus</small></div>
   <div id="start">
-    <h1><img src="logo.svg" width="1916" height="798" alt="Fresh Paint" /></h1>
+    <h1><img src="logo.svg" width="1916" height="798" alt="Fresh Paint" draggable="false" /></h1>
     <form>
       <div>
         <input name="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" />
@@ -312,6 +341,14 @@
       </div>
       <button type="button" class="quiet" disabled>Settings</button>
     </form>
+  </div>
+  <div id="turn" role="status">
+    <svg viewBox="-105 -95 210 190" aria-hidden="true">
+      <path class="stroke" pathLength="1" d="M-62 -58C-20 -92 52 -84 78 -30" />
+      <path d="M58 -40l21 13 9 -23" stroke="#ff5a2e" stroke-width="11" />
+      <g class="phone"><rect x="-29" y="-52" width="58" height="104" rx="11" fill="#241a38" stroke="#fff0da" stroke-width="6" /><path d="M-7 41h14" stroke="#fff0da" stroke-width="4" /></g>
+    </svg>
+    <b>Turn your phone</b><small>Does it not turn? Then its rotation is locked. The lock is in the quick settings, or in the Control Centre.</small>
   </div>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
   <script type="module" src="start.js"></script>

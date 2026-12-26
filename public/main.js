@@ -16,6 +16,7 @@ import { between, connect } from './net.js'
 import { AIR, ELSEWHERE, FALLEN, LEFT, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK } from './flags.js'
 import { wildlife } from './wildlife.js'
 import { hear, level, mute, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
+import { glass, placeIn } from './glass.js'
 import { thumbs } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
@@ -98,11 +99,14 @@ const card = () => {
 }
 const wish = new URLSearchParams(location.search)
 let quality, sharp
+const page = { wide: 0, high: 0 } // how big the picture is, in points. The size of the window would also change while somebody zooms.
 const size = () => {
-  gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp.at, devicePixelRatio, innerWidth, innerHeight))
-  gl.setSize(innerWidth, innerHeight, false)
-  U.res.value.set(innerWidth, innerHeight)
-  cam.aspect = innerWidth / innerHeight
+  page.wide = $('#c').clientWidth || innerWidth
+  page.high = $('#c').clientHeight || innerHeight
+  gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp.at, devicePixelRatio, page.wide, page.high))
+  gl.setSize(page.wide, page.high, false)
+  U.res.value.set(page.wide, page.high)
+  cam.aspect = page.wide / page.high
   paint.CLOTHES.cloth.value = quality.folds && sharp.at >= Math.min(0.8, sharp.most) ? 1 : 0 // a machine that is too slow for sharp pictures has no folds in its clothes
 }
 // Changes it at any time, also while somebody is skiing. quality.js lists the names, and any other one is chosen here.
@@ -299,6 +303,11 @@ function moveCrowd(sec, taken) {
 
 /* ---------- you ---------- */
 const start = chosen() // where the day begins, and where you come round after a cliff
+let resume = placeIn(location.search) // where somebody was before the page had to be loaded again
+if (resume) {
+  const [west, east, north, south] = world.edge
+  Object.assign(resume, { x: clamp(resume.x, west, east), z: clamp(resume.z, north, south) })
+}
 const me = newSkier(start.x, start.z, world),
   key = {}
 let playing = false, // until then the title or the model is in front
@@ -475,6 +484,18 @@ async function wake() {
   rig.on = false
   $('#dark').style.opacity = 0
   Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
+}
+const waits = () => !!(map || pause.on || glass.on) // whether something is in front of the game, so that the skier waits
+// Puts a skier down where they were when the page had to be loaded again.
+function goOn() {
+  const { x, z, yaw } = resume,
+    n = world.normal(x, z)
+  resume = null
+  Object.assign(me, newSkier(x, z, world), { yaw })
+  me.v.set(n[0], 0, n[2])
+  const url = new URL(location)
+  for (const k of ['again', 'x', 'z', 'yaw']) url.searchParams.delete(k)
+  history.replaceState(null, '', url)
 }
 function toTop() {
   if (WIDE) {
@@ -699,7 +720,7 @@ function showFriends(now, dt) {
 function point() {
   const side = 14,
     top = 120,
-    low = innerHeight - 190,
+    low = page.high - 190,
     taken = [],
     from = doll ? doll.hip : me.p,
     near = [...friends.values()]
@@ -712,11 +733,11 @@ function point() {
       seen = ahead && Math.abs(q.x) < 1 && Math.abs(q.y) < 1,
       way = seen ? 0 : Math.sign(ahead ? q.x : eye.x) || 1,
       far = Math.round(f.at.distanceTo(from) / 10) * 10
-    let x = (q.x * 0.5 + 0.5) * innerWidth,
-      y = (0.5 - q.y * 0.5) * innerHeight
+    let x = (q.x * 0.5 + 0.5) * page.wide,
+      y = (0.5 - q.y * 0.5) * page.high
     if (!seen) {
-      x = way < 0 ? side : innerWidth - side
-      y = clamp(ahead ? y : innerHeight / 2, top, low)
+      x = way < 0 ? side : page.wide - side
+      y = clamp(ahead ? y : page.high / 2, top, low)
       while (taken.some((t) => t.way === way && Math.abs(t.y - y) < 32)) y += 32
       taken.push({ way, y })
     }
@@ -780,7 +801,7 @@ function hint(sec) {
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
   // The menu listens for itself, and says so when it has used a key.
-  if (!playing || pause.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
+  if (!playing || pause.on || glass.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
   if (map) {
     if (/KeyM|Escape/.test(code) && !e.repeat) toggleMap()
@@ -828,7 +849,7 @@ let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
-  if (map || pause.on) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, quick: '' }
+  if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, quick: '' }
   const thumb = pad.on ? pad : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
@@ -958,10 +979,34 @@ const pause = menu({
     for (const k in key) key[k] = false
     touch.drop()
     if (still()) standStill()
+    // A phone that has been put down with the menu open may go to sleep after a while.
+    dim = setTimeout(() => glass.awake(false), 120e3)
   },
-  closed: () => moveOn(),
+  closed() {
+    clearTimeout(dim)
+    glass.awake(true)
+    moveOn()
+  },
 })
-const still = () => pause.on && !net
+// A phone that is held upright, or a picture that is zoomed, stops everything as the menu does.
+glass.where = () => ({ area: area().id, x: me.p.x, z: me.p.z, yaw: me.yaw })
+glass.heard(() => {
+  if (!playing || !glass.on) return
+  if (hold) canvas.onpointerup({ pointerId: hold.id })
+  for (const k in key) key[k] = false
+  touch.drop()
+  if (still()) standStill()
+})
+// Whoever goes away to another page comes back to a game that has waited for them.
+let dim = 0
+document.addEventListener('visibilitychange', () => {
+  if (!playing) return
+  for (const k in key) key[k] = false
+  touch.drop()
+  if (document.hidden && !net && !waits()) pause.open()
+  level({ still: document.hidden || !!stopped, away: document.hidden && document.documentElement.classList.contains('coarse') })
+})
+const still = () => (pause.on || glass.on) && !net
 function standStill() {
   if (stopped) return
   stopped = performance.now()
@@ -983,6 +1028,13 @@ function moveOn() {
 // A picture that stands still has to be drawn again when something about it has changed.
 const redraw = () => stopped && draw()
 addEventListener('resize', redraw)
+// An iPhone says that it has been turned before the page has its new shape.
+new ResizeObserver(() => {
+  const o = $('#c')
+  if (o.clientWidth === page.wide && o.clientHeight === page.high) return
+  size()
+  redraw()
+}).observe($('#c'))
 settings.on('graphics.scale', redraw, false)
 settings.on(
   ['graphics.quality', 'graphics.strokes'],
@@ -1019,7 +1071,8 @@ function begin(name) {
   playing = true
   deeds.again()
   deeds.presence(`Skiing at ${area().name}`)
-  toTop()
+  resume ? goOn() : toTop()
+  glass.awake(true)
   intro = performance.now() + 8e3
   teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
   document.activeElement?.blur()
@@ -1256,7 +1309,7 @@ function frame(now) {
     rides.step(me, sec, dt, asked(), rig)
     acc = 0
   } else if (wait) stepQueue(chair, dt)
-  else if (map || pause.on) acc = 0
+  else if (waits()) acc = 0
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
@@ -1382,7 +1435,7 @@ function frame(now) {
   lessons?.step(
     me,
     dt,
-    !!(map || pause.on || words || doll || ride || wait || rides?.on),
+    !!(waits() || words || doll || ride || wait || rides?.on),
     pad.on ? 'pad' : touch.on ? 'touch' : 'keys',
     pad.names,
   )
@@ -1392,8 +1445,8 @@ function frame(now) {
   if (soundNow(now, 60))
     hear({
       hour,
-      speed: ride || rides?.riding ? 6 : map || pause.on ? 0 : doll ? doll.speed * 0.6 : speed,
-      onSnow: !map && !pause.on && !me.air && !ride && !doll && !wait && !rides?.on,
+      speed: ride || rides?.riding ? 6 : waits() ? 0 : doll ? doll.speed * 0.6 : speed,
+      onSnow: !waits() && !me.air && !ride && !doll && !wait && !rides?.on,
       piste: me.piste,
       slip: me.slip,
       ice: me.lost,
@@ -1454,7 +1507,7 @@ function aim(body, speed, dt) {
   cam.updateMatrixWorld()
 }
 function draw() {
-  U.foc.value = innerHeight / 2 / Math.tan((cam.fov * Math.PI) / 360)
+  U.foc.value = page.high / 2 / Math.tan((cam.fov * Math.PI) / 360)
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
   around?.draw(cam, U.stars.value)
@@ -1479,8 +1532,9 @@ export const ready = (async () => {
   await gl.compileAsync(scene, cam)
   paint.light(clock.hourAt(seconds()))
   if (WIDE) {
-    await travel(start.x, start.z)
-    Object.assign(me, newSkier(start.x, start.z, world))
+    const { x, z } = resume || start
+    await travel(x, z)
+    Object.assign(me, newSkier(x, z, world))
   } else await paint.develop(gl, rest)
 })()
 // A tablet may take the graphics card away while another app is open, and with it everything that only the card had.

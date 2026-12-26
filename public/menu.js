@@ -155,7 +155,7 @@ export function menu({ entries, head, opened, closed } = {}) {
           },
         }),
       )
-    inner.className = 'panel first'
+    inner.className = 'panel first scrolls'
     inner.replaceChildren(
       make('h2', { textContent: title || 'Menu' }),
       ...(note ? [make('p', { textContent: note })] : []),
@@ -189,7 +189,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         .map(row),
       list = make(
         'div',
-        { className: 'list', role: 'tabpanel', id: 'settings-list', 'aria-label': tab },
+        { className: 'list scrolls', role: 'tabpanel', id: 'settings-list', 'aria-label': tab },
         ...rows.map((r) => r.o),
       ),
       back = make('button', { type: 'button', className: 'leave', textContent: entries ? 'Back' : 'Done', onclick: api.back }),
@@ -243,7 +243,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     page = 'list'
     from = title
     const by = pad.on ? 'pad' : globalThis.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys',
-      list = make('div', { className: 'list', role: 'region', 'aria-label': title })
+      list = make('div', { className: 'list scrolls', role: 'region', 'aria-label': title })
     for (const { title, note, moves } of all) {
       list.append(make('h3', { textContent: title }), make('p', { textContent: note }))
       for (const m of moves) {
