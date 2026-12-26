@@ -4,6 +4,7 @@
 // to the other over a whole piece, so that there is never a step or a hole.
 import { area } from './areas.js'
 import { coarse } from './maps.js'
+import { hypot } from './sums.js'
 import { nearest } from './unpack.js'
 import { CELL, obstacles, S } from './world.js'
 const { west, north } = area(),
@@ -96,10 +97,24 @@ export function open({ about, lines, roads = [], far, worker }) {
       at = (i, j) => f((((r + j) & MASK) * S + ((c + i) & MASK)) | 0, c + i, r + j)
     return (at(0, 0) * (1 - a) + at(1, 0) * a) * (1 - b) + (at(0, 1) * (1 - a) + at(1, 1) * a) * b
   }
+  // The same for what is simply kept in a field. It is asked so often that it must not make anything new.
+  const read = (A, x, z) => {
+    const u = (x - west) / CELL,
+      v = (z - north) / CELL,
+      c = Math.floor(u),
+      r = Math.floor(v),
+      a = u - c,
+      b = v - r,
+      i = (r & MASK) * S,
+      j = ((r + 1) & MASK) * S,
+      l = c & MASK,
+      m = (c + 1) & MASK
+    return (A[i + l] * (1 - a) + A[i + m] * a) * (1 - b) + (A[j + l] * (1 - a) + A[j + m] * a) * b
+  }
   const height = (x, z) => {
     const k = near(x, z)
     if (k <= 0) return farAt(x, z)
-    const h = blend(x, z, (i) => H[i])
+    const h = read(H, x, z)
     return k < 1 ? farAt(x, z) + (h - farAt(x, z)) * k : h
   }
   const world = {
@@ -114,8 +129,8 @@ export function open({ about, lines, roads = [], far, worker }) {
     height,
     drawn: height,
     coarse: farAt, // the same for everybody, whatever ground has come
-    piste: (x, z) => (blend(x, z, (i) => M[i]) / 255) * near(x, z),
-    road: (x, z) => (blend(x, z, (i) => R[i]) / 255) * near(x, z),
+    piste: (x, z) => (read(M, x, z) / 255) * near(x, z),
+    road: (x, z) => (read(R, x, z) / 255) * near(x, z),
     normal(x, z) {
       let u, v
       if (near(x, z) >= 1) {
@@ -127,7 +142,7 @@ export function open({ about, lines, roads = [], far, worker }) {
         u = (height(x - 8, z) - height(x + 8, z)) / 16
         v = (height(x, z - 8) - height(x, z + 8)) / 16
       }
-      const l = 1 / Math.hypot(u, 1, v)
+      const l = 1 / hypot(u, 1, v)
       return [u * l, l, v * l]
     },
     // Whether the ground itself is there, and not only the coarse map of it. Past the edge of play there is nothing to wait for.
@@ -192,7 +207,7 @@ export function open({ about, lines, roads = [], far, worker }) {
         const key = keyAt(c, r)
         if (absent.has(key) || here.has(key) || slots[slotOf(c, r)]?.key === key) continue
         if (!exists(c, r)) continue
-        all.push({ key, inside: within(c, r), far: Math.hypot(c - u, r - v) })
+        all.push({ key, inside: within(c, r), far: hypot(c - u, r - v) })
       }
     all.sort((a, b) => a.far - b.far)
     const inside = all.filter((p) => p.inside).map((p) => p.key),

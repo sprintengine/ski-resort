@@ -1,4 +1,5 @@
 // Which way the run goes at a place, and so which way the view looks. Nothing here draws, so it can be tested on its own.
+import { hypot } from './sums.js'
 const STEP = 4, // metres between the points that are kept of every run
   SIGHT = 12, // how far beside a run the view has let go of it, in metres
   BESIDE = 40 // how far beside a run it is still looked for, so that joining it goes smoothly
@@ -51,7 +52,7 @@ export const pieces = once((runs) => {
   for (const run of runs)
     for (let i = 1; i < run.pts.length; i++) {
       const [a, b] = [run.pts[i - 1], run.pts[i]],
-        n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP) || 1,
+        n = Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / STEP) || 1,
         [dx, dz] = [(b[0] - a[0]) / n, (b[1] - a[1]) / n]
       for (let k = n - 1; k >= 0; k--) {
         const [x, z] = [b[0] - dx * k, b[1] - dz * k]
@@ -81,7 +82,7 @@ const survey = once((runs) => {
     let next = 0
     for (let i = 1; i < pts.length; i++) {
       const [a, b] = [pts[i - 1], pts[i]],
-        long = Math.hypot(b[0] - a[0], b[1] - a[1])
+        long = hypot(b[0] - a[0], b[1] - a[1])
       for (; next < long; next += STEP) {
         const t = next / long
         mine.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, wide(run, a) + (wide(run, b) - wide(run, a)) * t])
@@ -139,14 +140,14 @@ function street(ways, x, z, moved, pace, seen) {
     [u, v] = pace > 1 ? [moved[0] / pace, moved[1] / pace] : [Math.sin(seen), Math.cos(seen)]
   let best = null
   for (const i of all.grid.near(x, z)) {
-    const d = Math.hypot(all.x[i] - x, all.z[i] - z)
+    const d = hypot(all.x[i] - x, all.z[i] - z)
     if (d > all.w[i] + 5) continue
     for (const s of [-1, 1]) {
       const k = i + s
       if (k < all.first[i] || k > all.last[i]) continue
       // Whichever road leads on the way that they are going, and that is not about to end.
       const [a, b] = [all.x[k] - all.x[i], all.z[k] - all.z[i]],
-        cost = d / 6 - (1.5 * (a * u + b * v)) / (Math.hypot(a, b) || 1)
+        cost = d / 6 - (1.5 * (a * u + b * v)) / (hypot(a, b) || 1)
       if (!best || cost < best.cost) best = { i, s, d, cost }
     }
   }
@@ -154,7 +155,7 @@ function street(ways, x, z, moved, pace, seen) {
   const { s, d } = best,
     far = 9 + 1.1 * Math.min(pace, 20)
   let i = best.i
-  while (i + s >= all.first[best.i] && i + s <= all.last[best.i] && Math.hypot(all.x[i] - x, all.z[i] - z) < far) i += s
+  while (i + s >= all.first[best.i] && i + s <= all.last[best.i] && hypot(all.x[i] - x, all.z[i] - z) < far) i += s
   const ahead = [all.x[i] - x, all.z[i] - z],
     long = Math.hypot(...ahead)
   // Close to its end there is nothing left to look at, so the next road or the way that they go takes over.
@@ -177,7 +178,7 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
     next = Infinity
   for (const i of runs.grid.near(x, z)) {
     // Only the nearest point of each stretch counts. A run that comes back past itself has more than one.
-    const far = (k) => (k < runs.first[i] || k > runs.last[i] ? Infinity : Math.hypot(runs.x[k] - x, runs.z[k] - z)),
+    const far = (k) => (k < runs.first[i] || k > runs.last[i] ? Infinity : hypot(runs.x[k] - x, runs.z[k] - z)),
       d = far(i)
     if (d > runs.w[i] + BESIDE || far(i - 1) <= d || far(i + 1) < d) continue
     // The run that they are on keeps them until another one is clearly nearer or goes their way better. A run that is about to
@@ -195,7 +196,7 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
     const { i, d } = best,
       [a, b] = [Math.max(i - 1, runs.first[i]), Math.min(i + 1, runs.last[i])],
       [p, q] = [runs.x[b] - runs.x[a], runs.z[b] - runs.z[a]],
-      past = ((x - runs.x[i]) * p + (z - runs.z[i]) * q) / (Math.hypot(p, q) * STEP || 1)
+      past = ((x - runs.x[i]) * p + (z - runs.z[i]) * q) / (hypot(p, q) * STEP || 1)
     at = clamp(i + clamp(past, -0.5, 0.5), runs.first[i], runs.last[i])
     // Someone who goes the wrong way along a run looks where they are going.
     on = (1 - smooth(runs.w[i], runs.w[i] + SIGHT, d)) * smooth(-0.7, -0.2, agrees(i))
@@ -231,7 +232,7 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
 // fit, or where they cut across.
 export const newCourse = () => ({ x: NaN, z: NaN, moved: [0, 0], at: -1, on: 0, view: 0, sure: 0, clear: 0 })
 export function follow(course, world, x, z, dt, yaw = 0) {
-  const gone = Math.hypot(x - course.x, z - course.z)
+  const gone = hypot(x - course.x, z - course.z)
   if (!(gone < 12)) Object.assign(course, { moved: [4 * Math.sin(yaw), 4 * Math.cos(yaw)], at: -1, view: yaw, sure: 0 })
   else if (dt > 0) {
     const [u, v] = course.moved,

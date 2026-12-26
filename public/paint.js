@@ -8,6 +8,7 @@ import { REACH } from './lines.js'
 import { FACADE, FACADE_IN } from './facade.js'
 import { DYES } from './loadout.js'
 import { TILE } from './maps.js'
+import { hypot } from './sums.js'
 import { blocks, firm, MOST, PLOT, shape, SHAPES } from './blocks.js'
 const V3 = (...a) => new THREE.Vector3(...a),
   hex = (h) => {
@@ -882,7 +883,8 @@ export function terrain(scene, world) {
     skyline?.(cam)
     f.y = 0
     f.normalize()
-    const s0 = 0.055 * U.grain.value
+    const wider = 1.4 * hypot(1, spread),
+      s0 = 0.055 * U.grain.value
     turns++
     bands.forEach((b, k) => {
       const s = s0 * 2 ** k,
@@ -908,11 +910,11 @@ export function terrain(scene, world) {
             Z = z0 + ((((j - z0) % M) + M) % M),
             cx = (X + 0.5) * w,
             cz = (Z + 0.5) * w,
-            flat = Math.hypot(cx - x, cz - z),
+            flat = hypot(cx - x, cz - z),
             ahead = (cx - x) * f.x + (cz - z) * f.z
           if (flat > reach + w || ahead < -w * 3) continue
           // Most tiles are thrown out before anybody asks how high they are, which is slow where the ground is streamed.
-          if (spread && Math.abs((cx - x) * f.z - (cz - z) * f.x) > ahead * spread + w * 1.4 * Math.hypot(1, spread)) continue
+          if (spread && Math.abs((cx - x) * f.z - (cz - z) * f.x) > ahead * spread + w * wider) continue
           // How high a tile lies is worked out once, and again now and then, as better ground may have come since. The place in the
           // list that it has is taken over by the next tile that comes there.
           const own = ((((Z % M) + M) % M) * M + (((X % M) + M) % M)) * 3
@@ -921,10 +923,10 @@ export function terrain(scene, world) {
             b.tall[own + 1] = Z
             b.tall[own + 2] =
               world.height(cx, cz) -
-              (WRAPS ? 0 : 0.3 * Math.hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)))
+              (WRAPS ? 0 : 0.3 * hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)))
           }
           const h = b.tall[own + 2],
-            far = Math.hypot(flat, h - y)
+            far = hypot(flat, h - y)
           ball.radius = w * 0.95 + Math.min(2, w * 0.4)
           if (far > reach + ball.radius || far < from - ball.radius || n === MANY) continue
           ball.center.set(cx, h, cz)
@@ -1199,10 +1201,10 @@ export function forest(scene, trees, most = trees.length) {
       g.setAttribute('tree', a)
       g.setAttribute('sd', b)
       g.instanceCount = 0
-      return { g, a, b, o: add(scene, g, level === 4 ? mark : level < 2 || kind === 3 ? rich : plain, 0) }
+      return { n: 0, g, a, b, o: add(scene, g, level === 4 ? mark : level < 2 || kind === 3 ? rich : plain, 0) }
     }),
   )
-  // Trees that stand together are kept together. The place of a tree decides what kind it is.
+  // Trees that stand together are kept together, six numbers for each. The place of a tree decides what kind it is.
   const GROVE = WRAPS ? 64 : 60,
     groves = new Map(),
     fresh = new Set(),
@@ -1215,7 +1217,7 @@ export function forest(scene, trees, most = trees.length) {
       if (!groves.has(key)) groves.set(key, { box: new THREE.Box3(), trees: [] })
       const grove = groves.get(key)
       fresh.add(grove)
-      grove.trees.push([...t.slice(0, 5), (WRAPS ? t[5] : k < 0.05) ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1])
+      grove.trees.push(t[0], t[1], t[2], t[3], t[4], (WRAPS ? t[5] : k < 0.05) ? 3 : t[3] < 6 && k < 0.5 ? 2 : k < 0.55 ? 0 : 1)
       for (const y of [0, t[3]]) for (const e of [-3, 3]) grove.box.expandByPoint(V3(t[0] + e, t[1] + y, t[2] + e))
     }
     for (const g of fresh) g.mid = g.box.getBoundingSphere(new THREE.Sphere())
@@ -1229,19 +1231,24 @@ export function forest(scene, trees, most = trees.length) {
   // Only the trees that are in the picture are drawn, so the ones close by can afford to be rich.
   scene.onBeforeRender = (_, __, cam) => {
     view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
-    for (const k of kinds) for (const d of k) d.g.instanceCount = 0
+    for (const k of kinds) for (const d of k) d.n = 0
     const { x, y, z } = cam.position,
       FAR = STEPS.map((d) => d * RICH.trees)
     for (const { mid, trees } of groves.values()) {
       if (!view.intersectsSphere(mid) || (WRAPS && mid.center.distanceTo(cam.position) - mid.radius > TREES)) continue
       const near = mid.center.distanceTo(cam.position) - mid.radius < FAR[0]
-      for (const [a, b, c, h, sd, kind] of trees) {
+      for (let j = 0; j < trees.length; j += 6) {
+        const a = trees[j],
+          b = trees[j + 1],
+          c = trees[j + 2],
+          h = trees[j + 3],
+          sd = trees[j + 4]
         if (near && !view.intersectsSphere(ball.set(spot.set(a, b + h / 2, c), h * 0.62))) continue
-        const far = Math.hypot(a - x, b - y, c - z),
+        const far = hypot(a - x, b - y, c - z),
           // They become marks one by one, and not all along a line.
-          d = kinds[kind][far > RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)) ? 4 : far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]
-        if ((WRAPS && far > TREES) || d.g.instanceCount === most) continue
-        const i = d.g.instanceCount++,
+          d = kinds[trees[j + 5]][far > RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)) ? 4 : far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]
+        if ((WRAPS && far > TREES) || d.n === most) continue
+        const i = d.n++,
           to = d.a.array
         to[i * 4] = a
         to[i * 4 + 1] = b
@@ -1251,8 +1258,8 @@ export function forest(scene, trees, most = trees.length) {
       }
     }
     for (const k of kinds)
-      for (const { g, a, b, o } of k) {
-        const n = g.instanceCount
+      for (const { n, g, a, b, o } of k) {
+        g.instanceCount = n
         o.visible = n > 0
         for (const e of [a, b]) {
           e.clearUpdateRanges()
@@ -1639,12 +1646,13 @@ ${BODY}`,
       seen.setFromProjectionMatrix(project.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
       eye.copy(cam.position)
     },
-    // Whether anything of a person at a place can be in the picture: 2 for the body, 1 for only the shadow, and 0 for nothing.
-    sees(x, y, z) {
+    // Whether anything of a person at a place can be in the picture: 2 for the body, 1 for only the shadow, and 0 for nothing. `about` is
+    // how many metres round them count as the body.
+    sees(x, y, z, about = 1.6) {
       sphere.center.set(x, y + 0.9, z)
       const far = sphere.center.distanceTo(eye)
       if (far > FAR) return 0
-      sphere.radius = 1.6
+      sphere.radius = about
       if (seen.intersectsSphere(sphere)) return 2
       sphere.radius = 14
       return far < 170 && seen.intersectsSphere(sphere) ? 1 : 0

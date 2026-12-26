@@ -170,3 +170,17 @@ test('no tree may stand in a strip, and those beside it and past its ends may', 
   ])
     assert.ok(!rope.cleared(all, x, z), `${x}, ${z}`)
 })
+
+test('what hangs from a rope is where the rope is, although the way is only kept for every metre', () => {
+  const way = rope.route({ kind: 'gondola', name: '', points: [[0, 0, 0], [90, 60, 700], [400, 300, 1500]] }, (x, z) => 0.1 * z + 0.3 * x),
+    l = rope.loop(way)
+  let far = 0
+  for (let i = 0; i < l.n; i++)
+    for (let t = 0; t < 40; t += 0.37) {
+      const c = l.carrier(i, 1000 + t)
+      if (c.d >= way.whole) continue
+      const p = way.at(c.d, 1)
+      far = Math.max(far, Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z), Math.abs(c.fx - p.fx), Math.abs(c.fz - p.fz))
+    }
+  assert.ok(far < 0.02, `off by ${far} m`)
+})
