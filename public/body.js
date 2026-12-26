@@ -716,18 +716,22 @@ const UNDER = {
           put(RUNNER, BLACK, tube([[x, 0.02, s * 0.26 - 0.062, 0.015], [x, y * 0.75, s * 0.26 - 0.055, 0.017], [x, y, s * 0.26, 0.019], [x, y * 0.75, s * 0.26 + 0.055, 0.017], [x, 0.02, s * 0.26 + 0.062, 0.015]], { rows: 10, round: 6, flat: 0.3, out: ([, y, z]) => [0, y, z - s * 0.26] }), at)
     }
   },
+  // A sledge of bent wood on iron shoes. Its rope is the runner of the left side, so that it can hang any way: both ends of it are tied to the front.
   sledge({ put, near, n }) {
     const at = { side: 0, thin: true },
-      bar = (path, r) => put(RUNNER, SKI, tube(path.map((p) => [...p, r]), { rows: n(18, 6), round: n(9, 5) }), at)
+      bar = (path, r, dye = SKI, flat = 1) =>
+        put(RUNNER, dye, tube(path.map((p) => [...p, r]), { rows: n(18, 6), round: n(10, 5), flat, out: () => [0, 1, 0] }), at)
     for (const s of SIDES) {
-      bar([[s * 0.17, 0.3, 0.6], [s * 0.18, 0.22, 0.7], [s * 0.19, 0.08, 0.66], [s * 0.19, 0.012, 0.46], [s * 0.19, 0.01, 0.1], [s * 0.19, 0.01, -0.52]], 0.015)
-      bar([[s * 0.17, 0.3, 0.6], [s * 0.165, 0.275, 0.4], [s * 0.165, 0.265, 0], [s * 0.165, 0.265, -0.52]], 0.014)
-      for (const z of [-0.36, 0.26]) put(RUNNER, SKI, blob(s * 0.178, 0.135, z, 0.012, 0.13, 0.018, { hard: 5, rows: n(5), round: n(10, 6) }), at)
+      const under = (d) => [[s * 0.182, 0.22 + d, 0.7], [s * 0.19, 0.08 + d, 0.665], [s * 0.19, 0.024 + d, 0.47], [s * 0.19, 0.022 + d, 0.1], [s * 0.19, 0.022 + d, -0.54]]
+      bar([[s * 0.17, 0.3, 0.6], ...under(0)], 0.019)
+      if (near) bar(under(-0.019).slice(1), 0.013, METAL, 0.4)
+      bar([[s * 0.17, 0.3, 0.6], [s * 0.165, 0.272, 0.4], [s * 0.165, 0.262, 0], [s * 0.165, 0.262, -0.54]], 0.018)
+      for (const z of [-0.36, 0.26]) put(RUNNER, SKI, blob(s * 0.178, 0.135, z, 0.013, 0.13, 0.022, { hard: 5, rows: n(5), round: n(10, 6) }), at)
     }
-    for (let k = 0; k < 5; k++) put(RUNNER, SKI, blob(-0.13 + k * 0.065, 0.284, -0.08, 0.026, 0.008, 0.45, { hard: 6, rows: n(5), round: n(14, 8) }), at)
-    for (const z of [-0.36, 0.26]) put(RUNNER, SKI, blob(0, 0.265, z, 0.17, 0.011, 0.018, { hard: 5, rows: n(5), round: n(10, 6) }), at)
-    put(RUNNER, SKI, blob(0, 0.3, 0.6, 0.18, 0.013, 0.013, { hard: 3, rows: n(5), round: n(12, 6) }), at)
-    if (near) put(RUNNER, BLACK, tube([[-0.17, 0.3, 0.61, 0.006], [-0.1, 0.24, 0.72, 0.006], [0, 0.22, 0.76, 0.006], [0.1, 0.24, 0.72, 0.006], [0.17, 0.3, 0.61, 0.006]], { rows: 14, round: 6 }), at)
+    for (let k = 0; k < 5; k++) put(RUNNER, SKI, blob(-0.132 + k * 0.066, 0.287, -0.08, 0.029, 0.01, 0.47, { hard: 7, rows: n(6), round: n(14, 8) }), at)
+    for (const z of [-0.36, 0.26]) put(RUNNER, SKI, blob(0, 0.263, z, 0.17, 0.014, 0.022, { hard: 5, rows: n(5), round: n(10, 6) }), at)
+    put(RUNNER, SKI, blob(0, 0.3, 0.6, 0.18, 0.017, 0.017, { hard: 3, rows: n(5), round: n(12, 6) }), at)
+    put(RUNNER, STRAP, tube([[-0.15, 0, 0, 0.0075], [-0.07, 0, 0.42, 0.0075], [0, 0, 0.74, 0.0085], [0.07, 0, 0.42, 0.0075], [0.15, 0, 0, 0.0075]], near ? { rows: 14, round: 6 } : { rows: 2, round: 3 }), { side: 1, thin: true })
   },
 }
 
