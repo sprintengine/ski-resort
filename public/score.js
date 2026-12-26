@@ -1,6 +1,7 @@
 // What the tricks of the day add up to, and how it looks when they are landed or lost. ski.js says what happened, tricks.js what it is
 // called, and whoever wants to keep records can listen here:
-//   onTrick(({ name, parts, points, times, landing, landed }) => ..)   `landing` is clean, sketchy or crash, and a crash has no points
+//   onTrick(({ name, parts, points, times, landing, landed, made }) => ..)   `landing` is clean, sketchy or crash, and a crash has no
+//                                                                    points. `made` is what tricks.js calls it
 //   onJump(({ distance, height, air, points, landed }) => ..)          metres, metres over the snow and seconds, once for every jump
 // Both answer with a function that stops the listening.
 import { nameOf, partsOf, SHAPES, tally, timesOf, worth } from './tricks.js'
@@ -88,7 +89,7 @@ export function trick(points, made) {
     }
     land(points, made, name, best && !first)
   } else lose(made, name)
-  onTrick.tell({ name, parts: partsOf(made), points, times: made.times, landing: made.landing, landed })
+  onTrick.tell({ name, parts: partsOf(made), points, times: made.times, landing: made.landing, landed, made })
 }
 function land(points, made, name, best) {
   const clean = made.landing === 'clean',

@@ -1,6 +1,6 @@
 // Game pads. The left stick steers just as a thumb on the glass does, and the pad can press every button on the page as well, so
 // that nobody has to put it down. The title, the model and the game all use the same one.
-import { input, TABLE } from './input.js'
+import { input, sent } from './input.js'
 import { steer } from './touch.js'
 const DRIFT = 0.16 // a stick that nobody touches does not always come back to its middle
 
@@ -27,14 +27,15 @@ export function read({ axes, buttons, mapping }) {
     held: Object.fromEntries(BUTTONS.map((name, i) => [name, (known || !i) && down(buttons[i])])),
   }
 }
-// What is written on the buttons. `act` and `flick` are the lowest one and the right one, which the lessons and the list of tricks name.
+// What is written on the buttons. `act`, `flick` and `sprint` are the lowest one, the right one and the
+// left stick, short enough for a picture of it, which the lessons and the list of tricks name.
 export function labels(id = '') {
-  const [a, b, x, y, lb, rb, l3, r3, view, menu] = /playstation|dualshock|dualsense|054c/i.test(id)
-    ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options']
+  const [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] = /playstation|dualshock|dualsense|054c/i.test(id)
+    ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
     : /nintendo|joy-con|pro controller|057e/i.test(id)
-      ? ['B', 'A', 'Y', 'X', 'L', 'R', 'the left stick', 'the right stick', '−', '+']
-      : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'the left stick', 'the right stick', 'View', 'Menu']
-  return { a, b, x, y, lb, rb, l3, r3, view, menu, act: a, flick: b }
+      ? ['B', 'A', 'Y', 'X', 'L', 'R', 'the left stick', 'the right stick', '−', '+', 'ZL', 'ZR']
+      : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'the left stick', 'the right stick', 'View', 'Menu', 'LT', 'RT']
+  return { a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, act: a, flick: b, sprint: l3.replace('the left stick', b === 'A' ? 'L stick' : 'LS') }
 }
 // Which way a menu is moved: back for up and left, and on for down and right.
 export function way({ x, y, held }) {
@@ -109,7 +110,9 @@ input.names = pad.names
 //   back()    what B does, and close() what Menu does, which is the same as `back` when it is left out
 //   turn(by)  what LB and RB do, which is to go to the page before and the one after
 //   walk      the buttons stand all over the screen, so the stick goes to the nearest one that way, and not to the next one
-//   look(x, y), zoom(by)   the right stick, and the triggers, on every frame, from -1 to 1
+//   jump(x, y)   there are places on it besides the buttons, as on a map. The stick goes from one to the next, and back up to the
+//             buttons when there is none that way. The answer says whether there was one.
+//   look(x, y, nearer)   the right stick, and the triggers, on every frame, from -1 to 1
 //   also      what any other button does, such as { view() {}, y() {} }
 const screens = []
 function screen(o) {
@@ -131,6 +134,7 @@ let was = {}, // the buttons that were down the last time
   pressed = {}, // the codes of the buttons that are down
   running = false
 const nudge = repeater(),
+  hop = repeater(420, 200),
   gone = []
 // Whoever wants to know that the pad which you are using has gone.
 pad.gone = (f) => void gone.push(f)
@@ -149,8 +153,25 @@ function work(s, now, hit, fresh) {
     i = list.indexOf(document.activeElement),
     go = (o) => o?.focus({ preventScroll: true, focusVisible: true }),
     { held } = now
-  let way = ''
-  if (s.walk) {
+  let way = '',
+    there = i >= 0 // whether something is chosen
+  if (s.jump) {
+    const far = Math.hypot(now.x, now.y) > 0.6,
+      x = (far && now.x) || (held.right ? 1 : 0) - (held.left ? 1 : 0),
+      y = (far && now.y) || (held.down ? 1 : 0) - (held.up ? 1 : 0),
+      goes = hop(x || y ? 10 + Math.round((Math.atan2(y, x) / Math.PI) * 4) : 0, performance.now()),
+      to = wayOf(now)
+    there ||= !!document.activeElement?.matches('.node')
+    way = to ? String(to) : ''
+    // One push goes to one of them, and never to a button and to a place as well.
+    if (goes && !fresh && (i < 0 || y > 0.5)) {
+      if (s.jump(x, y)) there = true
+      else if (y < -0.5) {
+        go(list[0])
+        there = true
+      }
+    } else if (i >= 0 && to && way !== moved) go(list[(i + to + list.length) % list.length])
+  } else if (s.walk) {
     const x = (held.right ? 1 : 0) - (held.left ? 1 : 0) || (Math.abs(now.x) > 0.6 ? now.x : 0),
       y = (held.down ? 1 : 0) - (held.up ? 1 : 0) || (Math.abs(now.y) > 0.6 ? now.y : 0)
     way = x || y ? (Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up') : ''
@@ -172,15 +193,14 @@ function work(s, now, hit, fresh) {
   }
   moved = way
   // The first press only shows which button is chosen.
-  if (i < 0) go(list[0])
-  else if (hit('a') && !fresh) list[i].click()
+  if (!there) go(list[0])
+  else if (hit('a') && !fresh) document.activeElement.click()
   if (hit('b')) s.back?.()
   else if (hit('menu') && !fresh) (s.close || s.back || (() => i >= 0 && list[i].click()))()
   else if (hit('lb')) s.turn?.(-1)
   else if (hit('rb')) s.turn?.(1)
   for (const k in s.also) if (hit(k)) s.also[k]()
-  s.look?.(now.look.x, now.look.y)
-  if (now.zoom) s.zoom?.(now.zoom)
+  s.look?.(now.look.x, now.look.y, now.zoom)
   if (s.pull) pad.back = held.b
 }
 function play(now, hit) {
@@ -206,7 +226,7 @@ function play(now, hit) {
       else if (name === 'menu') game.away()
       else if (name === 'flick') game.flick(Math.abs(now.x) > 0.2 ? -Math.sign(now.x) : 0)
       else {
-        const code = KEYS[k] || TABLE[name]?.code
+        const code = KEYS[k] || (name && sent(name))
         if (code && name !== 'sprint') game.press((pressed[k] = code))
       }
     } else if (!held[k] && pressed[k]) {

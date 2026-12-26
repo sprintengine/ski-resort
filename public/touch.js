@@ -16,7 +16,9 @@ export function steer(x, y) {
 }
 
 const TWICE = 350, // milliseconds between two taps that belong together
-  RIM = 250 // and how long the stick has to be at its edge to sprint
+  RIM = 250 // and how long the stick has to be at its edge to skate off fast
+// Whether a thumb is at the upper edge of the stick. `since` is when it got there, or 0. Once there it may come back a little.
+export const rim = (x, y, since, now) => (steer(x, y).forward && Math.hypot(x, y) > (since ? 0.85 : 0.97) ? since || now : 0)
 // Keeps a button while a finger is on it: what it stood for when it went down is what is let go of later, whatever it says by then.
 // And it only goes away once the finger has, or the next tap would land on what is under it.
 function button(el, { press, release }, code = () => el.does?.code) {
@@ -65,14 +67,14 @@ export function thumbs({ press, release }) {
     back: false,
     x: 0,
     y: 0,
-    // Pushing on right at the edge is a sprint, for as long as the thumb stays there. Where nobody can sprint it means nothing.
+    // Pushing on right at the edge is a sprint, for as long as the thumb stays there.
     get sprint() {
-      return !!rim && performance.now() - rim > RIM
+      return !!edge && performance.now() - edge > RIM
     },
   }
   let finger = null,
     mid = null,
-    rim = 0
+    edge = 0
   const move = (e) => {
     const r = stick.offsetWidth / 2,
       x = (e.clientX - mid.x) / r,
@@ -80,13 +82,12 @@ export function thumbs({ press, release }) {
       far = Math.hypot(x, y),
       l = Math.max(1, far)
     Object.assign(me, steer(x, y), { x, y })
-    if (me.forward && far > (rim ? 0.85 : 0.97)) rim ||= performance.now()
-    else rim = 0
+    edge = rim(x, y, edge, performance.now())
     knob.style.transform = `translate(${(x / l) * r * 0.6}px,${(y / l) * r * 0.6}px)`
   }
   const letGo = () => {
     finger = null
-    rim = 0
+    edge = 0
     Object.assign(me, steer(0, 0), { x: 0, y: 0 })
     knob.style.transform = ''
     stick.classList.remove('held')

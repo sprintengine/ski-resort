@@ -107,6 +107,7 @@ export const U = {
   t: { value: 0 },
   zoom: { value: 1 }, // less than 1 while a camera looks through a long lens, so that the strokes do not grow with the picture. It counts down to a half.
   me: { value: V3() },
+  who: { value: new THREE.Vector4() }, // the middle of whoever the camera looks at, and whether trees in front of them give way
   glow: { value: 1 },
   disc: { value: 1 },
   shA: { value: null },
@@ -198,6 +199,9 @@ ${coarse(0)}${coarse(1)}float valley(vec2 p){vec2 a=p-fAt0.xy,b=fAt0.xy+(vec2(te
 float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1(p):mix(far1(p),far0(p),k);}
 vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS0,st0(p),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS1,st1(p),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
 `
+// The snow of a road is trodden and a little dirty, with two ruts along the middle and a bright bank on either side.
+const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*4.2,bank=road*(1.-road)*4.;
+  float seen=smoothstep(40.,160.,gone);c=mix(c,mix(c*mix(vec3(.68,.77,.93),vec3(.5,.6,.83),seen),c_shade,.18+.12*seen),road*(.72+.28*nz.w));c=mix(c,mix(c_deep,c_shade,.55+.3*l),road*.34*exp(-rut*rut)*smoothstep(110.,40.,gone));c=mix(c,c*vec3(.86,.77,.7),road*.5*smoothstep(.56,.7,nz.z+touch*.2));c=mix(c,c_lit,.4*bank*l);}icy=0.;`
 const FORESTS = `float wood=smoothstep(.25,.6,away.z+(nz.z-.5)*.7+touch*.25)*smoothstep(${TREES - 500}.,${TREES - 50}.,length(p-cameraPosition.xz));if(wood>0.)c=mix(c,mix(mix(c_treeB,c_treeA,.15+.5*l+.5*(nz.w-.5)),c,.12+.25*smoothstep(.5,.8,nz.w+touch*.4)),wood);`
 // Rock that stands nearly upright. The pattern of the slopes is drawn as if from above, and would lie on a wall in level bands. A
 // wall has a pattern of its own, which hangs down it, with snow only in a few of its gullies. Its strokes hang from where
@@ -224,7 +228,7 @@ vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 
  float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,${RIPPLES},off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
  float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
  float r=bare(g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
- ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+ ${WRAPS ? FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.ga*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.25,.75,k.a+(wide.w-.5)*.2+touch*.35);'}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.88,1.03,1.04);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  return c;}
@@ -1132,13 +1136,14 @@ function treeShape(kind, level) {
   return g
 }
 // A stroke that is nearly level with you would be drawn across the whole picture, so it is left out, and none is ever drawn much
-// longer than it is. `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
+// longer than it is. A tree between the camera and `who` gives way, and so does one whose branches they are under, while its shadow stays.
+// `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
 export function forest(scene, trees, most = trees.length) {
   // What is left of the height of one where the ground is only a coarse map, or too far away for trees.
   const SHRUNK = WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''
   const shape =
     LIGHT +
-    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;varying vec2 u;varying vec4 c;void main(){float h=tree.w${SHRUNK};
+    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;uniform vec4 who;varying vec2 u;varying vec4 c;void main(){float h=tree.w${SHRUNK};
    float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
    o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
    o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
@@ -1147,7 +1152,10 @@ export function forest(scene, trees, most = trees.length) {
    vec3 green=mix(c_treeB,c_treeA,(l*.62+q*.3)*(1.-own.z*.8))*mix(vec3(.8,1.08,1.02),vec3(1.),.35);
    if(own.x<.5)col=green*(1.-.3*own.z);else if(own.x<1.5)col=white;else col=lamp(vec3(.5,.29,.22),n,0.);
    if(own.x<1.5)col=mix(col,mix(green,white,.5),.55*smoothstep(260.,1000.,vz));
-   float here=smoothstep(.27,.27+1.6/h,length(tree.xz-cameraPosition.xz)/h);if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
+   float here=smoothstep(.27,.27+1.6/h,length(tree.xz-cameraPosition.xz)/h);
+   if(who.w>0.&&vz<60.){vec2 a=who.xz-cameraPosition.xz,b=tree.xz-cameraPosition.xz;float far=dot(a,b)/max(dot(a,a),.01),k=clamp(far,0.,1.),y=(mix(cameraPosition.y,who.y,k)-tree.y)/h,r=.3*h*clamp(1.05-y,0.,1.)+.25,past=smoothstep(1.,1.3,far);if(y<1.05)here*=1.-who.w*(1.-smoothstep(r-.6*past,r+mix(1.2,.3,past),length(b-a*k)));}
+   if(here<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
+   if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
    if(vz<max(.9,cor.z*h*1.1)){gl_Position=vec4(2.,2.,2.,1.);return;}col+=(q-.5)*.09;c=vec4(fogc(col,w),here);u=vec2(cor.x,cor.y*.5+.5);vec2 z=along(w,d*h*cor.z);float zl=min(length(z),cor.z*px*1.5);vec2 e=zl>.01?normalize(z):vec2(0.,-1.);
    vec2 sz=vec2(max(zl,cor.w*px),max(cor.w*px,1.));gl_Position=place(w,e*(cor.x-.5)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5*(own.x==1.?1.:1.25-.85*cor.x),h*(own.x>1.5?0.:.012));}`
   // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
@@ -1452,7 +1460,11 @@ const DARKEN = {
   blendDst: THREE.OneFactor,
 }
 // Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances.
-const onSnowOf = (w, on, reach) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};vec2 g=w.xz-d*max(0.,w.y-hgt(w.xz));g=w.xz-d*max(0.,w.y-hgt(g));
+const onSnowOf = (
+  w,
+  on,
+  reach,
+) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};vec2 g=w.xz-d*max(0.,w.y-hgt(w.xz));g=w.xz-d*max(0.,w.y-hgt(g));
   float y=hgt(g),lit=ground(g,0.).z*${on}*smoothstep(9.,2.,w.y-y)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12);`
 // One body whose parts move, for you and your friends: `g` is a shape from body.js, and the plainer `plain` throws the shadow.
 export const CLOTHES = { cloth: { value: 1 } } // 0 leaves out the folds, for a machine that has enough to do
@@ -1463,35 +1475,37 @@ mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3
 `,
     o = new THREE.Group(),
     part = (geo, order, vs, fs, p) => {
-      const m = new THREE.Mesh(geo, mat(`${who}${order === 24 ? '#define CLOSE\n' : ''}${BODY}void main(){turn=mat3(modelMatrix);spot=modelMatrix[3].xyz;${vs}}`, fs, { u, p }))
+      const m = new THREE.Mesh(
+        geo,
+        mat(
+          `${who}${order === 24 ? '#define CLOSE\n' : ''}${BODY}void main(){turn=mat3(modelMatrix);spot=modelMatrix[3].xyz;${vs}}`,
+          fs,
+          { u, p },
+        ),
+      )
       m.frustumCulled = false
       m.renderOrder = order
       o.add(m)
     }
   // It is drawn after the strokes of the snow, so that they do not cover the skis.
   part(g, 24, `body();gl_Position=place(at,vec2(0.),.05);`, COMMON + CLOTH, { transparent: true })
-  part(
-    plain,
-    23,
-    `body();${onSnowOf('at', '1.', '90.,50.')}`,
-    `varying vec4 dark;void main(){gl_FragColor=dark;}`,
-    DARKEN,
-  )
+  part(plain, 23, `body();${onSnowOf('at', '1.', '90.,50.')}`, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)
   o.wear = (dyes) => (u.dye.value = dyes.map(hex))
   return o
 }
-// Something drawn on a canvas, hung in the world under the same light as everything else.
-export function poster(canvas, w, h) {
+// Something drawn on a canvas, hung in the world under the same light as everything else. What is on a `sign` has to be read, so no
+// shade and no night makes it dark.
+export function poster(canvas, w, h, sign = false) {
   const map = new THREE.CanvasTexture(canvas)
-  map.anisotropy = 8
+  map.anisotropy = sign ? 16 : 8 // the painter takes as much as there is
   const m = mat(
     LIGHT +
-      `varying vec2 v;varying vec4 k;void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);k=vec4(fogc(lamp(vec3(1.),normalize(mat3(modelMatrix)*normal),.25),w.xyz),1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
+      `varying vec2 v;varying vec4 k;void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);vec3 l=lamp(vec3(1.),normalize(mat3(modelMatrix)*normal),.25);${sign ? 'l=max(l,vec3(.84,.84,.88));' : ''}k=vec4(fogc(l,w.xyz),1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
     `uniform sampler2D map;varying vec2 v;varying vec4 k;void main(){vec4 c=texture2D(map,v);gl_FragColor=vec4(c.rgb*k.rgb,c.a);}`,
-    { u: { map: { value: map } }, p: wet },
+    { u: { map: { value: map } }, p: sign ? { transparent: true } : wet },
   )
   const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m)
-  o.renderOrder = 31
+  o.renderOrder = sign ? 32 : 31
   return o
 }
 export function coatOnly(g) {
@@ -1518,7 +1532,9 @@ export function riders(scene, kinds, { max, poses, looks }) {
     eye = new THREE.Vector3(),
     all = []
   T.needsUpdate = P.needsUpdate = true
-  const who = (define) => `uniform highp sampler2D bones;uniform sampler2D dyes;attribute vec4 iAt,iHow,iRow;mat3 turn;vec3 spot;varying float there;varying vec4 dark;
+  const who = (
+      define,
+    ) => `uniform highp sampler2D bones;uniform sampler2D dyes;attribute vec4 iAt,iHow,iRow;mat3 turn;vec3 spot;varying float there;varying vec4 dark;
 mat4 row_(int b,float r){int y=int(r+.5);b*=3;return transpose(mat4(texelFetch(bones,ivec2(b,y),0),texelFetch(bones,ivec2(b+1,y),0),texelFetch(bones,ivec2(b+2,y),0),vec4(0.,0.,0.,1.)));}
 mat4 bone(int b){mat4 m=row_(b,iRow.x);return iRow.z>0.?m*(1.-iRow.z)+row_(b,iRow.y)*iRow.z:m;}
 vec3 joint(int b){b+=${BONES * 3};vec3 p=texelFetch(bones,ivec2(b,int(iRow.x+.5)),0).xyz;return iRow.z>0.?mix(p,texelFetch(bones,ivec2(b,int(iRow.y+.5)),0).xyz,iRow.z):p;}
@@ -1552,7 +1568,11 @@ ${BODY}`,
     ranks = kinds.map(([fine, plain, far, dots]) => [
       level(fine, 24, '#define CLOSE', SHOW, PAINT, { transparent: true }),
       level(plain, 24, '#define CLOSE', SHOW, PAINT, { transparent: true }),
-      ...[far, dots].map((shape) => level(shape, 24, '#define FAR', SHOW, PAINT.replace('precision highp int;', 'precision highp int;\n#define FAR\n'), { transparent: true })),
+      ...[far, dots].map((shape) =>
+        level(shape, 24, '#define FAR', SHOW, PAINT.replace('precision highp int;', 'precision highp int;\n#define FAR\n'), {
+          transparent: true,
+        }),
+      ),
       ...[plain, far].map((shape) => level(shape, 23, '', SHADE, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)),
     ])
   const one = ({ g, parts: [a, b, c] }, o) => {
@@ -1670,40 +1690,92 @@ export function dabs(scene, max, order) {
     },
   }
 }
-// The lines that skis leave: a trough in the shade, with a light edge where the snow is pushed up. Each piece joins two
-// places, which are given as [x, z, half the width, how deep] and the way across.
-export function grooves(scene, max, order) {
-  const g = quadGeo(),
-    parts = ['from', 'to', 'across'].map((k) => {
-      const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4)
-      a.setUsage(THREE.DynamicDrawUsage)
-      g.setAttribute(k, a)
-      return a
-    })
+// The tracks that people leave in the snow. Each piece joins two spots, as `mark` in tracks.js gives them: two bands beside the middle of
+// the way, each with a trough and a bank of what was pushed out of it. Everything between the two spots is blended, so a snowplough
+// widens and a skid begins without a corner. The oldest pieces fade to make room for new ones, and `now` is the time that they all fade by.
+// They write their depth, because a bank stands in front of the trench behind it when you look along the snow. The banks
+// sink flat within some seconds and a newer track lies nearer, so that it cuts through the ones that it crosses.
+export function tracks(scene, max, order) {
+  const across = [-1, -0.83, -0.72, -0.56, -0.32, 0, 0.32, 0.56, 0.72, 0.83, 1],
+    g = new THREE.InstancedBufferGeometry(),
+    at = [],
+    ix = []
+  across.forEach((q, i) => {
+    at.push(0, q, 0, 1, q, 0)
+    if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2)
+  })
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setIndex(ix)
+  const parts = ['a0', 'b0', 'a1', 'b1', 'made'].map((k) => {
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4)
+    a.setUsage(THREE.DynamicDrawUsage)
+    g.setAttribute(k, a)
+    return a
+  })
   g.instanceCount = 0
+  const now = { value: 0 },
+    ring = { value: new THREE.Vector2(-1, max) } // the newest piece, and how many there may be
+  // How high the snow lies `q` metres from the middle: the troughs are below nothing and the banks above it.
+  const BANK = `float bank(float q,vec4 s,float n){float a=abs(q),w=s.y-s.x,d=s.z,e=.012+.01*n+.1*w,t=smoothstep(s.x-e,s.x+e,a)*(1.-smoothstep(s.y-e,s.y+e,a)),r=.03+.12*w+.42*d,k=a-s.y-r*.75,i=s.x-a-r*.5,side=1.+s.w*sign(q);
+   return d*(-t+.9*side*(.45+1.1*n)*exp(-k*k/(r*r*.42))+.3*step(.05,s.x)*exp(-i*i/(r*r*.4)));}`
   add(
     scene,
     g,
     mat(
-      `attribute vec4 from,to,across;varying vec2 w;varying float q,deep,lit,side,near;void main(){vec4 k=mix(from,to,position.x);vec2 r=normalize(mix(across.xy,across.zw,position.x));float vz=max(1.,-(viewMatrix*vec4(k.x,hgt(k.xy),k.y,1.)).z);float wide=max(k.z,.8*vz/foc);
-   q=position.y*2.;w=k.xy+r*q*wide;near=smoothstep(45.,8.,vz);deep=k.w*sqrt(k.z/wide)*smoothstep(260.,120.,vz);vec4 gd=ground(k.xy,0.);lit=gd.z*smoothstep(.1,.46,dot(vec3(gd.x,sqrt(max(.02,1.-dot(gd.xy,gd.xy))),gd.y),sun));side=dot(r,sun.xz);
-   gl_Position=place(vec3(w.x,hgt(w)+.02,w.y),vec2(0.),.1+.004*vz);}`,
+      `attribute vec4 a0,b0,a1,b1,made;uniform float now;uniform vec2 ring;varying vec2 w,r,run;varying vec4 s;varying float q,on,lit,vz;${BANK}
+   void main(){gl_Position=vec4(2.,2.,2.,1.);float age=now-made.x;on=smoothstep(0.,max(.01,made.y*.4),made.y-age)*smoothstep(0.,.2,mod(float(gl_InstanceID)-ring.x-1.+ring.y,ring.y)/ring.y);if(on<=0.)return;
+   vec4 a=mix(a0,a1,position.x),b=mix(b0,b1,position.x);vz=-(viewMatrix*vec4(a.x,hgt(a.xy),a.y,1.)).z;if(vz<-3.||vz>420.)return;vz=max(1.,vz);
+   s=vec4(a.zw,b.zw);r=normalize(b.xy);float px=vz/foc;q=position.y*max(s.y+.1+.16*(s.y-s.x)+1.05*s.z,1.3*px);run=vec2(made.z+position.x*made.w,q);w=a.xy+r*q;on*=smoothstep(420.,240.,vz);
+   vec4 gd=ground(w,0.);lit=gd.z*smoothstep(.1,.46,dot(vec3(gd.x,sqrt(max(.02,1.-dot(gd.xy,gd.xy))),gd.y),sun));
+   float up=max(0.,bank(q,s,.5))*smoothstep(60.,25.,vz)*exp(-age*.25);gl_Position=place(vec3(w.x,hgt(w)+.012+up,w.y),vec2(0.),.03+.002*vz+.04/(1.+age*.1));}`,
       COMMON +
-        `varying vec2 w;varying float q,deep,lit,side,near;void main(){float n=mix(.5,vn(w*9.)*.6+vn(w*23.)*.4,near),a=abs(q)+(n-.5)*.5,s=side*sign(q),t=smoothstep(1.12,.88,a),e=smoothstep(.95,1.12,a)*smoothstep(1.95,1.4,a+(n-.5)*.5);
-   vec3 low=mix(c_deep,c_shade,clamp(.45-side*q*.5+(n-.5)*.7,0.,1.)),up=mix(c_shade,c_lit,lit*clamp(.75-s*.6+(n-.5)*.5,0.,1.));up=mix(up,c_warm,.2*lit*n);
-   gl_FragColor=vec4(fogc(mix(up,low,t),vec3(w.x,cameraPosition.y,w.y)),deep*max(t*(.62+.25*lit),e*.8));}`,
-      { p: wet },
+        `varying vec2 w,r,run;varying vec4 s;varying float q,on,lit,vz;${BANK}
+   void main(){float px=vz/foc,wide=s.y-s.x,close=smoothstep(60.,8.,vz),soft=smoothstep(.04,.11,s.z),skid=smoothstep(.12,.5,wide);
+   // Snow that has been pushed aside lies in lumps, and what has slid over it leaves streaks along the way.
+   float n=mix(.5,vn(w*3.6)*.55+vn(w*13.)*.45,close),streak=mix(.5,vn(vec2(run.y*42.,run.x*1.7))*.6+vn(vec2(run.y*95.,run.x*3.))*.4,close*skid);
+   float e=max(.01,px*.6),h=bank(q,s,n),dh=(bank(q+e,s,n)-bank(q-e,s,n))/(2.*e)+(streak-.5)*.4*skid,to=dot(r,sun.xz),tilt=to*dh;
+   // The side of a trench that is towards the sun throws its shadow into it.
+   float steep=max(.12,sun.y)/max(.05,abs(to)),reach=min(1.9*s.z/steep,.6),dark=0.;for(int i=1;i<5;i++){float t=reach*float(i)*.25;dark=max(dark,bank(q+sign(to)*t,s,.5)-h-t*steep);}dark=smoothstep(0.,.35*s.z,dark)*lit;
+   float lo=smoothstep(0.,-.7*s.z,h),hi=smoothstep(.06*s.z,.42*s.z,h),sun1=clamp(lit*(1.-dark),0.,1.);
+   vec3 blue=mix(c_deep,c_shade,.4+.4*n),low=mix(blue,c_lit,clamp(sun1*(mix(.52,.3,soft)-tilt*.9+(streak-.5)*.7*skid),0.,1.)),up=mix(c_shade,c_lit,clamp(sun1*(.88-tilt*1.1+(n-.5)*.3),0.,1.));up=mix(up,c_warm,.15*sun1*n);low=mix(low,c_deep,dark*.45*soft);
+   float side=clamp(abs(tilt)*.9,0.,.6)*(1.-lo)*(1.-hi),a=max(max(lo*mix(.62,.9,soft),hi*mix(.8,.95,soft)),max(side,dark*.7*soft));
+   // Far away the bands are thinner than a dot of the screen, and only their tone is left.
+   float thin=smoothstep(2.6,1.,wide/px);a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft),thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
+   a*=on*smoothstep(1.,.86,abs(q)/max(s.y+.1+.16*wide+1.05*s.z,1.3*px));if(a<.01)discard;gl_FragColor=vec4(fogc(c,vec3(w.x,cameraPosition.y,w.y)),a);}`,
+      { u: { now, ring }, p: { transparent: true } },
     ),
     order,
   )
-  let i = -1
-  return (from, to, across) => {
-    i = (i + 1) % max
-    ;[from, to, across].forEach((v, k) => {
-      parts[k].setXYZW(i, ...v)
-      parts[k].addUpdateRange(i * 4, 4)
-      parts[k].needsUpdate = true
-    })
-    g.instanceCount = Math.max(g.instanceCount, i + 1)
+  let i = -1,
+    most = max,
+    total = 0
+  return {
+    now,
+    count: () => g.instanceCount,
+    total: () => total, // how many there have been since the beginning
+    // How many pieces there may be, which is less than there is room for on a machine that has enough to do.
+    limit(n) {
+      most = ring.value.y = Math.min(max, n)
+      g.instanceCount = Math.min(g.instanceCount, most)
+    },
+    // `slot` is the number of a piece whose place this one takes, or less than 0 for a new one. The answer is the number that it has.
+    put(from, to, born, life, run, long, slot = -1) {
+      if (slot < 0 || slot >= most) {
+        slot = ring.value.x = i = (i + 1) % most
+        total++
+      }
+      const [a0, b0, a1, b1, made] = parts
+      a0.setXYZW(slot, from[0], from[1], from[2], from[3])
+      b0.setXYZW(slot, from[4], from[5], from[6], from[7])
+      a1.setXYZW(slot, to[0], to[1], to[2], to[3])
+      b1.setXYZW(slot, to[4], to[5], to[6], to[7])
+      made.setXYZW(slot, born, life, run, long)
+      for (const a of parts) {
+        a.addUpdateRange(slot * 4, 4)
+        a.needsUpdate = true
+      }
+      g.instanceCount = Math.max(g.instanceCount, slot + 1)
+      return slot
+    },
   }
 }
