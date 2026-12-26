@@ -1469,8 +1469,8 @@ const onSnowOf = (
 // One body whose parts move, for you and your friends: `g` is a shape from body.js, and the plainer `plain` throws the shadow.
 export const CLOTHES = { cloth: { value: 1 } } // 0 leaves out the folds, for a machine that has enough to do
 export function figure(g, plain, bones, dyes) {
-  const u = { ...CLOTHES, bone_: { value: bones }, dye: { value: dyes.map(hex) } },
-    who = `uniform mat4 bone_[${bones.length}];uniform vec3 dye[${dyes.length}];mat3 turn;vec3 spot;varying vec4 dark;
+  const u = { ...CLOTHES, bone_: { value: bones }, dye: { value: dyes.map(hex) }, bag: { value: 1 } },
+    who = `uniform mat4 bone_[${bones.length}];uniform vec3 dye[${dyes.length}];uniform float bag;float bagged(){return bag;}mat3 turn;vec3 spot;varying vec4 dark;
 mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3 paintOf(int d){return dye[d];}
 `,
     o = new THREE.Group(),
@@ -1490,7 +1490,10 @@ mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3
   // It is drawn after the strokes of the snow, so that they do not cover the skis.
   part(g, 24, `body();gl_Position=place(at,vec2(0.),.05);`, COMMON + CLOTH, { transparent: true })
   part(plain, 23, `body();${onSnowOf('at', '1.', '90.,50.')}`, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)
-  o.wear = (dyes) => (u.dye.value = dyes.map(hex))
+  o.wear = (dyes, bag = true) => {
+    u.dye.value = dyes.map(hex)
+    u.bag.value = bag ? 1 : 0
+  }
   return o
 }
 // Something drawn on a canvas, hung in the world under the same light as everything else. What is on a `sign` has to be read, so no
@@ -1539,6 +1542,7 @@ mat4 row_(int b,float r){int y=int(r+.5);b*=3;return transpose(mat4(texelFetch(b
 mat4 bone(int b){mat4 m=row_(b,iRow.x);return iRow.z>0.?m*(1.-iRow.z)+row_(b,iRow.y)*iRow.z:m;}
 vec3 joint(int b){b+=${BONES * 3};vec3 p=texelFetch(bones,ivec2(b,int(iRow.x+.5)),0).xyz;return iRow.z>0.?mix(p,texelFetch(bones,ivec2(b,int(iRow.y+.5)),0).xyz,iRow.z):p;}
 vec3 paintOf(int d){return texelFetch(dyes,ivec2(d,int(iHow.w+.5)),0).rgb;}
+float bagged(){return texelFetch(dyes,ivec2(0,int(iHow.w+.5)),0).a;}
 void stand(){there=iRow.w;spot=iAt.xyz;vec3 n=vec3(iHow.x,sqrt(max(.01,1.-dot(iHow.xy,iHow.xy))),iHow.y),f=vec3(sin(iAt.w),0.,cos(iAt.w));f=normalize(f-n*dot(f,n));float c=cos(iHow.z),s=sin(iHow.z);turn=mat3(cross(n,f),n,f)*mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
 ${define}
 ${BODY}`,
@@ -1596,11 +1600,11 @@ ${BODY}`,
       }
       changed = true
     },
-    // Keeps the colours of a look, as loadout.js gives them.
-    look(row, dyes) {
+    // Keeps the colours of a look, as loadout.js gives them, and whether there is a bag.
+    look(row, dyes, bag = true) {
       dyes.forEach((c, i) => {
         const v = hex(c)
-        paints.set([v.x * 255, v.y * 255, v.z * 255, 255], (row * DYES.length + i) * 4)
+        paints.set([v.x * 255, v.y * 255, v.z * 255, bag ? 255 : 0], (row * DYES.length + i) * 4)
       })
       P.needsUpdate = true
     },

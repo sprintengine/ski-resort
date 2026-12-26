@@ -92,7 +92,7 @@ test('beginners are slow and wander over the whole run, and experts are fast and
         metres += p.speed * 0.2
         n++
         ;[low, high] = [Math.min(low, p.off), Math.max(high, p.off)]
-        assert.ok(l === BEGINNER ? p.plough > 0.4 : p.plough === 0)
+        assert.ok(l === BEGINNER ? p.plough > 0.4 || p.slip : p.plough === 0)
         const way = Math.sign(p.pull)
         if (way && way !== side) {
           turns++
@@ -292,6 +292,21 @@ test('in Wengen nobody leaves the groomed snow, and nobody comes near a cliff, a
   const total = (l) => places.filter((p) => p.o.level === l).length
   assert.ok(on(beginner, 'blue') > total(beginner) * 0.9 && on(beginner, 'black') < total(beginner) * 0.02)
   assert.ok(on(expert, 'blue') < total(expert) * 0.35 && on(expert, 'black') > total(expert) * 0.3)
+})
+test('some ride a board, and those with a sledge only go where it is gentle, but for the end of their way', async () => {
+  const world = build(),
+    folk = await populate(800, { runs: world.runs, height: world.height, clear: world.clear }),
+    of = (kind) => folk.filter((o) => (o.kind || 0) === kind)
+  assert.ok(of(1).length > 160 && of(1).length < 320, `${of(1).length} on boards`)
+  assert.ok(of(2).length > 0 && of(2).length < 60, `${of(2).length} on sledges`)
+  for (const o of of(2)) {
+    let steep = 0
+    for (let i = 0; i < 40; i++) {
+      const p = at(o, 7000 + (i * o.lap) / 40, {})
+      if (p && !p.still) steep += pitch(world.height, p.x, p.z) > 0.45 ? 1 : 0
+    }
+    assert.ok(steep < 5, `${o.i} is on a steep slope ${steep} times`)
+  }
 })
 test('2,400 people cost little', () => {
   const all = Array.from({ length: 2400 }, (_, i) => person(i, courses[i % 3], LEVELS[i % 3])),

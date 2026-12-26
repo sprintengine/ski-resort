@@ -43,6 +43,7 @@ export function racing(area, courses, stage, game) {
     before = null, // the best run up to now, with its splits
     tape = null,
     shade = null, // where the ghost is at a time
+    rode = 'ski', // and what it rides
     said = 0, // until when a split is shown, on the clock of the run
     written = -1,
     last = null, // the course that can be started over
@@ -93,6 +94,7 @@ export function racing(area, courses, stage, game) {
     tape = ghosts.recorder(course.gates[0])
     const data = before && ghosts.find(ghostName(course), VERSION, before.v)
     shade = data && ghosts.player(course.gates[0], data)
+    rode = before?.m?.kind || 'ski'
     said = 0
     written = -1
     me.v.set(0, 0, 0)
@@ -161,7 +163,7 @@ export function racing(area, courses, stage, game) {
   }
   function finish(t) {
     const { course, splits } = run,
-      { best, was } = records.done(id(course), t, { more: { splits } })
+      { best, was } = records.done(id(course), t, { more: { splits, kind: me.kind } })
     if (best && !ghosts.keep(ghostName(course), VERSION, t, tape.done())) console.warn('There is no room for a ghost')
     run = null
     counted = 0
@@ -249,7 +251,10 @@ export function racing(area, courses, stage, game) {
       write(note, `Gate ${run.next} of ${run.course.gates.length - 1}`)
     },
     // Where the ghost is now, for whoever draws the people.
-    ghost: () => (run?.next && shade && settings.get('game.ghost') ? shade(run.t) : null),
+    ghost() {
+      const at = run?.next && shade && settings.get('game.ghost') ? shade(run.t) : null
+      return at && { ...at, kind: rode }
+    },
     // The shared board has answered: `r` has the places, or says that the time was not taken.
     place(r) {
       if (card.hidden || !last || r.c !== id(last)) return

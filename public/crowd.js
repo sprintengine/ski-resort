@@ -1,6 +1,6 @@
 // The other people on the mountain: which runs they take, how well they ski, and where each of them is. All of that follows from the
 // shared clock alone, so that friends see the same people in the same places. This draws nothing, so it can be tested by itself.
-export const VERSION = 1 // of the crowd. Two games only agree about who number 17 is if they have the same one.
+export const VERSION = 2 // of the crowd. Two games only agree about who number 17 is if they have the same one.
 const TAU = Math.PI * 2,
   STEP = 0.5, // seconds between the entries of a course
   D = 0.2, // seconds between the spots that a speed and a turn are measured from
@@ -47,6 +47,31 @@ export const LEVELS = [
   },
 ]
 export const [BEGINNER, INTERMEDIATE, EXPERT] = [0, 1, 2]
+// What they ride is told by the numbers of KINDS in loadout.js. Of all of them so many are on a board, and of those who begin on a run that is
+// gentle enough for it so many are on a sledge. Their level is one of its own. Nobody sledges down anything as steep as 20 degrees.
+const [BOARD, SLEDGE] = [1, 2],
+  BOARDS = 0.3
+export const SLEDGERS = {
+  name: 'sledger',
+  ...{ of: 0.08, speed: [4.4, 13, 4, 8.6], turn: [58, 50, 40, 62], steep: 0.5, pull: 3.4, swing: 0.05, swell: 0.06 },
+  ...{ share: [0.25, 0.6], wide: [2, 5], plough: false, gap: 2.2, far: 1500, falls: 0.16, tidy: 1, rests: 220 },
+  likes: { green: 1.2, blue: 1, red: 0.5, black: 0 },
+  joins: ['green', 'blue', 'red'],
+}
+const GENTLE = Math.tan((20 * Math.PI) / 180),
+  SHORT = 120 // points of a way, 1.5 m apart, and nothing shorter is worth it
+// How steep the steepest 40 m of a way are, as metres down for each metre along.
+export function steepest({ pts }, height) {
+  const y = pts.map((p) => height(p[0], p[1])),
+    far = [0]
+  let most = 0
+  for (let i = 1, j = 0; i < pts.length; i++) {
+    far.push(far[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+    while (far[i] - far[j + 1] >= 40) j++
+    if (far[i] - far[j] >= 40) most = Math.max(most, (y[j] - y[i]) / (far[i] - far[j]))
+  }
+  return most
+}
 const EDGE = 1, // metres that everybody keeps between their boots and the side of the groomed snow
   colourOf = (run) => run.colour || run.name
 
@@ -216,8 +241,9 @@ const SLOWS = 5, // seconds in which someone comes to rest,
 // Somebody who skis down a course again and again. `lead` is who they follow, and `k` is their place behind them. Only somebody with a free
 // `tail`, whom nobody follows closely, falls by themselves, or their friends would ski over them.
 export function person(i, way, level = LEVELS[INTERMEDIATE], lead = null, k = 0) {
-  const r = (n) => chance(i, n)
-  if (lead) return { ...lead, i, k, lead, after: k * lead.level.gap, sway: clamp(lead.sway + (r(9) - 0.5) * 0.25, -1, 1) }
+  const r = (n) => chance(i, n),
+    kind = level === SLEDGERS ? SLEDGE : r(70) < BOARDS ? BOARD : 0
+  if (lead) return { ...lead, i, k, lead, kind, after: k * lead.level.gap, sway: clamp(lead.sway + (r(9) - 0.5) * 0.25, -1, 1) }
   const pace = 0.86 + 0.3 * r(1),
     // They begin and end a little way apart from each other, and those who follow stand in a row behind the first.
     first = 5 + 7 * r(11),
@@ -227,12 +253,14 @@ export function person(i, way, level = LEVELS[INTERMEDIATE], lead = null, k = 0)
     waits = 14 + 34 * r(4),
     sway = r(9) * 2 - 1
   return {
-    ...{ i, k, way, level, lead: null, tail: true, pace, first, moves, holds, waits, sway, after: 0, hit: null, kind: 0 },
+    ...{ i, k, way, level, lead: null, tail: true, pace, first, moves, holds, waits, sway, after: 0, hit: null, kind },
     beat: 0.88 + 0.26 * r(5),
     wide: mix(...level.wide, r(6)),
     share: mix(...level.share, r(8)),
     ph: TAU * r(7),
-    side: sway < 0 ? -1 : 1, // they rest at the edge that is nearer
+    // They rest at the edge that is nearer. Whoever is on a board stands so that their heels are up the hill there: with the right foot in front
+    // where this is less than 0.
+    side: sway < 0 ? -1 : 1,
     edge: 0.55 + 0.45 * r(13),
     // Every lap takes as long as the last one, so that the clock alone tells which lap it is.
     ...((lap) => ({ lap, from: r(10) * lap }))(waits + moves + holds.reduce((a, b) => a + b + (SLOWS + STARTS) / 2, (SLOWS + STARTS) / 2) + 16 + 34 * r(14)),
@@ -429,7 +457,17 @@ function place(o, sec, lap, u, pace, out, near) {
   // the harder they turn, and everybody comes to rest across the hill.
   out.plough = level.plough ? (0.5 + 0.45 * clamp(Math.abs(turn) * 1.1 + (v - 2.4) * 0.15, 0, 1)) * smooth(0.95, 0.4, still) : 0
   out.skid = clamp(turn * pace * level.swing, -0.5, 0.5) * go + o.side * 1.25 * smooth(0.15, 0.85, still)
-  out.yaw = y1 + wrap(y2 - y1) / 2 + out.skid
+  const ahead = y1 + wrap(y2 - y1) / 2
+  // On a board beginners slide down on the edge under their heels, with the board across the run, and drift to and fro as a leaf falls.
+  out.slip = o.kind === BOARD && level.plough ? 1 : 0
+  if (out.slip) {
+    const run = Math.atan2(B[5], B[6])
+    out.plough = 0
+    out.skid = wrap(run + o.side * 1.2 + 0.3 * wrap(ahead - run) - ahead)
+    out.pull = o.side * (0.3 + 0.2 * Math.min(1, Math.abs(turn))) * go
+  }
+  out.brake = o.kind === SLEDGE ? smooth(0, 0.25, still) * smooth(1, 0.8, still) : 0
+  out.yaw = ahead + out.skid
   // They sink into a turn and rise between two of them, which is when the weight goes from one ski to the other.
   out.crouch = (level.plough ? 0.16 + 0.12 * Math.abs(pull) : 0.2 + 0.45 * Math.abs(pull)) * go + 0.06
   if (hit) {
@@ -475,10 +513,34 @@ export async function populate(count, { runs, ways = [], height, clear, breathe 
       return { list, sum }
     }),
     folk = []
+  // Every way down that is gentle enough for a sledge, all the way: over the runs that follow, or at least to the end of this one. Where only the
+  // last part of a run is gentle they sledge there, and there are never more of them than there is room for.
+  const sledging = [],
+    gentle = (way) => way.pts.length > SHORT && steepest(way, height) < GENTLE
+  for (const { run, metres } of open) {
+    const a = lane(run),
+      n = Math.max(1, Math.round(metres / SLEDGERS.far)),
+      likes = SLEDGERS.likes[colourOf(run)] ?? 0.5,
+      from = Array.from({ length: n }, (_, k) => Math.floor((k * a.length) / n))
+    let last = a.length - SHORT - 1
+    while (last > 0 && gentle({ pts: a.slice(last - 20) })) last -= 20
+    if (last > 0) from.push(last)
+    if (likes)
+      from.forEach((from, k) => {
+        const down = [wayDown(run, from, SLEDGERS.far, SLEDGERS.joins, all, k), { pts: a.slice(from) }].find(gentle)
+        if (down) sledging.push({ run, from, down, drawn: Math.min(metres / n, down.pts.length * 1.5) * likes })
+      })
+    await breathe()
+  }
+  let room = 0
+  for (const b of sledging) b.upTo = room += b.drawn
+  begins.push({ list: sledging, sum: room })
+  const many = Math.min(SLEDGERS.of, room / 45 / count)
   for (let i = 0; i < count; i++) {
-    const luck = chance(i, 60),
-      l = luck < LEVELS[0].of ? 0 : luck < LEVELS[0].of + LEVELS[1].of ? 1 : 2,
-      level = LEVELS[l],
+    const sledges = chance(i, 71) < many,
+      luck = chance(i, 60),
+      l = sledges ? LEVELS.length : luck < LEVELS[0].of ? 0 : luck < LEVELS[0].of + LEVELS[1].of ? 1 : 2,
+      level = LEVELS[l] || SLEDGERS,
       line = l === EXPERT && ways.length && chance(i, 61) < 0.14 ? ways[Math.floor(chance(i, 62) * ways.length)] : null,
       { list, sum } = begins[l],
       where = chance(i, 63) * sum,
@@ -486,7 +548,7 @@ export async function populate(count, { runs, ways = [], height, clear, breathe 
       way = line
         ? once(line, () => course(through(line.path, all), height, { ...level, speed: [5, 9, 4.5, 8] }, clear))
         : once(`${l} ${all.indexOf(b.run)} ${b.from}`, () =>
-            course(wayDown(b.run, b.from, level.far, level.joins, all, b.pick), height, level, clear),
+            course(b.down || wayDown(b.run, b.from, level.far, level.joins, all, b.pick), height, level, clear),
           )
     await breathe()
     const lead = person(i, way, level),

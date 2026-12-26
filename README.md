@@ -140,6 +140,29 @@ On the steep pitches, flick from side to side and hold the second tap to brake, 
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
 straighten up before you fall.
 
+## Skis, a snowboard or a sledge
+
+**Your rider**, on the title and in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
+helmet, goggles, bag, boots, gloves and whatever is under your feet, your skin, and whether you have a bag at all. On a board you also
+choose which foot is in front. Drag the picture to turn it round. *Surprise me* puts something together for you. Everything is open from the
+start, it is kept in the browser, and your friends see you as you are. An older version of the game shows them the nearest of eight looks.
+
+The keys are the same for all three, but they do not do the same:
+
+| | Skis | Snowboard | Sledge |
+| --- | --- | --- | --- |
+| Turning | quick from edge to edge | a little wider, and slower over to the other edge | wide, with a foot in the snow |
+| Holding a turn | skids | skids | slides a little, but never goes across the hill |
+| S | a snowplough | goes across the hill and slides down on its edge, over the heels unless you steer | both heels in the snow |
+| Twice to one side | flicks the tails round | flicks the board round | nothing |
+| W when slow | poles and kicks | one foot out, as on a scooter | the feet |
+| A sprint | skates | the same foot, harder | runs behind and jumps on |
+| Powder | slow | floats, and is faster | slowest |
+| Hops and landings | | hops a little higher | hops low, and takes less of a drop |
+| Ice | | you fall sooner | you stay up for longer |
+
+About three in ten of the others are on boards, and a few are on sledges, where it is not too steep for them.
+
 ## Tricks
 
 Crouch, let go two to four metres before the lip of a jump, and press again in the air. Then steer.
@@ -165,7 +188,8 @@ for it. If you let go early you still come round, but more slowly, so begin earl
 grab, the turn that you are in goes on until it is round. Every flip, a spin, and each different grab or shape in one jump counts as
 a trick, and two of them make the jump worth twice as much, three of them three times, up to five times. The points are yours once
 you have landed. If you come down crooked you only keep half of them, and if you fall they are all gone.
-The menu has the whole list, with the keys that you have chosen.
+The menu has the whole list, with the keys that you have chosen. A board and a sledge have grabs and shapes of their own, on the same
+keys, and the menu shows those of what you ride.
 
 ## Timed runs and records
 
@@ -228,7 +252,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
   chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
   `public/headroom.js` finds out while you ski what it can do. `public/blocks.js` knows where loose rocks lie.
-- `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
+- `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself. `RIDE` has one column for
+  each kind of rider, with everything that makes them handle differently.
 - `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
@@ -260,6 +285,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
+- `public/wardrobe.js` is the screen where you choose your rider, and `public/mirror.js` draws the picture on it. They also work on the
+  title, where no mountain has been chosen, so they must not load `public/paint.js`. A test makes sure of that. A saved look only
+  holds the numbers of its colours, so `PALETTE` in `public/loadout.js` may never change its order. `SHAPES_OF` in `public/tricks.js` has
+  the grabs and shapes of each kind, by the same numbers.
 - `public/flags.js` names the bits in which friends tell each other what they are doing.
 - `public/use.js` knows what E does here: the nearest thing that somebody has offered with `use.offer`.
 - `public/progress.js` keeps what a player has done, in a drawer for each part of the game.

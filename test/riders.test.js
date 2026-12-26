@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { bone, BONES, BOOT, FORE, HAND, HEAD, RUNNER, shape, SHIN, THIGH, TORSO, UPPER } from '../public/body.js'
 import { DYES, KINDS } from '../public/loadout.js'
 import { joints, newBones, place, RIDERS, tumbled } from '../public/riders.js'
-import { SHAPES } from '../public/tricks.js'
+import { SHAPES, SHAPES_OF } from '../public/tricks.js'
 
 const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5], skid: [0, 1.2], air: [0, 1] },
   poses = Object.entries(some).reduce((all, [k, vs]) => all.flatMap((o) => vs.map((v) => ({ ...o, [k]: v }))), [{}]),
@@ -15,6 +15,12 @@ const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5]
     { pole: 1, stride: 0.25, kick: 1 },
     { pace: 1, stride: 0.3 },
     { spread: 1 },
+    { brake: 1, skid: 1.2, lean: -0.5 },
+    { sprint: 1, pole: 1, stride: 0.4 },
+    { sit: 0.5 },
+    { walk: 1, pole: 1, stride: 0.7 },
+    { carry: 1 },
+    { rest: 1 },
     ...SHAPES.slice(1).map((_, i) => i + 1).map((grip) => ({ air: 1, crouch: 0.95, grab: 1, grip })),
   ],
   numbers = (J) => Object.values(J).flatMap((v) => (v?.isVector3 ? v.toArray() : Array.isArray(v) ? v.flatMap((q) => q.toArray()) : []))
@@ -43,6 +49,27 @@ test('a pose that uses its points again is the same pose, and one that does not 
     joints({ sit: 1 }, kind)
     assert.deepEqual(numbers(mine), before)
   }
+})
+test('whoever has their right foot in front does everything as in a looking glass', () => {
+  for (const o of [{ crouch: 0.4, lean: 0.6, roll: 0.3, skid: 0.4 }, { pole: 1, stride: 0.3 }, { carry: 0 }, { rest: 1 }]) {
+    const a = joints({ ...o, goofy: true }, 'board'),
+      b = joints({ ...o, lean: -(o.lean || 0), roll: -(o.roll || 0), skid: -(o.skid || 0) }, 'board')
+    for (const [k, l] of [['knee', 'knee'], ['foot', 'foot'], ['hand', 'hand']])
+      for (const i of [0, 1]) {
+        const p = b[l][1 - i]
+        assert.ok(a[k][i].distanceTo(new THREE.Vector3(-p.x, p.y, p.z)) < 1e-6, `${k} ${JSON.stringify(o)}`)
+      }
+  }
+})
+test('in every grab of a board and a sledge the hands are where an arm can hold on', () => {
+  for (const kind of ['board', 'sledge'])
+    SHAPES_OF[kind].forEach((s, grip) => {
+      if (!s) return
+      for (const grab of [0.4, 1]) {
+        const J = joints({ crouch: 0.5, air: 1, grab, grip }, kind)
+        for (const i of [0, 1]) assert.ok(J.hand[i].distanceTo(J.shoulder[i]) < 0.63, `${kind} ${s.name} ${J.hand[i].distanceTo(J.shoulder[i])}`)
+      }
+    })
 })
 test('the parts of a body only turn and move, and each begins where its joint is', () => {
   const bones = newBones(),

@@ -28,6 +28,19 @@ form.querySelector('.quiet').onclick = async (e) => {
   sheet ||= import('./menu.js').then((m) => m.menu())
   ;(await sheet).open()
 }
+const dress = $('#dress')
+dress.onclick = async () => {
+  dress.disabled = true // it only opens once, however often it is pressed while it loads
+  try {
+    const [{ wardrobe }, { load }] = await Promise.all([import('./wardrobe.js'), import('./loadout.js')])
+    dress.disabled = false
+    dress.focus({ preventScroll: true }) // it comes back to here
+    if (!title.inert) wardrobe(load())
+  } catch (e) {
+    console.error(e)
+    dress.disabled = false
+  }
+}
 
 // A game pad works everything before the game as well. It leaves out the name, which nobody can write with it.
 const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')],

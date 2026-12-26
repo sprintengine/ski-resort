@@ -21,7 +21,7 @@ import {
   way,
 } from './ski.js'
 import { shape } from './body.js'
-import { dyes, OUTFITS, PRESETS, stranger } from './loadout.js'
+import { dyes, KINDS, load as lastLook, nearest as likest, pack as packed, PALETTE, PRESETS, STRANGERS as LOOKS, stranger, unpack } from './loadout.js'
 import { joints, newBones, place as placed, tumbled } from './riders.js'
 import { at as whereabouts, attend, patience, populate, swerve } from './crowd.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
@@ -30,7 +30,7 @@ import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
-import { AIR, ELSEWHERE, FALLEN, LEFT, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK } from './flags.js'
+import { AIR, ELSEWHERE, FALLEN, kindBits, kindOf, LEFT, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
 import { wildlife } from './wildlife.js'
 import { banked, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
@@ -220,21 +220,22 @@ settings.on('graphics.scale', size, false)
 
 /* ---------- people ---------- */
 // The shapes of a body take a moment to make.
-for (const level of [0, 1, 2, 3]) {
-  shape('ski', level)
-  await breathe()
-}
+for (const kind of KINDS)
+  for (const level of [0, 1, 2, 3]) {
+    shape(kind, level)
+    await breathe()
+  }
 // A place without a lift has one with no chairs, which nobody can get on.
 const lift = built
   ? await village(scene, world, built, breathe)
   : { chairs: [], update() {}, count: () => 0, chairFor: () => 0, gate() {} }
-let outfit = Math.floor(Math.random() * PRESETS.length)
-let hero = skier(outfit)
+let worn = lastLook(), // what you wear and what you ride
+  hero = skier(worn)
 scene.add(hero)
 // The other skiers follow the shared clock, so that friends see the same people in the same places.
 // A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts.
 const CROWD = WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
-  LOOKS = 64, // how many ways of being dressed there are among them
+  people = Array.from({ length: LOOKS }, (_, i) => stranger(i)), // the ways of being dressed that there are among them
   GHOST = LOOKS, // and one more, for the pale skier who shows your best run
   ways = lines.filter((l) => l.path)
 const crowd = await populate(CROWD, {
@@ -242,43 +243,50 @@ const crowd = await populate(CROWD, {
   height: world.coarse || world.height, // the same on every machine, whatever ground has come
   clear: world.clear,
 })
-for (const [i, o] of crowd.entries()) Object.assign(o, { outfit: i % LOOKS, p: {}, n: [0, 1, 0], trail: newTrail() })
+for (const [i, o] of crowd.entries()) Object.assign(o, { outfit: i % LOOKS, goofy: o.side < 0, p: {}, n: [0, 1, 0], trail: newTrail() })
 // Everybody but you and your friends is drawn in one go, near or far. These are the poses that any of them can take, the same ones for each
-// kind of rider: 33 leans from one side to the other, the same in a snowplough, a fall to each side with getting up again, sitting on
-// a chair, and standing about. Whoever is close by has a row of their own after those.
-const RIDE = ['ski'], // the kinds that are out, by the numbers in `kind`
-  LEANS = 33,
+// kind of rider: 33 leans from one side to the other, the same while they brake, a fall to each side with getting up again, and
+// what they do when they are not on their way down. Whoever is close by has a row of their own after those.
+const LEANS = 33,
   FALL = 25,
-  PLOUGHS = LEANS,
+  BRAKES = LEANS,
   FALLS = LEANS * 2,
-  SIT = FALLS + FALL * 2,
-  STAND = SIT + 1,
-  BLOCK = STAND + 1,
-  FIRST = BLOCK * RIDE.length,
+  STILL = FALLS + FALL * 2,
+  // On a chair, behind a bar, waiting on foot, with their things beside them in a cabin, and at rest beside a run.
+  STILLS = { sit: { sit: 1 }, stand: { crouch: 0.07 }, walk: { crouch: 0.07, walk: 1 }, carry: { crouch: 0.05, carry: 1 }, rest: { crouch: 0.07, rest: 1 } },
+  ROW = Object.fromEntries(Object.keys(STILLS).map((how, i) => [how, STILL + i])),
+  BLOCK = STILL + Object.keys(STILLS).length,
+  // Beginners on skis are in a snowplough, those on a board slide down across the hill, and on a sledge both heels are in the snow.
+  BRAKING = [{ spread: 0.8 }, { skid: 1.1, brake: 0.6 }, { brake: 1 }],
+  // A block for each kind, and one more for those who have their right foot in front on a board.
+  blocks = [...KINDS.map((name, kind) => ({ name, kind, goofy: false })), { name: 'board', kind: 1, goofy: true }],
+  blockOf = (kind, goofy) => BLOCK * (kind === 1 && goofy ? 3 : kind),
+  FIRST = BLOCK * blocks.length,
   LIVE = Math.max(...Object.values(QUALITY).map((q) => q.live)),
   pack = paint.riders(
     scene,
-    RIDE.map((kind) => [0, 1, 2, 3].map((level) => shape(kind, level))),
+    KINDS.map((kind) => [0, 1, 2, 3].map((level) => shape(kind, level))),
     { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS + 1 },
   ),
   frameOf = newBones(),
   kept = {},
-  pose = (row, o, kind = 0) => pack.pose(row, placed(joints(o, RIDE[kind], kept), frameOf)),
+  pose = (row, o, kind = 0) => pack.pose(row, placed(joints(o, KINDS[kind], kept), frameOf)),
   // `lean` is from -1 to 1, and the skis stay on the snow while the body tips over.
   leaning = (lean) => ({ lean: -lean * 0.8, roll: -lean * 0.4 })
-RIDE.forEach((name, kind) => {
-  const row = kind * BLOCK
+blocks.forEach(({ name, kind, goofy }, k) => {
+  const row = k * BLOCK
   for (let i = 0; i < LEANS; i++) {
-    const lean = (i / (LEANS - 1)) * 2 - 1
-    pose(row + i, { crouch: 0.28 + 0.3 * Math.abs(lean), ...leaning(lean) }, kind)
-    pose(row + PLOUGHS + i, { crouch: 0.16, spread: 0.8, ...leaning(lean) }, kind)
+    const lean = (i / (LEANS - 1)) * 2 - 1,
+      over = { goofy, ...leaning(lean) },
+      { skid = 0, ...brakes } = BRAKING[kind]
+    pose(row + i, { crouch: 0.28 + 0.3 * Math.abs(lean), ...over }, kind)
+    pose(row + BRAKES + i, { crouch: 0.16, ...brakes, skid: goofy ? -skid : skid, ...over }, kind)
   }
   for (const [k, side] of [-1, 1].entries())
     for (let i = 0; i < FALL; i++) pack.pose(row + FALLS + k * FALL + i, placed(tumbled((i / (FALL - 1)) * 2, side, name), frameOf))
-  pose(row + SIT, { sit: 1 }, kind)
-  pose(row + STAND, { crouch: 0.07 }, kind)
+  for (const how in STILLS) pose(row + ROW[how], { goofy, ...STILLS[how] }, kind)
 })
-for (let i = 0; i < LOOKS; i++) pack.look(i, dyes(stranger(i)))
+for (let i = 0; i < LOOKS; i++) pack.look(i, dyes(people[i]), people[i].bag)
 pack.look(GHOST, dyes(stranger(0)).map(() => 'bfe4ff'))
 // The people in the queue, from the seat backwards, in the left lane and the right one.
 const PEOPLE = new Map()
@@ -347,7 +355,7 @@ const shown_ = { roll: 0, look: 0, row: 0, next: 0, blend: 0, there: 1 },
   close = [], // those who would like a pose of their own in this picture
   nearer = (a, b) => a.d - (a.own ? 6 : 0) - b.d + (b.own ? 6 : 0) // whoever has one keeps it for a little longer
 let live = 0 // how many have had one
-const GLIDING = { pull: 0, crouch: 0.28, plough: 0, still: 0, down: 0, speed: 4.5 } // for those who ski out from the top of a lift
+const GLIDING = { pull: 0, crouch: 0.28, plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 4.5 } // for those who ski out from the top of a lift
 function show(o) {
   const what = pack.sees(o.x, o.y, o.z)
   if (!what) return
@@ -364,23 +372,24 @@ function strip(s, row, many, at) {
   s.blend = at - i
 }
 function paintOne(o, own) {
-  const { d, kind = 0 } = o,
-    block = kind * BLOCK,
+  const { d, how } = o,
+    { kind, goofy } = 'kind' in o ? o : people[o.outfit], // those who only wait or ride have what goes with their clothes
+    block = blockOf(kind, goofy),
     s = Object.assign(shown_, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, n: o.n, look: o.outfit, kind, roll: 0, next: 0, blend: 0 })
   s.there = (o.there ?? 1) * clamp((d - 1.6) / 1.4, 0, 1) * clamp((1450 - d) / 200, 0, 1) // a helmet right at the eye would fill the picture
-  if (o.how === 'sit') s.row = block + SIT
-  else if (o.how) {
-    s.row = block + STAND
-    if (own) pose((s.row = FIRST + live++), { crouch: 0.08, pole: o.push, stride: o.stride }, kind)
+  if (how) {
+    s.row = block + ROW[how]
+    if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: o.push, stride: o.stride, walk: 1 }, kind)
   } else {
     const { p = GLIDING } = o
     if (p.down) return strip(s, block + FALLS + (o.side > 0 ? FALL : 0), FALL, p.down / 2), pack.put(s)
     s.roll = -p.pull * 0.4
     if (own) {
-      const face = turned(o.x, o.z, o.yaw, p.speed) * clamp((80 - d) / 25, 0, 1) * (1 - p.still) // the others all face straight on
-      pose((s.row = FIRST + live++), { crouch: p.crouch, spread: p.plough, skid: face, ...leaning(p.pull) }, kind)
-    } else if (p.still > 0.7) s.row = block + STAND
-    else strip(s, block + (p.plough ? PLOUGHS : 0), LEANS, p.pull * 0.5 + 0.5)
+      const face = turned(o.x, o.z, o.yaw, p.speed) * clamp((80 - d) / 25, 0, 1) * (1 - p.still), // the others all face straight on
+        rest = clamp(p.still * 2 - 1, 0, 1)
+      pose((s.row = FIRST + live++), { goofy, crouch: p.crouch, spread: p.plough, brake: p.brake || p.slip * 0.6, skid: face, rest, ...leaning(p.pull) }, kind)
+    } else if (p.still > 0.7) s.row = block + ROW.rest
+    else strip(s, block + (p.plough || p.slip || p.brake > 0.5 ? BRAKES : 0), LEANS, p.pull * 0.5 + 0.5)
   }
   pack.put(s)
 }
@@ -462,8 +471,8 @@ function moveCrowd(sec, taken) {
   if (shade) {
     const d = Math.hypot(shade.x - me.p.x, shade.z - me.p.z)
     const n = world.normal(shade.x, shade.z),
-      p = { pull: shade.lean, crouch: 0.28 + 0.3 * Math.abs(shade.lean), plough: 0, still: 0, down: 0, speed: 8 }
-    show(Object.assign(shade, { n, p, outfit: GHOST, there: 0.5 * clamp((d - 3) / 2, 0, 1) }))
+      p = { pull: shade.lean, crouch: 0.28 + 0.3 * Math.abs(shade.lean), plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 8 }
+    show(Object.assign(shade, { n, p, kind: Math.max(0, KINDS.indexOf(shade.kind)), outfit: GHOST, there: 0.5 * clamp((d - 3) / 2, 0, 1) }))
   }
   // Those who are nearest move in their own way, and the others take the poses that anybody can.
   close.sort(nearer)
@@ -483,7 +492,7 @@ function follows(o, p, when, live, d) {
     piece = PIECE * clamp(d / 30, 1, 2.4)
   if (last && !live && Math.hypot(p.x - last[0], p.z - last[1]) < piece) return
   const way = p.yaw - p.skid
-  track(o.trail, RIDE[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough, p.pull, when, live, piece)
+  track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
 function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece = PIECE) {
   const deep = deepAt(world, x, z)
@@ -503,15 +512,47 @@ if (resume) {
   const [west, east, north, south] = world.edge
   Object.assign(resume, { x: clamp(resume.x, west, east), z: clamp(resume.z, north, south) })
 }
-const me = newSkier(start.x, start.z, world),
+const me = Object.assign(newSkier(start.x, start.z, world, hero.kind), { goofy: worn.goofy }),
   key = {}
 let playing = false, // until then the title or the model is in front
   ride = null,
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, grab: 0, grip: 1, slant: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0 },
   fov = 60
+// Puts on something else. Whoever is in the air or on the ground changes what they ride when they are back on their feet.
+const bodies = { [hero.kind]: hero } // one for each kind that has been ridden
+let laid = null // what lies ready for that moment
+function wear(next) {
+  laid = null
+  if (!hero.wear(next)) {
+    if (doll || me.air) return void (laid = next)
+    scene.remove(hero)
+    hero = bodies[KINDS[next.kind]] ??= skier(next)
+    hero.wear(next)
+    scene.add(hero)
+    calm(me)
+    me.kind = hero.kind
+    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, grab: 0, brake: 0 })
+  }
+  worn = next
+  me.goofy = worn.goofy
+}
+// The screen for that lies over the menu, so everything waits as it does there.
+async function dressUp() {
+  try {
+    const { wardrobe } = await import('./wardrobe.js')
+    if (pause.on)
+      wardrobe(laid || worn, (next) => {
+        wear(next)
+        setTimeout(() => stopped && frame(last)) // the picture behind the menu shows it already
+      })
+  } catch (e) {
+    console.error(e)
+    tell('That did not load. Try again in a while')
+  }
+}
 const rig = newRig(),
   course = newCourse(), // the way that you have been going, which the view follows
   peaks = summits(area().peaks, world.height),
@@ -826,7 +867,8 @@ let base = clock.START,
 const seconds = () => base + ((stopped || performance.now()) - baseAt) / 1000
 const friends = new Map()
 let net = null,
-  sent = 0
+  sent = 0,
+  part = 0 // of your look, which was told last
 const tag = (name) => {
   const t = document.createElement('span')
   t.textContent = name
@@ -839,7 +881,24 @@ const welcome = (f) => {
   const o = skier(f.outfit)
   o.visible = false
   scene.add(o)
-  friends.set(f.id, { ...f, o, reports: [], tag: tag(f.name), lift: 0, skid: 0, sink: 0, trail: newTrail() })
+  friends.set(f.id, { ...f, o, wears: PRESETS[f.outfit] || PRESETS[0], pages: [], reports: [], tag: tag(f.name), lift: 0, skid: 0, sink: 0, steps: 0, trail: newTrail() })
+}
+// Every report of a friend says what they ride, and has a third of what they wear. An older game sends none of that, and then they
+// are in the preset that came with their name.
+function dress(f, flags) {
+  const kind = kindOf(flags),
+    part = pageOf(flags)
+  if (part && (f.pages[part.n - 1] !== part.page || f.wears.skin !== part.skin)) {
+    f.pages[part.n - 1] = part.page
+    f.wears = unpack(f.pages, part.skin) || f.wears
+  } else if (f.wears.kind === kind) return
+  if (f.wears.kind !== kind) f.wears = { ...f.wears, kind }
+  if (f.o.wear(f.wears)) return
+  const o = skier(f.wears)
+  o.visible = f.o.visible
+  scene.remove(f.o)
+  scene.add(o)
+  Object.assign(f, { o, doll: null, trail: newTrail() })
 }
 const goodbye = (id) => {
   const f = friends.get(id)
@@ -855,7 +914,7 @@ const FULL = 'The shared mountain is full, so you are skiing alone'
 const join = (name) =>
   new Promise((done) => {
     const line = connect(
-      { name, outfit, who: settings.get('game.board') ? records.secret() : undefined },
+      { name, outfit: likest(worn), who: settings.get('game.board') ? records.secret() : undefined },
       {
         at: () => Math.max(0, seconds() - 40).toFixed(2),
         clock: (s) => {
@@ -884,7 +943,9 @@ const join = (name) =>
         },
         move: ([id, s]) => {
           const f = friends.get(id)
-          if (f) f.reports.push({ t: performance.now(), s })
+          if (!f) return
+          f.reports.push({ t: performance.now(), s })
+          dress(f, s[9])
         },
       },
     )
@@ -913,13 +974,19 @@ const ticketOf = (f) => {
   const s = f.reports.at(-1)?.s
   return s && s[9] & QUEUE && Number.isInteger(s[7]) ? s[7] * Math.sign(s[8]) : 0
 }
+// Sends a report, with what you ride and the next third of what you wear.
+function tellNow(s) {
+  part = (part % 3) + 1
+  s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[part - 1], part, worn.skin)
+  net.send(s)
+}
 const HOP = 0.1 // how far the skis come off the snow in a flick
 function report(now) {
   if (!net || now - sent < 66) return
   sent = now
   const p = doll ? doll.hip : me.p,
     r = (v) => Math.round(v * 1000) / 1000
-  net.send(
+  tellNow(
     [
       p.x,
       p.y + (doll ? 0 : HOP * me.light),
@@ -958,6 +1025,16 @@ function report(now) {
       ),
   )
 }
+// A friend in a queue does not say how far they are in their stride, so that comes from how far they get. Nobody walks that fast on the way
+// in and on the way off, where they glide.
+function onFoot(f, p, last, dt) {
+  const gone = Math.min(0.3, Math.hypot(p.x - last.x, p.z - last.z)),
+    glides = gone > 3.9 * dt && gone < 9 * dt
+  f.steps += gone / 1.6
+  f.push = mix(f.push || 0, gone > 0.004 && !glides ? 1 : 0, 0.12)
+  f.foot = mix(f.foot ?? 1, glides ? 0 : 1, 0.12)
+  return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps }
+}
 function showFriends(now, dt) {
   for (const f of friends.values()) {
     if (!f.reports.length) {
@@ -974,7 +1051,7 @@ function showFriends(now, dt) {
     if (seat) p.copy(f.o.position)
     else if (flags & ELSEWHERE) {
       stand(f.o, p, V(0, 1, 0), yaw)
-      f.o.pose({ crouch: 0.08 })
+      f.o.pose(onFoot(f, p, last, dt))
     } else if (flags & FALLEN) {
       if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world)
       f.doll.hip.lerp(p, ease(1.2, dt))
@@ -1008,7 +1085,7 @@ function showFriends(now, dt) {
         holds((f.look ??= { grab: 0, grip: 1 }), flags & TRICK ? shapeOf(flags) : 0, dt)
         f.o.pose(
           flags & QUEUE
-            ? { crouch: 0.08 }
+            ? onFoot(f, p, last, dt)
             : {
                 crouch,
                 lean,
@@ -1021,6 +1098,7 @@ function showFriends(now, dt) {
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
                 spread: f.spread,
+                brake: f.o.kind === 'board' ? clamp(Math.abs(Math.sin(f.skid)) * 1.5 - 0.7, 0, 1) : 0,
               },
         )
       }
@@ -1343,7 +1421,7 @@ function toggleMap() {
         others: () =>
           [...friends.values()]
             .filter((f) => f.p)
-            .map((f) => ({ id: f.id, name: f.name, x: f.p.x, z: f.p.z, colour: `#${OUTFITS[f.outfit % OUTFITS.length][0]}` })),
+            .map((f) => ({ id: f.id, name: f.name, x: f.p.x, z: f.p.z, colour: `#${PALETTE[f.wears.colours[0]][0]}` })),
       }),
     )
     .then((model) => {
@@ -1458,7 +1536,8 @@ const pause = menu({
     [
       ['Back to skiing', () => {}],
       ['Settings', () => pause.open('last'), true],
-      ['Tricks', () => pause.show('Tricks', moves(pad.names)), true],
+      ['Tricks', () => pause.show('Tricks', moves(pad.names, hero.kind)), true],
+      ['Your rider', dressUp, true],
       ['Map', toggleMap],
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
@@ -1933,6 +2012,7 @@ function frame(now) {
     taken = drawn = 0
   }
 
+  if (laid && !doll && !me.air) wear(laid)
   const chair = lift.count(clock.liftSeconds(sec)) // the number of the chair that is loading
   for (const f of friends.values()) if (ticketOf(f)) held.add(ticketOf(f))
   if (doll) {
@@ -2010,7 +2090,10 @@ function frame(now) {
   rides?.update(sec, cam.position, dt)
   lift.update(clock.liftSeconds(sec), now)
   moveQueue(chair, dt)
-  const speed = me.v.length()
+  const speed = me.v.length(),
+    queues = wait || rides?.on
+  // They get off a chair and a drag lift as they sat there, and walk out of a cabin.
+  if (ride || queues?.mode === 'ride') look.walk = ride || /chair|drag/.test(queues.lift.kind) ? 0 : 1
   if (doll) doll.draw(acc * 120)
   else if (rides?.pose(me, hero)) {
     // It has put you in your seat.
@@ -2054,6 +2137,9 @@ function frame(now) {
       0,
       1,
     )
+    look.brake += ((me.mode === 'stop' && !me.air ? 1 : 0) - look.brake) * ease(8, dt)
+    // On foot as far as the lift, but not on the way into the queue and on the way off, which is much faster than anybody walks.
+    look.walk += ((queues && queues.mode !== 'glide' && queues.mode !== 'off' ? 1 : 0) - look.walk) * ease(6, dt)
     look.crouch += (crouch - look.crouch) * ease(13, dt)
     look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
     holds(look, me.trick?.shape || 0, dt)
@@ -2075,6 +2161,9 @@ function frame(now) {
       lean: look.lean,
       air: me.air ? 1 : 0,
       spread: me.plough,
+      brake: look.brake,
+      sprint: me.sprint * me.poling, // whoever is as fast as they can be sits down on their sledge
+      walk: look.walk,
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
@@ -2346,6 +2435,10 @@ window.G = {
   seconds,
   look,
   score,
+  wear,
+  worn: () => worn,
+  hero: () => hero,
+  dress,
   touch,
   openRides,
   rides: () => rides,

@@ -11,7 +11,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const UP = V(0, 1, 0)
 const SIDES = [-1, 1]
 
-// A rider that can be posed. `look` is one from loadout.js, or the number of a preset. `wear` changes its colours.
+// A rider that can be posed. `look` is one from loadout.js, or the number of a preset. `wear` changes everything about it except the kind,
+// which has another shape, and answers false for a look of another kind.
 export function skier(look = 0) {
   const lookOf = (v) => (typeof v === 'number' ? PRESETS[v % PRESETS.length] : v)
   look = lookOf(look)
@@ -21,12 +22,20 @@ export function skier(look = 0) {
     paint = root.wear,
     kept = {}
   root.kind = kind
-  root.wear = (v) => paint(dyes(lookOf(v)))
+  root.wear = (v) => {
+    const next = lookOf(v)
+    if (KINDS[next.kind] !== kind) return false
+    look = next
+    paint(dyes(look), look.bag)
+    return true
+  }
+  root.wear(look)
+  Object.defineProperty(root, 'goofy', { get: () => look.goofy })
   root.show = (J) => place(J, bones)
   root.pose = (o) => root.show((root.J = joints({ goofy: look.goofy, ...o }, kind, kept)))
   return root
 }
-const MIDDLE = 0.75 // how high above the skis the middle of a gathered body is, which a flip goes round
+const MIDDLE = { ski: 0.75, board: 0.75, sledge: 0.5 } // how high above the skis the middle of a gathered body is, which a flip goes round
 // Stands a skier on the snow, facing `yaw` and tipped over by `roll`. In the air, `flip` is how many radians they are into a back
 // flip, and `spin` how far round to the left if `yaw` does not say so already. A flip of someone who is tipped over goes round on a
 // slant, which is what makes a cork.
@@ -38,12 +47,13 @@ export function stand(o, p, n, yaw, roll = 0, { flip = 0, spin = 0 } = {}) {
   o.rotateZ(roll)
   o.position.copy(p)
   if (!flip) return
-  o.position.add(V(0, MIDDLE, 0).applyQuaternion(o.quaternion))
+  const middle = MIDDLE[o.kind] ?? MIDDLE.ski
+  o.position.add(V(0, middle, 0).applyQuaternion(o.quaternion))
   o.rotateX(-flip)
-  o.position.add(V(0, -MIDDLE, 0).applyQuaternion(o.quaternion))
+  o.position.add(V(0, -middle, 0).applyQuaternion(o.quaternion))
 }
 
-// A fall: loose points joined by sticks. The skis come off and slide away by themselves.
+// A fall: loose points joined by sticks. The skis come off and slide away by themselves, and so does a sledge, but a board stays on the feet.
 export function ragdoll(o, vel, world, falling = false, tumble = 0) {
   o.updateMatrix()
   const J = o.J || joints({}),
@@ -67,10 +77,20 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
     hand: add(J.hand[i], 0.06),
     tip: add(J.tip[i], 0.02),
   }))
-  const skis = SIDES.map((s, i) => [
-    add(V(J.foot[i].x, 0.06, J.foot[i].z - 0.7), 0.03),
-    add(V(J.foot[i].x, 0.06, J.foot[i].z + 1), 0.03),
-  ])
+  // Both ends of what they ride on, and how far along it lies the place that everything about it is measured from.
+  const first = pts.length,
+    { kind = 'ski' } = o,
+    end = (z, r) => add(J.skiAt[0].clone().addScaledVector(J.skiDir[0], z), r),
+    skis =
+      kind === 'board'
+        ? [[end(-0.74, 0.05), end(0.74, 0.05)]]
+        : kind === 'sledge'
+          ? [[end(-0.5, 0.01), end(0.6, 0.01)]]
+          : SIDES.map((s, i) => [
+              add(V(J.foot[i].x, 0.06, J.foot[i].z - 0.7), 0.03),
+              add(V(J.foot[i].x, 0.06, J.foot[i].z + 1), 0.03),
+            ]),
+    part = { ski: 0.41, board: 0.5, sledge: 5 / 11 }[kind]
   const sticks = [],
     stick = (a, b, min) => sticks.push([a, b, pts[a].p.distanceTo(pts[b].p), min])
   stick(hip, chest)
@@ -95,15 +115,21 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
   stick(limb[1].sh, limb[0].hs)
   sticks.push([limb[0].knee, limb[1].knee, 0.17, true], [limb[0].foot, limb[1].foot, 0.17, true])
   for (const [a, b] of skis) stick(a, b)
+  if (kind === 'board')
+    for (const l of limb)
+      for (const at of skis[0]) {
+        stick(l.foot, at)
+        sticks.push([l.knee, at, 0.45, true])
+      }
   // Whatever stopped the skis did not stop the head, so the top is thrown forward.
   const base = o.position.y,
     spin = V(Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5).multiplyScalar(3)
   spin.addScaledVector(V(1, 0, 0).applyQuaternion(o.quaternion), -tumble * 0.6)
   pts.forEach((q, i) => {
-    const ski = i >= pts.length - 4,
-      u = vel.clone().multiplyScalar(ski ? 0.75 : 0.55 + 0.4 * Math.max(0, q.p.y - base))
+    const ski = i >= first && kind !== 'board',
+      u = vel.clone().multiplyScalar(ski ? (kind === 'sledge' ? 0.9 : 0.75) : 0.55 + 0.4 * Math.max(0, q.p.y - base))
     if (falling) u.copy(vel)
-    else u.y += ski ? 1.5 + Math.random() : 2
+    else u.y += ski ? (kind === 'sledge' ? 0.4 : 1.5 + Math.random()) : 2
     if (!ski) u.add(V().crossVectors(spin, q.p.clone().sub(o.position)))
     q.o.addScaledVector(u, -1 / 120)
   })
@@ -178,15 +204,27 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
       doll.speed = pts[hip].p.distanceTo(pts[hip].o) / dt
       doll.still = doll.speed < 0.6 ? doll.still + dt : 0
     },
-    // It falls in fixed steps, and is drawn as far between the last two of them as `part` says, or a fast screen would show the steps.
-    draw(part = 1) {
-      for (const q of pts) q.at.lerpVectors(q.was, q.p, part)
+    // It falls in fixed steps, and is drawn as far between the last two of them as `gone` says, or a fast screen would show the steps.
+    draw(gone = 1) {
+      for (const q of pts) q.at.lerpVectors(q.was, q.p, gone)
       o.position.set(0, 0, 0)
       o.quaternion.identity()
       const P = (i) => pts[i].at,
         across = P(limb[1].sh).clone().sub(P(limb[0].sh)),
         spine = P(chest).clone().sub(P(hip))
-      const face = across.cross(spine).normalize()
+      const face = across.cross(spine).normalize(),
+        skiAt = skis.map(([a, b]) => P(a).clone().lerp(P(b), part)),
+        skiDir = skis.map(([a, b]) => P(b).clone().sub(P(a)).normalize()),
+        skiUp = SIDES.map(() => UP)
+      if (kind === 'board') {
+        // It lies under the feet, whichever way those are.
+        skiUp.fill(P(limb[0].foot).clone().add(P(limb[1].foot)).multiplyScalar(0.5).sub(skiAt[0]).normalize())
+        skiAt.push(skiAt[0])
+        skiDir.push(skiDir[0])
+      } else if (kind === 'sledge') {
+        skiAt.push(skiAt[0].clone().addScaledVector(skiDir[0], 0.6).add(V(0, 0.3, 0)))
+        skiDir.push(skiDir[0].clone().multiplyScalar(0.6).add(V(0.5, -0.45, 0)).normalize()) // the rope trails beside it
+      }
       o.show({
         hip: P(hip),
         chest: P(chest),
@@ -199,9 +237,9 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0) {
         tip: limb.map((l) => P(l.tip)),
         shoulder: limb.map((l) => P(l.sh)),
         hipSide: limb.map((l) => P(l.hs)),
-        skiAt: skis.map(([a, b]) => P(a).clone().lerp(P(b), 0.41)),
-        skiDir: skis.map(([a, b]) => P(b).clone().sub(P(a)).normalize()),
-        skiUp: SIDES.map(() => UP),
+        ...{ skiAt, skiDir, skiUp },
+        // The boots of somebody on a board are still in its bindings, with the toes over one side of it.
+        toe: kind === 'board' ? SIDES.map(() => V().crossVectors(skiDir[0], skiUp[0])) : undefined,
       })
     },
   }
