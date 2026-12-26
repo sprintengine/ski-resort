@@ -14,6 +14,9 @@ export function steer(x, y) {
   return { turn: turn && -Math.sign(x) * turn, forward, back }
 }
 
+const RIM = 0.25 // for how many seconds a thumb at the upper edge of the stick has to stay there to skate off fast
+// Whether a thumb does that. `since` is when it got there, or 0. It stays until the thumb leaves the edge.
+export const rim = (x, y, since, now) => (y < -0.35 && Math.hypot(x, y) >= 1 ? since || now : 0)
 const TWICE = 350 // milliseconds between two taps that belong together
 // `press` and `release` are told the key that a button stands for.
 export function thumbs({ press, release }) {
@@ -32,8 +35,12 @@ export function thumbs({ press, release }) {
     y: 0,
     grab: false,
     shape: false,
+    get sprint() {
+      return !!edge && performance.now() - edge > RIM * 1000
+    },
   }
-  let finger = null,
+  let edge = 0,
+    finger = null,
     mid = null,
     does = ''
   const show = () => document.body.classList.toggle('touch', me.on)
@@ -49,10 +56,12 @@ export function thumbs({ press, release }) {
       y = (e.clientY - mid.y) / r,
       l = Math.max(1, Math.hypot(x, y))
     Object.assign(me, steer(x, y), { x, y })
+    edge = rim(x, y, edge, performance.now())
     knob.style.transform = `translate(${(x / l) * r * 0.6}px,${(y / l) * r * 0.6}px)`
   }
   const letGo = () => {
     finger = null
+    edge = 0
     Object.assign(me, steer(0, 0), { x: 0, y: 0 })
     knob.style.transform = ''
     stick.classList.remove('held')

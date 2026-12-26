@@ -28,7 +28,9 @@ export function read({ axes, buttons, mapping }) {
       shape: b(4) || b(5),
       go: b(7),
       brake: b(6),
-      together: b(3),
+      view: b(3),
+      photo: b(4),
+      sprint: b(10),
       before: b(4),
       after: b(5),
       map: b(8),
@@ -41,13 +43,13 @@ export function read({ axes, buttons, mapping }) {
     },
   }
 }
-// What is written on the lowest button, the right one and the highest one.
+// What is written on the lowest button, the right one, the highest one, the left stick, the button over the left trigger and both triggers.
 export const labels = (id = '') =>
   /playstation|dualshock|dualsense|054c/i.test(id)
-    ? { act: 'Cross', flick: 'Circle', together: 'Triangle' }
+    ? { act: 'Cross', flick: 'Circle', view: 'Triangle', sprint: 'L3', photo: 'L1', zoom: 'R2 and L2' }
     : /nintendo|joy-con|057e/i.test(id)
-      ? { act: 'B', flick: 'A', together: 'X' }
-      : { act: 'A', flick: 'B', together: 'Y' }
+      ? { act: 'B', flick: 'A', view: 'X', sprint: 'L stick', photo: 'L', zoom: 'ZR and ZL' }
+      : { act: 'A', flick: 'B', view: 'Y', sprint: 'LS', photo: 'LB', zoom: 'RT and LT' }
 // Which way a menu is moved: back for up and left, and on for down and right.
 export function way({ x, y, held }) {
   if (held.up || held.left) return -1
@@ -78,12 +80,12 @@ export function repeater(first = 400, then = 90) {
 }
 
 const KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' }
-const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, grab: false, shape: false }
+const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, grab: false, shape: false, sprint: false, zoom: 0 }
 const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches
 // A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
 export const inUse = () => !document.hidden && (coarse || document.hasFocus())
 // `on` is whether a pad was the last thing that you used.
-export const pad = { ...REST, on: false, names: labels(), poll, drop, game: null, model: null, sheet: null }
+export const pad = { ...REST, on: false, names: labels(), poll, drop, game: null, model: null, sheet: null, lens: null }
 let was = {}, // the buttons that were down the last time
   moved = 0,
   pressed = {}, // the keys that stand for buttons which are down
@@ -153,10 +155,20 @@ function poll() {
     pad.back = held.no // it leaves the station
     pad.model?.spin(-now.look.x, now.look.y)
     if (pad.game && (hit('map') || (hit('no') && list[0]?.closest('#map')))) pad.game.map()
+  } else if (pad.lens) {
+    // Looking through the camera, either stick turns it.
+    Object.assign(pad, REST, {
+      look: { x: now.look.x || now.x, y: now.look.y || now.y },
+      zoom: (held.go ? 1 : 0) - (held.brake ? 1 : 0),
+    })
+    if (hit('no') || hit('photo') || hit('away')) pad.lens.close()
+    else if (hit('act')) pad.lens.take()
   } else if (pad.game) {
     Object.assign(pad, steer(now.x, now.y), { x: now.x, y: now.y, look: now.look, grab: held.flick, shape: held.shape })
     if (held.go) pad.forward = true
     if (held.brake) pad.back = true
+    // Nobody can hold the stick down for long, so one press lasts until they stop pushing on.
+    pad.sprint = pad.forward && (pad.sprint || hit('sprint'))
     // The buttons with a cross on them are keys, and so is the big one, which does whatever makes sense now.
     for (const k of ['act', ...Object.keys(KEYS)])
       if (hit(k)) {
@@ -167,7 +179,8 @@ function poll() {
         delete pressed[k]
       }
     if (hit('flick')) pad.game.flick(Math.abs(now.x) > 0.2 ? -Math.sign(now.x) : 0)
-    if (hit('together')) pad.game.together()
+    if (hit('view')) pad.game.view()
+    if (hit('photo')) pad.game.photo()
     if (hit('mute')) pad.game.press('KeyN')
     if (hit('map')) pad.game.map()
     if (hit('away')) pad.game.away()

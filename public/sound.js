@@ -102,6 +102,8 @@ function play(name, volume, at, length) {
 // Each of these files holds several takes, one after another, so that the same one is not heard every time.
 const take = (name, takes, gap) => (volume) => play(name, volume, Math.floor(Math.random() * takes) * gap, gap)
 export const tread = take('step', 8, 0.7)
+// The shutter of the camera is the shortest of those steps.
+export const click = () => play('step', 0.3, 0.7, 0.06)
 export const thud = take('fall', 4, 1.2)
 // A rush of air for each whole turn. It is a piece of the wind that swells and dies away.
 export function whoosh() {

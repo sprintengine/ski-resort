@@ -26,6 +26,8 @@ test('the stick steers as a thumb does', () => {
 test('the buttons are found, and a trigger counts once it is half way down', () => {
   assert.ok(read(made([0, 0, 0, 0], [0])).held.act)
   assert.ok(read(made([0, 0, 0, 0], [5])).held.shape && read(made([0, 0, 0, 0], [1])).held.flick)
+  const more = read(made([0, 0, 0, 0], [3, 4, 10])).held
+  assert.ok(more.view && more.photo && more.sprint)
   const p = made([0, 0, 0, 0])
   p.buttons[7].value = 0.6
   assert.ok(read(p).held.go)
@@ -33,10 +35,11 @@ test('the buttons are found, and a trigger counts once it is half way down', () 
   assert.ok(!read(p).held.brake)
 })
 test('a pad that the browser does not know has its stick and one button, and nothing that turns by itself', () => {
-  const p = read(made([0, -1, -1, 1], [0, 6, 12], 'x'))
+  const p = read(made([0, -1, -1, 1], [0, 3, 4, 6, 10, 12], 'x'))
   assert.ok(p.held.act && p.y < -0.9)
   assert.deepEqual(p.look, { x: 0, y: 0 })
   assert.ok(!p.held.brake && !p.held.up && !p.held.flick)
+  assert.ok(!p.held.view && !p.held.photo && !p.held.sprint)
   assert.doesNotThrow(() => read({ axes: [], buttons: [], mapping: '' }))
 })
 test('a menu moves with the stick and with the cross', () => {

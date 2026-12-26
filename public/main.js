@@ -13,9 +13,9 @@ import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
-import { AIR, ELSEWHERE, FALLEN, LEFT, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK } from './flags.js'
+import { AIR, ELSEWHERE, FALLEN, LEFT, PHOTO, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK } from './flags.js'
 import { wildlife } from './wildlife.js'
-import { hear, level, mute, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
+import { click, hear, level, mute, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { thumbs } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
@@ -25,6 +25,9 @@ import * as keys from './keys.js'
 import { menu } from './menu.js'
 import { pacer, dotsFor } from './pace.js'
 import { chase, drag, newRig } from './camera.js'
+import { summits } from './drone.js'
+import { look as through, view } from './views.js'
+import * as lens from './photo.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
 import { free } from './lines.js'
@@ -310,12 +313,15 @@ let playing = false, // until then the title or the model is in front
   fov = 60
 const rig = newRig(),
   course = newCourse(), // the way that you have been going, which the view follows
+  peaks = summits(area().peaks, world.height),
   held = new Set() // the tickets that players have had, less than zero for the left lane
 const MOST = 2400,
   spray = paint.dabs(scene, MOST, 40),
   grooves = [0, 1].map(() => paint.grooves(scene, 1500, 22)), // one for each ski
   bits = Array(MOST).fill(null)
-let flying = 0
+let flying = 0,
+  loose = false, // away from the runs, where you go the way that you look
+  steers = 0 // which way you last steered
 // One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall.
 function fling(p, d, size, life, soft) {
   const k = spray.put(
@@ -625,6 +631,7 @@ function report(now) {
           (doll ? FALLEN : 0) |
           (me.air ? AIR : 0) |
           (me.tuck ? TUCK : 0) |
+          (photo ? PHOTO : 0) |
           (me.trick && !doll && !ride && !wait && !rides?.on ? TRICK | shapeBits(me.trick.shape) : 0) |
           (ride || wait || rides?.on || me.trick || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
       ),
@@ -662,6 +669,9 @@ function showFriends(now, dt) {
         f.o.position.copy(p)
         f.o.rotation.set(0, Math.PI, 0)
         f.o.pose({ sit: 1 })
+      } else if (flags & PHOTO) {
+        stand(f.o, p, V(...world.normal(x, z)), yaw)
+        f.o.pose({ crouch: 0.08 })
       } else {
         stand(
           f.o,
@@ -690,6 +700,7 @@ function showFriends(now, dt) {
         )
       }
     }
+    f.taking = !!(flags & PHOTO)
     f.p = p
     f.at = p.clone().add(V(0, 2.3, 0))
   }
@@ -722,7 +733,7 @@ function point() {
     }
     f.tag.hidden = false
     f.tag.className = way < 0 ? 'left' : way ? 'right' : ''
-    f.tag.lastChild.textContent = far > 50 ? `${far} m` : ''
+    f.tag.lastChild.textContent = (far > 50 ? `${far} m` : '') + (f.taking ? ' takes a photo' : '')
     f.tag.style.transform = `translate(${x}px,${y}px) translate(${way < 0 ? 0 : way ? -100 : -50}%,-100%)`
   }
 }
@@ -731,10 +742,10 @@ function point() {
 // The lessons show how to move. How to look round is only said, once they are over.
 const looking = () =>
   pad.on
-    ? `Look around with the <b>right stick</b>.${net ? '' : ` Press <b>${pad.names.together}</b> to ski together.`}`
+    ? `Look around with the <b>right stick</b>. <b>${pad.names.view}</b> changes the view, and <b>${pad.names.photo}</b> takes out a camera`
     : touch.on
       ? 'Drag on the right to look around'
-      : 'Look around with the <b>arrow keys</b>'
+      : 'Look around with the <b>arrow keys</b>. <b>C</b> changes the view, and <b>P</b> takes out a camera'
 let lessons = null
 const teach = async () => {
   if (!wanted()) return
@@ -747,7 +758,7 @@ const teach = async () => {
 let said = '',
   intro = 0,
   notice = { text: '', until: 0 }
-const tell = (text) => (notice = { text, until: performance.now() + 7e3 })
+const tell = (text, ms = 7e3) => (notice = { text, until: performance.now() + ms })
 for (const back of ['keydown', 'pointerdown']) addEventListener(back, () => notice.until === Infinity && tell(notice.text), true)
 const say = (h) => {
   if (h && !pad.on) h = keys.words(h) // a pad has letters of its own
@@ -782,6 +793,7 @@ addEventListener('keydown', (e) => {
   // The menu listens for itself, and says so when it has used a key.
   if (!playing || pause.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
+  if (photo) return photoKey(e, code)
   if (map) {
     if (/KeyM|Escape/.test(code) && !e.repeat) toggleMap()
     return
@@ -799,6 +811,8 @@ function press(code) {
     key.Space = false
   }
   if (code === 'KeyM') toggleMap()
+  if (code === 'KeyC') nextView()
+  if (code === 'KeyP') togglePhoto()
   if (code === 'KeyN') mute()
   if (code === 'KeyE' && ride) ride.done = true
 }
@@ -828,18 +842,23 @@ let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
-  if (map || pause.on) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, quick: '' }
+  if (halted()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
   const thumb = pad.on ? pad : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
-    now = flick
+    now = flick,
+    // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
+    grab = !!(key.ShiftLeft || key.ShiftRight),
+    sprint = (grab || thumb.sprint) && !me.air && !me.gripped
   if (dt) flick = ''
   return {
     turn: thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
-    forward: (!!key.KeyW || thumb.forward) && !(thumb.on && back),
+    sprint,
+    face: loose && view.now !== 'drone' ? rig.yaw + rig.look.yaw : undefined,
+    forward: (!!key.KeyW || thumb.forward || sprint) && !(thumb.on && back),
     back,
     tuck: !!key.Space,
-    grab: !!(key.ShiftLeft || key.ShiftRight || thumb.grab),
+    grab: grab || thumb.grab,
     shape: !!(key.KeyQ || thumb.shape),
     quick:
       (thumb.on
@@ -855,6 +874,7 @@ settings.on(['camera.speed', 'camera.invert'], () => {
   swing.yaw = settings.get('camera.speed') / 100
   swing.up = settings.get('camera.invert') ? -swing.yaw : swing.yaw
 })
+const turnView = (yaw, up) => view.turn(yaw) || drag(rig, yaw, up)
 canvas.onpointerdown = (e) => {
   if (!playing || hold) return
   canvas.setPointerCapture(e.pointerId)
@@ -863,7 +883,7 @@ canvas.onpointerdown = (e) => {
 }
 canvas.onpointermove = (e) => {
   if (e.pointerId !== hold?.id) return
-  drag(rig, (hold.x - e.clientX) * 0.005 * swing.yaw, (e.clientY - hold.y) * 0.004 * swing.up)
+  turnView((hold.x - e.clientX) * 0.005 * swing.yaw, (e.clientY - hold.y) * 0.004 * swing.up)
   hold.x = e.clientX
   hold.y = e.clientY
 }
@@ -938,6 +958,96 @@ function toggleMap() {
       tell('The map did not load. Try again in a while')
     })
 }
+/* ---------- the camera in your hand ---------- */
+// You stand still behind it, as you do in front of the map, and everybody else goes on. On a lift it rides along with you.
+let photo = null
+// Whether something is in front of the game, so that the skier waits.
+const halted = () => !!(map || photo || pause.on)
+const nextView = () => tell(view.next(), 1500)
+// What you sit in or stand on. From inside a cabin there is little to see but its walls, so there the camera of the ride keeps its place.
+const seat = () =>
+  ride
+    ? 'chair'
+    : rides?.riding
+      ? { chair: 'chair', drag: 'snow' }[rides.on.lift?.kind] || 'cabin'
+      : wait || rides?.on
+        ? 'queue'
+        : 'snow'
+function togglePhoto() {
+  if (photo) return closePhoto()
+  if (!playing || travelling || halted() || doll || dead || me.air || seat() === 'queue') return
+  for (const k in key) key[k] = false
+  touch.drop()
+  pad.drop()
+  if (hold) canvas.onpointerup({ pointerId: hold.id })
+  const to = cam.getWorldDirection(V()),
+    l = lens.newLens(Math.atan2(to.x, to.z)),
+    b = (name) => `<b>${name}</b>`,
+    hint = pad.on
+      ? `${b(pad.names.act)} takes the photo, ${b(pad.names.zoom)} zoom, and ${b(pad.names.flick)} puts the camera away`
+      : touch.on
+        ? 'Drag to look around, and use two fingers to zoom'
+        : keys.words(`${b('Space')} takes the photo, ${b('+')} and ${b('−')} zoom, and ${b('P')} puts the camera away`)
+  photo = { lens: l, seat: seat(), busy: false, glass: lens.finder(l, { take: takePhoto, close: closePhoto, hint }) }
+  pad.lens = { take: takePhoto, close: closePhoto }
+}
+function closePhoto() {
+  if (!photo) return
+  photo.glass.remove()
+  photo = pad.lens = null
+  hero.visible = true
+  for (const k in key) key[k] = false
+}
+function photoKey(e, code) {
+  if (code === 'Escape' || code === 'KeyP') return void (e.repeat || closePhoto())
+  if (e.target.closest?.('#photo button') && /^(Enter|Space)$/.test(e.code)) return // the browser presses it
+  if (/^(Space|Enter|NumpadEnter)$/.test(code)) {
+    e.preventDefault()
+    if (!e.repeat) takePhoto()
+  } else if (/^[+=]$/.test(e.key)) lens.zoom(photo.lens, 0.9)
+  else if (/^[-_]$/.test(e.key)) lens.zoom(photo.lens, 1.1)
+  else if (/^(Arrow\w+|Key[WASD])$/.test(code)) {
+    e.preventDefault()
+    if (!e.repeat) key[keys.press(e.code)] = true
+  } else if (code === 'KeyN' && !e.repeat) mute()
+}
+// The picture is drawn once more, as sharp as it can be. The canvas only holds it until this is over, so nothing here may wait.
+function takePhoto() {
+  if (!photo || photo.busy) return
+  const mine = photo,
+    { glass } = mine,
+    hour = clock.hourAt(seconds())
+  mine.busy = true
+  gl.setPixelRatio(
+    Math.min(
+      dotsFor(100, 0, touch.on ? 2 : 4, innerWidth, innerHeight),
+      gl.capabilities.maxTextureSize / Math.max(innerWidth, innerHeight),
+    ),
+  )
+  gl.setSize(innerWidth, innerHeight, false)
+  draw()
+  const blob = new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.93))
+  lens.onPhoto.tell({ canvas, camera: cam, hour, blob })
+  size()
+  draw()
+  taken = drawn = 0 // that frame was late for a good reason
+  click()
+  glass.flash()
+  blob
+    .then(async (b) => {
+      if (!b) throw new Error('the picture was empty')
+      glass.show(b)
+      const where = await lens.save(b, lens.nameFor(area().id, hour), touch.on)
+      deeds.deed('photo')
+      if (where) glass.say(where)
+    })
+    .catch((e) => {
+      console.error(e)
+      glass.say('The photo did not come out')
+    })
+    .finally(() => (mine.busy = false))
+}
+
 // Escape stops the world for someone who is alone, and there is nothing to draw then. Friends share one clock and one lift, so
 // together it all goes on, and you wait where you are.
 const pause = menu({
@@ -954,6 +1064,7 @@ const pause = menu({
       globalThis.desktop && ['Leave the game', () => desktop.quit()],
     ].filter(Boolean),
   opened() {
+    closePhoto()
     if (hold) canvas.onpointerup({ pointerId: hold.id })
     for (const k in key) key[k] = false
     touch.drop()
@@ -995,7 +1106,8 @@ settings.on(
 settings.on('game.lessons', () => playing && !lessons && teach(), false)
 // A browser that leaves the full screen on Escape keeps the key to itself. One press is meant to do both.
 document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement && playing && !map && !pause.on) pause.open()
+  if (document.fullscreenElement || !playing || map || pause.on) return
+  photo ? closePhoto() : pause.open()
 })
 if (globalThis.desktop) addEventListener('blur', () => playing && !net && !map && !pause.on && pause.open())
 // Goes back to where the day began, with whatever is left of it.
@@ -1030,6 +1142,14 @@ function begin(name) {
     chart = $('#chart'),
     button = $('#pause')
   chart.hidden = button.hidden = false
+  for (const [q, f] of [
+    ['#view', nextView],
+    ['#snap', togglePhoto],
+  ])
+    $(q).onclick = () => {
+      $(q).blur()
+      f()
+    }
   button.onclick = () => {
     button.blur()
     pause.open()
@@ -1052,7 +1172,8 @@ function begin(name) {
     flick(side) {
       if (!wait && !ride && !doll && !rides?.on) flick = (side || -me.last) > 0 ? 'left' : 'right'
     },
-    together: () => !b.hidden && !b.disabled && b.click(),
+    view: nextView,
+    photo: togglePhoto,
     away: () => lessons?.dismiss() || pause.open(),
     map: toggleMap,
   }
@@ -1180,10 +1301,12 @@ function tick(now) {
   frame(now)
 }
 // How far a skier's body is turned from the skis to face the way that they are going. Someone who is crossing flat snow looks ahead.
-function turned(x, z, yaw, speed) {
+// Beside the runs `free` leaves the runs out of it, and then only the slope counts.
+const wild = Object.create(world, { runs: { value: null }, lean: { value: 0 } })
+function turned(x, z, yaw, speed, free = false) {
   const h = world.height,
     steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
-  return facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
+  return facing(yaw, way(free ? wild : world, x, z)) * clamp(Math.max(free ? 0 : (speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
 }
 // How much they kick off from their skis, and do not only push with the poles.
 const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
@@ -1256,14 +1379,16 @@ function frame(now) {
     rides.step(me, sec, dt, asked(), rig)
     acc = 0
   } else if (wait) stepQueue(chair, dt)
-  else if (map || pause.on) acc = 0
+  else if (halted()) acc = 0
   else if (!ride) {
     acc += dt
     while (acc > 1 / 120 && !doll) {
       const { x, z } = me.p,
         { yaw } = me
       tip.copy(me.n)
-      step(me, asked(1 / 120), world, 1 / 120, heard)
+      const input = asked(1 / 120)
+      steers = input.turn
+      step(me, input, world, 1 / 120, heard)
       veer = Math.atan2(Math.sin(me.yaw - yaw), Math.cos(me.yaw - yaw)) * 120
       tip.subVectors(me.n, tip).multiplyScalar(120)
       // Nobody skis on ground that has not come yet. It is asked for long before, so this only happens when the network has gone.
@@ -1306,7 +1431,7 @@ function frame(now) {
     // On ice you totter from side to side, more and more until you fall.
     look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15) * dt * 60
     // The body keeps facing down the run while the skis turn under it.
-    const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed)
+    const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed, loose)
     look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
     look.over += (Math.max(me.over, me.drive) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
@@ -1342,15 +1467,19 @@ function frame(now) {
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
-      kick: kicks(speed),
+      kick: Math.max(kicks(speed), me.sprint),
       over: look.over * (1 - Math.abs(me.pace)),
       pace: me.pace,
       stride: me.stride,
     })
   }
+  // Whoever is carried off the lift, or knocked over, needs both hands.
+  if (photo && (doll || photo.seat !== seat())) closePhoto()
+  if (photo) hero.visible = photo.seat === 'cabin'
   const body = doll ? doll.seen : ride ? me.p : shown(),
     ground = world.height(body.x, body.z)
   U.me.value.set(body.x, ride || rides?.riding ? 9 : Math.max(0, body.y - ground), body.z)
+  U.who.value.set(body.x, body.y + 0.9, body.z, photo ? 0 : 1)
   drift(dt)
   if (WIDE) {
     world.follow(body.x, body.z, me.v.x, me.v.z, dt, Math.min(1.2, 80 * dt)) // at most 8 % of a frame
@@ -1382,7 +1511,7 @@ function frame(now) {
   lessons?.step(
     me,
     dt,
-    !!(map || pause.on || words || doll || ride || wait || rides?.on),
+    !!(halted() || view.now === 'drone' || words || doll || ride || wait || rides?.on),
     pad.on ? 'pad' : touch.on ? 'touch' : 'keys',
     pad.names,
   )
@@ -1392,8 +1521,8 @@ function frame(now) {
   if (soundNow(now, 60))
     hear({
       hour,
-      speed: ride || rides?.riding ? 6 : map || pause.on ? 0 : doll ? doll.speed * 0.6 : speed,
-      onSnow: !map && !pause.on && !me.air && !ride && !doll && !wait && !rides?.on,
+      speed: ride || rides?.riding ? 6 : halted() ? 0 : doll ? doll.speed * 0.6 : speed,
+      onSnow: !halted() && !me.air && !ride && !doll && !wait && !rides?.on,
       piste: me.piste,
       slip: me.slip,
       ice: me.lost,
@@ -1403,15 +1532,25 @@ function frame(now) {
       riding: !!ride || !!rides?.riding,
     })
 }
-const pan = { yaw: 0, up: 0 }
+const pan = { yaw: 0, up: 0 },
+  inHand = { eye: V(), at: V(), fov: 0 } // where the camera in your hand is
 function aim(body, speed, dt) {
   // The arrow keys move the camera round you and up and down, and it starts and stops gently.
   const want = {
     yaw: ((key.ArrowLeft ? 1 : 0) - (key.ArrowRight ? 1 : 0) - pad.look.x) * swing.yaw,
     up: ((key.ArrowUp ? 1 : 0) - (key.ArrowDown ? 1 : 0) + pad.look.y) * swing.up,
   }
+  if (photo) {
+    // Here up means up, and not that the camera climbs over you.
+    want.yaw += ((key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0)) * swing.yaw
+    want.up = ((key.ArrowUp || key.KeyW ? 1 : 0) - (key.ArrowDown || key.KeyS ? 1 : 0) - pad.look.y) * swing.up
+  }
   for (const k in pan) pan[k] += (want[k] - pan[k]) * ease(8, dt)
-  if (want.yaw || want.up || Math.abs(pan.yaw) + Math.abs(pan.up) > 0.02) drag(rig, pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)
+  const turns = want.yaw || want.up || Math.abs(pan.yaw) + Math.abs(pan.up) > 0.02
+  if (turns && photo)
+    lens.turn(photo.lens, pan.yaw * 1.1 * lens.steady(photo.lens) * dt, pan.up * 0.9 * lens.steady(photo.lens) * dt)
+  else if (turns) turnView(pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)
+  let chased = false
   if (rides?.view(rig, me, dt)) {
     // It has moved the camera.
   } else if (ride) {
@@ -1432,19 +1571,51 @@ function aim(body, speed, dt) {
       .multiplyScalar(1 - turn)
       .add(body)
   } else {
+    chased = true
     if (!rig.on) Object.assign(course, newCourse())
-    // It looks along the run, whatever the skis are doing, and down the hill beside it. Only someone who is
+    // It looks along the run, whatever the skis are doing, and beside the runs it stays where it was pointed until they have gone
+    // another way for a while. Only someone who is
     // walking is seen from behind. The view stays where it is while they are slow, unless they have only just set off.
     const walking = me.poling > 0.2 && speed < 4.5,
-      ahead = follow(course, world, body.x, body.z, dt, me.yaw).view,
-      yaw = wait ? Math.PI : walking ? me.yaw : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw
-    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, 1.9)
-    else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0)
+      ahead = follow(course, world, body.x, body.z, dt, me.yaw).view
+    loose = !doll && !wait && !rides?.on && (loose ? course.on < 0.65 : course.on < 0.35)
+    const stays = loose && (rig.look.idle < 3 || (walking && !steers)),
+      yaw = wait
+        ? Math.PI
+        : stays
+          ? rig.yaw
+          : walking
+            ? me.yaw
+            : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
+              ? ahead
+              : rig.yaw
+    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...view.arm, foot: true, over: 1.9 })
+    else
+      chase(rig, body, yaw, speed, dt, world.height, { ...view.arm, foot: !!wait || walking, over: wait ? 1.9 : 0, free: loose })
   }
+  loose &&= chased
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
-  cam.position.copy(rig.eye)
-  cam.lookAt(rig.at)
-  cam.fov = fov
+  let {
+    eye,
+    at,
+    fov: wide,
+  } = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased)
+  if (photo) {
+    const { lens: l } = photo
+    lens.zoom(l, Math.exp(-1.2 * pad.zoom * dt))
+    lens.settle(l, dt)
+    if (photo.seat === 'cabin') eye.copy(rig.eye)
+    else
+      eye.set(body.x + 0.25 * Math.sin(l.yaw), body.y + (photo.seat === 'chair' ? 1.35 : 1.62), body.z + 0.25 * Math.cos(l.yaw))
+    lens.point(l, eye, at)
+    wide = l.fov
+    photo.glass.step()
+  }
+  U.zoom.value = photo ? lens.finer(wide) : 1
+  // Here the place of the eye is settled, whichever camera it is. Whatever keeps it out of the walls comes now, and moves `eye`.
+  cam.position.copy(eye)
+  cam.lookAt(at)
+  cam.fov = wide
   if (shot) {
     cam.position.set(...shot.p)
     cam.lookAt(...shot.l)
@@ -1567,6 +1738,10 @@ window.G = {
   enrich,
   sharp: () => gl.getPixelRatio(),
   pause,
+  view,
+  peaks,
+  photo: () => photo,
+  onPhoto: lens.onPhoto,
   fps: async (ms = 2000) => {
     const a = frames,
       t = performance.now()
