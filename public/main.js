@@ -31,7 +31,7 @@ import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { AIR, ELSEWHERE, FALLEN, kindBits, kindOf, LEFT, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
-import { wildlife } from './wildlife.js'
+import { HERDS, wildlife } from './wildlife.js'
 import { banked, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { input, offers } from './input.js'
@@ -66,6 +66,7 @@ import * as records from './records.js'
 import { load, save } from './progress.js'
 import { nearest, places, runsFrom } from './places.js'
 import { after, tripCard } from './journey.js'
+import { newJournal } from './journal.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -1101,6 +1102,7 @@ function showFriends(now, dt) {
       }
     }
     f.taking = !!(flags & PHOTO)
+    f.air = !!(flags & AIR)
     if (chair || flags & (AIR | FALLEN | QUEUE | ELSEWHERE) || p.distanceTo(cam.position) > 200) offSnow(f.trail)
     else if (f.v.lengthSq() > 1) {
       const heading = Math.atan2(f.v.x, f.v.z)
@@ -1504,6 +1506,8 @@ function takePhoto() {
   // A graphics card that has just gone away draws nothing, and nobody wants a black photo.
   const black = gl.getContext().isContextLost(),
     blob = new Promise((done) => (black ? done(null) : canvas.toBlob(done, 'image/jpeg', 0.93)))
+  // What is in the picture is worked out right here as well, for the sketchbook.
+  const found = black ? null : journal.take(insight(), canvas)
   if (!black) lens.onPhoto.tell({ canvas, camera: cam, hour, blob })
   size()
   draw()
@@ -1513,16 +1517,67 @@ function takePhoto() {
   blob
     .then(async (b) => {
       if (!b) throw new Error('the picture was empty')
-      glass.show(b)
-      const where = await lens.save(b, lens.nameFor(area().id, hour), touch.on)
+      const { page, more, stamp, kept } = found,
+        { n, of } = journal.count
+      glass.show(b, page && { head: `In your sketchbook, ${n} of ${of}`, text: page.text + (more > 0 ? `, and ${more} more` : '') })
+      if (page) banked(stamp ? 5 : 2)
       deeds.deed('photo')
-      if (where) glass.say(where)
+      const room = await kept
+      if (stamp) glass.say(`A new stamp in the sketchbook: ${stamp.name}`, 5000)
+      else if (!room) glass.say('There is no room for this photo in the sketchbook', 4000)
+      else if (!page) glass.say('In your sketchbook')
+      if (stamp?.lens) lens.lengthen(stamp.lens)
+      if (!settings.get('game.photos')) return
+      const where = await lens.save(b, lens.nameFor(area().id, hour), touch.on)
+      if (where && !page) glass.say(where)
     })
     .catch((e) => {
       console.error(e)
       glass.say('The photo did not come out')
     })
     .finally(() => (mine.busy = false))
+}
+
+/* ---------- the sketchbook ---------- */
+// What the camera sees, as plain numbers.
+const seenBy = new THREE.Matrix4()
+const insight = () => ({
+  eye: cam.position.toArray(),
+  matrix: seenBy.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements,
+  ...{ fov: cam.fov, hour: clock.hourAt(seconds()), sun: U.sun.value.toArray(), disc: U.disc.value },
+})
+// Everything that is about, for whoever wants to know what is in a photo.
+function about() {
+  const all = herd.list(),
+    { x, y, z } = cam.position,
+    somebody = (kind, id, name, o, more) => Math.hypot(o.x - x, o.z - z) < 150 && all.push({ kind, id, name, p: [o.x, o.y + 0.9, o.z], tall: 1.75, ...more })
+  for (const [i, o] of crowd.entries()) if (o.out) somebody('skier', i, 'A skier', o, { speed: o.p.down || o.p.still > 0.7 ? 0 : o.p.speed })
+  for (const o of PEOPLE.values()) somebody('skier', '', 'A skier', o)
+  for (const o of rides?.folk || []) somebody('skier', '', 'A skier', o)
+  for (const f of friends.values()) if (f.p && f.o.visible) somebody('friend', f.id, f.name, f.p, { air: f.air, speed: f.v?.length() || 0 })
+  for (const o of rides?.shown([x, y, z]) || []) all.push({ name: { chair: 'A chair', drag: 'A ski lift', cabin: 'A cabin', cable: 'A cable car', train: 'A train' }[o.kind], ...o })
+  const moving = clock.untilLast(seconds()) > clock.untilLast(clock.EMPTIES - 0.1)
+  for (const [i, c] of lift.chairs.entries()) {
+    const p = c.o.position
+    if (p.distanceTo(cam.position) > 220) continue
+    const taken = c.up ? lanes.filter((l) => l.some((o) => o.ticket === c.ticket)).length : 0
+    all.push({ kind: 'chair', id: i, name: 'A chair', p: [p.x, p.y - 2.4, p.z], tall: 3, moving, taken })
+  }
+  return all
+}
+const journal = newJournal({
+  ...{ area: area().id, world, about, survey: world.about?.places, yaw: WIDE ? undefined : 0 },
+  places: (x, z) => nearest(spots, x, z, WIDE ? 600 : 60)?.name,
+})
+for (const s of journal.stamps()) if (s.has && s.lens) lens.lengthen(s.lens)
+async function openBook() {
+  try {
+    const { sketchbook } = await import('./sketchbook.js')
+    if (pause.on) await sketchbook(journal, { name: area().name })
+  } catch (e) {
+    console.error(e)
+    tell('That did not load. Try again in a while')
+  }
 }
 
 // Escape stops the world for someone who is alone, and there is nothing to draw then. Friends share one clock and one lift, so
@@ -1535,6 +1590,7 @@ const pause = menu({
       ['Settings', () => pause.open('last'), true],
       ['Tricks', () => pause.show('Tricks', moves(pad.names, hero.kind)), true],
       ['Your rider', dressUp, true],
+      ['Sketchbook', openBook, true],
       ['Map', toggleMap],
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
@@ -1968,7 +2024,7 @@ function turned(x, z, yaw, speed, free = false) {
 }
 // How much they kick off from their skis, and do not only push with the poles.
 const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
-const herd = WIDE ? () => {} : wildlife(scene, world)
+const herd = WIDE ? wildlife(scene, world, HERDS[area().id] || [], hand ? 2 : 3) : wildlife(scene, world)
 // The page only has to lay itself out again when a number has changed.
 const written = {}
 const write = (where, text) => {
@@ -2178,8 +2234,10 @@ function frame(now) {
     world.follow(body.x, body.z, me.v.x, me.v.z, dt, Math.min(1.2, 80 * dt) * (hand && frames < 300 ? 0.5 : 1)) // at most 8 % of a frame, and less while a phone gets going
     paint.move(world.origin)
   }
-  herd(body, now / 1000, dt)
+  herd.step(body, now / 1000, dt)
   aim(body, speed, dt)
+  const spotted = photo && !photo.busy && journal.look(insight(), now)
+  if (spotted) photo.glass.sees(spotted)
   lookAhead(now)
   ropes?.swing(dt)
   snowTime += dt
@@ -2487,6 +2545,10 @@ window.G = {
   view,
   peaks,
   photo: () => photo,
+  takePhoto,
+  journal,
+  insight,
+  herd,
   onPhoto: lens.onPhoto,
   use,
   race,

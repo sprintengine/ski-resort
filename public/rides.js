@@ -1355,6 +1355,32 @@ export function rides(
       else if (W.leaves(on)) return leaves()
       return true
     },
+    // The chairs, cabins and trains within `far` metres of a place, for whoever takes a photo of them: { kind, p, moving, taken, tall }.
+    shown([x, y, z], far = 220) {
+      const all = [],
+        put = (kind, id, a, b, c, more) => hypot(a - x, b - y, c - z) < far && all.push({ kind, id, p: [a, b, c], ...more })
+      for (const l of lifts) {
+        const moving = !halted()
+        if (l.kind === 'cable') {
+          for (const [i, { p }] of (l.cabins || []).entries()) put('cable', `${l.id} ${i}`, p.x, p.y - M.BIG.drop / 2, p.z, { moving: p.moving, taken: 0, tall: 4 })
+          continue
+        }
+        const { mid, reach } = l.way
+        if (hypot(mid[0] - x, mid[2] - z) - reach > far) continue
+        for (let i = 0; i < l.loop.n; i++) {
+          const c = l.loop.carrier(i, ran()),
+            who = [0, 1].filter((s) => (c.up && l.seats?.[s].has(c.ticket)) || taken.has(`${l.id} ${i} ${s}`)).length
+          put(l.kind === 'gondola' ? 'cabin' : l.kind, `${l.id} ${i}`, c.x, c.y - 2.4, c.z, { moving, taken: who, tall: 3 })
+        }
+      }
+      trains.sections?.forEach((s, i) => {
+        const line = trains.lines[s.line],
+          { d } = trains.train(s, sec),
+          spot = line.spot(d)
+        if (!spot[3]) put('train', `train ${i}`, spot[0], railY(s.line, d) + 2, spot[1], { moving: true, taken: 0, tall: 3.4 })
+      })
+      return all
+    },
     // How loud the machines are, from 0 to 1.
     get hum() {
       const lift = on?.mode === 'ride' ? (on.lift.cable ? 0.28 : 0.5) : 1 - hum.lift / 90,

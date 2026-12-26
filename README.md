@@ -110,8 +110,12 @@ Off the runs it stays where you point it, and pushing on takes you there. If you
 hide you give way, and behind a house it comes closer, or swings round, so that you always see yourself. The drone keeps a mountain
 behind you, and turning it chooses another one.
 
-You stand still behind the camera in your hand, and everybody else goes on. On a lift you can take it out as well. A photo is as sharp as a
-4K screen, and goes to your downloads, to your pictures in the desktop game, or to whatever a phone shares it with.
+You stand still behind the camera in your hand, and everybody else goes on. On a lift you can take it out as well. It tells you what it
+sees, and the menu has a sketchbook that asks for about twenty photos on each mountain: a peak in the last sun, somebody going past, an ibex
+at dawn. A photo that fits takes the place of the pencil drawing. The camera gets a longer lens when you have ten of them.
+The book keeps small copies in the browser, and you can save or share one from there. A setting also saves every photo as a file, as sharp
+as a 4K screen. The desktop game does that by itself. Deer live in the woods, and in the Wengen valley there are ibex and
+chamois on the steep ground.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
@@ -259,6 +263,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
   `public/views.js` chooses between the near view, the far one and the drone, which is in `public/drone.js`.
 - `public/photo.js` is the camera in your hand. `onPhoto` in it tells whoever wants to know about each photo.
+- `public/subjects.js` works out what is in a photo, and `public/challenges.js` has the pages of the sketchbook that ask for it. Another page
+  is one more line there. `public/journal.js` keeps which are done, `public/album.js` the pictures, which stay in the browser, and
+  `public/sketchbook.js` draws the book, with the pencil drawings from `public/pencil.js`.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
@@ -277,7 +284,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   end of every run to a station or a lift.
 - `public/solids.js` knows what is solid of a building: its walls, its roof and its balconies. Skiers are pushed out of them, and the
   camera comes closer rather than look through them.
-- `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
+- `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer, the ibex and the
+  chamois.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
   at any time, and `public/machines.js` builds them.
 - `public/places.js` lists the places on the map that you can go to, and `public/journey.js` has the card for the one that you chose and

@@ -104,4 +104,13 @@ settings
     default: 100,
   })
   .add({ id: 'camera.invert', tab: 'Camera', label: 'Turn up and down round', type: 'switch', default: false })
+  .add({
+    id: 'game.photos',
+    tab: 'Game',
+    label: 'Save every photo as a file too',
+    hint: 'They go into your sketchbook in any case, and you can save one from there.',
+    type: 'switch',
+    default: ({ desktop }) => !!desktop,
+    here: true,
+  })
   .add({ id: 'game.lessons', tab: 'Game', label: 'Show the lessons again', type: 'button', press: () => again() })
