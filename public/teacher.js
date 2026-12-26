@@ -318,7 +318,7 @@ export function card(lesson, by, names, still, kind = 'ski') {
   }
   move(o.querySelector('.past'), (p) => ({ y: p.s - whole }))
   move(o.querySelector('.track'), (p) => ({ y: p.s - whole }))
-  each('.ski').forEach((e, k) =>
+  each('.ski:not(.shade)').forEach((e, k) =>
     move(e, (p) => {
       const q = p.skis[k]
       return { x: q.x, y: p.s - q.s - 0.25 * p.high, turn: q.yaw, size: 1 - 0.16 * p.low + 0.36 * p.high }
