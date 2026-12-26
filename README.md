@@ -338,6 +338,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from a folder such as `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
+- `public/daylight.js` has what the richest pictures do with the sun: paint that stands up from the canvas, beams in the haze, and shadows
+  with the shape of what throws them. An address with `?area=home&sandbox` opens `public/sandbox.js`, where each of them can be switched on
+  and off, and measured.
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
   chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
   `public/headroom.js` finds out while you ski what it can do. `public/blocks.js` knows where loose rocks lie.

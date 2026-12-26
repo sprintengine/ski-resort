@@ -9,13 +9,24 @@
 // `phone` is for a device that is held in the hands, and for a computer that cannot do more. Fewer dots hardly help a phone, which has
 // to work out every corner of every stroke, so it has far fewer of those. `spare` also thins out the ground, the sky and the houses.
 // Nobody gets it by the graphics card. headroom.js does that, and climbs to `hand` where there is room.
+const FULL = { relief: 2, rays: 1, cast: 2048 }
+// `relief` is how much depth the paint has: 1 lights its ridges, and 2 lets it throw shadows as well. `rays` is whether the sun
+// throws beams through the haze, and `cast` is how many dots wide the picture is that gives the shadows of trees and houses a shape.
+// All three are in daylight.js, and cost nothing where they are not named.
 export const QUALITY = {
   phone: { sharp: 1, least: 0.5, grain: 3, close: false, trees: 0.25, live: 3, tracks: 400, near: 0.25, houses: 0, folds: false, far: 70, plain: true, spare: true, dots: 0.6e6 },
   hand: { sharp: 0.9, least: 0.5, grain: 1.5, close: false, trees: 0.4, live: 5, tracks: 700, near: 0.4, houses: 0, folds: false, far: 120, plain: true, dots: 0.9e6 },
   low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 0.6, live: 10, tracks: 1200, near: 0.5, houses: 0, folds: false, far: 160, plain: true },
   medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 0.8, live: 20, tracks: 2200, near: 0.75, houses: 55, folds: true, far: 500 },
   high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 1.1, live: 34, tracks: 3600, near: 1, houses: 80, folds: true },
-  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 1.35, live: 48, tracks: 5000, near: 1.5, houses: 120, folds: true },
+  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 1.35, live: 48, tracks: 5000, near: 1.5, houses: 120, folds: true, ...FULL },
+}
+// What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
+export const LIGHTS = {
+  auto: {},
+  plain: { relief: 0, rays: 0, cast: 0 },
+  paint: { relief: 2, rays: 0, cast: 0 },
+  full: FULL,
 }
 // How big the player likes the strokes, on top of that. They are far enough apart to be told from each other at a glance. The fine ones
 // cost three quarters as much again.
@@ -30,10 +41,10 @@ export const guess = (card = '', touch = false) =>
         ? 'high'
         : 'medium'
 // Everything about one choice. A name that nobody knows, such as one from a newer version, counts as the middle one.
-export function choice(quality, strokes) {
+export function choice(quality, strokes, light) {
   const tier = Object.hasOwn(QUALITY, quality) ? QUALITY[quality] : QUALITY.medium,
     size = Object.hasOwn(STROKES, strokes) ? STROKES[strokes] : 1
-  return { ...tier, grain: tier.grain * size }
+  return { ...tier, ...(Object.hasOwn(LIGHTS, light) && LIGHTS[light]), grain: tier.grain * size }
 }
 
 // The picture gets less sharp when frames come late, and sharper again once they have come in time for a while. `at` is how sharp

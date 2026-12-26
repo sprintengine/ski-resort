@@ -190,6 +190,7 @@ const card = () => {
   return c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)
 }
 const wish = new URLSearchParams(location.search)
+let tried = {} // what the sandbox changes about the quality
 let quality, sharp, mine, others // the last two are your own tracks and those of everybody else
 // A phone or a tablet does not say how strong it is, so it finds out while it is being played on.
 const remembered = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) } // it may not even let itself be touched
@@ -211,7 +212,8 @@ const size = () => {
 export function enrich(name, strokes) {
   climbing = hand && (!name || name === 'auto')
   const step = headroom.LADDER[room?.at]
-  quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes)
+  quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes, settings.get('graphics.light'))
+  Object.assign(quality, tried)
   paint.rich(quality)
   others?.limit(quality.tracks)
   mine?.limit(quality.tracks)
@@ -1923,7 +1925,7 @@ new ResizeObserver(() => {
 }).observe($('#c'))
 settings.on('graphics.scale', redraw, false)
 settings.on(
-  ['graphics.quality', 'graphics.strokes'],
+  ['graphics.quality', 'graphics.strokes', 'graphics.light'],
   () => {
     enrich(settings.get('graphics.quality'), settings.get('graphics.strokes')) // which counts more than the address from now on
     wish.delete('quality')
@@ -2003,6 +2005,7 @@ function begin(name) {
     note(true)
   }
   gl.setAnimationLoop(tick)
+  if (wish.has('sandbox')) import('./sandbox.js').then((m) => m.sandbox(window.G, paint)).catch(console.error)
 }
 // A phone only builds what it needs to draw something when it is first drawn, and stands still for it. So one of everything that comes
 // later, such as a fall, is drawn once while the picture is still covered.
@@ -2853,6 +2856,7 @@ function draw() {
   snow(cam)
   around?.draw(cam, U.stars.value)
   ropes?.draw(cam.position)
+  paint.castNear(gl, cam, world.parts)
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
@@ -2990,6 +2994,11 @@ window.G = {
     return { all: +all.toFixed(1), cpu: +(cpu / n).toFixed(1), calls: gl.info.render.calls, triangles: gl.info.render.triangles }
   },
   enrich,
+  // Changes some of what quality.js says, for the sandbox.
+  tryOut: (o, name, strokes) => {
+    tried = o
+    enrich(name, strokes)
+  },
   room: () => room,
   asked,
   sharp: () => gl.getPixelRatio(),

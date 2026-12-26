@@ -102,6 +102,14 @@ export function solidity() {
         }
       return first
     },
+    // Every part that is within `r` of a place, for whoever draws their shadows.
+    near(x, z, r) {
+      const all = new Set()
+      for (let i = floor((x - r) / SQUARE); i <= floor((x + r) / SQUARE); i++)
+        for (let j = floor((z - r) / SQUARE); j <= floor((z + r) / SQUARE); j++)
+          for (const b of squares.get(i * 65536 + j) || NONE) if (b.w >= THIN || b.d >= THIN) all.add(b)
+      return all
+    },
     // Whether a point in the air is in something or within `r` of it.
     within: (x, y, z, r = 0) =>
       at(x, z).some((b) => {
