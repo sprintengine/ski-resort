@@ -87,14 +87,15 @@ const AREA = area(),
 // every open slope there, so they are less deep, or the slopes would look striped. Below the tree line the woods and the houses keep the
 // wind off, and it leaves hardly any: they were blue bands right across the meadows of the villages. `above` is how high the place is.
 const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
+export { HAZE, UV }
 const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze as far as this.
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 1, near: 1, far: Infinity, plain: false, spare: false, houses: 55, relief: 0, rays: 0, cast: 0 }
-export function rich({ grain, close, trees, near, far = Infinity, plain = false, spare = false, houses, relief = 0, rays = 0, cast = 0 }) {
+export const RICH = { close: true, trees: 1, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0 }
+export function rich({ grain, close, trees, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0 }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, near, far, plain, spare, houses, relief, rays, cast })
+  Object.assign(RICH, { close, trees, near, far, spare, fine, houses, relief, rays, cast })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -121,6 +122,7 @@ export const U = {
   mT: { value: null },
   brush: { value: null },
   res: { value: new THREE.Vector2() },
+  inv: { value: new THREE.Matrix4() }, // from a spot of the picture to a place in the world
   foc: { value: 1 },
   grain: { value: 1 },
   sun: { value: V3(0, 1, 0) },
@@ -255,7 +257,7 @@ const FLOOD = `float lamplight(vec2 p){if(power<=0.)return 0.;vec2 q=(p-lampsAt.
 vec3 flooded(vec3 c,vec2 p){float f=lamplight(p);if(f<=0.)return c;if(snowy<.5)return c*mix(vec3(1.),vec3(1.9,1.75,1.15),f);
  float v=dot(c,vec3(.35,.5,.15))/dot(c_lit,vec3(.35,.5,.15)),far=smoothstep(300.,1300.,distance(p,cameraPosition.xz));return mix(c,mix(vec3(.6,.5,.61),mix(vec3(1.,.95,.83),vec3(1.,.87,.58),far),smoothstep(.15,.85,v*.75+.4*f+.3*far)),min(1.,f*(1.+far)));}
 `
-const COMMON = `precision highp float;precision highp int;
+export const COMMON = `precision highp float;precision highp int;
 uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,shA,shB,trk,nT;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
 uniform sampler2D lamps;uniform vec4 lampsAt;uniform float power;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
@@ -289,12 +291,6 @@ ${FLOOD}vec3 fogc(vec3 c,vec3 p){c=flooded(c,p.xz);vec3 v=p-cameraPosition;float
  c=shone(c,p,1.);
 #endif
  return c;}
-`
-// Paint that stands up needs broader strokes on the snow, or nobody would see their sides, and a few that carry far more than the rest.
-const THICK = `
-#ifdef RELIEF
-sz*=vec2(1.1,1.35)*(1.+.7*smoothstep(.84,.95,r.y));
-#endif
 `
 // A corner that is behind you stays where it is, so that the graphics card can cut the shape off there. All four corners of a brush
 // stroke are given the same place, so a stroke that is behind you shrinks to nothing.
@@ -481,14 +477,6 @@ vec4 skyc(vec3 d){float e=d.y,turn=atan(d.x,d.z)/6.2831853+.5;vec2 round=vec2(9.
   if(g.w>.5)way=clamp(mod(atan(-dot(m,m)*1.3,dot(m,vec2(away.y,-away.x))*n.y),3.14159),.3,2.85);}
  return vec4(c,way/3.14159);}
 `
-const SKYF = `
-#ifdef RAYS
-#define skyShone(c,d) shone(c,cameraPosition+d*4000.,.7)
-#else
-#define skyShone(c,d) c
-#endif
-uniform sampler2D skyT;vec4 skyb(vec3 d){return texture2D(skyT,vec2(atan(d.x,d.z)/6.2831853+.5,(d.y+.4)/1.4));}
-`
 // The sky is worked out once into a flat picture, and again while the light changes.
 const skyRT = new THREE.WebGLRenderTarget(2048, 700, { depthBuffer: false, wrapS: THREE.RepeatWrapping })
 U.skyT = { value: skyRT.texture }
@@ -515,8 +503,10 @@ function plate(fragment, extra = {}) {
   }
 }
 const blank = new THREE.Camera() // it stands where the real one does, for the plates that ask
+// A phone has them half as wide, because every dot looks a long way towards the sun.
+const SHADE = globalThis.matchMedia?.('(pointer: coarse)').matches ? S / 2 : S
 const shade = () =>
-  new THREE.WebGLRenderTarget(S, S, {
+  new THREE.WebGLRenderTarget(SHADE, SHADE, {
     ...(WRAPS && { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }),
     depthBuffer: false,
     generateMipmaps: true,
@@ -669,63 +659,6 @@ export function follow(gl, now, all) {
     ;[front, behind] = [behind, front]
   }
 }
-let skyline = null // leaves out the part of the sky that cannot be seen
-export function sky(scene) {
-  add(
-    scene,
-    new THREE.PlaneGeometry(2, 2),
-    mat(
-      `uniform mat4 inv;varying vec3 d;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=p.xyz/p.w-cameraPosition;gl_Position=vec4(position.xy,.99999,1.);}`,
-      COMMON + SKYF + `varying vec3 d;void main(){vec3 v=normalize(d);gl_FragColor=vec4(skyShone(skyb(v).rgb,v),1.);}`,
-      { u: { inv: (U.inv = { value: new THREE.Matrix4() }) }, p: { depthWrite: false } },
-    ),
-    -10,
-  )
-  // The strokes are kept by which way they lie, so that those behind you cost nothing.
-  const n = 100003,
-    PARTS = 12,
-    WIDE = (2 * Math.PI) / PARTS,
-    parts = Array.from({ length: PARTS }, () => [])
-  let step = 61819
-  for (let i = 0; i < n; i++) {
-    const k = (i * step) % n,
-      v = (k + 0.5) / n,
-      y = v < 0.6 ? -0.34 + v : 0.26 + (v - 0.6) * 1.85, // most of them are for the mountains, where they are small
-      r = Math.sqrt(1 - Math.min(1, y * y)),
-      w = rnd(),
-      p = k * 2.399963 + ((w * 31) % 1) * 0.012
-    parts[Math.floor(((p % (2 * Math.PI)) / WIDE + PARTS) % PARTS)].push(Math.cos(p) * r, y + ((w * 57) % 1) * 0.008, Math.sin(p) * r, w)
-  }
-  const strokes = mat(
-      SKYF +
-        `attribute vec4 s;varying vec2 u;varying vec4 c;void main(){vec3 d=normalize(s.xyz);vec3 w=cameraPosition+d*4000.;vec4 q=projectionMatrix*viewMatrix*vec4(w,1.);if(q.w<0.||abs(q.x)>q.w*1.1||abs(q.y)>q.w*1.1){gl_Position=vec4(2.,2.,2.,1.);return;}
-   vec3 e=normalize(cross(vec3(0,1,0),d));float a=acos(clamp(dot(d,sun),-1.,1.));vec3 ring=normalize(cross(sun,d));if(dot(ring,e)<0.)ring=-ring;
-   vec4 sk=skyb(d);dither=.35+.3*fract(s.w*37.);sk.rgb=skyShone(sk.rgb,d);float open=smoothstep(.12,.26,d.y),an=sk.a*3.14159+(s.w-.5)*mix(.3,.45,open);vec3 up=cross(d,e);vec3 f=e*cos(an)+up*sin(an);
-   f=normalize(mix(f,ring*(dot(ring,f)<0.?-1.:1.),clamp(1.35*exp(-a*3.2),0.,1.)*open));
-   vec2 r=normalize(along(w,f));float k=clamp(foc/900.,.6,1.6)*mix(.7,1.,min(grain,2.4))*(.75+.5*fract(s.w*7.3));if(a<.065)k*=.45;vec2 z=mix(vec2(22.,5.6),vec2(58.,13.),open)*k;
-   vec3 col=sk.rgb+(s.w-.5)*.05+vec3(fract(s.w*91.)-.5,0.,.5-fract(s.w*91.))*.03;c=vec4(col,mix(.95,.8,open));u=vec2(position.x,position.y*.5+.5);
-   gl_Position=place(w,r*(position.x-.5)*z.x+vec2(-r.y,r.x)*position.y*z.y*.5,0.);gl_Position.z=.99995*gl_Position.w;}`,
-      BRUSHF,
-      { p: wet },
-    ),
-    all = parts.map((list) => {
-      const g = quadGeo()
-      g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(list), 4))
-      g.instanceCount = list.length / 4 // they are in no order, so any part of them covers the whole sky
-      return add(scene, g, strokes, -9)
-    }),
-    f = V3()
-  skyline = (cam) => {
-    cam.getWorldDirection(f)
-    const wide = openTo(cam, f),
-      at = Math.atan2(f.z, f.x)
-    all.forEach((o, i) => {
-      const off = (i + 0.5) * WIDE - at
-      o.geometry.instanceCount = Math.floor(o.geometry.attributes.s.count * (RICH.spare ? 0.2 : 1))
-      o.visible = !wide || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < Math.atan(wide) + WIDE / 2 + 0.16
-    })
-  }
-}
 // How far the picture opens to each side for each metre ahead, as seen from above. `f` is the way that the camera looks. Someone who
 // looks steeply up or down sees all round, and the answer is 0.
 function openTo(cam, f) {
@@ -777,7 +710,7 @@ const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraP
  vec4 o=vec4(mix(mix(c_deep,c_shade,.45+.4*l),vec3(.62,.53,.64),f)*dark+mix(mix(c_shade,c_lit*1.02,l),vec3(1.,.97,.88),f)*light,dark+light);
  float far=smoothstep(34.,12.,d);if(far*l>0.){float cell=.014*exp2(max(0.,floor(log2(px*1.6/.014))));vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
   float hit=smoothstep(.93,.99,dot(reflect(v,normalize(n1+(h.xyz-.5)*1.7)),sun))*smoothstep(.6,.85,n.y)*smoothstep(1.3,.5,length(inverse(mat2(dFdx(p),dFdy(p)))*(fract(q)-.5)*cell))*step(.6,h.w);o.rgb+=c_lit*hit*far*l*.9;}
- float r=bare(g.xy,textureLod(nT,p/431.,0.).w)*off;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
+ float r=dot(g.xy,g.xy)*off>.27?bare(g.xy,textureLod(nT,p/431.,0.).w)*off:0.;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
  gl_FragColor=vec4(o.rgb,o.a);}`
 // The loose blocks round you. blocks.js knows where they lie.
 function boulders(scene, world) {
@@ -868,210 +801,60 @@ function boulders(scene, world) {
   }
 }
 
+// Sorts the triangles of a square that lies round you by the way that they lie in, twice over, so that whatever is in front of you is one
+// piece of the list. What is further than `reach` from the middle is left out. The answer says where each part begins.
+const SLICES = 16
+function slices(g, reach) {
+  const at = g.attributes.position.array,
+    ix = g.index.array,
+    parts = Array.from({ length: SLICES }, () => [])
+  for (let i = 0; i < ix.length; i += 6) {
+    const [x, z] = [0, 2].map((k) => (at[ix[i + 1] * 3 + k] + at[ix[i + 2] * 3 + k]) / 2) // the middle of two triangles
+    if (hypot(x, z) < reach) parts[Math.floor((Math.atan2(z, x) / 2 / Math.PI + 1) * SLICES) % SLICES].push(...ix.slice(i, i + 6))
+  }
+  const all = [...parts, ...parts]
+  g.setIndex(all.flat())
+  return all.reduce((l, p) => [...l, l.at(-1) + p.length], [0])
+}
 export function terrain(scene, world) {
-  const n = 160,
-    rings = [],
-    pg = new THREE.PlaneGeometry(n, n, n, n)
-  pg.rotateX(-Math.PI / 2)
-  // The same with every second corner, for the ground further out when there is little to spare. It lies under the strokes.
-  const sparse = new THREE.BufferGeometry(),
-    half = []
-  for (const k in pg.attributes) sparse.setAttribute(k, pg.attributes[k])
-  for (let j = 0; j < n; j += 2)
-    for (let i = 0; i < n; i += 2) {
-      const a = j * (n + 1) + i,
-        b = a + 2 * (n + 1)
-      half.push(a, b, a + 2, b, b + 2, a + 2)
-    }
-  sparse.setIndex(half)
-  for (let k = 0; k < (WRAPS ? 9 : 7); k++) {
-    const s = 2 ** k,
-      u = { mid: { value: new THREE.Vector2() }, s: { value: s }, hole: { value: k ? ((n / 2 - 5) * s) / 2 : 0 } }
-    const o = add(
-      scene,
-      pg,
-      mat(
-        `uniform vec2 mid;uniform float s;varying vec3 w;varying vec2 l;void main(){l=position.xz*s;vec2 p=mid+l;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-        COMMON +
-          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=${UV('w.xz')};vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));${WRAPS ? 'faint=log2(max(.06,length(fwidth(w.xz))));above=w.y;' : ''}vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
-        { u },
-      ),
-      0,
-    )
-    rings.push({ u, s, o })
-  }
-  // Strokes: rings of world cells round the camera, each ring twice as coarse as the last. They are
-  // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing. Where there are few strokes such a tile would reach far
-  // out of the picture, so those are 8 by 8.
-  const TURN = 80, // how many of its own cells away a band takes over from the finer one, when the grain is 1
-    MANY = 1200, // the most tiles in a band. A long lens needs up to 900 with the finest strokes.
-    WHOLE = 24,
-    SMALL = 8,
-    tile = (C) => {
-      const corner = new Float32Array(C * C * 12),
-        cell = new Float32Array(C * C * 8),
-        idx = []
-      for (let i = 0; i < C * C; i++) {
-        const k = (i * 361) % (C * C),
-          b = i * 4
-        corner.set([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], i * 12)
-        for (let j = 0; j < 4; j++) cell.set([k % C, Math.floor(k / C)], (b + j) * 2)
-        idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
-      }
-      return { corner, cell, idx }
-    },
-    shapes = [tile(WHOLE), tile(SMALL)]
-  const tiles = () => {
-    const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 2), 2)
-    a.setUsage(THREE.DynamicDrawUsage)
-    return shapes.map(({ corner, cell, idx }) => {
-      const g = new THREE.InstancedBufferGeometry()
-      g.setAttribute('position', new THREE.BufferAttribute(corner, 3))
-      g.setAttribute('s', new THREE.BufferAttribute(cell, 2))
-      g.setIndex(idx)
-      g.setAttribute('tile', a)
-      return g
-    })
-  }
-  const bands = []
-  for (let k = 0; k < (WRAPS ? 13 : 11); k++) {
-    const u = {
-      s: { value: 1 },
-      first: { value: k ? 0 : 1 },
-      side: { value: WHOLE },
-    }
-    const g = tiles()
-    const m = add(
-      scene,
-      g[0],
-      mat(
-        `attribute vec2 s,tile;uniform float s_,first,side;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
-          `void main(){gl_Position=vec4(2.,2.,2.,1.);
-     vec2 q=s+tile*side;vec4 r=h4(q);vec2 p=(q+r.xy)*cs,odd=h4(q+71.).xy;
-     float d3=distance(vec3(p.x,hgt(p),p.y),cameraPosition)*max(zoom,.5),x3=log2(d3*grain/(cs*${TURN}.));
-     float f=min(first>.5?1.:smoothstep(-.1,.1,x3+(odd.x-.5)*.5),1.-smoothstep(-.1,.1,x3-1.+(odd.y-.5)*.5));if(f<.02)return;
-     float ce=max(d3*grain/95.,first*cs*.8),lod=log2(ce);
-     touch=r.z-.5;dither=r.w;vec4 gd=ground(p,lod);float K=0.,trough=0.;vec2 run=vec2(0.,1.);
-     if(gd.w>.5&&ce<4.){vec2 st=${UV('p')};float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;${CELL > 1 ? `x*=${1 / CELL};` : ''}float sure=length(x);x/=max(sure,.01);
-      float m=max(0.,log2(ce/.14)),even=.25*exp2(m),pitch=.25*exp2(floor(m)+step(odd.x,smoothstep(.15,.85,fract(m))));K=smoothstep(.7,.95,gd.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*smoothstep(4.,10.,length(along(vec3(p.x,hgt(p),p.y),vec3(x.x,0.,x.y)*even)))*min(1.,.62/sqrt(even));
-      float ph=at/pitch*2.,to=floor(ph+.5);trough=1.-mod(to,2.);p+=x*(to-ph)*min(pitch*.5,ce*1.1)*smoothstep(0.,.25,K);trough*=smoothstep(.12,.3,nz.w*.7+r.x*.45-.1);run=vec2(-x.y,x.x);}
-     vec3 w=vec3(p.x,hgt(p),p.y),eye=w-cameraPosition;vec4 k=projectionMatrix*viewMatrix*vec4(w,1.);if(k.w<.5||abs(k.x)>k.w*1.15||abs(k.y)>k.w*1.2)return;
-     float px=ce*foc/k.w,flat_=abs(dot(normalize(eye),up3(gd.xy)));vec2 dn=normalize(gd.xy+vec2(.05,.11));
-     float an=(nz.w-.5)*mix(3.,.7,gd.w)+(r.z-.5)*mix(.8,.3,gd.w);${WRAPS ? 'float steep=wall(gd.xy);an*=1.-.85*steep;' : ''}dn=mat2(cos(an),sin(an),-sin(an),cos(an))*dn;if(K>.01)dn=normalize(mix(dn,run*(dot(run,dn)<0.?-1.:1.)+(r.z-.5)*.12*dn.yx,min(1.,K*3.)));
-     float e=ce*1.5;vec2 z=along(w,vec3(dn.x*e,hgt(p+dn*e)-w.y,dn.y*e));float zl=length(z);vec2 d=zl>.01?z/zl:vec2(1.,0.);
-     vec2 sz=vec2(px*3.7,px*.7)*(.7+.6*r.w)*(.35+.65*f);${THICK}sz.y*=mix(clamp(flat_*2.6,.38,1.),1.,abs(d.y));sz.x*=mix(.55,1.,clamp(zl/(px*1.5),0.,1.))*(1.+.5*K);${WRAPS ? 'sz.x=max(sz.x,min(zl*1.7,96.)*steep*(.6+.8*r.y));' : ''}sz=clamp(sz,vec2(4.,1.7),vec2(96.,15.));
-     ${WRAPS ? 'above=w.y;' : ''}vec3 col=snow(p,gd);col+=(r.z-.5)*.05+vec3(1.,.1,-.9)*(r.w-.5)*.035;col=mix(col,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);col=mix(col,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*gd.z);
-     col=mix(col,mix(c_deep,c_shade,.25+.6*gd.z),(1.-icy)*K*trough*(.28+.35*r.x));
-     c=vec4(fogc(col,w),.93*smoothstep(0.,.3,f));u=vec2(position.x,position.y*.5+.5);
-     gl_Position=place(w,d*(position.x-${WRAPS ? 'mix(.5,.15,steep)' : '.5'})*sz.x+vec2(-d.y,d.x)*position.y*sz.y*.5,.2+.006*k.w);}`,
-        BRUSHF,
-        { u: { cs: u.s, first: u.first, side: u.side }, p: wet },
-      ),
-      20 - k,
-    )
-    bands.push({ u, m, g, C: WHOLE, tall: new Float64Array(0) })
-  }
-  // Close by, one more coat lies over the strokes: the grain of the snow, the ridges of the groomer, glints, and real stone.
+  // The ground itself is in fresco.js. This is what lies on it.
+  const near = new THREE.PlaneGeometry(160, 160, 160, 160).rotateX(-Math.PI / 2),
+    from = slices(near, 80),
+    mid = { value: new THREE.Vector2() }
+  // Close by, one more coat lies over the ground: the grain of the snow, the ridges of the groomer, glints, and real stone.
   const coat = add(
     scene,
-    pg,
+    near,
     mat(
       `uniform vec2 mid;varying vec3 w;void main(){vec2 p=mid+position.xz;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
       COMMON + STONE + CLOSE,
-      { u: { mid: rings[0].u.mid }, p: COAT },
+      { u: { mid }, p: COAT },
     ),
     21,
   )
   const rocks = boulders(scene, world)
   // The snow as the sun sees it. It lies a little lower there, so that no slope is covered in stripes of its own shadow.
   crust = new THREE.Mesh(
-    pg,
+    new THREE.PlaneGeometry(160, 160, 160, 160).rotateX(-Math.PI / 2),
     mat('uniform vec2 mid;void main(){vec2 p=mid+position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(p.x,hgt(p)-.6,p.y,1.);}', 'void main(){gl_FragColor=vec4(1.);}', {
       u: { mid: { value: new THREE.Vector2() } },
     }),
   )
   crust.frustumCulled = false
-  const f = V3(),
-    fr = new THREE.Frustum(),
-    pm = new THREE.Matrix4(),
-    ball = new THREE.Sphere()
-  let turns = 0
+  const f = V3()
   return (cam) => {
-    fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
-    const C = RICH.spare ? SMALL : WHOLE,
-      first = RICH.plain ? 1 : 0 // the finest strokes only show within a few steps of the camera, which stands behind the skier
-    for (const r of rings) {
-      const q = r.s * 2
-      r.o.geometry = RICH.spare || (RICH.plain && r.s > 1) ? sparse : pg
-      r.u.mid.value.set(Math.round(cam.position.x / q) * q, Math.round(cam.position.z / q) * q)
-    }
+    mid.value.set(Math.round(cam.position.x / 2) * 2, Math.round(cam.position.z / 2) * 2)
     coat.visible = RICH.close
     rocks(cam)
     cam.getWorldDirection(f)
-    const spread = openTo(cam, f)
-    skyline?.(cam)
-    f.y = 0
-    f.normalize()
-    const wider = 1.4 * hypot(1, spread),
-      s0 = 0.055 * U.grain.value
-    turns++
-    bands.forEach((b, k) => {
-      const s = s0 * 2 ** k,
-        w = C * s,
-        turn = ((TURN / U.grain.value) * s) / Math.max(U.zoom.value, 0.5), // where it takes over from the finer one
-        from = k > first ? turn * 0.78 : 0,
-        reach = turn * 2.56,
-        M = 2 * Math.ceil(reach / w) + 3 // tiles along each side of the square that is looked through
-      b.m.visible = k >= first && from < (WRAPS ? 30000 : 5200)
-      b.u.first.value = k === first ? 1 : 0
-      b.u.s.value = s
-      if (!b.m.visible) return
-      if (b.C !== C) {
-        b.C = b.u.side.value = C
-        b.m.geometry = b.g[C === WHOLE ? 0 : 1]
-        b.tall = new Float64Array(0)
-      }
-      const { x, y, z } = cam.position,
-        x0 = Math.floor(x / w) - (M >> 1),
-        z0 = Math.floor(z / w) - (M >> 1),
-        at = b.m.geometry.attributes.tile
-      if (b.tall.length !== M * M * 3) b.tall = new Float64Array(M * M * 3).fill(NaN)
-      let n = 0
-      for (let j = 0; j < M; j++)
-        for (let i = 0; i < M; i++) {
-          // Going round by remainder keeps neighbouring strokes overlapping in the same order as you move.
-          const X = x0 + ((((i - x0) % M) + M) % M),
-            Z = z0 + ((((j - z0) % M) + M) % M),
-            cx = (X + 0.5) * w,
-            cz = (Z + 0.5) * w,
-            flat = hypot(cx - x, cz - z),
-            ahead = (cx - x) * f.x + (cz - z) * f.z
-          if (flat > reach + w || ahead < -w * 3) continue
-          // Most tiles are thrown out before anybody asks how high they are, which is slow where the ground is streamed.
-          if (spread && Math.abs((cx - x) * f.z - (cz - z) * f.x) > ahead * spread + w * wider) continue
-          // How high a tile lies is worked out once, and again now and then, as better ground may have come since. The place in the
-          // list that it has is taken over by the next tile that comes there.
-          const own = ((((Z % M) + M) % M) * M + (((X % M) + M) % M)) * 3
-          if (b.tall[own] !== X || b.tall[own + 1] !== Z || (own / 3 + turns) % 40 === 0) {
-            b.tall[own] = X
-            b.tall[own + 1] = Z
-            b.tall[own + 2] =
-              world.height(cx, cz) -
-              (WRAPS ? 0 : 0.3 * hypot(Math.max(0, Math.abs(cx) - HALF), Math.max(0, Math.abs(cz) - HALF)))
-          }
-          const h = b.tall[own + 2],
-            far = hypot(flat, h - y)
-          ball.radius = w * 0.95 + Math.min(2, w * 0.4)
-          if (far > reach + ball.radius || far < from - ball.radius || n === MANY) continue
-          ball.center.set(cx, h, cz)
-          if (fr.intersectsSphere(ball)) at.setXY(n++, X, Z)
-        }
-      at.clearUpdateRanges()
-      at.addUpdateRange(0, n * 2)
-      at.needsUpdate = true
-      b.m.geometry.instanceCount = n
-      b.m.visible = n > 0
-    })
+    // The camera is up to a metre and a half from the middle, so there is some room to the sides.
+    const open = openTo(cam, f),
+      half = open ? Math.atan(open) + 0.4 : Math.PI,
+      way = Math.atan2(f.z, f.x) + 2 * Math.PI,
+      [a, b] = [way - half, way + half].map((v) => Math.floor((v / 2 / Math.PI) * SLICES)),
+      first = a % SLICES
+    if (b - a < SLICES - 1) near.setDrawRange(from[first], from[first + b - a + 1] - from[first])
+    else near.setDrawRange(0, from[SLICES])
   }
 }
 // One tree, a metre tall, made of boughs that each carry a pad of snow. `kind` is a slender fir, a broad one, a small
@@ -1680,8 +1463,11 @@ mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3
 // shade and no night makes it dark.
 // The paint of a board is drawn a little nearer than it is, and more so from far away, where it would lie over the words on it.
 const NEARER = 'float far=distance(w.xyz,cameraPosition);w.xyz=mix(w.xyz,cameraPosition,min(.5,.12/far+.006));'
+const hung = new WeakMap()
 export function poster(canvas, w, h, sign = false) {
-  const map = new THREE.CanvasTexture(canvas)
+  // What hangs in two places is only once on the graphics card.
+  const map = hung.get(canvas) || new THREE.CanvasTexture(canvas)
+  hung.set(canvas, map)
   map.anisotropy = sign ? 16 : 8 // the painter takes as much as there is
   const m = mat(
     LIGHT +
@@ -2114,7 +1900,6 @@ export function lamps(scene, max) {
 }
 
 // The beams in the haze and the shadows with a shape, which have to be there before the picture is drawn. `solids(x, z, r)` are the parts of the houses near a place.
-const ahead = V3()
 export function castNear(gl, cam, solids) {
   if (RICH.rays && U.glow.value > 0) {
     if (!paintBeams) {
@@ -2130,6 +1915,5 @@ export function castNear(gl, cam, solids) {
   }
   if (!RICH.cast && !near) return
   near ||= caster({ U, trees: wood, solids, things, ground: crust })
-  cam.getWorldDirection(ahead).setY(0).normalize()
-  near.draw(gl, cam.position, ahead, U.glow.value > 0 ? RICH.cast : 0)
+  near.draw(gl, cam.position, U.glow.value > 0 ? RICH.cast : 0)
 }

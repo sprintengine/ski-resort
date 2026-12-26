@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { area, exploring, named, start as chosen } from './areas.js'
 import { drawOn, LIFT, open } from './world.js'
 import * as paint from './paint.js'
+import { fresco } from './fresco.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
@@ -41,7 +42,7 @@ import { HERDS, wildlife } from './wildlife.js'
 import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { input, offers } from './input.js'
-import { row, thumbs } from './touch.js'
+import { row, stays, steer, thumbs, thumbTo } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
 import './options.js'
@@ -135,7 +136,12 @@ async function elsewhere() {
   drawOn(place.drawn)
   return { world, built: null, lines: [], planned, homes: place.village, beams, masts }
 }
-const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
+// A phone or a tablet does not say how strong it is, so it finds out while it is being played on.
+const remembered = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, // it may not even let itself be touched
+  hand = matchMedia('(pointer: coarse)').matches,
+  known = hand ? headroom.load(remembered, Date.now()) : null
+// Smooth edges cannot be turned off later, so whoever could not keep up the last time begins without them.
+const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: !(known?.held < headroom.PLAINEST), powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
@@ -143,9 +149,9 @@ scene.matrixAutoUpdate = false // or everything in it would be placed again for 
 const { world, built, lines, planned, homes, beams, masts } = await (WIDE ? elsewhere() : atHome())
 loaded(0.4)
 await breathe()
-paint.sky(scene)
 await breathe()
-const snow = paint.terrain(scene, world)
+const snow = paint.terrain(scene, world),
+  flat = fresco(gl, scene, WIDE)
 await breathe()
 const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
@@ -191,11 +197,8 @@ const card = () => {
 }
 const wish = new URLSearchParams(location.search)
 let tried = {} // what the sandbox changes about the quality
+const DENSE = 1.8 // how many times as many dots there are to a point on a device in the hand
 let quality, sharp, mine, others // the last two are your own tracks and those of everybody else
-// A phone or a tablet does not say how strong it is, so it finds out while it is being played on.
-const remembered = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) } // it may not even let itself be touched
-const hand = matchMedia('(pointer: coarse)').matches,
-  known = hand ? headroom.load(remembered, Date.now()) : null
 let room = hand ? headroom.begin(known) : null, // which step of the ladder it is on
   climbing = false // whether that ladder counts, and nobody has chosen a quality
 const page = { wide: 0, high: 0 } // how big the picture is, in points. The size of the window would also change while somebody zooms.
@@ -211,10 +214,14 @@ const size = () => {
 // Changes it at any time, also while somebody is skiing. quality.js lists the names, and any other one is chosen here.
 export function enrich(name, strokes) {
   climbing = hand && (!name || name === 'auto')
-  const step = headroom.LADDER[room?.at]
+  const step = headroom.LADDER[room?.at],
+    cast = quality?.cast
   quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes, settings.get('graphics.light'))
+  // Its dots are so small that it has to have more of them to be sharp, and that nobody can see how thick the paint is.
+  if (hand) Object.assign(quality, { fine: false, relief: 0, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
   Object.assign(quality, tried)
   paint.rich(quality)
+  if (cast !== quality.cast) flat?.again()
   others?.limit(quality.tracks)
   mine?.limit(quality.tracks)
   sharp = climbing
@@ -1493,28 +1500,47 @@ pad.gone(() => {
 let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
+const NO_WISH = steer(0, 0)
+let took = null // where the thumb was when they left the snow, until it moves
+function byThumb() {
+  if (me.air) {
+    if (stays(took, touch.x, touch.y)) return NO_WISH
+    took = null
+    return touch
+  }
+  took = { x: touch.x, y: touch.y }
+  // The drone has a view of its own.
+  if (view.now === 'drone') cam.getWorldDirection(gazes)
+  return thumbTo(touch.x, touch.y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, me.yaw)
+}
+const gazes = new THREE.Vector3()
 function asked(dt = 0) {
   if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
-  const thumb = pad.on ? pad : touch,
+  const thumb = pad.on ? pad : touch.on ? byThumb() : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
     // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
     grab = !!(key.ShiftLeft || key.ShiftRight),
     fresh = (k) => key[k] && from[k] !== 'air',
-    sprint = !!(thumb.sprint || fresh('ShiftLeft') || fresh('ShiftRight')) && !me.air && !me.gripped
+    // A thumb that pushes on for a moment skates off by itself.
+    dash = touch.on && me.since.forward > 0.6 && me.v.length() < 9,
+    sprint = !!(thumb.sprint || (dash && thumb.forward) || fresh('ShiftLeft') || fresh('ShiftRight')) && !me.air && !me.gripped
   if (dt) flick = ''
   return {
     turn: thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
     sprint,
     face: loose && view.now !== 'drone' ? rig.yaw + rig.look.yaw : undefined,
-    forward: (!!key.KeyW || thumb.forward || sprint) && !(thumb.on && back),
+    forward: (!!key.KeyW || thumb.forward || sprint) && !((pad.on || touch.on) && back),
     back,
+    round: !!thumb.round,
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,
     quick:
-      (thumb.on
+      (touch.on
+        ? '' // a thumb that comes back for another push does not mean a flick
+        : pad.on
         ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
         : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys)) || now,
   }
@@ -2857,6 +2883,7 @@ function draw() {
   around?.draw(cam, U.stars.value)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
+  flat.draw(cam) // it paints those shadows
   gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
@@ -2897,6 +2924,7 @@ $('#c').addEventListener('webglcontextlost', () => {
 })
 $('#c').addEventListener('webglcontextrestored', async () => {
   if (room) enrich(...wished())
+  flat.again()
   if (WIDE) {
     world.forget()
     around?.again()

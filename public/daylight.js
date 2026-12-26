@@ -185,7 +185,7 @@ export function caster({ U, trees, solids, things, ground }) {
     was.setScalar(1e9)
   }
   // Draws it anew when the camera has gone some way or the sun has moved. `dots` is how many there are along each side, or 0 for none.
-  const draw = (gl, eye, ahead, dots) => {
+  const draw = (gl, eye, dots) => {
     if (target?.width !== dots) drop()
     if (!dots) return
     if (!target) {
@@ -195,8 +195,8 @@ export function caster({ U, trees, solids, things, ground }) {
       target = new THREE.WebGLRenderTarget(dots, dots, { depthTexture, generateMipmaps: false })
       U.castT.value = depthTexture
     }
-    // Most of it lies ahead, where you look.
-    mid.copy(eye).addScaledVector(ahead, SIDE * 0.3)
+    // It lies all round you, because fresco.js keeps the colours of the ground for a while, and you may turn.
+    mid.copy(eye)
     if (mid.distanceTo(was) < 9 && sun.angleTo(U.sun.value) < 0.003 && ++seen % 90) return
     was.copy(mid)
     sun.copy(U.sun.value)

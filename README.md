@@ -67,9 +67,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 
 The snow in the villages and round the stations is trodden down, so it is as firm as a run. Everywhere else beside the runs it is deep.
 
-On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
-little to the side to carve, further to skid, up to use your poles, and down to stop. Up at the very edge, you skate off fast. Two quick
-pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
+On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
+where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
 something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small buttons at the top take out the camera,
 where two fingers zoom, change the view, and open the map and the menu. Everything else is in there.
@@ -83,7 +82,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 
 | Do this | With a game pad |
 | --- | --- |
-| Steer, push with your poles and stop | the left stick, as on a tablet, or the cross |
+| Steer, push with your poles and stop | the left stick, or the cross. To the side turns you to your own left or right |
 | Push on, or slow down | the right trigger, or the left one |
 | Skate off fast | press the left stick while you push on. It lasts until you stop pushing |
 | Crouch, and let go to jump | the lowest button (A on many pads) |
@@ -112,6 +111,7 @@ The way back to the top of the last lift that you took is on the map and in the 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
 The frame limit goes as high as your screen does, because a browser draws no more often than that.
+It begins at 60, because more than that makes a laptop hot.
 
 A browser holds the sound back until you click or press a key once.
 
@@ -341,6 +341,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/daylight.js` has what the richest pictures do with the sun: paint that stands up from the canvas, beams in the haze, and shadows
   with the shape of what throws them. An address with `?area=home&sandbox` opens `public/sandbox.js`, where each of them can be switched on
   and off, and measured.
+- `public/fresco.js` paints the ground and the sky as one coat. The colours of the snow are worked out once,
+  into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
+  where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in
+  `quality.js` makes the paint thick, so that it catches the sun.
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
   chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
   `public/headroom.js` finds out while you ski what it can do. `public/blocks.js` knows where loose rocks lie.
