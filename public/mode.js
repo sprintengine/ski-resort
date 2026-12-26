@@ -1,5 +1,5 @@
-// Whether somebody explores or can go anywhere, what has been kept of their map of each mountain, and the two buttons to choose with, on the
-// title and beside the model. Everything about the map itself is in explore.js.
+// Whether somebody explores or can go anywhere, and what has been kept of their map of each mountain. The title asks it, see
+// start.js, and everything about the map itself is in explore.js.
 import { load, save } from './progress.js'
 import { settings } from './settings.js'
 
@@ -23,22 +23,4 @@ export function about(id) {
   return typeof map?.last?.name === 'string'
     ? { part, title: `${part} % explored`, note: `You go on from ${map.last.name.replace(/^The /, 'the ')}`, go: 'Go on exploring' }
     : { part: 0, title: 'A blank map', note: 'Start at the very top, and paint it in as you go', go: 'Start exploring' }
-}
-// The two buttons. `change` hears of a choice, also of one that is made in the settings.
-export function choice(change) {
-  const el = Object.assign(document.createElement('div'), { className: 'modes' }),
-    buttons = [
-      ['Ski freely', true],
-      ['Explore', false],
-    ].map(([textContent, on]) => {
-      const b = Object.assign(document.createElement('button'), { type: 'button', textContent })
-      b.onclick = () => settings.set('game.free', on)
-      el.append(b)
-      return [b, on]
-    })
-  el.setAttribute('role', 'group')
-  el.setAttribute('aria-label', 'How to ski')
-  const show = () => buttons.forEach(([b, on]) => b.setAttribute('aria-pressed', on === free()))
-  show()
-  return { el, stop: settings.on('game.free', () => (show(), change?.()), false) }
 }

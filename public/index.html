@@ -338,6 +338,13 @@
       #start { padding-block: max(5vh, var(--t)) max(5vh, var(--b)) }
     }
     @media (pointer: coarse) { #start .quiet { min-height: 44px } }
+    /* Explore, or pick a spot. */
+    #start .asks > :not(.how) { display: none }
+    #start .how button:not(.quiet) { flex: 1 1 0; min-width: 210px; padding: 16px 22px 18px; font-size: 21px; font-weight: 600 }
+    #start .how small { display: block; margin-top: 4px; font-size: 14px; font-weight: 500; line-height: 1.3 }
+    #start .how .quiet { flex-basis: auto; margin-top: 6px }
+    #start .how::after { content: ''; order: 1; flex-basis: 100% }
+    #start .how .quiet { order: 2 }
     .model { position: fixed; inset: 0; overflow: hidden; background: #3f3384; opacity: 0; transition: opacity 0.6s; user-select: none; -webkit-user-select: none; cursor: grab }
     .model:focus { outline: none !important }
     .model:active { cursor: grabbing }
@@ -402,7 +409,7 @@
       .model > .back { top: max(12px, env(safe-area-inset-top)); padding: 8px 14px; font-size: 15px; min-height: 44px }
       .model .trip button { min-height: 44px }
     }
-    @media (max-aspect-ratio: 1) { .mountain small span:last-child { display: none } }
+    @media (max-aspect-ratio: 1), (max-height: 500px) { .mountain small span:last-child { display: none } }
     #map { position: fixed; inset: 0; background: #3f3384; opacity: 0; transition: opacity 0.3s }
     /* The places on the map have a shape of their own for each kind: a triangle where a lift ends, a square for a station and a dot for the rest. */
     #map .node { width: 26px; height: 26px; margin: -13px; border-radius: 0; background: none; box-shadow: none; font-size: 14px; --shape: circle(50%) }
@@ -428,18 +435,10 @@
     .trip span { display: flex; flex-wrap: wrap; gap: 3px 13px; margin-top: 4px; font-size: 14px; opacity: 0.9 }
     .trip :is(i, em) { font-style: normal; white-space: nowrap }
     .trip i::before { content: ''; display: inline-block; width: 13px; height: 6px; margin: 0 6px 2px 0; border-radius: 3px; background: var(--run); box-shadow: 0 0 0 1px #fff6e6b0 }
-    /* How to ski: freely, or with a map that begins blank. */
-    .modes { display: flex; gap: 4px; width: max-content; padding: 4px; border-radius: 13px; background: #1a1230b3 }
-    .modes button, .trip .modes button, #start .modes button { flex: none; min-width: 0; padding: 6px 15px; border-radius: 10px; font-size: 15px; background: none; box-shadow: none; translate: none; opacity: 0.8 }
-    .modes button::before { content: none }
-    .modes button[aria-pressed='true'], #start .modes button[aria-pressed='true'], .trip .modes button[aria-pressed='true'] { background: #fff0da; color: #2c1f52; opacity: 1 }
     .model .trip { width: max-content }
     .trip .about { max-width: 330px; min-width: 0 }
-    .trip .modes { flex: none; flex-direction: column; margin-left: -8px }
-    @media (max-height: 500px) { .trip .modes { flex-direction: row; margin-left: -10px } .trip .about span { flex-wrap: wrap; gap: 0 12px } .modes button, .trip .modes button { padding-inline: 11px } .model .trip { gap: 16px } }
-    @media (max-width: 640px) { .model .trip { flex-wrap: wrap; width: calc(100vw - 28px) } .trip .modes { flex-direction: row; margin: 0 } }
-    #start .modes { justify-self: center }
-    @media (pointer: coarse) { .modes button, .trip .modes button, #start .modes button { min-height: 44px } }
+    @media (max-height: 500px) { .trip .about span { flex-wrap: wrap; gap: 0 12px } .model .trip { gap: 16px } }
+    @media (max-width: 640px) { .model .trip { flex-wrap: wrap; width: calc(100vw - 28px) } }
     .trip button { position: relative; flex: none; border-radius: 14px; padding: 12px 22px; --face: #ff5a2e; --lip: #b5321a }
     #map .you { position: absolute; left: 0; top: 0; z-index: 2; width: 26px; height: 30px; margin: -17px -13px; background: #fff0da; clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%) }
     #map .you::before { content: ''; position: absolute; inset: 5px 5px 4px; background: #ff5a2e; clip-path: inherit }

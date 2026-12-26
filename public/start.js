@@ -1,5 +1,5 @@
 // What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
-import { choose, exploring, linked, start } from './areas.js'
+import { choose, exploring, linked, named, start } from './areas.js'
 import { glass } from './glass.js'
 import { pad } from './pads.js'
 import './options.js'
@@ -64,17 +64,45 @@ if (globalThis.desktop) {
 }
 on('Credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
 
-// An address that names a mountain goes there without the model, so there the title asks how to ski.
-const from = start().id
-if (linked) {
-  if (exploring()) settings.set('game.free', false)
-  form.querySelector('div').before(mode.choice().el)
-}
+// An address that names a mountain goes there without the model.
+const from = start().id,
+  told = exploring() || (linked && named()) // and it may say how to ski, or name the spot, and then nothing has to be asked
+if (exploring()) settings.set('game.free', false)
+// Asks how to ski before anything of the mountains can be seen, because whoever explores would rather not know what is there. The answer is
+// whether somebody has chosen, and not gone back.
+let back = null
+const how = () =>
+  new Promise((r) => {
+    const el = document.createElement('div'),
+      answer = (yes) => {
+        back = null
+        el.remove()
+        form.classList.remove('asks')
+        r(yes)
+      },
+      button = (text, f, small) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick: f })
+        if (small) b.append(Object.assign(document.createElement('small'), { textContent: small }))
+        el.append(b)
+        return b
+      },
+      ways = [
+        ['Explore', 'Start at the top, and find out what is there', false],
+        ['Pick a spot', 'See every run, and start where you like', true],
+      ]
+    el.className = 'how'
+    for (const [text, small, free] of ways)
+      button(text, () => (settings.set('game.free', free), answer(true)), small)
+    button('Back', (back = () => answer(false))).className = 'quiet'
+    form.classList.add('asks')
+    form.append(el)
+    el.firstChild.focus({ preventScroll: true })
+  })
 
 // A game pad works everything before the game as well. It leaves out the name, which nobody can write with it.
 const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')].filter((b) => !b.closest('[hidden]')),
   shown = (o) => () => !o.hidden && !o.inert
-pad.screen({ on: shown(title), stops: buttonsOf(title) })
+pad.screen({ on: shown(title), stops: () => buttonsOf(title)().filter((b) => b.offsetParent), back: () => back?.() })
 pad.screen({ on: () => glass.on, first: true, stops: () => [...document.querySelectorAll('#zoomed button')] })
 let off = null // takes the model away from the pad
 
@@ -164,6 +192,7 @@ form.onsubmit = async (e) => {
   startSound() // a tablet only allows this straight after a touch
   document.activeElement?.blur()
   turnOff(true)
+  if (!told && !(await how())) return turnOff(false)
   try {
     if (linked) choose(linked.id, from, !mode.free())
     const model = linked ? null : await choice(),
