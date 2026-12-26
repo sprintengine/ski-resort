@@ -402,10 +402,11 @@ export function wildlife(scene, world, herds, many = 3) {
     const [x, z] = [d.p.x + Math.sin(d.yaw) * far, d.p.z + Math.cos(d.yaw) * far]
     if (d.home) {
       const ahead = [d.p.x + Math.sin(d.yaw) * 2.5, d.p.z + Math.cos(d.yaw) * 2.5],
-        out = Math.hypot(ahead[0] - d.home[0], ahead[1] - d.home[1])
+        out = Math.hypot(ahead[0] - d.home[0], ahead[1] - d.home[1]),
+        groomed = (...at) => world.piste(...at) > 0 || world.road?.(...at) > 0
       if (
-        world.piste(...ahead) > 0 ||
-        world.road?.(...ahead) > 0 ||
+        // Whoever has come onto a run by its corner goes on, or they would turn round and round on it.
+        ((groomed(...ahead) || groomed(x, z)) && !groomed(d.p.x, d.p.z)) ||
         Math.abs(world.height(...ahead) - d.p.y) > 2.6 ||
         (out > ROAM && out > Math.hypot(d.p.x - d.home[0], d.p.z - d.home[1]))
       )

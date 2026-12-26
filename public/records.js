@@ -28,9 +28,10 @@ settings
   })
 
 // A number that is made up once on this computer. It only tells the book that two records are of the same person.
-export function secret(store = globalThis.desktop?.store ?? globalThis.localStorage) {
+export function secret(store) {
   let s = ''
   try {
+    store ??= globalThis.desktop?.store ?? globalThis.localStorage // which may throw as well
     s = store.getItem('who')
   } catch {}
   if (/^[0-9a-f]{32}$/.test(s)) return s

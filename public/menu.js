@@ -160,7 +160,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     inner.className = 'panel first scrolls'
     inner.replaceChildren(
       make('h2', { textContent: title || 'Menu' }),
-      ...(note ? [...(note ? [make('p', { textContent: note })] : [])] : []),
+      ...(note ? [make('p', { textContent: note })] : []),
       ...all,
     )
     all[then]?.focus({ preventScroll: true })
