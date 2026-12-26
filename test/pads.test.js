@@ -76,4 +76,5 @@ test('the stick goes to the nearest button that way', () => {
   assert.equal(toward(all[1], all, 1, 0), 2)
   assert.equal(toward(all[0], all, 0, 1), 3)
   assert.equal(toward(all[2], all, 1, 0), -1, 'and stays where it is at the edge')
+  assert.equal(toward([650, 340], [[650, 340], [387, 297], [253, 340]], -1, 0), 2, 'along a row, past what lies over it')
 })

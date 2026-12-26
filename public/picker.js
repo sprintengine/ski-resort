@@ -1,6 +1,7 @@
 // The words round the model while you choose where to ski: the numbers under the name of each mountain, a card for the place to start, a
 // line that says what to do, and the bar that fills while the game loads. The model itself is in model.js.
 import { AREAS } from './areas.js'
+import * as mode from './mode.js'
 
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
@@ -32,16 +33,50 @@ let known = null
 const facts = () =>
   (known ||= fetch('facts.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`facts.json ${r.status}`)))))
 
-export async function picker(el, { back, go }) {
+// `back` and `go` are what the buttons do, and `changed` hears that somebody would rather explore, or not.
+export async function picker(el, { back, go, changed }) {
   // The mountains can be chosen without their numbers as well.
   const about = await facts().catch((e) => ((known = null), console.warn(e.message), {}))
+  let here = null // what the card shows: { id, start, last }
   const name = make('b'),
     more = make('span'),
     begin = make('button', { type: 'button', className: 'begin', textContent: 'Ski from here', onclick: go }),
-    card = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), begin),
+    choice = mode.choice(
+      () => here?.id,
+      () => {
+        show(here)
+        changed?.()
+      },
+    ),
+    card = make('div', { className: 'trip', hidden: true }, choice.el, make('div', { className: 'about' }, name, more), begin),
     away = make('button', { type: 'button', className: 'back', textContent: 'All mountains', onclick: back, hidden: true }),
     hint = make('p', { className: 'hint' })
   card.setAttribute('role', 'status')
+  function show(it) {
+    here = it?.start ? it : null
+    card.hidden = away.hidden = !here
+    if (!here) return
+    const { id, start, last } = here,
+      f = about[id]?.starts[start.id],
+      down = f ? runs(f.km) : [],
+      blank = mode.explores(id) && mode.about(id)
+    choice.show()
+    begin.textContent = blank ? blank.go : 'Ski from here'
+    card.classList.toggle('explore', !!blank)
+    // Whoever explores begins at the bottom, or goes on where they were, so there is nothing to choose.
+    if (blank) {
+      name.textContent = blank.title
+      more.replaceChildren(make('em', { textContent: blank.note }))
+      return
+    }
+    name.textContent = start.name
+    more.replaceChildren(
+      ...(last ? [make('em', { className: 'last', textContent: 'Last time' })] : []),
+      ...(f ? way(f).map((t) => make('em', { textContent: t })) : []),
+      ...down,
+      ...(f && !down.length ? [make('em', { textContent: 'The way up begins here' })] : []),
+    )
+  }
   return {
     // They come after the mountains and the places, so the Tab key and a pad reach those first.
     stand: () => el.append(hint, card, away),
@@ -64,32 +99,19 @@ export async function picker(el, { back, go }) {
       hint.classList.toggle('on', !!text)
     },
     // The place to start that has been chosen on the mountain `id`, or nothing.
-    show(id, start, last) {
-      card.hidden = away.hidden = !start
-      if (!start) return
-      const f = about[id]?.starts[start.id]
-      name.textContent = start.name
-      const down = f ? runs(f.km) : []
-      more.replaceChildren(
-        ...(last ? [make('em', { className: 'last', textContent: 'Last time' })] : []),
-        ...(f ? way(f).map((t) => make('em', { textContent: t })) : []),
-        ...down,
-        ...(f && !down.length ? [make('em', { textContent: 'The way up begins here' })] : []),
-      )
-    },
+    show: (id, start, last) => show({ id, start, last }),
     // While the game loads. The answer moves the bar, to a part from 0 to 1.
-    leave(id, start) {
+    leave(id, start, title = (start || AREAS.find((a) => a.id === id).starts[0]).name) {
       hint.remove()
       card.remove()
       away.remove()
-      const { name, starts } = AREAS.find((a) => a.id === id),
-        place = (start || starts[0]).name,
+      const { name } = AREAS.find((a) => a.id === id),
         full = make('i'),
         o = make(
           'div',
           { className: 'going' },
-          make('b', { textContent: place }),
-          ...(place === name ? [] : [make('span', { textContent: name })]),
+          make('b', { textContent: title }),
+          ...(title === name ? [] : [make('span', { textContent: name })]),
           make('div', { className: 'bar' }, full),
         )
       o.setAttribute('role', 'status')

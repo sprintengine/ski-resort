@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { area, named, start as chosen } from './areas.js'
+import { area, exploring, named, start as chosen } from './areas.js'
 import { drawOn, LIFT, open } from './world.js'
 import * as paint from './paint.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
@@ -739,24 +739,35 @@ if (!WIDE) {
   )
 }
 const here = () => (doll ? doll.hip : me.p)
+// In explorer mode there is a map that begins blank, and only what is on it can be gone to.
+const trek = exploring()
+  ? (await import('./explorer.js')).explorer({
+      ...{ area: area(), scene, world, runs: world.runs, places: spots, planned },
+      lift: built && [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }],
+      heard: () => ($('#chart').classList.add('new'), $('#icons').classList.add('new')),
+    })
+  : null
 let rode = false, // whether you have been on a train or a lift that nobody has heard of the end of
   leaving = false,
   fate = null // the choice after a cliff, while it is there
 // `tops.last` is where you were put down last, by a lift or by the map. It is kept for the next visit, but a place that the address or the
 // picker names comes before that.
 const spotOf = (p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, yaw: p.yaw || 0 }),
-  first = spotOf(spots.find((p) => p.from === start.id) || start)
-W.tops.last = (!named() && load('tops')[area().id]) || first
+  first = trek?.last || spotOf(spots.find((p) => p.from === start.id) || start)
+W.tops.last = (!trek && !named() && load('tops')[area().id]) || first
 const lastTop = () => W.tops.last
 const toLastTop = () => `Back to ${lastTop().name.replace(/^The /, 'the ')}`
 function cameTo(place) {
   rode = false
   W.tops.last = spotOf(place)
-  save('tops', { ...load('tops'), [area().id]: W.tops.last })
+  if (trek) trek.last = W.tops.last
+  else save('tops', { ...load('tops'), [area().id]: W.tops.last })
 }
 // Something has let go of you there. The place has the name of whatever is near it.
-const gotOff = ({ x, z, yaw } = { x: me.p.x, z: me.p.z, yaw: me.yaw }) =>
+const gotOff = ({ id, x, z, yaw } = { x: me.p.x, z: me.p.z, yaw: me.yaw }) => {
+  trek?.arrived({ x, z, n: id })
   cameTo({ ...nearest(spots, x, z, 160), x, z, yaw, name: nearest(spots, x, z, 160)?.name || 'where you got off' })
+}
 W.onLift((what) => what.on || gotOff(what))
 // Stands you at a place, in the middle of nothing: no trick, no track that goes on from where you were, and nothing that had you before.
 function put(x, z, yaw = 0, speed = 0) {
@@ -820,6 +831,12 @@ async function carry(x, z, set) {
   dark.style.opacity = 0
   setTimeout(() => leaving || (dark.style.transition = ''), 320)
   return there
+}
+// Somebody has thrown their map away, so the day begins at the bottom again.
+async function cleanSheet() {
+  pause.close()
+  W.tops.last = trek.last
+  if (await goTo(lastTop())) tell(trek.welcome(lastTop()), 12e3)
 }
 const goTo = (place) =>
   carry(place.x, place.z, () => {
@@ -1119,6 +1136,17 @@ function showFriends(now, dt) {
   }
   point()
 }
+// In explorer mode the lift to begin with has its name over it in the same way, until somebody has been anywhere.
+let post = null
+function goal() {
+  const f = playing && trek && !(ride || wait || rides?.on) && trek.first(start)
+  if (post) post.tag.hidden = !f
+  if (!f) return null
+  post ||= { tag: tag(' ') }
+  post.tag.firstChild.data = f.name[0].toUpperCase() + f.name.slice(1)
+  post.at = V(f.x, world.height(f.x, f.z) + 5, f.z)
+  return post
+}
 // Every player has a name over their head. When they are out of sight, it waits at the edge and points to them.
 function point() {
   const side = 14,
@@ -1129,6 +1157,8 @@ function point() {
     near = [...friends.values()]
       .filter((f) => f.at && f.reports.length)
       .sort((a, b) => a.at.distanceTo(from) - b.at.distanceTo(from))
+  const first = goal()
+  if (first) near.push(first)
   for (const f of near) {
     const eye = f.at.clone().applyMatrix4(cam.matrixWorldInverse),
       q = f.at.clone().project(cam),
@@ -1404,6 +1434,10 @@ function toggleMap() {
     b.onclick = f
     row.append(b)
   }
+  if (trek) {
+    el.append(trek.title())
+    for (const o of [$('#chart'), $('#icons')]) o.classList.remove('new')
+  }
   el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
@@ -1421,6 +1455,7 @@ function toggleMap() {
         only: area().id,
         you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
         places: spots,
+        ...(trek && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
         chosen: trip.show,
         go: goTo,
         others: () =>
@@ -1544,6 +1579,7 @@ const pause = menu({
       ['Tricks', () => pause.show('Tricks', moves(pad.names, hero.kind)), true],
       ['Your rider', dressUp, true],
       ['Map', toggleMap],
+      trek && ['What you have explored', () => pause.page('What you have explored', trek.page(cleanSheet)), true],
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
       globalThis.desktop
@@ -1667,6 +1703,8 @@ function begin(name) {
   glass.awake(true)
   intro = performance.now() + 8e3
   teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
+  const hello = trek?.welcome(first)
+  if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()
   $('#thumbs').hidden = false
@@ -1880,7 +1918,7 @@ function getOff(skipped) {
 // The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
 let rides = null
 const openRides = (data, ready, planned = riding.plan(data, world.height)) =>
-  (rides = riding.rides(scene, world, planned, { ready, sound: tread }))
+  (rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek?.stations }))
 if (planned)
   openRides(
     world.about,
@@ -1891,6 +1929,27 @@ if (planned)
       }),
     planned,
   )
+
+// Whoever explores alone does not stand at a cable car for minutes. The clock is only theirs, so it goes on in the dark to when the next
+// cabin comes in.
+const BEFORE = 6 // seconds before that
+let hurries = false
+function hurry(sec) {
+  const cable = rides?.on?.mode === 'lane' && rides.on.lift?.cable,
+    comes = () => -cable.when(seconds()).since
+  if (!cable || hurries || leaving || stopped || !cable.when(sec).moving || comes() < BEFORE * 2) return
+  hurries = true
+  const dark = $('#dark')
+  dark.style.transition = 'opacity 0.35s'
+  dark.style.opacity = 1
+  setTimeout(() => {
+    hurries = false
+    if (leaving) return
+    if (!net && rides.on?.mode === 'lane') base += Math.max(0, comes() - BEFORE)
+    dark.style.opacity = 0
+    setTimeout(() => leaving || hurries || (dark.style.transition = ''), 350)
+  }, 400)
+}
 
 /* ---------- timed runs, speed traps and records ---------- */
 const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r) }),
@@ -2110,6 +2169,7 @@ function frame(now) {
   if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec, dt)
   if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, asked(), dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
+  if (trek && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
   else if (rode && !rides?.on && !doll) gotOff()
   rides?.update(sec, cam.position, dt)
@@ -2230,6 +2290,16 @@ function frame(now) {
   write('#clock', clock.face(hour))
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
+  // A moment to say what has been discovered: on the snow and in nobody's way.
+  trek?.step(
+    dt,
+    {
+      ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
+      away: leaving,
+      ready: !(me.air || doll || dead || race.on || waits() || leaving || wait?.mode === 'off' || rides?.on?.mode === 'off' || $('#news').className),
+    },
+    cam.position,
+  )
   remember(dt, {
     p: me.p,
     speed,
@@ -2407,7 +2477,7 @@ export const ready = (async () => {
   loaded(0.8)
   paint.light(clock.hourAt(seconds()))
   if (WIDE) {
-    const { x, z } = resume || start
+    const { x, z } = resume || first
     await travel(x, z)
     Object.assign(me, newSkier(x, z, world))
   } else await paint.develop(gl, rest)
@@ -2448,6 +2518,7 @@ window.G = {
   goTo,
   lastTop,
   spots,
+  trek,
   toggleMap,
   map: () => map,
   me,
