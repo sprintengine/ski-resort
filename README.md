@@ -328,7 +328,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/pads.js` reads a game pad and moves through everything that lies in front of the game, which has to say so with `pad.screen`.
 - `public/glass.js` keeps a browser from zooming and scrolling under the fingers. Only what has the class `scrolls` can be scrolled.
 - `public/settings.js` keeps what a player has chosen. Any part of the game adds its own options with `settings.add` and listens with
-  `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start.
+  `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start. `public/full.js`
+  fills the screen, on a phone or a tablet from the first touch on.
 - `public/keys.js` turns the key that was pressed into the one that the game was made with, so only it knows that a key has moved.
   A new key is added with `action`.
 - `public/pace.js` decides when a picture is drawn, and how sharp it is.

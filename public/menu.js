@@ -6,7 +6,7 @@ import { input } from './input.js'
 import { pad } from './pads.js'
 import { settings } from './settings.js'
 
-const { desktop, document } = globalThis
+const { document } = globalThis
 
 // What a control goes to when it is moved one step back (-1) or on (1). It stops at both ends.
 export function stepped({ type, options, min, max, step }, value, by) {
@@ -442,25 +442,3 @@ export function menu({ entries, head, opened, closed } = {}) {
   }
   return api
 }
-
-/* ---------- full screen ---------- */
-// A page may only fill the screen when somebody has just asked for it, so the switch says what is true and not what was once chosen.
-if (document && !desktop) {
-  const truth = () => settings.set('graphics.fullscreen', !!document.fullscreenElement)
-  truth()
-  document.addEventListener('fullscreenchange', () => {
-    truth()
-    // Otherwise Escape leaves the full screen and never reaches the game. Only some browsers let a page have it.
-    if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {})
-    else navigator.keyboard?.unlock?.()
-  })
-  settings.on(
-    'graphics.fullscreen',
-    (on) => {
-      if (on === !!document.fullscreenElement) return
-      if (on) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(truth)
-      else document.exitFullscreen().catch(() => {})
-    },
-    false,
-  )
-} else if (desktop) settings.on('graphics.fullscreen', (on) => desktop.fullscreen?.(on), false)
