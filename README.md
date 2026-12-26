@@ -13,6 +13,9 @@ You can ski at night too. A few runs have floodlights, which come on at dusk, an
 shut at 16:30. On Fresh Paint Mountain it is Watercolour. In Wengen it is Bodmi, a short slope with a drag lift above Grindelwald. In St. Anton the
 Nassereinbahn stays open, and nearly four kilometres of easy runs are lit from its top down to Nasserein.
 
+At night the piste machines come out as well and comb the runs, and you can see their lamps from across the valley. They stop for
+whoever stands in front of them.
+
 ## Play
 
 ```sh
@@ -351,6 +354,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/night.js` says which runs have floodlights and which lifts stay open for them, and finds room for the masts. Another lit run is one more
   line there. `public/floodlights.js` draws the masts and their lamps, and the light on the snow is in the shaders of `public/paint.js`.
 - `public/pubs.js` has the pubs, and `public/bars.js` draws them. Another one is one more line there, and a test looks for room.
+- `public/groomers.js` knows where the piste machines are at any second of the night, and `public/nightshift.js` draws them, their lamps and
+  the snow that they have combed. `lit` in both says which runs have floodlights, and nobody works on those before 21:20.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
