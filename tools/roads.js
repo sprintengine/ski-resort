@@ -393,7 +393,27 @@ function reach(seeds) {
   return { cost, via }
 }
 const routes = [],
+  cuts = [], // the straight ways of `trim`, which have to be cleared as well
   taken = new Set()
+// Where streets meet, a way often runs past the corner and comes back, because the lines of the map meet a few metres beside it. Nobody
+// who skis could follow that, so the way goes straight on there, as long as nothing stands in between.
+function trim(points) {
+  const p = even(points, 3),
+    out = [p[0]]
+  for (let i = 0; i < p.length - 1;) {
+    let j = Math.min(p.length - 1, i + 10)
+    // An end stays joined to what it was joined to.
+    const straight = (j) =>
+      long(p.slice(i, j + 1)) > 1.3 * far(p[i], p[j]) &&
+      open(p[i], p[j], AWAY) &&
+      even([p[i], p[j]], 1).every((q) => coverAt(...q) !== COVER.building)
+    while (j > i + 1 && !(i && j < p.length - 1 && straight(j))) j--
+    if (j > i + 1) cuts.push([p[i], p[j]])
+    out.push(p[j])
+    i = j
+  }
+  return out
+}
 // Keeps the best ways from somewhere to at most `most` of the places that `good` likes.
 function goOn(name, seeds, most, good = () => true) {
   const { cost, via } = reach(seeds),
@@ -415,7 +435,7 @@ function goOn(name, seeds, most, good = () => true) {
       .slice(0, most)
   for (const { h, ways, points, up } of found) {
     for (const [, w] of ways) taken.add(w)
-    const line = even(points, 6),
+    const line = even(trim(points), 6),
       drop = height(...line[0]) - height(...line.at(-1))
     routes.push({ to: h.name, kind: h.kind, long: Math.round(long(line)), points: line })
     console.log(
@@ -529,6 +549,8 @@ for (const street of new Set(nodes.flatMap((n) => n.ways.map((w) => w.street)).f
   clear(street.p, Math.max(2.4, Math.min(4, street.wide / 2 + 0.7)), route ? ROUTE : 0)
 }
 for (const w of taken) if (w.kind === 'link') clear(w.p, 2.6, LINK | ROUTE)
+for (const p of cuts) clear(p, 2.6, LINK | ROUTE)
+console.log(`${cuts.length} corners cut`)
 
 const bytes = zlib.deflateSync(JSON.stringify(packRoads({ roads, routes })), { level: 9 })
 fs.writeFileSync(path.join(dir, 'roads.bin'), bytes)
