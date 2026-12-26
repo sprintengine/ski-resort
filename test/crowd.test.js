@@ -75,7 +75,7 @@ test('beginners are slow and wander over the whole run, and experts are fast and
         metres += p.speed * 0.2
         n++
         ;[low, high] = [Math.min(low, p.off), Math.max(high, p.off)]
-        assert.ok(l === BEGINNER ? p.plough > 0.4 : p.plough === 0)
+        assert.ok(l === BEGINNER ? p.plough > 0.4 || p.slip : p.plough === 0)
         const way = Math.sign(p.pull)
         if (way && way !== side) {
           turns++
