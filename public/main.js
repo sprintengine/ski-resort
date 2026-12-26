@@ -16,7 +16,7 @@ import './options.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
 import { menu } from './menu.js'
-import { lateness, pacer, sharpness } from './pace.js'
+import { lateness, pacer, dotsFor } from './pace.js'
 import { chase, drag, newRig } from './camera.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
@@ -84,7 +84,7 @@ if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
 let sharp = Math.min(devicePixelRatio, 1.25)
 const size = () => {
-  gl.setPixelRatio(sharpness(settings.get('graphics.scale'), sharp, devicePixelRatio, innerWidth, innerHeight))
+  gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp, devicePixelRatio, innerWidth, innerHeight))
   gl.setSize(innerWidth, innerHeight, false)
   U.res.value.set(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
