@@ -1,0 +1,105 @@
+// The bodies of riders: that they are whole in every pose, and that they do not cost more than they may.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import * as THREE from 'three'
+import { bone, BONES, BOOT, FORE, HAND, HEAD, RUNNER, shape, SHIN, THIGH, TORSO, UPPER } from '../public/body.js'
+import { DYES, KINDS } from '../public/loadout.js'
+import { joints, newBones, place, RIDERS } from '../public/riders.js'
+import { SHAPES } from '../public/tricks.js'
+
+const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5], skid: [0, 1.2], air: [0, 1] },
+  poses = Object.entries(some).reduce((all, [k, vs]) => all.flatMap((o) => vs.map((v) => ({ ...o, [k]: v }))), [{}]),
+  odd = [
+    { sit: 1 },
+    { pole: 1, stride: 0.5 },
+    { pole: 1, stride: 0.25, kick: 1 },
+    { pace: 1, stride: 0.3 },
+    { spread: 1 },
+    ...SHAPES.slice(1).map((_, i) => i + 1).map((grip) => ({ air: 1, crouch: 0.95, grab: 1, grip })),
+  ],
+  numbers = (J) => Object.values(J).flatMap((v) => (v?.isVector3 ? v.toArray() : Array.isArray(v) ? v.flatMap((q) => q.toArray()) : []))
+test('every pose of every kind is a body that could be a person', () => {
+  for (const kind of KINDS)
+    for (const o of [...poses, ...odd]) {
+      const J = joints(o, kind),
+        what = `${kind} ${JSON.stringify(o)}`
+      assert.ok(numbers(J).every(Number.isFinite), what)
+      assert.ok(J.head.y > J.hip.y, what)
+      for (const i of [0, 1]) {
+        const long = (a, b) => J[a][i].distanceTo(J[b][i])
+        assert.ok(long('hipSide', 'knee') < 0.47 && long('knee', 'foot') < 0.55, `${what}: a leg of ${long('hipSide', 'knee')} and ${long('knee', 'foot')}`)
+        assert.ok(long('shoulder', 'elbow') < 0.31 && long('elbow', 'hand') < 0.4, `${what}: an arm of ${long('elbow', 'hand')}`)
+      }
+    }
+})
+test('a pose that uses its points again is the same pose, and one that does not can be kept', () => {
+  const kept = {}
+  joints({ crouch: 1, lean: 1 }, 'ski', kept)
+  for (const kind of KINDS) {
+    const o = { crouch: 0.4, lean: 0.5, roll: 0.2 },
+      mine = joints(o, kind)
+    const before = numbers(mine)
+    assert.deepEqual(numbers(joints(o, kind, kept)), before)
+    joints({ sit: 1 }, kind)
+    assert.deepEqual(numbers(mine), before)
+  }
+})
+test('the parts of a body only turn and move, and each begins where its joint is', () => {
+  const bones = newBones(),
+    v = new THREE.Vector3()
+  assert.equal(bones.length, BONES)
+  for (const kind of KINDS)
+    for (const o of [...poses, ...odd]) {
+      const J = joints(o, kind)
+      place(J, bones)
+      for (const m of bones) {
+        assert.ok(m.elements.every(Number.isFinite))
+        assert.ok(Math.abs(m.determinant() - 1) < 1e-6, `${kind} ${JSON.stringify(o)}`)
+      }
+      for (const [part, joint] of [
+        [THIGH, 'hipSide'],
+        [SHIN, 'knee'],
+        [BOOT, 'foot'],
+        [UPPER, 'shoulder'],
+        [FORE, 'elbow'],
+        [HAND, 'hand'],
+        [RUNNER, 'skiAt'],
+      ])
+        for (const i of [0, 1]) assert.ok(v.setFromMatrixPosition(bones[bone(part, i)]).distanceTo(J[joint][i]) < 1e-6)
+      assert.ok(v.setFromMatrixPosition(bones[HEAD]).distanceTo(J.head) < 1e-6)
+      // Cloth that goes over two parts turns with both, so they must never be the opposite of one another.
+      const y = (b) => new THREE.Vector3().setFromMatrixColumn(bones[b], 1),
+        x = (b) => new THREE.Vector3().setFromMatrixColumn(bones[b], 0)
+      for (const i of [0, 1]) {
+        assert.ok(y(bone(FORE, i)).dot(y(bone(UPPER, i))) > -0.97 && y(bone(SHIN, i)).dot(y(bone(THIGH, i))) > -0.97)
+        assert.ok(x(bone(SHIN, i)).dot(x(bone(THIGH, i))) > 0.8, 'a knee only bends')
+      }
+      assert.ok(y(TORSO).y > -0.2)
+    }
+})
+test('the shapes are within what they may cost, at each distance', () => {
+  const most = [
+    [18000, 30000],
+    [3500, 5200],
+    [1100, 1450],
+    [900, 1100],
+  ]
+  for (const kind of KINDS)
+    for (const level of [0, 1, 2, 3]) {
+      const g = shape(kind, level),
+        { position, normal, col } = g.attributes,
+        size = [position.count, g.index.count / 3]
+      size.forEach((n, i) => assert.ok(n <= most[level][i], `${kind} ${level} has ${size}`))
+      assert.equal(shape(kind, level), g, 'and is made once')
+      for (let i = 0; i < position.count; i++) {
+        const [x, y, z] = position.array.subarray(i * 3, i * 3 + 3)
+        assert.ok(Math.hypot(x, y, z) < 1.3)
+        assert.ok(Math.abs(Math.hypot(...normal.array.subarray(i * 3, i * 3 + 3)) - 1) < 0.01 || level > 1)
+        const [dye, light, share, part] = col.array.subarray(i * 4, i * 4 + 4)
+        assert.ok(DYES[dye] && part >= 0 && part < BONES && Number.isInteger(part))
+        assert.ok(light >= 0 && light <= 1 && share >= 0 && share <= 1)
+      }
+      assert.ok(Math.max(...g.index.array) < position.count)
+    }
+  assert.ok(Object.keys(RIDERS).join() === KINDS.join())
+})

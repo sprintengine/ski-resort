@@ -1,5 +1,5 @@
 // The tricks: how the body is held in each of them, what they are called and what they are worth. ski.js does the turning and judges
-// the landing, skier.js bends the body, and score.js puts it all on the screen. Nothing here draws or turns anything.
+// the landing, riders.js bends the body, and score.js puts it all on the screen. Nothing here draws or turns anything.
 
 // What can be held in the air, counted from 1 because friends are told the number. `how` is `grab` for a hand on a ski and `shape`
 // for the ones without. `way` is where to steer for it. `base` is what it is worth before the time is counted.

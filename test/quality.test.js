@@ -17,7 +17,7 @@ test('each step up costs more, and shows more', () => {
   const all = Object.values(QUALITY)
   for (let i = 1; i < all.length; i++) {
     assert.ok(all[i].grain < all[i - 1].grain)
-    for (const k of ['sharp', 'least', 'trees', 'parts', 'copies']) assert.ok(all[i][k] > all[i - 1][k], k)
+    for (const k of ['sharp', 'least', 'trees', 'live', 'near']) assert.ok(all[i][k] > all[i - 1][k], k)
   }
   assert.equal(QUALITY.low.close, false)
 })

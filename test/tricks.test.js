@@ -8,7 +8,8 @@ import { hold, moves, MOST, nameOf, SHAPES, shapeFor, timesOf, worth } from '../
 import { shapeBits, shapeOf } from '../public/flags.js'
 import * as flags from '../public/flags.js'
 import { hint, jump as jumped, onJump } from '../public/score.js'
-import { joints, ragdoll, stand } from '../public/skier.js'
+import { joints } from '../public/riders.js'
+import { ragdoll, stand } from '../public/skier.js'
 import { between } from '../public/net.js'
 
 const slope = (fall = 0.25, bump = () => 0) => {

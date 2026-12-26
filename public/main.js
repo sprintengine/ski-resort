@@ -2,10 +2,13 @@ import * as THREE from 'three'
 import { area, start as chosen } from './areas.js'
 import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
-import { choice, guess, judge, LOOK, sharpness } from './quality.js'
+import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as clock from './clock.js'
 import { calm, newSkier, press as pressFor, rocky, sheer, slant, SOON, step, tapped, way } from './ski.js'
-import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
+import { shape } from './body.js'
+import { dyes, PRESETS, stranger } from './loadout.js'
+import { joints, newBones, place as placed } from './riders.js'
+import { facing, ragdoll, skier, stand } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
@@ -100,6 +103,7 @@ const size = () => {
   gl.setSize(innerWidth, innerHeight, false)
   U.res.value.set(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
+  paint.CLOTHES.cloth.value = quality.folds && sharp.at >= Math.min(0.8, sharp.most) ? 1 : 0 // a machine that is too slow for sharp pictures has no folds in its clothes
 }
 // Changes it at any time, also while somebody is skiing. quality.js lists the names, and any other one is chosen here.
 export function enrich(name, strokes) {
@@ -114,23 +118,22 @@ addEventListener('resize', size)
 settings.on('graphics.scale', size, false)
 
 /* ---------- people ---------- */
-const sitting = [],
-  standing = []
-for (const i of OUTFITS.keys()) {
-  if (built) sitting.push(statue(i, { sit: 1 }))
-  standing.push(statue(i, { crouch: 0.3 }))
+// The shapes of a body take a moment to make.
+for (const level of [0, 1, 2, 3]) {
+  shape('ski', level)
   await breathe()
 }
 // A place without a lift has one with no chairs, which nobody can get on.
 const lift = built
-  ? await village(scene, world, built, sitting, breathe)
+  ? await village(scene, world, built, breathe)
   : { chairs: [], update() {}, count: () => 0, chairFor: () => 0, gate() {} }
-let outfit = Math.floor(Math.random() * OUTFITS.length)
+let outfit = Math.floor(Math.random() * PRESETS.length)
 let hero = skier(outfit)
 scene.add(hero)
 // The other skiers follow the shared clock, so that friends see the same people in the same places.
 // A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts.
 const CROWD = WIDE ? 2400 : 800,
+  LOOKS = 64, // how many ways of being dressed there are among them
   ways = lines.filter((l) => l.path)
 // Where there are many runs, each of them gets as many people as it is long.
 const long = [...world.runs].filter((r) => r.pts.length > 200),
@@ -144,8 +147,7 @@ const crowd = Array.from({ length: CROWD }, (_, i) => {
   const line = i % 4 === 3 && ways.length ? ways[i % ways.length] : null,
     comes = 8 + 5 * Math.max(0, i / CROWD - 0.08) ** 0.8
   return {
-    near: null,
-    outfit: i % OUTFITS.length,
+    outfit: i % LOOKS,
     path: line ? line.path : { pts: runFor(i).line },
     comes: line ? Math.max(comes, line.born - 0.3) : comes,
     goes: 14.8 + rnd() * 2,
@@ -156,15 +158,23 @@ const crowd = Array.from({ length: CROWD }, (_, i) => {
     ph: rnd() * 6,
   }
 })
-// The nearest few are built from moving parts, the next few are solid copies, and the rest are a few strokes each.
-const copy = () => {
-  const o = paint.thing(standing[0].g, standing[0].coat)
-  scene.add(o)
-  return o
-}
-const spare = [],
-  copies = Array.from({ length: quality.copies }, copy),
-  many = paint.flock(scene, CROWD + 160, OUTFITS)
+// Everybody but you and your friends is drawn in one go, near or far. These are the poses that any of them can take: 33 leans from one
+// side to the other, sitting on a chair and standing about. Whoever is close by has a row of their own after those.
+const LEANS = 33,
+  SIT = LEANS,
+  STAND = LEANS + 1,
+  FIRST = LEANS + 2,
+  LIVE = Math.max(...Object.values(QUALITY).map((q) => q.live)),
+  pack = paint.riders(scene, [[0, 1, 2, 3].map((level) => shape('ski', level))], { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS }),
+  frameOf = newBones(),
+  kept = {},
+  pose = (row, o) => pack.pose(row, placed(joints(o, 'ski', kept), frameOf)),
+  // `lean` is from -1 to 1, and the skis stay on the snow while the body tips over.
+  leaning = (lean) => ({ crouch: 0.28 + 0.1 * Math.abs(lean), lean: -lean * 0.8, roll: -lean * 0.4 })
+for (let i = 0; i < LEANS; i++) pose(i, leaning((i / (LEANS - 1)) * 2 - 1))
+pose(SIT, { sit: 1 })
+pose(STAND, { crouch: 0.07 })
+for (let i = 0; i < LOOKS; i++) pack.look(i, dyes(stranger(i)))
 // The people in the queue, from the seat backwards, in the left lane and the right one.
 const PEOPLE = new Map()
 let lanes = [[], []]
@@ -179,7 +189,7 @@ function moveQueue(now, dt) {
       if (c.ticket <= now) continue
       const want = queue.whereIs(l, c, now),
         key = `${c.p.came} ${c.p.chair} ${i}`,
-        o = PEOPLE.get(key) || { near: null, outfit: c.p.outfit, s: want, stride: 0, lean: 0, queueing: true }
+        o = PEOPLE.get(key) || { outfit: c.p.outfit, s: want, stride: 0, how: 'walk' }
       PEOPLE.set(key, o)
       seen.add(key)
       const s = o.s + (want - o.s) * ease(5, dt),
@@ -195,39 +205,60 @@ function moveQueue(now, dt) {
   })
   if (wait && Math.abs(wait.s - queue.gateAt(wait.l)) < 1 && wait.v > 0.3) gates[wait.l.side > 0 ? 1 : 0] = true
   gates.forEach((open, i) => lift.gate(i ? 1 : -1, open))
-  for (const [k, o] of PEOPLE)
-    if (!seen.has(k)) {
-      if (o.near) {
-        scene.remove(o.near)
-        spare.push(o.near)
-      }
-      PEOPLE.delete(k)
-    }
+  for (const k of PEOPLE.keys()) if (!seen.has(k)) PEOPLE.delete(k)
 }
 // Whoever got on each chair is sitting on it, unless a player has that seat.
 function fillChairs(taken) {
   const got = lanes.map((all) => new Map(all.map((c) => [c.ticket, c.p.outfit])))
-  for (const c of lift.chairs)
-    c.riders.forEach((r, i) => {
-      const outfit = c.up && got[i].get(c.ticket)
-      r.visible = false
-      if (outfit === undefined || outfit === false || taken.has(`${lift.chairFor(c.ticket)} ${i}`)) return
-      const p = c.o.position
-      if (p.distanceTo(cam.position) < 260) {
-        r.visible = true
-        r.children[0].geometry = lift.sitters[outfit].g
-        r.children[1].geometry = lift.sitters[outfit].coat
-      } else many.put(p.x + r.position.x, p.y - 3.1, p.z, Math.PI, [0, 1, 0], 0, outfit)
-    })
+  for (const c of lift.chairs) {
+    if (!c.up) continue
+    for (const i of [0, 1]) {
+      const outfit = got[i].get(c.ticket)
+      if (outfit === undefined || taken.has(`${lift.chairFor(c.ticket)} ${i}`)) continue
+      const p = V(queue.SEAT * (i ? 1 : -1), -3.15, -0.25).applyEuler(c.o.rotation).add(c.o.position),
+        n = V(0, 1, 0).applyEuler(c.o.rotation)
+      show({ x: p.x, y: p.y, z: p.z, yaw: c.o.rotation.y + Math.PI, n: [n.x, n.y, n.z], outfit, how: 'sit' })
+    }
+  }
+}
+// Draws one of them. `lean` is there for somebody who skis, and `how` for anybody else.
+const shown_ = { roll: 0, look: 0, row: 0, next: 0, blend: 0, there: 1 },
+  close = [], // those who would like a pose of their own in this picture
+  nearer = (a, b) => a.d - (a.own ? 6 : 0) - b.d + (b.own ? 6 : 0) // whoever has one keeps it for a little longer
+let live = 0 // how many have had one
+function show(o) {
+  const what = pack.sees(o.x, o.y, o.z)
+  if (!what) return
+  o.d = Math.hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z)
+  if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01))) close.push(o)
+  else paintOne(o, (o.own = false))
+}
+function paintOne(o, own) {
+  const { d } = o,
+    s = Object.assign(shown_, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, n: o.n, look: o.outfit, roll: 0, next: 0, blend: 0 })
+  s.there = clamp((d - 1.6) / 1.4, 0, 1) // a helmet right at the eye would fill the picture
+  if (o.how === 'sit') s.row = SIT
+  else if (o.how) {
+    s.row = STAND
+    if (own) pose((s.row = FIRST + live++), { crouch: 0.08, pole: o.push, stride: o.stride })
+  } else {
+    s.roll = -o.lean * 0.4
+    if (own) pose((s.row = FIRST + live++), { ...leaning(o.lean), skid: turned(o.x, o.z, o.yaw, o.v) * clamp((80 - d) / 25, 0, 1) }) // the others all face straight on
+    else {
+      const at = (o.lean * 0.5 + 0.5) * (LEANS - 1)
+      s.row = Math.min(LEANS - 2, at | 0)
+      s.next = s.row + 1
+      s.blend = at - s.row
+    }
+  }
+  pack.put(s)
 }
 function moveCrowd(sec, taken) {
-  const close = []
-  many.begin()
+  pack.begin(cam)
+  live = 0
   fillChairs(taken)
-  const queueing = [...PEOPLE.values(), ...(rides?.folk || [])]
-  for (const o of queueing)
-    if (o.d < 80) close.push(o)
-    else if (o.d < 1400) many.put(o.x, o.y, o.z, o.yaw, o.n, 0, o.outfit)
+  for (const o of PEOPLE.values()) show(o)
+  for (const o of rides?.folk || []) show(o)
   for (const o of crowd) {
     const q = o.path.pts,
       len = q.length - 110,
@@ -257,44 +288,13 @@ function moveCrowd(sec, taken) {
     o.yaw = Math.atan2(b[0] - a[0], b[1] - a[1])
     const bend = Math.atan2(c[0] - b[0], c[1] - b[1]) - o.yaw
     o.lean = clamp(Math.atan2(Math.sin(bend), Math.cos(bend)) * o.v * 0.35, -1, 1)
-    if (o.d < 80) close.push(o)
-    else many.put(o.x, o.y, o.z, o.yaw, o.n, -o.lean * 0.4, o.outfit)
+    show(o)
   }
-  close.sort((a, b) => a.d - (a.near ? 6 : 0) - b.d + (b.near ? 6 : 0))
-  const nearest = new Set(close.slice(0, quality.parts))
-  for (const o of [...crowd, ...queueing])
-    if (o.near && !nearest.has(o)) {
-      scene.remove(o.near)
-      spare.push(o.near)
-      o.near = null
-    }
-  copies.forEach((c) => (c.visible = false))
-  close.forEach((o, i) => {
-    let body
-    if (i < quality.parts) {
-      if (!o.near) {
-        const k = spare.findIndex((s) => s.outfit === o.outfit)
-        o.near = k < 0 ? Object.assign(skier(o.outfit), { outfit: o.outfit }) : spare.splice(k, 1)[0]
-        scene.add(o.near)
-      }
-      body = o.near
-      if (o.queueing) body.pose({ crouch: 0.08, pole: o.push, stride: o.stride })
-      else
-        body.pose({
-          crouch: 0.28 + 0.1 * Math.abs(o.lean),
-          lean: -o.lean * 0.8,
-          roll: -o.lean * 0.4,
-          skid: turned(o.x, o.z, o.yaw, o.v),
-        })
-    } else if (i < quality.parts + quality.copies) {
-      body = copies[i - quality.parts] ||= copy()
-      body.visible = true
-      body.children[0].geometry = standing[o.outfit].g
-      body.children[1].geometry = standing[o.outfit].coat
-    } else return many.put(o.x, o.y, o.z, o.yaw, o.n, -o.lean * 0.4, o.outfit)
-    stand(body, V(o.x, o.y, o.z), V(...o.n), o.yaw, -o.lean * 0.4)
-  })
-  many.end()
+  // Those who are nearest move in their own way, and the others take the poses that anybody can.
+  close.sort(nearer)
+  close.forEach((o, i) => paintOne(o, (o.own = i < quality.live)))
+  close.length = 0
+  pack.end()
 }
 
 /* ---------- you ---------- */
@@ -1356,10 +1356,10 @@ function frame(now) {
     world.follow(body.x, body.z, me.v.x, me.v.z, dt, Math.min(1.2, 80 * dt)) // at most 8 % of a frame
     paint.move(world.origin)
   }
-  const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
-  moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${s.seat > 0 ? 1 : 0}`)))
   herd(body, now / 1000, dt)
   aim(body, speed, dt)
+  const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
+  moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${s.seat > 0 ? 1 : 0}`)))
   showFriends(now, dt)
   report(now)
   if (!map?.covers) draw()
@@ -1526,7 +1526,7 @@ window.G = {
   rig,
   crowd,
   lines,
-  many,
+  pack,
   doll: () => doll,
   riding: () => ride,
   waiting: () => wait,

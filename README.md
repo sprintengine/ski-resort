@@ -147,7 +147,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
 - `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
-- `public/skier.js` is the skier's body, and what happens when it falls.
+- `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
+  `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
+  Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
 - `public/signs.js` puts up signposts where the ways part.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
