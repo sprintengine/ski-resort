@@ -4,7 +4,7 @@ import { LIFT } from './world.js'
 import * as signs from './signs.js'
 import { CHAIRS, GATES, LOAD, MOUTH, PACE, SEAT } from './queue.js'
 import { coatOnly, fromRows, tint } from './paint.js'
-import { chalet, smokeAt } from './chalet.js'
+import { chalet, smokeAt, solidOf } from './chalet.js'
 import { beam, box, brushed, dice, dye, blend, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -52,8 +52,8 @@ export function plan(world) {
     homes = [],
     thin = []
   // A solid is a box that stands on the ground, turned by `a`. It stops skiers and casts a shadow.
-  const solid = (x, z, w, d, top, a = 0) => {
-    world.solids.push({ x, z, w, d, top, a, reach: Math.hypot(w, d) / 2 + 1 })
+  const solid = (x, z, w, d, top, a = 0, parts = null) => {
+    world.solids.push({ x, z, w, d, top, a, reach: Math.hypot(w, d) / 2 + 1, parts })
     for (let u = -w / 2; u <= w / 2; u += 0.5)
       for (let v = -d / 2; v <= d / 2; v += 0.5)
         world.raise(x + u * Math.cos(a) + v * Math.sin(a), z - u * Math.sin(a) + v * Math.cos(a), top)
@@ -101,7 +101,7 @@ export function plan(world) {
       c = Math.cos(turn),
       s = Math.sin(turn)
     homes.push({ x, y, z, w, d, h, r, a: turn, ground: (u, v) => world.height(x + u * c + v * s, z - u * s + v * c) - y })
-    solid(x, z, w, d, y + h + r * 0.6, a)
+    solid(x, z, w, d, y + h + r * 0.6, a, solidOf({ x, y, z, w, d, h, r, a: turn }))
   }
   // The ropes of the queue, and the posts of its gates.
   const from = GATES[1] + 1,
@@ -133,6 +133,7 @@ export function plan(world) {
       z: (GATES[1] + MOUTH.z) / 2,
       w: 0.1,
       d: long + 1.5,
+      low: world.height(X, from) + 0.4, // skis go under the ropes
       top: world.height(X, from) + 1.2,
       a: 0,
       reach: long,

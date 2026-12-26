@@ -84,9 +84,10 @@ export function fit(b, height) {
   return { x: b.x, z: b.z, y, w, d, a, wall: Math.max(2.4, b.h * 0.75), low: 0.7 - low, kind: b.kind }
 }
 
-// The poles down both edges of the runs. Where runs lie side by side, only the outer edges get any.
+// The poles down both edges of the runs. Where runs lie side by side, only the outer edges get any. `busy(x, z, r)` says whether a
+// road comes within `r` metres of a place, and nothing may stand there.
 export const POLES = 33 // metres from one to the next
-export function poles(runs, houses = []) {
+export function poles(runs, houses = [], busy = () => false) {
   const wide = atlas(dots(runs), 32, (p) => p.w + 1),
     built = atlas(houses, 32, (h) => Math.hypot(h.w, h.d) / 2 + 2),
     stood = atlas([], 32, () => 16),
@@ -94,6 +95,7 @@ export function poles(runs, houses = []) {
   const free = (x, z, r) =>
     !wide.at(x, z).some((p) => Math.hypot(p.x - x, p.z - z) < p.w + (p.run === r ? 0.3 : 0.9)) &&
     !built.at(x, z).some((h) => inside(h, x, z, 1)) &&
+    !busy(x, z, 0.4) &&
     !stood.at(x, z).some((p) => Math.hypot(p.x - x, p.z - z) < 15)
   runs.forEach(({ points: q, colour }, r) => {
     let gone = POLES / 2
@@ -123,7 +125,7 @@ export const LEFT = -1,
   AHEAD = 0,
   RIGHT = 1
 // `tops` are the tops of the lifts as { x, z, gaze, kind }: where people begin to ski, and the way that they look there.
-export function boards(runs, lifts, houses, height, tops) {
+export function boards(runs, lifts, houses, height, tops, busy = () => false) {
   const all = dots(runs),
     wide = atlas(all, 64, (p) => p.w + 60),
     built = atlas(houses, 32, (h) => Math.hypot(h.w, h.d) / 2 + 5),
@@ -224,6 +226,7 @@ export function boards(runs, lifts, houses, height, tops) {
           const ends = [-2.6, 0, 2.6].map((u) => [X + c * u, Z - s * u])
           if (ends.some(([p, q]) => wide.at(p, q).some((d) => Math.hypot(d.x - p, d.z - q) < d.w + 1.6))) continue
           if (ends.some(([p, q]) => built.at(p, q).some((h) => inside(h, p, q, 2)))) continue
+          if (ends.some(([p, q]) => busy(p, q, 0.8))) continue
           if (lifts.some((l) => l.points.some((p) => Math.hypot(p[0] - X, p[2] - Z) < 14))) continue
           const y = ends.map(([p, q]) => height(p, q))
           if (Math.max(...y) - Math.min(...y) > 2.4) continue
@@ -240,7 +243,7 @@ export function boards(runs, lifts, houses, height, tops) {
 // width, depth, height of the walls, turn and kind.
 const STEP = [8, 8, 16, 16, 16, 32, 32, 32, 65536 / (2 * Math.PI), 1],
   FIELDS = ['x', 'z', 'y', 'far', 'low', 'w', 'd', 'wall', 'a', 'kind'],
-  COLOURS = ['blue', 'red', 'black']
+  COLOURS = ['blue', 'red', 'black', 'road'] // the last one stands beside a road
 export const pack = ({ houses, poles, signs }) => ({
   // One field of every house after another, which packs smaller than one house after another.
   houses: FIELDS.map((k, i) => houses.map((h) => Math.round((k === 'a' ? (h.a + 4 * Math.PI) % (2 * Math.PI) : h[k]) * STEP[i]))),

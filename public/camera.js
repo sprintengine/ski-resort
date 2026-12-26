@@ -2,6 +2,7 @@
 // It only comes round, slowly, when the run or the hill does, and it can be dragged to look anywhere.
 import * as THREE from 'three'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
+const UP = V(0, 1, 0)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -19,6 +20,10 @@ export const newRig = () => ({
   rise: 0,
   dip: 0,
   over: 0,
+  close: 1, // how much of the way from the skier to the camera is free
+  tight: 0, // for how many seconds something has been in the way
+  aside: 0, // how far it has swung round to see past that
+  goal: 0, // and how far it is about to
   eye: V(),
   at: V(),
   look: { yaw: 0, up: 0, held: false, idle: 9 },
@@ -29,12 +34,36 @@ export function drag(rig, yaw, up) {
   rig.look.up = clamp(rig.look.up + up, -0.3, 1.1)
   rig.look.idle = 0
 }
+const ROUND = 0.6 // how far it may swing round to see past a corner, in radians
+// Brings the camera in front of whatever stands between it and the `head` of the skier, at once, and lets it go back slowly. Whatever
+// places the camera asks this last. `sight` is the one of solids.js.
+export function clear(rig, head, dt, sight, height) {
+  const { eye, look } = rig,
+    free = sight(head, eye)
+  rig.close = Math.min(free, rig.close + (free - rig.close) * ease(2, dt || 9))
+  // Where that takes too long, it tries the view from either side, and stays there until the way behind the skier is free again.
+  rig.tight = free < 0.6 ? rig.tight + dt : 0
+  const from = (yaw) => sight(head, eye.clone().sub(head).applyAxisAngle(UP, yaw).add(head))
+  let want = rig.goal
+  if (look.held || look.idle < 1.2) want = 0
+  else if (!want && rig.tight > 0.4) {
+    const [left, right] = [from(ROUND), from(-ROUND)]
+    if (Math.max(left, right) > free + 0.25) want = left > right ? ROUND : -ROUND
+  } else if (want && Math.abs(rig.aside - want) < 0.05 && from(-rig.aside) > 0.9) want = 0
+  rig.goal = want
+  rig.aside += clamp(want - rig.aside, -FASTEST * dt, FASTEST * dt)
+  if (rig.close > 0.999) return
+  eye.lerpVectors(head, eye, Math.max(0.12, rig.close))
+  // Right behind a head there is nothing to see but the head.
+  eye.y = Math.max(eye.y + 0.8 * clamp(1 - rig.close / 0.35, 0, 1), height(eye.x, eye.z) + 0.4)
+}
 // `yaw` is the way to look. `height` gives the height of the snow. `over` lifts the view above people's heads, and
-// `room` is how long the arm may be where something stands behind them.
-export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0, room = Infinity) {
+// `room` is how long the arm may be where something stands behind them. `sight` says how far the view is free.
+export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0, room = Infinity, sight = null) {
   const { mid, eye, look } = rig
   if (!rig.on || mid.distanceTo(body) > 12) {
     Object.assign(rig, { on: true, yaw, turn: 0, gather: 0, arm: 6, rise: 0, dip: 0, over, short: Math.max(0, 6 - room) })
+    Object.assign(rig, { close: 1, tight: 0, aside: 0, goal: 0 })
     look.yaw = 0
     mid.copy(body)
   }
@@ -62,7 +91,7 @@ export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0,
   if (look.idle > 1.2 && speed > 3) {
     look.yaw *= 1 - ease(1.5, dt) // how high the camera is stays as it was left
   }
-  const a = rig.yaw + look.yaw,
+  const a = rig.yaw + look.yaw + rig.aside,
     d = V(Math.sin(a), 0, Math.cos(a)),
     ahead = 1 - clamp(Math.abs(look.yaw) / 0.8, 0, 1),
     arm = rig.arm - rig.short
@@ -75,6 +104,7 @@ export function chase(rig, body, yaw, speed, dt, height, foot = false, over = 0,
     need = Math.max(0, hill + 1.7 - eye.y)
   rig.rise += (need - rig.rise) * ease(3, dt || 9)
   eye.y = Math.max(eye.y + rig.rise, height(eye.x, eye.z) + 0.6)
+  if (sight) clear(rig, V(mid.x, body.y + 1.5, mid.z), dt, sight, height)
   // Where the next 14 m are steeper than the other runs ever are for long, it looks further down, or every slope looks alike.
   const fall = (height(mid.x, mid.z) - height(mid.x + d.x * 14, mid.z + d.z * 14)) / 14
   rig.dip += (clamp(fall - 0.42, 0, 0.3) * 9 - rig.dip) * ease(2, dt)

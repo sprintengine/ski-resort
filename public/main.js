@@ -1475,7 +1475,8 @@ function tick(now) {
 function turned(x, z, yaw, speed) {
   const h = world.height,
     steep = Math.hypot(h(x - 20, z) - h(x + 20, z), h(x, z - 20) - h(x, z + 20)) / 40
-  return facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
+  // On a road they look where they are going, whatever the hill beside it does.
+  return (1 - (world.road?.(x, z) || 0)) * facing(yaw, way(world, x, z)) * clamp(Math.max((speed - 5) / 3, (steep - 0.1) / 0.1), 0, 1)
 }
 // How much they kick off from their skis, and do not only push with the poles.
 const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
@@ -1769,8 +1770,8 @@ function aim(body, speed, dt) {
               ? ahead
               : rig.yaw
     const room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw)
-    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, off ? 0 : 1.9, room)
-    else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait && !off ? 1.9 : 0, room)
+    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, off ? 0 : 1.9, room, world.sight)
+    else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait && !off ? 1.9 : 0, room, world.sight)
   }
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
   cam.position.copy(rig.eye)
