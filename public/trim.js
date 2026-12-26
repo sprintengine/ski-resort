@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { mark } from './facade.js'
 import { tint } from './paint.js'
-import { beam, box, brushed, pillow } from './shapes.js'
+import { beam, blend, box, brushed, dye, mix, pillow, sheet } from './shapes.js'
 const { PI, abs, floor, max, min, sin } = Math
 const BEAM = 'c68558',
   SNOW = 'fdf4e8',
@@ -101,3 +101,20 @@ export function icicles(x, y, z0, z1, roll) {
   g.computeVertexNormals()
   return brushed(mark(tint(g, 'dfe8ff'), 'ice'), 1, 1, 0)
 }
+// The boards under the two slopes of a roof, on a wall that is `W` wide: from the eaves at `h` up to a ridge that is `r` higher. They are
+// `dark` where the roof hangs over them, by as much as `shade` says.
+export const gable = (W, h, r, out, c, dark, shade = 0) =>
+  [-1, 1].map((s) => {
+    const inner = 0.76, // how far from the middle the shade of the roof ends
+      g = sheet(
+        1,
+        2,
+        (u, v) => {
+          const far = v < 0.6 ? mix(1, inner, v / 0.6) : inner * (1 - (v - 0.6) / 0.4)
+          return u ? [0, h + r * far, -out - 0.025] : [(s * W * far) / 2, h, -out - 0.025]
+        },
+        c,
+        [1, 0, 0],
+      )
+    return dye(g, (x, y) => blend(c, dark, shade + 0.45 * max(0, 1 - (1 - (y - h) / r - abs(x) / (W / 2)) / (1 - inner))))
+  })

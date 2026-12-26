@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin } from './shapes.js'
 import { tint } from './paint.js'
 import { mark } from './facade.js'
-import { icicles, LAMP, pile, PILE, stack, threshold, timber } from './trim.js'
+import { gable, icicles, LAMP, pile, PILE, stack, threshold, timber } from './trim.js'
 import { NAVE, roof, TOWER } from './houses.js'
 import { placed, shell } from './solids.js'
 const { PI, abs, floor, max, min, round, sign, sin, sqrt } = Math
@@ -59,7 +59,7 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
   for (let k = 0; k < 4; k++) {
     const W = k % 2 ? d : w,
       D = (k % 2 ? w : d) / 2,
-      gable = k % 2 === 0,
+      end = k % 2 === 0, // a side with a gable
       ahead = k === front,
       on = (kind, g, over, i) => {
         const { brush } = g
@@ -73,27 +73,22 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
             ahead && !barn && floors > 1
               ? max(0, 1 - abs(((y / tall) % 1) - 0.93) * 5) * (y < h - 0.5 && y > tall * 0.5 ? 0.3 : 0)
               : 0
-          return max(under, gable ? 0 : 0.5 * max(0, (y - h + 1.3) / 1.3))
+          return max(under, end ? 0 : 0.5 * max(0, (y - h + 1.3) / 1.3))
         },
         upper = hotel ? ['base', 'render', LIME[1], 'b9b2dc'] : ['wood', 'planks', barn ? 'a9684a' : 'b5714c', DEEP],
         band = ([kind, detail, c, dark], y0, y1) => {
           const g = tile(-W / 2 - 0.025, W / 2 + 0.025, y0, y1, 0, c)
           on(
             kind,
-            brushed(
-              mark(
-                dye(g, (_, y) => blend(c, dark, shades(y))),
-                detail,
-              ),
-              1.6,
-              0.2,
-              fine ? 0 : 0.35,
+            mark(
+              dye(g, (_, y) => blend(c, dark, shades(y))),
+              detail,
             ),
           )
         },
         rows = (what, y0, y1) => {
           const at = [y0, y1]
-          if (!gable) at.push(h - 1.3)
+          if (!end) at.push(h - 1.3)
           if (ahead && !barn) for (let f = 1; f < floors; f++) at.push(...[-0.75, -0.25, 0, 0.12].map((v) => f * tall + v))
           at.sort((a, b) => a - b)
             .filter((y) => y >= y0 && y <= y1)
@@ -101,28 +96,9 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
         }
       rows(['base', barn ? 'stone' : 'render', LIME[0], 'b9b2dc'], -FOOT, base)
       rows(upper, base, h)
-      if (gable) {
+      if (end) {
         const [kind, detail, c, dark] = upper
-        for (const s of [-1, 1])
-          on(
-            kind,
-            mark(
-              dye(
-                sheet(
-                  1,
-                  2,
-                  (u, v) => {
-                    const out = v < 0.6 ? 1 - (v / 0.6) * 0.24 : 0.76 * (1 - (v - 0.6) / 0.4) // from the edge under the roof to the middle
-                    return u ? [0, h + r * out, -0.025] : [(-s * W * out) / 2, h, -0.025]
-                  },
-                  c,
-                  [1, 0, 0],
-                ),
-                (x, y) => blend(c, dark, 0.45 * max(0, 1 - (1 - (y - h) / r - abs(x) / (W / 2)) / 0.24)),
-              ),
-              detail,
-            ),
-          )
+        for (const g of gable(W, h, r, 0, c, dark)) on(kind, mark(g, detail))
       }
       on('wood', timber([-W / 2 - 0.2, base, -0.08], [W / 2 + 0.2, base, -0.08], 0.28, 0.3, BEAM))
       for (const s of [-1, 1])
@@ -210,7 +186,7 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
       }
     }
     if (level < 2 && k === (front ? 2 : 3)) stack(on, W, fine)
-    if (gable && r > 2.6 && floors > 1)
+    if (end && r > 2.6 && floors > 1)
       for (const s of w > 11 ? [-1, 1] : [0]) window(s * 1.5, h + r * 0.24, min(1, r * 0.3), min(1.1, r * 0.3))
     // The balconies look over the valley.
     if (ahead && level < 4)
@@ -262,7 +238,7 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
             'wood',
             timber(
               [x, y, -deep - 0.02],
-              [x, f < floors - 1 || (gable && fine && i % posts === 0) ? y + tall : rail, -deep - 0.02],
+              [x, f < floors - 1 || (end && fine && i % posts === 0) ? y + tall : rail, -deep - 0.02],
               0.15,
               0.15,
               BEAM,
@@ -364,9 +340,9 @@ function cover(out, { w, d, h, r, level, barn, roll }) {
           ),
           (_, __, ___, n) => blend(SNOW, BLUE, max(0, 0.62 - n) * 1.1),
         ),
-        fine ? 0.75 : 1.1,
-        fine ? 0.24 : 0.42,
-        fine ? 0.55 : 0.8,
+        fine ? 0.75 : 0.7,
+        fine ? 0.24 : 0.28,
+        fine ? 0.55 : 0.45,
       ),
       'snow',
     ),

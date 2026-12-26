@@ -4,7 +4,7 @@ import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin }
 import { placed, shell } from './solids.js'
 import { mark } from './facade.js'
 import { tint } from './paint.js'
-import { icicles, LAMP, pile, PILE, stack, threshold, timber } from './trim.js'
+import { gable, icicles, LAMP, pile, PILE, stack, threshold, timber } from './trim.js'
 const { PI, abs, floor, hypot, max, min, round, sign, sin, sqrt } = Math
 export const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0', 'aaa0ab'],
   PLANK = ['a85a38', 'b8673f', '9a4f31', 'c07045', 'a35535'],
@@ -41,22 +41,7 @@ export function boarding(W, y0, h, r, out, { tone = 0, gap } = {}) {
         all.push(shaded(W / 2 - gap.half, (s * (W / 2 + gap.half)) / 2, rows[i], y, out, c, dark, 'planks'))
     else all.push(shaded(W, 0, rows[i], y, out, c, dark, 'planks'))
   })
-  if (r)
-    for (const s of [-1, 1]) {
-      const to = (a) => 1 - a * 0.24, // from the edge under the roof to the middle
-        g = sheet(
-          1,
-          2,
-          (u, v) => {
-            const far = v < 0.6 ? to(v / 0.6) : 0.76 * (1 - (v - 0.6) / 0.4)
-            return u ? [0, h + r * far, -out - 0.025] : [(-s * W * far) / 2, h, -out - 0.025]
-          },
-          c,
-          [1, 0, 0],
-        )
-      dye(g, (x, y) => blend(c, DEEP, tone + 0.45 * max(0, 1 - (1 - (y - h) / r - abs(x) / (W / 2)) / 0.24)))
-      all.push(mark(g, 'planks'))
-    }
+  if (r) all.push(...gable(W, h, r, out, c, DEEP, tone).map((g) => mark(g, 'planks')))
   return all
 }
 // A window in its casing. `seed` tells its room from the others.
@@ -136,22 +121,22 @@ export function chalet({ w, d, h, r, ground, wood }, seed) {
   for (let k = 0; k < 4; k++) {
     const f = face(k),
       { W, on } = f,
-      gable = k % 2 === 0
+      end = k % 2 === 0
     masonry(W + 0.1, low, base, 0.05, (y) => 0.3 * max(0, (y - base + 1.2) / 1.2)).forEach(on)
-    boarding(W + 0.1, base, h, gable ? r : 0, 0.05).forEach(on)
+    boarding(W + 0.1, base, h, end ? r : 0, 0.05).forEach(on)
     on(timber([-W / 2 - 0.25, base, -0.1], [W / 2 + 0.25, base, -0.1], 0.34, 0.36, BEAM))
     for (const s of [-1, 1]) on(timber([s * (W / 2 - 0.12), base, -0.08], [s * (W / 2 - 0.12), h, -0.08], 0.36, 0.36, BEAM))
     // Windows, and the door at the front.
     const n = W > 12 ? 3 : 2,
       place = (i) => ((i - (n - 1) / 2) * W * 0.62) / (n - 1)
     for (let i = 0; i < n; i++) {
-      if (!gable || n > 2 || !big) window(f, place(i), h * 0.69, 1.5, 1.45)
+      if (!end || n > 2 || !big) window(f, place(i), h * 0.69, 1.5, 1.45)
       const y = max(base * 0.62, f.snow(place(i)) + 1.15)
       if (k === 0 && i === (n > 2 ? 1 : 0)) continue
       if (y < base + 0.2) window(f, place(i), min(y, base - 0.62), 1.05, 0.95)
     }
-    if (gable && n === 2 && big) for (const s of [-1, 1]) window(f, s * 1.35, h * 0.71, 1.3, 1.5)
-    if (gable && r > 4.4) window(f, 0, h + r * 0.2, 1.3, 1.2)
+    if (end && n === 2 && big) for (const s of [-1, 1]) window(f, s * 1.35, h * 0.71, 1.3, 1.5)
+    if (end && r > 4.4) window(f, 0, h + r * 0.2, 1.3, 1.2)
     // Snow has blown up against the walls. It follows the ground, and stays between the wall and where a skier stops.
     for (let u = -W / 2; u <= W / 2; u += 1.5 + roll() * 1.2) {
       if (k === 0 && abs(u - (n > 2 ? 0 : place(0))) < 2.1) continue
