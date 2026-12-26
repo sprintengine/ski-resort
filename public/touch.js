@@ -80,7 +80,7 @@ export function thumbs({ press, release }) {
   act.onpointerdown = (e) => {
     act.setPointerCapture(e.pointerId)
     act.classList.add('held')
-    held = does === 'Skip' ? 'KeyE' : 'Space'
+    held = { Skip: 'KeyE', Leave: 'Leave' }[does] || 'Space'
     press(held)
   }
   act.onpointerup = act.onpointercancel = unpress

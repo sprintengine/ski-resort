@@ -24,6 +24,9 @@
     #dark { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none }
     #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; max-width: 90vw; pointer-events: none }
     #say b { font-weight: 600; color: #ffb27a }
+    /* The number of a run, as it is on its signposts. */
+    #say b[class] { padding: 1px 8px; border-radius: 7px; color: #fff; background: #17121f }
+    #say b.green { background: #1a8c4d } #say b.blue { background: #2f62d6 } #say b.red { background: #d62b20 }
     #trick { position: fixed; left: 50%; top: 15%; translate: -50% 0; width: max-content; max-width: 92vw; display: grid; justify-items: center; pointer-events: none; text-shadow: 0 1px 2px #1d1546, 0 2px 12px #1d1546; opacity: 0; transition: opacity 0.3s; line-height: 1.2 }
     #trick::before { content: ''; position: absolute; inset: -1.1em -4em; background: radial-gradient(closest-side, #241a3880, #241a384d 55%, #241a3800); z-index: -1 }
     #trick.on { opacity: 1 }

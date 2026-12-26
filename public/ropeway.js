@@ -1,7 +1,7 @@
 // Where everything that hangs from a rope is, at any moment: chairs, gondolas, the bars that pull you, and the two big
 // cabins. It all follows the shared clock, so that everyone on the mountain sees the same. Nothing here draws.
 import { DAY, EMPTIES, NIGHT, untilLast } from './clock.js'
-import { lane, LOAD, OFF, PACE } from './queue.js'
+import { lane, LOAD, PACE, SEAT } from './queue.js'
 import { LIFT } from './world.js'
 const { PI, abs, atan2, ceil, cos, exp, floor, hypot, max, min, round, sin } = Math
 export const clamp = (v, a, b) => max(a, min(b, v))
@@ -267,14 +267,39 @@ export const gone = (cable, sec) => cable.when(sec).trip === TRIPS - 1
 // Whether a chair that is taken now gets to the top before they all stand still for the night.
 export const arrives = (secs, sec) => (sec % (DAY + NIGHT)) + secs + 3 < EMPTIES
 
-// The two lanes of the queue at the bottom of a lift, which are the ones from home, moved to where this lift is.
-export function lanes(way) {
+// The two lanes of the queue at the bottom of a lift. `queue` says where its middle goes, from the seat outwards, and which of its
+// points is the mouth, see ways.js. Without one the lanes are those from home, moved to where this lift is.
+export function lanes(way, queue) {
   const p = way.posts[0],
     put = frame(p.x, p.z, p.fx, p.fz)
   return [-1, 1].map((side) => {
-    const l = lane(side)
-    return { side, far: l.far, pts: l.pts.map(([x, z]) => put(x - LIFT.x, LIFT.z0 - z)) }
+    if (!queue) {
+      const l = lane(side)
+      return { side, far: l.far, pts: l.pts.map(([x, z]) => put(x - LIFT.x, LIFT.z0 - z)) }
+    }
+    const { pts: middle, mouth } = queue
+    const pts = middle.map((q, i) => {
+      if (i < 2) return put((i ? 5.8 : 2.9) + SEAT * side, i ? -3.6 : LOAD)
+      // Two lanes stay as far apart round a bend as they are before it. The right one is on the right of whoever comes in.
+      const [a, b] = [middle[i === 2 ? 2 : i - 1], middle[min(i + 1, middle.length - 1)]],
+        one = i > 2 && dir(middle[i - 1], q),
+        two = i < middle.length - 1 && dir(q, middle[i + 1]),
+        [dx, dz] = dir(a, b),
+        straight = one || two,
+        wide = (0.75 * side) / max(0.5, abs(dx * straight[0] + dz * straight[1]))
+      return [q[0] + dz * wide, q[1] - dx * wide]
+    })
+    return { side, mouth, pts, far: measure(pts) }
   })
+}
+const dir = (a, b) => {
+  const l = hypot(b[0] - a[0], b[1] - a[1]) || 1
+  return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+}
+const measure = (pts) => {
+  const far = [0]
+  for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+  return far
 }
 // A lane that goes straight, from the place where you wait back to where you ski in.
 export function straight(put, along) {
@@ -288,46 +313,30 @@ export function entered(l, i, x, z, wide) {
     across = ((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / long
   return abs(across) <= wide && along > 1 && along < long + 0.2 ? l.far[i] + along : -1
 }
-// Where somebody sets off from the top. It is the way that people leave the lift at home, unless the snow there falls away too fast.
-// Each way out is [u, v, turn], in the frame of an end that looks out along its rope. All of them keep the view clear of the roof.
-export const EXITS = [
-  [-OFF.x, OFF.z, -OFF.yaw],
-  [-12, 0, -PI / 2],
-  [-11, -4, -2.24],
-  [12, 0, PI / 2],
-  [11, -4, 2.24],
-]
-// `blocked(x, z)` says whether something stands there.
-export function leave(put, ways, ground, blocked = () => false) {
-  let best = null
-  for (const [u, v, a] of ways) {
-    const [x, z] = put(u, v),
-      [X, Z] = put(u + sin(a), v + cos(a)),
-      dx = X - x,
-      dz = Z - z,
-      steps = [0, 6, 12, 18, 24].map((d) => ground(x + dx * d, z + dz * d)),
-      steep = max(...steps.slice(1).map((y, i) => abs(y - steps[i]) / 6), abs(steps[0] - ground(...put(0, 0))) / hypot(u, v))
-    const shut = [0, 4, 8, 12, 16, 20, 24, 28, 32].some((d) => blocked(x + dx * d, z + dz * d)),
-      worth = steep + (shut ? 9 : 0)
-    if (!best || worth < best.worth - 0.05) best = { x, z, yaw: atan2(dx, dz), steep, worth }
-    if (worth < 0.5) break
-  }
-  return best
-}
-
-// The height of the snow at a place where the survey says `y`, once the pads that the stations stand on have been made level. Whatever
-// makes the ground of an area should put every height that is near a pad through this. The edges are a slope of up to `rim` metres.
+// The height of the snow at a place where the survey says `y`, once the pads that the stations and the queues stand on have been made
+// even. A pad may be tilted, by `gx` and `gz` metres in a metre. Whatever makes the ground of an area should put every height that is
+// near a pad through this. The edges are a slope of up to `rim` metres. Where pads meet, each counts by how near it is, so that
+// nothing that stands on one is lifted by the edge of the next, and no step is left between them.
 export function level(pads, x, z, y, rim = 16) {
+  let sum = 0,
+    all = 0,
+    snow = 1
   for (const p of pads) {
     const dx = x - p.x,
-      dz = z - p.z
-    if (abs(dx) + abs(dz) > p.w + p.d + 2 * rim) continue
+      dz = z - p.z,
+      edge = p.rim ?? rim
+    if (abs(dx) + abs(dz) > p.w + p.d + 2 * edge) continue
     const c = cos(p.a),
       s = sin(p.a),
       off = hypot(max(0, abs(dx * c - dz * s) - p.w / 2), max(0, abs(dx * s + dz * c) - p.d / 2))
-    if (off < rim) y = mix(y, p.y, 1 - smooth(0, rim, off))
+    if (off >= edge) continue
+    const k = 1 - smooth(0, edge, off),
+      much = k / (1 - k + 1e-3)
+    if (k === 1) snow = 0
+    sum += much * (p.y + (p.gx || 0) * dx + (p.gz || 0) * dz)
+    all += much
   }
-  return y
+  return all ? (y * snow + sum) / (snow + all) : y
 }
 
 // A strip of the ground where no tree may stand: `w` metres to each side of a line from one place to another.
