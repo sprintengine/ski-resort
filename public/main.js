@@ -520,7 +520,7 @@ function moveCrowd(sec, taken) {
     if (d < 60) {
       swerve(o, p, players, sees.dt)
       all.push(o)
-    }
+    } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt) // or they would jump back
     o.goofy = o.side < 0
     if (d < reach) follows(o, p, snowTime, d < 25, d)
     else if (o.trail.last) o.trail = newTrail()
@@ -1521,7 +1521,7 @@ settings.on(['camera.speed', 'camera.invert'], () => {
 const turnView = (yaw, up) => view.turn(yaw) || drag(rig, yaw, up)
 // The mouse looks round by itself, unless something with buttons is in front of the game.
 const mouselook = mouse(canvas, {
-  may: () => playing && settings.get('camera.mouse') && !photo && !waits(false) && !rides?.asks,
+  may: () => playing && settings.get('camera.mouse') && !photo && !waits(false) && !board?.on && !rides?.asks,
   turn: (x, y) => turnView(-x * 0.003 * swing.yaw, y * 0.0024 * swing.up),
   // Friends play on while one of them is in another window, and so does the game.
   out: () => (document.hasFocus() || !net) && pause.open(),
@@ -1811,6 +1811,8 @@ const pause = menu({
       globalThis.desktop
         ? ['Ski together', meet, true]
         : !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
+      // The cross on their card needs the pointer, which the mouse look has taken.
+      lessons?.showing && ['Put the lessons away', () => (lessons?.dismiss(), pause.close())],
       ['Settings', () => pause.open('last'), true],
       ['Choose another mountain', () => location.assign(location.pathname)],
       [

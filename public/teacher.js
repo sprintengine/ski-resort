@@ -451,7 +451,10 @@ export function teacher(end) {
     end()
   }
   return {
-    // For a game pad, whose button does something else while no lesson can be seen. The answer says whether one was.
+    get showing() {
+      return !!now
+    },
+    // For the menu and a game pad, whose button does something else while no lesson can be seen. The answer says whether one was.
     dismiss() {
       const any = !!now
       if (any) close()
