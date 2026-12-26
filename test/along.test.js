@@ -67,11 +67,21 @@ test('the view and the body look along a straight run in every direction, across
       assert.ok(apart(way(world, x, z), to) < 0.01)
     }
 })
-test('beside the runs it looks down the hill in every direction, and only a mountain that leans is pulled to one side', () => {
+test('beside the runs the view goes the way that they move, whatever the hill does, and stays while they stand still', () => {
   for (const to of compass) assert.ok(apart(downhill(slope(to, []), 5, 5), to) < 0.001)
   assert.ok(apart(downhill({ ...slope(Math.PI / 2, []), lean: 0.25 }, 5, 5), Math.PI / 2) > 0.5)
-  const flat = along(slope(0, [], 0), 0, 0, [9, 0], { at: -1, view: 2, sure: 1 })
-  assert.ok(apart(flat.view, 2) < 0.001, 'where there is no way down, the view stays as it was')
+  const was = { at: -1, view: 2, sure: 1 }
+  for (const to of compass)
+    assert.ok(apart(along(slope(0, []), 0, 0, [9 * Math.sin(to), 9 * Math.cos(to)], was).view, to) < 0.001)
+  assert.ok(apart(along(slope(0, []), 0, 0, [0.5, 0], was).view, 2) < 0.001)
+  const world = slope(0, [
+    [
+      [0, 0],
+      [0, 900],
+    ],
+  ])
+  assert.equal(along(world, 15 + 25, 400, [0, 9]).on, 0, 'the run has let go 25 m beyond its edge')
+  assert.ok(along(world, 14, 400, [0, 9]).on > 0.99)
 })
 test('it begins to turn before a bend, and turns with it', () => {
   const line = [
@@ -170,7 +180,7 @@ test('a run that crosses yours does not turn the view, and one that yours ends o
   assert.ok(apart(seen.at(-1).yaw, Math.PI / 2) < 0.05)
   gentle(seen)
 })
-test('leaving a run turns the view down the hill bit by bit, and joining it again turns it back', () => {
+test('leaving a run lets the view go where they go, bit by bit, and joining it again turns it back', () => {
   const line = [
       [0, 0],
       [1500, 0],
@@ -178,19 +188,24 @@ test('leaving a run turns the view down the hill bit by bit, and joining it agai
     out = (m) => 45 * (1 - Math.cos((Math.min(m, 900) / 900) * 2 * Math.PI)),
     seen = film(slope(0, [line]), (m) => [m, out(m)], 100)
   const far = seen.filter((s) => s.z > 70)
-  assert.ok(Math.min(...far.map((s) => Math.abs(s.yaw))) < 0.1, 'down the hill')
+  far.forEach((s) =>
+    assert.ok(
+      apart(s.view, Math.atan2(1, (45 * 2 * Math.PI * Math.sin((s.x / 900) * 2 * Math.PI)) / 900)) < 0.2,
+      'the way they move',
+    ),
+  )
   assert.ok(apart(seen.at(-1).yaw, Math.PI / 2) < 0.02, 'and along the run again')
   seen.forEach((s, i) => assert.ok(!i || apart(s.view, seen[i - 1].view) < 0.03, 'the way to look never jumps'))
   gentle(seen)
 })
-test('someone who goes the wrong way along a run looks down the hill, and someone who stands still looks along it', () => {
+test('someone who goes the wrong way along a run looks where they go, and someone who stands still looks along it', () => {
   const world = slope(0, [
     [
       [0, 0],
       [900, 0],
     ],
   ])
-  assert.ok(Math.abs(along(world, 400, 3, [-9, 0]).view) < 0.01)
+  assert.ok(apart(along(world, 400, 3, [-9, 0]).view, -Math.PI / 2) < 0.01)
   assert.ok(apart(along(world, 400, 3).view, Math.PI / 2) < 0.01)
   assert.ok(apart(along(world, 400, 3, [0, 9]).view, Math.PI / 2) < 0.01, 'and so does someone who cuts across it')
 })

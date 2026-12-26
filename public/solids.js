@@ -102,6 +102,14 @@ export function solidity() {
         }
       return first
     },
+    // Whether a point in the air is in something or within `r` of it.
+    within: (x, y, z, r = 0) =>
+      at(x, z).some((b) => {
+        const u = across(b, x, z)
+        return (
+          abs(u) < b.w / 2 + r && abs(along(b, x, z)) < b.d / 2 + r && y > b.low - r && y < topAt(b, min(abs(u), b.w / 2)) + r
+        )
+      }),
     // The top of whatever is over a place and big enough to stand on, as [its height, the part]. There may be nothing.
     roof(x, z) {
       let best = null,

@@ -85,6 +85,19 @@ those of a chunk but without any edge.
 - `lodges`: the houses on the tops that the game draws itself, a `lookout` or a `chalet`, with `x`, `y` and `z`.
 - `places`: villages, hamlets, peaks, passes and churches, with `name`, `kind`, `x`, `y` and `z`.
 
+## `ways.json`
+
+`ways.js` makes this file from the chunks, `area.json` and `far.bin`. The game could work it out by itself, but it only has the coarse
+map at the start, which is some metres wrong round a station, and everybody has to find a queue in the same place.
+
+- `queues`: for each lift with chairs, cabins or bars that follow one another, by its kind and the place of its low end. `pts` are the
+  middle of the queue from the seat outwards, `mouth` says at which of them you ski in, and past that they are the way that strangers
+  come down. `pads` are the places where the snow has to be even: middle, size and turn, the height `y` there, how fast it rises
+  towards x and z (`gx`, `gz`), and how wide the edge is (`rim`).
+- `offs`: for each end where people get off, how they get to where they can choose. The way ends at `to` with the skis pointing along
+  `yaw`. `gaze` is the way to look, from `look` metres on, and after `clear` metres they may turn off it. An end may be changed by hand
+  here for a try, but a test compares the file with what the tool makes.
+
 ## `roads.bin`
 
 `roads.js` makes this file from the cover of the chunks, `area.json` and `far.bin`. It is one zlib stream of JSON, which `readRoads` in
@@ -102,7 +115,7 @@ into a steep slope. Two ways that the map does not show are written down in `LIN
 
 ## `village.bin`
 
-`village.js` makes this file from the chunks, `area.json` and `roads.bin`. It is one zlib stream of JSON, which `readVillage` in `public/houses.js`
+`village.js` makes this file from the chunks, `area.json`, `ways.json` and `roads.bin`. It is one zlib stream of JSON, which `readVillage` in `public/houses.js`
 reads. The game loads it at the start, so that every village can be seen from across the valley.
 
 - `houses`: the houses of the chunks, turned so that the front looks down into the valley, with a base that reaches the ground on every
@@ -116,8 +129,22 @@ reads. The game loads it at the start, so that every village can be seen from ac
   number nor a name on the map is not on any sign. The signs in the villages have a row for each station or lift instead, with its name, its
   `kind` (rail, cable, gondola, chair or drag) and how `long` the way to it is.
 
-Run `node tools/roads.js && node tools/village.js` again whenever the chunks, `area.json` or the places where people queue have changed.
-The second one reads what the first one writes.
+Whenever the chunks, `area.json`, `ways.js` or anything that stands at a lift have changed, run all of them in this order, because each one
+reads what the ones before it have written:
+
+    node tools/ways.js && node tools/roads.js && node tools/village.js && node tools/cliffs.js && node tools/courses.js
+
+With `--dry` the first one only says what it would do.
+
+## `cliffs.json`
+
+`node tools/cliffs.js` makes this file in a few seconds. It lets somebody slide down the hill from every 6 m of the edge of every run, and
+notes where they come to a wall that kills. `public/ropes.js` puts it up. Without the file there are no ropes.
+
+- `ropes` are lists `[x, z, x, z, ..]`, one pole at each place. The cliff is on the side of (-dz, dx).
+- `signs` are `[x, z, yaw]`, where yaw is the way towards the cliff.
+
+Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the houses or the signs have changed. A test fails until you do.
 
 ## Making it again
 
@@ -151,3 +178,8 @@ What it does to the ground, apart from levelling the runs:
   contributors, under the Open Database Licence.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
+
+## Timed runs
+
+`node tools/courses.js` lays out the gates, the signs and the speed traps of every mountain and writes `public/courses.js`. It reads the runs in
+`area.json`, the heights, the woods and the houses. Run it again after the map of a place has changed.

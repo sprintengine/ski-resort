@@ -1,4 +1,5 @@
-// Skiing with your thumbs: a stick on the left to steer with and a button on the right. Each fades while it is held.
+// Skiing with your thumbs: a stick on the left to steer with, and up to three buttons on the right. Each fades while it is held.
+import { input, TABLE } from './input.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 // What a thumb that is `x` across and `y` down from the middle of the stick asks for, where 1 is the edge of it.
@@ -14,45 +15,79 @@ export function steer(x, y) {
   return { turn: turn && -Math.sign(x) * turn, forward, back }
 }
 
-const TWICE = 350 // milliseconds between two taps that belong together
-// `press` and `release` are told the key that a button stands for.
+const TWICE = 350, // milliseconds between two taps that belong together
+  RIM = 250 // and how long the stick has to be at its edge to skate off fast
+// Whether a thumb is at the upper edge of the stick. `since` is when it got there, or 0. Once there it may come back a little.
+export const rim = (x, y, since, now) => (steer(x, y).forward && Math.hypot(x, y) > (since ? 0.85 : 0.97) ? since || now : 0)
+// Keeps a button while a finger is on it: what it stood for when it went down is what is let go of later, whatever it says by then.
+// And it only goes away once the finger has, or the next tap would land on what is under it.
+function button(el, { press, release }, code = () => el.does?.code) {
+  let held = ''
+  const show = () => {
+    const { does } = el
+    if (does || !held) el.style.visibility = does ? '' : 'hidden'
+    el.inert = !does && !held
+  }
+  const up = () => {
+    if (held) release(held)
+    held = ''
+    el.classList.remove('held')
+    show()
+  }
+  el.onpointerdown = (e) => {
+    if (held || !el.does) return
+    el.setPointerCapture(e.pointerId)
+    el.classList.add('held')
+    press((held = code(e)))
+  }
+  el.onpointerup = el.onpointercancel = up
+  show()
+  return {
+    up,
+    offer(o) {
+      if (el.does?.code === o?.code && el.does?.text === o?.text) return
+      el.does = o
+      if (o) el.textContent = o.text
+      show()
+    },
+  }
+}
+// `press` and `release` are told the code that a button stands for, see input.js.
 export function thumbs({ press, release }) {
   const $ = (q) => document.querySelector(q),
     zone = $('#steer'),
     stick = $('#stick'),
-    knob = $('#stick i'),
-    act = $('#act'),
-    hand = $('#grab')
+    knob = $('#stick i')
   const me = {
-    on: matchMedia('(pointer: coarse)').matches,
+    get on() {
+      return input.how === 'touch'
+    },
     turn: 0,
     forward: false,
     back: false,
     x: 0,
     y: 0,
-    grab: false,
-    shape: false,
+    // Pushing on right at the edge is a sprint, for as long as the thumb stays there.
+    get sprint() {
+      return !!edge && performance.now() - edge > RIM
+    },
   }
   let finger = null,
     mid = null,
-    does = ''
-  const show = () => document.body.classList.toggle('touch', me.on)
-  const use = (on) => {
-    if (on === me.on) return
-    me.on = on
-    if (!on) me.drop()
-    show()
-  }
+    edge = 0
   const move = (e) => {
     const r = stick.offsetWidth / 2,
       x = (e.clientX - mid.x) / r,
       y = (e.clientY - mid.y) / r,
-      l = Math.max(1, Math.hypot(x, y))
+      far = Math.hypot(x, y),
+      l = Math.max(1, far)
     Object.assign(me, steer(x, y), { x, y })
+    edge = rim(x, y, edge, performance.now())
     knob.style.transform = `translate(${(x / l) * r * 0.6}px,${(y / l) * r * 0.6}px)`
   }
   const letGo = () => {
     finger = null
+    edge = 0
     Object.assign(me, steer(0, 0), { x: 0, y: 0 })
     knob.style.transform = ''
     stick.classList.remove('held')
@@ -71,52 +106,63 @@ export function thumbs({ press, release }) {
   zone.onpointermove = (e) => e.pointerId === finger && move(e)
   zone.onpointerup = zone.onpointercancel = (e) => e.pointerId === finger && letGo()
 
-  let held = ''
-  const unpress = () => {
-    if (held) release(held)
-    held = ''
-    act.classList.remove('held')
-  }
-  act.onpointerdown = (e) => {
-    act.setPointerCapture(e.pointerId)
-    act.classList.add('held')
-    held = does === 'Skip' ? 'KeyE' : 'Space'
-    press(held)
-  }
-  act.onpointerup = act.onpointercancel = unpress
-  // The other button is only there in the air. Holding it is a grab, and tapping it before that makes it a shape instead.
   let tapped = -1e9
-  const loose = () => {
-    me.grab = me.shape = false
-    hand.classList.remove('held')
-  }
-  hand.onpointerdown = (e) => {
-    hand.setPointerCapture(e.pointerId)
-    hand.classList.add('held')
-    me[e.timeStamp - tapped < TWICE ? 'shape' : 'grab'] = true
-    tapped = e.timeStamp
-  }
-  hand.onpointerup = hand.onpointercancel = loose
-  me.hide = () => use(false)
+  const to = { press, release },
+    places = {
+      big: button($('#act'), to),
+      // Holding it in the air is a grab, and tapping it before that makes it a shape instead.
+      second: button($('#grab'), to, (e) => {
+        const { does } = $('#grab'),
+          twice = e.timeStamp - tapped < TWICE
+        tapped = e.timeStamp
+        return does.name === 'grab' && twice ? TABLE.shape.code : does.code
+      }),
+      third: button($('#use'), to),
+    }
   me.drop = () => {
     letGo()
-    unpress()
-    loose()
+    for (const k in places) places[k].up()
   }
-  // The big button does whatever makes sense now. An empty name hides it.
-  me.offer = (name, inAir = false) => {
-    if (hand.hidden === inAir) {
-      hand.hidden = !inAir
-      if (!inAir) loose()
-    }
-    if (name === does) return
-    does = name
-    act.textContent = name
-    act.hidden = !name
+  // What the buttons do now, from `offers` in input.js. One that has nothing to do is not there.
+  me.offer = (all) => {
+    for (const k in places) places[k].offer(all[k])
   }
-  addEventListener('pointerdown', (e) => e.pointerType === 'touch' && use(true), true)
-  addEventListener('keydown', (e) => e.target.tagName !== 'INPUT' && use(false))
+  input.heard((how, was) => was === 'touch' && me.drop())
   addEventListener('contextmenu', (e) => me.on && e.target.tagName !== 'INPUT' && e.preventDefault())
-  show()
   return me
+}
+
+// The small buttons at the top of a phone, for whatever has a place there in input.js. A click does what the key would.
+export function row({ press, release }) {
+  const el = document.querySelector('#icons'),
+    all = new Map()
+  let drawn = ''
+  const build = () => {
+    drawn = ''
+    el.replaceChildren(
+      ...input.top('snow').map(({ name }) => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.innerHTML = input.icon(name)
+        b.ariaLabel = input.text(name)
+        b.onclick = () => {
+          b.blur()
+          press(TABLE[name].code)
+          release(TABLE[name].code)
+        }
+        all.set(name, b)
+        return b
+      }),
+    )
+  }
+  input.topped(build)
+  build()
+  // Shows which of them do something now. The others keep their places.
+  return (mode) => {
+    const now = input.top(mode),
+      text = now.map((o) => o.name + o.on).join()
+    if (text === drawn) return
+    drawn = text
+    for (const { name, on } of now) all.get(name).style.visibility = on ? '' : 'hidden'
+  }
 }

@@ -507,7 +507,8 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
     return ((a + (u - times[a]) / (times[b] - times[a])) * whole) / STEPS
   }
   const at = (LOAD * STEPS) / whole,
-    loadAt = mix(times[at | 0], times[(at | 0) + 1], at % 1)
+    loadAt = mix(times[at | 0], times[(at | 0) + 1], at % 1),
+    offAt = times[Math.round(((run - 2) * STEPS) / whole)]
   const seat = chair()
   const chairs = Array.from({ length: CHAIRS }, () => {
     const o = place(seat, 9)
@@ -537,6 +538,7 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
       c.t = d < run ? (d / run) * 0.5 : 0.5 + ((d - run) / (whole - run)) * 0.5
       c.up = d >= LOAD - 0.01 && d < run - 2
       c.off = d >= run - 2
+      c.gone = ((u - offAt + 1) % 1) * loop // seconds since they got off
       c.ticket = Math.round(count(ran) - (u - loadAt) * CHAIRS)
       c.o.position.set(p.x, p.y, p.z)
       c.o.rotation.set(0, p.a, d > 30 && d < run - 30 ? 0.03 * Math.sin(now / 900 + i) : 0)

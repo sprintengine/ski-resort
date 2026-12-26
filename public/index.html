@@ -1,14 +1,43 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
   <title>Fresh Paint</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon.png" />
   <style>
     * { box-sizing: border-box }
-    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: none; -webkit-tap-highlight-color: transparent; background: #a58acb; font: 500 16px Inter, system-ui, sans-serif; color: #fff6e6 }
+    :root { --l: max(16px, env(safe-area-inset-left)); --r: max(16px, env(safe-area-inset-right)); --t: max(16px, env(safe-area-inset-top)); --b: max(16px, env(safe-area-inset-bottom)) }
+    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: none; -webkit-tap-highlight-color: transparent; background: #a58acb; font: 500 16px Inter, system-ui, sans-serif; color: #fff6e6 }
+    /* No finger may zoom or scroll anything, because a page that is zoomed in the middle of a run can hardly be put back. Only what has
+       the class scrolls moves under a finger, up and down. glass.js does what a style cannot. */
+    html.coarse, html.coarse * { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+    html.coarse .scrolls, html.coarse .scrolls * { touch-action: pan-y }
+    html.coarse input { user-select: text; -webkit-user-select: text }
+    html.zoomed, html.zoomed * { touch-action: pan-x pan-y pinch-zoom !important }
+    html.coarse body { position: fixed; inset: 0 }
     canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none }
+    #c { position: fixed; inset: 0 }
+    #turn, #zoomed { position: fixed; z-index: 9; background: #33265a; text-align: center; line-height: 1.4 }
+    #turn { inset: 0; display: none; place-content: center; justify-items: center; gap: 14px; padding: 24px }
+    .upright #turn { display: grid }
+    #turn b { font-size: 28px; font-weight: 600; letter-spacing: -0.02em }
+    #turn small { max-width: 17em; font-size: 16px; opacity: 0; transition: opacity 0.5s }
+    #turn.late small { opacity: 0.8 }
+    #turn svg { width: 210px; height: 190px; fill: none; stroke-linecap: round; stroke-linejoin: round }
+    #turn .stroke { stroke: #ff5a2e; stroke-width: 13; stroke-dasharray: 1; stroke-dashoffset: 0 }
+    #turn .phone { transform-box: fill-box; transform-origin: 50% 50%; rotate: 90deg }
+    @media (prefers-reduced-motion: no-preference) {
+      #turn .phone { animation: lie 2.6s cubic-bezier(0.5, 0, 0.2, 1) infinite }
+      #turn .stroke { animation: paint 2.6s cubic-bezier(0.5, 0, 0.2, 1) infinite }
+    }
+    @keyframes lie { 0%, 18% { rotate: 0deg } 55%, 100% { rotate: 90deg } }
+    @keyframes paint { 0%, 12% { stroke-dashoffset: 1 } 50%, 100% { stroke-dashoffset: 0 } }
+    #zoomed { left: 0; top: 0; transform-origin: 0 0; display: grid; place-content: center; padding: 16px; background: #241a38e6 }
+    #zoomed div { max-width: 400px; padding: 22px 26px 26px; border-radius: 22px; background: #33265a }
+    #zoomed h2 { margin: 0; font-size: 24px; font-weight: 600 }
+    #zoomed p { margin: 8px 0 18px }
+    #zoomed button { position: relative; border-radius: 14px; padding: 12px 24px; --face: #ff5a2e; --lip: #b5321a }
     button, input { font: inherit; color: inherit }
     /* Every button stands on a lip in a darker shade of its own colour, and goes down onto it when it is pressed. */
     button { --face: #4a3870; --lip: #261a40; --deep: 6px; border: 0; background: var(--face); font-weight: 600; cursor: pointer; box-shadow: inset 0 2px 0 #fff6e640, 0 var(--deep) 0 var(--lip), 0 calc(var(--deep) + 5px) 14px 1px #1a123077; transition: translate 0.09s, box-shadow 0.09s, opacity 0.25s }
@@ -16,14 +45,19 @@
     /* The place where a button stood still counts as the button while it is down, so that no click is lost. */
     button:active::before { content: ''; position: absolute; inset: calc(var(--deep) * -1) 0 0 }
     button:disabled { opacity: 0.6; cursor: default }
-    #speed, #clock { position: fixed; bottom: 28px; font-weight: 600; font-variant-numeric: tabular-nums; background: #241a38aa; border-radius: 14px; padding: 8px 16px; line-height: 1.1 }
+    #speed, #clock { position: fixed; bottom: 28px; pointer-events: none; font-weight: 600; font-variant-numeric: tabular-nums; background: #241a38aa; border-radius: 14px; padding: 8px 16px; line-height: 1.1 }
     #speed:empty, #clock:empty { display: none }
     #speed { right: 28px; font-size: 44px; letter-spacing: -0.03em }
     #speed small { font-size: 17px; font-weight: 500; letter-spacing: 0; margin-left: 6px }
     #clock { left: 28px; font-size: 26px }
     #dark { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none }
+    #ahead { position: fixed; inset: 0 0 auto; height: 24vh; background: linear-gradient(#e8433399, #e8433300); opacity: 0; pointer-events: none; transition: opacity 0.25s }
     #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; max-width: 90vw; pointer-events: none }
+    .drone #say { bottom: 12px } /* the drone has the skier low in the picture */
     #say b { font-weight: 600; color: #ffb27a }
+    /* The number of a run, as it is on its signposts. */
+    #say b[class] { padding: 1px 8px; border-radius: 7px; color: #fff; background: #17121f }
+    #say b.green { background: #1a8c4d } #say b.blue { background: #2f62d6 } #say b.red { background: #d62b20 }
     #trick { position: fixed; left: 50%; top: 15%; translate: -50% 0; width: max-content; max-width: 92vw; display: grid; justify-items: center; pointer-events: none; text-shadow: 0 1px 2px #1d1546, 0 2px 12px #1d1546; opacity: 0; transition: opacity 0.3s; line-height: 1.2 }
     #trick::before { content: ''; position: absolute; inset: -1.1em -4em; background: radial-gradient(closest-side, #241a3880, #241a384d 55%, #241a3800); z-index: -1 }
     #trick.on { opacity: 1 }
@@ -48,9 +82,15 @@
     .unseen { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
     #top { position: fixed; right: 28px; top: 24px; display: flex; gap: 10px }
     #top button { position: relative; border-radius: 12px; padding: 10px 16px; --deep: 5px }
-    @media (max-width: 560px) { .touch #invite { display: none } }
+    /* A phone has small ones, and everything else is in the menu. Whoever plays it with a game pad needs them when the pad runs down. */
+    #icons { position: fixed; right: var(--r); top: var(--t); display: none; gap: 8px }
+    .coarse :is(.touch, .pad) #top { display: none }
+    .coarse :is(.touch, .pad) #icons { display: flex }
+    .pad #icons { opacity: 0.35 }
+    #icons button { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 14px; --face: #4a3870e6; --deep: 5px }
+    #icons svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
     /* The menu. The picture behind it is only dimmed, because blurring it would cost more than drawing it. */
-    #menu { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #241a38cc; opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
+    #menu { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: var(--t) var(--r) var(--b) var(--l); background: #241a38cc; opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
     #menu button { position: relative; border-radius: 12px; padding: 10px 16px; --deep: 5px }
     #menu h2 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1 }
     #menu .panel { max-width: 100%; max-height: 100%; min-height: 0 }
@@ -119,17 +159,17 @@
       #menu header { padding-block: 8px 6px }
       #menu .tabs { padding-bottom: 12px }
     }
-    #where { position: fixed; inset: 0; display: flex; flex-flow: column wrap; place-content: flex-end center; gap: 14px; padding: 28px 6vw; pointer-events: none }
+    #where { position: fixed; inset: 0; display: flex; flex-flow: column wrap; place-content: flex-end center; gap: 14px; padding: 28px max(6vw, var(--r)) max(28px, var(--b)) max(6vw, var(--l)); pointer-events: none }
     #where button { position: relative; min-width: 210px; padding: 12px 22px; border-radius: 14px; font-size: 19px; pointer-events: auto; --face: #4a3870f2 }
     #where button:focus { --face: #ff5a2e; --lip: #b5321a }
-    @media (max-height: 500px) { #where { padding-block: 14px; gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
+    @media (max-height: 500px) { #where { padding-block: 14px max(14px, var(--b)); gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
     @media (max-aspect-ratio: 1) { #where { place-content: center flex-start; padding: 76px 20px; gap: 9px } #where button { padding: 7px 18px; font-size: 17px } }
     #tags span { position: fixed; left: 0; top: 0; padding: 2px 9px; border-radius: 9px; background: #241a3899; font-size: 14px; white-space: nowrap; pointer-events: none }
     #tags small { margin-left: 6px; font-size: 12px; opacity: 0.75 }
     #tags small:empty { display: none }
     #tags .left::before { content: '←'; margin-right: 6px }
     #tags .right::after { content: '→'; margin-left: 6px }
-    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8vh 20px 9vh; background: url(landing.webp) 56% 100% / cover, linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee); transition: opacity 0.6s }
+    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(8vh, var(--t)) var(--r) max(9vh, var(--b)) var(--l); background: url(landing.webp) 56% 100% / cover, linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee); transition: opacity 0.6s }
     @media (max-aspect-ratio: 4/5) { #start { background-image: url(landing-tall.webp), linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee) } }
     #start h1 { margin: 0; width: min(38vw, 66vh) }
     #start h1 img { display: block; width: 100%; height: auto }
@@ -141,9 +181,9 @@
     #start button { position: relative; --face: #ff5a2e; --lip: #b5321a; border-radius: 14px; padding: 14px 30px }
     #start .quiet { justify-self: center; padding: 9px 20px; --face: #4a3870e6; --lip: #261a40; --deep: 5px }
     @media (max-height: 500px) {
-      #start { padding-block: 5vh }
+      #start { padding-block: max(5vh, var(--t)) max(5vh, var(--b)) }
     }
-    .model { position: fixed; inset: 0; overflow: hidden; background: #3f3384; opacity: 0; transition: opacity 0.6s; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab }
+    .model { position: fixed; inset: 0; overflow: hidden; background: #3f3384; opacity: 0; transition: opacity 0.6s; user-select: none; -webkit-user-select: none; cursor: grab }
     .model:focus { outline: none !important }
     .model:active { cursor: grabbing }
     .model.over:not(:active) { cursor: pointer }
@@ -163,13 +203,46 @@
     .model .node.lit { z-index: 1; background: #ff5a2e; box-shadow: 0 0 0 4px #fff0da }
     .model .node.behind:not(.lit) { opacity: 0 }
     #map { position: fixed; inset: 0; background: #3f3384; opacity: 0; transition: opacity 0.3s }
-    #map .node { width: 8px; height: 8px; margin: -4px; font-size: 14px; pointer-events: none }
-    #map .node span { bottom: 12px; padding: 3px 9px }
+    /* The places on the map have a shape of their own for each kind: a triangle where a lift ends, a square for a station and a dot for the rest. */
+    #map .node { width: 26px; height: 26px; margin: -13px; border-radius: 0; background: none; box-shadow: none; font-size: 14px; --shape: circle(50%) }
+    #map .node::before, #map .node::after { content: ''; position: absolute; inset: 5px; background: #241a38; clip-path: var(--shape) }
+    #map .node::after { inset: 8px; background: #fff0da }
+    #map .lift { --shape: polygon(50% 0, 100% 92%, 0 92%) }
+    #map .lift::before { inset: 3px 4px 6px }
+    #map .lift::after { inset: 8px 8px 8.5px }
+    #map .rail { --shape: inset(0 round 2px) }
+    #map .node:is(.lit, .chosen)::after { background: #ff5a2e }
+    #map .node:is(.lit, .chosen)::before { background: #fff0da }
+    #map .node.chosen { z-index: 2 }
+    #map .node.chosen::before, #map .node.chosen::after { scale: 1.4 }
+    #map .node span { bottom: 24px; padding: 3px 9px; pointer-events: none }
+    #map .node.chosen span { opacity: 1; background: #ff5a2e }
+    #map .node.behind:not(.chosen) { pointer-events: none }
+    #map .node.behind.chosen { opacity: 0.95 }
+    @media (hover: none) { #map .node { width: 38px; height: 38px; margin: -19px } #map .node::before { inset: 10px } #map .node::after { inset: 13.5px } #map .lift::before { inset: 8px 9px 11px } #map .lift::after { inset: 13px 13.5px 14px } #map .node span { bottom: 31px } }
+    #map .friend { z-index: 1; width: 16px; height: 16px; margin: -8px; padding: 0; border-radius: 50%; opacity: 1; pointer-events: auto; background: var(--coat); box-shadow: 0 0 0 2.5px #fff0da, 0 0 0 5px #241a38cc }
+    #map .friend span { position: absolute; left: 50%; top: 19px; translate: -50% 0; padding: 2px 8px; border-radius: 9px; background: #241a38cc; font-size: 13px; letter-spacing: 0; text-shadow: none }
+    #map .trip { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 22px; max-width: calc(100vw - 32px); padding: 14px 16px 18px 22px; border-radius: 18px; background: #33265af2; box-shadow: 0 8px 26px #1a123088 }
+    #map .trip b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2 }
+    #map .trip span { display: flex; flex-wrap: wrap; gap: 3px 13px; margin-top: 4px; font-size: 14px; opacity: 0.9 }
+    #map .trip :is(i, em) { font-style: normal; white-space: nowrap }
+    #map .trip i::before { content: ''; display: inline-block; width: 13px; height: 6px; margin: 0 6px 2px 0; border-radius: 3px; background: var(--run); box-shadow: 0 0 0 1px #fff6e680 }
+    #map .trip button { position: relative; flex: none; border-radius: 14px; padding: 12px 22px; --face: #ff5a2e; --lip: #b5321a }
     #map .you { position: absolute; left: 0; top: 0; z-index: 2; width: 26px; height: 30px; margin: -17px -13px; background: #fff0da; clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%) }
     #map .you::before { content: ''; position: absolute; inset: 5px 5px 4px; background: #ff5a2e; clip-path: inherit }
-    #map p { position: absolute; right: 28px; top: 24px; margin: 0; display: flex; gap: 10px }
+    #map p { position: absolute; z-index: 3; right: 28px; top: 24px; margin: 0; display: flex; gap: 10px }
     #map p button { border-radius: 12px; padding: 10px 16px; --deep: 5px; position: relative }
     .touch #map p { right: var(--r); top: var(--t) }
+    @media (max-width: 640px) { #map p { left: 14px; right: 14px !important; top: 14px; flex-wrap: wrap; justify-content: flex-end } #map .trip { width: calc(100vw - 28px); justify-content: space-between } }
+    @media (max-height: 500px) { #map p { top: 14px } #map p button { padding: 9px 13px; font-size: 15px } #map .trip { bottom: max(12px, env(safe-area-inset-bottom)); padding: 8px 12px 13px 18px } #map .trip b { font-size: 18px } #map .trip span { flex-wrap: nowrap; overflow: hidden } #map small { display: none } }
+    /* After a cliff it is dark, and there are two ways back. */
+    #after { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; padding: 20px; animation: dawn 0.5s both }
+    body:has(#after) #thumbs { visibility: hidden }
+    #after h2 { margin: 0; font-size: 38px; font-weight: 600; letter-spacing: -0.02em; text-align: center }
+    #after div { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px }
+    #after button { position: relative; min-width: 220px; min-height: 52px; padding: 13px 26px; border-radius: 14px; font-size: 19px }
+    #after button:focus { --face: #ff5a2e; --lip: #b5321a }
+    @keyframes dawn { from { opacity: 0 } }
     @media (max-width: 520px) {
       #start form { width: 100%; max-width: 360px }
       #start input { width: 100% }
@@ -177,29 +250,175 @@
     }
     #thumbs { display: none }
     .touch #thumbs { display: block }
-    .touch { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --l: max(28px, env(safe-area-inset-left)); --r: max(28px, env(safe-area-inset-right)); --b: max(28px, env(safe-area-inset-bottom)); --t: max(20px, env(safe-area-inset-top)) }
-    .touch input { user-select: text; -webkit-user-select: text }
-    #steer, #stick, #thumbs button { position: fixed; touch-action: none }
+    /* The bar at the bottom of an iPhone takes every swipe that begins on it. */
+    .touch { --l: max(28px, env(safe-area-inset-left)); --r: max(28px, env(safe-area-inset-right)); --b: max(28px, env(safe-area-inset-bottom)); --t: max(20px, env(safe-area-inset-top)) }
+    #steer, #stick, #thumbs button { position: fixed }
     #steer { left: 0; top: 90px; bottom: 0; width: 45% }
     #stick { left: var(--l); bottom: var(--b); width: 136px; height: 136px; border-radius: 50%; background: #4a387099; box-shadow: inset 0 5px 12px #1a123088, inset 0 -2px 0 #fff6e633, 0 6px 0 #261a40cc, 0 11px 16px 1px #1a123066; display: grid; place-items: center; pointer-events: none; transition: opacity 0.25s }
     #stick i { width: 60px; height: 60px; border-radius: 50%; background: #fff0da; box-shadow: inset 0 2px 0 #fff, 0 6px 0 #c79f80, 0 11px 12px #1a123088; translate: 0 -3px; transition: translate 0.09s, box-shadow 0.09s }
     #stick.held i { translate: 0 2px; box-shadow: inset 0 2px 0 #fff, 0 1px 0 #c79f80, 0 3px 5px #1a123066 }
-    #thumbs button { right: var(--r); bottom: var(--b); width: 104px; height: 104px; padding: 0; border-radius: 50%; --face: #4a3870e6; --deep: 8px }
-    #thumbs #grab { right: calc(var(--r) + 122px); bottom: calc(var(--b) + 34px); width: 84px; height: 84px }
-    #thumbs .held { opacity: 0.12 }
+    #thumbs { --big: 104px; --small: 84px }
+    #thumbs button { right: var(--r); bottom: var(--b); width: var(--big); height: var(--big); padding: 0; border-radius: 50%; --face: #4a3870e6; --deep: 8px }
+    #thumbs #grab { right: calc(var(--r) + var(--big) + 18px); bottom: calc(var(--b) + 34px); width: var(--small); height: var(--small); font-size: 15px }
+    /* The names that this one has are of any length, so it grows to the left. */
+    #thumbs #use { bottom: calc(var(--b) + var(--big) + 22px); width: auto; min-width: var(--big); max-width: 240px; height: 56px; padding: 0 22px; border-radius: 28px; --face: #ff5a2ef0; --lip: #b5321a; --deep: 6px }
+    /* A thumb does not look where it lands. */
+    #thumbs button::after { content: ''; position: absolute; inset: -9px; border-radius: inherit }
+    #thumbs .held { opacity: 0.35 }
+    @media (max-height: 340px) {
+      #thumbs { --big: 88px; --small: 72px }
+      #stick { width: 116px; height: 116px }
+      #thumbs #use { height: 50px }
+    }
     .touch #clock { left: var(--l); top: var(--t); bottom: auto }
     .touch #speed { left: calc(var(--l) + 100px); right: auto; top: var(--t); bottom: auto; font-size: 26px }
     .touch #speed small { font-size: 15px }
     .touch #trick { top: calc(var(--t) + 118px) }
     @media (max-height: 500px) { .touch #trick { top: calc(var(--t) + 2px); max-width: 44vw } }
     .touch #score { left: var(--l); right: auto; top: calc(var(--t) + 54px); bottom: auto }
-    .touch #top { right: var(--r); top: var(--t) }
     .touch #say { top: calc(var(--t) + 62px); bottom: auto }
     @media (max-width: 560px) {
       .touch #speed { left: var(--l); top: calc(var(--t) + 54px) }
       .touch #score { top: calc(var(--t) + 108px) }
       .touch #trick { top: calc(var(--t) + 178px) }
       .touch #say { top: calc(var(--t) + 114px) }
+    }
+    /* Looking through the camera. The photo has none of this in it. */
+    .photo :is(#speed, #clock, #score, #trick, #say, #top, #icons, #tags, #thumbs, #lesson, #race, #news, #grand, #result) { visibility: hidden }
+    #photo { position: fixed; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; --x: max(28px, env(safe-area-inset-left), env(safe-area-inset-right)); --y: max(24px, env(safe-area-inset-top), env(safe-area-inset-bottom)) }
+    #photo:active { cursor: grabbing }
+    #photo > i { position: absolute; width: 34px; height: 34px; border: solid #fff6e6d9; border-width: 3px 0 0 3px; border-radius: 4px 0; filter: drop-shadow(0 0 3px #1d1546); pointer-events: none; left: var(--x); top: var(--y) }
+    #photo > i:nth-of-type(2n) { left: auto; right: var(--x); scale: -1 1 }
+    #photo > i:nth-of-type(n + 3) { top: auto; bottom: var(--y); scale: 1 -1 }
+    #photo > i:nth-of-type(4) { scale: -1 }
+    #photo button { position: absolute; padding: 0; width: 52px; height: 52px; border-radius: 50%; font-size: 26px; line-height: 1; --face: #4a3870e6; --deep: 5px }
+    #photo .shutter { left: calc(50% - 40px); bottom: calc(var(--y) + 8px); width: 80px; height: 80px; --face: #fff0da; --lip: #c79f80; --deep: 7px }
+    #photo .shutter::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #ff5a2e }
+    #photo .wider { left: calc(50% - 114px); bottom: calc(var(--y) + 20px) }
+    #photo .closer { left: calc(50% + 62px); bottom: calc(var(--y) + 20px) }
+    #photo .away { right: calc(var(--x) + 18px); top: calc(var(--y) + 18px) }
+    #photo svg { display: block; width: 22px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round }
+    #photo output { position: absolute; left: calc(var(--x) + 18px); top: calc(var(--y) + 18px); padding: 5px 13px; border-radius: 11px; background: #241a38aa; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none }
+    #photo p { position: absolute; left: 50%; bottom: calc(var(--y) + 108px); translate: -50% 0; margin: 0; padding: 10px 18px; border-radius: 14px; background: #241a38cc; width: max-content; max-width: 80vw; text-align: center; pointer-events: none }
+    #photo p:empty { display: none }
+    #photo b { font-weight: 600; color: #ffb27a }
+    #photo img { position: absolute; left: calc(var(--x) + 18px); bottom: calc(var(--y) + 18px); width: min(24vw, 240px); border: 5px solid #fff0da; border-radius: 4px; box-shadow: 0 6px 18px #1a123088; pointer-events: none }
+    #photo .flash { position: absolute; inset: 0; background: #fff6e6; pointer-events: none }
+    .touch #photo .shutter { left: auto; right: calc(var(--x) + 12px); bottom: calc(var(--y) + 14px); width: 92px; height: 92px }
+    .touch #photo .wider { left: auto; right: calc(var(--x) + 124px); bottom: calc(var(--y) + 14px) }
+    .touch #photo .closer { left: auto; right: calc(var(--x) + 124px); bottom: calc(var(--y) + 78px) }
+    .touch #photo p { bottom: calc(var(--y) + 18px); max-width: 40vw }
+    .touch #photo img { width: min(20vw, 200px) }
+    .pad #photo button { display: none }
+    .pad #photo p { bottom: calc(var(--y) + 18px) }
+    /* A timed run: its name and the clock at the top, the countdown over everything, and the card at the end. */
+    #race { position: fixed; left: 50%; top: 22px; translate: -50% 0; display: grid; grid-template-columns: auto auto; align-items: baseline; justify-content: center; column-gap: 14px; padding: 7px 18px 9px; border-radius: 14px; background: #241a38d9; pointer-events: none; line-height: 1.15; max-width: 60vw; border-top: 5px solid #295ccc }
+    #race.red { border-color: #ff4a34 }
+    #race.black { border-color: #fff6e6 }
+    #race b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    #race time { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.4em; text-align: right }
+    #race small { grid-column: 1 / -1; text-align: center; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.85 }
+    #race small.split { font-size: 22px; font-weight: 700; opacity: 1 }
+    .ahead { color: #8ff0a4 }
+    .behind { color: #ffab8f }
+    #race:not([hidden]) ~ #trick { top: 21% }
+    #grand { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; padding-bottom: 12vh; pointer-events: none; opacity: 0; transition: opacity 0.4s; text-shadow: 0 2px 3px #1d1546, 0 4px 30px #1d1546 }
+    #grand.on { opacity: 1; transition: none }
+    #grand b { position: relative; font-size: clamp(34px, 7vw, 92px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; max-width: 92vw; text-align: center; text-wrap: balance }
+    #grand b::after { content: ''; display: block; height: 0.13em; margin: 0.1em -0.2em 0; border-radius: 60% 40% 70% 30% / 60% 70% 30% 40%; background: linear-gradient(90deg, #ff5a2e, #ff7a3e 40%, #ff5a2e 70%, #ffd257); rotate: -0.7deg }
+    #grand span { font-size: clamp(56px, 11vw, 150px); font-weight: 800; line-height: 1.15; color: #ffd257; font-variant-numeric: tabular-nums }
+    #grand.go b { visibility: hidden }
+    #result { position: fixed; left: 50%; top: 13%; translate: -50% 0; display: grid; justify-items: center; gap: 4px; min-width: 300px; max-width: 92vw; padding: 16px 30px 18px; border-radius: 22px; background: #33265af2; box-shadow: 0 12px 40px #1a123099; pointer-events: none; text-align: center; transition: opacity 0.3s }
+    #result b { font-size: 21px; font-weight: 600 }
+    #result time { font-size: 58px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums }
+    #result span { font-weight: 600 }
+    #result ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; font-variant-numeric: tabular-nums }
+    #result ol:empty, #result small:empty { display: none }
+    #result small { font-size: 15px; max-width: 24em; color: #ffd257 }
+    #news { position: fixed; left: 50%; top: 22px; translate: -50% -140%; display: grid; justify-items: center; padding: 9px 26px 11px; max-width: 80vw; background: linear-gradient(100deg, #33265af2, #241a38ee 45%, #2c2050f2); border-radius: 14px 18px 12px 20px / 18px 12px 20px 14px; pointer-events: none; text-align: center; transition: translate 0.35s cubic-bezier(0.4, 0, 1, 1), opacity 0.35s; opacity: 0; line-height: 1.2 }
+    #news.on { translate: -50% 0; opacity: 1; transition: translate 0.4s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s }
+    #race:not([hidden]) ~ #news { top: 112px }
+    #news span { font-size: 15px; font-weight: 600; opacity: 0.85 }
+    #news b { font-size: 30px; font-weight: 700; color: #ffd257; font-variant-numeric: tabular-nums }
+    #news small { font-size: 14px }
+    #news small:empty { display: none }
+    /* A long jump is news and a trick at once, so there is room for both. The card with a time gives way to either. */
+    #news.on ~ #trick { translate: -50% 92px }
+    :is(#news, #trick).on ~ #result { opacity: 0 }
+    #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none }
+    /* The board of records. The game can be seen behind it, because it goes on. */
+    #ledger { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #241a3840; opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
+    #ledger.halts { background: #241a38cc }
+    #ledger .panel { display: flex; flex-direction: column; width: 860px; max-width: 100%; height: min(100%, 620px); border-radius: 22px; background: #33265af7; box-shadow: 0 12px 40px #1a123099 }
+    #ledger header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px 14px }
+    #ledger :is(h2, h3, h4, p) { margin: 0 }
+    #ledger h2 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em }
+    #ledger h3 { font-size: 23px; font-weight: 600 }
+    #ledger h4 { padding: 14px 12px 6px; font-size: 14px; font-weight: 600; opacity: 0.7 }
+    #ledger button { position: relative; border-radius: 12px; padding: 9px 16px; --deep: 5px }
+    #ledger .both { flex: 1; min-height: 0; display: grid; grid-template-columns: 310px minmax(0, 1fr) }
+    #ledger nav { overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 14px; background: #2b2050; border-radius: 0 0 0 22px; scrollbar-color: #6b57a6 #0000 }
+    #ledger nav button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; line-height: 1.2; --face: #0000; box-shadow: none; translate: none }
+    #ledger nav small { flex: none; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.8 }
+    #ledger nav :is(.blue, .red, .black) span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 9px; border-radius: 50%; background: #5b8dff; box-shadow: 0 0 0 2px #fff6e6 }
+    #ledger nav .red span::before { background: #ff4a34 }
+    #ledger nav .black span::before { background: #17121f }
+    #ledger [aria-pressed=true] { --face: #ff5a2e; --lip: #b5321a }
+    #ledger section { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 14px 24px 18px; background: #241a38; border-radius: 0 0 22px 0 }
+    #ledger .scope { display: flex; gap: 8px; margin: 12px 0 14px }
+    #ledger table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+    #ledger th { font-size: 13px; font-weight: 600; opacity: 0.7; text-align: left; padding: 4px 8px }
+    #ledger td { padding: 7px 8px; border-top: 1px solid #fff6e61a }
+    #ledger :is(td, th):first-child { width: 3.4em }
+    #ledger :is(td, th):nth-child(3) { text-align: right; font-weight: 600 }
+    #ledger td:nth-child(2) { max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    #ledger td:last-child { padding-left: 18px; font-size: 14px; opacity: 0.75 }
+    #ledger th:last-child { padding-left: 18px }
+    #ledger .mine { background: #ffd25726; color: #ffe08a }
+    #ledger .none { padding: 26px 0; font-size: 18px; opacity: 0.8 }
+    #ledger footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: auto; padding-top: 14px; font-size: 14px; line-height: 1.35 }
+    #ledger footer p { opacity: 0.75 }
+    #ledger .forget { flex: none; font-size: 14px }
+    @media (max-width: 700px) {
+      #ledger { padding: 10px }
+      #ledger .panel { height: 100% }
+      #ledger .both { grid-template: minmax(0, 2fr) minmax(0, 3fr) / 1fr }
+      #ledger nav, #ledger section { border-radius: 0 }
+      #ledger section { padding-inline: 14px; border-radius: 0 0 22px 22px }
+      #ledger :is(td, th):last-child { display: none }
+    }
+    @media (max-height: 500px) {
+      #ledger { padding-block: 8px }
+      #ledger header { padding-block: 6px 8px }
+      #ledger h2 { font-size: 23px }
+      #ledger .both { grid-template-columns: 270px minmax(0, 1fr) }
+      #ledger section { padding-block: 10px }
+      #ledger .scope { margin: 8px 0 }
+      #race { top: 10px; padding-block: 3px 5px }
+      #race time { font-size: 24px }
+      #race small.split { font-size: 18px }
+      #race:not([hidden]) ~ #trick, .touch #race:not([hidden]) ~ #trick { top: 84px }
+      #race:not([hidden]) ~ #news { top: 78px }
+      #news { top: 10px; padding-block: 5px 7px }
+      #news b { font-size: 22px }
+      #result { top: 9%; padding: 8px 24px 10px }
+      #result time { font-size: 40px }
+    }
+    @media (max-width: 1000px) { body:not(.touch) #race { left: 20px; translate: none; max-width: calc(100vw - 390px) } }
+    .touch #race { top: var(--t); max-width: 40vw }
+    /* Between the speed and the buttons, which leave more room on the left. What is news goes under them. */
+    @media (max-width: 1000px) {
+      .touch #race { left: 44%; max-width: min(40vw, 300px) }
+      .touch #news { top: calc(var(--t) + 62px) }
+      .touch #result { left: 48% }
+    }
+    @media (max-height: 500px) { .touch #race[hidden] ~ #news { top: var(--t) } }
+    /* Upright, there is only room under the speed. */
+    @media (max-width: 760px) {
+      .touch #race { left: 50%; top: calc(var(--t) + 108px); width: max-content; max-width: 86vw }
+      .touch #race:not([hidden]) ~ #trick, .touch #race:not([hidden]) ~ #news { top: calc(var(--t) + 200px) }
+      .touch #news { top: calc(var(--t) + 108px) }
+      .touch #result { left: 50%; top: calc(var(--t) + 108px) }
     }
     /* The first lessons, which teacher.js draws. Everything in one is measured in em, so a small screen only needs smaller letters. */
     #lesson { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; width: max-content; pointer-events: none; font-size: 16px }
@@ -277,6 +496,8 @@
     @keyframes fly { from { opacity: 1; transform: scale(0.3) } 60% { opacity: 1 } to { opacity: 0; transform: translate(var(--x), var(--y)) } }
     .touch #lesson { bottom: max(20px, env(safe-area-inset-bottom)) }
     @media (max-height: 500px) { #lesson { font-size: 9.6px } #lesson .all { padding-block: 0.3em } .touch #lesson { bottom: max(6px, env(safe-area-inset-bottom)) } }
+    /* On the smallest phones there is no room for it between the thumbs. */
+    @media (max-width: 700px) and (max-height: 500px) { .touch #lesson { left: var(--l); translate: none; bottom: auto; top: calc(var(--t) + 58px) } }
     @media (max-width: 900px) and (min-height: 501px) { #lesson { font-size: 13.5px } }
     @media (max-width: 520px) { #lesson .all { flex-wrap: wrap; justify-content: center; gap: 0.5em 1.3em; width: 20em } #lesson p { width: 100%; text-align: center } }
     @media (max-width: 700px) and (min-height: 501px) { #lesson, .touch #lesson { bottom: auto; top: 84px } .touch #lesson { top: calc(var(--t) + 114px) } }
@@ -288,22 +509,30 @@
   </style>
   <canvas id="c"></canvas>
   <div id="tags"></div>
+  <div id="ahead"></div>
   <div id="dark"></div>
   <div id="clock"></div>
   <div id="speed"></div>
   <div id="score" hidden><span></span><small>points</small></div>
+  <div id="race" hidden><b></b><time></time><small></small></div>
+  <div id="news" role="status"><span></span><b></b><small></small></div>
   <div id="trick" aria-hidden="true"><b></b><span></span><small></small></div>
   <div id="told" class="unseen" role="status"></div>
   <div id="say" role="status"></div>
+  <div id="grand" aria-hidden="true"><b></b><span></span></div>
+  <div id="result" role="status" hidden><b></b><time></time><span></span><ol></ol><small></small></div>
+  <div id="flash"></div>
   <div id="thumbs" hidden>
     <div id="steer"><div id="stick"><i></i></div></div>
-    <button id="grab" hidden>Grab</button>
-    <button id="act">Crouch</button>
+    <button id="use" type="button"></button>
+    <button id="grab" type="button"></button>
+    <button id="act" type="button"></button>
   </div>
+  <div id="icons" hidden></div>
   <div id="top"><button id="pause" hidden>Menu</button><button id="chart" hidden>Map</button><button id="invite" hidden>Ski together</button></div>
   <div id="model" class="model" tabindex="-1" hidden><canvas></canvas><small>Map data © OpenStreetMap contributors, swisstopo and Copernicus</small></div>
   <div id="start">
-    <h1><img src="logo.svg" width="1916" height="798" alt="Fresh Paint" /></h1>
+    <h1><img src="logo.svg" width="1916" height="798" alt="Fresh Paint" draggable="false" /></h1>
     <form>
       <div>
         <input name="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" />
@@ -312,6 +541,14 @@
       </div>
       <button type="button" class="quiet" disabled>Settings</button>
     </form>
+  </div>
+  <div id="turn" role="status">
+    <svg viewBox="-105 -95 210 190" aria-hidden="true">
+      <path class="stroke" pathLength="1" d="M-62 -58C-20 -92 52 -84 78 -30" />
+      <path d="M58 -40l21 13 9 -23" stroke="#ff5a2e" stroke-width="11" />
+      <g class="phone"><rect x="-29" y="-52" width="58" height="104" rx="11" fill="#241a38" stroke="#fff0da" stroke-width="6" /><path d="M-7 41h14" stroke="#fff0da" stroke-width="4" /></g>
+    </svg>
+    <b>Turn your phone</b><small>Does it not turn? Then its rotation is locked. The lock is in the quick settings, or in the Control Centre.</small>
   </div>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
   <script type="module" src="start.js"></script>

@@ -1,6 +1,7 @@
 // Which way the run goes at a place, and so which way the view looks. Nothing here draws, so it can be tested on its own.
 const STEP = 4, // metres between the points that are kept of every run
-  BESIDE = 40 // how far beside a run its pull is gone, in metres
+  SIGHT = 12, // how far beside a run the view has let go of it, in metres
+  BESIDE = 40 // how far beside a run it is still looked for, so that joining it goes smoothly
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
@@ -161,7 +162,8 @@ function street(ways, x, z, moved, pace, seen) {
 }
 
 // The run that someone is on, and which way it goes. `moved` is how they have been moving, in metres a second and over the last
-// few seconds, and `was` is the last answer. In the new answer `at` is the place along the runs, or -1. `view` is the way to
+// few seconds, and `was` is the last answer. In the new answer `at` is the place along the runs, or -1, and `on` says how
+// much a run or a road leads them. `view` is the way to
 // look, which is further ahead the faster they go, because the camera comes round slowly. `sure` is how clear it is which run
 // they are taking, from 0 to 1. Until it is, they look the way that they are moving, and no run holds on to them. `clear` says
 // how much better one run fits than the others and how well they go along it, also from 0 to 1.
@@ -195,17 +197,18 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
       [p, q] = [runs.x[b] - runs.x[a], runs.z[b] - runs.z[a]],
       past = ((x - runs.x[i]) * p + (z - runs.z[i]) * q) / (Math.hypot(p, q) * STEP || 1)
     at = clamp(i + clamp(past, -0.5, 0.5), runs.first[i], runs.last[i])
-    // Someone who goes the wrong way along a run looks down the hill.
-    on = (1 - smooth(runs.w[i], runs.w[i] + BESIDE, d)) * smooth(-0.7, -0.2, agrees(i))
+    // Someone who goes the wrong way along a run looks where they are going.
+    on = (1 - smooth(runs.w[i], runs.w[i] + SIGHT, d)) * smooth(-0.7, -0.2, agrees(i))
   }
-  const [a, b] = falls(world, x, z),
+  // Off the runs and the roads nothing says which way to go but the skier, so the view follows the way that they are moving. While they
+  // are too slow to be going anywhere, it stays as it was.
+  const [a, b] = moved,
     lane = street(world.ways, x, z, moved, pace, was.view),
     // A run leads the view where there is one. On a road beside it the road does.
     road = best && best.d < runs.w[best.i] ? 0 : lane.on
   on *= 1 - road
-  const steep = Math.hypot(a, b),
-    hill = steep && ((1 - on - road) * smooth(0.02, 0.08, steep)) / steep,
-    keep = 1 - on - road - hill * steep // off the runs and on the flat there is no way down, and the view stays as it was
+  const free = pace && ((1 - on - road) * smooth(1.5, 4, pace)) / pace,
+    keep = 1 - on - road - free * pace
   let run = 0
   if (best) {
     const k = Math.min(at + (10 + 1.6 * Math.min(pace, 25)) / STEP, runs.last[best.i]),
@@ -216,10 +219,10 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
   const sure = smooth(0, 1, was.sure),
     go = pace ? (1 - sure) / pace : 0,
     view = Math.atan2(
-      (Math.sin(run) * on + Math.sin(lane.view) * road + a * hill + Math.sin(was.view) * keep) * sure + moved[0] * go,
-      (Math.cos(run) * on + Math.cos(lane.view) * road + b * hill + Math.cos(was.view) * keep) * sure + moved[1] * go,
+      (Math.sin(run) * on + Math.sin(lane.view) * road + a * free + Math.sin(was.view) * keep) * sure + moved[0] * go,
+      (Math.cos(run) * on + Math.cos(lane.view) * road + b * free + Math.cos(was.view) * keep) * sure + moved[1] * go,
     )
-  return { at, on, view, clear: best ? smooth(0.1, 0.3, next - first) * smooth(0.75, 0.95, agrees(best.i)) : 1 }
+  return { at, on: on + road, view, clear: best ? smooth(0.1, 0.3, next - first) * smooth(0.75, 0.95, agrees(best.i)) : 1 }
 }
 
 // What is remembered of where someone has been going. It is told where they are in every frame, and never which way their
