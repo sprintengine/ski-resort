@@ -53,8 +53,13 @@ export function after(title, choices) {
   const api = {
     el,
     focus: () => !el.inert && all[0].focus({ preventScroll: true }),
-    // The arrows and the keys that steer go from one button to the next. The answer says whether this was one of them.
+    // The arrows and the keys that steer go from one button to the next. The answer says whether this was one of them. A click beside the
+    // buttons takes the focus away from both, and then the space bar and Enter bring it back.
     key(code) {
+      if (/^(Space|Enter)$/.test(code) && !all.includes(document.activeElement)) {
+        api.focus()
+        return true
+      }
       const to = { ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1, ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1 }[code]
       if (to && !el.inert) all[(Math.max(0, all.indexOf(document.activeElement)) + to + all.length) % all.length].focus()
       return !!to

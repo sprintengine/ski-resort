@@ -586,7 +586,9 @@ async function goTo(place) {
   if (map) toggleMap()
   fate?.remove()
   fate = null
-  await new Promise((r) => setTimeout(r, 320))
+  // A train or a cable car may have begun to fetch the ground at its own end meanwhile, and only one of them can do that at a time.
+  do await new Promise((r) => setTimeout(r, 320))
+  while (travelling)
   let there = true
   if (WIDE) await travel(place.x, place.z, 15).catch(() => (there = false))
   if (there) {
@@ -1310,6 +1312,7 @@ const pointed = () => me.yaw + veer * acc,
 const drawNow = pacer(),
   shadowNow = pacer(),
   soundNow = pacer(),
+  palsNow = pacer(), // friends move on the map too
   limit = () => (inUse() ? settings.get('graphics.fps') : 15) // a window that nobody is using needs few
 function tick(now) {
   if (travelling) return
@@ -1343,7 +1346,7 @@ function frame(now) {
   paint.light(hour)
   // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
   if (frames === 1 || shadowNow(now, 60)) paint.follow(gl, now, frames === 1)
-  if (map?.covers && (rides?.riding || ride)) map.model?.wake()
+  if (map?.covers && (rides?.riding || ride || (friends.size && palsNow(now, 10)))) map.model?.wake()
   // Frames that are late for another reason than the card do not count: under the map, in a window at the back, and at the start.
   // Nor do any while the player has chosen how sharp the picture is.
   if (map?.covers || !inUse() || frames < 240 || settings.get('graphics.scale') !== 'auto') taken = drawn = 0
@@ -1383,7 +1386,8 @@ function frame(now) {
     const gone = dead ? (now - dead) / 1000 : 0
     if (!leaving) $('#dark').style.opacity = clamp((gone - 1.8) / 1, 0, 1)
     if (dead) {
-      if (gone > 2.8 && !fate && !leaving)
+      // It waits for the map and the menu, or it would lie on top of them.
+      if (gone > 2.8 && !fate && !leaving && !map && !pause.on)
         fate = after('That was a cliff', [
           [toLastTop(), () => goTo(lastTop())],
           ['Choose on the map', toggleMap],
