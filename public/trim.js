@@ -116,5 +116,8 @@ export const gable = (W, h, r, out, c, dark, shade = 0) =>
         c,
         [1, 0, 0],
       )
+    // Both halves face the way that the wall does.
+    const n = g.attributes.normal
+    for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0, -1)
     return dye(g, (x, y) => blend(c, dark, shade + 0.45 * max(0, 1 - (1 - (y - h) / r - abs(x) / (W / 2)) / (1 - inner))))
   })

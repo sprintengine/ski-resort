@@ -3,6 +3,7 @@ import test from 'node:test'
 import { DETAIL } from '../public/facade.js'
 import { bake, choose, lamps, lantern, MADE, pieces, SHAPES } from '../public/homes.js'
 import { inside, solids } from '../public/houses.js'
+import { gable } from '../public/trim.js'
 
 test('a house takes a shape that is near to it in size, and is stretched to its own footprint', () => {
   for (const [w, d, wall] of [
@@ -100,4 +101,8 @@ test('the tower of a church is solid where it is drawn', () => {
     if (inside(tower, ...spot, 0.2)) high = Math.max(high, church.y + h * size[1] + (y - h) * size[3])
   }
   assert.ok(Math.abs(high - tower.top) < 0.1, `${high} is not ${tower.top}`)
+})
+test('both halves of a gable face the same way as the wall under them', () => {
+  for (const g of gable(10, 5, 3, 0, 'ffffff', '000000'))
+    for (let i = 0; i < g.attributes.normal.count; i++) assert.equal(g.attributes.normal.getZ(i), -1)
 })
