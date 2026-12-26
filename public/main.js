@@ -2033,7 +2033,7 @@ function enterQueue(now, sec, dt) {
       all
         .map((l) => ({ l, n: next(l, queue.mouthAt(l) + 8), d: Math.abs(l.pts[2][0] - me.p.x) }))
         .sort((a, b) => a.n - b.n || a.d - b.d)[0].l,
-    got = W.caught(me, home.door, mind, asked(), dt, world, pick)
+    got = W.caught(me, home.door, mind, { ...asked(), busy: !!use.near(me.p, me.v.length()) }, dt, world, pick)
   if (!got) return
   wait = { ...W.joins(me, got), ticket: 0, hint: '' }
   wait.ticket = next(wait.lane, wait.s)
@@ -2471,7 +2471,7 @@ function frame(now) {
   // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock. Nor is anybody who stands still
   // behind the map or a camera, and only has the speed that they will go on with.
   if (!wait && !ride && !doll && !waits()) enterQueue(chair, sec, dt)
-  if (!wait && !ride && !doll && !waits()) rides?.enter(me, sec, asked(), dt)
+  if (!wait && !ride && !doll && !waits()) rides?.enter(me, sec, { ...asked(), busy: !!use.near(me.p, me.v.length()) }, dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
   if (trek && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
@@ -2721,7 +2721,11 @@ function aim(body, speed, dt) {
                   ? ahead
                   : rig.yaw,
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
-      arm = { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
+      queues = wait || (rides?.on?.lift?.loop && rides.on),
+      seated = queues?.mode === 'lane' && queues.s < 6, // soon
+      arm = seated
+        ? { ...view.arm, room: 5, beside: 1 }
+        : { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
     else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose })
   }
