@@ -762,10 +762,10 @@ function geometry(parts) {
 }
 // The plainest bodies, for people who are only a few dots high: all corners of a part that share a cell of a coarse grid become one.
 // In the last one the cells of the jacket, the sleeves and the legs are long, as those are. If they were wide, a leg would be gone.
-// And nobody sees the bindings and the edges of a ski from there.
+// And nobody sees the bindings, the edges of a ski and the rope of a sledge from there.
 const CELLED = 0.115
 function clustered(parts, long) {
-  if (long > CELLED) parts = parts.filter((o) => o.dye !== METAL && (o.thin || (o.bone - THIGH) % SIDED !== RUNNER - THIGH))
+  if (long > CELLED) parts = parts.filter((o) => o.dye !== METAL && !(o.dye === STRAP && o.bone > HEAD) && (o.thin || (o.bone - THIGH) % SIDED !== RUNNER - THIGH))
   const cells = new Map(),
     tris = new Map(),
     kept = parts.filter((o) => o.thin)
