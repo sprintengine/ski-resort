@@ -25,27 +25,25 @@ settings.on(['sound.all', 'sound.music', 'sound.effects'], (v, id) => level({ [i
 settings.on('sound.on', (on) => level({ muted: !on }))
 let sheet = null
 const quiet = form.querySelector('.quiets'),
-  on = (text, f) => {
+  small = (text) => {
     const b = Object.assign(document.createElement('button'), {
       type: 'button',
       className: 'quiet',
       textContent: text,
       disabled: true,
     })
+    quiet.append(b)
+    return b
+  },
+  on = (text, f) => {
+    const b = small(text)
     b.onclick = async () => {
       if (!pad.on) b.blur() // a pad comes back to it afterwards
       sheet ||= import('./menu.js').then((m) => m.menu())
       f(await sheet)
     }
-    quiet.append(b)
   }
-on('Settings', (menu) => menu.open())
-if (globalThis.desktop) {
-  let page = null
-  on('Whom to ski with', async (menu) => menu.page('Ski together', (page ||= (await import('./company.js')).company())))
-}
-on('Your rider')
-const dress = quiet.lastChild
+const dress = small('Your rider')
 dress.onclick = async () => {
   dress.disabled = true // it only opens once, however often it is pressed while it loads
   try {
@@ -58,7 +56,11 @@ dress.onclick = async () => {
     dress.disabled = false
   }
 }
-
+on('Settings', (menu) => menu.open())
+if (globalThis.desktop) {
+  let page = null
+  on('Whom to ski with', async (menu) => menu.page('Ski together', (page ||= (await import('./company.js')).company())))
+}
 on('Credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
 
 // An address that names a mountain goes there without the model, so there the title asks how to ski.

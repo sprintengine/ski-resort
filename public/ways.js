@@ -412,6 +412,7 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
   q.t += dt
   // Whoever still brakes from before has not changed their mind.
   if (!ask.back) q.fresh = true
+  me.sprint = 0
   q.back = ask.back && q.fresh ? q.back + dt : 0
   const { lane } = q,
     mouth = mouthAt(lane)
@@ -435,6 +436,7 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
     put(x, z, yaw, floor(q.s, x, z), 9)
     me.v.set(sin(yaw), 0, cos(yaw)).multiplyScalar(q.v)
     me.plough = clamp((q.v - WALK) / 3, 0, 1)
+    me.poling *= Math.exp(-8 * dt)
     if (q.d >= path.long) q.mode = 'lane'
     return ''
   }
