@@ -1,5 +1,6 @@
 // What stands on the page when you go somewhere else on the mountain: the card for the place that you have chosen on the map, and the
 // choice that you have after a cliff. main.js says what each of them does.
+import { pad } from './pads.js'
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
   o.append(...inside.filter(Boolean))
@@ -37,13 +38,15 @@ export function tripCard({ facts, go }) {
 }
 
 // Nobody walks away from a cliff, but they may say where they come round. `choices` are [text, what it does], and the first of them is
-// for whoever only wants to ski on: it has the focus, so the space bar, Enter and the first button of a pad all take it.
-export function after(title, choices) {
+// for whoever only wants to ski on: it has the focus, so the space bar, Enter and the first button of a pad all take it. `more` is what
+// the other buttons of a pad do here, see `screen` in pads.js.
+export function after(title, choices, more = {}) {
   const all = choices.map(([text, f]) => make('button', { type: 'button', textContent: text, onclick: f })),
     el = make('div', { id: 'after' }, make('h2', { textContent: title }), make('div', {}, ...all))
   el.setAttribute('role', 'dialog')
   el.setAttribute('aria-label', title)
   document.body.append(el)
+  const shut = pad.screen({ stops: () => (el.inert ? [] : all), ...more })
   // A key or a thumb that was still busy with the fall must not choose.
   el.inert = true
   setTimeout(() => {
@@ -65,6 +68,7 @@ export function after(title, choices) {
       return !!to
     },
     remove() {
+      shut()
       el.inert = true
       el.remove()
     },

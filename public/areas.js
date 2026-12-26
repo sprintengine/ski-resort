@@ -4,11 +4,13 @@
 // two of them. A place with `data` is bigger than that. Its ground is fetched from there in pieces, as you come near them, and
 // column 0 and row 0 of them begin at `west` and `north`. Trains go to its `stops` from every station.
 // `starts` are the only places where a day can begin, and the first of them is for whoever does not mind. `model` is the square of
-// land that the model shows, from its north-west corner, and a `turned` one has the south at its back.
+// land that the model shows, from its north-west corner, and a `turned` one has the south at its back. The `peaks` are for the camera that
+// keeps a mountain in the picture. Where the mountains are only painted on the sky, they are the ways to look at them.
 export const AREAS = [
   {
     ...{ id: 'home', name: 'Fresh Paint Mountain', size: 2048, cell: 1 },
     model: { x: -960, z: -960, size: 1920 },
+    peaks: [{ yaw: 0 }, { yaw: 1.9 }, { yaw: -1.9 }],
     starts: [
       { id: 'top', name: 'The top', x: 10, z: -792 },
       { id: 'lift', name: 'The lift', x: -28, z: 796 },
@@ -18,6 +20,14 @@ export const AREAS = [
     ...{ id: 'wengen', name: 'Wengen', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
     stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Grindelwald', 'Mürren', 'Allmendhubel'],
     model: { x: -11008, z: -6912, size: 13824, turned: true },
+    peaks: [
+      { name: 'Eiger', x: 2934, z: -619 },
+      { name: 'Mönch', x: 2330, z: 1500 },
+      { name: 'Jungfrau', x: -301, z: 3931 },
+      { name: 'Schreckhorn', x: 12160, z: 3780 },
+      { name: 'Wetterhorn', x: 12350, z: -1590 },
+      { name: 'Schilthorn', x: -10100, z: 1720 },
+    ],
     starts: [
       { id: 'lauberhorn', name: 'Lauberhorn', x: -1419, z: -2036, yaw: -0.21 },
       { id: 'kleine-scheidegg', name: 'Kleine Scheidegg', x: -440, z: -1409, yaw: -2.59 },
@@ -39,6 +49,8 @@ let chosen = linked,
   from = asked.get('from')
 export const area = () => chosen || AREAS[0]
 export const start = () => area().starts.find((s) => s.id === from) || area().starts[0]
+// Whether anybody has said where the day begins.
+export const named = () => area().starts.some((s) => s.id === from)
 export function choose(id, place) {
   chosen = find(id) || chosen
   from = place

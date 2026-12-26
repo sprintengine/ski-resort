@@ -12,7 +12,7 @@ import { build } from '../public/world.js'
 
 const [home, wengen] = AREAS,
   file = (name) => readFileSync(new URL(`../public/wengen/${name}`, import.meta.url)),
-  about = JSON.parse(file('area.json')),
+  about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },
   maps = await unpackFar(file('far.bin')),
   height = coarse([maps.near, maps.rim]),
   { west, north, stops } = wengen,

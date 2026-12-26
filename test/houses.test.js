@@ -115,7 +115,7 @@ test('nothing in the real valley stands on a run', async () => {
 
 test('no house, pole or signpost stands in the way of a lift or a train', async () => {
   const file = (name) => fs.readFileSync(new URL(`../public/wengen/${name}`, import.meta.url)),
-    { list } = rooms(JSON.parse(file('area.json')), await unpackFar(file('far.bin'))),
+    { list } = rooms({ ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) }, await unpackFar(file('far.bin'))),
     { houses, poles, signs } = await readVillage(file('village.bin')),
     solid = atlas(
       list.filter((b) => b.under === undefined),

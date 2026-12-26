@@ -1,15 +1,17 @@
 // Finds where somebody who only slides down the hill beside a run comes to a deadly wall. There are few such places, and the resort puts
-// a rope along the edge of the run there, and signs where the wall is further off. It reads the chunks, area.json, far.bin and village.bin
-// in public/wengen, and writes cliffs.json there:
+// a rope along the edge of the run there, and signs where the wall is further off. It reads the chunks, area.json, ways.json,
+// far.bin, roads.bin and village.bin in public/wengen, and writes cliffs.json there, so it runs after the tools that make those:
 //   node tools/cliffs.js [folder]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { apart, atlas, dots, readVillage } from '../public/houses.js'
+import { readRoads } from '../public/roads.js'
 import { DEADLY, pitch, ROCK } from '../public/ski.js'
 import { COVER, nearest, NORTH, SIZE, unpack, unpackFar, WEST } from '../public/unpack.js'
 import { level } from '../public/ropeway.js'
 import { rooms } from './rooms.js'
+import { paving } from './streets.js'
 
 const EVERY = 6, // metres between two places along an edge
   STEP = 3, // metres that somebody slides between two looks
@@ -23,7 +25,8 @@ const EVERY = 6, // metres between two places along an edge
 
 export async function cliffs(dir) {
   const read = (name) => fs.readFileSync(path.join(dir, name)),
-    about = JSON.parse(read('area.json')),
+    about = { ...JSON.parse(read('area.json')), ways: JSON.parse(read('ways.json')) },
+    paved = paving((await readRoads(read('roads.bin'))).roads),
     chunks = new Map()
   // Only the ground near the runs matters.
   const wanted = new Set()
@@ -46,7 +49,7 @@ export async function cliffs(dir) {
     },
     { list, pads } = rooms(about, await unpackFar(read('far.bin'))),
     flat = atlas(pads, 64, (p) => p.w + p.d + 32),
-    height = (x, z) => level(flat.at(x, z), x, z, chunk(x, z).height(x, z)),
+    height = (x, z) => level(flat.at(x, z), x, z, paved.level(x, z, chunk(x, z).height(x, z))),
     cover = (x, z) => {
       const { c, r, cover } = chunk(x, z),
         n = Math.sqrt(cover.length),
@@ -67,6 +70,7 @@ export async function cliffs(dir) {
     free = (x, z) =>
       beside(x, z) > 0.8 &&
       ![COVER.road, COVER.rail].includes(cover(x, z)) &&
+      !paved.busy(x, z, 1) &&
       !built.at(x, z).some((b) => apart(b, x, z) < 2) &&
       !stands.at(x, z).some((b) => apart(b, x, z) < 2) &&
       !signs.some((s) => Math.hypot(s.x - x, s.z - z) < 6)

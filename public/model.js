@@ -17,7 +17,7 @@ const IDLE = 0.07, // how fast it turns by itself, in radians a second
   NEAR = { mouse: 17, touch: 26 }, // how many pixels from a place to start still count as pointing at it
   CLOSE = [1300, 2600], // metres round you that a map shows at the least, and when it is opened
   NAMES = 60, // pixels that are kept free for a name above a map and below it
-  DOTS = 2.4e6 // the most that it draws, so that it stays smooth and small on a big tablet
+  DOTS = globalThis.matchMedia?.('(pointer: coarse)').matches ? 1.2e6 : 2.4e6 // the most that it draws, so that it stays smooth and small on a big tablet
 
 const HINTS = {
   mouse: 'Choose a mountain. Drag to turn the table.',

@@ -39,38 +39,58 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Slow down in a snowplough | hold S |
 | Stop hard, sideways | hold S and turn, or tap S twice |
 | Push with your poles, kick off from your skis, or climb | hold W when you are slow |
+| Skate off fast when you are slow | hold shift |
 | Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the arrow keys, or drag |
-| Take the lift | ski into the queue, and hold W to move up |
-| Skip to the top, once you are on it | E |
+| See yourself from near, from far or from a drone | C |
+| Take out the camera, and put it away | P. Then drag or steer to look, + and - to zoom, and space to take a photo |
+| Take the lift | ski to the ropes and slow down. The rest happens by itself |
+| Leave the queue again | E, or hold S for a moment |
+| Skip to the top, once you are on the lift | E |
+| Get off at the top | nothing. Turn as soon as you want to go your own way |
+| Use what is in front of you, such as the sign of a timed run | E |
+| See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
-little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
+little to the side to carve, further to skid, up to use your poles, and down to stop. Up at the very edge, you skate off fast. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
+The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
+something for them to do, such as Grab in the air, or Race at the sign of a timed run. The small buttons at the top take out the camera,
+where two fingers zoom, change the view, and open the map and the menu. Everything else is in there.
 
-A game pad works from the title onwards. Press any of its buttons to begin.
+Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
+picture, and paints more once it knows how much the device can do. It remembers that for the next time. If the picture was ever zoomed
+in and does not go back, the game offers to put it right.
+
+A game pad works from the title onwards, on a computer as on a phone or a tablet. Press any of its buttons to begin. You can go from the
+pad to the keys or the screen and back at any time. To ski with others or to turn the sound off, use the menu.
 
 | Do this | With a game pad |
 | --- | --- |
 | Steer, push with your poles and stop | the left stick, as on a tablet, or the cross |
 | Push on, or slow down | the right trigger, or the left one |
-| Crouch, and let go to jump | the lowest button or the left one (A or X on many pads) |
-| Get up, or skip to the top of a lift | the same buttons |
+| Skate off fast | press the left stick while you push on. It lasts until you stop pushing |
+| Crouch, and let go to jump | the lowest button (A on many pads) |
+| Get up | the lowest button |
+| Skip to the top of a lift | the lowest button or the left one |
+| Use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
+| Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
+| See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the model | the right stick |
-| Choose from a list | the left stick or the cross, and then the lowest button |
-| Ski with the others | the highest button (Y on many pads) |
+| Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
+| See yourself from near, from far or from a drone | the highest button (Y on many pads) |
+| Take out the camera | the button over the left trigger. The triggers zoom, the lowest button takes the photo and the right one puts it away |
 | Open the map | View, Share or minus |
 | Choose a place on the map, and go there | the left stick or the cross, and then the lowest button. The triggers bring it nearer |
 | Go back to the last lift top from the map | the highest button |
-| Turn the sound and music off and on | press the right stick |
 | Open and close the menu | Menu, Options or plus |
 | Go to the next page of the settings | the buttons over the triggers |
 
@@ -88,14 +108,32 @@ The first time that you ski, short lessons show these moves one at a time, with 
 you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. The settings can
 show them again, and so does an address with `?lessons` in it.
 
-The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
+The camera looks along the run by itself, and along the road in a village. If you turn it to the side, it comes back once you are moving.
+Off the runs it stays where you point it, and pushing on takes you there. If you go another way for a while, it follows you. Trees that
+hide you give way, and behind a house it comes closer, or swings round, so that you always see yourself. The drone keeps a mountain
+behind you, and turning it chooses another one.
+
+You stand still behind the camera in your hand, and everybody else goes on. On a lift you can take it out as well. A photo is as sharp as a
+4K screen, and goes to your downloads, to your pictures in the desktop game, or to whatever a phone shares it with.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Beside them the snow is deep: you sink in to your knees, float up as you go faster, and swing round in long soft
 turns, because there is nothing for an edge to hold on to. There are cliffs out there, and deer.
-Skis do not hold on bare rock, and nobody can climb a wall.
+
+Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
+Your own stay longest.
+
+The others on the runs are beginners, who wander from side to side, people who ski well, and a few experts who make short, quick
+turns. Beginners keep to the easy runs. They have no eyes for you, so leave them room.
+
+Skis do not hold on bare rock, and nobody can climb a wall. You scrape along the front of a house, fall if you ski into it, and slide off
+its roof if you land there.
+
+In the Wengen valley the runs do not end where the village begins. Its roads are cleared, and skis hardly slow down on them, so ski on
+between the houses. Blue signs with a train, a cabin or a chair on them say which way it is to the next station or lift and how far,
+and orange stakes stand beside the way.
 
 A few metres of rock only throw you, but nobody lives through a fall down more than 22 m of it. You then choose between the top of the last
 lift and any other place on the map. Yellow and black ropes hang where a run goes close by such a wall. They stop you when you are slow, and
@@ -132,6 +170,39 @@ a trick, and two of them make the jump worth twice as much, three of them three 
 you have landed. If you come down crooked you only keep half of them, and if you fall they are all gone.
 The menu has the whole list, with the keys that you have chosen.
 
+## Timed runs and records
+
+Beside the top of many runs stands a sign that says Timed run. Stop at it, or ski past it slowly, and press E. You are brought to the start, and after
+three, two, one the clock runs. E goes past the countdown. Ski between the two flags of every gate until you are under the banner. The time is
+shown on the way at some of the gates, with how far you are ahead of your best run or behind it. The run is over if you miss a gate, leave
+the run, stand still for too long, or take a lift. A fall only costs time. For a few seconds after the end E starts the same run again,
+and the menu can give one up.
+
+A pale skier shows your best run while you race. The settings can put them away.
+
+Red eyes on two poles are a speed trap. It measures you over 30 metres, takes a picture, and shows your speed on the board behind it.
+You have to be on your skis for at least half of the way. The longest jump, the best trick and the highest speed that you hold for a second count anywhere.
+
+Tab shows the records of today and of all time. Alone they are your own, and the browser keeps them. When you ski together, the best ones go on a
+board that everybody on the mountain shares, with your name, and a day ends at midnight in Switzerland. The settings can stop
+that, and Remove my records on the board takes yours away again. It is a friendly board. The server only takes what fits with where it saw you ski, but that does not
+stop a program that skis in a believable way.
+
+## Running the shared mountain
+
+`npm start` keeps the shared records in `records.json`, and `RECORDS` names another file. On Cloudflare they are in a Durable Object of their
+own, called Book, with one for each mountain. The first deploy that has it also makes it, and Cloudflare cannot go back to a version from
+before that, so deploy it by itself.
+
+If a name on the board has to go, set the secret `ADMIN`, in the environment or with `npx wrangler secret put ADMIN`, and ask for it:
+
+```sh
+curl -X DELETE -H "Authorization: Bearer $ADMIN" 'https://<your address>/play?area=wengen&name=<the name>'
+```
+
+Without that secret nobody can. The gates, the signs and the speed traps are in `public/courses.js`, which `node tools/courses.js` makes. When a
+gate moves, `VERSION` in that tool has to grow, and the times of all runs start afresh.
+
 ## How it is painted
 
 There is no filter over the picture. Every stroke belongs to something in the world: a patch of snow, a
@@ -146,7 +217,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
-- `public/touch.js` is the stick for a thumb, and `public/pads.js` does the same for a game pad and moves through the menus with it.
+- `public/input.js` has the one table of what a player can do, and which key, thumb button and button of a pad does it. Something new
+  needs one call of `input.add`, which is explained at the top of it. `public/touch.js` has the stick and the buttons for the thumbs, and
+  `public/pads.js` reads a game pad and moves through everything that lies in front of the game, which has to say so with `pad.screen`.
+- `public/glass.js` keeps a browser from zooming and scrolling under the fingers. Only what has the class `scrolls` can be scrolled.
 - `public/settings.js` keeps what a player has chosen. Any part of the game adds its own options with `settings.add` and listens with
   `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start.
 - `public/keys.js` turns the key that was pressed into the one that the game was made with, so only it knows that a key has moved.
@@ -157,17 +231,35 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
-  chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. `public/blocks.js` knows where loose rocks lie.
+  chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
+  `public/headroom.js` finds out while you ski what it can do. `public/blocks.js` knows where loose rocks lie.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
 - `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
-- `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
+  `public/views.js` chooses between the near view, the far one and the drone, which is in `public/drone.js`.
+- `public/photo.js` is the camera in your hand. `onPhoto` in it tells whoever wants to know about each photo.
+- `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
+- `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
+  each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
+  while you look. `knock` puts one of them down for some seconds, and they catch up afterwards. A change that puts anybody
+  elsewhere needs a new `VERSION`.
+- `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
-- `public/signs.js` puts up signposts where the ways part.
+- `public/ways.js` is how you get into that queue and away from the top, at every lift. It also finds the places for the queues and the
+  ways off. `onLift` in it tells whoever wants to know when you board a lift or get off, and `tops.last` is the top where you got off last.
+- `public/signs.js` puts up signposts where the ways part, and `public/boards.js` letters them. The boards are the only things that
+  are not strokes, because they have to be read.
+- `public/roads.js` lays the roads of a valley into its snow. `tools/roads.js` has found them on the map, and also how to get from the
+  end of every run to a station or a lift.
+- `public/solids.js` knows what is solid of a building: its walls, its roof and its balconies. Skiers are pushed out of them, and the
+  camera comes closer rather than look through them.
+- `public/facade.js` paints what a wall is made of, dot by dot: planks, stones, shutters and the rooms behind the windows. A wall is only
+  one flat piece, and `mark()` writes on it what to paint. `public/trim.js` has what every house shares, such as lanterns and icicles.
+  `public/homes.js` has the shapes of the houses in a valley, and `public/hamlet.js` draws them all.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
   at any time, and `public/machines.js` builds them.
@@ -177,8 +269,16 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
 - `public/flags.js` names the bits in which friends tell each other what they are doing.
+- `public/use.js` knows what E does here: the nearest thing that somebody has offered with `use.offer`.
+- `public/progress.js` keeps what a player has done, in a drawer for each part of the game.
+- `public/courses.js` lists the timed runs and the speed traps, and `public/course.js` knows their rules. `public/gates.js` puts up what stands on the
+  snow for them, `public/race.js` is a run as you meet it, with the ghost from `public/ghost.js`, and `public/feats.js` watches the traps, the
+  jumps and the speed.
+- `public/book.js` is the book of records, which the browser and the servers use alike. `public/records.js` keeps your own and talks to the
+  shared one, and `public/ledger.js` shows them.
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
-  computer, and `worker.js` runs them on Cloudflare.
+  computer, and `worker.js` runs them on Cloudflare. `witness.js` decides whether a record fits with what the server has seen, and
+  `names.js` which names can be shown to others.
 
 - `public/deeds.js` remembers what somebody has done for the first time, for Steam's achievements.
 - [`desktop`](desktop/README.md) makes a program of its own out of the game, for Steam.
@@ -190,7 +290,7 @@ There is no build step on the web. Run the tests with `npm test`.
 The sounds are public domain recordings, listed in [`public/sounds`](public/sounds/README.md).
 The songs in `public/music` were made with Suno.
 The ground of the Wengen valley comes from [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) (© swisstopo).
-Its runs, lifts, railways, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
+Its runs, lifts, railways, roads, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
 contributors, ODbL), and the land round it from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
 `tools/relief.js` makes the small model of Wengen from the same survey and map.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.
