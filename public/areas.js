@@ -4,7 +4,7 @@
 // two of them. A place with `data` is bigger than that. Its ground is fetched from there in pieces, as you come near them, and
 // column 0 and row 0 of them begin at `west` and `north`. Trains go to its `stops` from every station.
 // `starts` are the only places where a day can begin, and the first of them is for whoever does not mind. `model` is the square of
-// land that the model shows, from its north-west corner, and a `turned` one has the south at its back. The `peaks` are for the camera that
+// land that the model shows, from its north-west corner, and it may be as `wide` as it says. A `turned` one has the south at its back. The `peaks` are for the camera that
 // keeps a mountain in the picture. Where the mountains are only painted on the sky, they are the ways to look at them.
 export const AREAS = [
   {
@@ -19,7 +19,7 @@ export const AREAS = [
   {
     ...{ id: 'wengen', name: 'Wengen', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
     stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Grindelwald', 'Mürren', 'Allmendhubel'],
-    model: { x: -11008, z: -6912, size: 13824, turned: true },
+    model: { x: -11008, z: -6912, size: 13824, wide: 17408, turned: true },
     peaks: [
       { name: 'Eiger', x: 2934, z: -619 },
       { name: 'Mönch', x: 2330, z: 1500 },
