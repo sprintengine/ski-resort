@@ -1,5 +1,5 @@
-// Works out where the queue of every lift lies and how people get away from its top, on the fine ground of the chunks. It reads the
-// chunks, area.json and far.bin in public/<area>, and writes ways.json there:
+// Works out where the queue of every lift lies, how people get away from its top, and where its rope has to be higher than the coarse
+// ground says, on the fine ground of the chunks. It reads the chunks, area.json and far.bin in public/<area>, and writes ways.json there:
 //   node tools/ways.js <area> [folder] [--dry]
 // tools/village.js reads that file, so it has to run afterwards. What this one makes does not depend on village.bin.
 import fs from 'node:fs'
@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 import { apart, atlas, KIND } from '../public/houses.js'
 import { coarse } from '../public/maps.js'
 import { plan } from '../public/rides.js'
-import { lanes, level } from '../public/ropeway.js'
+import { air, lanes, level } from '../public/ropeway.js'
 import { known, named, queueFor, stepping, wayOut } from '../public/ways.js'
 import { chunks, openArea } from './open.js'
 import { meets, rooms } from './rooms.js'
@@ -24,9 +24,12 @@ export async function work(id, folder) {
     { stops } = place,
     { west, north } = area,
     edge = [west + area.first * 512 + 40, west + area.columns * 512 - 40, north + 40, north + area.rows * 512 - 40],
-    { lifts, trains, boxes, pads } = plan({ ...area, stops, edge }, coarse([maps.near, maps.rim])),
-    { list } = rooms(area, maps, stops),
-    height = (x, z) => level(pads, x, z, chunk(x, z)(x, z)),
+    on = (pads) => (x, z) => level(pads, x, z, chunk(x, z)(x, z)),
+    planned = (snow) => plan({ ...area, stops, edge, snow }, coarse([maps.near, maps.rim])),
+    snow = ropes(planned(), on),
+    { lifts, trains, boxes, pads } = planned(snow),
+    { list } = rooms({ ...area, snow }, maps, stops),
+    height = on(pads),
     runs = known(area.runs)
   // The houses of the survey that will stand there. Those at a station or under a rope that is low go whatever the queue does.
   const taken = atlas(list, 32, (b) => Math.hypot(b.w, b.d) / 2 + 30),
@@ -45,7 +48,7 @@ export async function work(id, folder) {
   const free = (x, z, r) => !solid.at(x, z).some((b) => apart(b, x, z) < r) && !laid.some((b) => apart(b, x, z) < r)
   const tidy = (v, n) => +v.toFixed(n),
     spots = (pts) => pts.map((p) => p.map((v) => tidy(v, 1)))
-  const out = { queues: {}, offs: {} },
+  const out = { queues: {}, offs: {}, snow },
     said = []
   for (const l of lifts) {
     if (!l.loop) continue
@@ -87,13 +90,28 @@ export async function work(id, folder) {
   for (const s of trains.stations) off(s, 'rail', s.name)
   return { out, said, dir }
 }
+// Where whatever hangs from a rope would be too near to the snow, away from the stations, and how high the rope has to be there.
+function ropes({ lifts, pads }, on) {
+  const out = {}
+  for (const { way } of lifts) {
+    if (!way.k.air) continue
+    // Only the pads near by count, and there are hundreds.
+    const [x, , z] = way.mid,
+      height = on(pads.filter((p) => Math.hypot(p.x - x, p.z - z) < way.reach + 60))
+    for (let d = 30; d <= way.whole - 30; d += 2) {
+      const short = way.k.air + 0.1 - air(way, d, height)
+      if (short > 0) (out[named(way.kind, way.posts[0])] ??= []).push([d, +(way.height(d) + short).toFixed(1)])
+    }
+  }
+  return out
+}
 // One place on every line, so that a change can be read.
-export const text = ({ queues, offs }) => {
+export const text = ({ queues, offs, snow }) => {
   const part = (all) =>
     `{\n${Object.entries(all)
       .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
       .join(',\n')}\n  }`
-  return `{\n  "queues": ${part(queues)},\n  "offs": ${part(offs)}\n}\n`
+  return `{\n  "queues": ${part(queues)},\n  "offs": ${part(offs)},\n  "snow": ${part(snow)}\n}\n`
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const args = process.argv.slice(2),

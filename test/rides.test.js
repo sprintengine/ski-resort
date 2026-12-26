@@ -34,7 +34,7 @@ const { area } = await import('../public/areas.js'),
   { DAY, NIGHT, TILL_LATE, untilLast } = await import('../public/clock.js'),
   { plan, rides } = await import('../public/rides.js'),
   { needed } = await import('../public/railway.js'),
-  { gone, TRIPS, trodden } = await import('../public/ropeway.js'),
+  { air, gone, TRIPS, trodden } = await import('../public/ropeway.js'),
   { newSkier, step } = await import('../public/ski.js'),
   { onLift, tops } = await import('../public/ways.js')
 const { id, stops } = area(),
@@ -99,6 +99,22 @@ test('nothing on the map is too near its edge, and a lift that stands twice in t
   if (!WENGEN) return
   assert.equal(planned.lifts.filter((l) => /^Bodmi/.test(l.way.name)).length, 1)
   assert.deepEqual(plan({ ...about, edge: [edge[0], 6300, -6600, 6800] }, far).without, ['Zweilütschinen'])
+})
+test('whatever hangs from a rope clears the snow that people see, on both sides, from one house to the other', async () => {
+  const low = []
+  for (const l of planned.lifts) {
+    const { way } = l
+    if (!way.k.air) continue
+    // The cabins are out of the house from 9 metres on. From there to 30 metres they may be nearer to the snow, but not in it.
+    for (let d = 9; d <= way.whole - 9; d++) {
+      const { x, z } = way.at(d, 0),
+        need = Math.min(d, way.whole - d) < 30 ? 0 : way.k.air
+      await bring(x, z)
+      const room = air(way, d, height)
+      if (room < need) low.push(`${name(l)}: ${room.toFixed(1)} m at ${d} of ${Math.round(way.whole)}`)
+    }
+  }
+  assert.deepEqual(low, [])
 })
 test('every lane can be skied into, and none goes through a wall or across another one', () => {
   const lanes = [
