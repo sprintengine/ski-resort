@@ -45,6 +45,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Leave the queue again | E, or hold S for a moment |
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
+| Use what is in front of you, such as the sign of a timed run | E |
+| See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are | M |
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
@@ -52,7 +54,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
-In the queue for a lift the button on the right says Leave, and on the lift Skip.
+In the queue for a lift the button on the right says Leave, and on the lift Skip. It also says when there is something to use, such as the
+sign of a timed run.
 
 A game pad works from the title onwards. Press any of its buttons to begin.
 
@@ -60,9 +63,11 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | --- | --- |
 | Steer, push with your poles and stop | the left stick, as on a tablet, or the cross |
 | Push on, or slow down | the right trigger, or the left one |
-| Crouch, and let go to jump | the lowest button or the left one (A or X on many pads) |
-| Get up, or skip to the top of a lift | the same buttons |
+| Crouch, and let go to jump | the lowest button (A on many pads) |
+| Get up, or skip to the top of a lift | the same button |
+| Use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
+| See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the model | the right stick |
@@ -89,6 +94,11 @@ Turning moves only your skis, and the snow does the rest. On your edges you curv
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
+Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
+Your own stay longest.
+
+The others on the runs are beginners, who wander from side to side, people who ski well, and a few experts who make short, quick
+turns. Beginners keep to the easy runs. They have no eyes for you, so leave them room.
 Skis do not hold on bare rock, and nobody can climb a wall.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
@@ -122,6 +132,39 @@ a trick, and two of them make the jump worth twice as much, three of them three 
 you have landed. If you come down crooked you only keep half of them, and if you fall they are all gone.
 The menu has the whole list, with the keys that you have chosen.
 
+## Timed runs and records
+
+Beside the top of many runs stands a sign that says Timed run. Stop at it, or ski past it slowly, and press E. You are brought to the start, and after
+three, two, one the clock runs. E goes past the countdown. Ski between the two flags of every gate until you are under the banner. The time is
+shown on the way at some of the gates, with how far you are ahead of your best run or behind it. The run is over if you miss a gate, leave
+the run, stand still for too long, or take a lift. A fall only costs time. For a few seconds after the end E starts the same run again,
+and the menu can give one up.
+
+A pale skier shows your best run while you race. The settings can put them away.
+
+Red eyes on two poles are a speed trap. It measures you over 30 metres, takes a picture, and shows your speed on the board behind it.
+You have to be on your skis for at least half of the way. The longest jump, the best trick and the highest speed that you hold for a second count anywhere.
+
+Tab shows the records of today and of all time. Alone they are your own, and the browser keeps them. When you ski together, the best ones go on a
+board that everybody on the mountain shares, with your name, and a day ends at midnight in Switzerland. The settings can stop
+that, and Remove my records on the board takes yours away again. It is a friendly board. The server only takes what fits with where it saw you ski, but that does not
+stop a program that skis in a believable way.
+
+## Running the shared mountain
+
+`npm start` keeps the shared records in `records.json`, and `RECORDS` names another file. On Cloudflare they are in a Durable Object of their
+own, called Book, with one for each mountain. The first deploy that has it also makes it, and Cloudflare cannot go back to a version from
+before that, so deploy it by itself.
+
+If a name on the board has to go, set the secret `ADMIN`, in the environment or with `npx wrangler secret put ADMIN`, and ask for it:
+
+```sh
+curl -X DELETE -H "Authorization: Bearer $ADMIN" 'https://<your address>/play?area=wengen&name=<the name>'
+```
+
+Without that secret nobody can. The gates, the signs and the speed traps are in `public/courses.js`, which `node tools/courses.js` makes. When a
+gate moves, `VERSION` in that tool has to grow, and the times of all runs start afresh.
+
 ## How it is painted
 
 There is no filter over the picture. Every stroke belongs to something in the world: a patch of snow, a
@@ -150,7 +193,12 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
-- `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
+- `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
+- `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
+  each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
+  while you look. `knock` puts one of them down for some seconds, and they catch up afterwards. A change that puts anybody
+  elsewhere needs a new `VERSION`.
+- `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
@@ -164,8 +212,16 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/clock.js` is the day that everyone shares.
 - `public/music.js` chooses the song for the time of day.
 - `public/flags.js` names the bits in which friends tell each other what they are doing.
+- `public/use.js` knows what E does here: the nearest thing that somebody has offered with `use.offer`.
+- `public/progress.js` keeps what a player has done, in a drawer for each part of the game.
+- `public/courses.js` lists the timed runs and the speed traps, and `public/course.js` knows their rules. `public/gates.js` puts up what stands on the
+  snow for them, `public/race.js` is a run as you meet it, with the ghost from `public/ghost.js`, and `public/feats.js` watches the traps, the
+  jumps and the speed.
+- `public/book.js` is the book of records, which the browser and the servers use alike. `public/records.js` keeps your own and talks to the
+  shared one, and `public/ledger.js` shows them.
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
-  computer, and `worker.js` runs them on Cloudflare.
+  computer, and `worker.js` runs them on Cloudflare. `witness.js` decides whether a record fits with what the server has seen, and
+  `names.js` which names can be shown to others.
 
 - `public/deeds.js` remembers what somebody has done for the first time, for Steam's achievements.
 - [`desktop`](desktop/README.md) makes a program of its own out of the game, for Steam.

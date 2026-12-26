@@ -6,3 +6,4 @@ desktop/dist/
 desktop/natives/
 desktop/steamworks_sdk/
 desktop/steam-out/
+/records.json*

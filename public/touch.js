@@ -35,7 +35,8 @@ export function thumbs({ press, release }) {
   }
   let finger = null,
     mid = null,
-    does = ''
+    does = '',
+    code = 'Space'
   const show = () => document.body.classList.toggle('touch', me.on)
   const use = (on) => {
     if (on === me.on) return
@@ -80,7 +81,7 @@ export function thumbs({ press, release }) {
   act.onpointerdown = (e) => {
     act.setPointerCapture(e.pointerId)
     act.classList.add('held')
-    held = { Skip: 'KeyE', Leave: 'Leave' }[does] || 'Space'
+    held = code
     press(held)
   }
   act.onpointerup = act.onpointercancel = unpress
@@ -103,8 +104,9 @@ export function thumbs({ press, release }) {
     unpress()
     loose()
   }
-  // The big button does whatever makes sense now. An empty name hides it.
-  me.offer = (name, inAir = false) => {
+  // The big button does whatever makes sense now, which is the key `stands`. An empty name hides it.
+  me.offer = (name, inAir = false, stands = 'Space') => {
+    code = stands
     if (hand.hidden === inAir) {
       hand.hidden = !inAir
       if (!inAir) loose()

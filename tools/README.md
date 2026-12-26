@@ -151,3 +151,8 @@ What it does to the ground, apart from levelling the runs:
   contributors, under the Open Database Licence.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
+
+## Timed runs
+
+`node tools/courses.js` lays out the gates, the signs and the speed traps of every mountain and writes `public/courses.js`. It reads the runs in
+`area.json`, the heights, the woods and the houses. Run it again after the map of a place has changed.

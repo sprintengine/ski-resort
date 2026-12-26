@@ -602,8 +602,6 @@ export function rides(
           outfit,
           y: world.height(at.x, at.z),
           n: world.normal(at.x, at.z),
-          lean: 0,
-          v: 4.5,
         })
     }
   }

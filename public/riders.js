@@ -250,6 +250,40 @@ export function joints(o, kind = 'ski', into = null) {
   }
 }
 export { KINDS }
+// Somebody who falls over onto the snow and gets up again: `d` goes from 0, on their feet, to 1, where they lie on their side, and on to
+// 2, where they stand once more. `side` is 1 for a fall to the left and -1 for the right.
+export function tumbled(d, side = 1, kind = 'ski') {
+  const up = d > 1 ? d - 1 : 0,
+    s = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
+    // The hip goes down first and the shoulders after it. On the way up they gather their legs under them before they stand.
+    [low, flat] = up ? [1 - s(0.15, 0.75, up), 1 - s(0, 0.55, up)] : [s(0, 0.7, d), s(0.2, 1, d)],
+    J = joints({ crouch: up ? mix(0.95, 0.1, s(0.5, 1, up)) : mix(0.3, 0.8, s(0, 0.4, d)) }, kind),
+    own = J.twist,
+    hip = copy(J.hip).lerp(V(side * 0.4, 0.17, -0.16), low),
+    chest = copy(J.chest).lerp(V(side * 0.86, 0.22, -0.34), flat),
+    dir = copy(chest).sub(hip).normalize(),
+    one = J.skiAt[0].distanceTo(J.skiAt[1]) < 0.01,
+    tilt = V(side * 0.75, 0.66, 0),
+    // Where the skis come to lie: a board or a sledge in one place, and two skis beside each other with the upper one higher.
+    lie = (i) => (one ? V(-side * 0.2, 0.08, 0) : V(-side * 0.24 + SIDES[i] * 0.11, SIDES[i] === side ? 0.08 : 0.15, SIDES[i] * 0.12)),
+    skiAt = J.skiAt.map((v, i) => copy(v).lerp(lie(i), low)),
+    skiUp = J.skiUp.map((v) => copy(v).lerp(tilt, low * 0.9).normalize()),
+    skiDir = J.skiDir.map((v, i) => {
+      const w = copy(v).add(V(one ? 0 : SIDES[i] * 0.16 * low, 0, 0))
+      return w.addScaledVector(skiUp[i], -w.dot(skiUp[i])).normalize()
+    }),
+    foot = J.foot.map((f, i) => {
+      const q = new THREE.Quaternion().setFromUnitVectors(J.skiUp[i], skiUp[i])
+      return copy(f).sub(J.skiAt[i]).applyQuaternion(q).add(skiAt[i])
+    }),
+    // The arm on that side reaches out for the snow, and the other one lies across.
+    hand = J.hand.map((h, i) => copy(h).lerp(SIDES[i] === side ? V(side * 1.24, 0.07, 0.02) : V(side * 0.92, 0.1, 0.12), flat))
+  chest.copy(hip).addScaledVector(dir, BACK)
+  const body = limbs(hip, chest, dir, own, foot, hand, J.look, { skiAt, skiDir, skiUp, toe: J.toe })
+  body.tip = body.hand.map((h, i) => copy(J.tip[i]).sub(J.hand[i]).normalize().lerp(V(-side * 0.25, -0.03, -1), flat).setLength(1.1).add(h))
+  body.head.y = Math.max(body.head.y, 0.17)
+  return body
+}
 
 /* ---------- the parts of the body ---------- */
 export const newBones = () => Array.from({ length: BONES }, () => new THREE.Matrix4())
