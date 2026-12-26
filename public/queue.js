@@ -76,7 +76,7 @@ const busy = (h) => {
   if (i <= 0) return BUSY.at(i ? -1 : 0)[1]
   return mix(BUSY[i - 1][1], BUSY[i][1], (h - BUSY[i - 1][0]) / (BUSY[i][0] - BUSY[i - 1][0]))
 }
-const SKI = 4.5 // metres a second, on the way in
+export const SKI = 4.5 // metres a second, on the way in
 const COMING = 6 // chairs that go by while someone skis in
 const LONGEST = 11
 const days = new Map()
@@ -99,6 +99,16 @@ function comers(day, side) {
   }
   if (days.size > 6) days.clear()
   days.set(key, out)
+  return out
+}
+// Those who come to one lane in the next `secs` seconds. The answer has them with how long it is until they reach the end of it.
+export function coming(now, side, secs) {
+  const out = []
+  for (const p of comers(Math.floor(now / DAYS), side)) {
+    const left = (p.came - now) / PACE + (p.after * 2.5) / SKI
+    if (p.came > now + secs * PACE) break
+    if (left > 0) out.push({ p, left })
+  }
   return out
 }
 // The people in one lane around chair `now`, each with a chair. `held` has the tickets that players hold, and anyone

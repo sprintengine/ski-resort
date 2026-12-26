@@ -44,7 +44,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
-| Move the camera | the arrow keys, or drag |
+| Move the camera | the mouse, or the arrow keys. Escape gives you the pointer back |
 | See yourself from near, from far or from a drone | C |
 | Take out the camera, and put it away | P. Then drag or steer to look, + and - to zoom, and space to take a photo |
 | Take a lift, a cable car or a train | E, when you are near it. The rest happens by itself |
@@ -359,6 +359,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
+- `public/arrivals.js` has the people who ski down to that queue. They set off up the slope just early enough, so that nobody appears
+  behind a lift.
 - `public/ways.js` is how you get into that queue and away from the top, at every lift. It also finds the places for the queues and the
   ways off. `onLift` in it tells whoever wants to know when you board a lift or get off, and `tops.last` is the top where you got off last.
 - `public/signs.js` puts up signposts where the ways part, and `public/boards.js` letters them. The boards are the only things that

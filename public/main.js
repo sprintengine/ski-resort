@@ -24,6 +24,7 @@ import {
 import { shape } from './body.js'
 import { dyes, KINDS, load as lastLook, save as keepLook, nearest as likest, pack as packed, PALETTE, PRESETS, STRANGERS as LOOKS, stranger, unpack } from './loadout.js'
 import { joints, newBones, place as placed, tumbled } from './riders.js'
+import { arrivals } from './arrivals.js'
 import { at as whereabouts, attend, patience, populate, spread, swerve } from './crowd.js'
 import { clashes } from './clash.js'
 import { atMost } from './contact.js'
@@ -46,6 +47,7 @@ import { wanted } from './lessons.js'
 import './options.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
+import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { pacer, dotsFor } from './pace.js'
 import { chase, clear, drag, newRig } from './camera.js'
@@ -309,8 +311,10 @@ pack.look(GHOST, dyes(stranger(0)).map(() => 'bfe4ff'))
 pack.look(GUEST, dyes({ colours: [26, 8, 16, 3, 1, 2, 20, 22], skin: 0 }), false)
 // The people in the queue, from the seat backwards, in the left lane and the right one.
 const PEOPLE = new Map()
-let lanes = [[], []]
+let lanes = [[], []],
+  chairs = 0 // how many have gone
 function moveQueue(now, dt) {
+  chairs = now
   const seen = new Set(),
     gates = [false, false]
   if (!built) return
@@ -319,8 +323,9 @@ function moveQueue(now, dt) {
     const l = queue.lane(i ? 1 : -1)
     for (const c of all) {
       if (c.ticket <= now) continue
-      const want = queue.whereIs(l, c, now),
-        key = `${c.p.came} ${c.p.chair} ${i}`,
+      const want = queue.whereIs(l, c, now)
+      if (want > l.far.at(-1)) continue // they are still on the slope, see arrivals.js
+      const key = `${c.p.came} ${c.p.chair} ${i}`,
         o = PEOPLE.get(key) || { outfit: c.p.outfit, s: want, stride: 0, how: 'walk' }
       PEOPLE.set(key, o)
       seen.add(key)
@@ -507,7 +512,21 @@ function moveCrowd(sec, taken) {
     o.yaw = p.yaw
     show(o)
   }
-  spread(nearby, sees.dt)
+  // Those who are on their way to a queue. They take no part in a collision, but they make way.
+  const all = nearby.slice()
+  inflow?.step(eye, sees, (o) => {
+    const { p } = o,
+      d = hypot(p.x - eye.x, p.z - eye.z)
+    if (d < 60) {
+      swerve(o, p, players, sees.dt)
+      all.push(o)
+    } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt) // or they would jump back
+    o.goofy = o.side < 0
+    if (d < reach) follows(o, p, snowTime, d < 25, d)
+    else if (o.trail.last) o.trail = newTrail()
+    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw }))
+  })
+  spread(all, sees.dt)
   tumbling.step(sees.dt)
   // Your best run goes along with you, as somebody who is only half there.
   const shade = race.ghost()
@@ -1327,7 +1346,7 @@ const looking = () =>
     ? `Look around with the <b>right stick</b>. <b>${input.name('view')}</b> changes the view, and <b>${input.name('photo')}</b> takes out a camera`
     : touch.on
       ? 'Drag on the right to look around'
-      : 'Look around with the <b>arrow keys</b>. <b>C</b> changes the view, and <b>P</b> takes out a camera'
+      : `Look around with the <b>${settings.get('camera.mouse') ? 'mouse' : 'arrow keys'}</b>. <b>C</b> changes the view, and <b>P</b> takes out a camera`
 let lessons = null
 const teach = async () => {
   if (!wanted()) return
@@ -1398,7 +1417,9 @@ addEventListener('keydown', (e) => {
   if (code === 'Escape') return void (e.repeat || press(code))
   if (code === 'Tab' && (e.shiftKey || e.altKey)) return // the browser goes back to the button before
   if (/Arrow|Space|Tab/.test(code) || e.code === 'Space') e.preventDefault()
-  if (!e.repeat) press(keys.press(e.code))
+  if (e.repeat) return
+  press(keys.press(e.code))
+  if (!hand) mouselook.take()
 })
 const from = {} // what the skier was doing when each of the keys went down
 // Whatever is pressed comes here as the key that the game was made with, also from a thumb or a pad. The first who can use it has it.
@@ -1498,14 +1519,22 @@ settings.on(['camera.speed', 'camera.invert'], () => {
   swing.up = settings.get('camera.invert') ? -swing.yaw : swing.yaw
 })
 const turnView = (yaw, up) => view.turn(yaw) || drag(rig, yaw, up)
+// The mouse looks round by itself, unless something with buttons is in front of the game.
+const mouselook = mouse(canvas, {
+  may: () => playing && settings.get('camera.mouse') && !photo && !waits(false) && !board?.on && !rides?.asks,
+  turn: (x, y) => turnView(-x * 0.003 * swing.yaw, y * 0.0024 * swing.up),
+  // Friends play on while one of them is in another window, and so does the game.
+  out: () => (document.hasFocus() || !net) && pause.open(),
+})
 canvas.onpointerdown = (e) => {
-  if (!playing || hold) return
+  if (!playing || hold || mouselook.on) return
   canvas.setPointerCapture(e.pointerId)
   hold = { id: e.pointerId, x: e.clientX, y: e.clientY }
   rig.look.held = true
 }
+canvas.onclick = (e) => e.pointerType !== 'touch' && mouselook.take()
 canvas.onpointermove = (e) => {
-  if (e.pointerId !== hold?.id) return
+  if (e.pointerId !== hold?.id || mouselook.on) return
   turnView((hold.x - e.clientX) * 0.005 * swing.yaw, (e.clientY - hold.y) * 0.004 * swing.up)
   hold.x = e.clientX
   hold.y = e.clientY
@@ -1782,6 +1811,8 @@ const pause = menu({
       globalThis.desktop
         ? ['Ski together', meet, true]
         : !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
+      // The cross on their card needs the pointer, which the mouse look has taken.
+      lessons?.showing && ['Put the lessons away', () => (lessons?.dismiss(), pause.close())],
       ['Settings', () => pause.open('last'), true],
       ['Choose another mountain', () => location.assign(location.pathname)],
       [
@@ -2138,7 +2169,8 @@ if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () =
 /* ---------- the lifts and trains of other mountains ---------- */
 // `data` has the lifts and the railway of an area, in the shape of area.json. `ready(x, z)` gives a promise for the ground at a place.
 // The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
-let rides = null
+let rides = null,
+  inflow = null // those who ski down to the queues
 const openRides = (data, ready, planned = riding.plan(data, world.height)) => {
   rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek.stations })
   rides.doors.forEach((d, i) => offerLift(i, d, d.what, d.open, () => rides.enter(me, seconds(), d)))
@@ -2154,6 +2186,12 @@ if (planned)
       }),
     planned,
   )
+if (rides || built)
+  inflow = arrivals({
+    ...{ runs: world.runs, streets: world.ways, clear: world.clear, sure: world.sure },
+    height: world.coarse || world.height,
+    queues: rides ? rides.queues : [{ lanes: [queue.lane(-1), queue.lane(1)], now: () => chairs }],
+  })
 
 // Whoever explores alone does not stand at a cable car for minutes. The clock is only theirs, so it goes on in the dark to when the next
 // cabin comes in.
@@ -2393,6 +2431,7 @@ function frame(now) {
   last = now
   frames++
   pad.poll()
+  mouselook.step()
   const sec = seconds(),
     hour = clock.hourAt(sec)
   U.t.value = now / 1000
@@ -2886,6 +2925,7 @@ window.G = {
   touch,
   openRides,
   rides: () => rides,
+  inflow: () => inflow,
   rig,
   crowd,
   nearby,

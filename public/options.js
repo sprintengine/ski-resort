@@ -104,6 +104,15 @@ settings
     unit: '%',
     default: 100,
   })
+  .add({
+    id: 'camera.mouse',
+    tab: 'Camera',
+    label: 'Move the mouse to look round',
+    hint: 'When this is off, hold the button and drag.',
+    type: 'switch',
+    default: true,
+    when: () => !!globalThis.matchMedia?.('(any-pointer: fine)').matches,
+  })
   .add({ id: 'camera.invert', tab: 'Camera', label: 'Turn up and down round', type: 'switch', default: false })
   .add({
     id: 'game.free',

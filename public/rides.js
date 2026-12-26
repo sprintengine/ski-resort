@@ -718,18 +718,18 @@ export function rides(
       [floor_, until] = e.lane.far[3] === LANE[3] ? [e.foot + R.FLOOR, LANE[2]] : [(e.level ?? e.foot) + M.PLATFORM.y + 0.05, 2.6]
     return mix(floor_, g, smooth(until, until + 2.4, s))
   }
-  // The queue of the lift that is nearest. The people in it move as they do at home.
+  // The queue of a lift that is near. The people in it move as they do at home. `seen` gets who is there.
   const line = new Map()
-  function drawQueue(l, dt) {
+  function drawQueue(l, dt, seen) {
     const now = l.loop.count(ran()),
-      seen = new Set(),
       open = [false, false]
     crowd(l).forEach((all, i) => {
       const lane = l.lanes[i]
       for (const c of all) {
         if (c.ticket <= now) continue
-        const want = queue.whereIs(lane, c, now),
-          key = `${l.id} ${c.p.came} ${c.p.chair} ${i}`,
+        const want = queue.whereIs(lane, c, now)
+        if (want > lane.far.at(-1)) continue // they are still on the slope, see arrivals.js
+        const key = `${l.id} ${c.p.came} ${c.p.chair} ${i}`,
           o = line.get(key) || { outfit: c.p.outfit, s: want, stride: 0, how: 'walk' }
         line.set(key, o)
         seen.add(key)
@@ -750,9 +750,7 @@ export function rides(
       a.open += ((open[i] ? 1.45 : 0) - a.open) * 0.15
       a.o.rotation.y = a.yaw + (i ? 0 : PI) + a.side * a.open
     }
-    sweep(seen)
   }
-  const sweep = (seen) => line.forEach((_, k) => seen.has(k) || line.delete(k))
   // A train is two carriages, back to back, with their middle `d` metres along a line.
   function drawTrain(i, d) {
     const l = trains.lines[i],
@@ -1187,6 +1185,12 @@ export function rides(
     get leaves() {
       return !!on && (W.leaves(on) || W.returns(on))
     },
+    // The queues that people ski down to, for arrivals.js.
+    queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, now: () => l.loop.count(ran()) })),
+    // Whether the names of the stations are there to choose from.
+    get asks() {
+      return !names.hidden
+    },
     get quits() {
       return on?.mode === 'quit'
     },
@@ -1211,7 +1215,7 @@ export function rides(
       for (const p of Object.values(near)) p.begin()
       for (const f of Object.values(far)) f && f.begin()
       hum.lift = 1e9
-      let queueAt = null
+      const waiting = new Set()
       for (const l of lifts) {
         const { way } = l,
           mid = hypot(way.mid[0] - eye.x, way.mid[1] - eye.y, way.mid[2] - eye.z) - way.reach
@@ -1238,13 +1242,11 @@ export function rides(
         if (l.kind === 'cable') drawCable(l, ends)
         else {
           drawLoop(l, away - span)
-          const q = hypot(l.low.x - eye.x, l.low.z - eye.z)
-          if (q < 420 && (!queueAt || q < queueAt.q)) queueAt = { l, q }
+          if (hypot(l.low.x - eye.x, l.low.z - eye.z) < 420) drawQueue(l, dt, waiting)
         }
         if (!halted()) hum.lift = min(hum.lift, ends)
       }
-      if (queueAt) drawQueue(queueAt.l, dt)
-      else sweep(new Set())
+      for (const k of line.keys()) if (!waiting.has(k)) line.delete(k)
       putUp(eye)
       if (trains.lines.length) {
         lay(eye)

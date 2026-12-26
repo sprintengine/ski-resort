@@ -2,8 +2,8 @@
 // shared clock alone, so that friends see the same people in the same places. This draws nothing, so it can be tested by itself.
 import { hypot } from './sums.js'
 export const VERSION = 2 // of the crowd. Two games only agree about who number 17 is if they have the same one.
+export const STEP = 0.5 // seconds between the entries of a course
 const TAU = Math.PI * 2,
-  STEP = 0.5, // seconds between the entries of a course
   D = 0.2, // seconds between the spots that a speed and a turn are measured from
   G = 9.81
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -78,7 +78,7 @@ const EDGE = 1, // metres that everybody keeps between their boots and the side 
 
 /* ---------- ways down ---------- */
 // The middle of the way that somebody takes, and how much room there is on each side of it: [x, z, metres].
-function lane(run) {
+export function lane(run) {
   return (run.lane ??= run.line.map((p, i) => {
     const wide = run.wide?.[i] ?? run.w,
       off = run.pts[i] ? hypot(p[0] - run.pts[i][0], p[1] - run.pts[i][1]) : 0
@@ -161,8 +161,8 @@ function rounded({ pts, off, end }, r = 6) {
 }
 // A way down as somebody of a level skis it: where they are after each half second, how far they are through their turns, and how much
 // room they have, as [x, z, turns, room] one after another. They are faster where it is steep, and slow down for a bend before
-// they are in it. `clear` says whether a place is free of buildings.
-export function course(path, height, level = LEVELS[INTERMEDIATE], clear = () => true) {
+// they are in it. `clear` says whether a place is free of buildings, and `last` how fast they may be at the end.
+export function course(path, height, level = LEVELS[INTERMEDIATE], clear = () => true, last = Infinity) {
   const q = rounded(path),
     n = q.length - 1,
     y = q.map(([x, z]) => height(x, z)),
@@ -200,6 +200,7 @@ export function course(path, height, level = LEVELS[INTERMEDIATE], clear = () =>
     room[i] = Math.min(room[i], room[i - 1] + d * 0.3)
     v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * 1.3 * d))
   }
+  v[n] = Math.min(v[n], last)
   for (let i = n - 1; i >= 0; i--) {
     const d = far[i + 1] - far[i]
     room[i] = Math.min(room[i], room[i + 1] + d * 0.3)
@@ -220,7 +221,7 @@ export function course(path, height, level = LEVELS[INTERMEDIATE], clear = () =>
 }
 // One value of a course and how fast it changes, `g` seconds down it. It is read as a curve without corners, or the turns would jerk at
 // every entry.
-function read({ T, count }, g, k, to) {
+export function read({ T, count }, g, k, to) {
   g = clamp(g / STEP, 1, count - 3.001)
   const i = g | 0,
     f = g - i,

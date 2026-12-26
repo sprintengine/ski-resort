@@ -29,6 +29,10 @@ const HINTS = {
   pad: 'Choose a mountain with the left stick, and turn the table with the right one.',
 }
 
+// How far the model turns and tips for a pixel, and how fast it may go on turning by itself. A mouse has a wide screen to cross, so with the
+// speed of a finger it would throw the model about.
+export const pull = (type) => (type === 'mouse' ? { turn: 0.0026, tip: 0.0018, most: 0.5 } : { turn: 0.0062, tip: 0.004, most: 5 })
+
 // Tells a press from a drag. A finger is less steady than a mouse, so it may move further.
 export function hand() {
   let from = null,
@@ -667,8 +671,8 @@ export async function model(el, map) {
         tip = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0) + push.y,
         slow = idle && !calm.matches ? IDLE : 0
       if (!finger.down) {
-        view.spin += ((turn ? turn * 1.5 : slow) - view.spin) * ease(turn ? 9 : 3.2, dt)
-        view.tip += (tip * 0.8 - view.tip) * ease(9, dt)
+        view.spin += ((turn ? turn * 0.8 : slow) - view.spin) * ease(turn ? 9 : 3.2, dt)
+        view.tip += (tip * 0.5 - view.tip) * ease(9, dt)
         if (!turn && !slow && Math.abs(view.spin) < 0.004) view.spin = 0
         if (!tip && Math.abs(view.tip) < 0.004) view.tip = 0
         view.yaw += view.spin * dt
@@ -804,8 +808,9 @@ export async function model(el, map) {
     if (by) {
       if (e.pointerType !== 'mouse') light(null)
       coming = null
-      view.yaw -= by.dx * 0.0062
-      view.up = clamp(view.up + by.dy * 0.004, 0.25, 1.15)
+      const { turn, tip } = pull(e.pointerType)
+      view.yaw -= by.dx * turn
+      view.up = clamp(view.up + by.dy * tip, 0.25, 1.15)
       wake()
     } else if (!finger.down) point()
   })
@@ -837,7 +842,8 @@ export async function model(el, map) {
       if (b && b !== close && !map) return visit(b)
       if (e.pointerType !== 'mouse') light(null)
       else point()
-      view.spin = calm.matches ? 0 : clamp(-was.speed * 0.0062, -5, 5)
+      const { turn, most } = pull(e.pointerType)
+      view.spin = calm.matches ? 0 : clamp(-was.speed * turn, -most, most)
       wake()
     })
   on(el, 'pointerleave', (e) => {
