@@ -960,10 +960,12 @@ function toggleMap() {
 }
 /* ---------- the camera in your hand ---------- */
 // You stand still behind it, as you do in front of the map, and everybody else goes on. On a lift it rides along with you.
-let photo = null
+let photo = null,
+  reaches = false // somebody in the air wants the camera, and gets it once they are down
 // Whether something is in front of the game, so that the skier waits.
 const halted = () => !!(map || photo || pause.on)
 const nextView = () => tell(view.next(), 1500)
+settings.on('camera.view', () => document.body.classList.toggle('drone', view.now === 'drone'))
 // What you sit in or stand on. From inside a cabin there is little to see but its walls, so there the camera of the ride keeps its place.
 const seat = () =>
   ride
@@ -975,7 +977,8 @@ const seat = () =>
         : 'snow'
 function togglePhoto() {
   if (photo) return closePhoto()
-  if (!playing || travelling || halted() || doll || dead || me.air || seat() === 'queue') return
+  if (!playing || travelling || halted() || doll || dead || seat() === 'queue') return
+  if (me.air && seat() === 'snow') return void (reaches = !reaches)
   for (const k in key) key[k] = false
   touch.drop()
   pad.drop()
@@ -1026,8 +1029,10 @@ function takePhoto() {
   )
   gl.setSize(innerWidth, innerHeight, false)
   draw()
-  const blob = new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.93))
-  lens.onPhoto.tell({ canvas, camera: cam, hour, blob })
+  // A graphics card that has just gone away draws nothing, and nobody wants a black photo.
+  const black = gl.getContext().isContextLost(),
+    blob = new Promise((done) => (black ? done(null) : canvas.toBlob(done, 'image/jpeg', 0.93)))
+  if (!black) lens.onPhoto.tell({ canvas, camera: cam, hour, blob })
   size()
   draw()
   taken = drawn = 0 // that frame was late for a good reason
@@ -1476,6 +1481,10 @@ function frame(now) {
   // Whoever is carried off the lift, or knocked over, needs both hands.
   if (photo && (doll || photo.seat !== seat())) closePhoto()
   if (photo) hero.visible = photo.seat === 'cabin'
+  if (reaches && (!me.air || doll || halted())) {
+    reaches = false
+    togglePhoto()
+  }
   const body = doll ? doll.seen : ride ? me.p : shown(),
     ground = world.height(body.x, body.z)
   U.me.value.set(body.x, ride || rides?.riding ? 9 : Math.max(0, body.y - ground), body.z)
