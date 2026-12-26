@@ -374,21 +374,23 @@ export function rides(
       wide = clamp(s.name.length * 0.33 + 0.7, 2.4, 5.6)
     const board = [
       ...[-1, 1].map((e) => beam([e * (wide / 2 - 0.2), 0, 0], [e * (wide / 2 - 0.2), 3.1, 0], 0.16, 0.16, 'b0663c')),
-      brushed(tint(box(wide, 0.86, 0.1, 0, 2.55, 0), '2d3f78', 0, [1, 0, 0]), 1, 0.13, 3),
-      pillow(wide + 0.15, 0.24, 0.4, 'fdf4e8', 0.45).translate(0, 3.05, 0),
+      brushed(tint(box(wide, 0.86, 0.1, 0, 2.55, 0), '2b2f6b', 0, [1, 0, 0]), 1, 1, 0),
+      pillow(wide + 0.15, 0.16, 0.3, 'fdf4e8', 0.45).translate(0, 3.07, 0),
     ]
     put(model(board, 0.6, 0.1, 1.8), bx, by, bz, s.yaw + PI / 2, 1e9, 26)
     const canvas = document.createElement('canvas'),
       g = canvas.getContext('2d')
     canvas.width = 1024
     canvas.height = round((1024 * 0.86) / wide)
-    g.fillStyle = '#fff6e6'
+    g.fillStyle = '#2b2f6b'
+    g.fillRect(0, 0, 1024, canvas.height)
+    g.fillStyle = '#fff'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.font = `700 ${round(canvas.height * 0.62)}px Inter, system-ui, sans-serif`
+    g.font = `800 ${round(canvas.height * 0.68)}px Inter, system-ui, sans-serif`
     g.fillText(s.name, 512, canvas.height * 0.53, 940)
     for (const e of [0, 1]) {
-      const o = poster(canvas, wide, 0.86)
+      const o = poster(canvas, wide, 0.86, true)
       o.position.set(bx, by + 2.55, bz)
       o.rotation.y = s.yaw + PI / 2 + e * PI
       o.translateZ(0.09)

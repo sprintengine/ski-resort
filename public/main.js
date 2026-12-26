@@ -1438,8 +1438,8 @@ function aim(body, speed, dt) {
     const walking = me.poling > 0.2 && speed < 4.5,
       ahead = follow(course, world, body.x, body.z, dt, me.yaw).view,
       yaw = wait ? Math.PI : walking ? me.yaw : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw
-    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, 1.9)
-    else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0)
+    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, 1.9, world.sight)
+    else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait ? 1.9 : 0, world.sight)
   }
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
   cam.position.copy(rig.eye)

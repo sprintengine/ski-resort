@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin } from './shapes.js'
 import { tint } from './paint.js'
 import { NAVE, roof, TOWER } from './houses.js'
+import { placed, shell } from './solids.js'
 const { PI, abs, floor, max, min, round, sign, sin, sqrt } = Math
 const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0'],
   PLANK = ['b5764f', 'c18458', 'a96b47', 'c98e62', 'b27350'],
@@ -501,6 +502,27 @@ export function choose({ w, d, wall, a, kind }) {
       best = { cost, shape: i, size: [of[0], of[2], of[1], roof(span) / roof(s.w)], turn: s.front ? a - PI / 2 : a }
   })
   return best
+}
+// What is solid of a house, as it is drawn: walls, roof and balconies. A church has a tower instead of balconies.
+export function parts(h) {
+  const { shape, size, turn } = choose(h),
+    s = SHAPES[shape],
+    [across, up, along, rise] = size,
+    church = s.style === 'church',
+    barn = church || s.style === 'barn',
+    tall = s.h / s.floors,
+    half = (s.front ? s.d * along : s.w * across) * (s.style === 'hotel' ? 0.47 : 0.45),
+    list = shell({
+      ...{ w: s.w * across, d: s.d * along, h: h.wall, r: (church ? s.w * 0.55 : roof(s.w)) * rise, front: s.front },
+      ...{ side: (barn ? 0.7 : 1.1) * across, end: (barn ? 0.75 : 1.25) * along, snow: (barn ? 0.6 : 0.8) * rise },
+      rows: barn ? [] : Array.from({ length: s.floors - 1 }, (_, i) => [(i + 1) * tall * up, half]),
+    })
+  if (church)
+    list.push({
+      ...{ u: 0, v: TOWER.z * along, w: TOWER.wide * across, d: TOWER.wide * along },
+      ...{ low: -Infinity, top: h.wall + TOWER.up * rise },
+    })
+  return placed(list, { x: h.x, y: h.y, z: h.z, a: turn, low: h.y - h.low })
 }
 export const pieces = (shape, level) => (shape === CHURCH ? church(SHAPES[shape], level) : home(SHAPES[shape], level))
 

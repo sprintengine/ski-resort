@@ -143,6 +143,25 @@ export function pitch(height, x, z) {
 // Steeper than this, about 50 degrees, no snow stays on the ground, and skis do not hold on bare rock. No run is nearly as steep.
 export const ROCK = 1.2
 const HOLD = 0.3 // seconds on rock before the skis go
+// Keeps somebody out of whatever stands in the way, and answers which way is out of it, or null. Their arms need more room beside a
+// house than beside a tree, and their skis are longer than they are wide.
+const REACH = 0.8
+const ski = { x: 0, y: 0, z: 0 }
+function blocked({ p, yaw }, world) {
+  let out = world.push?.(p, 0.55) || world.wall(p, 0.4)
+  if (!world.push) return out
+  for (const e of [REACH, -REACH]) {
+    const x = (ski.x = p.x + Math.sin(yaw) * e),
+      z = (ski.z = p.z + Math.cos(yaw) * e)
+    ski.y = p.y
+    const way = world.push(ski, 0.1, 0.3)
+    if (!way) continue
+    p.x += ski.x - x
+    p.z += ski.z - z
+    out ??= way
+  }
+  return out
+}
 // Whether a place is bare rock. The snow at the foot of a wall is not, although the ground round it is steep.
 export const rocky = (world, x, z) => pitch(world.height, x, z) > ROCK && world.normal(x, z)[1] < 0.7
 // Whether someone who has just left the ground is on the way to a crash far below, with nothing to be done about it.
@@ -415,17 +434,45 @@ export function step(me, input, world, dt, tell = () => {}) {
     onSnow()
   }
 
+  const was = p.y
   p.addScaledVector(v, dt)
   if (world.edge) {
     p.x = clamp(p.x, world.edge[0], world.edge[1])
     p.z = clamp(p.z, world.edge[2], world.edge[3])
   }
 
-  const wall = world.wall(p, 0.4)
+  // Whoever comes down on a roof slides off it, and is in the air again. Nobody falls through one.
+  const over = me.air && world.roof?.(p.x, p.z)
+  if (over && p.y < over[0] && was > over[0] - 0.35) {
+    const m = V(...world.facing(over[1], p.x, p.z)),
+      hit = -v.dot(m)
+    p.y = over[0]
+    if (hit > 0) {
+      if (hit > 12.5) return emit('crash', hit, 'fall')
+      const made = me.trick && judge(me.trick, me.yaw, v, hit)
+      if (made?.landing === 'crash') return emit('crash', Math.max(hit, speed * 0.6), 'trick')
+      me.turned = !!(made && (made.flips || made.halves))
+      v.addScaledVector(m, hit)
+      if (me.airTime > 0.25) {
+        jumped(true, made ? landed(made) : 0)
+        emit('land', hit)
+      }
+      me.trick = null
+      me.left.copy(p)
+      me.top = p.y
+      me.airTime = me.high = 0
+    }
+  }
+
+  const wall = blocked(me, world)
   if (wall) {
     const into = -v.dot(wall)
-    if (into > 5) return emit('crash', into, 'wall')
-    if (into > 0) v.addScaledVector(wall, into)
+    // Along the front of a house you scrape past, and into it you fall. The trunk of a tree throws you either way.
+    if (into > 5 && !(wall.flat && into < speed * 0.35)) return emit('crash', into, 'wall')
+    if (into > 0) {
+      v.addScaledVector(wall, into)
+      v.multiplyScalar(1 - Math.min(0.1, into * 0.02))
+    }
   }
 
   const y = world.height(p.x, p.z)

@@ -80,12 +80,14 @@ you have made the move. The cross on them puts them away, and so does Menu, Opti
 show them again, and so does an address with `?lessons` in it.
 
 The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
+Behind a house it comes closer, or swings round, so that you always see yourself.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
-Skis do not hold on bare rock, and nobody can climb a wall.
+Skis do not hold on bare rock, and nobody can climb a wall. You scrape along the front of a house, fall if you ski into it, and slide off
+its roof if you land there.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
@@ -151,7 +153,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
-- `public/signs.js` puts up signposts where the ways part.
+- `public/signs.js` puts up signposts where the ways part, and `public/boards.js` letters them. The boards are the only things that
+  are not strokes, because they have to be read.
+- `public/solids.js` knows what is solid of a building: its walls, its roof and its balconies. Skiers are pushed out of them, and the
+  camera comes closer rather than look through them.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are
   at any time, and `public/machines.js` builds them.

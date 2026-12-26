@@ -3,9 +3,9 @@
 // near, dot by dot, so that nothing ever pops in.
 import * as THREE from 'three'
 import { BRUSHF, LIGHT, mat, poster, wet } from './paint.js'
-import { bake, CHURCH, chimney, choose, FOOT, lamps, MADE, pieces, SHAPES, speck } from './homes.js'
-import { rise, roof, solids } from './houses.js'
-import { face, frame, letters, TALL, WIDE } from './boards.js'
+import { bake, CHURCH, chimney, choose, FOOT, lamps, MADE, parts, pieces, SHAPES, speck } from './homes.js'
+import { rise, roof } from './houses.js'
+import { face, frame, letters, sheet, TALL, WIDE } from './boards.js'
 const REC = 16, // numbers for each house
   // Where each level begins and ends, in metres from the eye.
   LEVELS = [
@@ -21,11 +21,11 @@ const chance = (x, z, k) => {
   return v - Math.floor(v)
 }
 
-const HOUSE = `attribute vec4 nor,dir,col,cor,here,size,more,tone;attribute vec2 siz;uniform vec4 band;uniform float tall,snug;varying vec2 u,melt;varying vec4 c;
+const HOUSE = `attribute vec4 nor,dir,col,cor,here,size,more,tone;attribute vec2 siz;uniform vec4 band;uniform vec3 walls;uniform float tall,snug;varying vec2 u,melt;varying vec4 c;
  vec2 spin(vec2 p,vec2 r){return vec2(p.x*r.x+p.y*r.y,p.y*r.x-p.x*r.y);}
  void main(){gl_Position=vec4(2.,2.,2.,1.);u=vec2(-9.);float foot=snug>.5?hgt(here.xz)+here.y:here.y+more.y*(1.-nearby(here.xz)),d=length(vec3(here.x,foot,here.z)-cameraPosition);melt=vec2(band.x>0.?smoothstep(band.x*${1 - MELT},band.x,d):1.,smoothstep(band.y*${1 - MELT},band.y,d));if(melt.x<=0.||melt.y>=1.)return;
  float own=floor(col.w*255.+.5),kind=mod(own,8.),over=mod(floor(own/8.),2.),id=floor(own/16.);vec2 r=vec2(cos(here.w),sin(here.w));
- vec3 k=vec3(size.x,position.y<0.?more.x:position.y>tall?size.w:size.y,size.z),q=position*k;if(position.y>tall)q.y=tall*size.y+(position.y-tall)*size.w;
+ vec3 k=vec3(size.x,position.y<0.?more.x:position.y>tall?size.w:size.y,size.z),q=position*k;if(position.y>tall)q.y=tall*size.y+(position.y-tall)*size.w;if(position.y<walls.z){vec2 o=max(abs(position.xz)-walls.xy,0.);q.xz-=sign(position.xz)*o*(k.xz-1.);}
  vec3 n=nor.xyz/k;n.xz=spin(n.xz,r);n=normalize(n);vec3 w=vec3(here.x,foot,here.z);w.y+=q.y;w.xz+=spin(q.xz,r);float vz=-(viewMatrix*vec4(w,1.)).z,fore=vz*mix(.004,.0075,smoothstep(150.,800.,vz));
  vec3 a=col.rgb;float em=0.;
  if(kind==${MADE.wood}.)a*=tone.rgb;else if(kind==${MADE.base}.)a*=mix(vec3(.74,.72,.8),vec3(1.),tone.w);else if(kind==${MADE.board}.)a=tone.rgb;
@@ -50,7 +50,7 @@ const HARD = `varying vec2 u,melt;varying vec4 c;void main(){${DOTS}gl_FragColor
 
 // One shape that many things share. `begin`, `put` and `end` say which of them are drawn in the next picture.
 // `make` bakes the shape.
-function stock(scene, make, most, { from = 0, to = 1e9, tall = 1e6, soft = true, snug = false }) {
+function stock(scene, make, most, { from = 0, to = 1e9, tall = 1e6, soft = true, snug = false, walls = [1e6, 1e6, -1e6] }) {
   const g = new THREE.InstancedBufferGeometry(),
     baked = make(),
     list = new Float32Array(most * REC),
@@ -79,7 +79,12 @@ function stock(scene, make, most, { from = 0, to = 1e9, tall = 1e6, soft = true,
   const o = new THREE.Mesh(
     g,
     mat(HOUSE, soft ? SOFT : HARD, {
-      u: { band: { value: new THREE.Vector4(from, to, 0, 0) }, tall: { value: tall }, snug: { value: snug ? 1 : 0 } },
+      u: {
+        band: { value: new THREE.Vector4(from, to, 0, 0) },
+        tall: { value: tall },
+        snug: { value: snug ? 1 : 0 },
+        walls: { value: new THREE.Vector3(...walls) },
+      },
       p: { alphaToCoverage: soft },
     }),
   )
@@ -273,8 +278,11 @@ function markers(scene, poles) {
 }
 
 /* ---------- the signposts ---------- */
-const SEEN = 420 // metres
-function posts(scene, world, signs) {
+const SEEN = 420, // metres
+  READ = 220 // metres from which the words are there
+// A sign grows with the distance, so that it can be read in good time: up to `most` times, which is less where houses are near.
+const grown = (d, most) => Math.max(1, Math.min(most, d / 24))
+function posts(scene, world, signs, houses) {
   const near = { soft: true, from: 0, to: 90, snug: true },
     far = { soft: false, from: 90, to: SEEN, snug: true },
     kit = (make, most) => [stock(scene, () => bake(make(true)), most, near), stock(scene, () => bake(make(false)), most, far)],
@@ -282,6 +290,7 @@ function posts(scene, world, signs) {
     faces = [-1, 0, 1].map((way) => kit((fine) => face(way, fine), 24)),
     list = signs.map((s) => ({
       ...s,
+      most: houses.some((h) => Math.hypot(h.x - s.x, h.z - s.z) < 25) ? 1.7 : 2.2,
       foot: Float32Array.of(s.x, 0, s.z, s.a, 1, 1, 1, 1, 1, 0, 0.5, 0, 0.9, 0.9, 0.9, 1),
       rows: s.rows.map((r, i) => {
         const c = COLOUR[r.colour],
@@ -289,12 +298,10 @@ function posts(scene, world, signs) {
         return { ...r, up, rec: Float32Array.of(s.x, up, s.z, s.a, 1, 1, 1, 1, 1, 0, 0.5, 0, ...c, 1) }
       }),
     }))
-  // Only a few signs are near enough to read, so a few posters are enough for all of them. One is painted in a frame at most.
-  const sheets = Array.from({ length: 12 }, () => {
-    const c = document.createElement('canvas')
-    c.width = 768
-    c.height = Math.round((768 * TALL) / WIDE)
-    const o = poster(c, WIDE, TALL)
+  // Only a few signs are near enough to read, so a few posters are enough for all of them. Two are painted in a frame at most.
+  const sheets = Array.from({ length: 20 }, () => {
+    const c = sheet(),
+      o = poster(c, WIDE, TALL, true)
     o.visible = false
     scene.add(o)
     return { c, o, of: null }
@@ -307,18 +314,24 @@ function posts(scene, world, signs) {
     for (const s of list) {
       const d = Math.hypot(s.x - eye.x, s.z - eye.z)
       if (d > SEEN || !sees(s.x, height(s.x, s.z) + 3, s.z, 5)) continue
+      const big = (s.big = grown(d, s.most))
+      s.foot.fill(big, 4, 8)
+      for (const r of s.rows) {
+        r.rec.fill(big, 4, 8)
+        r.rec[1] = r.up * big
+      }
       for (const k of [0, 1]) {
         if (k ? d < 70 : d > 92) continue
         frames[s.rows.length - 1][k].put(s.foot)
-        for (const r of s.rows) {
-          faces[r.way + 1][k].put(r.rec)
-        }
+        for (const r of s.rows) faces[r.way + 1][k].put(r.rec)
       }
-      if (d < 150) read.push(...s.rows.map((r) => ({ d, s, r })))
+      // The words are only on the side that people come from.
+      const front = (eye.x - s.x) * Math.sin(s.a) + (eye.z - s.z) * Math.cos(s.a) < 0
+      if (front && d < READ) read.push(...s.rows.map((r) => ({ d, s, r })))
     }
     for (const k of all) k.end()
     read.sort((a, b) => a.d - b.d).splice(sheets.length)
-    let fresh = 1
+    let fresh = 2
     for (const p of sheets) if (!read.some(({ r }) => r === p.of)) p.o.visible = false
     for (const { s, r } of read) {
       let p = sheets.find((p) => p.of === r)
@@ -329,9 +342,9 @@ function posts(scene, world, signs) {
         letters(p.c, r)
         p.o.material.uniforms.map.value.needsUpdate = true
       }
-      // The words are only on the side that people come from.
-      p.o.visible = (eye.x - s.x) * Math.sin(s.a) + (eye.z - s.z) * Math.cos(s.a) < 0
-      p.o.position.set(0, r.up, -0.07).applyAxisAngle(up, s.a)
+      p.o.visible = true
+      p.o.scale.setScalar(s.big)
+      p.o.position.set(0, r.up * s.big, -0.07 * s.big).applyAxisAngle(up, s.a)
       p.o.position.x += s.x
       p.o.position.y += height(s.x, s.z)
       p.o.position.z += s.z
@@ -349,7 +362,7 @@ function posts(scene, world, signs) {
 // every frame, and `again`, which is called when the graphics card has been lost and is back.
 export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
   const before = new Set(scene.children)
-  world.build(houses.flatMap(solids))
+  world.build(houses.map((h) => ({ x: h.x, z: h.z, reach: Math.hypot(h.w, h.d) / 2 + 1, parts: parts(h) })))
   world.build(
     signs.map(({ x, y, z, a, rows }) => ({
       x,
@@ -357,6 +370,7 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
       w: WIDE - 0.4,
       d: 0.2,
       a,
+      low: y - 1,
       top: y + 1.6 + rows.length * (TALL + 0.12),
       reach: WIDE,
     })),
@@ -375,9 +389,12 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
       const { most } = LEVELS[l],
         { from, to } = bands[i][l],
         broad = l === 1 ? 1.5 : l === 2 ? 1.9 : s.w * s.d > 400 ? 1.35 : 1,
+        // What stands out from the walls of a chalet, and lies lower than its eaves, is not stretched with it. A balcony is as deep as it was
+        // made on every house.
+        walls = ['barn', 'church'].includes(s.style) ? undefined : [s.w / 2, s.d / 2, s.h - 1],
         forever = i === CHURCH && l === 3 // there are few churches, and their towers show from far away
       levels[l].push(
-        stock(scene, () => bake(pieces(i, l), broad), most, { from, to: forever ? 1e9 : to, tall: s.h, soft: l < 2 }),
+        stock(scene, () => bake(pieces(i, l), broad), most, { from, to: forever ? 1e9 : to, tall: s.h, soft: l < 2, walls }),
       )
       await breathe()
     }
@@ -424,7 +441,7 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
     warm = glow(scene),
     puffs = smoke(scene),
     marks = markers(scene, poles),
-    boards = posts(scene, world, signs),
+    boards = posts(scene, world, signs, houses),
     view = new THREE.Frustum(),
     m = new THREE.Matrix4(),
     ball = new THREE.Sphere(),
