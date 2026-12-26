@@ -15,7 +15,8 @@ export const RIDING = 1, // on the chairlift
   HIT = 16384, // just knocked down by somebody
   BALL = 32768, // holding a snowball
   OPEN = 262144, // may be knocked over by others right now
-  OPENBALL = 524288 // may be hit by a snowball right now
+  OPENBALL = 524288, // may be hit by a snowball right now
+  PLOUGH = 1048576 // going down in a snowplough
 // Which grab or shape someone holds in the air, from 1 to 15 as SHAPES in tricks.js counts them, and 0 for none. The two low bits
 // and the two high ones are not beside each other, because others were given out between them.
 export const shapeBits = (n) => ((n & 3) << 9) | ((n & 12) << 14)

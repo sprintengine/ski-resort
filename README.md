@@ -90,6 +90,11 @@ Turning moves only your skis, and the snow does the rest. On your edges you curv
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Powder is slower and flies everywhere. There are cliffs out there, and deer.
+Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
+Your own stay longest.
+
+The others on the runs are beginners, who wander from side to side, people who ski well, and a few experts who make short, quick
+turns. Beginners keep to the easy runs. They have no eyes for you, so leave them room.
 Skis do not hold on bare rock, and nobody can climb a wall.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
@@ -184,7 +189,12 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
-- `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
+- `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
+- `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
+  each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
+  while you look. `knock` puts one of them down for some seconds, and they catch up afterwards. A change that puts anybody
+  elsewhere needs a new `VERSION`.
+- `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
