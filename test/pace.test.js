@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { lateness, pacer, dotsFor } from '../public/pace.js'
+import { pacer, dotsFor } from '../public/pace.js'
 
 // How many pictures a second are drawn on a screen that shows `screen` of them, whose clock is up to 1 ms out.
 function drawn(screen, limit, seconds = 20) {
@@ -34,9 +34,4 @@ test('the resolution is a part of the screen, and never more than 4K', () => {
   assert.equal(dotsFor(50, 1.25, 2, 1280, 720), 1)
   const k = dotsFor(150, 1, 2, 2560, 1440)
   assert.ok(Math.abs(k * k * 2560 * 1440 - 8.3e6) < 1)
-})
-test('a limit under 60 does not look like a slow computer', () => {
-  assert.ok(Math.abs(lateness(1 / 30, 30) - 1 / 60) < 1e-9)
-  assert.equal(lateness(1 / 30, 144), 1 / 30)
-  assert.equal(lateness(1 / 30, 0), 1 / 30)
 })

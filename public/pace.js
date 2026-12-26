@@ -18,5 +18,3 @@ const MOST = 8.3e6 // the dots of a 4K screen
 // How many dots there are to one point of the page. `scale` is a part of what the screen has, in percent, or 'auto' for `auto`.
 export const dotsFor = (scale, auto, screen, wide, high) =>
   Math.min(scale === 'auto' ? auto : (screen * scale) / 100, Math.sqrt(MOST / Math.max(1, wide * high)))
-// How long a frame took, as if the limit were at least 60. Someone who asks for 30 pictures a second does not have a slow computer.
-export const lateness = (dt, limit) => dt * Math.min(1, (limit || 60) / 60)

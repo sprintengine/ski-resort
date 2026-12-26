@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { area, start as chosen } from './areas.js'
 import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
+import { choice, guess, judge, LOOK, sharpness } from './quality.js'
 import * as clock from './clock.js'
 import { newSkier, press as pressFor, rocky, sheer, SOON, step, tapped, way } from './ski.js'
 import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
@@ -16,7 +17,7 @@ import './options.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
 import { menu } from './menu.js'
-import { lateness, pacer, dotsFor } from './pace.js'
+import { pacer, dotsFor } from './pace.js'
 import { chase, drag, newRig } from './camera.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
@@ -83,15 +84,31 @@ const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 // The houses, the poles and the signposts of a place that is made from a map.
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
-let sharp = Math.min(devicePixelRatio, 1.25)
+// How rich the picture is. The graphics card decides, unless the address names a quality or somebody chooses one.
+const card = () => {
+  const c = gl.getContext(),
+    e = c.getExtension('WEBGL_debug_renderer_info')
+  return c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)
+}
+const wish = new URLSearchParams(location.search)
+let quality, sharp
 const size = () => {
-  gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp, devicePixelRatio, innerWidth, innerHeight))
+  gl.setPixelRatio(dotsFor(settings.get('graphics.scale'), sharp.at, devicePixelRatio, innerWidth, innerHeight))
   gl.setSize(innerWidth, innerHeight, false)
   U.res.value.set(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
 }
+// Changes it at any time, also while somebody is skiing. quality.js lists the names, and any other one is chosen here.
+export function enrich(name, strokes) {
+  quality = choice(name && name !== 'auto' ? name : guess(card(), matchMedia('(pointer: coarse)').matches), strokes)
+  paint.rich(quality)
+  sharp = sharpness(Math.min(devicePixelRatio, quality.sharp), quality.least)
+  size()
+}
+// What the address names counts until something is chosen in the menu.
+enrich(wish.get('quality') || settings.get('graphics.quality'), wish.get('strokes') || settings.get('graphics.strokes'))
 addEventListener('resize', size)
-settings.on('graphics.scale', size)
+settings.on('graphics.scale', size, false)
 
 /* ---------- people ---------- */
 const sitting = [],
@@ -137,14 +154,13 @@ const crowd = Array.from({ length: CROWD }, (_, i) => {
   }
 })
 // The nearest few are built from moving parts, the next few are solid copies, and the rest are a few strokes each.
-const PARTS = 6,
-  COPIES = 14,
-  spare = [],
-  copies = Array.from({ length: COPIES }, () => {
-    const o = paint.thing(standing[0].g, standing[0].coat)
-    scene.add(o)
-    return o
-  }),
+const copy = () => {
+  const o = paint.thing(standing[0].g, standing[0].coat)
+  scene.add(o)
+  return o
+}
+const spare = [],
+  copies = Array.from({ length: quality.copies }, copy),
   many = paint.flock(scene, CROWD + 160, OUTFITS)
 // The people in the queue, from the seat backwards, in the left lane and the right one.
 const PEOPLE = new Map()
@@ -242,7 +258,7 @@ function moveCrowd(sec, taken) {
     else many.put(o.x, o.y, o.z, o.yaw, o.n, -o.lean * 0.4, o.outfit)
   }
   close.sort((a, b) => a.d - (a.near ? 6 : 0) - b.d + (b.near ? 6 : 0))
-  const nearest = new Set(close.slice(0, PARTS))
+  const nearest = new Set(close.slice(0, quality.parts))
   for (const o of [...crowd, ...queueing])
     if (o.near && !nearest.has(o)) {
       scene.remove(o.near)
@@ -252,7 +268,7 @@ function moveCrowd(sec, taken) {
   copies.forEach((c) => (c.visible = false))
   close.forEach((o, i) => {
     let body
-    if (i < PARTS) {
+    if (i < quality.parts) {
       if (!o.near) {
         const k = spare.findIndex((s) => s.outfit === o.outfit)
         o.near = k < 0 ? Object.assign(skier(o.outfit), { outfit: o.outfit }) : spare.splice(k, 1)[0]
@@ -267,8 +283,8 @@ function moveCrowd(sec, taken) {
           roll: -o.lean * 0.4,
           skid: turned(o.x, o.z, o.yaw, o.v),
         })
-    } else if (i < PARTS + COPIES) {
-      body = copies[i - PARTS]
+    } else if (i < quality.parts + quality.copies) {
+      body = copies[i - quality.parts] ||= copy()
       body.visible = true
       body.children[0].geometry = standing[o.outfit].g
       body.children[1].geometry = standing[o.outfit].coat
@@ -932,6 +948,14 @@ function moveOn() {
 const redraw = () => stopped && draw()
 addEventListener('resize', redraw)
 settings.on('graphics.scale', redraw, false)
+settings.on(
+  ['graphics.quality', 'graphics.strokes'],
+  () => {
+    enrich(settings.get('graphics.quality'), settings.get('graphics.strokes'))
+    redraw()
+  },
+  false,
+)
 settings.on('game.lessons', () => playing && !lessons && teach(), false)
 // A browser that leaves the full screen on Escape keeps the key to itself. One press is meant to do both.
 document.addEventListener('fullscreenchange', () => {
@@ -1097,7 +1121,8 @@ let last = performance.now(),
   travelling = false,
   late = -1e9, // when somebody last had to wait for the ground in front of them
   frames = 1, // `ready` has painted the light already
-  slow = 0,
+  taken = 0, // seconds and frames since the last look at how well the card keeps up
+  drawn = 0,
   wasRunning = null,
   veer = 0 // how fast the skis are turning, in radians a second
 const tip = V() // and how fast the way that they lie is changing
@@ -1142,14 +1167,19 @@ function frame(now) {
   paint.light(hour)
   // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
   if (frames === 1 || shadowNow(now, 60)) paint.follow(gl, now, frames === 1)
-  if (inUse()) slow += (lateness(dt, limit()) - slow) * ease(1.2, dt)
-  if (map?.covers) {
-    slow = 0
-    if (rides?.riding || ride) map.model?.wake()
+  if (map?.covers && (rides?.riding || ride)) map.model?.wake()
+  // Frames that are late for another reason than the card do not count: under the map, in a window at the back, and at the start.
+  // Nor do any while the player has chosen how sharp the picture is.
+  if (map?.covers || !inUse() || frames < 240 || settings.get('graphics.scale') !== 'auto') taken = drawn = 0
+  else {
+    taken += dt
+    drawn++
   }
-  if (frames > 240 && frames % 120 === 0 && slow > 0.0215 && sharp > 0.7 && inUse()) {
-    sharp *= 0.85
-    size()
+  if (taken > LOOK) {
+    const before = sharp.at
+    sharp = judge(sharp, taken / drawn, limit())
+    taken = drawn = 0
+    if (sharp.at !== before) size()
   }
 
   const chair = lift.count(clock.liftSeconds(sec)) // the number of the chair that is loading
@@ -1482,6 +1512,7 @@ window.G = {
     last = performance.now()
     return { all: +all.toFixed(1), cpu: +(cpu / n).toFixed(1), calls: gl.info.render.calls, triangles: gl.info.render.triangles }
   },
+  enrich,
   sharp: () => gl.getPixelRatio(),
   pause,
   fps: async (ms = 2000) => {
