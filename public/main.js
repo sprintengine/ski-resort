@@ -47,6 +47,7 @@ import { wanted } from './lessons.js'
 import './options.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
+import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { pacer, dotsFor } from './pace.js'
 import { chase, clear, drag, newRig } from './camera.js'
@@ -1345,7 +1346,7 @@ const looking = () =>
     ? `Look around with the <b>right stick</b>. <b>${input.name('view')}</b> changes the view, and <b>${input.name('photo')}</b> takes out a camera`
     : touch.on
       ? 'Drag on the right to look around'
-      : 'Look around with the <b>arrow keys</b>. <b>C</b> changes the view, and <b>P</b> takes out a camera'
+      : `Look around with the <b>${settings.get('camera.mouse') ? 'mouse' : 'arrow keys'}</b>. <b>C</b> changes the view, and <b>P</b> takes out a camera`
 let lessons = null
 const teach = async () => {
   if (!wanted()) return
@@ -1416,7 +1417,9 @@ addEventListener('keydown', (e) => {
   if (code === 'Escape') return void (e.repeat || press(code))
   if (code === 'Tab' && (e.shiftKey || e.altKey)) return // the browser goes back to the button before
   if (/Arrow|Space|Tab/.test(code) || e.code === 'Space') e.preventDefault()
-  if (!e.repeat) press(keys.press(e.code))
+  if (e.repeat) return
+  press(keys.press(e.code))
+  if (!hand) mouselook.take()
 })
 const from = {} // what the skier was doing when each of the keys went down
 // Whatever is pressed comes here as the key that the game was made with, also from a thumb or a pad. The first who can use it has it.
@@ -1516,14 +1519,22 @@ settings.on(['camera.speed', 'camera.invert'], () => {
   swing.up = settings.get('camera.invert') ? -swing.yaw : swing.yaw
 })
 const turnView = (yaw, up) => view.turn(yaw) || drag(rig, yaw, up)
+// The mouse looks round by itself, unless something with buttons is in front of the game.
+const mouselook = mouse(canvas, {
+  may: () => playing && settings.get('camera.mouse') && !photo && !waits(false) && !rides?.asks,
+  turn: (x, y) => turnView(-x * 0.003 * swing.yaw, y * 0.0024 * swing.up),
+  // Friends play on while one of them is in another window, and so does the game.
+  out: () => (document.hasFocus() || !net) && pause.open(),
+})
 canvas.onpointerdown = (e) => {
-  if (!playing || hold) return
+  if (!playing || hold || mouselook.on) return
   canvas.setPointerCapture(e.pointerId)
   hold = { id: e.pointerId, x: e.clientX, y: e.clientY }
   rig.look.held = true
 }
+canvas.onclick = (e) => e.pointerType !== 'touch' && mouselook.take()
 canvas.onpointermove = (e) => {
-  if (e.pointerId !== hold?.id) return
+  if (e.pointerId !== hold?.id || mouselook.on) return
   turnView((hold.x - e.clientX) * 0.005 * swing.yaw, (e.clientY - hold.y) * 0.004 * swing.up)
   hold.x = e.clientX
   hold.y = e.clientY
@@ -2418,6 +2429,7 @@ function frame(now) {
   last = now
   frames++
   pad.poll()
+  mouselook.step()
   const sec = seconds(),
     hour = clock.hourAt(sec)
   U.t.value = now / 1000

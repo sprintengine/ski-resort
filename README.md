@@ -44,7 +44,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
-| Move the camera | the arrow keys, or drag |
+| Move the camera | the mouse, or the arrow keys. Escape gives you the pointer back |
 | See yourself from near, from far or from a drone | C |
 | Take out the camera, and put it away | P. Then drag or steer to look, + and - to zoom, and space to take a photo |
 | Take a lift, a cable car or a train | E, when you are near it. The rest happens by itself |

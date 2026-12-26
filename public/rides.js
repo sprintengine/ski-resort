@@ -1190,6 +1190,10 @@ export function rides(
     },
     // The queues that people ski down to, for arrivals.js.
     queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, now: () => l.loop.count(ran()) })),
+    // Whether the names of the stations are there to choose from.
+    get asks() {
+      return !names.hidden
+    },
     get quits() {
       return on?.mode === 'quit'
     },
