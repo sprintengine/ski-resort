@@ -148,6 +148,9 @@ straighten up before you fall.
 When you choose a mountain, **Explore** stands beside **Ski freely**. You then begin at the bottom with a blank map. It paints itself in
 wherever you go, and shows a run in its colour once you have skied most of it and come out at its end, however many days that takes.
 
+The first lift to take has its name over it, and is on the map. Whoever explores alone does not wait long for a cable car, because the
+clock goes on in the dark until the next cabin comes in.
+
 Go up with a lift, and you have discovered its top. From then on you can start there. A map to explore only takes you to places that you
 know, a train only tells you the names of stations that you know, and after a cliff you go back to the last place that a lift or a train
 took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.

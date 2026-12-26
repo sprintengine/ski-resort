@@ -142,6 +142,8 @@ export function teller(parent = document.body) {
       const at = m.size === 'half' ? -1 : queue.findIndex((o) => o.size === 'half')
       queue.splice(at < 0 ? queue.length : at, 0, { ...m, waited: 0 })
     },
+    // Forgets what still waits.
+    clear: () => void (queue.length = 0),
     // Whether something stands there, or is about to.
     get on() {
       return !!now || queue.length > 0

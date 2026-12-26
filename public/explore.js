@@ -145,6 +145,7 @@ function stamp({ x: x0, z: z0, cell, cols, rows }, land, x, z, r) {
 // `facts` is the survey. `last` is where you got off last, and `begun` says whether anybody has skied with this map yet.
 export const newMap = (facts) => ({
   facts,
+  born: 0, // when it was begun, in milliseconds, so that a map that has been thrown away does not come back
   land: bits(facts.grid.cols * facts.grid.rows),
   runs: bits(facts.bits),
   done: new Set(), // the names of whole runs
@@ -342,6 +343,7 @@ export function landOf(kept) {
 // A map as something that JSON can hold, about 4 kB, and back.
 export const save = (map) => ({
   hash: map.facts.hash,
+  born: map.born,
   land: pack(map.land),
   runs: pack(map.runs),
   ...Object.fromEntries(['done', 'places', 'spots', 'met', 'rode'].map((k) => [k, [...map[k]]])),
@@ -378,6 +380,13 @@ export function load(kept, facts) {
   const { last } = kept
   if (last && [last.x, last.z, last.yaw].every(Number.isFinite) && typeof last.name === 'string' && placeAt(map, last.x, last.z, 400)) map.last = last
   map.told = Number.isInteger(kept.told) ? kept.told : 0
+  map.born = Number.isFinite(kept.born) ? kept.born : 0
   map.begun = map.places.size > 0
   return map
+}
+// The same map may be open in two windows. Puts what the other one has found, which is a map as well, on this one.
+export function join(map, other) {
+  for (const k of ['land', 'runs']) for (let i = 0; i < map[k].length; i++) map[k][i] |= other[k][i]
+  for (const k of ['done', 'places', 'spots', 'met', 'rode']) for (const v of other[k]) map[k].add(v)
+  map.told = max(map.told, other.told)
 }

@@ -146,6 +146,24 @@ test('a map survives another survey, and a broken one', () => {
   for (const bad of ['x', 7, [], { land: '%%%', runs: 'AAAA', done: 'no', places: [3], last: { x: 'a' }, told: {} }])
     assert.doesNotThrow(() => E.share(E.load(bad, facts)))
 })
+test('two windows with the same map keep what both have found', () => {
+  const [a, b] = [E.newMap(facts), E.newMap(facts)],
+    [one, two] = facts.pieces.filter((p) => p.group && p.group.pieces.length === 1)
+  for (const [map, piece, lift] of [[a, one, facts.lifts[3]], [b, two, facts.lifts[9]]]) {
+    map.born = 5
+    E.beginAt(map, village)
+    ski(map, piece)
+    off(map)
+    E.arrive(map, { ...lift.line[1], n: lift.n })
+  }
+  const mine = { ...E.save(a) }
+  E.join(a, E.load(JSON.parse(JSON.stringify(E.save(b))), facts))
+  assert.deepEqual([...a.done].sort(), [one.name, two.name].sort())
+  assert.ok(a.rode.has(facts.lifts[3].key) && a.rode.has(facts.lifts[9].key))
+  assert.ok(E.share(a).land.have > E.share(b).land.have && E.share(a).metres.have > E.share(b).metres.have)
+  assert.deepEqual(a.last, mine.last)
+  assert.equal(E.load(E.save(a), facts).born, 5)
+})
 test('a train goes to the stations that are known, and to the next one that is not', () => {
   const { trains } = planned,
     i = trains.stations.findIndex((s) => s.name === 'Wengen'),

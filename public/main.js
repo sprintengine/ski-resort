@@ -833,7 +833,11 @@ async function carry(x, z, set) {
   return there
 }
 // Somebody has thrown their map away, so the day begins at the bottom again.
-const cleanSheet = () => (pause.close(), (W.tops.last = trek.last))
+async function cleanSheet() {
+  pause.close()
+  W.tops.last = trek.last
+  if (await goTo(lastTop())) tell(trek.welcome(lastTop()), 12e3)
+}
 const goTo = (place) =>
   carry(place.x, place.z, () => {
     standAt(place)
@@ -1129,6 +1133,17 @@ function showFriends(now, dt) {
   }
   point()
 }
+// In explorer mode the lift to begin with has its name over it in the same way, until somebody has been anywhere.
+let post = null
+function goal() {
+  const f = playing && trek && !(ride || wait || rides?.on) && trek.first(start)
+  if (post) post.tag.hidden = !f
+  if (!f) return null
+  post ||= { tag: tag(' ') }
+  post.tag.firstChild.data = f.name[0].toUpperCase() + f.name.slice(1)
+  post.at = V(f.x, world.height(f.x, f.z) + 5, f.z)
+  return post
+}
 // Every player has a name over their head. When they are out of sight, it waits at the edge and points to them.
 function point() {
   const side = 14,
@@ -1139,6 +1154,8 @@ function point() {
     near = [...friends.values()]
       .filter((f) => f.at && f.reports.length)
       .sort((a, b) => a.at.distanceTo(from) - b.at.distanceTo(from))
+  const first = goal()
+  if (first) near.push(first)
   for (const f of near) {
     const eye = f.at.clone().applyMatrix4(cam.matrixWorldInverse),
       q = f.at.clone().project(cam),
@@ -1559,7 +1576,7 @@ const pause = menu({
       ['Tricks', () => pause.show('Tricks', moves(pad.names, hero.kind)), true],
       ['Your rider', dressUp, true],
       ['Map', toggleMap],
-      trek && ['What you have explored', () => pause.page('What you have explored', trek.page(() => goTo(cleanSheet()))), true],
+      trek && ['What you have explored', () => pause.page('What you have explored', trek.page(cleanSheet)), true],
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
       globalThis.desktop
@@ -1910,6 +1927,27 @@ if (planned)
     planned,
   )
 
+// Whoever explores alone does not stand at a cable car for minutes. The clock is only theirs, so it goes on in the dark to when the next
+// cabin comes in.
+const BEFORE = 6 // seconds before that
+let hurries = false
+function hurry(sec) {
+  const cable = rides?.on?.mode === 'lane' && rides.on.lift?.cable,
+    comes = () => -cable.when(seconds()).since
+  if (!cable || hurries || leaving || stopped || !cable.when(sec).moving || comes() < BEFORE * 2) return
+  hurries = true
+  const dark = $('#dark')
+  dark.style.transition = 'opacity 0.35s'
+  dark.style.opacity = 1
+  setTimeout(() => {
+    hurries = false
+    if (leaving) return
+    if (!net && rides.on?.mode === 'lane') base += Math.max(0, comes() - BEFORE)
+    dark.style.opacity = 0
+    setTimeout(() => leaving || hurries || (dark.style.transition = ''), 350)
+  }, 400)
+}
+
 /* ---------- timed runs, speed traps and records ---------- */
 const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r) }),
   courses = COURSES[area().id] || [],
@@ -2128,6 +2166,7 @@ function frame(now) {
   if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec, dt)
   if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, asked(), dt)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
+  if (trek && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
   else if (rode && !rides?.on && !doll) gotOff()
   rides?.update(sec, cam.position, dt)
@@ -2249,6 +2288,7 @@ function frame(now) {
     dt,
     {
       ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
+      away: leaving,
       ready: !(me.air || doll || dead || race.on || waits() || leaving || wait?.mode === 'off' || rides?.on?.mode === 'off' || $('#news').className),
     },
     cam.position,

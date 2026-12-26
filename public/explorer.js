@@ -14,6 +14,8 @@ const EVERY = 20, // seconds between two times that the map is kept, besides whe
 const COLOURS = { place: [255, 90, 46], rail: [176, 58, 110], spot: [255, 190, 56], foot: [111, 151, 214], share: [70, 142, 122] }
 const km = (m) => (m < 950 ? `${round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`)
 const the = (name) => (/^The /.test(name) ? name.replace(/^The /, 'the ') : name)
+// What somebody who has not learned any names yet calls a lift.
+const SORTS = { cable: 'the cable car', gondola: 'the gondola', chair: 'the chairlift', drag: 'the drag lift' }
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
   o.append(...inside)
@@ -31,15 +33,36 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     paper = sheet(area.id, facts.grid.cols),
     lines = () => facts.pieces.map((p) => [p.dots.filter((d) => skied(p, d)), map.done.has(p.name)]).filter(([dots]) => dots.length),
     skied = (p, d) => map.done.has(p.name) || E.been(map, p, d.s)
-  let fresh = !map.begun,
+  let safe = true, // whether the map can be kept at all
     since = 0, // seconds since the map was kept
     free = 0, // and for which nothing has held the skier
     glance = 0
   E.beginAt(map, start)
+  map.born ||= Date.now()
   paper.take(map.land, lines())
+  // Another window may have written to the same map since then, or may have begun a new one.
   const write = () => {
     since = 0
-    keep(area.id, E.save(map))
+    const other = E.load(kept(area.id), facts)
+    if (other.born === map.born) E.join(map, other)
+    else if (other.born > map.born) {
+      map = other
+      paper.take(map.land, lines())
+      stand.again()
+    }
+    safe = keep(area.id, E.save(map))
+  }
+  write()
+  // Until somebody has been anywhere, there is one lift to begin with: the nearest that goes somewhere new.
+  function first({ x, z }) {
+    if (map.rode.size || map.places.size > 1) return null
+    let best = null
+    for (const l of facts.lifts) {
+      const [f] = l.feet,
+        d = hypot(f.x - x, f.z - z)
+      if (l.counts && l.place && !E.knows(map, l.place) && (!best || d < best.d)) best = { d, x: f.x, z: f.z, l, name: SORTS[l.kind] || lifted(l) }
+    }
+    return best
   }
   const lifted = (l) => (/lift|bahn|express/i.test(l.name) ? the(l.name) : `the ${l.name} lift`)
   // What is said of each thing that somebody can find.
@@ -93,14 +116,14 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     knows: (p) => E.knows(map, p),
     // Something has let the skier out. `n` is the number of the lift, and a train has none.
     arrived: (at) => news(E.arrive(map, at)),
-    // On every frame. `ready` says that nothing else has the player's attention.
-    step(dt, { x, z, riding, snow, ready }, eye) {
+    // On every frame, except while somebody is on their way to somewhere else in the dark. `ready` says that nothing else has the player's attention.
+    step(dt, { x, z, riding, snow, ready, away }, eye) {
       free = ready ? free + dt : 0
       if ((glance -= dt) < 0) {
         glance = 0.4
         stand.show(eye)
       }
-      news(E.step(map, { x, z, riding, snow }, dt))
+      if (!away) news(E.step(map, { x, z, riding, snow }, dt))
       tell.step(dt, free > CALM)
       if ((since += dt) > EVERY) write()
     },
@@ -114,9 +137,10 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
           return (map.land[k >> 3] >> (k & 7)) & 1
         },
         all = []
+      const begin = first(start)?.l
       for (const l of facts.lifts) {
-        if (!map.met.has(l.key) || map.rode.has(l.key)) continue
-        all.push({ id: `foot ${l.key}`, ...l.feet[0], kind: 'foot', name: l.name })
+        if ((l !== begin && !map.met.has(l.key)) || map.rode.has(l.key)) continue
+        all.push({ id: `foot ${l.key}`, ...l.feet[0], kind: 'foot', name: l === begin ? `Begin with ${SORTS[l.kind] || lifted(l)}` : l.name })
         if (l.place && !api.knows(l.place)) all.push({ id: `top ${l.key}`, ...l.line[1], kind: 'guess', name: '?' })
       }
       for (const s of facts.spots)
@@ -134,21 +158,17 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         name: blind ? `Somewhere new, ${high(all[k]) > high(all[i]) ? 'up' : 'down'} the line` : all[k].name,
       }))
     },
-    // What to say to somebody whose map is blank: where the nearest lift to a new place is, as they see it.
+    // The lift that somebody with a blank map begins with, as { x, z, name }, or null once they have been anywhere.
+    first,
+    // What to say to them: where that lift is, as they see it.
     welcome({ x, z, yaw }) {
-      if (!fresh) return ''
-      fresh = false
-      let best = null
-      for (const l of facts.lifts) {
-        const f = l.feet[0],
-          d = hypot(f.x - x, f.z - z)
-        if (l.counts && l.place && !api.knows(l.place) && (!best || d < best.d)) best = { d, f, l }
-      }
-      if (!best) return 'Your map is blank. It paints itself wherever you ski'
-      const a = atan2(sin(atan2(best.f.x - x, best.f.z - z) - yaw), cos(atan2(best.f.x - x, best.f.z - z) - yaw)),
-        side = abs(a) < 0.6 ? 'ahead of you' : abs(a) > 2.5 ? 'behind you' : a > 0 ? 'to your left' : 'to your right',
-        name = lifted(best.l)
-      return `Your map is blank, and paints itself wherever you go. ${name[0].toUpperCase()}${name.slice(1)} is ${km(best.d)} ${side}`
+      const lost = safe ? '' : 'This map cannot be kept, so it is gone when you leave. ',
+        best = first({ x, z })
+      if (!best) return lost
+      const to = atan2(best.x - x, best.z - z) - yaw,
+        a = atan2(sin(to), cos(to)),
+        side = abs(a) < 0.6 ? 'ahead of you' : abs(a) > 2.5 ? 'behind you' : a > 0 ? 'to your left' : 'to your right'
+      return `${lost}Your map is blank, and paints itself wherever you go. Take ${best.name} up first, ${km(best.d)} ${side}`
     },
     // The line at the top of the map.
     title() {
@@ -182,11 +202,12 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
           return
         }
         map = E.newMap(facts)
+        tell.clear()
         E.beginAt(map, start)
+        map.born = Date.now()
         write()
         paper.take(map.land, lines())
         stand.again()
-        fresh = true
         again()
         redraw()
       }
