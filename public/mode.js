@@ -5,7 +5,10 @@ import { load, save } from './progress.js'
 const PART = 'explore'
 const all = () => load(PART)
 // The map of the mountain `id` as explore.js has kept it, or nothing.
-export const kept = (id) => all().maps?.[id] || null
+export const kept = (id) => {
+  const map = all().maps?.[id]
+  return map && typeof map === 'object' ? map : null
+}
 export const keep = (id, map) => {
   const o = all()
   return save(PART, { ...o, maps: { ...o.maps, [id]: map } })
@@ -17,9 +20,10 @@ export function choose(id, explore) {
 }
 // What to say of a map before the game: how far it has come, or that it is still blank.
 export function about(id) {
-  const map = kept(id)
-  return map?.last
-    ? { part: map.all || 0, title: `${map.all || 0} % explored`, note: `You go on from ${map.last.name.replace(/^The /, 'the ')}`, go: 'Go on exploring' }
+  const map = kept(id),
+    part = Number.isFinite(map?.all) ? map.all : 0
+  return typeof map?.last?.name === 'string'
+    ? { part, title: `${part} % explored`, note: `You go on from ${map.last.name.replace(/^The /, 'the ')}`, go: 'Go on exploring' }
     : { part: 0, title: 'A blank map', note: 'Start at the bottom, and paint it in as you go', go: 'Start exploring' }
 }
 // The two buttons. `id()` gives the mountain that they are about, and `change(explore)` hears of a choice.

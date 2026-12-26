@@ -86,3 +86,19 @@ test('each mountain remembers how it is skied, and its map beside that', () => {
   assert.equal(mode.explores('wengen'), false)
   assert.equal(mode.kept('wengen').all, 12, 'skiing freely loses nothing')
 })
+
+test('whatever is broken in what was kept does not stop anybody from choosing a mountain', () => {
+  for (const map of ['x', 7, [], { last: {} }, { last: { name: 5 }, all: 'much' }, { last: 'here' }]) {
+    kept.set('progress.explore', JSON.stringify({ v: 1, maps: { wengen: map } }))
+    assert.equal(mode.about('wengen').title, 'A blank map')
+  }
+  kept.set('progress.explore', '{"maps":{"weng')
+  assert.equal(mode.explores('wengen'), false)
+  mode.choose('wengen', true)
+  assert.equal(mode.explores('wengen'), true)
+  assert.equal(kept.get('progress.explore.bad'), '{"maps":{"weng', 'it is put aside')
+  kept.set('progress.explore', JSON.stringify({ v: 9, maps: { wengen: { all: 4 } } }))
+  assert.equal(mode.keep('wengen', { all: 1 }), false, 'a newer game has kept it')
+  assert.equal(JSON.parse(kept.get('progress.explore')).maps.wengen.all, 4)
+  kept.clear()
+})
