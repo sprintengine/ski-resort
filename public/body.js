@@ -253,8 +253,9 @@ export function model(fine, kind = 'ski') {
     n = (rows, least = 3) => Math.max(least, Math.round(rows * (near ? 0.86 : fine))),
     grid = (rows, round, o) => ({ rows: n(rows), round: n(round, 6), ...o })
   // `bind` says how much each corner goes with the part above it, from 0 to 1.
-  const put = (part, dye, shape, { side, bind } = {}) => {
-    for (const s of part < THIGH ? [0] : side === undefined ? [0, 1] : [side]) parts.push({ ...shape, dye, bone: bone(part, s), bind })
+  // What is `thin` would fall in on itself in the plainer shapes, which leave it as it is.
+  const put = (part, dye, shape, { side, bind, thin } = {}) => {
+    for (const s of part < THIGH ? [0] : side === undefined ? [0, 1] : [side]) parts.push({ ...shape, dye, bone: bone(part, s), bind, thin })
   }
   const both = (make) => SIDES.forEach((s, side) => make(s, side))
   const only = (make) => near && make()
@@ -615,7 +616,8 @@ export function model(fine, kind = 'ski') {
 
 /* ---------- what is under the feet ---------- */
 // The way along a runner and across it, as a flat top, two sides and a base.
-function plank(put, { zs, wide, rise, low, high, dyes: [top, side, base], across, crown = 0, only: at }) {
+function plank(put, { zs, wide, rise, low, high, dyes: [top, side, base], across, crown = 0, only }) {
+  const at = { ...only, thin: true }
   const slab = (dye, a, b) => {
     for (const s of SIDES)
       put(RUNNER, dye, skin(zs, 1, (z, v) => [s * wide(z), rise(z) + mix(a, b, v), z, 0.9], { open: true, from: [-9 * s, 0, 0] }), at)
@@ -677,7 +679,7 @@ const UNDER = {
       put(RUNNER, METAL, blob(0, 0.076, -0.115, 0.022, 0.004, 0.02, { hard: 4, tilt: 0.25, rows: 4, round: 12 }))
     })
     // The poles, with a grip that has a knob at its top, a strap and a small basket.
-    put(HAND, POLE, loft([[0.05, 0.0098, 0.0098], [0.6, 0.0088, 0.0088], [1.06, 0.0062, 0.0062]], { rows: n(3, 1), round: n(9, 5) }))
+    put(HAND, POLE, loft([[0.05, 0.0098, 0.0098], [0.6, 0.0088, 0.0088], [1.06, 0.0062, 0.0062]], { rows: n(3, 1), round: n(9, 5) }), { thin: true })
     put(HAND, BLACK, loft([[-0.112, 0, 0], [-0.108, 0.017, 0.02, 0.003], [-0.09, 0.0215, 0.026, 0.004], [-0.076, 0.016, 0.018, 0.001], [-0.03, 0.0145, 0.016], [0.06, 0.0155, 0.0165], [0.085, 0.014, 0.014], [0.095, 0.0098, 0.0098]], grid(16, 12)))
     put(HAND, BLACK, loft([[1.0, 0.006, 0.006], [1.006, 0.03, 0.03], [1.012, 0.042, 0.042], [1.019, 0.041, 0.041], [1.024, 0.016, 0.016], [1.05, 0.0085, 0.0085]], grid(9, 18)))
     put(HAND, METAL, loft([[1.05, 0.007, 0.007], [1.095, 0.004, 0.004], [1.1, 0, 0]], grid(3, 8)))
@@ -715,7 +717,7 @@ const UNDER = {
     }
   },
   sledge({ put, near, n }) {
-    const at = { side: 0 },
+    const at = { side: 0, thin: true },
       bar = (path, r) => put(RUNNER, SKI, tube(path.map((p) => [...p, r]), { rows: n(18, 6), round: n(9, 5) }), at)
     for (const s of SIDES) {
       bar([[s * 0.17, 0.3, 0.6], [s * 0.18, 0.22, 0.7], [s * 0.19, 0.08, 0.66], [s * 0.19, 0.012, 0.46], [s * 0.19, 0.01, 0.1], [s * 0.19, 0.01, -0.52]], 0.015)
@@ -754,19 +756,24 @@ function geometry(parts) {
   g.setIndex(ix)
   return g
 }
-// The plainest body, for people who are only a few dots high: all corners of a part that share a cell of a coarse grid become one.
-// What is thin would fall in on itself, so it is left as it is.
-const CELL = 0.115
-function clustered(parts) {
+// The plainest bodies, for people who are only a few dots high: all corners of a part that share a cell of a coarse grid become one.
+// In the last one the cells of the jacket, the sleeves and the legs are long, as those are. If they were wide, a leg would be gone.
+// And nobody sees the bindings and the edges of a ski from there.
+const CELLED = 0.115
+function clustered(parts, long) {
+  if (long > CELLED) parts = parts.filter((o) => o.dye !== METAL && (o.thin || (o.bone - THIGH) % SIDED !== RUNNER - THIGH))
   const cells = new Map(),
     tris = new Map(),
-    kept = parts.filter((o) => o.bone % SIDED === RUNNER || o.dye === POLE)
+    kept = parts.filter((o) => o.thin)
   for (const o of parts) {
     if (kept.includes(o)) continue
+    const part = o.bone < THIGH ? o.bone : THIGH + ((o.bone - THIGH) % SIDED),
+      wide = part === RUNNER ? CELLED / 2 : CELLED, // the bindings are small
+      high = part === HEAD || part === BOOT || part === RUNNER ? wide : long
     const cellOf = Array.from(o.light, (light, i) => {
       const q = o.p.subarray(i * 3, i * 3 + 3),
-        key = [o.dye, o.bone, ...Array.from(q, (v) => Math.round(v / CELL))].join()
-      if (!cells.has(key)) cells.set(key, { i: cells.size, p: [0, 0, 0], n: [0, 0, 0], light: 0, w: 0, many: 0, o })
+        key = [o.dye, o.bone, ...Array.from(q, (v, k) => Math.round(v / (k === 1 ? high : wide)))].join()
+      if (!cells.has(key)) cells.set(key, { i: cells.size, p: [0, 0, 0], n: [0, 0, 0], light: 0, w: 0, many: 0, o, all: [] })
       const c = cells.get(key)
       for (let k = 0; k < 3; k++) {
         c.p[k] += q[k]
@@ -775,12 +782,21 @@ function clustered(parts) {
       c.light += light
       c.w += o.bind ? o.bind(q) : 0
       c.many++
+      c.all.push(q)
       return c.i
     })
     for (let i = 0; i < o.ix.length; i += 3) {
       const t = [0, 1, 2].map((k) => cellOf[o.ix[i + k]])
       if (t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) tris.set([...t].sort((a, b) => a - b).join(), t)
     }
+  }
+  // The middle of some corners is further in than they are, so it is moved out again, or everybody would grow thinner on their way.
+  for (const c of cells.values()) {
+    const l = Math.hypot(...c.n) || 1,
+      n = c.n.map((v) => v / l),
+      p = c.p.map((v) => v / c.many),
+      out = Math.max(...c.all.map((q) => n.reduce((sum, v, k) => sum + v * (q[k] - p[k]), 0)))
+    Object.assign(c, { n, p: p.map((v, k) => v + n[k] * out * 0.8) })
   }
   // As parts again, one for each colour of each part of the body, so that both kinds go into one geometry.
   const out = new Map()
@@ -795,12 +811,12 @@ function clustered(parts) {
   const list = [...cells.values()]
   for (const t of tris.values()) list[t[0]].to.ix.push(...t.map((i) => list[i].at))
   const merged = [...out.values()].map(({ dye, bone, all, ix }) => {
-    const p = new Float32Array(all.flatMap((c) => c.p.map((v) => v / c.many))),
+    const p = new Float32Array(all.flatMap((c) => c.p)),
       weights = all.map((c) => c.w / c.many)
     let next = 0
     return {
       ...{ dye, bone, ix, p },
-      n: new Float32Array(all.flatMap((c) => c.n.map((v) => v / (Math.hypot(...c.n) || 1)))),
+      n: new Float32Array(all.flatMap((c) => c.n)),
       light: new Float32Array(all.map((c) => c.light / c.many)),
       bind: () => weights[next++],
     }
@@ -808,9 +824,10 @@ function clustered(parts) {
   return [...merged, ...kept]
 }
 const made = new Map()
-// A kind of rider in one of three levels: 0 for close by, 1 for the slope around you, and 2 for people far away. Each is made once.
+// A kind of rider in one of four levels: 0 for close by, 1 for the slope around you, 2 for people far away, and 3 for dots of people on
+// the other side of the valley. Each is made once.
 export function shape(kind = 'ski', level = 0) {
   const key = kind + level
-  if (!made.has(key)) made.set(key, geometry(level < 2 ? model([1, 0.38][level], kind) : clustered(model(0.38, kind))))
+  if (!made.has(key)) made.set(key, geometry(level < 2 ? model([1, 0.38][level], kind) : clustered(model(0.38, kind), [CELLED, 0.3][level - 2])))
   return made.get(key)
 }

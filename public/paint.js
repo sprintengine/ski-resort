@@ -1273,7 +1273,7 @@ export function coatOnly(g) {
 // are poses that anybody can take, and two of them can be blended, and the others belong to whoever is close by. Another picture has a
 // row of colours for each look. `kinds` has the shapes of each kind of rider, from the finest to the plainest. Everyone is the same
 // body at every distance, so nobody changes when they come near.
-const LEVELS = [16, 70] // metres. From here on the next plainer shape is enough.
+const LEVELS = [16, 70, 220] // metres. From here on the next plainer shape is enough.
 const FAR = 1450 // metres. Nobody is drawn beyond this.
 export function riders(scene, kinds, { max, poses, looks }) {
   const wide = BONES * 4, // three rows of a matrix for each part, and after them the place of each once more
@@ -1318,10 +1318,10 @@ ${BODY}`,
   const SHOW = `body();float vz=-(viewMatrix*vec4(spot,1.)).z;at+=mat3(r0,r1,cross(r0,r1))*nq*max(0.,.75*vz/foc-.045)*smoothstep(60.,140.,vz);gl_Position=place(at,vec2(0.),.05+.006*max(0.,vz-20.));`,
     SHADE = `body();${onSnowOf('at', 'there', '170.,110.')}`,
     PAINT = COMMON + fading + CLOTH.replace('void main(){', 'void main(){veil();'),
-    ranks = kinds.map(([fine, plain, far]) => [
+    ranks = kinds.map(([fine, plain, far, dots]) => [
       level(fine, 24, '#define CLOSE', SHOW, PAINT, { transparent: true }),
       level(plain, 24, '#define CLOSE', SHOW, PAINT, { transparent: true }),
-      level(far, 24, '#define FAR', SHOW, PAINT.replace('precision highp int;', 'precision highp int;\n#define FAR\n'), { transparent: true }),
+      ...[far, dots].map((shape) => level(shape, 24, '#define FAR', SHOW, PAINT.replace('precision highp int;', 'precision highp int;\n#define FAR\n'), { transparent: true })),
       ...[plain, far].map((shape) => level(shape, 23, '', SHADE, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)),
     ])
   const one = ({ g, parts: [a, b, c] }, o) => {
@@ -1375,8 +1375,8 @@ ${BODY}`,
       if (!what) return
       const far = sphere.center.distanceTo(eye),
         rank = ranks[o.kind || 0]
-      if (what === 2) one(rank[far < LEVELS[0] ? 0 : far < LEVELS[1] ? 1 : 2], o)
-      if (far < 170) one(rank[far < 30 ? 3 : 4], o)
+      if (what === 2) one(rank[far < LEVELS[0] ? 0 : far < LEVELS[1] ? 1 : far < LEVELS[2] ? 2 : 3], o)
+      if (far < 170) one(rank[far < 30 ? 4 : 5], o)
     },
     end() {
       if (changed) T.needsUpdate = true

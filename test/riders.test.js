@@ -81,9 +81,10 @@ test('the shapes are within what they may cost, at each distance', () => {
     [18000, 30000],
     [3500, 5200],
     [1100, 1450],
+    [900, 1100],
   ]
   for (const kind of KINDS)
-    for (const level of [0, 1, 2]) {
+    for (const level of [0, 1, 2, 3]) {
       const g = shape(kind, level),
         { position, normal, col } = g.attributes,
         size = [position.count, g.index.count / 3]
@@ -92,7 +93,7 @@ test('the shapes are within what they may cost, at each distance', () => {
       for (let i = 0; i < position.count; i++) {
         const [x, y, z] = position.array.subarray(i * 3, i * 3 + 3)
         assert.ok(Math.hypot(x, y, z) < 1.3)
-        assert.ok(Math.abs(Math.hypot(...normal.array.subarray(i * 3, i * 3 + 3)) - 1) < 0.01 || level === 2)
+        assert.ok(Math.abs(Math.hypot(...normal.array.subarray(i * 3, i * 3 + 3)) - 1) < 0.01 || level > 1)
         const [dye, light, share, part] = col.array.subarray(i * 4, i * 4 + 4)
         assert.ok(DYES[dye] && part >= 0 && part < BONES && Number.isInteger(part))
         assert.ok(light >= 0 && light <= 1 && share >= 0 && share <= 1)

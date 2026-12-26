@@ -93,7 +93,7 @@ size()
 
 /* ---------- people ---------- */
 // The shapes of a body take a moment to make.
-for (const level of [0, 1, 2]) {
+for (const level of [0, 1, 2, 3]) {
   shape('ski', level)
   await breathe()
 }
@@ -139,7 +139,7 @@ const LEANS = 33,
   STAND = LEANS + 1,
   FIRST = LEANS + 2,
   LIVE = 48,
-  pack = paint.riders(scene, [[0, 1, 2].map((level) => shape('ski', level))], { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS }),
+  pack = paint.riders(scene, [[0, 1, 2, 3].map((level) => shape('ski', level))], { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS }),
   frameOf = newBones(),
   kept = {},
   pose = (row, o) => pack.pose(row, placed(joints(o, 'ski', kept), frameOf)),
@@ -211,7 +211,7 @@ function show(o) {
     if (close && o.how === 'walk' && o.push > 0.01) pose((s.row = FIRST + live++), { crouch: 0.08, pole: o.push, stride: o.stride })
   } else {
     s.roll = -o.lean * 0.4
-    if (close) pose((s.row = FIRST + live++), { ...leaning(o.lean), skid: turned(o.x, o.z, o.yaw, o.v) })
+    if (close) pose((s.row = FIRST + live++), { ...leaning(o.lean), skid: turned(o.x, o.z, o.yaw, o.v) * clamp((80 - d) / 25, 0, 1) }) // the others all face straight on
     else {
       const at = (o.lean * 0.5 + 0.5) * (LEANS - 1)
       s.row = Math.min(LEANS - 2, at | 0)
