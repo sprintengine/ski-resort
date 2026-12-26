@@ -1365,8 +1365,8 @@ function hint(sec) {
 }
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
-  // The menu listens for itself, and says so when it has used a key.
-  if (!playing || pause.on || glass.on || errands.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
+  // The menu and the records listen for themselves, and say so when they have used a key.
+  if (!playing || pause.on || glass.on || errands.on || board.holds || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
   if (photo) return photoKey(e, code)
   if (fate && !map) {
@@ -1522,7 +1522,9 @@ function toggleMap() {
     fate?.focus()
     return
   }
+  closePhoto()
   letGo()
+  noRecords()
   const el = document.createElement('div'),
     stage = document.createElement('div'),
     row = document.createElement('p'),
@@ -1620,11 +1622,14 @@ const seat = () =>
       : wait || rides?.on
         ? 'queue'
         : 'snow'
+// Records that somebody only looks at while they ski would lie under the map or over the camera, and still take the keys.
+const noRecords = () => board?.holds || board?.close()
 function togglePhoto() {
   if (photo) return closePhoto()
   if (!playing || travelling || leaving || waits() || doll || dead || seat() === 'queue') return
   if (me.air && seat() === 'snow') return // nobody has a hand free
   letGo()
+  noRecords()
   if (hold) canvas.onpointerup({ pointerId: hold.id })
   const to = cam.getWorldDirection(V()),
     l = lens.newLens(Math.atan2(to.x, to.z)),
@@ -1778,6 +1783,7 @@ const pause = menu({
     ].filter(Boolean),
   opened() {
     closePhoto()
+    noRecords()
     if (hold) canvas.onpointerup({ pointerId: hold.id })
     letGo()
     if (still()) standStill()
