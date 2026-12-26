@@ -6,7 +6,7 @@ import { pad } from './pads.js'
 import { picker, lastTime, remember } from './picker.js'
 import { towards } from './places.js'
 import { relief } from './relief.js'
-import { explores, kept } from './mode.js'
+import { free, kept } from './mode.js'
 import { sheet } from './sheet.js'
 import { landOf } from './explore.js'
 
@@ -116,7 +116,7 @@ export async function model(el, map) {
     { blocks } = made
   // The sheets of paper over the mountains that somebody would rather explore. A map has one of its own.
   const sheets = new Map(map?.sheet ? [[map.only, map.sheet]] : []),
-    blank = (id) => (map ? !!map.sheet : explores(id))
+    blank = (id) => (map ? !!map.sheet : !free())
   function cover() {
     for (const b of blocks) {
       if (!map && blank(b.id) && !sheets.has(b.id)) {
@@ -141,7 +141,7 @@ export async function model(el, map) {
     keys = new Set(),
     push = { x: 0, y: 0, in: 0 }, // the same from the stick and the triggers of a game pad, from -1 to 1
     finger = hand()
-  const words = map ? null : await picker(el, { back: () => leave(), go: () => go(close, chosen), changed: () => changed() }),
+  const words = map ? null : await picker(el, { back: () => leave(), go: () => go(close, chosen) }),
     lately = map ? null : lastTime()
   let paints = map?.news ? { t: -0.35 } : null, // the paint that is new on a map, and how far it has come
     close = null, // the mountain that you have come close to
@@ -254,13 +254,6 @@ export async function model(el, map) {
     for (const k of nodes) k.o.classList.toggle('chosen', k === n)
     map?.chosen?.(n ? n.start : null)
     words?.show(n?.id, n?.start, !!n && lately?.id === n.id && lately.from === n.start.id)
-    wake()
-  }
-  // Somebody would rather explore this mountain, or would not: the paint leaves it, or comes back.
-  function changed() {
-    cover()
-    light(close)
-    choose(favourite(close))
     wake()
   }
   // From a mountain to one of its places, or to the place that you were at last.
@@ -973,6 +966,7 @@ export async function model(el, map) {
     wake,
     show() {
       open = true
+      cover() // whether somebody explores may have been switched on the title, after this was made
       words?.hint(HINTS[pad.on ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'])
       name()
       mark()

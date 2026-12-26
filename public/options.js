@@ -1,5 +1,6 @@
 // What can be chosen before the game has loaded, or without it. The parts of the game add their own.
 import { again } from './lessons.js'
+import { wasFree } from './mode.js'
 import { settings } from './settings.js'
 import './keys.js'
 
@@ -104,6 +105,14 @@ settings
     default: 100,
   })
   .add({ id: 'camera.invert', tab: 'Camera', label: 'Turn up and down round', type: 'switch', default: false })
+  .add({
+    id: 'game.free',
+    tab: 'Game',
+    label: 'Go anywhere on the map',
+    hint: 'Start at any place, also where you have never been. Your maps go on painting themselves.',
+    type: 'switch',
+    default: wasFree,
+  })
   .add({
     id: 'game.photos',
     tab: 'Game',

@@ -74,6 +74,8 @@ import { nearest, places, runsFrom } from './places.js'
 import { after, tripCard } from './journey.js'
 import { newJournal } from './journal.js'
 import { errands as openErrands } from './errands.js'
+import { explorer } from './explorer.js'
+import { free } from './mode.js'
 import { bars } from './bars.js'
 import { chatter, pubsOf } from './pubs.js'
 import { loaded } from './loading.js'
@@ -841,33 +843,33 @@ if (!WIDE) {
   )
 }
 const here = () => (doll ? doll.hip : me.p)
-// In explorer mode there is a map that begins blank, and only what is on it can be gone to.
-const trek = exploring()
-  ? (await import('./explorer.js')).explorer({
-      ...{ area: area(), scene, world, runs: world.runs, places: spots, planned },
-      lift: built && [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }],
-      heard: () => ($('#chart').classList.add('new'), $('#icons').classList.add('new')),
-    })
-  : null
+// The map begins blank, and only what is on it can be gone to, unless somebody has switched on that they can go anywhere.
+const trek = explorer({
+  ...{ area: area(), scene, world, runs: world.runs, places: spots, planned },
+  lift: built && [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }],
+  heard: () => ($('#chart').classList.add('new'), $('#icons').classList.add('new')),
+})
 let rode = false, // whether you have been on a train or a lift that nobody has heard of the end of
   leaving = false,
   fate = null // the choice after a cliff, while it is there
 // `tops.last` is where you were put down last, by a lift or by the map. It is kept for the next visit, but a place that the address or the
 // picker names comes before that.
 const spotOf = (p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, yaw: p.yaw || 0 }),
-  first = trek?.last || spotOf(spots.find((p) => p.from === start.id) || start)
-W.tops.last = (!trek && !named() && load('tops')[area().id]) || first
+  first = (exploring() && trek.last) || spotOf(spots.find((p) => p.from === start.id) || start)
+W.tops.last = (!exploring() && !named() && load('tops')[area().id]) || first
 const lastTop = () => W.tops.last
+// Whoever goes back to exploring goes on from the last place that they came to by themselves.
+settings.on('game.free', (on) => on || (W.tops.last = trek.last), false)
 const toLastTop = () => `Back to ${lastTop().name.replace(/^The /, 'the ')}`
 function cameTo(place) {
   rode = false
   W.tops.last = spotOf(place)
-  if (trek) trek.last = W.tops.last
+  if (!free()) trek.last = W.tops.last
   else save('tops', { ...load('tops'), [area().id]: W.tops.last })
 }
 // Something has let go of you there. The place has the name of whatever is near it.
 const gotOff = ({ id, x, z, yaw } = { x: me.p.x, z: me.p.z, yaw: me.yaw }) => {
-  trek?.arrived({ x, z, n: id })
+  trek.arrived({ x, z, n: id })
   cameTo({ ...nearest(spots, x, z, 160), x, z, yaw, name: nearest(spots, x, z, 160)?.name || 'where you got off' })
 }
 W.onLift((what) => what.on || gotOff(what))
@@ -944,7 +946,7 @@ async function cleanSheet() {
 }
 const goTo = (place) =>
   // Whoever explores only goes to where they have been, whoever asks for it.
-  trek && spots.includes(place) && !trek.knows(place)
+  spots.includes(place) && !trek.knows(place)
     ? Promise.resolve(false)
     : carry(place.x, place.z, () => {
         standAt(place)
@@ -1286,7 +1288,7 @@ function point() {
   // So has whatever somebody has asked you to go to, and until anybody asks, the lift to begin a blank map with. One thing to go to is
   // enough, and a job is the one that you chose yourself.
   const now = errands.marks(),
-    begin = !now.length && playing && trek && !(ride || wait || rides?.on) && trek.first(start)
+    begin = !now.length && playing && !free() && !(ride || wait || rides?.on) && trek.first(start)
   if (begin) now.push({ id: 'first', name: begin.name[0].toUpperCase() + begin.name.slice(1), x: begin.x, z: begin.z, up: 5 })
   for (const m of now) {
     if (!marked.has(m.id)) marked.set(m.id, tag(m.name))
@@ -1577,10 +1579,8 @@ function toggleMap() {
     b.onclick = f
     row.append(b)
   }
-  if (trek) {
-    el.append(trek.title())
-    for (const o of [$('#chart'), $('#icons')]) o.classList.remove('new')
-  }
+  if (!free()) el.append(trek.title())
+  for (const o of [$('#chart'), $('#icons')]) o.classList.remove('new')
   el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
@@ -1598,7 +1598,7 @@ function toggleMap() {
         only: area().id,
         you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
         places: spots,
-        ...(trek && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
+        ...(!free() && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
         chosen: trip.show,
         go: goTo,
         others: () =>
@@ -1774,7 +1774,7 @@ const pause = menu({
       [toLastTop(), () => goTo(lastTop())],
       ['Your rider', dressUp, true],
       ['Map', toggleMap],
-      trek && ['Explored', () => pause.page('Explored', trek.page(cleanSheet)), true],
+      ['Explored', () => pause.page('Explored', trek.page(cleanSheet)), true],
       ['Jobs', () => pause.show('Jobs', errands.page()), true],
       ['Sketchbook', openBook, true],
       ['Records', () => board.open(true)],
@@ -1909,7 +1909,7 @@ function begin(name) {
   glass.awake(true)
   intro = performance.now() + 8e3
   teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
-  const hello = trek?.welcome(first)
+  const hello = !free() && trek.welcome(first)
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()
@@ -2140,7 +2140,7 @@ if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () =
 // The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
 let rides = null
 const openRides = (data, ready, planned = riding.plan(data, world.height)) => {
-  rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek?.stations })
+  rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek.stations })
   rides.doors.forEach((d, i) => offerLift(i, d, d.what, d.open, () => rides.enter(me, seconds(), d)))
   return rides
 }
@@ -2496,7 +2496,7 @@ function frame(now) {
   clash.step(dt, sec)
   balls.step(dt, sec)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
-  if (trek && !net) hurry(sec)
+  if (!free() && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
   else if (rode && !rides?.on && !doll) gotOff()
   rides?.update(sec, cam.position, dt)
@@ -2624,7 +2624,7 @@ function frame(now) {
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
   // A moment to say what has been discovered: on the snow and in nobody's way.
-  trek?.step(
+  trek.step(
     dt,
     {
       ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
