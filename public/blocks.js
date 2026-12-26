@@ -2,6 +2,11 @@
 // nothing new has to be bumped into. A place decides about its own block, so everybody in a group sees the same ones.
 import { rocky } from './ski.js'
 export const PLOT = 24 // metres along the side of a square of ground whose blocks are worked out together
+// There are three shapes of them, each with many corners and with few. A place where all is rock, 72 m to every side, has up to
+// 360 of one of these six at home. Were there no room for them, some would vanish and come back as you pass.
+export const SHAPES = 3,
+  MOST = 600
+export const shape = ([, , , size, turn]) => (Math.floor(turn * 7) % SHAPES) * 2 + (size < 0.6 ? 1 : 0)
 const APART = 3,
   ROW = PLOT / APART
 // The blocks of one plot, as [x, y, z, size, turn, how tall for its width, how deep for its width].

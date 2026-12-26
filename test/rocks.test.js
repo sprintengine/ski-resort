@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { blocks, firm, PLOT } from '../public/blocks.js'
+import { blocks, firm, MOST, PLOT, shape, SHAPES } from '../public/blocks.js'
 import { newSkier, pitch, ROCK, rocky, step } from '../public/ski.js'
 import { ragdoll } from '../public/skier.js'
 import { FIRST, unpack } from '../public/unpack.js'
@@ -125,6 +125,14 @@ test('loose blocks lie on bare rock and nowhere else, and at the same places for
       }
     }
   assert.ok(many > 200, `${many}`)
+})
+test('there is room for all the blocks round you, even where everything is rock', () => {
+  // The steepest ground there is: a wall as far as anybody can see.
+  const wall = { height: (x) => x * 3, normal: () => [-0.95, 0.32, 0], piste: () => 0 },
+    many = Array(SHAPES * 2).fill(0)
+  assert.ok(rocky(wall, 5, 5))
+  for (let c = -3; c <= 3; c++) for (let r = -3; r <= 3; r++) for (const b of blocks(wall, c, r)) many[shape(b)]++
+  assert.ok(Math.min(...many) > 0 && Math.max(...many) <= MOST, `${many}`)
 })
 test('no blocks are laid out before the ground of the whole plot is there', () => {
   assert.ok(firm({}, 3, 4))

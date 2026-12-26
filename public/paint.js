@@ -4,7 +4,7 @@ import { area } from './areas.js'
 import { CELL, S, HALF, rnd } from './world.js'
 import { REACH } from './lines.js'
 import { TILE } from './maps.js'
-import { blocks, firm, PLOT } from './blocks.js'
+import { blocks, firm, MOST, PLOT, shape, SHAPES } from './blocks.js'
 const V3 = (...a) => new THREE.Vector3(...a),
   hex = (h) => {
     const c = parseInt(h, 16)
@@ -642,8 +642,7 @@ const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraP
  gl_FragColor=vec4(o.rgb,o.a);}`
 // The loose blocks round you. blocks.js knows where they lie.
 function boulders(scene, world) {
-  const MOST = 300, // blocks of one shape
-    FAR = 72, // metres. They are gone there, and at their full size 22 m before it.
+  const FAR = 72, // metres. They are gone there, and at their full size 22 m before it.
     ROUND = Math.ceil(FAR / PLOT),
     KEEP = ROUND + 2
   let seed = 5
@@ -677,8 +676,7 @@ function boulders(scene, world) {
     g.instanceCount = 0
     return { g, a, b, o: add(scene, g, m, 21.5) }
   }
-  const SHAPES = 3,
-    heaps = Array.from({ length: SHAPES }, () => {
+  const heaps = Array.from({ length: SHAPES }, () => {
       const cuts = Array.from({ length: 13 }, () => [
         V3(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(),
         0.5 + 0.4 * dice(),
@@ -712,7 +710,7 @@ function boulders(scene, world) {
       if (far > KEEP) plots.delete(key)
       else if (far <= ROUND)
         for (const v of p.all) {
-          const { g, a, b } = heaps[Math.floor(v[4] * 7) % SHAPES][v[3] < 0.6 ? 1 : 0],
+          const { g, a, b } = all[shape(v)],
             n = g.instanceCount * 4
           if (n === MOST * 4) continue
           a.setXYZW(n / 4, v[0], v[1], v[2], v[3])
@@ -721,7 +719,11 @@ function boulders(scene, world) {
         }
     }
     for (const h of all) {
-      h.a.needsUpdate = h.b.needsUpdate = true
+      for (const four of [h.a, h.b]) {
+        four.clearUpdateRanges()
+        four.addUpdateRange(0, h.g.instanceCount * 4)
+        four.needsUpdate = true
+      }
       h.o.visible = h.g.instanceCount > 0
     }
   }
@@ -751,7 +753,7 @@ export function terrain(scene, world) {
   // Strokes: rings of world cells round the camera, each ring twice as coarse as the last. They are
   // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing.
   const TURN = 80, // how many of its own cells away a band takes over from the finer one, when the grain is 1
-    MANY = 640, // the most tiles in a band
+    MANY = 1200, // the most tiles in a band. A long lens needs up to 900 with the finest strokes.
     C = 24,
     corner = new Float32Array(C * C * 12),
     cell = new Float32Array(C * C * 8),
@@ -889,6 +891,8 @@ export function terrain(scene, world) {
           ball.center.set(cx, h, cz)
           if (fr.intersectsSphere(ball)) at.setXY(n++, X, Z)
         }
+      at.clearUpdateRanges()
+      at.addUpdateRange(0, n * 2)
       at.needsUpdate = true
       b.g.instanceCount = n
       b.m.visible = n > 0
