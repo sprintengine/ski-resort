@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { LIFT } from './world.js'
 import * as signs from './signs.js'
 import { CHAIRS, GATES, LOAD, MOUTH, PACE, SEAT } from './queue.js'
-import { coatOnly, fromRows, thing, tint } from './paint.js'
+import { coatOnly, fromRows, tint } from './paint.js'
 import { chalet, smokeAt } from './chalet.js'
 import { beam, box, brushed, dice, dye, blend, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z)

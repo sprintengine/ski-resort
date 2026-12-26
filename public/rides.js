@@ -451,19 +451,26 @@ export function rides(
     door: pool(() => put(shapes.door(), 0, 0, 0, 0, 28, 29)),
     carriage: pool(() => put(shapes.carriage(), 0, 0, 0, 0, 20, 29)),
   }
+  // Puts a body at a place inside something that moves, and has it swing with it.
+  const turn = new THREE.Quaternion()
+  const inside = (body, o, x, y, z, yaw) => {
+    o.updateMatrixWorld()
+    body.position.set(x, y, z).applyMatrix4(o.matrixWorld)
+    body.quaternion.copy(o.quaternion).multiply(turn.setFromAxisAngle(UP, yaw))
+  }
   // Everybody on the rides, whom main.js draws with all the others. Each has a place, a way to face, which way up is for them, how
   // they are dressed, and `how` they are: they 'sit', 'stand', or 'walk', which is with `push` and `stride`.
   const folk = []
   let folks = 0
   const person = () => (folk[folks] ??= { n: [0, 1, 0], stride: 0 }) && folk[folks++]
-  // Puts somebody at a place inside something that moves, and has them swing with it.
-  const [spot, up, face] = [V(), V(), V()]
-  const inside = (how, outfit, o, x, y, z, yaw) => {
-    o.updateMatrixWorld()
-    spot.set(x, y, z).applyMatrix4(o.matrixWorld)
-    up.set(0, 1, 0).applyQuaternion(o.quaternion)
-    face.set(sin(yaw), 0, cos(yaw)).applyQuaternion(o.quaternion)
-    Object.assign(person(), { how, outfit, x: spot.x, y: spot.y, z: spot.z, yaw: atan2(face.x, face.z), n: [up.x, up.y, up.z] })
+  const body = { position: V(), quaternion: new THREE.Quaternion() },
+    [up, face] = [V(), V()]
+  const aboard = (how, outfit, o, x, y, z, yaw) => {
+    inside(body, o, x, y, z, yaw)
+    up.set(0, 1, 0).applyQuaternion(body.quaternion)
+    face.set(0, 0, 1).applyQuaternion(body.quaternion)
+    const p = body.position
+    Object.assign(person(), { how, outfit, x: p.x, y: p.y, z: p.z, yaw: atan2(face.x, face.z), n: [up.x, up.y, up.z] })
   }
   const held = lifts.map(() => new Set()) // the tickets that players have had, less than zero for the left lane
   const taken = new Set() // the seats that players have now
@@ -499,7 +506,7 @@ export function rides(
       back = Math.tan(tilt) * high,
       x = c.x - c.fx * (back - 0.12), // the bar is just behind the legs
       z = c.z - c.fz * (back - 0.12)
-    return { tilt, long: up ? max(1.2, c.y - world.height(x, z) - 0.72) / cos(tilt) : 1.5, x, z, ground: world.height(x, z) }
+    return { tilt, long: up ? max(1.2, c.y - world.height(x, z) - 0.72) / cos(tilt) : 1.5, x, z }
   }
   function drawLoop(l, away) {
     const { loop, way, kind } = l,
@@ -530,8 +537,8 @@ export function rides(
         if (kind === 'drag') {
           const [x, z] = [bar.x - c.fz * seat, bar.z + c.fx * seat]
           Object.assign(person(), { how: 'stand', outfit, x, z, y: world.height(x, z), yaw: to, n: world.normal(x, z) })
-        } else if (kind === 'chair' && o) inside('sit', outfit, o, seat, -3.15, -0.25, PI)
-        else if (o) inside('stand', outfit, o, seat * 0.8, -M.SMALL.drop + 0.08, side ? -0.25 : 0.3, side ? PI : PI * 0.6)
+        } else if (kind === 'chair' && o) aboard('sit', outfit, o, seat, -3.15, -0.25, PI)
+        else if (o) aboard('stand', outfit, o, seat * 0.8, -M.SMALL.drop + 0.08, side ? -0.25 : 0.3, side ? PI : PI * 0.6)
         else {
           const [x, z, down] = kind === 'chair' ? [seat, 0.25, 3.15] : [seat * 0.8, 0, M.SMALL.drop - 0.08]
           Object.assign(person(), {
@@ -542,6 +549,16 @@ export function rides(
       }
     }
     if (l.wheels && away < 400) for (const w of l.wheels) w.rotation.y = ((now * 2) / way.k.side) % (2 * PI)
+  }
+  // Stands a body on the snow behind the bar that pulls it.
+  function lean(o, bar, c, seat) {
+    const x = bar.x - c.fz * seat,
+      z = bar.z + c.fx * seat,
+      n = V(...world.normal(x, z)),
+      f = V(c.fx, 0, c.fz)
+    f.addScaledVector(n, -f.dot(n)).normalize()
+    o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(n, f), n, f))
+    o.position.set(x, world.height(x, z), z)
   }
   // The two cabins, and the people who come and go with them.
   function drawCable(l, away) {
@@ -577,16 +594,16 @@ export function rides(
         const outfit = who(j, w.trip, w.moving ? i : 1 - i),
           later = who(j, w.trip + 1, i),
           [x, z] = SPOTS[j],
-          aboard = (who) => inside('stand', who, o, x, -M.BIG.drop + 0.08, z, x < 0 ? PI * 1.5 : PI * (0.3 + 0.17 * j))
+          rides = (who) => aboard('stand', who, o, x, -M.BIG.drop + 0.08, z, x < 0 ? PI * 1.5 : PI * (0.3 + 0.17 * j))
         if (w.moving) {
-          aboard(outfit)
+          rides(outfit)
           continue
         }
         const left = w.trip < 0 ? 99 : w.since - 3.2 - j * 0.6,
           boards = w.leaves > cable.wait + 1 ? -99 : w.since - 6.4 - j * 0.6
-        if (left < 0) aboard(outfit)
+        if (left < 0) rides(outfit)
         else if (left < 12) walks(e, o, j, left, 1, outfit)
-        if (boards > 1.3) aboard(later)
+        if (boards > 1.3) rides(later)
         else if (boards > -30) walks(e, o, j, boards, -1, later)
       }
     })
