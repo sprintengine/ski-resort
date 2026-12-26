@@ -28,9 +28,9 @@ const V = () => new THREE.Vector3(),
 // `me` is the skier, `hero()` their body and `worn()` their look. `seconds()` is the clock, `alone()` whether it is yours, and `wait(sec)`
 // lets that much of it pass in the dark. `racing()` is whether a run is being timed, `riding()` whether a lift has you, and `off()` is
 // 'air' or 'down' for somebody who is in the air or lies in the snow. `tell` puts words on the screen, `cheer` is the sound for something
-// that is done, `give(hat)` puts something on the skier, and `seen(x, z)` says whether somebody there would be noticed. `signs` are the
+// that is done, `lying(words)` says something while you lie in the snow, `give(hat)` puts something on the skier, and `seen(x, z)` says whether somebody there would be noticed. `signs` are the
 // signposts, as { x, z }.
-export async function errands({ area, scene, world, breathe, me, hero, worn, seconds, alone, wait, racing, riding, off, tell, cheer, give, seen, signs = [] }) {
+export async function errands({ area, scene, world, breathe, me, hero, worn, seconds, alone, wait, racing, riding, off, tell, lying, cheer, give, seen, signs = [] }) {
   const people = peopleOf(area),
     list = jobs.jobsOf(area),
     benches = list.filter((j) => j.to.note !== undefined || j.note).map((j) => j.to),
@@ -173,22 +173,52 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
   const SAYS = { call: 'Wait for me!', steep: 'Not down there, please. I will find another way.' }
   // How Tim stands on the snow, in the words of the crowd.
   const shape = { ...{ x: 0, y: 0, z: 0, yaw: 0, n: [0, 1, 0], kind: 0, goofy: false, side: 1 }, p: { pull: 0, crouch: 0.3, plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 0 } }
+  // All of them as the snowballs and whoever runs into them see them, in the words of the crowd. They only rock on their feet.
+  const solid = there.all.map((o) => ({
+      ...{ ...o.who, y: 0, out: true, p: { yaw: o.who.yaw, skid: 0, speed: 0, down: 0 } },
+      rock: (much) => (o.shaken = Math.max(o.shaken, much)),
+    })),
+    tim = {
+      ...{ id: 'guest', out: true, x: 0, y: 0, z: 0, p: { yaw: 0, skid: 0, speed: 0, down: 0 } },
+      splat: 'Is that how one says hello up here?',
+      rock: (much) => (shape.shaken = Math.max(shape.shaken || 0, much)),
+    },
+    around = []
   const api = {
     get on() {
       return talk.on
     },
+    // Those of them who are close to a place, `tim` among them while he is there.
+    near(x, z) {
+      around.length = 0
+      for (const o of solid)
+        if (Math.hypot(o.x - x, o.z - z) < 60) {
+          o.y = world.height(o.x, o.z)
+          around.push(o)
+        }
+      if (guest && guest.state !== 'lost' && Math.hypot(guest.x - x, guest.z - z) < 60) {
+        Object.assign(tim, { x: guest.x, y: world.height(guest.x, guest.z), z: guest.z, name: 'Tim' })
+        tim.p.yaw = guest.yaw
+        tim.p.speed = guest.v
+        around.push(tim)
+      }
+      return around
+    },
     // `body` is where you are, also in a fall, and `eye` where the picture is seen from.
     step(body, eye, dt) {
       const job = jobOf(now),
-        lying = off() === 'down'
+        fallen = off() === 'down'
       there.step(body, eye, dt, talks)
       there.carry(job?.kind === 'carry' ? job.item : null, hero(), worn().bag)
-      if (lying && !down) {
+      if (fallen && !down) {
         if (now) now.falls++
-        const who = people.find((p) => Math.hypot(p.x - body.x, p.z - body.z) < 2.6)
-        if (who) tell(`${who.name}: That is one way to arrive.`, 4000)
+        const who = api.near(body.x, body.z).find((p) => Math.hypot(p.x - body.x, p.z - body.z) < 2.6)
+        if (who) {
+          who.rock(1)
+          lying(who === tim ? 'Tim: I thought that you knew the way.' : `${who.name}: That is one way to arrive.`)
+        }
       }
-      down = lying
+      down = fallen
       if (guest && now?.stage === 'back') {
         Object.assign(ways, { x: body.x, y: body.y, z: body.z, on: !off() && !riding(), ride: riding() })
         const said = guests.step(guest, ways, dt, height)

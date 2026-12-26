@@ -375,9 +375,12 @@ function rate(o, sec) {
 // Knocks somebody down at a moment, with a push of `dx` and `dz` metres a second. They slide, lie, get up and ski on. Every game that is
 // given the same four numbers shows the same. It answers false when nothing comes of it, because they are down already or have only
 // just got up. `ok(x, z)` can say that a place is none to slide to.
-const PEACE = 10 // seconds after getting up in which nobody can be knocked down again
+const PEACE = 10 // seconds in which they are back on their own line at the latest
+export const AGAIN = 20 // seconds from one knock to the next, which the server keeps to as well, or a friend would not hear of it
+// Whether `knock` could do it now. `p` is where they are, as `at` gives it.
+export const stands = (o, sec, p) => !p.down && !(o.hit && sec < o.hit.since + AGAIN)
 export function knock(o, sec, dx, dz, ok = () => true) {
-  if (o.hit && sec < o.hit.at + o.hit.down + PEACE) return false
+  if (o.hit && sec < o.hit.since + AGAIN) return false
   const p = {}
   at(o, sec, p)
   if (p.down) return false
@@ -593,6 +596,45 @@ export function swerve(o, p, players, dt) {
   p.x += rx * o.aside
   p.z += rz * o.aside
   p.off += o.aside
+}
+
+// Those who are near each other make room as well, so that nobody goes through anybody. It looks a moment ahead, and the faster one goes to
+// the side. Whoever stands or lies does not move for it. Call it with those close by, after all of them have been put where they are.
+const APART = 1.5, // metres that they keep
+  AHEAD = 1.6 // seconds that they look ahead
+export function spread(near, dt) {
+  for (let i = 0; i < near.length; i++) {
+    const a = near[i],
+      p = a.p,
+      ph = p.yaw - p.skid,
+      pu = Math.sin(ph) * p.speed,
+      pv = Math.cos(ph) * p.speed
+    for (let j = i + 1; j < near.length; j++) {
+      const b = near[j],
+        q = b.p,
+        dx = q.x - p.x,
+        dz = q.z - p.z
+      if (dx > 24 || dx < -24 || dz > 24 || dz < -24) continue
+      const qh = q.yaw - q.skid,
+        u = Math.sin(qh) * q.speed - pu,
+        v = Math.cos(qh) * q.speed - pv,
+        t = clamp(-(dx * u + dz * v) / (u * u + v * v + 1e-6), 0, AHEAD),
+        mx = dx + u * t,
+        mz = dz + v * t,
+        miss = Math.hypot(mx, mz)
+      if (miss >= APART) continue
+      const push = ((APART - miss) * dt * 2.4) / (0.35 + t),
+        fast = p.speed > q.speed ? a : b
+      for (const o of p.speed > 1 && q.speed > 1 ? [a, b] : [fast]) {
+        const { across, still, down } = o.p
+        if (down || still > 0.5) continue
+        // To the side of their own way that is away from the other one, and always the same side when they are right in line.
+        const side = (mx * across[0] + mz * across[1]) * (o === a ? -1 : 1),
+          to = Math.abs(side) > 0.05 ? Math.sign(side) : o === a ? -1 : 1
+        o.aside = clamp((o.aside || 0) + to * push * (o === fast ? 1.4 : 0.6), -4, 4)
+      }
+    }
+  }
 }
 
 /* ---------- who can be seen ---------- */

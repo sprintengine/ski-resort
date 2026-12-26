@@ -213,12 +213,12 @@ export function stand({ boxes }, world) {
 }
 
 // `ready(x, z, limit)` gives a promise that the ground around a place is there. It fails if that takes more than `limit` seconds.
-// `sound` has the sounds of a step.
+// `sound` has the sounds of a step. `stations(i)` lists where somebody may go from the station `i`, as { i, name }, if that is not everywhere.
 export function rides(
   scene,
   world,
   { lifts, trains, lodges = [] },
-  { ready = async () => {}, sound = () => {}, menu = document.body } = {},
+  { ready = async () => {}, sound = () => {}, menu = document.body, stations = null } = {},
 ) {
   const once = (make) => {
     let made
@@ -793,12 +793,11 @@ export function rides(
   menu.append(names)
   function show(s) {
     names.replaceChildren(
-      ...s.reach
-        .slice()
-        .sort((a, b) => trains.stations[b].foot - trains.stations[a].foot) // the highest one is at the top
-        .map((i) => {
+      ...(stations?.(s.i) || s.reach.map((i) => ({ i, name: trains.stations[i].name })))
+        .sort((a, b) => trains.stations[b.i].foot - trains.stations[a.i].foot) // the highest one is at the top
+        .map(({ i, name }) => {
           const b = document.createElement('button')
-          b.textContent = trains.stations[i].name
+          b.textContent = name
           b.onclick = () => choose(i)
           return b
         }),

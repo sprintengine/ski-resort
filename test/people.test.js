@@ -76,6 +76,7 @@ for (const area of ['wengen', 'home']) {
 }
 test('nobody talks for longer than the card has room', () => {
   for (const p of Object.values(PEOPLE).flat()) for (const line of [...p.hello, p.hour?.[2] || '']) assert.ok(line.length < 110, line)
+  for (const p of Object.values(PEOPLE).flat()) assert.ok(p.splat.length < 60, `what ${p.name} says about a snowball is short`)
   for (const j of Object.values(JOBS).flat()) for (const key of ['ask', 'on', 'thanks', 'late', 'fell', 'met']) assert.ok((j[key] || '').length < 135, j[key])
 })
 test('they say what goes with the hour, and otherwise one line after the other', () => {

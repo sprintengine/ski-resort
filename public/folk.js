@@ -165,7 +165,9 @@ const made = new Map(),
   once = (name, pieces, ...brush) => made.get(name) || (made.set(name, model(pieces(), ...brush)), made.get(name))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt),
   round = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
-  UP = new THREE.Vector3(0, 1, 0)
+  UP = new THREE.Vector3(0, 1, 0),
+  ALONG = new THREE.Vector3(0, 0, 1),
+  tips = new THREE.Quaternion()
 
 // `benches` are more places with a bench: { x, z, yaw }.
 export async function folk(scene, world, people, { benches = [], breathe = async () => {} } = {}) {
@@ -185,7 +187,7 @@ export async function folk(scene, world, people, { benches = [], breathe = async
     const { x, z, yaw, prop } = who,
       body = skier(who.look, true),
       o = {
-        ...{ who, body, yaw, wave: 0, waves: 0, gaze: 0, met: false, time: x * 0.37 },
+        ...{ who, body, yaw, wave: 0, waves: 0, shaken: 0, gaze: 0, met: false, time: x * 0.37 },
         beside: still([place(once(prop, () => [...pennant(), ...PROPS[prop]()], 0.35, 0.06, 2.2), 18)], x, z, yaw),
       }
     if (HELD[prop]) body.add(place(once(`${prop} in the hand`, HELD[prop], 0.25, 0.04, 2), 10))
@@ -252,6 +254,11 @@ export async function folk(scene, world, people, { benches = [], breathe = async
         o.wave += ((o.waves > 0 && talks !== who.id ? 1 : 0) - o.wave) * ease(7, dt)
         body.position.set(who.x, world.height(who.x, who.z), who.z)
         body.quaternion.setFromAxisAngle(UP, o.yaw)
+        // Whoever is run into rocks on their feet for a moment, and that is all.
+        if (o.shaken > 0) {
+          o.shaken = Math.max(0, o.shaken - dt / 0.9)
+          body.quaternion.multiply(tips.setFromAxisAngle(ALONG, 0.22 * o.shaken * Math.sin(o.shaken * 14)))
+        }
         body.fine(far < FINE)
         // Whoever has only a few dots of the picture does not have to breathe.
         if (far < 90 || !o.posed) body.pose({ stance: who.stance, time: o.time, wave: o.wave, gaze: o.gaze })

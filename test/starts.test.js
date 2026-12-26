@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { AREAS, choose, start } from '../public/areas.js'
-import { lay } from '../public/carve.js'
-import { onBlock } from '../public/model.js'
+import { lay, onBlock } from '../public/carve.js'
 
 const maps = JSON.parse(readFileSync(new URL('../public/relief.json', import.meta.url))),
   about = JSON.parse(readFileSync(new URL('../public/wengen/area.json', import.meta.url)))

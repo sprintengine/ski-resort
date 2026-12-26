@@ -75,7 +75,9 @@ export function toward(from, all, dx, dy) {
     const on = (x - from[0]) * dx + (y - from[1]) * dy,
       off = Math.abs((x - from[0]) * dy - (y - from[1]) * dx)
     if (on < 4 || off > on * 2) return
-    if (on + off * 2 < near) [best, near] = [i, on + off * 2]
+    // What stands in the same row or column comes before what is a little nearer but not in line.
+    const far = off < 12 ? on * 0.6 : on + off * 2
+    if (far < near) [best, near] = [i, far]
   })
   return best
 }

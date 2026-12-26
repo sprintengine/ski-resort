@@ -13,7 +13,7 @@ let heap = null,
   used = 0
 const V = (x = 0, y = 0, z = 0) => (heap ? (heap[used++] ??= new THREE.Vector3()).set(x, y, z) : new THREE.Vector3(x, y, z))
 const copy = (v) => V().copy(v)
-const UP = new THREE.Vector3(0, 1, 0)
+const [LEFT, UP, ALONG] = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
 // The joint between two bones of a length that lie from `a` to `b` and bend towards `way`.
 function bend(a, b, l1, l2, way) {
   const d = copy(b).sub(a),
@@ -43,6 +43,7 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 //   walk                                        with a sledge behind them on its rope
 //   carry                                       on their own feet in a cabin, with a hand on the board or the sledge
 //   rest                                        sitting in the snow behind a board
+//   arm                                         what one hand does with a snowball, as { how, t }: 'scoop', 'hold' or 'throw'
 //   grab, grip                                  how far the body has got into what is held in the air, and its number in tricks.js
 // The answer has a point for each joint: hip, chest, head, and one for each side of hipSide, shoulder, knee, foot, elbow, hand, tip,
 // skiAt, skiDir and skiUp. The right side comes first. A board or a sledge is the first runner, and the second one is the rope of the sledge. `twist` is how far the body is turned. `look` is where the head points and `toe` where the boots do, if that
@@ -499,12 +500,70 @@ export const RIDERS = {
     ],
   },
 }
+// Snowballs. One hand goes down beside the boots and drags through the snow, holds the ball up where everybody can see it, or throws it
+// over the shoulder, while the body goes along with it. It is the right hand, and on a board the one at the toes.
+const rises = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
+  low = (t) => rises(0, 0.3, t) * (1 - rises(0.62, 0.95, t))
+// They go down in their knees for it. Whoever is on a sledge is low enough, and would lie down.
+const bent = (o, kind) => (o.arm.how === 'scoop' && kind !== 'sledge' ? { ...o, crouch: mix(o.crouch || 0, 0.92, low(o.arm.t)) } : o)
+// From the chest to the hand, `x` to its own side, at times from 0 to 1.
+const THROW = [
+  [0, 0.4, 0.06, 0.14],
+  [0.2, 0.36, 0.3, -0.4],
+  [0.36, 0.16, 0.38, 0.5],
+  [0.58, -0.16, -0.26, 0.5],
+  [1, 0, -0.35, 0.35],
+]
+function armed(J, { how, t }, i) {
+  const s = SIDES[i],
+    upper = [J.chest, J.head, ...J.shoulder, ...J.elbow, ...J.hand, ...J.tip],
+    down = how === 'scoop' ? low(t) : 0,
+    // How far the body goes over to that side, and how far it turns: back with the arm, and then after it.
+    side = down * 0.62,
+    on = how === 'throw' ? 1 - rises(0.62, 1, t) : 1,
+    round = how === 'throw' ? s * (0.55 * rises(0, 0.18, t) - 1.15 * rises(0.2, 0.38, t)) * on : 0,
+    over = how === 'throw' ? (0.4 * rises(0.2, 0.4, t) - 0.12 * rises(0, 0.18, t)) * on : 0
+  for (const p of upper) {
+    p.sub(J.hip).applyAxisAngle(UP, round)
+    p.applyAxisAngle(ALONG, -s * side).applyAxisAngle(LEFT, over)
+    p.add(J.hip)
+  }
+  J.twist = (J.twist || 0) + round
+  const { chest } = J,
+    shoulder = J.shoulder[i],
+    held = V(s * 0.4, 0.06, 0.14).add(chest),
+    to = V(),
+    pole = V(s * 0.2, -0.45, -0.95)
+  let much = 1
+  if (how === 'scoop') {
+    // From in front of the boot to behind it, and then up.
+    to.set(s * 0.52, 0.04 + 0.03 * Math.sin(t * 30), mix(0.4, -0.3, rises(0.12, 0.65, t))).lerp(held, rises(0.62, 0.95, t))
+    pole.lerp(V(s * 0.3, 0.12, -1), down)
+    much = rises(0, 0.25, t)
+  } else if (how === 'throw') {
+    const k = Math.max(1, THROW.findIndex((p) => p[0] >= t)),
+      [a, b] = [THROW[k - 1], THROW[k]],
+      f = rises(a[0], b[0], t)
+    to.set(s * mix(a[1], b[1], f), mix(a[2], b[2], f), mix(a[3], b[3], f)).add(chest)
+    pole.set(s * 0.35, mix(-0.4, 0.5, rises(0, 0.36, t)), -0.8)
+    much = on
+  } else to.copy(held)
+  const hand = J.hand[i].lerp(to, much)
+  hand.sub(shoulder).clampLength(0.08, ARMS * 1.96).add(shoulder)
+  J.elbow[i].copy(bend(shoulder, hand, ARMS, ARMS, V(s * 0.7, -0.7, -0.35)))
+  const was = V().copy(J.tip[i]).sub(J.hand[i])
+  J.tip[i].copy(hand).add(was.setLength(1).lerp(pole.normalize(), much).setLength(1.1))
+  J.ball = V().copy(hand).sub(J.elbow[i]).setLength(0.13).add(hand)
+  return J
+}
+
 // Where every joint is. With `into`, which is any object that is kept, the points are the same ones as the last time, so the answer
 // only lasts until the next call.
 export function joints(o, kind = 'ski', into = null) {
   heap = into && (into.heap ??= [])
   used = 0
   try {
+    if (o.arm) return armed(RIDERS[kind].joints(bent(o, kind)), o.arm, kind === 'board' && o.goofy ? 1 : 0)
     if (kind !== 'ski' || !(o.sit > 0 && o.sit < 1)) return RIDERS[kind].joints(o)
     // Somebody who gets up from a chair on skis is between the two.
     const a = skis({ ...o, sit: 0 }),

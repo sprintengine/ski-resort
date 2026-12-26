@@ -214,6 +214,8 @@ export function fallen(me, world, p, down, dt) {
   if (me.firm > FIRM) me.below = 0
   return dead
 }
+// The same for somebody who tumbles, whatever has knocked them over: `hip` is where the middle of them is.
+export const tumbled = (me, world, hip, dt) => fallen(me, world, hip, hip.y < world.height(hip.x, hip.z) + 0.6, dt)
 // Whether somebody who goes on as they do now comes to a deadly wall within a few seconds.
 export function cliffAhead(world, p, v) {
   const speed = Math.hypot(v.x, v.z)
@@ -401,6 +403,26 @@ export function judge(trick, yaw, v, hit, rock = false) {
 }
 const counts = ({ flips, halves, held }) => !!(flips || halves || held.length)
 
+// Whoever falls loses everything that they had made of this jump, however the fall came. `tell` is the one that `step` has.
+export function topple(me, how, cause, tell = () => {}) {
+  const { trick: t, air } = me,
+    made = t && tally(t)
+  me.tumble = t ? t.flip.rate : 0
+  me.trick = null
+  me.wobble = 0
+  me.revert = false
+  if (cause === 'fall' || cause === 'trick') me.air = false // the snow is what they hit
+  tell('crash', how, cause)
+  if (made && (counts(made) || cause === 'trick'))
+    tell('trick', 0, { ...made, landing: 'crash', lost: counts(made) ? worth(made) : 0, times: timesOf(made) })
+  if (air) jumpOver(me, false, 0, tell)
+}
+// It is told once for each jump, and not for bumps that nobody would call one.
+const jumpOver = (me, landed, points, tell) => {
+  if (me.airTime < 0.25) return
+  tell('jump', Math.hypot(me.p.x - me.left.x, me.p.z - me.left.z), { height: me.high, air: me.airTime, points, landed })
+}
+
 // Deep snow. Slow skis sink into it and plough, and fast ones come up and float. They ride up and down on it as on a soft spring: a
 // turn presses them in, and between two turns they come up again.
 export const POWDER = {
@@ -445,28 +467,8 @@ function floats(me, world, speed, dt, emit) {
 // A trick is `trick` with its points, which are 0 when a fall has lost them, and with what it was. Every jump ends with `jump`, with
 // how far it went and then its `height` over the snow, its `air` in seconds, its `points` and whether it was `landed`.
 export function step(me, input, world, dt, tell = () => {}) {
-  const emit = (what, how, cause) => {
-    const { trick: t, air } = me
-    if (what === 'crash') {
-      me.tumble = t ? t.flip.rate : 0
-      me.trick = null
-      me.wobble = 0
-      me.revert = false
-      if (cause === 'fall' || cause === 'trick') me.air = false // the snow is what they hit
-    }
-    tell(what, how, cause)
-    if (what !== 'crash') return
-    // Whoever falls loses everything that they had made of this jump, however the fall came.
-    const made = t && tally(t)
-    if (made && (counts(made) || cause === 'trick'))
-      tell('trick', 0, { ...made, landing: 'crash', lost: counts(made) ? worth(made) : 0, times: timesOf(made) })
-    if (air) jumped(false, 0)
-  }
-  // It is told once for each jump, and not for bumps that nobody would call one.
-  const jumped = (landed, points) => {
-    if (me.airTime < 0.25) return
-    tell('jump', Math.hypot(me.p.x - me.left.x, me.p.z - me.left.z), { height: me.high, air: me.airTime, points, landed })
-  }
+  const emit = (what, how, cause) => (what === 'crash' ? topple(me, how, cause, tell) : tell(what, how, cause))
+  const jumped = (landed, points) => jumpOver(me, landed, points, tell)
   const k = RIDE[me.kind || 'ski'],
     quick = k.flicks ? input.quick : ''
   me.time += dt
