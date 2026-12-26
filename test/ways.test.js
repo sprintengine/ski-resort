@@ -45,7 +45,8 @@ test('every queue lies on snow that is as good as level, clear of everything, wi
       assert.ok(!inHouse(x, z, 0.4), `${at}: a house`)
     }
     // From the gate to the seat, and in front of the mouth.
-    for (const [x, z, s] of rails(l.lanes, 0, gate, [0])) assert.ok(slope(x, z) < 0.25, `${name(l)}, ${s} m back: ${slope(x, z)}`)
+    for (const [x, z, s] of rails(l.lanes, 0, gate, [0]))
+      assert.ok(slope(x, z) < 0.25, `${name(l)}, ${s} m back: ${slope(x, z)}`)
     const { x, z, yaw } = W.doorOf(l.lanes)
     for (let d = 1; d <= 8; d++) {
       const [a, b] = [x - sin(yaw) * d, z - cos(yaw) * d]
@@ -54,12 +55,14 @@ test('every queue lies on snow that is as good as level, clear of everything, wi
     }
     // The way that strangers come.
     const long = l.lanes[0].far.at(-1)
-    if (long - mouth > 13) // or there was no good way, and they only come the last few metres
+    if (long - mouth > 13)
+      // or there was no good way, and they only come the last few metres
       for (const [x, z, s] of rails(l.lanes, mouth + 8, long, [0])) {
         assert.ok(slope(x, z) < 0.62, `${name(l)}, ${s} m back: strangers come down ${slope(x, z)}`)
         assert.ok(!inHouse(x, z), `${name(l)}, ${s} m back: strangers come through a house`)
       }
-    const on = [...rails(l.lanes, gate, mouth)].filter(([x, z]) => runs.on(x, z, 120)).length / [...rails(l.lanes, gate, mouth)].length
+    const on =
+      [...rails(l.lanes, gate, mouth)].filter(([x, z]) => runs.on(x, z, 120)).length / [...rails(l.lanes, gate, mouth)].length
     assert.ok(on <= 0.5, `${name(l)}: ${on} of the queue is in the way of a run`)
   }
 })
@@ -74,7 +77,9 @@ test('the two lanes stay side by side round every bend', () => {
 })
 
 const lanesOf = [
-  ...planned.lifts.flatMap((l) => (l.lanes ? [[name(l), l.lanes, false]] : l.ends.map((e, i) => [`${name(l)} ${i}`, [e.lane], false]))),
+  ...planned.lifts.flatMap((l) =>
+    l.lanes ? [[name(l), l.lanes, false]] : l.ends.map((e, i) => [`${name(l)} ${i}`, [e.lane], false]),
+  ),
   ...stations.map((s) => [s.name, [s.lane], true]),
 ]
 const REST = { turn: 0, forward: false, back: false, tuck: false }
@@ -110,7 +115,12 @@ test('whoever skis up to a queue is taken in from any side in front, and glides 
         for (const speed of [3, 5.5]) {
           const me = from(door, d, a, speed)
           // Not from inside a house, or from a wall of snow.
-          if (world.wall(me.p.clone(), 1) || slope(me.p.x, me.p.z) > 0.4 || abs(height(me.p.x, me.p.z) - height(door.x, door.z)) > 0.35 * d) continue
+          if (
+            world.wall(me.p.clone(), 1) ||
+            slope(me.p.x, me.p.z) > 0.4 ||
+            abs(height(me.p.x, me.p.z) - height(door.x, door.z)) > 0.35 * d
+          )
+            continue
           all++
           const got = comes(me, door, W.newMind(), 4)
           if (!got) {
@@ -124,7 +134,8 @@ test('whoever skis up to a queue is taken in from any side in front, and glides 
           }
           const q = W.joins(me, got),
             floor = (s, x, z) => height(x, z)
-          for (let t = 0; t < 14 && q.mode === 'glide'; t += 1 / 60) W.moveIn(q, me, 1 / 60, REST, 0, { floor, normal: () => [0, 1, 0] })
+          for (let t = 0; t < 14 && q.mode === 'glide'; t += 1 / 60)
+            W.moveIn(q, me, 1 / 60, REST, 0, { floor, normal: () => [0, 1, 0] })
           assert.equal(q.mode, 'lane', `${who}: gets to the mouth`)
           assert.ok(q.v < 5.5, `${who}: goes in at ${q.v} m/s`)
         }
@@ -169,7 +180,8 @@ test('whoever skis past on a run is left alone', () => {
 })
 test('nobody is taken in who is in the air, tucks or sprints, and nobody twice', () => {
   const door = flatDoor()
-  for (const ask of [{ tuck: true }, { grab: true }]) assert.equal(comes(from(door, 14, 0, 5, flat), door, W.newMind(), 1.2, { ...REST, ...ask }, flat), null)
+  for (const ask of [{ tuck: true }, { grab: true }])
+    assert.equal(comes(from(door, 14, 0, 5, flat), door, W.newMind(), 1.2, { ...REST, ...ask }, flat), null)
   const me = from(door, 14, 0, 5, flat)
   assert.equal(W.caught({ ...me, air: true }, door, W.newMind(), REST, 9, flat), null)
   const mind = W.newMind()
@@ -192,7 +204,11 @@ test('you can turn back while you glide, in the queue and at the seat, but not w
     return said
   }
   let [me, q] = begin()
-  assert.equal(until(me, q, { ...REST, back: true }, 8, (q) => q.mode === 'lane'), '', 'they were braking already')
+  assert.equal(
+    until(me, q, { ...REST, back: true }, 8, (q) => q.mode === 'lane'),
+    '',
+    'they were braking already',
+  )
   ;[me, q] = begin()
   until(me, q, REST, 0.2)
   assert.equal(until(me, q, { ...REST, back: true }, 1), 'free')
@@ -229,7 +245,8 @@ test('everybody who gets off comes to a place that is clear, with the snow falli
     const [x, z] = off.to,
       go = W.begins(runs, x, z, height(x, z), height)
     assert.ok(abs(W.wrap(off.gaze - off.yaw)) < 0.9, `${who}: the snow ahead is in view`)
-    if (go[0]?.d < 60 && loop && !BOTH.test(who)) assert.ok(abs(W.wrap(go[0].aim - off.gaze)) < 0.9, `${who}: the nearest run is in view`)
+    if (go[0]?.d < 60 && loop && !BOTH.test(who))
+      assert.ok(abs(W.wrap(go[0].aim - off.gaze)) < 0.9, `${who}: the nearest run is in view`)
     const start = me.p.clone()
     for (let t = 0; t < 4; t += 1 / 120) step(me, REST, world, 1 / 120, () => {})
     if (go.length && loop) assert.ok(start.distanceTo(me.p) > 5, `${who}: gets ${start.distanceTo(me.p)} m further`)
@@ -248,7 +265,8 @@ test('once you are clear of the roof you can turn left or right, and before that
       assert.ok(q.d >= end.off.clear && q.d <= end.off.clear + 0.5, `${who}: free after ${q.d} m`)
       assert.ok(t < 60 * 6, `${who}: ${t / 60} s`)
       let crash = ''
-      for (let k = 0; k < 240 && !crash; k++) step(me, { ...REST, turn }, world, 1 / 120, (n, much, why) => n === 'crash' && (crash = why || n))
+      for (let k = 0; k < 240 && !crash; k++)
+        step(me, { ...REST, turn }, world, 1 / 120, (n, much, why) => n === 'crash' && (crash = why || n))
       assert.notEqual(crash, 'wall', `${who}: turns ${turn} into something`)
     }
   }
@@ -274,8 +292,13 @@ test('strangers go out the way that you do, two abreast, and are gone soon after
 })
 test('the words say which way each run goes, and a listener who has had enough hears no more', () => {
   const run = (number, name, aim, long) => ({ run: { number, name, colour: 'red' }, aim, long })
-  const said = W.say(W.choices([run('3', '', 1, 900), run('6', 'Tschuggen', 0.1, 800), run('7', '<b>', -1, 700), run('8', '', 0, 100)], 0))
-  assert.equal(said, 'Left: <b class="red">3</b> · Ahead: <b class="red">6</b> Tschuggen · Right: <b class="red">7</b> &#60;b&#62;')
+  const said = W.say(
+    W.choices([run('3', '', 1, 900), run('6', 'Tschuggen', 0.1, 800), run('7', '<b>', -1, 700), run('8', '', 0, 100)], 0),
+  )
+  assert.equal(
+    said,
+    'Left: <b class="red">3</b> · Ahead: <b class="red">6</b> Tschuggen · Right: <b class="red">7</b> &#60;b&#62;',
+  )
   let heard = 0
   const stop = W.onLift(() => heard++)
   W.tellLift({ id: 1, name: 'x', end: 1, on: false, x: 1, z: 2, yaw: 3 })
@@ -293,7 +316,8 @@ test('at the top of a lift there is a signpost ahead, unless one stands close by
       go = runs.near(x, z, 55).filter((p) => p.left > 100 && (runs.all[p.run].number || runs.all[p.run].name))
     if (!go.length) continue
     all++
-    if (village.signs.some((s) => hypot(s.x - x, s.z - z) < 45 && abs(W.wrap(Math.atan2(s.x - x, s.z - z) - end.off.gaze)) < 1)) seen++
+    if (village.signs.some((s) => hypot(s.x - x, s.z - z) < 45 && abs(W.wrap(Math.atan2(s.x - x, s.z - z) - end.off.gaze)) < 1))
+      seen++
   }
   assert.ok(seen > 0.6 * all, `${seen} of ${all}`)
 })
@@ -309,5 +333,10 @@ test('on the first mountain you glide in from the run, and see all the runs at t
     off = W.wayOut(at, yaw, { height: home.height, runs: W.known(home.runs), free, under }),
     go = W.begins(W.known(home.runs), ...off.to, home.height(...off.to), home.height)
   assert.ok(off.clear < 14)
-  assert.deepEqual(W.choices(go, off.gaze).flatMap(([, all]) => all.map((r) => r.name)).sort(), ['India Ink', 'Vermilion', 'Watercolour'])
+  assert.deepEqual(
+    W.choices(go, off.gaze)
+      .flatMap(([, all]) => all.map((r) => r.name))
+      .sort(),
+    ['India Ink', 'Vermilion', 'Watercolour'],
+  )
 })

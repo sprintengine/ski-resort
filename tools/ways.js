@@ -58,7 +58,11 @@ export async function work(dir) {
   for (const l of lifts) {
     if (!l.loop) continue
     const others = near.filter((e) => e.own !== l && Math.hypot(e.x - l.low.x, e.z - l.low.z) < 80 + APART),
-      q = queueFor(l.low, { height, runs, free: (x, z, r) => free(x, z, r) && !others.some((e) => Math.hypot(e.x - x, e.z - z) < APART) })
+      q = queueFor(l.low, {
+        height,
+        runs,
+        free: (x, z, r) => free(x, z, r) && !others.some((e) => Math.hypot(e.x - x, e.z - z) < APART),
+      })
     if (!q) throw new Error(`There is no room for the queue of ${l.id} ${l.way.name}`)
     out.queues[named(l.kind, l.low)] = {
       ...{ mouth: q.mouth, pts: spots(q.pts) },
@@ -77,10 +81,17 @@ export async function work(dir) {
     const { from, yaw, under } = stepping(e, kind),
       o = wayOut(from, yaw, { height, free, runs, under })
     if (!o) throw new Error(`There is no way off at ${name}`)
-    out.offs[named(kind, e)] = { to: spots([o.to])[0], yaw: tidy(o.yaw, 3), gaze: tidy(o.gaze, 3), clear: o.clear, look: o.look }
+    out.offs[named(kind, e)] = {
+      to: spots([o.to])[0],
+      yaw: tidy(o.yaw, 3),
+      gaze: tidy(o.gaze, 3),
+      clear: o.clear,
+      look: o.look,
+    }
     said.push(`off ${name}: cost ${o.cost.toFixed(1)}`)
   }
-  for (const l of lifts) l.ends.forEach((e, i) => (l.cable || i) && off(e, l.kind, `${l.id} ${l.way.name} ${i ? 'top' : 'low'}`))
+  for (const l of lifts)
+    l.ends.forEach((e, i) => (l.cable || i) && off(e, l.kind, `${l.id} ${l.way.name} ${i ? 'top' : 'low'}`))
   for (const s of trains.stations) off(s, 'rail', s.name)
   return { out, said }
 }

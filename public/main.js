@@ -205,7 +205,8 @@ function moveQueue(now, dt) {
       if (Math.abs(s - queue.gateAt(l)) < 1 && o.push > 0.1) gates[i] = true
     }
   })
-  if (wait?.mode === 'lane' && Math.abs(wait.s - queue.gateAt(wait.lane)) < 1 && wait.v > 0.3) gates[wait.lane.side > 0 ? 1 : 0] = true
+  if (wait?.mode === 'lane' && Math.abs(wait.s - queue.gateAt(wait.lane)) < 1 && wait.v > 0.3)
+    gates[wait.lane.side > 0 ? 1 : 0] = true
   gates.forEach((open, i) => lift.gate(i ? 1 : -1, open))
   for (const k of PEOPLE.keys()) if (!seen.has(k)) PEOPLE.delete(k)
 }
@@ -623,7 +624,15 @@ function report(now) {
             look.lean,
             look.roll + look.slant,
             ride ? ride.i : wait ? wait.ticket || 0 : me.trick ? me.trick.flip.at : me.stride,
-            ride ? ride.seat : wait ? (wait.ticket ? wait.lane.side * queue.SEAT : 0) : me.trick ? 0 : Math.abs(me.pace) || me.poling,
+            ride
+              ? ride.seat
+              : wait
+                ? wait.ticket
+                  ? wait.lane.side * queue.SEAT
+                  : 0
+                : me.trick
+                  ? 0
+                  : Math.abs(me.pace) || me.poling,
           ]),
     ]
       .map(r)
@@ -785,8 +794,7 @@ function hint(sec) {
   if (wait) return leaveWith(wait.hint)
   if (performance.now() - late < 1500) return 'The mountain ahead is still loading'
   if (performance.now() < notice.until) return notice.text
-  if (atLift())
-    return clock.liftOpen(sec) ? 'Ski to the ropes and slow down' : 'The lift is shut until 8:00'
+  if (atLift()) return clock.liftOpen(sec) ? 'Ski to the ropes and slow down' : 'The lift is shut until 8:00'
   if (other) return other
   if (pad.on && silent() && performance.now() < intro) return 'Click once, or press any key, to hear the game'
   if (left < 66 && left > 58) return 'The last lift goes in one minute'
@@ -1205,7 +1213,11 @@ function getOff(skipped) {
   settle()
   const go = W.begins(W.known(world.runs), ...home.off.to, world.height(...home.off.to), world.height)
   const hint = W.say(W.choices(go, home.off.gaze))
-  wait = { ...W.setsOff(home.off, { side, sits: !skipped, at: skipped ? null : me.p.clone(), t: skipped ? W.PAST : 0 }), ticket: 0, hint }
+  wait = {
+    ...W.setsOff(home.off, { side, sits: !skipped, at: skipped ? null : me.p.clone(), t: skipped ? W.PAST : 0 }),
+    ticket: 0,
+    hint,
+  }
   tell(hint)
   tellHome(1, false)
 }
@@ -1513,7 +1525,10 @@ function aim(body, speed, dt) {
       .add(body)
   } else {
     // Whoever gets off a lift sees where they can go, and for a moment after that the view does not make up its mind for them.
-    const gaze = wait?.mode === 'off' ? W.looks(wait) : (rides?.gaze ?? (steady && performance.now() < steady.until ? steady.gaze : undefined)),
+    const gaze =
+        wait?.mode === 'off'
+          ? W.looks(wait)
+          : (rides?.gaze ?? (steady && performance.now() < steady.until ? steady.gaze : undefined)),
       off = wait?.mode === 'off' || rides?.on?.mode === 'off'
     if (!rig.on || off) Object.assign(course, newCourse())
     if (gaze !== undefined) course.sure = 0
@@ -1521,7 +1536,17 @@ function aim(body, speed, dt) {
     // walking is seen from behind. The view stays where it is while they are slow, unless they have only just set off.
     const walking = me.poling > 0.2 && speed < 4.5,
       ahead = follow(course, world, body.x, body.z, dt, gaze ?? me.yaw).view,
-      yaw = off ? gaze : wait ? (wait.mode === 'quit' ? 0 : Math.PI) : walking ? me.yaw : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw
+      yaw = off
+        ? gaze
+        : wait
+          ? wait.mode === 'quit'
+            ? 0
+            : Math.PI
+          : walking
+            ? me.yaw
+            : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
+              ? ahead
+              : rig.yaw
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, off ? 0 : 1.9)
     else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait && !off ? 1.9 : 0)
   }

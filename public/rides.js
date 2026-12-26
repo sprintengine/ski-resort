@@ -141,7 +141,8 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
       height: ground,
       runs: known !== false && W.known(runs),
       free: (x, z, r) =>
-        !solid.some((b) => hypot(x - b.x, z - b.z) < b.reach + r && apart(b, x, z) < r) && !pads.some((p) => p.gx !== undefined && apart(p, x, z) < r),
+        !solid.some((b) => hypot(x - b.x, z - b.z) < b.reach + r && apart(b, x, z) < r) &&
+        !pads.some((p) => p.gx !== undefined && apart(p, x, z) < r),
     }
   for (const l of all) {
     if (!l.loop || known === false) continue
@@ -153,7 +154,13 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
     if (known === false) return
     const { from, yaw, under } = W.stepping(e, kind),
       { to, ...way } = known?.offs[W.named(kind, e)] ??
-        W.wayOut(from, yaw, { ...about, under }) ?? { to: [from[0] + 12 * sin(yaw), from[1] + 12 * cos(yaw)], yaw, gaze: yaw, clear: 8, look: 0 },
+        W.wayOut(from, yaw, { ...about, under }) ?? {
+          to: [from[0] + 12 * sin(yaw), from[1] + 12 * cos(yaw)],
+          yaw,
+          gaze: yaw,
+          clear: 8,
+          look: 0,
+        },
       pts = W.curve(from, yaw, to, way.yaw)
     // Out of a cabin or a train you go down the lane first.
     e.off = { ...way, to, ...W.trail(e.lane ? [e.lane.pts[0], ...pts] : pts) }
@@ -375,7 +382,11 @@ export function rides(
     // The two lanes stand side by side, so they have three ropes between them.
     const [a, b] = lift.lanes,
       pts = a.pts.map((p, i) => [(p[0] + b.pts[i][0]) / 2, (p[1] + b.pts[i][1]) / 2]),
-      both = { mouth: a.mouth, pts, far: pts.map((p, i) => pts.slice(1, i + 1).reduce((s, q, k) => s + hypot(q[0] - pts[k][0], q[1] - pts[k][1]), 0)) }
+      both = {
+        mouth: a.mouth,
+        pts,
+        far: pts.map((p, i) => pts.slice(1, i + 1).reduce((s, q, k) => s + hypot(q[0] - pts[k][0], q[1] - pts[k][1]), 0)),
+      }
     lift.gate = both.pts[2]
     fence(both, 1.5)
     // The arms close the way to whoever comes in.
@@ -583,7 +594,15 @@ export function rides(
     for (const side of [0, 1]) {
       const outfit = l.seats?.[side].get(c.ticket),
         at = outfit !== undefined && W.leaving(l.ends[1].off, side ? 1 : -1, c.gone)
-      if (at) Object.assign(person(), at, { how: '', outfit, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), lean: 0, v: 4.5 })
+      if (at)
+        Object.assign(person(), at, {
+          how: '',
+          outfit,
+          y: world.height(at.x, at.z),
+          n: world.normal(at.x, at.z),
+          lean: 0,
+          v: 4.5,
+        })
     }
   }
   // Stands a body on the snow behind the bar that pulls it.
@@ -821,7 +840,10 @@ export function rides(
   const mind = W.newMind(),
     snow = { floor: (s, x, z) => world.height(x, z), normal: (s, x, z) => world.normal(x, z) },
     // Under the roof of a station the floor is higher than the snow, and even.
-    floorOf = (end) => ({ floor: (s, x, z) => deck(end, s, x, z), normal: (s, x, z) => (s > LANE[2] ? world.normal(x, z) : [0, 1, 0]) })
+    floorOf = (end) => ({
+      floor: (s, x, z) => deck(end, s, x, z),
+      normal: (s, x, z) => (s > LANE[2] ? world.normal(x, z) : [0, 1, 0]),
+    })
   // Every way in between ropes, with what is behind it.
   const doors = [
     ...lifts.flatMap((l) =>
@@ -843,7 +865,11 @@ export function rides(
       const shorter = (all) =>
         l?.loop
           ? all
-              .map((lane) => ({ lane, n: ticket(l, lane, queue.mouthAt(lane) + 8), d: hypot(lane.pts[2][0] - me.p.x, lane.pts[2][1] - me.p.z) }))
+              .map((lane) => ({
+                lane,
+                n: ticket(l, lane, queue.mouthAt(lane) + 8),
+                d: hypot(lane.pts[2][0] - me.p.x, lane.pts[2][1] - me.p.z),
+              }))
               .sort((a, b) => a.n - b.n || a.d - b.d)[0].lane
           : all[0]
       const got = W.caught(me, door, mind, ask, dt, world, shorter)
@@ -871,7 +897,15 @@ export function rides(
   const tells = (l, end, boards) => {
     const { x, z } = end,
       { to, gaze: yaw } = end.off || {}
-    W.tellLift({ id: l.id, name: l.way.name, end: l.ends.indexOf(end), on: boards, x: to?.[0] ?? x, z: to?.[1] ?? z, yaw: yaw ?? 0 })
+    W.tellLift({
+      id: l.id,
+      name: l.way.name,
+      end: l.ends.indexOf(end),
+      on: boards,
+      x: to?.[0] ?? x,
+      z: to?.[1] ?? z,
+      yaw: yaw ?? 0,
+    })
   }
   // Moves you by one frame. `ask` is what the keys and the thumbs ask for, and `rig` is the camera.
   function step(me, at, dt, ask, rig) {
@@ -1100,12 +1134,18 @@ export function rides(
     get yaw() {
       if (on.mode === 'off') return W.looks(on)
       if (on.mode === 'glide') return on.path.spot(on.d + 8).yaw
-      return on.lane ? queue.spot(on.lane, clamp(on.s ?? 0.5, 0.5, queue.mouthAt(on.lane))).yaw + (on.mode === 'quit' ? PI : 0) : 0
+      return on.lane
+        ? queue.spot(on.lane, clamp(on.s ?? 0.5, 0.5, queue.mouthAt(on.lane))).yaw + (on.mode === 'quit' ? PI : 0)
+        : 0
     },
     // Where the runs go from the top, while you ski off a lift and for a moment after that. The view should stay on it until then,
     // and not turn to one of them.
     get gaze() {
-      return on?.mode === 'off' ? W.looks(on) : !on && view && sec < view.until && sec > view.until - CALM - 1 ? view.gaze : undefined
+      return on?.mode === 'off'
+        ? W.looks(on)
+        : !on && view && sec < view.until && sec > view.until - CALM - 1
+          ? view.gaze
+          : undefined
     },
     // Whether there is a queue that you can leave.
     get leaves() {

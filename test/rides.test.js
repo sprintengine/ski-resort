@@ -85,7 +85,10 @@ function skisOn(me, what) {
   for (let t = 0; t < 4 && !crash; t += 1 / 120)
     step(me, { turn: 0, forward: true }, world, 1 / 120, (name, much, why) => name === 'crash' && (crash = why || 'crash'))
   // A house further on is for them to steer round.
-  assert.ok(!crash || (crash === 'wall' && me.p.distanceTo(from) > 20), `${what}: skis on, and not into a ${crash} after ${me.p.distanceTo(from)} m`)
+  assert.ok(
+    !crash || (crash === 'wall' && me.p.distanceTo(from) > 20),
+    `${what}: skis on, and not into a ${crash} after ${me.p.distanceTo(from)} m`,
+  )
   assert.ok(me.p.distanceTo(from) > 5, `${what}: gets away, and not only ${me.p.distanceTo(from).toFixed(1)} m`)
 }
 const name = (l) => `${l.id} ${l.way.name}`
@@ -109,7 +112,8 @@ test('every lane can be skied into, and none goes through a wall or across anoth
     for (const [x, z] of spots(lane)) {
       assert.equal(world.wall({ x, y: height(x, z), z }, 0.4), null, `${who}: the lane is clear`)
       for (const [other, l] of lanes.slice(i + 1))
-        if (other !== who) for (const [a, b] of spots(l)) assert.ok(Math.hypot(a - x, b - z) > 3, `${who} and ${other} are apart`)
+        if (other !== who)
+          for (const [a, b] of spots(l)) assert.ok(Math.hypot(a - x, b - z) > 3, `${who} and ${other} are apart`)
     }
   })
 })
@@ -128,7 +132,13 @@ for (const skip of [false, true])
         assert.ok(Math.hypot(me.p.x - to.x, me.p.z - to.z) < 50, `${name(l)}: is at the other end`)
         // Whoever listens hears of both ends, and the last top is where a day may go on from.
         const end = l.ends.indexOf(to)
-        assert.deepEqual(told.splice(0).map((w) => [w.id, w.name, w.end, w.on]), [[l.id, l.way.name, 1 - end, true], [l.id, l.way.name, end, false]])
+        assert.deepEqual(
+          told.splice(0).map((w) => [w.id, w.name, w.end, w.on]),
+          [
+            [l.id, l.way.name, 1 - end, true],
+            [l.id, l.way.name, end, false],
+          ],
+        )
         if (end) assert.ok(tops.last.id === l.id && Math.hypot(tops.last.x - to.x, tops.last.z - to.z) < 50)
         skisOn(me, name(l))
       }

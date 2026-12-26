@@ -31,7 +31,11 @@ export function known(runs = []) {
   if (made.has(runs)) return made.get(runs)
   const all = runs.map((r) => ({
     // On the first mountain a run has the name of its colour, and a title to be called by.
-    ...{ number: r.number || '', name: r.title || (r.colour && r.name !== r.number ? r.name : '') || '', colour: r.colour || r.name || '' },
+    ...{
+      number: r.number || '',
+      name: r.title || (r.colour && r.name !== r.number ? r.name : '') || '',
+      colour: r.colour || r.name || '',
+    },
     points: (r.points || r.pts).map((p) => [p[0], p[1], p[2] ?? r.w]),
   }))
   const list = dots(all, 4)
@@ -74,7 +78,15 @@ export function begins(runs, x, z, y, height, reach = 95) {
   for (const [i, { d, p }] of best) {
     if (p.left < 70 || height(p.x, p.z) > y + 4) continue
     const to = further(runs, p, 30)
-    out.push({ run: runs.all[i], d, join: [p.x, p.z], to: [to.x, to.z], aim: atan2(to.x - x, to.z - z), long: p.left, w: 1 / (20 + d) })
+    out.push({
+      run: runs.all[i],
+      d,
+      join: [p.x, p.z],
+      to: [to.x, to.z],
+      aim: atan2(to.x - x, to.z - z),
+      long: p.left,
+      w: 1 / (20 + d),
+    })
   }
   return out.sort((a, b) => a.d - b.d)
 }
@@ -83,8 +95,8 @@ export function choices(go, yaw) {
   const sides = { Left: [], Ahead: [], Right: [] },
     seen = new Set()
   for (const g of [...go].sort((a, b) => b.long - a.long)) {
-    const key = `${g.run.number} ${g.run.name}`
-    if (key === ' ' || seen.has(key) || seen.size > 2) continue
+    const key = g.run.number || g.run.name
+    if (!key || seen.has(key) || seen.size > 2) continue
     seen.add(key)
     const turn = wrap(g.aim - yaw)
     sides[turn > 0.45 ? 'Left' : turn < -0.45 ? 'Right' : 'Ahead'].push(g.run)
@@ -98,7 +110,9 @@ export const say = (sides) =>
   sides
     .map(([side, all]) => {
       const each = all.map(({ number, name, colour }) =>
-        number ? `<b class="${colour}">${safe(number)}</b> ${name.length < 17 ? safe(name) : ''}`.trim() : `<b class="${colour}">${safe(name)}</b>`,
+        number
+          ? `<b class="${colour}">${safe(number)}</b> ${name.length < 17 ? safe(name) : ''}`.trim()
+          : `<b class="${colour}">${safe(name)}</b>`,
       )
       return `${side}: ${each.join(', ')}`
     })
@@ -135,7 +149,15 @@ function search(end, { height, free, runs }, room) {
           if (bend) legs.push([mid, [mid[0] + (sin(b) * long) / 2, mid[1] - (cos(b) * long) / 2], b, half])
           const o = lay(legs, long)
           if (!o) continue
-          const cost = 1.2 * o.dug + 4 * abs(o.grade) + o.far / 40 + 1.1 * o.turned + 4 * o.busy + 8 * max(0, o.steep - 0.35) + (bend ? 0.3 : 0) + (19.4 - long) / 20
+          const cost =
+            1.2 * o.dug +
+            4 * abs(o.grade) +
+            o.far / 40 +
+            1.1 * o.turned +
+            4 * o.busy +
+            8 * max(0, o.steep - 0.35) +
+            (bend ? 0.3 : 0) +
+            (19.4 - long) / 20
           if (!best || cost < best.cost) best = { ...o, cost, side, long, turn, bend, legs }
         }
   if (!best) return null
@@ -246,7 +268,9 @@ function tail(middle, { height, free, runs }) {
   }
   let best = cut([door, [q[0] + dx * 30, q[1] + dz * 30]])
   const tried = new Set()
-  for (const r of runs.near(door[0], door[1], 140).sort((a, b) => hypot(a.x - q[0], a.z - q[1]) - hypot(b.x - q[0], b.z - q[1]))) {
+  for (const r of runs
+    .near(door[0], door[1], 140)
+    .sort((a, b) => hypot(a.x - q[0], a.z - q[1]) - hypot(b.x - q[0], b.z - q[1]))) {
     if (tried.has(r.run) || tried.size > 3) continue
     tried.add(r.run)
     for (const skip of [3, 6, 10]) {
@@ -308,7 +332,10 @@ export function caught(me, door, mind, ask, dt, world, pick = (all) => all[0]) {
     miss = off < PI / 2 ? d * sin(off) : 1e9,
     heads = ({ speed: most, near, miss: past, turn = 9 }) =>
       speed <= most && d < near && miss < past && abs(wrap(door.yaw - going)) < turn,
-    passing = () => (door.passing ??= known(world.runs).near(door.x, door.z, 70).filter((p) => p.left > PASSES)).some((p) => hypot(p.x - x, p.z - z) < p.w),
+    passing = () =>
+      (door.passing ??= known(world.runs)
+        .near(door.x, door.z, 70)
+        .filter((p) => p.left > PASSES)).some((p) => hypot(p.x - x, p.z - z) < p.w),
     // Whoever is on no run that goes on has come for the lift, unless they are on their way from it.
     here = () => speed <= JOIN.slow.speed && (off < 1.9 || speed < 1.5) && !passing(),
     how = door.town ? heads(JOIN.town) && JOIN.town : heads(JOIN.slow) || here() ? JOIN.slow : heads(JOIN.fast) && JOIN.fast
@@ -558,7 +585,8 @@ export function wayOut(from, yaw, { height, free, runs, under = () => 0 }) {
       rise = (d) => (height(...ahead(0, d)) - y) / d
     cost += 6 * max(0, rise(8) + 0.04) + 4 * max(0, rise(18) + 0.04) + 5 * max(0, -rise(8) - 0.4) + 5 * max(0, -rise(18) - 0.45)
     for (const turn of [-60, -30, 0, 30, 60])
-      for (const d of [4, 8, 12, 18, ...(turn ? [] : [24, 30, 36, 42])]) if (!free(...ahead(turn * deg, d), turn ? 0.8 : 0.8 + d / 9)) cost += turn ? 0.25 : 2
+      for (const d of [4, 8, 12, 18, ...(turn ? [] : [24, 30, 36, 42])])
+        if (!free(...ahead(turn * deg, d), turn ? 0.8 : 0.8 + d / 9)) cost += turn ? 0.25 : 2
     if (go.length) {
       let w = 0,
         off = 0,
@@ -580,7 +608,16 @@ export function wayOut(from, yaw, { height, free, runs, under = () => 0 }) {
 // Begins the way off along `way`. `side` is which seat they had, `sits` whether they still sit in it, and `at` where that is. `t` is how
 // many seconds of it are over: whoever has skipped a ride begins past the wheel, or they would stand in somebody else's
 // chair. Out of a train it keeps the view out of the carriage.
-export const setsOff = (way, { side = 0, sits = false, at = null, t = 0 } = {}) => ({ mode: 'off', way, d: 0, v: 2, t, side, sits, at })
+export const setsOff = (way, { side = 0, sits = false, at = null, t = 0 } = {}) => ({
+  mode: 'off',
+  way,
+  d: 0,
+  v: 2,
+  t,
+  side,
+  sits,
+  at,
+})
 export const PAST = 1.8
 export const RISE = 0.5 // how many seconds it takes to get up from the seat
 // How far somebody has come on their way off after so many seconds, and how fast they are.
