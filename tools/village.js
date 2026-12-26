@@ -1,6 +1,6 @@
 // Fits the houses of the valley to the ground, takes away the ones that stand in the way, and works out where the poles and the
-// signposts go. It reads the chunks and area.json in public/wengen, and writes village.bin there:
-//   node tools/village.js [folder]
+// signposts go. It reads the chunks, area.json and ways.json in public/wengen, and writes village.bin there:
+//   node tools/ways.js && node tools/village.js
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -10,7 +10,7 @@ import { COLUMNS, FIRST, nearest, NORTH, ROWS, SIZE, unpack, unpackFar, WEST } f
 import { meets, rooms } from './rooms.js'
 const dir = process.argv[2] || new URL('../public/wengen', import.meta.url).pathname,
   read = (name) => fs.readFileSync(path.join(dir, name)),
-  area = JSON.parse(read('area.json')),
+  area = { ...JSON.parse(read('area.json')), ways: JSON.parse(read('ways.json')) },
   { runs, lifts } = area,
   maps = await unpackFar(read('far.bin'))
 const chunks = new Map(),
@@ -23,7 +23,7 @@ for (let c = FIRST; c < COLUMNS; c++)
     found.push(...houses)
   }
 const survey = (x, z) => chunks.get(nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE)).join('_'))(x, z)
-const { list, level } = rooms(area, maps),
+const { list, level, tops } = rooms(area, maps),
   // The stations stand on level ground, and the houses next to them have to reach it.
   height = (x, z) => level(x, z, survey(x, z)),
   coarse = far([maps.near, maps.rim])
@@ -43,7 +43,7 @@ const houses = found
   })
 for (const h of houses) h.far = coarse(h.x, h.z) - h.y
 const solid = [...houses, ...low]
-const about = pack({ houses, poles: poles(runs, solid), signs: boards(runs, lifts, solid, height) }),
+const about = pack({ houses, poles: poles(runs, solid), signs: boards(runs, lifts, solid, height, tops) }),
   bytes = zlib.deflateSync(JSON.stringify(about), { level: 9 })
 fs.writeFileSync(path.join(dir, 'village.bin'), bytes)
 console.log(`${houses.length} houses, ${about.poles[0].length} poles, ${about.signs.length} signposts, ${bytes.length} bytes`)

@@ -41,8 +41,10 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Speed up on the far side of a bump, or hop | let go of space |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the arrow keys, or drag |
-| Take the lift | ski into the queue, and hold W to move up |
-| Skip to the top, once you are on it | E |
+| Take the lift | ski to the ropes and slow down. The rest happens by itself |
+| Leave the queue again | E, or hold S for a moment |
+| Skip to the top, once you are on the lift | E |
+| Get off at the top | nothing. Turn as soon as you want to go your own way |
 | Use what is in front of you, such as the sign of a timed run | E |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are | M |
@@ -52,7 +54,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
 pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
-The button on the right also says when there is something to use, such as the sign of a timed run.
+In the queue for a lift the button on the right says Leave, and on the lift Skip. It also says when there is something to use, such as the
+sign of a timed run.
 
 A game pad works from the title onwards. Press any of its buttons to begin.
 
@@ -63,6 +66,7 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | Crouch, and let go to jump | the lowest button (A on many pads) |
 | Get up, or skip to the top of a lift | the same button |
 | Use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
+| Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
@@ -199,6 +203,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
+- `public/ways.js` is how you get into that queue and away from the top, at every lift. It also finds the places for the queues and the
+  ways off. `onLift` in it tells whoever wants to know when you board a lift or get off, and `tops.last` is the top where you got off last.
 - `public/signs.js` puts up signposts where the ways part.
 - `public/village.js` builds the chalets and the lift, and `public/wildlife.js` looks after the deer.
 - `public/rides.js` runs the lifts, cable cars and trains of an area. `public/ropeway.js` and `public/railway.js` work out where they are

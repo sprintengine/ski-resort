@@ -197,8 +197,10 @@ function distant({ w, h, x, z, cell, H, cover }) {
   return { w, h, x, z, cell, H, slopes }
 }
 async function begin() {
-  const [json, bytes, homes] = await Promise.all(['area.json', 'far.bin', 'village.bin'].map(get)),
-    about = JSON.parse(new TextDecoder().decode(json))
+  const [json, bytes, homes, ways] = await Promise.all(['area.json', 'far.bin', 'village.bin', 'ways.json'].map(get)),
+    read = (data) => JSON.parse(new TextDecoder().decode(data)),
+    about = read(json)
+  about.ways = ways ? read(ways) : undefined // the page can do without it, but less well
   lines = about.runs.map((r) => trace(r.points))
   index()
   const village = await readVillage(homes)

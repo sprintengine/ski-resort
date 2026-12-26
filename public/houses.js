@@ -122,7 +122,8 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 export const LEFT = -1,
   AHEAD = 0,
   RIGHT = 1
-export function boards(runs, lifts, houses, height) {
+// `tops` are the tops of the lifts as { x, z, gaze, kind }: where people begin to ski, and the way that they look there.
+export function boards(runs, lifts, houses, height, tops) {
   const all = dots(runs),
     wide = atlas(all, 64, (p) => p.w + 60),
     built = atlas(houses, 32, (h) => Math.hypot(h.w, h.d) / 2 + 5),
@@ -157,11 +158,13 @@ export function boards(runs, lifts, houses, height) {
   }
   const spots = [],
     stood = []
-  for (const { kind, points: p } of lifts) {
-    const [x, , z] = p.at(-1),
-      [a, , b] = p.at(-2)
-    spots.push({ x, z, from: Math.atan2(x - a, z - b), top: true, reach: kind === 'drag' ? 30 : 55 })
-  }
+  if (tops) for (const { kind, x, z, gaze } of tops) spots.push({ x, z, gaze, top: true, reach: kind === 'drag' ? 30 : 55 })
+  else
+    for (const { kind, points: p } of lifts) {
+      const [x, , z] = p.at(-1),
+        [a, , b] = p.at(-2)
+      spots.push({ x, z, from: Math.atan2(x - a, z - b), top: true, reach: kind === 'drag' ? 30 : 55 })
+    }
   runs.forEach(({ points: q }, r) => {
     const [x, z] = q[0],
       // You come down the run that you are already on, and not one that begins here as well.
@@ -183,13 +186,16 @@ export function boards(runs, lifts, houses, height) {
     if (list.length < (s.top ? 1 : 2)) continue
     if (stood.some((o) => Math.hypot(o.at[0] - s.x, o.at[1] - s.z) < 60)) continue
     // At the top of a lift you turn towards the runs before you read the sign.
-    const go = s.top
-        ? Math.atan2(
-            list.reduce((n, o) => n + Math.sin(o.way), 0),
-            list.reduce((n, o) => n + Math.cos(o.way), 0),
-          )
-        : s.from,
-      place = stand(s, go)
+    const go =
+        s.gaze ??
+        (s.top
+          ? Math.atan2(
+              list.reduce((n, o) => n + Math.sin(o.way), 0),
+              list.reduce((n, o) => n + Math.cos(o.way), 0),
+            )
+          : s.from),
+      // Where it can be read while you glide out, if there is room for it.
+      place = (s.gaze !== undefined && stand(s, go, [10, 28, 4, 15])) || stand(s, go)
     if (!place) continue
     const rows = list
       .map((o) => ({ ...o, turn: wrap(o.way - go) }))
@@ -203,13 +209,13 @@ export function boards(runs, lifts, houses, height) {
     stood.push({ ...place, a: go, rows, at: [s.x, s.z] })
   }
   // A place beside the way, clear of every run, house and lift, where the snow is not too steep to stand a sign on.
-  function stand({ x, z, top }, a) {
+  function stand({ x, z, top }, a, [near, far, close, aside] = [top ? 8 : -22, 46, 3, 48]) {
     const s = Math.sin(a),
       c = Math.cos(a)
     let best = null,
       least = 1e9
-    for (let f = top ? 8 : -22; f <= 46; f += 3)
-      for (let o = 3; o <= 48; o += 1.5)
+    for (let f = near; f <= far; f += 3)
+      for (let o = close; o <= aside; o += 1.5)
         for (const side of [-1, 1]) {
           const X = x + s * f + c * o * side,
             Z = z + c * f - s * o * side,
