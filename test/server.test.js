@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import { afterEach, beforeEach, test } from 'node:test'
 import WebSocket from 'ws'
-import { Group } from '../group.js'
+import { Group, welcome } from '../group.js'
 import { start } from '../server.js'
 let server
 beforeEach(async () => {
@@ -142,4 +142,12 @@ test('a place that does not exist is refused', async () => {
       }),
       /404/,
     )
+})
+test('the page itself, the desktop game and other programs may join, and other pages may not', () => {
+  const host = 'freshpaint.gamedog.dev'
+  assert.ok(welcome(`https://${host}`, host))
+  assert.ok(welcome('freshpaint://game', host))
+  assert.ok(welcome(null, host))
+  for (const other of ['https://example.com', `https://${host}.example.com`, 'null', 'freshpaint://other', 'https://game'])
+    assert.equal(welcome(other, host), false, other)
 })
