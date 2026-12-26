@@ -5,8 +5,12 @@ export const CREDITS = [
     lines: [
       ['Heights of Wengen', 'swissALTI3D © swisstopo'],
       [
-        'Runs, lifts, railways, roads, woods, houses and names',
+        'Runs, lifts, railways, roads, streams, houses and names',
         '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright',
+      ],
+      [
+        'Trees',
+        'Canopy Height Maps v2 by Meta and World Resources Institute, 2026, CC BY 4.0, changed for the game. Source imagery © 2016 Vantor. Contains modified Copernicus Sentinel data 2022 and 2025',
       ],
       [
         'The land round the valley',

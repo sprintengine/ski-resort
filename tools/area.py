@@ -45,6 +45,7 @@ SETTINGS = dict(
     left_out=(),  # names of lifts to leave out
     wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
     relief={},  # what tools/relief.js needs: see for_the_model
+    pictures=None,  # what tools/scenery.py tells the leafy trees by
     start=None,  # the name of a place to begin, and the number of the run that goes from there
 )
 A = runpy.run_path(str(HERE / 'areas' / f'{NAME}.py'))

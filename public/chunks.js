@@ -5,6 +5,7 @@ import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { atlas, inside as covers, readVillage, solids } from './houses.js'
 import { BANK, lay, paved, readRoads, traced } from './roads.js'
+import { byPiece, mark, readStreams } from './streams.js'
 import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
 import { cleared, level } from './ropeway.js'
 const N = 256, // heights along one side of a piece
@@ -14,7 +15,7 @@ const N = 256, // heights along one side of a piece
   here = area(),
   { west, north, data } = here,
   from = new URL(data, import.meta.url)
-const WOOD = 0.4 // the part of the trees that is drawn, which makes a wood as thick as it is on the first mountain
+const WOOD = 0.4 // the part of the trees that is drawn where they stand at random, which makes a wood as thick as it is on the first mountain
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   ss = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 const get = async (name) => {
@@ -64,6 +65,7 @@ const chance = (x, z) => {
   const v = Math.sin(x * 12.99 + z * 78.23) * 43758.5
   return v - Math.floor(v)
 }
+let wet = new Map() // the streams, by the piece that they touch
 let built = null // the houses of the whole valley, by the piece that they touch
 // Where the lifts and the stations stand: the snow that is level for them, what throws a shadow, and where no tree may be.
 let stands = { pads: [], boxes: [], clear: [] }
@@ -168,9 +170,14 @@ function piece(key, { H: heights, trees }) {
       )
       ground[id * 4 + 3] = M[id]
     }
+  // Snow lies over the streams wherever something crosses them, and where people wait.
+  if (wet.has(key)) {
+    const dry = stands.clear.filter((c) => by(c, c.r))
+    mark(lane, half, H, N, CELL, x0, z0, wet.get(key), (id, x, z) => !M[id] && !cleared(dry, x, z))
+  }
   // What casts the shadows: the ground, with the trees and the buildings on it.
   const tall = H.slice(),
-    many = Math.round((trees.length / 5) * WOOD),
+    many = Math.round((trees.length / 5) * (map.wood ?? WOOD)),
     stand = [], // six numbers for each tree: where it stands, how tall it is, a number of its own, and whether it is bare
     clear = stands.clear.filter((c) => by(c, c.r))
   const raise = (a, b, y) => {
@@ -250,14 +257,15 @@ function distant({ w, h, x, z, cell, H, cover }) {
   return { w, h, x, z, cell, H, slopes }
 }
 async function begin() {
-  const files = ['area.json', 'far.bin', 'village.bin', 'ways.json', 'roads.bin'],
-    [json, bytes, homes, ways, paths] = await Promise.all(files.map(get)),
+  const files = ['area.json', 'far.bin', 'village.bin', 'ways.json', 'roads.bin', 'water.bin'],
+    [json, bytes, homes, ways, paths, water] = await Promise.all(files.map(get)),
     read = (data) => JSON.parse(new TextDecoder().decode(data)),
     roads = paths ? (await readRoads(paths)).roads.map((r) => traced(r)) : [],
     about = (map = read(json))
   about.ways = ways ? read(ways) : undefined // the page can do without it, but less well
   lines = about.runs.map((r) => trace(r.points))
   index(roads)
+  if (water) wet = byPiece(await readStreams(water), LONG, west, north)
   const village = await readVillage(homes)
   built = atlas(village.houses.flatMap(solids), LONG, (b) => b.reach, west, north)
   const maps = await unpackFar(bytes),
