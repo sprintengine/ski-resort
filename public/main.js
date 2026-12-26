@@ -18,21 +18,26 @@ import {
   step,
   sunk,
   tapped,
+  topple,
   way,
 } from './ski.js'
 import { shape } from './body.js'
 import { dyes, KINDS, load as lastLook, nearest as likest, pack as packed, PALETTE, PRESETS, STRANGERS as LOOKS, stranger, unpack } from './loadout.js'
 import { joints, newBones, place as placed, tumbled } from './riders.js'
-import { at as whereabouts, attend, patience, populate, swerve } from './crowd.js'
+import { at as whereabouts, attend, patience, populate, spread, swerve } from './crowd.js'
+import { clashes } from './clash.js'
+import { atMost } from './contact.js'
+import { dolls } from './dolls.js'
+import { PUSH, snowballs } from './snowballs.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
 import { facing, ragdoll, skier, stand } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
-import { AIR, ELSEWHERE, FALLEN, kindBits, kindOf, LEFT, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
+import { AIR, BALL, ELSEWHERE, FALLEN, HIT, kindBits, kindOf, LEFT, OPEN, OPENBALL, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
 import { wildlife } from './wildlife.js'
-import { banked, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
+import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { input, offers } from './input.js'
 import { row, thumbs } from './touch.js'
@@ -357,7 +362,11 @@ function fillChairs(taken) {
 // Draws one of them. `lean` is there for somebody who skis, and `how` for anybody else.
 const shown_ = { roll: 0, look: 0, row: 0, next: 0, blend: 0, there: 1 },
   close = [], // those who would like a pose of their own in this picture
-  nearer = (a, b) => a.d - (a.own ? 6 : 0) - b.d + (b.own ? 6 : 0) // whoever has one keeps it for a little longer
+  // Whoever has one keeps it for a little longer, and somebody who tumbles needs it most.
+  rank = (o) => o.d - (o.own ? 6 : 0) - (o.doll ? 1e3 : 0),
+  nearer = (a, b) => rank(a) - rank(b)
+const UPRIGHT = [0, 1, 0],
+  tumbling = dolls(world, KINDS) // and those who have just been knocked over
 let live = 0 // how many have had one
 const GLIDING = { pull: 0, crouch: 0.28, plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 4.5 } // for those who ski out from the top of a lift
 function show(o) {
@@ -386,8 +395,13 @@ function paintOne(o, own) {
     if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: o.push, stride: o.stride, walk: 1 }, kind)
   } else {
     const { p = GLIDING } = o
+    if (o.doll && own) {
+      Object.assign(s, { yaw: 0, n: UPRIGHT, row: FIRST + live++ })
+      pack.pose(s.row, placed(tumbling.pose(o), frameOf))
+      return pack.put(s)
+    }
     if (p.down) return strip(s, block + FALLS + (o.side > 0 ? FALL : 0), FALL, p.down / 2), pack.put(s)
-    s.roll = -p.pull * 0.4
+    s.roll = -p.pull * 0.4 + (o.shaken > 0 ? 0.3 * o.shaken * Math.sin(o.shaken * 14) : 0)
     if (own) {
       const face = turned(o.x, o.z, o.yaw, p.speed) * clamp((80 - d) / 25, 0, 1) * (1 - p.still), // the others all face straight on
         rest = clamp(p.still * 2 - 1, 0, 1)
@@ -453,6 +467,7 @@ function moveCrowd(sec, taken) {
       continue
     }
     const d = Math.hypot(p.x - eye.x, p.z - eye.z)
+    if (o.shaken > 0) o.shaken -= sees.dt / 0.9
     if (d < 60) {
       swerve(o, p, players, sees.dt)
       nearby.push(o)
@@ -470,6 +485,8 @@ function moveCrowd(sec, taken) {
     o.yaw = p.yaw
     show(o)
   }
+  spread(nearby, sees.dt)
+  tumbling.step(sees.dt)
   // Your best run goes along with you, as somebody who is only half there.
   const shade = race.ghost()
   if (shade) {
@@ -626,10 +643,12 @@ function heard(what, how, cause) {
     doll.fatal = true
     doll.hush = scream()
   } else if (what === 'crash') {
-    puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
+    const bumped = cause === 'body' || cause === 'ball' // by somebody, and there is snow in the air already
+    if (!bumped) puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
     thud(clamp(how / 14, 0.4, 1))
-    doll = ragdoll(hero, v, world, false, me.tumble)
+    doll = ragdoll(hero, v, world, false, me.tumble, bumped ? clamp((how - 6) / 14, 0, 1) : 0)
     me.v.set(0, 0, 0)
+    doll.bumped = bumped
     doll.rock = cause === 'rock'
     doll.iced = cause === 'ice'
   } else if (what === 'land') {
@@ -660,6 +679,49 @@ function heard(what, how, cause) {
       fling(me.p.clone().add(V(0, 0.05, 0)), d, 0.03 + 0.06 * Math.random(), 0.5, false, 0.12)
     }
   }
+}
+// Two people have run into each other at `p`, and go on with `v` between them. The snow flies up in a ring round the place, across the way
+// `n` from one to the other, and the faster it was the more of it there is and the longer it hangs there.
+const booms = [] // what is still to come of it, as [seconds until then, what to do]
+function burst(p, v, close, [nx, nz] = [0, 1]) {
+  if (Math.hypot(p.x - cam.position.x, p.z - cam.position.z) > 160) return
+  const hard = clamp((close - 4) / 16, 0, 1),
+    less = quality.close ? 1 : 0.5, // a cloud close to the eye is a lot to paint
+    ring = (many, fast, clouds, big) => {
+      const at = V(p.x, Math.max(p.y, world.height(p.x, p.z) + 0.25), p.z)
+      for (let i = 0; i < many * less; i++) {
+        const a = Math.random() * Math.PI * 2,
+          out = fast * (0.45 + 0.75 * Math.random()),
+          up = Math.sin(a) * out,
+          side = Math.cos(a) * out,
+          along = (Math.random() - 0.5) * fast * 0.7
+        fling(
+          at.clone().add(V((Math.random() - 0.5) * 0.5, (Math.random() - 0.3) * 0.5, (Math.random() - 0.5) * 0.5)),
+          V(v.x * 0.55 - nz * side + nx * along, Math.abs(up) * 0.95 + 1.2, v.z * 0.55 + nx * side + nz * along),
+          (0.05 + 0.1 * Math.random() + (i % 7 ? 0 : 0.14)) * (1 + 0.6 * hard),
+          0.6 + 0.8 * Math.random(),
+          false,
+        )
+      }
+      for (let i = 0; i < clouds * less; i++) {
+        const a = Math.random() * Math.PI * 2,
+          out = fast * (0.25 + 1.1 * Math.random())
+        fling(
+          at.clone().add(V((Math.random() - 0.5) * 0.9, Math.random() * 0.6, (Math.random() - 0.5) * 0.9)),
+          V(v.x * 0.45 - nz * Math.cos(a) * out + (Math.random() - 0.5) * fast * 0.6, Math.abs(Math.sin(a)) * out * 0.8 + 0.5, v.z * 0.45 + nx * Math.cos(a) * out + (Math.random() - 0.5) * fast * 0.6),
+          (0.22 + 0.5 * Math.random() ** 1.5) * big,
+          (0.9 + 1.1 * Math.random()) * (1 + 0.5 * hard),
+          true,
+          i % 5 < 2 ? 0.34 + 0.16 * Math.random() : 0.75 + 0.25 * Math.random(), // some of it in the shade, or it would not show in front of snow
+        )
+      }
+    }
+  ring(60 + 190 * hard, 4 + 7 * hard, 26 + 40 * hard, 1.1 + 0.9 * hard)
+  if (hard > 0.25) booms.push([0.08, () => ring(110 * hard, 7 + 5 * hard, 16, 1.5)], [0.17, () => ring(60 * hard, 5, 18, 1.9 + hard)])
+  clatter(hard)
+}
+function boom(dt) {
+  for (let i = booms.length - 1; i >= 0; i--) if ((booms[i][0] -= dt) <= 0) booms.splice(i, 1)[0][1]()
 }
 // A turn in deep snow throws it up over the tips, past the head and into the camera.
 function faceShot(much, v) {
@@ -775,6 +837,7 @@ function put(x, z, yaw = 0, speed = 0) {
   dead = 0
   rode = rig.on = false
   Object.assign(me, newSkier(x, z, world), { yaw })
+  clash.peace.came(clash.t)
   path = newTrail()
   me.v.set(speed * Math.sin(yaw), 0, speed * Math.cos(yaw))
   Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0 })
@@ -857,6 +920,7 @@ const onRock = () => doll.still < 1 && rocky(world, doll.hip.x, doll.hip.z)
 const canRise = () => !!doll && !dead && !doll.flail && doll.since > 1.2 && !onRock() && (doll.speed < 2 || me.below === 0)
 function getUp() {
   let { x, z } = doll.hip
+  clash.peace.rose(clash.t)
   // Whoever lies on rock gets up at the foot of it.
   for (let i = 0; i < 60 && rocky(world, x, z); i++) {
     const n = world.normal(x, z),
@@ -928,6 +992,7 @@ const goodbye = (id) => {
     rides?.gone(id)
     f.tag.remove()
     friends.delete(id)
+    clash.forget(id)
   }
 }
 // Goes to the mountain that everyone shares. The answer is empty when it worked, and otherwise says why it did not.
@@ -946,6 +1011,7 @@ const join = (name) =>
           base = s + 40
           baseAt = performance.now()
           frames = 0
+          clash.anew()
         },
         refused: (why) => done(why === 1013 ? FULL : 'The others could not be reached, so you are skiing alone'),
         all: (l) => l.forEach(welcome),
@@ -962,9 +1028,26 @@ const join = (name) =>
           tell('You stood still for a long time, so you are skiing alone now')
           notice.until = Infinity // nobody is looking, so it stays until they are back
         },
+        e: (e) => {
+          const { 1: what } = e
+          if (what === 'hit') clash.hit(e)
+          else if (what === 'down') clash.down(e)
+          else if (what === 'throw') balls.thrown(e)
+          else if (what === 'ball') {
+            const by = balls.landed(e)
+            if (!by) return
+            if (!clash.mayBall()) return void (onSkis() && nudge(1))
+            const [dx, dz] = atMost(e[3], e[4], PUSH)
+            clash.peace.fell(clash.t)
+            me.v.x += dx
+            me.v.z += dz
+            tipOver(7, 'ball', `${by.name} got you with a snowball`)
+          }
+        },
         move: ([id, s]) => {
           const f = friends.get(id)
           if (!f) return
+          clash.flags(f, s[9])
           f.reports.push({ t: performance.now(), s })
           dress(f, s[9])
         },
@@ -1042,6 +1125,10 @@ function report(now) {
           (me.tuck ? TUCK : 0) |
           (photo ? PHOTO : 0) |
           (me.trick && !doll && !ride && !wait && !rides?.on ? TRICK | shapeBits(me.trick.shape) : 0) |
+          (doll?.bumped && doll.age < 1.5 ? HIT : 0) |
+          (balls.mine.full && !doll ? BALL : 0) |
+          (clash.mayFall() ? OPEN : 0) |
+          (clash.mayBall() ? OPENBALL : 0) |
           (me.plough > 0.35 && !doll && !ride && !wait && !rides?.on ? PLOUGH : 0) |
           (ride || wait || rides?.on || me.trick || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
       ),
@@ -1057,6 +1144,9 @@ function onFoot(f, p, last, dt) {
   f.foot = mix(f.foot ?? 1, glides ? 0 : 1, 0.12)
   return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps }
 }
+// How fast a friend goes who has come this far since the last picture. Whoever was put elsewhere, or whose reports were held up for a
+// moment, has not skied there, and must not run into anybody with that speed.
+const pace = (way, dt) => (way.length() > 20 ? way.set(0, 0, 0) : way.divideScalar(Math.max(dt, 0.001)).clampLength(0, 40))
 function showFriends(now, dt) {
   for (const f of friends.values()) {
     if (!f.reports.length) {
@@ -1075,14 +1165,14 @@ function showFriends(now, dt) {
       stand(f.o, p, V(0, 1, 0), yaw)
       f.o.pose(onFoot(f, p, last, dt))
     } else if (flags & FALLEN) {
-      if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world)
+      if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world, false, 0, flags & HIT ? 0.4 : 0)
       f.doll.hip.lerp(p, ease(1.2, dt))
       f.late = Math.min((f.late || 0) + dt, 0.05)
       for (; f.late > 1 / 120; f.late -= 1 / 120) f.doll.step(1 / 120)
       f.doll.draw(f.late * 120)
     } else {
       f.doll = null
-      f.v = (f.v || V()).lerp(p.clone().sub(last).divideScalar(Math.max(dt, 0.001)), ease(13, dt))
+      f.v = (f.v || V()).lerp(pace(p.clone().sub(last), dt), ease(13, dt))
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.spread = (f.spread || 0) + ((flags & PLOUGH && !(flags & AIR) ? 0.8 : 0) - (f.spread || 0)) * ease(8, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
@@ -1109,6 +1199,7 @@ function showFriends(now, dt) {
           flags & QUEUE
             ? onFoot(f, p, last, dt)
             : {
+                arm: flags & TRICK ? undefined : balls.armOf(f),
                 crouch,
                 lean,
                 roll: flags & TRICK ? 0 : roll,
@@ -1219,6 +1310,7 @@ function hint(sec) {
   if (dead) return ''
   if (doll?.iced) return 'Go straight over the ice, and turn after it'
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
+  if (doll?.words && doll.age < 2.6) return doll.words
   if (doll) return canRise() && !touch.on ? 'Press <b>space</b> to get up' : ''
   if (wait) return wait.hint
   if (performance.now() < ahead) return '<b>Cliff ahead</b>'
@@ -1992,6 +2084,65 @@ function passed(dt, x, z, at) {
   race.step(dt, from, to)
   feat.step(dt, from, to, { air: me.air, speed: me.v.length(), off: !!doll })
 }
+/* ---------- running into people, and snowballs ---------- */
+const QUIET = [
+    ...spots,
+    ...(planned ? [...planned.lifts.flatMap((l) => l.ends), ...planned.trains.stations] : [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }]),
+  ],
+  onSkis = () => !doll && !ride && !wait && !rides?.on && !dead && !travelling && !leaving,
+  // You go down, whatever you were doing, and lose what you had made of the jump.
+  tipOver = (close, cause, words) => {
+    me.v.y += Math.min(1.6, 0.08 * close)
+    topple(me, close, cause, heard)
+    if (doll) doll.words = words?.replace(/[<&]/g, '') // it has a name in it, and what is said can hold tags
+  },
+  nudge = (much) => {
+    me.wobble = Math.max(me.wobble, much)
+    tread(0.3 + 0.4 * much)
+    puff(me.p, me.v.clone().multiplyScalar(0.4), 4 + 10 * much, 3)
+  },
+  company = {
+    ...{ me, crowd, nearby, friends, cam, page, burst, nudge },
+    began: 40, // what `seconds` is when the clock of the group begins
+    net: () => net,
+    free: () => onSkis() && playing && !waits(),
+    racing: () => race.on,
+    away: () => race.on || !inUse(),
+    calm: (x, z, r) => !!nearest(QUIET, x, z, r) || (world.road?.(x, z) || 0) > 0.5,
+    ok: (x, z) => world.clear(x, z, 0.5) && !rocky(world, x, z),
+    fall: tipOver,
+    tumble: (o, v, close) => o.out && nearby.includes(o) && tumbling.add(o, v, close),
+    gust: (p) => {
+      puff(p, me.v.clone().multiplyScalar(0.5), 30, 3, 1.3)
+      whoosh()
+    },
+  },
+  clash = clashes(company),
+  balls = snowballs(scene, world, {
+    ...{ ...company, clash, bit: fling },
+    body: () => hero,
+    can: () => onSkis() && !inAir() && !waits() && !rocky(world, me.p.x, me.p.z),
+    ice: () => me.lost > 0,
+    has: () => !doll && !dead && !leaving,
+    look: () => (view.now === 'drone' ? me.yaw : rig.yaw + rig.look.yaw),
+    splash(p, v) {
+      if (p.distanceTo(cam.position) > 160) return
+      for (let i = 0; i < 72; i++) {
+        const soft = i % 3 === 0,
+          any = () => Math.random() - 0.5
+        fling(
+          p.clone().add(V(any() * 0.4, any() * 0.4, any() * 0.4)),
+          V(v.x * 0.35 + any() * 6, 1 + Math.random() * 3.4, v.z * 0.35 + any() * 6),
+          soft ? 0.24 + 0.36 * Math.random() : 0.05 + 0.13 * Math.random(),
+          0.5 + 0.6 * Math.random(),
+          soft,
+          soft && i % 2 ? 0.4 : undefined,
+        )
+      }
+      thud(0.3)
+      tread(1)
+    },
+  })
 /* ---------- what can be pressed besides ---------- */
 input.add('leave', { does: () => wait && leaveQueue(), when: () => (wait ? W.leaves(wait) : !!rides?.leaves) })
 input.add('use', {
@@ -2000,6 +2151,7 @@ input.add('use', {
   text: () => offered()?.label || 'Use',
 })
 input.add('sprint', {})
+input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
 input.add('view', { does: nextView })
 input.add('photo', { does: togglePhoto, when: () => seat() !== 'cabin' || !!rides?.riding })
 input.add('records', { does: () => board.open() })
@@ -2108,7 +2260,7 @@ function frame(now) {
       doll.step(1 / 120)
       passed(1 / 120, x, z, hip)
       acc -= 1 / 120
-      over ||= fallen(me, world, hip, hip.y < world.height(hip.x, hip.z) + 0.6, 1 / 120)
+      over ||= !doll.bumped && fallen(me, world, hip, hip.y < world.height(hip.x, hip.z) + 0.6, 1 / 120)
     }
     if (doll.speed > 3 && Math.random() < 1 - 0.4 ** (dt * 60) && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
       puff(doll.hip, V(0, 1, 0), 2, 3)
@@ -2165,6 +2317,9 @@ function frame(now) {
       acc -= 1 / 120
     }
   }
+  boom(dt)
+  clash.step(dt, sec)
+  balls.step(dt, sec)
   // Some runs start right beside a station, and nobody is taken into a queue while they wait for the clock.
   if (!wait && !ride && !doll && !race.holds) enterQueue(chair, sec, dt)
   if (!wait && !ride && !doll && !race.holds) rides?.enter(me, sec, asked(), dt)
@@ -2240,6 +2395,7 @@ function frame(now) {
       me.trick ? { flip: me.trick.flip.at + me.trick.flip.rate * acc } : undefined,
     )
     hero.pose({
+      arm: me.trick || look.grab > 0.02 ? undefined : balls.arm(),
       grab: look.grab,
       grip: look.grip,
       crouch: look.crouch,
@@ -2279,6 +2435,7 @@ function frame(now) {
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${s.seat > 0 ? 1 : 0}`)))
   showFriends(now, dt)
+  balls.show(dt)
   report(now)
   stage.show(cam.position, now)
   race.show()
@@ -2595,6 +2752,10 @@ window.G = {
   photo: () => photo,
   onPhoto: lens.onPhoto,
   use,
+  clash,
+  balls,
+  burst,
+  tumbling,
   race,
   board,
   records: book,

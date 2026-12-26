@@ -144,3 +144,26 @@ test('somebody who falls lies on the snow, and is on their feet before and after
         if (d < 0.01 || d > 1.99) assert.ok(J.head.y > 1.1, what)
       }
 })
+
+test('an arm with a snowball goes down to the snow, up again and over the shoulder, and stays an arm', () => {
+  for (const kind of ['ski', 'board', 'sledge'])
+    for (const goofy of [false, true])
+      for (const how of ['scoop', 'hold', 'throw']) {
+        let low = 9,
+          high = 0,
+          was = null
+        for (let t = 0; t <= 1; t += 0.02) {
+          const J = joints({ crouch: 0.3, goofy, arm: { how, t } }, kind),
+            i = kind === 'board' && goofy ? 1 : 0
+          assert.ok(Math.abs(J.shoulder[i].distanceTo(J.elbow[i]) - 0.3) < 0.02, `${kind} ${how} ${t}`)
+          assert.ok(Math.abs(J.elbow[i].distanceTo(J.hand[i]) - 0.3) < 0.02, `${kind} ${how} ${t}`)
+          assert.ok(J.hand.concat(J.head, J.ball).every((p) => p.toArray().every(Number.isFinite) && p.y > -0.14), `${kind} ${how} ${t}`)
+          if (was) assert.ok(was.distanceTo(J.hand[i]) < 0.32, `${kind} ${how} jumps at ${t}`)
+          was = J.hand[i].clone()
+          low = Math.min(low, was.y)
+          high = Math.max(high, was.y - J.head.y)
+        }
+        if (how === 'scoop') assert.ok(low < 0.22, `${kind}: ${low}`)
+        if (how === 'throw') assert.ok(high > -0.1, `${kind}: ${high}`)
+      }
+})

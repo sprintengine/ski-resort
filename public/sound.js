@@ -113,6 +113,35 @@ export const tread = take('step', 8, 0.7)
 // The shutter of the camera is the shortest of those steps.
 export const click = () => play('step', 0.3, 0.7, 0.06)
 export const thud = take('fall', 4, 1.2)
+// Skis, poles and boots that knock against each other, `much` from 0 to 1. Each knock is a short dry sound of wood, and the faster the
+// two came together the more there are, all in a heap at first and then one by one.
+export function clatter(much) {
+  if (!ctx || silent()) return
+  const many = Math.round(4 + 12 * much)
+  let at = ctx.currentTime
+  for (let i = 0; i < many; i++) {
+    const g = ctx.createGain(),
+      f = ctx.createBiquadFilter(),
+      high = 420 + 900 * Math.random(),
+      lasts = 0.03 + 0.06 * Math.random()
+    f.type = 'bandpass'
+    f.frequency.value = high * 2
+    f.Q.value = 0.8
+    g.gain.setValueAtTime((0.16 + 0.24 * much) * (1 - (0.7 * i) / many) * (0.6 + 0.4 * Math.random()), at)
+    g.gain.exponentialRampToValueAtTime(0.0005, at + lasts)
+    f.connect(g).connect(effects)
+    // The overtones of a bar of wood do not go with each other as those of a string do.
+    for (const times of [1, 2.76, 5.4]) {
+      const o = ctx.createOscillator()
+      o.type = 'triangle'
+      o.frequency.value = high * times
+      o.connect(f)
+      o.start(at)
+      o.stop(at + lasts)
+    }
+    at += (0.012 + 0.05 * Math.random()) * (1 + (4 * i) / many)
+  }
+}
 // A rush of air for each whole turn. It is a piece of the wind that swells and dies away.
 export function whoosh() {
   const g = play('wind', 0.0001, 1 + Math.random() * 3, 0.42)
