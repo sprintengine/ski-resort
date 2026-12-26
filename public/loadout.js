@@ -41,6 +41,8 @@ const hexes = PALETTE.map(([hex]) => hex)
 // What has a colour of its own, in the order in which a look keeps them.
 export const SLOTS = ['coat', 'trousers', 'helmet', 'goggles', 'bag', 'gear', 'boots', 'gloves']
 export const KINDS = ['ski', 'board', 'sledge']
+// The names of them for the player.
+export const KIND_NAMES = ['Skier', 'Snowboarder', 'Sledger']
 // The kind as a number, whether the right foot is in front, whether there is a bag on the back, and a colour for each slot.
 const look = (colours, kind = 0, goofy = false, bag = true) => ({ kind, goofy, bag, colours })
 // Eight looks to begin with. Older versions of the game know nothing but these, by their number.
@@ -121,8 +123,10 @@ export function dyes({ colours }) {
 export const OUTFITS = PRESETS.map(dyes)
 
 /* ---------- strangers ---------- */
-// How somebody on the mountain is dressed, by a number. The first eight are the presets. The others take each thing from one of
-// them, so that everybody goes with everybody else, and every player sees the same people.
+export const STRANGERS = 64 // how many ways of being dressed there are among them
+// How somebody on the mountain is dressed, by a number, and what they have with them when they wait for a lift or ride on one. The
+// first eight are the presets. The others take each thing from one of them, so that everybody goes with everybody else, and every
+// player sees the same people.
 export function stranger(n) {
   if (n < PRESETS.length) return PRESETS[n]
   const from = (slot) => {
@@ -133,7 +137,8 @@ export function stranger(n) {
   const colours = SLOTS.map((_, i) => from(i).colours[i])
   // Nobody wears a coat and trousers that can hardly be told apart.
   if (apart(parts(hexes[colours[0]]), parts(hexes[colours[1]])) < 0.5) colours[1] = 20
-  return look(colours, 0, false, from(9).colours[0] !== 4)
+  const luck = (Math.imul(n + 1, 0x9e3779b1) >>> 8) % 100
+  return look(colours, luck < 30 ? 1 : luck < 36 ? 2 : 0, luck % 3 === 0, from(9).colours[0] !== 4)
 }
 
 /* ---------- what you chose last time ---------- */
