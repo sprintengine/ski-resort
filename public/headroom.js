@@ -2,22 +2,23 @@
 // moves well, and it gets better while they ski: one ladder, whose steps are a tier from quality.js and how many dots there are to a
 // point. Nothing here draws or reads a clock, so that it can be tested by itself. main.js looks every LOOK seconds and does as it says.
 export const LADDER = [
-  { tier: 'phone', sharp: 0.75 },
-  { tier: 'phone', sharp: 0.85 },
-  { tier: 'phone', sharp: 1 },
+  { tier: 'phone', sharp: 1 }, // with fewer dots than this everything looks blurred, the skier too
   { tier: 'phone', sharp: 1.25 },
-  { tier: 'hand', sharp: 1.25 },
-  { tier: 'low', sharp: 1.25 },
-  { tier: 'low', sharp: 1.5 },
-  { tier: 'medium', sharp: 1.5 },
-  { tier: 'medium', sharp: 1.75 },
+  { tier: 'phone', sharp: 1.5 },
+  { tier: 'phone', sharp: 1.75 },
+  { tier: 'hand', sharp: 1.75 },
+  { tier: 'low', sharp: 1.75 },
+  { tier: 'low', sharp: 2 },
+  { tier: 'medium', sharp: 2 },
+  { tier: 'medium', sharp: 2.25 },
 ]
 const step = (tier, sharp) => LADDER.findIndex((s) => s.tier === tier && s.sharp === sharp),
-  FIRST = step('phone', 1), // where a device begins that nobody knows yet
-  STRONG = step('low', 1.25), // and one that drew its first pictures in no time
-  WEAK = step('phone', 0.85),
-  SAFE = step('low', 1.5) // the most for a browser that has once thrown the page out
-export const DOTS = 1.6e6 // the most dots on any of them. A big tablet would need more memory than there is.
+  FIRST = step('phone', 1.5), // where a device begins that nobody knows yet
+  STRONG = step('low', 1.75), // and one that drew its first pictures in no time
+  WEAK = step('phone', 1.25),
+  SAFE = step('low', 2) // the most for a browser that has once thrown the page out
+export const PLAINEST = step('hand', 1.75) // the first step that is not on the plainest tier
+export const DOTS = 2.4e6 // the most dots on any of them. A big tablet would need more memory than there is.
 const CALM = 5, // good looks in a row before a step up
   EARLY = 20, // seconds in which one bad look is enough for a step down
   SETTLED = 60, // seconds after which a step counts as the right one
@@ -106,11 +107,12 @@ export function look(s, { gap, dt, limit = 60, quiet = false, cost }) {
 // What is remembered of a device. `running` is there for as long as the game can be seen, so whoever finds it at the start knows how
 // the last time ended.
 const KEY = 'device',
+  VERSION = 2, // of the ladder, because what is kept counts its steps
   LONG = 14 * 864e5 // after this many milliseconds it may try everything again
 export function load(store, now) {
   try {
     const { v, held, top, at, running } = JSON.parse(store.getItem(KEY))
-    if (v !== 1) return null
+    if (v !== VERSION) return null
     const kept = { held: held ?? undefined, ...(top !== undefined && now - at < LONG ? { top, at } : {}) }
     return running ? { ...thrown(kept), at: now } : kept
   } catch {
@@ -121,7 +123,7 @@ export function save(store, s, running, at) {
   try {
     store.setItem(
       KEY,
-      JSON.stringify({ v: 1, held: s.held ?? undefined, ...(s.cap < LADDER.length - 1 && at ? { top: s.cap, at } : {}), running }),
+      JSON.stringify({ v: VERSION, held: s.held ?? undefined, ...(s.cap < LADDER.length - 1 && at ? { top: s.cap, at } : {}), running }),
     )
   } catch {} // a private window may not remember anything
 }

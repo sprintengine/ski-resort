@@ -86,13 +86,14 @@ const AREA = area(),
 // every open slope there, so they are less deep, or the slopes would look striped. Below the tree line the woods and the houses keep the
 // wind off, and it leaves hardly any: they were blue bands right across the meadows of the villages. `above` is how high the place is.
 const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
+export { HAZE, UV }
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 1, near: 1, far: Infinity, plain: false, spare: false, houses: 55 }
-export function rich({ grain, close, trees, near, far = Infinity, plain = false, spare = false, houses }) {
+export const RICH = { close: true, trees: 1, near: 1, far: Infinity, spare: false, flat: false, houses: 55 }
+export function rich({ grain, close, trees, near, far = Infinity, spare = false, flat = false, houses }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, near, far, plain, spare, houses })
+  Object.assign(RICH, { close, trees, near, far, spare, flat, houses })
 }
 export const U = {
   hT: { value: null },
@@ -228,7 +229,7 @@ const FLOOD = `float lamplight(vec2 p){if(power<=0.)return 0.;vec2 q=(p-lampsAt.
 vec3 flooded(vec3 c,vec2 p){float f=lamplight(p);if(f<=0.)return c;if(snowy<.5)return c*mix(vec3(1.),vec3(1.9,1.75,1.15),f);
  float v=dot(c,vec3(.35,.5,.15))/dot(c_lit,vec3(.35,.5,.15)),far=smoothstep(300.,1300.,distance(p,cameraPosition.xz));return mix(c,mix(vec3(.6,.5,.61),mix(vec3(1.,.95,.83),vec3(1.,.87,.58),far),smoothstep(.15,.85,v*.75+.4*f+.3*far)),min(1.,f*(1.+far)));}
 `
-const COMMON = `precision highp float;precision highp int;
+export const COMMON = `precision highp float;precision highp int;
 uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,shA,shB,trk,nT;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
 uniform sampler2D lamps;uniform vec4 lampsAt;uniform float power;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
@@ -462,8 +463,10 @@ function plate(fragment, extra = {}) {
   }
 }
 const blank = new THREE.Camera()
+// A phone has them half as wide, because every dot looks a long way towards the sun.
+const SHADE = globalThis.matchMedia?.('(pointer: coarse)').matches ? S / 2 : S
 const shade = () =>
-  new THREE.WebGLRenderTarget(S, S, {
+  new THREE.WebGLRenderTarget(SHADE, SHADE, {
     ...(WRAPS && { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }),
     depthBuffer: false,
     generateMipmaps: true,
@@ -590,7 +593,7 @@ export function follow(gl, now, all) {
 }
 let skyline = null // leaves out the part of the sky that cannot be seen
 export function sky(scene) {
-  add(
+  const plain = add(
     scene,
     new THREE.PlaneGeometry(2, 2),
     mat(
@@ -630,17 +633,19 @@ export function sky(scene) {
     all = parts.map((list) => {
       const g = quadGeo()
       g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(list), 4))
-      g.instanceCount = list.length / 4 // they are in no order, so any part of them covers the whole sky
+      g.instanceCount = list.length / 4
       return add(scene, g, strokes, -9)
     }),
     f = V3()
   skyline = (cam) => {
+    // fresco.js has one of its own.
+    for (const o of [plain, ...all]) o.visible = !RICH.flat
+    if (RICH.flat) return
     cam.getWorldDirection(f)
     const wide = openTo(cam, f),
       at = Math.atan2(f.z, f.x)
     all.forEach((o, i) => {
       const off = (i + 0.5) * WIDE - at
-      o.geometry.instanceCount = Math.floor(o.geometry.attributes.s.count * (RICH.spare ? 0.2 : 1))
       o.visible = !wide || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < Math.atan(wide) + WIDE / 2 + 0.16
     })
   }
@@ -784,85 +789,48 @@ function boulders(scene, world) {
 }
 
 export function terrain(scene, world) {
-  const n = 160,
-    rings = [],
-    pg = new THREE.PlaneGeometry(n, n, n, n)
-  pg.rotateX(-Math.PI / 2)
-  // The same with every second corner, for the ground further out when there is little to spare. It lies under the strokes.
-  const sparse = new THREE.BufferGeometry(),
-    half = []
-  for (const k in pg.attributes) sparse.setAttribute(k, pg.attributes[k])
-  for (let j = 0; j < n; j += 2)
-    for (let i = 0; i < n; i += 2) {
-      const a = j * (n + 1) + i,
-        b = a + 2 * (n + 1)
-      half.push(a, b, a + 2, b, b + 2, a + 2)
-    }
-  sparse.setIndex(half)
-  for (let k = 0; k < (WRAPS ? 9 : 7); k++) {
-    const s = 2 ** k,
-      u = { mid: { value: new THREE.Vector2() }, s: { value: s }, hole: { value: k ? ((n / 2 - 5) * s) / 2 : 0 } }
-    const o = add(
-      scene,
-      pg,
-      mat(
-        `uniform vec2 mid;uniform float s;varying vec3 w;varying vec2 l;void main(){l=position.xz*s;vec2 p=mid+l;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-        COMMON +
-          `uniform float hole;varying vec3 w;varying vec2 l;void main(){if(max(abs(l.x),abs(l.y))<hole)discard;vec2 st=${UV('w.xz')};vec4 g=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,length(fwidth(w.xz)))));${WRAPS ? 'faint=log2(max(.06,length(fwidth(w.xz))));above=w.y;' : ''}vec3 c=snow(w.xz,g);c+=(vn(w.xz*vec2(5.,1.3))-.5)*.05;gl_FragColor=vec4(fogc(c,w),1.);}`,
-        { u },
-      ),
-      0,
-    )
-    rings.push({ u, s, o })
-  }
+  // The ground itself is in fresco.js. This is what lies on it.
+  const near = new THREE.PlaneGeometry(160, 160, 160, 160).rotateX(-Math.PI / 2),
+    mid = { value: new THREE.Vector2() }
   // Strokes: rings of world cells round the camera, each ring twice as coarse as the last. They are
-  // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing. Where there are few strokes such a tile would reach far
-  // out of the picture, so those are 8 by 8.
+  // drawn in tiles of 24 by 24, so that the tiles out of sight cost nothing.
   const TURN = 80, // how many of its own cells away a band takes over from the finer one, when the grain is 1
     MANY = 1200, // the most tiles in a band. A long lens needs up to 900 with the finest strokes.
-    WHOLE = 24,
-    SMALL = 8,
-    tile = (C) => {
-      const corner = new Float32Array(C * C * 12),
-        cell = new Float32Array(C * C * 8),
-        idx = []
-      for (let i = 0; i < C * C; i++) {
-        const k = (i * 361) % (C * C),
-          b = i * 4
-        corner.set([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], i * 12)
-        for (let j = 0; j < 4; j++) cell.set([k % C, Math.floor(k / C)], (b + j) * 2)
-        idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
-      }
-      return { corner, cell, idx }
-    },
-    shapes = [tile(WHOLE), tile(SMALL)]
+    C = 24,
+    corner = new Float32Array(C * C * 12),
+    cell = new Float32Array(C * C * 8),
+    idx = []
+  for (let i = 0; i < C * C; i++) {
+    const k = (i * 361) % (C * C),
+      b = i * 4
+    corner.set([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], i * 12)
+    for (let j = 0; j < 4; j++) cell.set([k % C, Math.floor(k / C)], (b + j) * 2)
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
+  }
   const tiles = () => {
+    const g = new THREE.InstancedBufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(corner, 3))
+    g.setAttribute('s', new THREE.BufferAttribute(cell, 2))
+    g.setIndex(idx)
     const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 2), 2)
     a.setUsage(THREE.DynamicDrawUsage)
-    return shapes.map(({ corner, cell, idx }) => {
-      const g = new THREE.InstancedBufferGeometry()
-      g.setAttribute('position', new THREE.BufferAttribute(corner, 3))
-      g.setAttribute('s', new THREE.BufferAttribute(cell, 2))
-      g.setIndex(idx)
-      g.setAttribute('tile', a)
-      return g
-    })
+    g.setAttribute('tile', a)
+    return g
   }
   const bands = []
   for (let k = 0; k < (WRAPS ? 13 : 11); k++) {
     const u = {
       s: { value: 1 },
       first: { value: k ? 0 : 1 },
-      side: { value: WHOLE },
     }
     const g = tiles()
     const m = add(
       scene,
-      g[0],
+      g,
       mat(
-        `attribute vec2 s,tile;uniform float s_,first,side;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
+        `attribute vec2 s,tile;uniform float s_,first;varying vec2 u;varying vec4 c;`.replace('s_', 'cs') +
           `void main(){gl_Position=vec4(2.,2.,2.,1.);
-     vec2 q=s+tile*side;vec4 r=h4(q);vec2 p=(q+r.xy)*cs,odd=h4(q+71.).xy;
+     vec2 q=s+tile*${C}.;vec4 r=h4(q);vec2 p=(q+r.xy)*cs,odd=h4(q+71.).xy;
      float d3=distance(vec3(p.x,hgt(p),p.y),cameraPosition)*max(zoom,.5),x3=log2(d3*grain/(cs*${TURN}.));
      float f=min(first>.5?1.:smoothstep(-.1,.1,x3+(odd.x-.5)*.5),1.-smoothstep(-.1,.1,x3-1.+(odd.y-.5)*.5));if(f<.02)return;
      float ce=max(d3*grain/95.,first*cs*.8),lod=log2(ce);
@@ -880,20 +848,20 @@ export function terrain(scene, world) {
      c=vec4(fogc(col,w),.93*smoothstep(0.,.3,f));u=vec2(position.x,position.y*.5+.5);
      gl_Position=place(w,d*(position.x-${WRAPS ? 'mix(.5,.15,steep)' : '.5'})*sz.x+vec2(-d.y,d.x)*position.y*sz.y*.5,.2+.006*k.w);}`,
         BRUSHF,
-        { u: { cs: u.s, first: u.first, side: u.side }, p: wet },
+        { u: { cs: u.s, first: u.first }, p: wet },
       ),
       20 - k,
     )
-    bands.push({ u, m, g, C: WHOLE, tall: new Float64Array(0) })
+    bands.push({ u, m, g, tall: new Float64Array(0) })
   }
   // Close by, one more coat lies over the strokes: the grain of the snow, the ridges of the groomer, glints, and real stone.
   const coat = add(
     scene,
-    pg,
+    near,
     mat(
       `uniform vec2 mid;varying vec3 w;void main(){vec2 p=mid+position.xz;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
       COMMON + STONE + CLOSE,
-      { u: { mid: rings[0].u.mid }, p: COAT },
+      { u: { mid }, p: COAT },
     ),
     21,
   )
@@ -904,16 +872,15 @@ export function terrain(scene, world) {
     ball = new THREE.Sphere()
   let turns = 0
   return (cam) => {
-    fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
-    const C = RICH.spare ? SMALL : WHOLE,
-      first = RICH.plain ? 1 : 0 // the finest strokes only show within a few steps of the camera, which stands behind the skier
-    for (const r of rings) {
-      const q = r.s * 2
-      r.o.geometry = RICH.spare || (RICH.plain && r.s > 1) ? sparse : pg
-      r.u.mid.value.set(Math.round(cam.position.x / q) * q, Math.round(cam.position.z / q) * q)
-    }
+    mid.value.set(Math.round(cam.position.x / 2) * 2, Math.round(cam.position.z / 2) * 2)
     coat.visible = RICH.close
     rocks(cam)
+    if (RICH.flat) {
+      // Then the strokes are a part of the ground.
+      for (const b of bands) b.m.visible = false
+      return skyline?.(cam)
+    }
+    fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     cam.getWorldDirection(f)
     const spread = openTo(cam, f)
     skyline?.(cam)
@@ -926,22 +893,16 @@ export function terrain(scene, world) {
       const s = s0 * 2 ** k,
         w = C * s,
         turn = ((TURN / U.grain.value) * s) / Math.max(U.zoom.value, 0.5), // where it takes over from the finer one
-        from = k > first ? turn * 0.78 : 0,
+        from = k ? turn * 0.78 : 0,
         reach = turn * 2.56,
         M = 2 * Math.ceil(reach / w) + 3 // tiles along each side of the square that is looked through
-      b.m.visible = k >= first && from < (WRAPS ? 30000 : 5200)
-      b.u.first.value = k === first ? 1 : 0
+      b.m.visible = from < (WRAPS ? 30000 : 5200)
       b.u.s.value = s
       if (!b.m.visible) return
-      if (b.C !== C) {
-        b.C = b.u.side.value = C
-        b.m.geometry = b.g[C === WHOLE ? 0 : 1]
-        b.tall = new Float64Array(0)
-      }
       const { x, y, z } = cam.position,
         x0 = Math.floor(x / w) - (M >> 1),
         z0 = Math.floor(z / w) - (M >> 1),
-        at = b.m.geometry.attributes.tile
+        at = b.g.attributes.tile
       if (b.tall.length !== M * M * 3) b.tall = new Float64Array(M * M * 3).fill(NaN)
       let n = 0
       for (let j = 0; j < M; j++)
@@ -976,7 +937,7 @@ export function terrain(scene, world) {
       at.clearUpdateRanges()
       at.addUpdateRange(0, n * 2)
       at.needsUpdate = true
-      b.m.geometry.instanceCount = n
+      b.g.instanceCount = n
       b.m.visible = n > 0
     })
   }
@@ -1583,8 +1544,11 @@ mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3
 // shade and no night makes it dark.
 // The paint of a board is drawn a little nearer than it is, and more so from far away, where it would lie over the words on it.
 const NEARER = 'float far=distance(w.xyz,cameraPosition);w.xyz=mix(w.xyz,cameraPosition,min(.5,.12/far+.006));'
+const hung = new WeakMap()
 export function poster(canvas, w, h, sign = false) {
-  const map = new THREE.CanvasTexture(canvas)
+  // What hangs in two places is only once on the graphics card.
+  const map = hung.get(canvas) || new THREE.CanvasTexture(canvas)
+  hung.set(canvas, map)
   map.anisotropy = sign ? 16 : 8 // the painter takes as much as there is
   const m = mat(
     LIGHT +

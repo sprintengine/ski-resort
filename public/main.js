@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { area, exploring, named, start as chosen } from './areas.js'
 import { drawOn, LIFT, open } from './world.js'
 import * as paint from './paint.js'
+import { fresco } from './fresco.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
@@ -135,7 +136,12 @@ async function elsewhere() {
   drawOn(place.drawn)
   return { world, built: null, lines: [], planned, homes: place.village, beams, masts }
 }
-const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' })
+// A phone or a tablet does not say how strong it is, so it finds out while it is being played on.
+const remembered = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, // it may not even let itself be touched
+  hand = matchMedia('(pointer: coarse)').matches,
+  known = hand ? headroom.load(remembered, Date.now()) : null
+// Smooth edges cannot be turned off later, so whoever could not keep up the last time begins without them.
+const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: !(known?.held < headroom.PLAINEST), powerPreference: 'high-performance' })
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
@@ -145,7 +151,8 @@ loaded(0.4)
 await breathe()
 paint.sky(scene)
 await breathe()
-const snow = paint.terrain(scene, world)
+const snow = paint.terrain(scene, world),
+  flat = fresco(gl, scene, WIDE)
 await breathe()
 const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
@@ -190,11 +197,8 @@ const card = () => {
   return c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)
 }
 const wish = new URLSearchParams(location.search)
+const DENSE = 1.8 // how many times as many dots there are to a point on a device in the hand
 let quality, sharp, mine, others // the last two are your own tracks and those of everybody else
-// A phone or a tablet does not say how strong it is, so it finds out while it is being played on.
-const remembered = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) } // it may not even let itself be touched
-const hand = matchMedia('(pointer: coarse)').matches,
-  known = hand ? headroom.load(remembered, Date.now()) : null
 let room = hand ? headroom.begin(known) : null, // which step of the ladder it is on
   climbing = false // whether that ladder counts, and nobody has chosen a quality
 const page = { wide: 0, high: 0 } // how big the picture is, in points. The size of the window would also change while somebody zooms.
@@ -212,6 +216,8 @@ export function enrich(name, strokes) {
   climbing = hand && (!name || name === 'auto')
   const step = headroom.LADDER[room?.at]
   quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes)
+  // Its dots are so small that nobody can tell painted strokes from loose ones, and that it has to have more of them to be sharp.
+  if (hand) Object.assign(quality, { flat: true, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
   paint.rich(quality)
   others?.limit(quality.tracks)
   mine?.limit(quality.tracks)
@@ -2851,6 +2857,7 @@ function draw() {
   U.foc.value = page.high / 2 / Math.tan((cam.fov * Math.PI) / 360)
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
+  flat.draw(cam)
   around?.draw(cam, U.stars.value)
   ropes?.draw(cam.position)
   gl.render(scene, cam)
@@ -2893,6 +2900,7 @@ $('#c').addEventListener('webglcontextlost', () => {
 })
 $('#c').addEventListener('webglcontextrestored', async () => {
   if (room) enrich(...wished())
+  flat.again()
   if (WIDE) {
     world.forget()
     around?.again()
