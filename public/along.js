@@ -1,6 +1,7 @@
 // Which way the run goes at a place, and so which way the view looks. Nothing here draws, so it can be tested on its own.
 const STEP = 4, // metres between the points that are kept of every run
-  BESIDE = 40 // how far beside a run its pull is gone, in metres
+  SIGHT = 12, // how far beside a run the view has let go of it, in metres
+  BESIDE = 40 // how far beside a run it is still looked for, so that joining it goes smoothly
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
@@ -148,13 +149,14 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
       [p, q] = [runs.x[b] - runs.x[a], runs.z[b] - runs.z[a]],
       past = ((x - runs.x[i]) * p + (z - runs.z[i]) * q) / (Math.hypot(p, q) * STEP || 1)
     at = clamp(i + clamp(past, -0.5, 0.5), runs.first[i], runs.last[i])
-    // Someone who goes the wrong way along a run looks down the hill.
-    on = (1 - smooth(runs.w[i], runs.w[i] + BESIDE, d)) * smooth(-0.7, -0.2, agrees(i))
+    // Someone who goes the wrong way along a run looks where they are going.
+    on = (1 - smooth(runs.w[i], runs.w[i] + SIGHT, d)) * smooth(-0.7, -0.2, agrees(i))
   }
-  const [a, b] = falls(world, x, z),
-    steep = Math.hypot(a, b),
-    hill = steep && ((1 - on) * smooth(0.02, 0.08, steep)) / steep,
-    keep = 1 - on - hill * steep // off the runs and on the flat there is no way down, and the view stays as it was
+  // Off the runs nothing says which way to go but the skier, so the view follows the way that they are moving. While they are too slow
+  // to be going anywhere, it stays as it was.
+  const [a, b] = moved,
+    free = pace && ((1 - on) * smooth(1.5, 4, pace)) / pace,
+    keep = 1 - on - free * pace
   let run = 0
   if (best) {
     const k = Math.min(at + (10 + 1.6 * Math.min(pace, 25)) / STEP, runs.last[best.i]),
@@ -165,8 +167,8 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
   const sure = smooth(0, 1, was.sure),
     go = pace ? (1 - sure) / pace : 0,
     view = Math.atan2(
-      (Math.sin(run) * on + a * hill + Math.sin(was.view) * keep) * sure + moved[0] * go,
-      (Math.cos(run) * on + b * hill + Math.cos(was.view) * keep) * sure + moved[1] * go,
+      (Math.sin(run) * on + a * free + Math.sin(was.view) * keep) * sure + moved[0] * go,
+      (Math.cos(run) * on + b * free + Math.cos(was.view) * keep) * sure + moved[1] * go,
     )
   return { at, on, view, clear: best ? smooth(0.1, 0.3, next - first) * smooth(0.75, 0.95, agrees(best.i)) : 1 }
 }
