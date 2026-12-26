@@ -24,6 +24,7 @@
     #dark { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none }
     #ahead { position: fixed; inset: 0 0 auto; height: 24vh; background: linear-gradient(#e8433399, #e8433300); opacity: 0; pointer-events: none; transition: opacity 0.25s }
     #say { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); background: #241a38cc; padding: 12px 20px; border-radius: 14px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; max-width: 90vw; pointer-events: none }
+    .drone #say { bottom: 12px } /* the drone has the skier low in the picture */
     #say b { font-weight: 600; color: #ffb27a }
     /* The number of a run, as it is on its signposts. */
     #say b[class] { padding: 1px 8px; border-radius: 7px; color: #fff; background: #17121f }
@@ -52,7 +53,9 @@
     .unseen { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
     #top { position: fixed; right: 28px; top: 24px; display: flex; gap: 10px }
     #top button { position: relative; border-radius: 12px; padding: 10px 16px; --deep: 5px }
-    @media (max-width: 560px) { .touch #invite { display: none } }
+    :is(#view, #snap), .pad :is(#view, #snap) { display: none }
+    .touch :is(#view, #snap) { display: block }
+    @media (max-width: 760px) { .touch #top { gap: 8px } .touch #top button { padding-inline: 12px } .touch #invite { display: none } }
     /* The menu. The picture behind it is only dimmed, because blurring it would cost more than drawing it. */
     #menu { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #241a38cc; opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
     #menu button { position: relative; border-radius: 12px; padding: 10px 16px; --deep: 5px }
@@ -237,6 +240,34 @@
       .touch #trick { top: calc(var(--t) + 178px) }
       .touch #say { top: calc(var(--t) + 114px) }
     }
+    /* Looking through the camera. The photo has none of this in it. */
+    .photo :is(#speed, #clock, #score, #trick, #say, #top, #tags, #thumbs, #lesson) { visibility: hidden }
+    #photo { position: fixed; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; --x: max(28px, env(safe-area-inset-left), env(safe-area-inset-right)); --y: max(24px, env(safe-area-inset-top), env(safe-area-inset-bottom)) }
+    #photo:active { cursor: grabbing }
+    #photo > i { position: absolute; width: 34px; height: 34px; border: solid #fff6e6d9; border-width: 3px 0 0 3px; border-radius: 4px 0; filter: drop-shadow(0 0 3px #1d1546); pointer-events: none; left: var(--x); top: var(--y) }
+    #photo > i:nth-of-type(2n) { left: auto; right: var(--x); scale: -1 1 }
+    #photo > i:nth-of-type(n + 3) { top: auto; bottom: var(--y); scale: 1 -1 }
+    #photo > i:nth-of-type(4) { scale: -1 }
+    #photo button { position: absolute; padding: 0; width: 52px; height: 52px; border-radius: 50%; font-size: 26px; line-height: 1; --face: #4a3870e6; --deep: 5px }
+    #photo .shutter { left: calc(50% - 40px); bottom: calc(var(--y) + 8px); width: 80px; height: 80px; --face: #fff0da; --lip: #c79f80; --deep: 7px }
+    #photo .shutter::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #ff5a2e }
+    #photo .wider { left: calc(50% - 114px); bottom: calc(var(--y) + 20px) }
+    #photo .closer { left: calc(50% + 62px); bottom: calc(var(--y) + 20px) }
+    #photo .away { right: calc(var(--x) + 18px); top: calc(var(--y) + 18px) }
+    #photo svg { display: block; width: 22px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round }
+    #photo output { position: absolute; left: calc(var(--x) + 18px); top: calc(var(--y) + 18px); padding: 5px 13px; border-radius: 11px; background: #241a38aa; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none }
+    #photo p { position: absolute; left: 50%; bottom: calc(var(--y) + 108px); translate: -50% 0; margin: 0; padding: 10px 18px; border-radius: 14px; background: #241a38cc; width: max-content; max-width: 80vw; text-align: center; pointer-events: none }
+    #photo p:empty { display: none }
+    #photo b { font-weight: 600; color: #ffb27a }
+    #photo img { position: absolute; left: calc(var(--x) + 18px); bottom: calc(var(--y) + 18px); width: min(24vw, 240px); border: 5px solid #fff0da; border-radius: 4px; box-shadow: 0 6px 18px #1a123088; pointer-events: none }
+    #photo .flash { position: absolute; inset: 0; background: #fff6e6; pointer-events: none }
+    .touch #photo .shutter { left: auto; right: calc(var(--x) + 12px); bottom: calc(var(--y) + 14px); width: 92px; height: 92px }
+    .touch #photo .wider { left: auto; right: calc(var(--x) + 124px); bottom: calc(var(--y) + 14px) }
+    .touch #photo .closer { left: auto; right: calc(var(--x) + 124px); bottom: calc(var(--y) + 78px) }
+    .touch #photo p { bottom: calc(var(--y) + 18px); max-width: 40vw }
+    .touch #photo img { width: min(20vw, 200px) }
+    .pad #photo button { display: none }
+    .pad #photo p { bottom: calc(var(--y) + 18px) }
     /* A timed run: its name and the clock at the top, the countdown over everything, and the card at the end. */
     #race { position: fixed; left: 50%; top: 22px; translate: -50% 0; display: grid; grid-template-columns: auto auto; align-items: baseline; justify-content: center; column-gap: 14px; padding: 7px 18px 9px; border-radius: 14px; background: #241a38d9; pointer-events: none; line-height: 1.15; max-width: 60vw; border-top: 5px solid #295ccc }
     #race.red { border-color: #ff4a34 }
@@ -447,7 +478,7 @@
     <button id="grab" hidden>Grab</button>
     <button id="act">Crouch</button>
   </div>
-  <div id="top"><button id="pause" hidden>Menu</button><button id="chart" hidden>Map</button><button id="invite" hidden>Ski together</button></div>
+  <div id="top"><button id="view">View</button><button id="snap">Photo</button><button id="pause" hidden>Menu</button><button id="chart" hidden>Map</button><button id="invite" hidden>Ski together</button></div>
   <div id="model" class="model" tabindex="-1" hidden><canvas></canvas><small>Map data © OpenStreetMap contributors, swisstopo and Copernicus</small></div>
   <div id="start">
     <h1><img src="logo.svg" width="1916" height="798" alt="Fresh Paint" /></h1>

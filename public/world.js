@@ -570,6 +570,16 @@ export function obstacles() {
       const close = (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r
       return !solids.some(close) && !hits(x, z, r, close)
     },
+    // Whether a point in the air is inside a building or within `r` of one, or in the crown of a tree if the `trees` count.
+    within(x, y, z, r = 1, trees = true) {
+      if (walls().within(x, y, z, r)) return true
+      if (!trees) return false
+      for (let a = -1; a < 2; a++)
+        for (let b = -1; b < 2; b++)
+          for (const t of hash.get((x >> 3) + a + ',' + ((z >> 3) + b)) || [])
+            if (y < t[1] + t[3] && Math.hypot(x - t[0], z - t[2]) < 0.27 * (t[3] - Math.max(0, y - t[1])) + r) return true
+      return false
+    },
     // Pushes somebody who is `tall` out of any tree or building that they are inside, and returns the way out.
     wall(p, r = 0.3, tall = 1.75) {
       const out = walls().push(p, r, tall)

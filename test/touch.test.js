@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { steer } from '../public/touch.js'
+import { rim, steer } from '../public/touch.js'
 
 const nothing = { turn: 0, forward: false, back: false }
 test('a thumb that rests on the middle of the stick asks for nothing', () => assert.deepEqual(steer(0.1, -0.1), nothing))
@@ -20,3 +20,10 @@ test('a small push is a gentle turn, and a thumb that slips past the edge change
 })
 test('pulling back a little off straight slows you down without the hard stop', () =>
   assert.deepEqual(steer(0.3, 0.95), { turn: 0, forward: false, back: true }))
+test('a thumb at the upper edge of the stick stays there from when it came, until it leaves', () => {
+  assert.equal(rim(0, -0.9, 0, 50), 0)
+  assert.equal(rim(0, -1, 0, 50), 50)
+  assert.equal(rim(0.3, -1.4, 50, 90), 50, 'also past the edge, and a little to the side')
+  assert.equal(rim(1, 0, 50, 90), 0, 'the sides and the lower edge mean something else')
+  assert.equal(rim(0, 1, 50, 90), 0)
+})

@@ -404,3 +404,67 @@ test('deep snow never makes a number that is none', () => {
       assert.ok(me.sink >= -0.1 && me.sink <= 0.7)
     }
 })
+
+// How fast somebody goes after so many seconds from standing still.
+const off = (world, input, seconds) => ski(world, { forward: true, ...input }, seconds, 0).v.length()
+const hard = { sprint: true }
+test('skating off hard gets you going at twice the pace of pushing on', () => {
+  const flat = slope(0)
+  assert.ok(off(flat, hard, 1) > 4 && off(flat, hard, 1) > 2 * off(flat, {}, 1), `${off(flat, hard, 1)} and ${off(flat, {}, 1)}`)
+  assert.ok(
+    off(flat, hard, 2) > 8 && off(flat, hard, 2) > 1.8 * off(flat, {}, 2),
+    `${off(flat, hard, 2)} and ${off(flat, {}, 2)}`,
+  )
+  const top = off(flat, hard, 15)
+  assert.ok(top > 10 && top < 12, String(top))
+  assert.ok(off(slope(0, 0), hard, 15) < top - 1.5, 'and powder holds you back')
+})
+test('it gets you up a hill slowly, and up a wall not at all', () => {
+  const up = off(slope(-0.2), hard, 8)
+  assert.ok(up > 3 && up < 7, String(up))
+  const me = ski(slope(-1.2), { forward: true, ...hard }, 4, 0)
+  assert.ok(me.p.z < 0.5, String(me.p.z))
+})
+test('it adds nothing to somebody who is fast already, who brakes or who is in the air', () => {
+  const same = (input, speed = 14, seconds = 0.5) => {
+    const [a, b] = [ski(slope(0), input, seconds, speed), ski(slope(0), { ...input, ...hard }, seconds, speed)]
+    assert.ok(Math.abs(a.v.length() - b.v.length()) < 0.02, `${a.v.length()} ${b.v.length()}`)
+  }
+  same({ forward: true })
+  same({ back: true }, 3)
+  same({ tuck: true }, 3)
+  const world = slope(0),
+    me = newSkier(0, 0, world)
+  me.p.y = 5
+  me.air = true
+  me.v.set(0, 0, 3)
+  step(me, { ...still, forward: true, ...hard }, world, 1 / 120)
+  assert.ok(me.v.z < 3 && me.sprint === 0)
+})
+test('a button that has grabbed a ski in the air does not skate off with you until it has been let go', () => {
+  const world = slope(0),
+    me = newSkier(0, 0, world)
+  me.p.y = 1.5
+  me.air = true
+  me.v.set(0, 0, 2)
+  const go = (input, seconds) => {
+    for (let i = 0; i < seconds * 120; i++) step(me, { ...still, ...input }, world, 1 / 120)
+  }
+  go({}, 0.1)
+  go({ grab: true, sprint: true }, 1.5)
+  assert.ok(!me.air && me.sprint < 0.01, String(me.sprint))
+  go({}, 0.05)
+  go({ grab: true, sprint: true }, 0.5)
+  assert.ok(me.sprint > 0.9)
+})
+test('beside the runs pushing on turns you to where you look first, and then goes there', () => {
+  for (const input of [{}, hard])
+    for (const to of [60, -90, 170].map((a) => (a * Math.PI) / 180)) {
+      const me = ski(slope(0.05), { forward: true, face: to, ...input }, 1.5, 1)
+      assert.ok(Math.abs(wrapped(me.yaw - to)) < 0.1, `${me.yaw} and not ${to}`)
+    }
+  assert.ok(Math.abs(ski(slope(0), { face: 1 }, 2, 1).yaw) < 0.01, 'and somebody who asks for nothing is not turned')
+  assert.ok(Math.abs(ski(slope(0), { forward: true }, 2, 1).yaw) < 0.01)
+  assert.ok(ski(slope(0), { forward: true, face: 1, turn: -1 }, 1, 1).yaw < -0.3, 'steering counts for more')
+  assert.ok(Math.abs(ski(slope(0), { forward: true, face: 1 }, 1, 14).yaw) < 0.05, 'and at speed only the edges turn you')
+})

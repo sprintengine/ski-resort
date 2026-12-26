@@ -36,11 +36,14 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Slow down in a snowplough | hold S |
 | Stop hard, sideways | hold S and turn, or tap S twice |
 | Push with your poles, kick off from your skis, or climb | hold W when you are slow |
+| Skate off fast when you are slow | hold shift |
 | Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Speed up on the far side of a bump, or hop | let go of space |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the arrow keys, or drag |
+| See yourself from near, from far or from a drone | C |
+| Take out the camera, and put it away | P. Then drag or steer to look, + and - to zoom, and space to take a photo |
 | Take the lift | ski to the ropes and slow down. The rest happens by itself |
 | Leave the queue again | E, or hold S for a moment |
 | Skip to the top, once you are on the lift | E |
@@ -52,8 +55,9 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
-little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
-pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera.
+little to the side to carve, further to skid, up to use your poles, and down to stop. Up at the very edge, you skate off fast. Two quick
+pushes to the same side flick the tails round, and two quick pulls down stop you sideways. Drag on the right to move the camera. The buttons at the top
+change the view and take out the camera, where two fingers zoom.
 In the queue for a lift the button on the right says Leave, and on the lift Skip. It also says when there is something to use, such as the
 sign of a timed run.
 
@@ -63,6 +67,7 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | --- | --- |
 | Steer, push with your poles and stop | the left stick, as on a tablet, or the cross |
 | Push on, or slow down | the right trigger, or the left one |
+| Skate off fast | press the left stick while you push on. It lasts until you stop pushing |
 | Crouch, and let go to jump | the lowest button (A on many pads) |
 | Get up, or skip to the top of a lift | the same button |
 | Use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
@@ -72,7 +77,8 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the model | the right stick |
 | Choose from a list | the left stick or the cross, and then the lowest button |
-| Ski with the others | the highest button (Y on many pads) |
+| See yourself from near, from far or from a drone | the highest button (Y on many pads) |
+| Take out the camera | the button over the left trigger. The triggers zoom, the lowest button takes the photo and the right one puts it away |
 | Open the map | View, Share or minus |
 | Choose a place on the map, and go there | the left stick or the cross, and then the lowest button. The triggers bring it nearer |
 | Go back to the last lift top from the map | the highest button |
@@ -94,8 +100,13 @@ The first time that you ski, short lessons show these moves one at a time, with 
 you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. The settings can
 show them again, and so does an address with `?lessons` in it.
 
-The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
-Behind a house it comes closer, or swings round, so that you always see yourself.
+The camera looks along the run by itself, and along the road in a village. If you turn it to the side, it comes back once you are moving.
+Off the runs it stays where you point it, and pushing on takes you there. If you go another way for a while, it follows you. Trees that
+hide you give way, and behind a house it comes closer, or swings round, so that you always see yourself. The drone keeps a mountain
+behind you, and turning it chooses another one.
+
+You stand still behind the camera in your hand, and everybody else goes on. On a lift you can take it out as well. A photo is as sharp as a
+4K screen, and goes to your downloads, to your pictures in the desktop game, or to whatever a phone shares it with.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
@@ -212,6 +223,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
+  `public/views.js` chooses between the near view, the far one and the drone, which is in `public/drone.js`.
+- `public/photo.js` is the camera in your hand. `onPhoto` in it tells whoever wants to know about each photo.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes

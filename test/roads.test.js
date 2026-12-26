@@ -96,7 +96,8 @@ test('on a road the view goes along it, whichever way you take, and a run still 
     ask = (x, moved, more = {}) => along({ ...world, ...more }, x, 0, moved, { at: -1, view: 0, sure: 1 }).view
   assert.ok(Math.abs(ask(100, [6, 0]) - Math.PI / 2) < 0.05)
   assert.ok(Math.abs(ask(100, [-6, 0]) + Math.PI / 2) < 0.05)
-  assert.ok(Math.abs(along(world, 100, 60, [6, 0], { at: -1, view: 0, sure: 1 }).view) < 0.05)
+  // Away from it only the way that they are going counts.
+  assert.ok(Math.abs(along(world, 100, 60, [4, 4], { at: -1, view: 0, sure: 1 }).view - Math.PI / 4) < 0.05)
   const run = { w: 10, pts: Array.from({ length: 60 }, (_, i) => [100, i * 5 - 150]) }
   assert.ok(Math.abs(ask(100, [0, 6], { runs: [run] })) < 0.05)
 })

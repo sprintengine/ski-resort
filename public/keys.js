@@ -25,7 +25,7 @@ for (const [name, code, label] of [
   ['left', 'KeyA', 'Turn left'],
   ['right', 'KeyD', 'Turn right'],
   ['crouch', 'Space', 'Crouch, jump and turn over in the air'],
-  ['grab', 'ShiftLeft', 'Grab a ski in the air'],
+  ['grab', 'ShiftLeft', 'Skate off fast, and grab a ski in the air'],
   ['shape', 'KeyQ', 'Strike a shape in the air'],
   ['use', 'KeyE', 'Use what is here, or skip to the top of a lift'],
   ['map', 'KeyM', 'Map'],

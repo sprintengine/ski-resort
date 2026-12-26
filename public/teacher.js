@@ -11,7 +11,7 @@ const swell = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t))
 
 /* ---------- the scores ---------- */
 // Lengths are in em, angles in radians and times in seconds, and right is positive. Everything comes back to where it began after
-// `time`. `press` lists what is held: left, right, up, down, act or flick, with when it goes down and up, and how `far` a stick is
+// `time`. `press` lists what is held: left, right, up, down, act, flick or dash, with when it goes down and up, and how `far` a stick is
 // pushed. `at(t)` tells how the skis lie: which way they point (`yaw`) and go (`way`), how fast, and what else they do.
 // `still` is the moment to paint for someone who does not want things to move.
 const PACE = 3.6
@@ -69,6 +69,20 @@ export const SCORES = {
       }
     },
   },
+  sprint: {
+    time: 4.2,
+    still: 1.9,
+    press: [{ to: 'dash', from: 0.35, until: 2.9 }],
+    at: (t) => {
+      const shove = (from) => swell(t, from, from + 0.25, from + 0.3, from + 0.55)
+      return {
+        yaw: 0,
+        way: 0,
+        speed: 1.7 + 3 * swell(t, 0.5, 2.2, 2.9, 4.2) + 0.9 * (shove(0.6) + shove(1.2) + shove(1.8) + shove(2.4)),
+        kick: [shove(0.6) + shove(1.8), shove(1.2) + shove(2.4)],
+      }
+    },
+  },
   jump: {
     time: 3.9,
     still: 2,
@@ -101,6 +115,8 @@ export const SCORES = {
 // One button of a game pad does the whole flick, on the second beat.
 const onPad = (id, press) =>
   id === 'flick' ? press.filter((p, i) => i % 2).map((p) => ({ ...p, side: p.to, to: 'flick' })) : press
+// A thumb on the glass has no button for it, and pushes the stick to its edge.
+const onGlass = (press) => press.map((p) => (p.to === 'dash' ? { ...p, to: 'up', far: 1 } : p))
 
 const FPS = 30
 const LONG = 2.9 // how long a ski is
@@ -222,10 +238,10 @@ const puff = svg(
   <g fill="#fff"><circle cx=".62" cy="1.25" r=".3"/><circle cx="1.42" cy=".68" r=".38"/><circle cx="2.65" cy=".5" r=".33"/><circle cx="3.7" cy="1.08" r=".28"/><circle cx="2.05" cy=".25" r=".16"/></g>`,
 )
 const tick = `<svg viewBox="0 0 42 42" aria-hidden="true"><path d="M3 20C6 18 9 19 11 23L14 29C19 17 27 8 39 2 40 2 41 3 40 4 31 13 22 26 17 38 16 41 12 41 11 38 9 32 6 26 2 22 2 21 2 20 3 20Z"/></svg>`
-const CARD_PAINT = ['#ff5a2e', '#1f9e94', '#e5487f', '#e08a12', '#3f74e0', '#8a55d6']
+const CARD_PAINT = ['#ff5a2e', '#1f9e94', '#e5487f', '#e08a12', '#3f74e0', '#8a55d6', '#c23b2e']
 
 /* ---------- the controls ---------- */
-const DOES = { left: 'left', down: 'back', up: 'forward', right: 'right', act: 'crouch' } // as they lie on the keys
+const DOES = { left: 'left', down: 'back', up: 'forward', right: 'right', act: 'crouch', dash: 'grab' } // as they lie on the keys
 const key = (to, text, kind = '') =>
   `<i class="key ${kind}" data-to="${to}"><u></u><u class="lit"></u><s><u class="lit"></u><em>${text}</em></s></i>`
 function control(by, press, names) {
@@ -240,6 +256,7 @@ function control(by, press, names) {
       .join('')
   if (used.has('act')) return key('act', by === 'pad' ? names.act : 'Crouch', 'round')
   if (used.has('flick')) return key('flick', names.flick, 'round')
+  if (used.has('dash')) return key('dash', names.sprint, 'round')
   return '<i class="stick"><s></s></i>'
 }
 // How far something is held at a moment. A stick takes longer to get there than a key does.
@@ -250,7 +267,7 @@ const down = (p, t, soon) => swell(t, p.from, p.from + soon, p.until, p.until + 
 // loop. For someone who does not want things to move, it takes a single one.
 export function card(lesson, by, names, still) {
   const score = SCORES[lesson.id],
-    press = by === 'pad' ? onPad(lesson.id, score.press) : score.press,
+    press = by === 'pad' ? onPad(lesson.id, score.press) : by === 'touch' ? onGlass(score.press) : score.press,
     all = dance(score),
     whole = all.at(-1).s,
     o = document.createElement('div'),

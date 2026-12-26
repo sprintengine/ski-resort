@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
 import { downhill } from '../public/along.js'
-import { chase, drag, newRig } from '../public/camera.js'
+import { chase, drag, FAR, NEAR, newRig } from '../public/camera.js'
 
 const hill = (x, z) => -z * 0.35
 // Skis along a path at 60 frames a second, and says how the camera moved.
@@ -39,4 +39,55 @@ test('a view to the side goes back once you are moving, and the height of the ca
   film(() => 0, 6, 12, rig)
   assert.ok(Math.abs(rig.look.yaw) < 0.05)
   assert.equal(rig.look.up, 0.3)
+})
+test('where the view is free it stays the way that it has been dragged to, and the picture does not move', () => {
+  const rig = newRig(),
+    p = new THREE.Vector3(),
+    go = (seconds) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        p.z += 12 / 60
+        p.y = hill(p.x, p.z)
+        chase(rig, p, rig.on ? rig.yaw : 0, 12, 1 / 60, hill, { free: true })
+        if (i > 5) assert.ok(Math.abs(rig.yaw + rig.look.yaw - to) < 0.02)
+      }
+    }
+  let to = 0
+  go(1)
+  drag(rig, 1, 0)
+  to = 1
+  go(3)
+  assert.ok(Math.abs(rig.look.yaw) < 0.01 && Math.abs(rig.yaw - 1) < 0.02)
+})
+test('the far view is twice as far away, and it gets there gently', () => {
+  const at = (how, rig = newRig(), seconds = 4) => {
+      const p = new THREE.Vector3()
+      let jump = 0
+      for (let i = 0; i < seconds * 60; i++) {
+        const was = rig.eye.clone()
+        chase(rig, p, 0, 0, 1 / 60, () => 0, how)
+        if (i) jump = Math.max(jump, rig.eye.distanceTo(was))
+      }
+      return { far: rig.eye.distanceTo(p), rig, jump }
+    },
+    near = at(NEAR)
+  assert.ok(near.far > 6.5 && near.far < 8)
+  const far = at(FAR, near.rig)
+  assert.ok(far.far > 1.8 * near.far && far.jump < 0.3, `${far.far} ${far.jump}`)
+})
+test('over the edge of a steep place the skier stays in sight', () => {
+  // Flat, and then as steep as anything here.
+  const edge = (x, z) => (z < 40 ? 0 : -0.8 * (z - 40))
+  for (const how of [NEAR, FAR]) {
+    const rig = newRig(),
+      p = new THREE.Vector3()
+    for (let i = 0; i < 480; i++) {
+      p.z += 10 / 60
+      p.y = edge(p.x, p.z)
+      const { eye } = chase(rig, p, 0, 10, 1 / 60, edge, how)
+      let under = 0
+      for (let t = 0.05; t < 1; t += 0.05)
+        under = Math.max(under, edge(0, p.z + (eye.z - p.z) * t) - (p.y + 1.6 + (eye.y - p.y - 1.6) * t))
+      assert.ok(under < 0.6, `${under} m of snow in front at ${p.z}`)
+    }
+  }
 })

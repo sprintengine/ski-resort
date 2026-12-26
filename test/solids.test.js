@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
-import { chase, newRig } from '../public/camera.js'
+import { chase, clear, newRig } from '../public/camera.js'
 import { bake, choose, MADE, parts, pieces, SHAPES } from '../public/homes.js'
 import { newSkier, step } from '../public/ski.js'
 import { solidity, topAt } from '../public/solids.js'
@@ -48,6 +48,25 @@ test('a building in the grid stops you just as one in the list does, also far fr
     }
   assert.ok(stopped > 50)
   assert.equal(empty.wall({ x: 15, y: 2, z: -33 }), null)
+})
+test('a point is within a house that stands at a slant, and not beside or over it', () => {
+  const o = obstacles(),
+    barn = { x: 15, z: -33, w: 40, d: 12, a: 0.6, top: 9, reach: 22 }
+  o.build([barn])
+  const at = (u, v, y, r) => {
+    const c = Math.cos(barn.a),
+      s = Math.sin(barn.a)
+    return o.within(barn.x + u * c + v * s, y, barn.z - u * s + v * c, r)
+  }
+  assert.ok(at(0, 0, 5, 0) && at(19, 5, 5, 0) && at(-19, -5, 5, 0))
+  assert.ok(!at(21, 0, 5, 0) && !at(0, 7, 5, 0) && !at(19, 0, 9.5, 0))
+  assert.ok(at(21, 0, 5, 2) && at(0, 0, 10, 2), 'and near it is within as well, for somebody who needs room')
+})
+test('the crown of a tree gets narrower towards the top, and trees can be left out', () => {
+  const o = obstacles()
+  o.plant([[3, 100, 4, 10, 0.5]])
+  assert.ok(o.within(5, 101, 4, 0) && !o.within(5, 108, 4, 0) && o.within(3, 109, 4, 0))
+  assert.ok(!o.within(3, 111, 4, 0) && !o.within(3, 105, 4, 0, false) && !o.within(9, 101, 4, 0))
 })
 
 test('whoever stands in two houses that stand in each other gets out of both', () => {
@@ -173,7 +192,8 @@ test('the camera stays out of the houses in a narrow lane, and sees the skier', 
     const t = i / 60
     p.z = -30 + t * 6
     p.x = 2.4 * Math.sin(t * 1.1)
-    chase(rig, p, 0.9 * Math.sin(t * 0.8), 6, 1 / 60, () => 0, false, 0, undefined, s.sight)
+    chase(rig, p, 0.9 * Math.sin(t * 0.8), 6, 1 / 60, () => 0)
+    clear(rig, new THREE.Vector3(rig.mid.x, p.y + 1.5, rig.mid.z), 1 / 60, s.sight, () => 0)
     if (i > 5) assert.ok(!all.some((b) => within(b, rig.eye)), `${i}`)
     assert.ok(s.sight({ x: p.x, y: 1.5, z: p.z }, rig.eye, 0, 0) === 1 || i < 6, `it cannot see at ${i}`)
   }
