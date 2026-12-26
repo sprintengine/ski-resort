@@ -178,6 +178,33 @@ test('whoever skis past on a run is left alone', () => {
   assert.ok(all > 100, `only ${all} passed`)
   assert.ok(taken.length <= 0.05 * all, `${taken.length} of ${all}: ${taken}`)
 })
+test('whoever crosses the ropes on their way down a run is not turned round, and whoever comes up between them is taken', () => {
+  const door = flatDoor(),
+    [a, b] = door.ropes.slice(-2),
+    skis = (speed, turn) => {
+      const me = from(door, 0, turn, speed, flat)
+      me.p.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2)
+      return W.caught(me, door, W.newMind(), REST, 1 / 60, flat)
+    }
+  for (const turn of [-1.6, -1.2, 1.2, 1.6]) assert.equal(skis(8, turn), null)
+  assert.ok(skis(8, 0.4)?.lane)
+  assert.ok(skis(0, 1.6)?.lane)
+})
+test('the view stays under the roof with whoever gets off, and before the posts', () => {
+  for (const { ends } of loops) {
+    const { off } = ends[1]
+    for (let d = 0; d < off.long; d += 0.5) {
+      const p = off.spot(d),
+        yaw = W.looks({ way: off, d }),
+        room = W.roomBehind(off, p, yaw)
+      if (room === Infinity) continue
+      assert.ok(room > 1.3 && room < 3.5)
+      if (room > 1.5) assert.ok(!off.post(p.x - sin(yaw) * room, p.z - cos(yaw) * room, 0.2), 'inside a post')
+    }
+    const { x, z, yaw } = off.spot(off.long)
+    assert.equal(W.roomBehind(off, { x: x + sin(yaw) * 30, z: z + cos(yaw) * 30 }, yaw), Infinity)
+  }
+})
 test('nobody is taken in who is in the air, tucks or sprints, and nobody twice', () => {
   const door = flatDoor()
   for (const ask of [{ tuck: true }, { grab: true }])
@@ -198,6 +225,7 @@ test('you can turn back while you glide, in the queue and at the seat, but not w
       const me = from(door, 16, 0.3, 5, flat)
       return [me, W.joins(me, comes(me, door, W.newMind(), 2, REST, flat))]
     }
+  const path = (q) => q.path.long
   const until = (me, q, ask, secs, done = () => false) => {
     let said = ''
     for (let t = 0; t < secs && said !== 'free' && !done(q); t += 1 / 60) said = W.moveIn(q, me, 1 / 60, ask, 0, on) || said
@@ -213,6 +241,14 @@ test('you can turn back while you glide, in the queue and at the seat, but not w
   until(me, q, REST, 0.2)
   assert.equal(until(me, q, { ...REST, back: true }, 1), 'free')
   assert.ok(me.v.length() > 1, 'and they keep going')
+  // The arrow or the letter that steers, which does not ask for much at first.
+  for (const turn of [-0.45, 0.45]) {
+    ;[me, q] = begin()
+    until(me, q, { ...REST, turn }, 0.6, (q) => q.d > path(q) - 1)
+    assert.equal(q.mode, 'glide', 'they steered already when they were taken in')
+    until(me, q, REST, 0.1)
+    assert.equal(until(me, q, { ...REST, turn }, 1.6), 'free', 'they steer away')
+  }
   for (const s of [30, 14, 6, 1]) {
     ;[me, q] = begin()
     until(me, q, REST, 40, (q) => q.mode === 'lane' && q.s < s)

@@ -152,7 +152,7 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
   }
   const leads = (e, kind) => {
     if (known === false) return
-    const { from, yaw, under } = W.stepping(e, kind),
+    const { from, yaw, under, post } = W.stepping(e, kind),
       { to, ...way } = known?.offs[W.named(kind, e)] ??
         W.wayOut(from, yaw, { ...about, under }) ?? {
           to: [from[0] + 12 * sin(yaw), from[1] + 12 * cos(yaw)],
@@ -163,7 +163,7 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
         },
       pts = W.curve(from, yaw, to, way.yaw)
     // Out of a cabin or a train you go down the lane first.
-    e.off = { ...way, to, ...W.trail(e.lane ? [e.lane.pts[0], ...pts] : pts) }
+    e.off = { ...way, to, under, post, ...W.trail(e.lane ? [e.lane.pts[0], ...pts] : pts) }
     if (!e.lane) return
     // The view goes out with them, and only then turns to the runs.
     const { off } = e,
@@ -556,6 +556,9 @@ export function rides(
       const c = loop.carrier(i, now),
         d = hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z)
       if (d > SEEN) continue
+      if (away < 300 && c.gone < 12 && !halted()) offWith(l, c)
+      // The empty one that comes round behind you as you ski off is left out while it would fill the picture.
+      if (on?.mode === 'off' && c.gone < 12 && hypot(c.x - cam.x, c.z - cam.z) < W.NEAR) continue
       const yaw = yaw0(c),
         tilt = swinging(l, c, i),
         bar = kind === 'drag' && pulled(l, c)
@@ -566,7 +569,6 @@ export function rides(
         o.rotation.set(kind === 'drag' ? -bar.tilt : tilt * 0.6, yaw, kind === 'drag' ? 0 : tilt)
         o.scale.y = bar ? bar.long : 1
       } else far[kind].put(c.x, c.y, c.z, yaw, bar ? -bar.tilt : 0, bar ? bar.long : 1)
-      if (away < 300 && c.gone < 12 && !halted()) offWith(l, c)
       if (!c.up || halted() || d > 800) continue
       for (const side of [0, 1]) {
         const outfit = l.seats?.[side].get(c.ticket)
@@ -916,7 +918,7 @@ export function rides(
     if (on.mode === 'off') {
       if (W.moveOff(on, me, dt, ask, on.end.lane ? floorOf(on.end) : snow)) {
         mind.left = doors.find((d) => d.end === on.end)?.door || null // or the way in would take you back
-        view = { gaze: on.way.gaze, until: sec + CALM }
+        view = { gaze: on.way.gaze, way: on.way, until: sec + CALM }
         choice.until = max(choice.until, sec + CALM)
         on = null
       }
@@ -1146,6 +1148,10 @@ export function rides(
         : !on && view && sec < view.until && sec > view.until - CALM - 1
           ? view.gaze
           : undefined
+    },
+    // The way off that you are on, or have just come down.
+    get way() {
+      return on ? on.way : api.gaze === undefined ? null : view.way
     },
     // Whether there is a queue that you can leave.
     get leaves() {

@@ -214,6 +214,12 @@ function moveQueue(now, dt) {
 function fillChairs(taken) {
   const got = lanes.map((all) => new Map(all.map((c) => [c.ticket, c.p.outfit])))
   for (const c of lift.chairs) {
+    // The empty chair that comes round behind you is left out while it would fill the picture.
+    c.o.visible = !(
+      wait?.mode === 'off' &&
+      c.gone < 12 &&
+      Math.hypot(c.o.position.x - cam.position.x, c.o.position.z - cam.position.z) < W.NEAR
+    )
     // Those who have just got off ski out as you do.
     if (c.gone < 12)
       for (const i of [0, 1]) {
@@ -1003,6 +1009,7 @@ function moveOn() {
   intro += gone
   notice.until += gone
   late += gone
+  if (steady) steady.until += gone
   if (dead) dead += gone
   last = performance.now()
   level({ still: false })
@@ -1108,10 +1115,10 @@ const mind = W.newMind(),
     // No tool looks at this mountain, so the way off is worked out here.
     ...(() => {
       const top = { x: LIFT.x, z: LIFT.z1, fx: 0, fz: -1, s: -1, put: frameAt(LIFT.x, LIFT.z1, 0, 1) },
-        { from, yaw, under } = W.stepping(top, 'chair'),
+        { from, yaw, under, post } = W.stepping(top, 'chair'),
         free = (x, z, r) => !world.wall({ x, y: world.height(x, z) + 0.5, z }, r),
         out = W.wayOut(from, yaw, { height: world.height, runs: W.known(world.runs), free, under })
-      return { off: { ...out, ...W.trail(W.curve(from, yaw, out.to, out.yaw)) } }
+      return { off: { ...out, under, post, ...W.trail(W.curve(from, yaw, out.to, out.yaw)) } }
     })(),
   }
 let steady = null // where the view stays for a moment after you have got off, and until when
@@ -1166,14 +1173,14 @@ function settle() {
 function stepQueue(now, dt) {
   acc = 0
   if (wait.mode === 'off') {
-    if (!W.moveOff(wait, me, dt, asked(), onSnow)) return
+    if (!W.moveOff(wait, me, dt, asked(dt), onSnow)) return
     steady = { gaze: home.off.gaze, until: performance.now() + 3000 }
     wait = null
     return
   }
   const { lane: l } = wait,
     left = wait.ticket - now,
-    said = W.moveIn(wait, me, dt, asked(), wait.mode === 'quit' ? 0 : queue.due(l, left), onSnow)
+    said = W.moveIn(wait, me, dt, asked(dt), wait.mode === 'quit' ? 0 : queue.due(l, left), onSnow)
   if (said === 'quit') return giveUp()
   if (said === 'free') {
     giveUp()
@@ -1342,7 +1349,7 @@ function frame(now) {
       if (doll.since > 14) dead = performance.now()
     } else if (doll.since > 6 || (doll.since > 2.4 && doll.speed < 0.5)) getUp()
   } else if (rides?.on) {
-    rides.step(me, sec, dt, asked(), rig)
+    rides.step(me, sec, dt, asked(dt), rig)
     acc = 0
   } else if (wait) stepQueue(chair, dt)
   else if (map || pause.on) acc = 0
@@ -1547,8 +1554,9 @@ function aim(body, speed, dt) {
             : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
               ? ahead
               : rig.yaw
-    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, off ? 0 : 1.9)
-    else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait && !off ? 1.9 : 0)
+    const room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw)
+    if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, true, off ? 0 : 1.9, room)
+    else chase(rig, body, yaw, speed, dt, world.height, !!wait || walking, wait && !off ? 1.9 : 0, room)
   }
   fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
   cam.position.copy(rig.eye)

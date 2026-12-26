@@ -318,8 +318,9 @@ export function caught(me, door, mind, ask, dt, world, pick = (all) => all[0]) {
       for (let i = 2; i < (lane.mouth ?? 3); i++) {
         const s = entered(lane, i, x, z, door.lanes.length > 1 ? 0.76 : 1.4)
         if (s < 0) continue
+        // Whoever only crosses the ropes on their way down a run goes on, unless they are nearly standing.
         const { yaw } = spot(lane, s)
-        if (me.v.x * sin(yaw) + me.v.z * cos(yaw) > -0.3) return { lane, s }
+        if (me.v.x * sin(yaw) + me.v.z * cos(yaw) > (speed > 3 ? speed / 2 : -0.3)) return { lane, s }
       }
   if (d > JOIN.slow.near || mind.left || mind.rest > 0) {
     if (mind.door === door) mind.held = 0
@@ -419,7 +420,12 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
     const { path } = q,
       left = path.long - q.d,
       need = wrap(path.spot(q.d + 3).yaw - me.yaw)
-    q.aside = abs(ask.turn) > 0.7 && (abs(need) < 0.15 || need * ask.turn < 0) ? q.aside + dt : 0
+    // A key that is held gets to 0.45 at once and to the whole of a turn only later. Whoever still steers towards the queue, as they
+    // did when they were taken in, has not changed their mind either.
+    const steers = abs(ask.turn) > 0.4 ? Math.sign(ask.turn) : 0
+    q.came ??= steers
+    if (steers !== q.came) q.came = 0
+    q.aside = steers && !q.came && (abs(need) < 0.15 || need * ask.turn < 0) ? q.aside + dt : 0
     if (q.back > BACK || q.aside > AWAY) return 'free'
     const brake = clamp((q.v * q.v - WALK * WALK) / (2 * max(left, 0.5)), 1.5, 9)
     q.v = mouth + left < most ? max(0, q.v - 5 * dt) : q.v > WALK ? max(WALK, q.v - brake * dt) : min(WALK, q.v + 3 * dt)
@@ -483,6 +489,12 @@ export function stepping(end, kind) {
       const v = (px - x) * fx + (pz - z) * fz,
         u = (pz - z) * fx - (px - x) * fz
       return abs(u) >= 4.8 + r || v < -9.8 - r ? 0 : v > 1 ? 2 : 1
+    },
+    // Whether a place is within `r` metres of what holds the wheel and the roof.
+    post(px, pz, r) {
+      const v = (px - x) * fx + (pz - z) * fz,
+        u = (pz - z) * fx - (px - x) * fz
+      return hypot(u, v) < 0.5 + r || (kind !== 'drag' && abs(u) < 1.5 + r && abs(v + 7.5) < 1.5 + r)
     },
   }
 }
@@ -644,6 +656,16 @@ export function leaving(way, side, secs) {
 }
 // Which way to look while on it.
 export const looks = ({ way, d }) => (d < way.look ? way.spot(d + 3).yaw : way.gaze)
+export const NEAR = 2.8 // metres. An empty chair this near to the camera is not drawn at the top.
+// How far behind somebody the view may be when they look along `yaw`. Under the roof at the top it stays close, and before the posts
+// that hold it, or those would fill the picture.
+export function roomBehind(way, { x, z }, yaw) {
+  if (!way?.under || hypot(way.pts[0][0] - x, way.pts[0][1] - z) > 20) return Infinity
+  const at = (f, d, r) => f(x - sin(yaw) * d, z - cos(yaw) * d, r)
+  if (![2, 3.5, 5, 6.5].some((d) => at(way.under, d, 1))) return Infinity
+  for (let d = 0.8; d < 3.4; d += 0.2) if (at(way.post, d, 0.5)) return max(1.4, d - 0.2)
+  return 3.4
+}
 // Moves somebody by one frame on their way off. It says whether they are on their own now.
 export function moveOff(q, me, dt, ask, { floor, normal }) {
   q.t += dt
