@@ -25,6 +25,7 @@ test('the stick steers as a thumb does', () => {
 })
 test('the buttons are found, and a trigger counts once it is half way down', () => {
   assert.ok(read(made([0, 0, 0, 0], [0])).held.act)
+  assert.ok(read(made([0, 0, 0, 0], [2])).held.use && !read(made([0, 0, 0, 0], [2])).held.act, 'the left button is only for what is offered')
   assert.ok(read(made([0, 0, 0, 0], [5])).held.shape && read(made([0, 0, 0, 0], [1])).held.flick)
   const more = read(made([0, 0, 0, 0], [3, 4, 10])).held
   assert.ok(more.view && more.photo && more.sprint)
@@ -52,4 +53,5 @@ test('the words name the button that is on the pad', () => {
   assert.equal(labels('DualSense Wireless Controller (Vendor: 054c Product: 0ce6)').act, 'Cross')
   assert.equal(labels('Pro Controller (Vendor: 057e Product: 2009)').act, 'B')
   assert.equal(labels('Xbox Wireless Controller').act, 'A')
+  assert.equal(labels('Xbox Wireless Controller').use, 'X')
 })

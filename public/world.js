@@ -1,6 +1,7 @@
 // The first mountain: its heights, its runs and its trees. A worker makes it, and workers cannot find three.js, so nothing
 // here may need that.
 import { area } from './areas.js'
+import { solidity } from './solids.js'
 export const S = area().size, // how many heights lie along each side of the ground that is kept ready
   HALF = S / 2,
   CELL = area().cell // metres from one of them to the next
@@ -517,9 +518,11 @@ export function make() {
 }
 export const build = () => open(make())
 
-// Everything that you can run into. Trees are [x, y, z, height, a number of its own].
+// Everything that you can run into. Trees are [x, y, z, height, a number of its own]. A building has a place, a size, a turn, a `top`
+// and a `reach`, which is how far it goes from its middle. It may also have `parts`, which say more closely what is solid: see solids.js.
 export function obstacles() {
   const solids = [],
+    built = solidity(),
     hash = new Map(),
     key = (t) => (t[0] >> 3) + ',' + (t[2] >> 3),
     blocks = new Map() // the same as solids, by squares of 16 m
@@ -528,10 +531,22 @@ export function obstacles() {
     for (let a = (x - r) >> 4; a <= (x + r) >> 4; a++)
       for (let b = (z - r) >> 4; b <= (z + r) >> 4; b++) for (const s of blocks.get(a + ',' + b) || []) if (hit(s)) return s
   }
+  // Whatever has been put into `solids` since the last time.
+  let known = 0
+  const walls = () => {
+    for (; known < solids.length; known++) built.add(solids[known].parts || [solids[known]])
+    return built
+  }
   return {
     solids,
+    sight: (a, b) => walls().sight(a, b),
+    roof: (x, z) => walls().roof(x, z),
+    facing: built.facing,
+    // Pushes a point out of the buildings only, see solids.js.
+    push: (p, r, tall) => walls().push(p, r, tall),
     // Adds buildings to a place that has thousands of them. They are like those in `solids`, but only the near ones are looked at.
     build(list) {
+      built.add(list.flatMap((s) => s.parts || [s]))
       for (const s of list)
         for (let a = (s.x - s.reach) >> 4; a <= (s.x + s.reach) >> 4; a++)
           for (let b = (s.z - s.reach) >> 4; b <= (s.z + s.reach) >> 4; b++) {
@@ -557,15 +572,7 @@ export function obstacles() {
     },
     // Whether a point in the air is inside a building or within `r` of one, or in the crown of a tree if the `trees` count.
     within(x, y, z, r = 1, trees = true) {
-      const inside = (b) => {
-        if (y > b.top + r) return false
-        const dx = x - b.x,
-          dz = z - b.z,
-          c = Math.cos(b.a),
-          s = Math.sin(b.a)
-        return Math.abs(dx * c - dz * s) < b.w / 2 + r && Math.abs(dx * s + dz * c) < b.d / 2 + r
-      }
-      if (solids.some(inside) || hits(x, z, r, inside)) return true
+      if (walls().within(x, y, z, r)) return true
       if (!trees) return false
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++)
@@ -573,29 +580,10 @@ export function obstacles() {
             if (y < t[1] + t[3] && Math.hypot(x - t[0], z - t[2]) < 0.27 * (t[3] - Math.max(0, y - t[1])) + r) return true
       return false
     },
-    // Pushes a point out of any tree or building that it is inside, and returns the way out.
-    wall(p, r = 0.3) {
-      let out = null
-      const push = (b) => {
-        const dx = p.x - b.x,
-          dz = p.z - b.z
-        if (dx * dx + dz * dz > b.reach * b.reach || p.y > b.top) return false
-        const c = Math.cos(b.a),
-          s = Math.sin(b.a),
-          u = dx * c - dz * s,
-          v = dx * s + dz * c,
-          ou = b.w / 2 + r - Math.abs(u),
-          ov = b.d / 2 + r - Math.abs(v)
-        if (ou <= 0 || ov <= 0) return false
-        const n = ou < ov ? [Math.sign(u) || 1, 0, ou] : [0, Math.sign(v) || 1, ov],
-          nx = n[0] * c + n[1] * s,
-          nz = -n[0] * s + n[1] * c
-        p.x += nx * n[2]
-        p.z += nz * n[2]
-        out = { x: nx, y: 0, z: nz }
-        return true
-      }
-      if (solids.some(push) || hits(p.x, p.z, 0, push)) return out
+    // Pushes somebody who is `tall` out of any tree or building that they are inside, and returns the way out.
+    wall(p, r = 0.3, tall = 1.75) {
+      const out = walls().push(p, r, tall)
+      if (out) return out
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++)
           for (const t of hash.get((p.x >> 3) + a + ',' + ((p.z >> 3) + b)) || []) {

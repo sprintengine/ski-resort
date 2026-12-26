@@ -41,7 +41,9 @@ function place({ missing = [], twice = false } = {}) {
           for (let i = 0; i < N; i++) H[j * N + i] = real(WEST + c * LONG + i * 2, NORTH + r * LONG + j * 2)
         const trees = new Float32Array([WEST + c * LONG + 100, 0, NORTH + r * LONG + 100, 9, 0.5, 0]),
           pictures = { tall: H, lane: new Uint16Array(N * N), ground: small, track: small.slice(0, 4) }
-        worker.onmessage({ data: { piece: { key: m.key, H, M: new Uint8Array(N * N), trees, houses: [], pictures } } })
+        // A road lies along the west side of every piece.
+        const R = Uint8Array.from({ length: N * N }, (_, i) => (i % N < 6 ? 255 : 0))
+        worker.onmessage({ data: { piece: { key: m.key, H, M: new Uint8Array(N * N), R, trees, houses: [], pictures } } })
       }
     },
     flat = { x: -13000, z: -13000, cell: 1000, w: 27, h: 27, H: new Float32Array(27 * 27).fill(FAR) },
@@ -79,6 +81,12 @@ test('the ground is there when you arrive, and the coarse map lies beyond it', a
   ])
     assert.ok(near(world.height(x, z), real(x, z)))
   assert.equal(world.height(5000, 5000), FAR)
+  const west = WEST + Math.floor((-1400 - WEST) / LONG) * LONG
+  assert.deepEqual(
+    [4, 40].map((x) => world.road(west + x, -2000)),
+    [1, 0],
+  )
+  assert.equal(world.road(west + 4, 5000), 0)
 })
 // Stays there for a while, until everything in the square has come.
 async function stay({ world, shaded, answer }, x, z, frames = 1500) {

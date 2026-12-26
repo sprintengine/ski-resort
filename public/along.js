@@ -114,8 +114,56 @@ const survey = once((runs) => {
 })
 
 const NONE = []
+// The roads, as points that know which others are on the same one. A road goes both ways, and has no name, no colour and no crowd.
+const streets = once((ways) => {
+  const all = { x: [], z: [], w: [], first: [], last: [], grid: grid(24) }
+  for (const pts of ways) {
+    const first = all.x.length
+    pts.forEach(([x, z, w], i) => {
+      all.grid.add(x, z, first + i)
+      all.x.push(x)
+      all.z.push(z)
+      all.w.push(w)
+      all.first.push(first)
+      all.last.push(first + pts.length - 1)
+    })
+  }
+  return all
+})
+// The road that somebody is on, if there is one: how much they are on it, and the way to look, which is to a place on the road ahead of
+// them. `seen` is the way that they look now, for somebody who stands.
+const NOWHERE = { on: 0, view: 0 }
+function street(ways, x, z, moved, pace, seen) {
+  if (!ways?.length) return NOWHERE
+  const all = streets(ways),
+    [u, v] = pace > 1 ? [moved[0] / pace, moved[1] / pace] : [Math.sin(seen), Math.cos(seen)]
+  let best = null
+  for (const i of all.grid.near(x, z)) {
+    const d = Math.hypot(all.x[i] - x, all.z[i] - z)
+    if (d > all.w[i] + 5) continue
+    for (const s of [-1, 1]) {
+      const k = i + s
+      if (k < all.first[i] || k > all.last[i]) continue
+      // Whichever road leads on the way that they are going, and that is not about to end.
+      const [a, b] = [all.x[k] - all.x[i], all.z[k] - all.z[i]],
+        cost = d / 6 - (1.5 * (a * u + b * v)) / (Math.hypot(a, b) || 1)
+      if (!best || cost < best.cost) best = { i, s, d, cost }
+    }
+  }
+  if (!best || best.cost > 0) return NOWHERE
+  const { s, d } = best,
+    far = 9 + 1.1 * Math.min(pace, 20)
+  let i = best.i
+  while (i + s >= all.first[best.i] && i + s <= all.last[best.i] && Math.hypot(all.x[i] - x, all.z[i] - z) < far) i += s
+  const ahead = [all.x[i] - x, all.z[i] - z],
+    long = Math.hypot(...ahead)
+  // Close to its end there is nothing left to look at, so the next road or the way that they go takes over.
+  return { on: (1 - smooth(all.w[best.i], all.w[best.i] + 5, d)) * smooth(3, 7, long), view: Math.atan2(...ahead) }
+}
+
 // The run that someone is on, and which way it goes. `moved` is how they have been moving, in metres a second and over the last
-// few seconds, and `was` is the last answer. In the new answer `at` is the place along the runs, or -1. `view` is the way to
+// few seconds, and `was` is the last answer. In the new answer `at` is the place along the runs, or -1, and `on` says how
+// much a run or a road leads them. `view` is the way to
 // look, which is further ahead the faster they go, because the camera comes round slowly. `sure` is how clear it is which run
 // they are taking, from 0 to 1. Until it is, they look the way that they are moving, and no run holds on to them. `clear` says
 // how much better one run fits than the others and how well they go along it, also from 0 to 1.
@@ -152,11 +200,15 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
     // Someone who goes the wrong way along a run looks where they are going.
     on = (1 - smooth(runs.w[i], runs.w[i] + SIGHT, d)) * smooth(-0.7, -0.2, agrees(i))
   }
-  // Off the runs nothing says which way to go but the skier, so the view follows the way that they are moving. While they are too slow
-  // to be going anywhere, it stays as it was.
+  // Off the runs and the roads nothing says which way to go but the skier, so the view follows the way that they are moving. While they
+  // are too slow to be going anywhere, it stays as it was.
   const [a, b] = moved,
-    free = pace && ((1 - on) * smooth(1.5, 4, pace)) / pace,
-    keep = 1 - on - free * pace
+    lane = street(world.ways, x, z, moved, pace, was.view),
+    // A run leads the view where there is one. On a road beside it the road does.
+    road = best && best.d < runs.w[best.i] ? 0 : lane.on
+  on *= 1 - road
+  const free = pace && ((1 - on - road) * smooth(1.5, 4, pace)) / pace,
+    keep = 1 - on - road - free * pace
   let run = 0
   if (best) {
     const k = Math.min(at + (10 + 1.6 * Math.min(pace, 25)) / STEP, runs.last[best.i]),
@@ -167,10 +219,10 @@ export function along(world, x, z, moved = [0, 0], was = { at: -1, view: 0, sure
   const sure = smooth(0, 1, was.sure),
     go = pace ? (1 - sure) / pace : 0,
     view = Math.atan2(
-      (Math.sin(run) * on + a * free + Math.sin(was.view) * keep) * sure + moved[0] * go,
-      (Math.cos(run) * on + b * free + Math.cos(was.view) * keep) * sure + moved[1] * go,
+      (Math.sin(run) * on + Math.sin(lane.view) * road + a * free + Math.sin(was.view) * keep) * sure + moved[0] * go,
+      (Math.cos(run) * on + Math.cos(lane.view) * road + b * free + Math.cos(was.view) * keep) * sure + moved[1] * go,
     )
-  return { at, on, view, clear: best ? smooth(0.1, 0.3, next - first) * smooth(0.75, 0.95, agrees(best.i)) : 1 }
+  return { at, on: on + road, view, clear: best ? smooth(0.1, 0.3, next - first) * smooth(0.75, 0.95, agrees(best.i)) : 1 }
 }
 
 // What is remembered of where someone has been going. It is told where they are in every frame, and never which way their

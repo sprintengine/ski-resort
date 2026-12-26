@@ -49,6 +49,8 @@ let chosen = linked,
   from = asked.get('from')
 export const area = () => chosen || AREAS[0]
 export const start = () => area().starts.find((s) => s.id === from) || area().starts[0]
+// Whether anybody has said where the day begins.
+export const named = () => area().starts.some((s) => s.id === from)
 export function choose(id, place) {
   chosen = find(id) || chosen
   from = place

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { blocks, firm, MOST, PLOT, shape, SHAPES } from '../public/blocks.js'
-import { newSkier, pitch, ROCK, rocky, step } from '../public/ski.js'
+import { calm, DEADLY, fallen, newSkier, pitch, ROCK, rocky, step } from '../public/ski.js'
 import { ragdoll } from '../public/skier.js'
 import { FIRST, unpack } from '../public/unpack.js'
 import { build } from '../public/world.js'
@@ -87,6 +87,116 @@ test('over a high cliff there is no way back, and a jump that ends well is left 
   const edge = (drop, below) => ground((z) => (z < 5 ? 0 : z < 6 ? -drop * (z - 5) : -drop - (z - 6) * tan(below)))
   assert.equal(ski(edge(80, 10), {}, 4, 12).why, 'drop')
   assert.equal(ski(edge(5, 25), {}, 3, 12).why, undefined)
+})
+// A body falls a little differently every time, and a test should not.
+let seed = 11
+Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+// Goes over an edge at `speed`, down so many metres of wall and out onto a gentle slope below it, getting up again as the game lets them.
+function over(high, degrees, speed, input = {}) {
+  const long = high / tan(degrees),
+    world = ground((z) => (z < 2 ? 0 : z < 2 + long ? -(z - 2) * tan(degrees) : -high - (z - 2 - long) * tan(12)))
+  let me = newSkier(0, 0, world),
+    doll = null,
+    fatal = false
+  me.v.set(0, 0, speed)
+  for (let i = 0; i < 25 * 120; i++) {
+    if (doll) {
+      doll.step(1 / 120)
+      const { x, y, z } = doll.hip,
+        dead = fallen(me, world, doll.hip, y < world.height(x, z) + 0.6, 1 / 120)
+      if (fatal ? !doll.flail : dead) return 'dead'
+      if (doll.since > 2.4 && doll.speed < 0.5 && !rocky(world, x, z)) {
+        me.p.set(x, world.height(x, z), z)
+        me.v.set(0, 0, 1)
+        me.ground = null
+        me.air = false
+        calm(me)
+        doll = null
+      }
+    } else
+      step(me, { ...still, ...input }, world, 1 / 120, (what, _, why) => {
+        if (what !== 'crash') return
+        const o = new THREE.Object3D()
+        o.position.copy(me.p)
+        o.show = () => {}
+        fatal = why === 'drop'
+        doll = ragdoll(o, me.v.clone(), world, fatal)
+        me.v.set(0, 0, 0)
+      })
+  }
+  return (doll?.hip || me.p).z > 2 + long ? 'alive' : 'never went over'
+}
+test('a wall is deadly by how high it is, however steep it is and however fast somebody goes over it', () => {
+  for (const degrees of [58, 65, 75, 82])
+    for (const speed of [3, 6, 12, 20])
+      for (const input of [{}, { forward: true }, { tuck: true }]) {
+        const at = `${degrees} degrees at ${speed} m/s with ${JSON.stringify(input)}`
+        for (const high of [8, 14]) assert.notEqual(over(high, degrees, speed, input), 'dead', `${high} m, ${at}`)
+        for (const high of [30, 60]) assert.notEqual(over(high, degrees, speed, input), 'alive', `${high} m, ${at}`)
+        if (speed > 5) assert.equal(over(40, degrees, speed, input), 'dead', at)
+      }
+})
+test('rock counts on through a knock on the way, and only snow under the feet begins it again', () => {
+  const wall = ground((z) => -z * 2),
+    me = newSkier(0, 0, wall),
+    go = (world, from, to, down) => {
+      let dead = false
+      for (let z = from; z <= to; z += 0.1) dead = fallen(me, world, { x: 0, z }, down(z), 1 / 60) || dead
+      return dead
+    }
+  assert.equal(
+    go(wall, 0, DEADLY / 2 - 0.5, () => false),
+    false,
+  )
+  assert.ok(me.below > DEADLY - 2)
+  assert.equal(
+    go(wall, DEADLY / 2 - 0.4, DEADLY / 2 + 2, () => false),
+    false,
+    'it is the ground that kills',
+  )
+  assert.equal(
+    go(wall, DEADLY / 2 + 2, DEADLY / 2 + 2.1, () => true),
+    true,
+  )
+  me.ground = null
+  go(
+    ground(() => 0),
+    0,
+    5,
+    () => true,
+  )
+  assert.equal(me.below, 0)
+  // Somebody who flies across a deep gully comes to the other side of it as high as they were.
+  const gully = ground((z) => -Math.max(0, 30 - Math.abs(z - 20) * 2))
+  me.ground = null
+  assert.equal(
+    go(gully, 0, 40, (z) => z > 39.5),
+    false,
+  )
+  assert.ok(me.below < 3, `${me.below}`)
+})
+test('a long jump down a steep run is not a cliff, and nobody gets up from a fall of forty metres onto flat snow', () => {
+  const jump = ground((z) => (z < 5 ? 0 : -(z - 5) * tan(36)), 1),
+    { why, me } = ski(jump, {}, 2.6, 22)
+  assert.ok(why === undefined || why === 'fall', why)
+  assert.equal(me.below, 0)
+  assert.equal(
+    ski(
+      ground((z) => (z < 5 ? 0 : z < 13 ? -(z - 5) * 5 : -40), 1),
+      {},
+      5,
+      25,
+    ).why,
+    'drop',
+  )
+})
+test('the skis scrape and brake for a moment before they go', () => {
+  const heard = [],
+    world = ground((z) => -z * tan(54)),
+    me = newSkier(0, 0, world)
+  me.v.set(0, 0, 3)
+  for (let i = 0; i < 120 && !heard.includes('crash'); i++) step(me, still, world, 1 / 120, (what) => heard.push(what))
+  assert.ok(heard.indexOf('scrape') >= 0 && heard.indexOf('scrape') < heard.indexOf('crash'), heard.join())
 })
 test('no run is anywhere near as steep as rock', async () => {
   const world = build()

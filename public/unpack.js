@@ -116,3 +116,27 @@ export async function unpackFar(data) {
   }
   return { near: read(8), rim: read(32) }
 }
+// A smooth line through the points of a run, as [x, z, half the width] at least a metre and a half apart, one after another.
+export function trace(q) {
+  const out = []
+  let x = 1e9,
+    z = 1e9
+  for (let i = 0; i < q.length - 1; i++) {
+    const [a, b, c, d] = [-1, 0, 1, 2].map((k) => q[Math.max(0, Math.min(q.length - 1, i + k))]),
+      n = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.3))
+    for (let k = 0; k < n; k++) {
+      const t = k / n,
+        at = (j) =>
+          0.5 *
+          (2 * b[j] +
+            (c[j] - a[j]) * t +
+            (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t +
+            (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t),
+        u = at(0),
+        v = at(1)
+      if (Math.hypot(u - x, v - z) < 1.5) continue
+      out.push((x = u), (z = v), b[2] + (c[2] - b[2]) * t)
+    }
+  }
+  return new Float32Array(out)
+}
