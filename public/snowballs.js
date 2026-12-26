@@ -1,8 +1,8 @@
-// Snowballs in the game: the one in your hand, the ring round whoever it would go to, and all of those in the air. ball.js knows how they fly
-// and riders.js how an arm throws one.
+// Snowballs in the game: the one in your hand, the ring round whoever it would go to or the dot to aim with, and all of those
+// in the air. ball.js knows how they fly and riders.js how an arm throws one.
 import * as THREE from 'three'
-import { aiming, fly, hand, HIT, LASTS, LEAVES, sight, SWING } from './ball.js'
-import { stands } from './crowd.js'
+import { aiming, fly, hand, HIT, LASTS, lead, LEAVES, pointed, sight, SWING, WIDELY } from './ball.js'
+import { at as whereabouts, stands } from './crowd.js'
 import { BALL, ELSEWHERE, FALLEN, HIT as HURT, OPENBALL } from './flags.js'
 import { input } from './input.js'
 import { copies, tint } from './paint.js'
@@ -44,6 +44,7 @@ const RING = `<svg viewBox="0 0 100 100"><g>${[0.1, 2.2, 4.3].map((a) => stroke(
 //   can()          whether you have a hand free and snow under you, and `ice()` whether that is only ice
 //   has()          whether nothing has knocked the ball out of your hand
 //   look()         which way you look, in radians
+//   points()       whether the player aims with the mouse, and gets a dot instead of the ring
 //   clash          what clash.js has made
 //   bit(p, v, size, life, soft, tone)   one bit of snow
 //   always(x, z)   those whom nothing knocks over, and `says(who)` is for what one of them has to say about it
@@ -56,9 +57,11 @@ export function snowballs(scene, world, game) {
     list = [],
     drawn = copies(scene, lump(), MOST),
     ring = document.querySelector('#lock'),
+    dot = document.querySelector('#dot'),
     [, label, cry] = [...((ring.innerHTML = `${RING}<b></b><i></i>`), ring.children)],
     old = load('snowballs')
   let lock = null,
+    marked = null, // whom the dot was on when the arm began to throw
     was = null,
     snapped = false,
     told = old.told || 0,
@@ -118,18 +121,56 @@ export function snowballs(scene, world, game) {
   // Where the ball in somebody's hand is, in the world.
   const inHand = (body) => body.J?.ball && body.J.ball.clone().applyQuaternion(body.quaternion).add(body.position)
 
-  function throws() {
+  // What the dot is on: somebody, or else a place.
+  function under() {
+    const way = cam.getWorldDirection(V()),
+      eye = cam.position,
+      from = Math.max(0, V(me.p.x, me.p.y + CHEST, me.p.z).sub(eye).dot(way)),
+      at = V()
+    let to = from + 1
+    // Here the way ends in the snow, in a wall or in the air.
+    for (; to < from + 60; to += 0.5) {
+      at.copy(eye).addScaledVector(way, to)
+      if (at.y < world.height(at.x, at.z) || world.wall(at.clone(), 0.05)) break
+    }
+    return { o: pointed(eye, way, list, from, to), at }
+  }
+  // Where somebody will be in `t` seconds. The crowd follows its courses, so their next turn is known. Anybody else just goes on.
+  function soon({ who, friend, always }, sec) {
+    const { x, y, z, vx, vz } = live(who, friend),
+      up = y - world.height(x, z),
+      now = {},
+      then = {}
+    if (!friend && !always) whereabouts(who, sec, now)
+    return (t) => {
+      let dx = vx * t,
+        dz = vz * t
+      if (now.speed !== undefined) {
+        whereabouts(who, sec + t, then)
+        if (then.lap === now.lap) [dx, dz] = [then.x - now.x, then.z - now.z]
+      }
+      return { x: x + dx, y: world.height(x + dx, z + dz) + up, z: z + dz }
+    }
+  }
+  function aimedAt(from, sec) {
+    const still = marked && list.find((o) => o.who === marked.who),
+      { o, at } = still ? { o: still } : under()
+    return o ? { to: { who: o.who, o }, v: lead(from, me.v, soon(o, sec)) } : { v: lead(from, me.v, () => at) }
+  }
+  function throws(dotted, sec) {
     const from = inHand(game.body()) || V(me.p.x, me.p.y + 1.6, me.p.z),
-      to = lock,
+      shot = dotted && aimedAt(from, sec),
+      to = shot ? shot.to : lock,
       aimed = to && live(to.who, to.o.friend),
       yaw = aimed ? Math.atan2(aimed.x - from.x, aimed.z - from.z) : game.look(),
       up = aimed ? 0.1 : 0.16 - 0.5 * Math.max(0, -slope(yaw)),
       fast = aimed ? 30 : STRAIGHT,
       v = V(Math.sin(yaw) * Math.cos(up), Math.sin(up), Math.cos(yaw) * Math.cos(up)).multiplyScalar(fast).addScaledVector(me.v, aimed ? 0.5 : 1)
+    if (shot) v.copy(shot.v)
     v.clampLength(0, 78)
-    flying.push({ x: from.x, y: from.y, z: from.z, vx: v.x, vy: v.y, vz: v.z, age: 0, at: 0, mine: true, who: to?.who, friend: to?.o.friend })
+    flying.push({ x: from.x, y: from.y, z: from.z, vx: v.x, vy: v.y, vz: v.z, age: 0, at: 0, mine: true, ...(shot ? { mark: to?.who } : { who: to?.who, friend: to?.o.friend }) })
     whoosh()
-    if (told < TELLS && to) save('snowballs', { ...load('snowballs'), told: ++told })
+    if (told < TELLS && lock) save('snowballs', { ...load('snowballs'), told: ++told })
     const r = (n) => Math.round(n * 100) / 100
     clash
       .shared()
@@ -138,7 +179,10 @@ export function snowballs(scene, world, game) {
   const slope = (yaw) => (world.height(me.p.x + 12 * Math.sin(yaw), me.p.z + 12 * Math.cos(yaw)) - me.p.y) / 12
   // Who a ball that goes nowhere in particular flies into.
   const struck = (b) =>
-    list.find((o) => Math.hypot(o.x - b.x, o.z - b.z) < 0.8 && Math.abs(o.y - b.y) < 1.1)
+    list.find((o) => {
+      const { x, y, z } = o.friend && o.who === b.mark ? live(o.who, true) : o
+      return Math.hypot(x - b.x, z - b.z) < (o.who === b.mark ? WIDELY : 0.8) && Math.abs(y - b.y) < 1.1
+    })
 
   function hit(b, who, friend, sec) {
     const v = V(b.vx, 0, b.vz).setLength(PUSH),
@@ -252,6 +296,10 @@ export function snowballs(scene, world, game) {
     get lock() {
       return lock
     },
+    // Whether the dot is there, so that the view must stay where the player points it.
+    get dotted() {
+      return mine.full && game.points()
+    },
     arm: () => mine.arm(),
     // For the button and the key.
     ready: () => game.can() && (!!mine.how || !game.ice()),
@@ -279,11 +327,13 @@ export function snowballs(scene, world, game) {
       }
       if (before !== 'scoop' && mine.how === 'scoop') tread(0.35)
       if (said === 'got') tread(0.2)
-      lock = (mine.full || said === 'throw') && game.can() ? aim.step(dt, me.p, game.look(), all, sees) : aim.drop()
+      const dotted = game.points()
+      if (mine.how === 'throw' && before !== 'throw') marked = dotted ? under().o : null
+      lock = !dotted && (mine.full || said === 'throw') && game.can() ? aim.step(dt, me.p, game.look(), all, sees) : aim.drop()
       if (lock?.sure === 1 && (!snapped || was !== lock.who)) click()
       snapped = lock?.sure === 1
       was = lock?.who
-      if (said === 'throw') throws()
+      if (said === 'throw') throws(dotted, sec)
       advance(dt, sec)
       if (waiting) {
         const { who } = waiting
@@ -318,6 +368,7 @@ export function snowballs(scene, world, game) {
         }
       for (const b of flying) one(b, b.age)
       drawn.end()
+      dot.hidden = !(mine.full && game.points())
       mark(dt, calm.matches)
     },
     // Somebody else has thrown one. The one who threw it says whether it hit.

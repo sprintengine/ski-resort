@@ -59,7 +59,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
 | Talk to somebody, or use what is in front of you, such as the sign of a timed run | E |
-| Pick up a snowball, and throw it at whoever has the ring round them | F, and F again |
+| Pick up a snowball, and throw it at whatever the dot is on | F, and F again or a click |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
 | Turn the sound and music off and on | N |
@@ -155,7 +155,9 @@ turns. Beginners keep to the easy runs. They have no eyes for you, so leave them
 Whoever you ski into feels it as much as you do. A slow bump is only a brush, a faster one makes you stagger, and a fast one puts you both
 down in a burst of snow, with the skis flying. The people of the mountain get up again and ski on.
 
-For a snowball, come within 32 m of somebody. A ring closes round the nearest one in front of you, and the ball finds its own way to them.
+For a snowball, come within 32 m of somebody. With a mouse you aim yourself: put the dot in the middle of the picture on them and throw. The
+throw allows for how fast you both go. With a thumb or a pad, in the view from the drone, or when the mouse does not look round, a ring
+closes round the nearest one in front of you, and the ball finds its own way to them.
 Your hits are counted.
 The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
 
@@ -364,7 +366,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/contact.js` knows when two people touch, how hard, and when somebody has to be left in peace. `public/clash.js` lets that happen to
   you, the crowd and your friends. Everybody decides for themselves whether they fall, and says so with `OPEN` in `public/flags.js`, so
   nothing happens with an older version of the game or of the server. `public/dolls.js` throws the people of the crowd about.
-- `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it and the ring.
+- `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.

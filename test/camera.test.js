@@ -114,3 +114,28 @@ test('it comes round beside whoever is about to sit down on a lift, and goes bac
   }
   assert.ok(jump < 0.8, `it jumps ${jump}`)
 })
+test('whoever aims a snowball can point at people up and down the slope, and the view stays until it is thrown', () => {
+  for (const steep of [-0.6, -0.35, 0, 0.35, 0.6])
+    for (const far of [5, 15, 32]) {
+      const slope = (x, z) => z * steep,
+        rig = newRig(),
+        p = new THREE.Vector3(),
+        go = (n, aims) => {
+          for (let i = 0; i < n; i++) chase(rig, p, 0, 5, 1 / 60, slope, { aims })
+        },
+        pitch = () => Math.atan2(rig.at.y - rig.eye.y, Math.hypot(rig.at.x - rig.eye.x, rig.at.z - rig.eye.z)),
+        off = () => pitch() - Math.atan2(slope(0, far) + 1.15 - rig.eye.y, Math.hypot(rig.eye.x, far - rig.eye.z))
+      go(60, true)
+      for (let i = 0; i < 400; i++) {
+        drag(rig, 0, Math.max(-0.02, Math.min(0.02, off())))
+        go(1, true)
+      }
+      const metres = Math.abs(off()) * Math.hypot(rig.eye.x, far - rig.eye.z)
+      assert.ok(metres < 0.3, `${metres} m beside somebody at ${far} m on ${steep}`)
+      drag(rig, 0.5, 0)
+      go(200, true)
+      assert.ok(rig.look.yaw > 0.49)
+      go(400, false)
+      assert.ok(Math.abs(rig.look.yaw) < 0.05 && rig.look.up > -0.32 && rig.aims < 0.01)
+    }
+})

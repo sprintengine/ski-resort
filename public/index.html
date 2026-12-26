@@ -312,6 +312,8 @@
     #lock i { top: calc(var(--wide) * -0.75); font-style: normal; font-size: 34px; line-height: 1.05; white-space: nowrap; text-align: center; color: #fff6e6; opacity: 0 }
     #lock small { display: block; font-size: 17px; font-weight: 600; color: #ffd257 }
     #lock.cry i { animation: cry 1.5s cubic-bezier(0.2, 0.9, 0.3, 1) both }
+    /* What is thrown with the mouse goes to where this is. */
+    #dot { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%; background: #fff6e6; box-shadow: 0 0 0 2px #241a38b0; pointer-events: none }
     @keyframes turn { to { transform: rotate(360deg) } }
     @keyframes snap { from { scale: 1.35 } 60% { scale: 0.9 } }
     @keyframes cry { from { opacity: 0; transform: translateY(20px) scale(0.4) rotate(-9deg) } 12% { opacity: 1; transform: translateY(-24px) scale(1.12) rotate(-5deg) } 22%, 75% { opacity: 1; transform: translateY(-30px) rotate(-4deg) } to { opacity: 0; transform: translateY(-56px) rotate(-4deg) } }
@@ -879,6 +881,7 @@
   <canvas id="c"></canvas>
   <div id="tags"></div>
   <div id="lock" aria-hidden="true" hidden></div>
+  <div id="dot" aria-hidden="true" hidden></div>
   <div id="ahead"></div>
   <div id="dark"></div>
   <div id="clock"></div>

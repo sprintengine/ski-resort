@@ -1,7 +1,10 @@
 // Snowballs: who one would be thrown at, and how it flies. Nothing here knows the page or draws, so it can be tested by itself.
 export const FAR = 32, // metres in which somebody can be thrown at
   HIT = 0.75, // metres from the middle of a chest that count as a hit
+  WIDELY = 1.1, // the same, to the side, for a ball that does not turn towards them
   LASTS = 2.5 // seconds that one flies at most
+const REACH = 40, // metres in which the dot can be on somebody
+  THROWN = 36 // metres a second that an arm gives to a ball
 const WIDE = 0.75, // radians to each side of the view in which they are looked for
   NEAR = 10, // metres. Whoever is this close may be further to the side
   WIDER = 1.2,
@@ -85,6 +88,40 @@ export function fly(ball, target, dt) {
   ball.z += ball.vz * dt
   ball.age += dt
   return target ? Math.min(d, Math.hypot(target.x - ball.x, target.y - ball.y, target.z - ball.z)) : d
+}
+// With a mouse, the player aims with a dot in the middle of the picture instead, and the ball does not turn on its way.
+// Whom the dot is on: the camera is at `eye` and looks along `way`, which is one metre long. Only those count who are further along it than
+// `from`, where the thrower is, and not behind what it runs into at `to`. It need not be exact, and less so from far away.
+export function pointed(eye, way, all, from = 0, to = Infinity) {
+  let best = null,
+    least = 1
+  for (const o of all) {
+    const x = o.x - eye.x,
+      y = o.y - eye.y,
+      z = o.z - eye.z,
+      along = x * way.x + y * way.y + z * way.z
+    if (along < from + 1 || along > Math.min(to + 2, from + REACH)) continue
+    const off = Math.hypot(x - way.x * along, y - way.y * along, z - way.z * along) / (0.8 + 0.02 * along)
+    if (off < least) [best, least] = [o, off]
+  }
+  return best
+}
+// How a ball has to leave the hand at `from` to come down on somebody. `where(t)` is where they will be in `t` seconds, and `own` is how fast
+// the thrower goes, which the ball has as well.
+export function lead(from, own, where) {
+  let t = 0,
+    x,
+    y,
+    z
+  // How long it flies depends on where they will be by then, so each round is nearer to the truth than the one before.
+  for (let i = 0; i < 30; i++) {
+    const p = where(t)
+    x = p.x - from.x - own.x * t
+    y = p.y - from.y - own.y * t + 4.905 * t * t
+    z = p.z - from.z - own.z * t
+    t = Math.min(LASTS, Math.max(0.01, Math.hypot(x, y, z) / THROWN))
+  }
+  return { x: x / t + own.x, y: y / t + own.y, z: z / t + own.z }
 }
 // Whether the snow does not hide `b` from `a`, both of them { x, y, z } and at the height of a head.
 export function sight(height, a, b) {
