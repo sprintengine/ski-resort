@@ -3,12 +3,15 @@ import { area, start as chosen } from './areas.js'
 import { drawOn, LIFT, open, rnd } from './world.js'
 import * as paint from './paint.js'
 import * as clock from './clock.js'
-import { newSkier, press as pressFor, rocky, sheer, SOON, step, tapped, way } from './ski.js'
+import { calm, newSkier, press as pressFor, rocky, sheer, slant, SOON, step, tapped, way } from './ski.js'
 import { facing, OUTFITS, ragdoll, skier, stand, statue } from './skier.js'
+import { hold as holds } from './tricks.js'
+import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
+import { AIR, ELSEWHERE, FALLEN, LEFT, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK } from './flags.js'
 import { wildlife } from './wildlife.js'
-import { hear, mute, scream, silent, startSound, thud, tread } from './sound.js'
+import { hear, mute, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { thumbs } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
@@ -281,7 +284,7 @@ let playing = false, // until then the title or the model is in front
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, grab: 0, grip: 1, slant: 0 },
   fov = 60
 const rig = newRig(),
   course = newCourse(), // the way that you have been going, which the view follows
@@ -350,7 +353,7 @@ function heard(what, how, cause) {
   } else if (what === 'crash') {
     puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
     thud(clamp(how / 14, 0.4, 1))
-    doll = ragdoll(hero, v, world)
+    doll = ragdoll(hero, v, world, false, me.tumble)
     me.v.set(0, 0, 0)
     doll.fell = cause === 'fall'
     doll.rock = cause === 'rock'
@@ -363,6 +366,15 @@ function heard(what, how, cause) {
   } else if (what === 'boost') {
     puff(me.p, v.multiplyScalar(0.5), 26, 4)
     tread(0.6)
+  } else if (what === 'whirl') whoosh()
+  else if (what === 'trick') {
+    score.trick(how, cause)
+    if (cause.landing === 'clean') tread(0.8)
+    if (cause.landing === 'sketchy') puff(me.p, v, 30, 4)
+  } else if (what === 'jump') {
+    score.jump(how, cause)
+    const more = cause.landed && !lessons && score.hint(cause.air)
+    if (more) tell(more(pad.on ? 'pad' : touch.on ? 'touch' : 'keys', pad.names))
   } else if (what === 'pole') tread(0.35)
   else if (what === 'slip') tread(0.9)
 }
@@ -470,6 +482,7 @@ function getUp() {
   me.yaw = Math.atan2(n[0], n[2])
   me.v.set(n[0], 0, n[2])
   me.air = me.tuck = false
+  calm(me)
   me.edge = me.slip = me.slide = me.spin = me.over = me.charge = me.drive = me.flick = me.light = me.halt = me.pace = 0
   me.n.set(...n)
   doll = null
@@ -556,14 +569,6 @@ const ticketOf = (f) => {
   return s && s[9] & QUEUE && Number.isInteger(s[7]) ? s[7] * Math.sign(s[8]) : 0
 }
 const HOP = 0.1 // how far the skis come off the snow in a flick
-const RIDING = 1,
-  FALLEN = 2,
-  AIR = 4,
-  TUCK = 8,
-  QUEUE = 16,
-  LEFT = 32,
-  RIGHT = 64, // stepping round on the spot, when the number for the poles says how much
-  ELSEWHERE = 128 // on one of the rides in rides.js, which knows what the numbers mean
 function report(now) {
   if (!net || now - sent < 66) return
   sent = now
@@ -580,18 +585,22 @@ function report(now) {
         : [
             look.crouch,
             look.lean,
-            look.roll,
-            ride ? ride.i : wait ? wait.ticket : me.stride,
-            ride ? ride.seat : wait ? wait.l.side * queue.SEAT : Math.abs(me.pace) || me.poling,
+            look.roll + look.slant,
+            ride ? ride.i : wait ? wait.ticket : me.trick ? me.trick.flip.at : me.stride,
+            ride ? ride.seat : wait ? wait.l.side * queue.SEAT : me.trick ? 0 : Math.abs(me.pace) || me.poling,
           ]),
-      (rides?.on ? ELSEWHERE : 0) |
-        (ride ? RIDING : 0) |
-        (wait ? QUEUE : 0) |
-        (doll ? FALLEN : 0) |
-        (me.air ? AIR : 0) |
-        (me.tuck ? TUCK : 0) |
-        (ride || wait || rides?.on || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
-    ].map(r),
+    ]
+      .map(r)
+      .concat(
+        (rides?.on ? ELSEWHERE : 0) |
+          (ride ? RIDING : 0) |
+          (wait ? QUEUE : 0) |
+          (doll ? FALLEN : 0) |
+          (me.air ? AIR : 0) |
+          (me.tuck ? TUCK : 0) |
+          (me.trick && !doll && !ride && !wait && !rides?.on ? TRICK | shapeBits(me.trick.shape) : 0) |
+          (ride || wait || rides?.on || me.trick || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
+      ),
   )
 }
 function showFriends(now, dt) {
@@ -626,18 +635,27 @@ function showFriends(now, dt) {
         f.o.rotation.set(0, Math.PI, 0)
         f.o.pose({ sit: 1 })
       } else {
-        stand(f.o, p.clone().add(V(0, f.lift, 0)), flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)), yaw, roll)
+        stand(
+          f.o,
+          p.clone().add(V(0, f.lift, 0)),
+          flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)),
+          yaw,
+          roll,
+          flags & TRICK ? { flip: stride } : undefined,
+        )
+        holds((f.look ??= { grab: 0, grip: 1 }), flags & TRICK ? shapeOf(flags) : 0, dt)
         f.o.pose(
           flags & QUEUE
             ? { crouch: 0.08 }
             : {
                 crouch,
                 lean,
-                roll,
+                roll: flags & TRICK ? 0 : roll,
                 air: flags & AIR ? 1 : 0,
                 stride,
                 pole: flags & (LEFT | RIGHT) ? 0 : pole,
                 kick: kicks(f.v.length()),
+                ...f.look,
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
               },
@@ -754,7 +772,19 @@ function press(code) {
 const release = (code) => (key[code] = false)
 const touch = thumbs({ press, release })
 // What the one big button does now, by name. It has none when there is nothing for it to do.
-const does = () => (ride || rides?.skips ? 'Skip' : dead || wait || rides?.on ? '' : !doll ? 'Crouch' : canRise() ? 'Get up' : '')
+const does = () =>
+  ride || rides?.skips
+    ? 'Skip'
+    : dead || wait || rides?.on
+      ? ''
+      : doll
+        ? canRise()
+          ? 'Get up'
+          : ''
+        : inAir() && !me.kept?.tuck
+          ? 'Trick'
+          : 'Crouch'
+const inAir = () => me.air && me.airTime > 0.12 && !doll && !ride && !wait && !rides?.on
 if (pad.on) touch.hide() // it has been in use since the title
 pad.heard(() => {
   touch.hide()
@@ -765,7 +795,7 @@ let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 function asked(dt = 0) {
-  if (map) return { turn: 0, forward: false, back: false, tuck: false, quick: '' }
+  if (map) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, quick: '' }
   const thumb = pad.on ? pad : touch,
     back = !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
@@ -776,6 +806,8 @@ function asked(dt = 0) {
     forward: (!!key.KeyW || thumb.forward) && !(thumb.on && back),
     back,
     tuck: !!key.Space,
+    grab: !!(key.ShiftLeft || key.ShiftRight || thumb.grab),
+    shape: !!(key.KeyQ || thumb.shape),
     quick:
       (thumb.on
         ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
@@ -927,6 +959,7 @@ function enterQueue(now, sec) {
   wait.ticket = queue.ticketFor(l, s, now, lanes[l.side > 0 ? 1 : 0], held)
   held.add(wait.ticket * l.side)
   me.air = me.tuck = false
+  calm(me)
   me.edge =
     me.slip =
     me.slide =
@@ -1140,8 +1173,20 @@ function frame(now) {
     )
     look.crouch += (crouch - look.crouch) * ease(13, dt)
     look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
-    stand(hero, shown().add(V(0, look.lift + HOP * me.light, 0)), me.n, me.yaw, look.roll)
+    holds(look, me.trick?.shape || 0, dt)
+    look.slant += (slant(me.trick) - look.slant) * ease(12, dt)
+    look.roll += 0.1 * me.wobble * Math.sin(me.time * 13)
+    stand(
+      hero,
+      shown().add(V(0, look.lift + HOP * me.light, 0)),
+      me.n,
+      me.yaw,
+      look.roll + look.slant,
+      me.trick ? { flip: me.trick.flip.at } : undefined,
+    )
     hero.pose({
+      grab: look.grab,
+      grip: look.grip,
       crouch: look.crouch,
       lean: look.lean,
       air: me.air ? 1 : 0,
@@ -1184,7 +1229,8 @@ function frame(now) {
     pad.on ? 'pad' : touch.on ? 'touch' : 'keys',
     pad.names,
   )
-  touch.offer(does())
+  touch.offer(does(), inAir())
+  score.live(doll ? null : me.trick)
   const liftFar = !built ? 1e9 : Math.min(...[LIFT.z0, LIFT.z1].map((z) => Math.hypot(body.x - LIFT.x, body.z - z)))
   hear({
     hour,
@@ -1314,6 +1360,7 @@ window.G = {
   heard,
   seconds,
   look,
+  score,
   touch,
   openRides,
   rides: () => rides,

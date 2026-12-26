@@ -99,6 +99,42 @@ function play(name, volume, at, length) {
 const take = (name, takes, gap) => (volume) => play(name, volume, Math.floor(Math.random() * takes) * gap, gap)
 export const tread = take('step', 8, 0.7)
 export const thud = take('fall', 4, 1.2)
+// A rush of air for each whole turn. It is a piece of the wind that swells and dies away.
+export function whoosh() {
+  const g = play('wind', 0.0001, 1 + Math.random() * 3, 0.42)
+  if (!g) return
+  const t = ctx.currentTime
+  g.setValueAtTime(0.0001, t)
+  g.linearRampToValueAtTime(0.5, t + 0.14)
+  g.linearRampToValueAtTime(0.0001, t + 0.4)
+}
+// The only sounds that are not recordings: a few soft notes, like a small wooden bell, because no recording climbs with the points.
+const notes = (list, gap, volume) => {
+  if (!ctx || silent()) return
+  list.forEach((half, i) => {
+    const t = ctx.currentTime + i * gap,
+      g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.008)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
+    g.connect(out)
+    for (const [times, much] of [
+      [1, 1],
+      [3.9, 0.18],
+    ]) {
+      const o = ctx.createOscillator(),
+        part = ctx.createGain()
+      o.frequency.value = 523.25 * 2 ** (half / 12) * times
+      part.gain.value = much
+      o.connect(part).connect(g)
+      o.start(t)
+      o.stop(t + 0.55)
+    }
+  })
+}
+// One note more for each trick in the jump, and three that fall when they are lost.
+export const banked = (times) => notes([0, 4, 7, 12, 16, 19].slice(0, times + 1), 0.075, 0.16)
+export const lostAll = () => notes([-5, -9, -14], 0.13, 0.12)
 // A long way down. It gets quieter as you fall, and the answer is what ends it.
 const yell = take('scream', 2, 4)
 export function scream() {

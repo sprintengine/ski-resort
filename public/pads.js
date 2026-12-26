@@ -25,6 +25,7 @@ export function read({ axes, buttons, mapping }) {
       yes: b(0) || b(9),
       no: b(1),
       flick: b(1),
+      shape: b(4) || b(5),
       go: b(7),
       brake: b(6),
       together: b(3),
@@ -54,7 +55,7 @@ export function way({ x, y, held }) {
 }
 
 const KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' }
-const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 } }
+const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, grab: false, shape: false }
 const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches
 // A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
 export const inUse = () => !document.hidden && (coarse || document.hasFocus())
@@ -117,7 +118,7 @@ function poll() {
     pad.model?.spin(-now.look.x, now.look.y)
     if (pad.game && (hit('map') || (hit('no') && list[0]?.closest('#map')))) pad.game.map()
   } else if (pad.game) {
-    Object.assign(pad, steer(now.x, now.y), { x: now.x, y: now.y, look: now.look })
+    Object.assign(pad, steer(now.x, now.y), { x: now.x, y: now.y, look: now.look, grab: held.flick, shape: held.shape })
     if (held.go) pad.forward = true
     if (held.brake) pad.back = true
     // The buttons with a cross on them are keys, and so is the big one, which does whatever makes sense now.
