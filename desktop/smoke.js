@@ -116,6 +116,8 @@ try {
   // Somebody else on the network, who has only a browser, joins the mountain that this program has opened.
   const open = await g.run('desktop.host.start()')
   check('a mountain opens for the network', !open.why && /^ws:\/\/127/.test(open.server), JSON.stringify(open))
+  const twice = await g.run('Promise.all([desktop.host.start(), desktop.host.start()])')
+  check('opening it twice opens it once', twice.every?.((t) => t.server === open.server), JSON.stringify(twice))
   const meet = (name) => `new Promise((r) => { const s = new WebSocket(desktop.server() + '/play?area=home&at=60'); (window.held ??= []).push(s)
     s.onopen = () => s.send(JSON.stringify({ hi: { name: '${name}', outfit: 1 } })); s.onmessage = (e) => r(e.data); s.onerror = () => r('error') })`
   check('the host can ski there', String(await g.run(meet('Ada'))).includes('"clock"'))
@@ -160,6 +162,7 @@ try {
   check('it ends when asked', (await Promise.race([g.ended, wait(10e3).then(() => 'still there')])) === 0)
 
   g = await launch()
+  await g.until(`document.readyState === 'complete'`)
   check('the save is still there', (await g.run(`desktop.store.getItem('smoke') + ', ' + localStorage.getItem('smoke')`)) === 'kept, kept too')
   const second = spawn(built || createRequire(import.meta.url)('electron'), [...(built ? [] : [HERE]), ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])], {
     env: { ...process.env, HOME: home, USERPROFILE: home, APPDATA: home, XDG_CONFIG_HOME: join(home, '.config') },

@@ -203,8 +203,10 @@ async function checkCard() {
 /* ---------- what the page may ask for ---------- */
 let server = OFFICIAL,
   hosting = null,
+  busy = Promise.resolve(), // whoever presses twice waits for the first to be done
   passing = null, // the way to somebody else's mountain
   photo = null
+const inTurn = (f) => (...a) => (busy = busy.then(() => f(...a), () => f(...a)))
 function letGo() {
   hosting?.child.kill()
   passing?.close()
@@ -225,6 +227,7 @@ async function host() {
   }
   server = `ws://127.0.0.1:${port}`
   hosting = { child, info: { server, addresses: mine().map((a) => `http://${a}:${port}`), why: '' } }
+  child.once('exit', () => hosting?.child === child && letGo()) // so that it can be opened again
   return hosting.info
 }
 async function visit(text) {
@@ -266,12 +269,12 @@ function answers() {
     return { ...flags }
   })
   on('quit', () => app.quit())
-  on('host', host)
-  on('unhost', () => {
+  on('host', inTurn(host))
+  on('unhost', inTurn(() => {
     letGo()
     return { server }
-  })
-  on('join', visit)
+  }))
+  on('join', inTurn(visit))
   on('deed', (id) => valve.deed(String(id)))
   on('presence', (text) => valve.presence(String(text)))
 }
