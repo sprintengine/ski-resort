@@ -468,3 +468,21 @@ test('beside the runs pushing on turns you to where you look first, and then goe
   assert.ok(ski(slope(0), { forward: true, face: 1, turn: -1 }, 1, 1).yaw < -0.3, 'steering counts for more')
   assert.ok(Math.abs(ski(slope(0), { forward: true, face: 1 }, 1, 14).yaw) < 0.05, 'and at speed only the edges turn you')
 })
+test('whoever stands still and pulls back goes backwards, on anything, and on a slope only when they ask again', () => {
+  for (const kind of ['ski', 'board', 'sledge']) {
+    const go = (world, input, seconds, speed = 0) => {
+      const me = Object.assign(newSkier(0, 0, world), { kind })
+      me.v.set(0, 0, speed)
+      for (let i = 0; i < seconds * 120; i++) step(me, { ...still, ...input(i / 120) }, world, 1 / 120)
+      return me
+    }
+    const me = go(slope(0), () => ({ back: true }), 3)
+    assert.ok(me.p.z < -3 && me.p.z > -6 && Math.abs(me.yaw) < 0.1, `${kind} ${me.p.z} ${me.yaw}`)
+    // A board has stopped across, so it goes the way that its tail points.
+    const after = go(slope(0), () => ({ back: true }), 8, 5)
+    assert.ok(after.v.x * Math.sin(after.yaw) + after.v.z * Math.cos(after.yaw) < -1, `${kind} stops first`)
+    assert.ok(go(slope(0), (t) => ({ back: t < 3 }), 7).v.length() < 0.6, `${kind} stops again`)
+    assert.ok(go(slope(0.25), () => ({ back: true }), 8, 5).v.z > -0.1, `${kind} holds on a slope`)
+    assert.ok(go(slope(0.1), (t) => ({ back: true, turn: t > 1 ? 0.6 : 0 }), 3).yaw > 0.2, `${kind} can turn`)
+  }
+})

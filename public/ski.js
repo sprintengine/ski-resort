@@ -88,6 +88,8 @@ export const newSkier = (x, z, world, kind) => ({
   wobble: 0, // how unsteady a sketchy landing has left them, from 0 to 1
   tumble: 0, // how fast they were turning over when they crashed
   gripped: false, // a grab in the air was asked for with the button that also sprints, and has not been let go since
+  astern: false, // they push themselves backwards
+  stood: 0, // for how long they have pulled back without moving
   revert: false, // the skis are swinging round to the front again, after landing backwards
   turned: false, // the last jump had a flip or a spin in it
   bare: 0, // how many seconds they have been sliding on bare rock
@@ -140,6 +142,7 @@ export function press(key, dir, forward, dt) {
 // `x` is how far left is asked for and `y` how far back, up to 1. The second push has to begin within `soon` seconds of the
 // first, so a long first push does not count, and neither does a long pause. A push begins well out and ends well in, so a
 // thumb that trembles half way does nothing. While one way is held, the others do not count.
+const ASTERN = 1.8 // how fast people go backwards
 export const SOON = { keys: 0.28, stick: 0.4 }
 export function tapped(tap, x, y, dt, soon) {
   tap.time += dt
@@ -477,8 +480,16 @@ export function step(me, input, world, dt, tell = () => {}) {
   const { p, v, since } = me
   since.side = Math.abs(turn) > 0.2 ? since.side + dt : 0
   since.forward = forward ? since.forward + dt : 0
-  since.back = back ? since.back + dt : 0
   let speed = v.length()
+  // Whoever has stopped and still pulls back, or pulls back while they stand, pushes themselves backwards. On a slope only a new press does
+  // that, because there people hold on to the brake to stay where they are.
+  const still = speed < 0.5 && !me.air && !me.trick,
+    level = Math.hypot(...falls(world, p.x, p.z)) < 40 * 0.12
+  me.stood = back && still ? me.stood + dt : 0
+  if (!back || forward || tuck || me.air || speed > 3) me.astern = false
+  else if (still && (!since.back || (level && me.stood > 0.4))) me.astern = true
+  if (me.astern) me.halt = 0
+  since.back = back ? since.back + dt : 0
   const letGo = me.tuck && !tuck
   if (letGo) me.released = me.time
   if (tuck) me.charge = Math.min(1, me.charge + dt * 2.6)
@@ -490,7 +501,7 @@ export function step(me, input, world, dt, tell = () => {}) {
   if (Math.abs(turn) > 0.3) me.last = Math.sign(turn)
   // A board has no snowplough. It goes across the hill, over the heels unless it is steered to the other side, and slides down like that. The
   // longer that is asked for, the harder it brakes.
-  const across = k.slips && back && !me.trick && speed > 0.4,
+  const across = k.slips && back && !me.astern && !me.trick && speed > 0.4,
     halted = me.halt
   me.back = 0
   if (across) {
@@ -500,12 +511,12 @@ export function step(me, input, world, dt, tell = () => {}) {
     // After a touch of the brake the board swings back to the way that it is going.
     if (me.slips === 'hold' && halted && !turn && speed > 3) me.back = 1
     me.halt = 0
-  } else if (quick === 'back' && speed > 1) me.halt = Math.abs(me.edge) > 0.1 ? Math.sign(me.edge) : me.last
+  } else if (quick === 'back' && speed > 1 && !me.astern) me.halt = Math.abs(me.edge) > 0.1 ? Math.sign(me.edge) : me.last
   const swings = me.halt && me.halt !== halted // it only begins to go across now
   if (!me.halt) me.slips = ''
   me.mode = me.halt
     ? 'stop'
-    : back
+    : back && !me.astern
       ? !k.brake[1]
         ? me.trick
           ? 'glide'
@@ -684,7 +695,7 @@ export function step(me, input, world, dt, tell = () => {}) {
   // The keys only turn the skis. Where the skier goes is up to the snow, which pushes back across the skis, and the hill.
   function onSnow() {
     const n = V(...world.normal(p.x, p.z)),
-      heading = speed > 0.5 ? Math.atan2(v.x, v.z) : me.yaw,
+      heading = speed > 0.5 && !me.astern ? Math.atan2(v.x, v.z) : me.yaw,
       steep = G * Math.hypot(n.x, n.z),
       a = Math.abs(turn),
       dir = Math.sign(turn),
@@ -779,7 +790,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     const slip = speed > 1.5 ? smooth(0.1, 0.75, me.side / speed) : 0
     me.slip += (slip - me.slip) * ease(9, dt)
     if (!me.flick) me.revert = false
-    if (along < 0 && !me.revert) v.addScaledVector(f, -along * ease(5, dt))
+    if (along < 0 && !me.revert && !me.astern) v.addScaledVector(f, -along * ease(5, dt))
 
     speed = v.length()
     // Cars have packed the snow of a road so hard that skis hardly slow down on it. Streets are flat, and people want to get through.
@@ -822,6 +833,12 @@ export function step(me, input, world, dt, tell = () => {}) {
         f,
         help * climb * lined * (G * uphill + 0.4 + 5 * Math.max(0, Math.sin((me.stride % 1) * Math.PI * 2))) * dt,
       )
+    }
+
+    if (me.astern) {
+      const pace = ASTERN * (1 - smooth(...k.climb, Math.max(0, -f.y)))
+      stroke(1.05)
+      v.addScaledVector(f, (-pace - v.dot(f)) * ease(10, dt))
     }
 
     // Standing up out of a crouch. Down the back of a bump it drives you on, and anywhere else it is a hop.
