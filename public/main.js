@@ -522,6 +522,7 @@ const join = (name) =>
         at: () => Math.max(0, seconds() - 40).toFixed(2),
         clock: (s) => {
           net = line
+          moveOn() // nothing waits behind the menu any more, and the time of the others must not be moved by that wait
           done('')
           if (Math.abs(s + 40 - seconds()) < 1.5) return
           base = s + 40
@@ -945,6 +946,7 @@ async function again() {
   if (there) {
     doll?.hush?.()
     rides?.drop()
+    if (wait) held.delete(wait.ticket * wait.l.side) // or the place in the queue stays empty
     dead = 0
     toTop()
     Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0 })
