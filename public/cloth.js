@@ -78,7 +78,7 @@ float peaks(vec2 p,float s){p/=s;float a=max(abs(p.x+.28)*.86+p.y*.5-.42,-p.y-.3
 void main(){
  int id=int(k.x+.5),part=int(k.w+.5);float side=part>=10?1.:-1.;if(part>=10)part-=7;
  vec3 v=normalize(cameraPosition-at),x=normalize(r0),y=normalize(r1-x*dot(x,r1)),n=normalize(nq);mat3 r=mat3(x,y,cross(x,y));float far=length(cameraPosition-at),ao=k.y*how.z,seam=0.,shine=gloss[id];
- dot_=far/foc;vec3 col=paint;bool coat=id==${id.JACKET}||id==${id.LEGS},soft=coat||id==${id.TRIM}||id==${id.PACK}||id==${id.GLOVES};
+ dot_=far/foc;vec3 col=paint;bool coat=id==${id.JACKET}||id==${id.LEGS},soft=coat||id==${id.WOOL}||id==${id.TRIM}||id==${id.PACK}||id==${id.GLOVES};
  // Folds: long soft ones wherever cloth hangs, and creases that come where a joint is bent, on the inside of the bend.
  float deep=soft?smoothstep(34.,12.,far)*cloth:0.;vec3 slope=vec3(0.);float low=0.;
  if(deep>0.){
@@ -110,6 +110,8 @@ void main(){
   float pocket=slot(vec2(outer*.1,q.y),vec2(.052,-.3),vec2(.062,-.17),0.);seam=max(seam,step(0.,cos(outer))*max(${line('pocket', 0.006)},.6*${line('pocket-.012', 0.0025)}));
   float knee=slot(vec2(q.x,q.y),vec2(0.,-.045),vec2(0.,.05),.05);seam=max(seam,.6*step(0.,q.z)*${line('knee', 0.003)});
   float guard=.29-.1*smoothstep(.01,-.06,q.x*side)-q.y;tone=inside(guard);seam=max(seam,.6*${line('guard', 0.003)});col*=mix(1.,.72,tone);}
+ // A row of zigzag goes round a woolly hat, and the wool is pale where it is thick.
+ else if(id==${id.WOOL}){float a=atan(q.x,q.z)*3.501,z=q.y-.1-.016*abs(fract(a)*2.-1.);col=mix(col*(.94+.1*how.x),vec3(1.,.95,.86),max(line(z,.0085),max(line(q.y-.085,.004),line(q.y-.133,.004)))*.92*step(q.y,.17));}
  else if(id==${id.HAT}){vec2 p=vec2(abs(q.x),q.z);float hole=min(slot(p,vec2(.028,.045),vec2(.032,.1),.0065),min(slot(p,vec2(.03,-.035),vec2(.03,.018),.0065),slot(p,vec2(.032,-.115),vec2(.03,-.062),.0065)));hole=min(hole,min(slot(p,vec2(.074,-.01),vec2(.079,.05),.006),slot(p,vec2(.076,-.085),vec2(.074,-.037),.006)));hole+=step(q.y,.05);
   mark=inside(hole);ink=paint*.16;float lip=line(hole-.005,.005);col*=1.-.22*lip;shine*=1.-.8*mark;
   float stripe=step(0.,q.y)*inside(abs(abs(q.x)-.0525)-.0045)*(1.-mark);col=mix(col,col*.55+.06,stripe*.75);}

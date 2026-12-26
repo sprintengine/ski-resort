@@ -72,7 +72,8 @@ export function beside(from, all, dx, dy) {
 
 /* ---------- the screen ---------- */
 // Lies over everything until `done(look)` is called with what was chosen. `look` is what is worn now.
-export function wardrobe(look, done) {
+// `gifts` are the things that somebody has been given, of which there is only a `hat` so far.
+export function wardrobe(look, done, gifts = {}) {
   look = { ...look, colours: [...look.colours] }
   let tab = 'look', // or one of the slots
     open = true,
@@ -91,6 +92,7 @@ export function wardrobe(look, done) {
     caption = make('p', {}, title, detail),
     bag = button('option', () => put({ bag: !look.bag })),
     foot = button('option', () => put({ goofy: !look.goofy })),
+    hat = button('option', () => put({ hat: !look.hat })),
     skins = TONES.map((hex, skin) => {
       const b = button('dab', () => put({ skin }), { 'aria-label': `Skin ${skin + 1}` })
       b.style.setProperty('--dab', `#${hex}`)
@@ -123,7 +125,7 @@ export function wardrobe(look, done) {
         { className: 'rack' },
         make('header', {}, make('div', { className: 'kinds', role: 'group', 'aria-label': 'What you ride' }, ...kinds), finish),
         make('div', { className: 'tabs', role: 'group', 'aria-label': 'What you wear' }, ...tabs),
-        make('div', { className: 'about' }, caption, bag, foot, skin),
+        make('div', { className: 'about' }, caption, bag, foot, hat, skin),
         palette,
         looks,
       ),
@@ -164,6 +166,8 @@ export function wardrobe(look, done) {
     bag.textContent = look.bag ? 'Take it off' : 'Put it on'
     foot.hidden = tab !== 'gear' || kind !== 1
     foot.textContent = look.goofy ? 'Right foot in front' : 'Left foot in front'
+    hat.hidden = tab !== 'helmet' || !gifts.hat
+    hat.textContent = look.hat ? 'Wear the helmet' : 'Wear the woolly hat'
     glass.wear(look)
   }
   function put(change) {

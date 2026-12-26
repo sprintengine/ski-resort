@@ -46,8 +46,9 @@ export const KIND_NAMES = ['Skier', 'Snowboarder', 'Sledger']
 export const TONES = ['f2c6a4', 'dca37c', 'a86e4a', '6e452f']
 // Whoever has not said what their skin is like gets it from their clothes, so that it is the same for everybody who sees them.
 const toneOf = (colours) => [0, 1, 0, 2, 1, 3, 0][colours.reduce((n, c, i) => n + c * (i + 3), 0) % 7]
-// The kind as a number, whether the right foot is in front, whether there is a bag on the back, a colour for each slot, and one of TONES.
-const look = (colours, kind = 0, goofy = false, bag = true, skin = toneOf(colours)) => ({ kind, goofy, bag, colours, skin })
+// The kind as a number, whether the right foot is in front, whether there is a bag on the back, a colour for each slot, one of TONES, and
+// whether they wear a woolly hat instead of a helmet.
+const look = (colours, kind = 0, goofy = false, bag = true, skin = toneOf(colours), hat = false) => ({ kind, goofy, bag, colours, skin, hat })
 // Eight looks to begin with. Older versions of the game know nothing but these, by their number.
 export const PRESETS = [
   look([0, 8, 13, 16, 1, 2, 20, 18]),
@@ -71,8 +72,9 @@ export function pack({ kind, goofy, bag, colours }) {
   bits |= BigInt(check(nibblesOf(bits))) << 44n
   return [0n, 16n, 32n].map((s) => Number((bits >> s) & 65535n))
 }
-// The look that three numbers stand for, or null when they are not from one look. There was no room in them for the skin.
-export function unpack(pages, skin) {
+// The look that three numbers stand for, or null when they are not from one look. There was no room in them for the skin
+// and the hat.
+export function unpack(pages, skin, hat) {
   if (pages?.length !== 3 || !pages.every((p) => Number.isInteger(p) && p >= 0 && p < 65536)) return null
   const bits = pages.reduce((all, p, i) => all | (BigInt(p) << BigInt(i * 16)), 0n),
     last = Number((bits >> 40n) & 15n)
@@ -83,6 +85,7 @@ export function unpack(pages, skin) {
     !!(last & 4),
     !!(last & 8),
     skin,
+    hat,
   )
 }
 
@@ -107,7 +110,7 @@ const deeper = (hex, by) => {
 // The colours that a body is painted with. The places in this list are what the corners of body.js hold.
 export const DYES = [
   ...['JACKET', 'LEGS', 'HAT', 'SKI', 'PACK', 'TRIM', 'BLACK', 'METAL'],
-  ...['LENS', 'YOKE', 'POLE', 'BOOTS', 'GLOVES', 'STRAP', 'SKIN'],
+  ...['LENS', 'YOKE', 'POLE', 'BOOTS', 'GLOVES', 'STRAP', 'SKIN', 'WOOL'],
 ]
 export function dyes({ colours, skin = toneOf(colours) }) {
   const [coat, trousers, helmet, goggles, bag, gear, boots, gloves] = colours.map((c) => hexes[c])
@@ -119,6 +122,7 @@ export function dyes({ colours, skin = toneOf(colours) }) {
     ...['cfc6d6', boots, gloves],
     hexOf(blend(parts(goggles).map((v) => v * 0.3), parts('1c1830'), 0.55)),
     TONES[skin],
+    helmet, // the same, but knitted
   ]
 }
 // The presets as colours, for whatever only knows a person by the number of one.
@@ -175,16 +179,16 @@ const sound = (o) =>
 export function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEEP))
-    if (sound(o)) return look([...o.colours], o.kind, !!o.goofy, o.bag !== false, TONES[o.skin] && o.skin)
+    if (sound(o)) return look([...o.colours], o.kind, !!o.goofy, o.bag !== false, TONES[o.skin] ? o.skin : undefined, !!o.hat)
   } catch {
     // There is no storage, or something else was in it.
   }
   const p = PRESETS[Math.floor(Math.random() * PRESETS.length)]
   return { ...p, colours: [...p.colours] }
 }
-export function save({ kind, goofy, bag, colours, skin }) {
+export function save({ kind, goofy, bag, colours, skin, hat }) {
   try {
-    localStorage.setItem(KEEP, JSON.stringify({ v: 1, kind, goofy, bag, colours, skin }))
+    localStorage.setItem(KEEP, JSON.stringify({ v: 1, kind, goofy, bag, colours, skin, hat: !!hat }))
   } catch {
     // It only lasts until the page is closed.
   }

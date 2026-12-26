@@ -111,13 +111,14 @@ test('the shapes are within what they may cost, at each distance', () => {
     [1100, 1450],
     [900, 1100],
   ]
-  for (const kind of KINDS)
+  const all = [...KINDS.flatMap((kind) => [[kind], [kind, { hat: true }]]), ['foot', { bare: true }], ['foot', { hat: true, bare: true }]]
+  for (const [kind, head] of all)
     for (const level of [0, 1, 2, 3]) {
-      const g = shape(kind, level),
+      const g = shape(kind, level, head),
         { position, normal, col } = g.attributes,
         size = [position.count, g.index.count / 3]
       size.forEach((n, i) => assert.ok(n <= most[level][i], `${kind} ${level} has ${size}`))
-      assert.equal(shape(kind, level), g, 'and is made once')
+      assert.equal(shape(kind, level, head), g, 'and is made once')
       for (let i = 0; i < position.count; i++) {
         const [x, y, z] = position.array.subarray(i * 3, i * 3 + 3)
         assert.ok(Math.hypot(x, y, z) < 1.3)
@@ -128,7 +129,7 @@ test('the shapes are within what they may cost, at each distance', () => {
       }
       assert.ok(Math.max(...g.index.array) < position.count)
     }
-  assert.ok(Object.keys(RIDERS).join() === KINDS.join())
+  assert.ok(Object.keys(RIDERS).filter((k) => k !== 'foot').join() === KINDS.join())
 })
 test('somebody who falls lies on the snow, and is on their feet before and after', () => {
   const bones = newBones()

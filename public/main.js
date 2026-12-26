@@ -21,7 +21,7 @@ import {
   way,
 } from './ski.js'
 import { shape } from './body.js'
-import { dyes, KINDS, load as lastLook, nearest as likest, pack as packed, PALETTE, PRESETS, STRANGERS as LOOKS, stranger, unpack } from './loadout.js'
+import { dyes, KINDS, load as lastLook, save as keepLook, nearest as likest, pack as packed, PALETTE, PRESETS, STRANGERS as LOOKS, stranger, unpack } from './loadout.js'
 import { joints, newBones, place as placed, tumbled } from './riders.js'
 import { at as whereabouts, attend, patience, populate, swerve } from './crowd.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
@@ -67,6 +67,7 @@ import { load, save } from './progress.js'
 import { nearest, places, runsFrom } from './places.js'
 import { after, tripCard } from './journey.js'
 import { newJournal } from './journal.js'
+import { errands as openErrands } from './errands.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -237,7 +238,8 @@ scene.add(hero)
 // A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts.
 const CROWD = WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
   people = Array.from({ length: LOOKS }, (_, i) => stranger(i)), // the ways of being dressed that there are among them
-  GHOST = LOOKS, // and one more, for the pale skier who shows your best run
+  GHOST = LOOKS, // and two more, for the pale skier who shows your best run and for whoever follows you down
+  GUEST = LOOKS + 1,
   ways = lines.filter((l) => l.path)
 const crowd = await populate(CROWD, {
   ...{ runs: world.runs, ways, breathe },
@@ -267,7 +269,7 @@ const LEANS = 33,
   pack = paint.riders(
     scene,
     KINDS.map((kind) => [0, 1, 2, 3].map((level) => shape(kind, level))),
-    { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS + 1 },
+    { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS + 2 },
   ),
   frameOf = newBones(),
   kept = {},
@@ -289,6 +291,7 @@ blocks.forEach(({ name, kind, goofy }, k) => {
 })
 for (let i = 0; i < LOOKS; i++) pack.look(i, dyes(people[i]), people[i].bag)
 pack.look(GHOST, dyes(stranger(0)).map(() => 'bfe4ff'))
+pack.look(GUEST, dyes({ colours: [26, 8, 16, 3, 1, 2, 20, 22], skin: 0 }), false)
 // The people in the queue, from the seat backwards, in the left lane and the right one.
 const PEOPLE = new Map()
 let lanes = [[], []]
@@ -475,6 +478,12 @@ function moveCrowd(sec, taken) {
       p = { pull: shade.lean, crouch: 0.28 + 0.3 * Math.abs(shade.lean), plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 8 }
     show(Object.assign(shade, { n, p, kind: 0, outfit: GHOST, there: 0.5 * clamp((d - 3) / 2, 0, 1) }))
   }
+  const guest = errands.guest()
+  if (guest) {
+    show(Object.assign(guest, { outfit: GUEST }))
+    if (guest.p.speed > 0.5) follows(guest, Object.assign(guest.p, { x: guest.x, z: guest.z, yaw: guest.yaw, skid: 0 }), snowTime, true, guest.d || 0)
+    else guest.trail = newTrail()
+  }
   // Those who are nearest move in their own way, and the others take the poses that anybody can.
   close.sort(nearer)
   close.forEach((o, i) => paintOne(o, (o.own = i < quality.live)))
@@ -545,10 +554,14 @@ async function dressUp() {
   try {
     const { wardrobe } = await import('./wardrobe.js')
     if (pause.on)
-      wardrobe(laid || worn, (next) => {
-        wear(next)
-        setTimeout(() => stopped && frame(last)) // the picture behind the menu shows it already
-      })
+      wardrobe(
+        laid || worn,
+        (next) => {
+          wear(next)
+          setTimeout(() => stopped && frame(last)) // the picture behind the menu shows it already
+        },
+        { hat: errands.hat },
+      )
   } catch (e) {
     console.error(e)
     tell('That did not load. Try again in a while')
@@ -820,6 +833,7 @@ async function carry(x, z, set) {
 }
 const goTo = (place) =>
   carry(place.x, place.z, () => {
+    errands.went()
     standAt(place)
     cameTo(place)
   })
@@ -889,9 +903,9 @@ const welcome = (f) => {
 function dress(f, flags) {
   const kind = kindOf(flags),
     part = pageOf(flags)
-  if (part && (f.pages[part.n - 1] !== part.page || f.wears.skin !== part.skin)) {
+  if (part && (f.pages[part.n - 1] !== part.page || f.wears.skin !== part.skin || !!f.wears.hat !== part.hat)) {
     f.pages[part.n - 1] = part.page
-    f.wears = unpack(f.pages, part.skin) || f.wears
+    f.wears = unpack(f.pages, part.skin, part.hat) || f.wears
   } else if (f.wears.kind === kind) return
   if (f.wears.kind !== kind) f.wears = { ...f.wears, kind }
   if (f.o.wear(f.wears)) return
@@ -978,7 +992,7 @@ const ticketOf = (f) => {
 // Sends a report, with what you ride and the next third of what you wear.
 function tellNow(s) {
   part = (part % 3) + 1
-  s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[part - 1], part, worn.skin)
+  s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[part - 1], part, worn.skin, worn.hat)
   net.send(s)
 }
 const HOP = 0.1 // how far the skis come off the snow in a flick
@@ -1123,13 +1137,23 @@ function point() {
     near = [...friends.values()]
       .filter((f) => f.at && f.reports.length)
       .sort((a, b) => a.at.distanceTo(from) - b.at.distanceTo(from))
-  for (const f of near) {
-    const eye = f.at.clone().applyMatrix4(cam.matrixWorldInverse),
-      q = f.at.clone().project(cam),
+  for (const f of near) hang(f.tag, f.at, f.taking ? ' takes a photo' : '')
+  // And so has whatever somebody has asked you to go to.
+  const now = errands.marks()
+  for (const m of now) {
+    if (!marked.has(m.id)) marked.set(m.id, tag(m.name))
+    const o = marked.get(m.id)
+    if (o.firstChild.textContent !== m.name) o.firstChild.textContent = m.name
+    hang(o, V(m.x, world.height(m.x, m.z) + m.up, m.z), '', 'goal ')
+  }
+  for (const [id, o] of marked) if (!now.some((m) => m.id === id)) o.hidden = true
+  function hang(o, at, more, kind = '') {
+    const eye = at.clone().applyMatrix4(cam.matrixWorldInverse),
+      q = at.clone().project(cam),
       ahead = eye.z < -0.5,
       seen = ahead && Math.abs(q.x) < 1 && Math.abs(q.y) < 1,
       way = seen ? 0 : Math.sign(ahead ? q.x : eye.x) || 1,
-      far = Math.round(f.at.distanceTo(from) / 10) * 10
+      far = Math.round(at.distanceTo(from) / 10) * 10
     let x = (q.x * 0.5 + 0.5) * page.wide,
       y = (0.5 - q.y * 0.5) * page.high
     if (!seen) {
@@ -1137,13 +1161,14 @@ function point() {
       y = clamp(ahead ? y : page.high / 2, top, low)
       while (taken.some((t) => t.way === way && Math.abs(t.y - y) < 32)) y += 32
       taken.push({ way, y })
-    }
-    f.tag.hidden = false
-    f.tag.className = way < 0 ? 'left' : way ? 'right' : ''
-    f.tag.lastChild.textContent = (far > 50 ? `${far} m` : '') + (f.taking ? ' takes a photo' : '')
-    f.tag.style.transform = `translate(${x}px,${y}px) translate(${way < 0 ? 0 : way ? -100 : -50}%,-100%)`
+    } else if (kind) y = clamp(y, 100, low)
+    o.hidden = false
+    o.className = kind + (way < 0 ? 'left' : way ? 'right' : '')
+    o.lastChild.textContent = (far < 50 ? '' : far < 1000 ? `${far} m` : `${(far / 1000).toFixed(1)} km`) + more
+    o.style.transform = `translate(${x}px,${y}px) translate(${way < 0 ? 0 : way ? -100 : -50}%,-100%)`
   }
 }
+const marked = new Map() // the names that hang over what a job is about
 
 /* ---------- the words and the keys ---------- */
 // The lessons show how to move. How to look round is only said, once they are over.
@@ -1203,7 +1228,7 @@ function hint(sec) {
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
   // The menu listens for itself, and says so when it has used a key.
-  if (!playing || pause.on || glass.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
+  if (!playing || pause.on || glass.on || errands.on || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
   if (photo) return photoKey(e, code)
   if (fate && !map) {
@@ -1440,7 +1465,7 @@ function toggleMap() {
 let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
-const waits = (starts = race.holds) => !!(map || pause.on || glass.on || input.waits || board.holds || fate || starts)
+const waits = (starts = race.holds) => !!(map || pause.on || glass.on || input.waits || board.holds || errands.on || fate || starts)
 const nextView = () => tell(view.next(), 1500)
 settings.on('camera.view', () => document.body.classList.toggle('drone', view.now === 'drone'))
 // What you sit in or stand on. From inside a cabin there is little to see but its walls, so there the camera of the ride keeps its place.
@@ -1548,7 +1573,7 @@ const insight = () => ({
 })
 // Everything that is about, for whoever wants to know what is in a photo.
 function about() {
-  const all = herd.list(),
+  const all = [...herd.list(), ...errands.list()],
     { x, y, z } = cam.position,
     somebody = (kind, id, name, o, more) => Math.hypot(o.x - x, o.z - z) < 150 && all.push({ kind, id, name, p: [o.x, o.y + 0.9, o.z], tall: 1.75, ...more })
   for (const [i, o] of crowd.entries()) if (o.out) somebody('skier', i, 'A skier', o, { speed: o.p.down || o.p.still > 0.7 ? 0 : o.p.speed })
@@ -1573,7 +1598,7 @@ for (const s of journal.stamps()) if (s.has && s.lens) lens.lengthen(s.lens)
 async function openBook() {
   try {
     const { sketchbook } = await import('./sketchbook.js')
-    if (pause.on) await sketchbook(journal, { name: area().name })
+    if (pause.on) await sketchbook(journal, { name: area().name, more: errands.stamps() })
   } catch (e) {
     console.error(e)
     tell('That did not load. Try again in a while')
@@ -1591,6 +1616,7 @@ const pause = menu({
       ['Tricks', () => pause.show('Tricks', moves(pad.names, hero.kind)), true],
       ['Your rider', dressUp, true],
       ['Sketchbook', openBook, true],
+      ['Jobs', () => pause.show('Jobs', errands.page()), true],
       ['Map', toggleMap],
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
@@ -1953,6 +1979,39 @@ function heardOf(r) {
   else if (!r.c.startsWith('run:') && (r.all || r.day))
     news.news('On the shared board', value(r.c, r.v), `${titles.get(r.c)}, ${r.all ? nth(r.all) : `${nth(r.day)} today`}`)
 }
+/* ---------- the people who are always there ---------- */
+const errands = await openErrands({
+  ...{ area: area().id, scene, world, breathe, me, seconds, tell },
+  hero: () => hero,
+  worn: () => worn,
+  alone: () => !net,
+  racing: () => !!(race.on || race.holds),
+  riding: () => !!(ride || wait || rides?.on),
+  off: () => (doll ? 'down' : me.air ? 'air' : ''),
+  cheer: (star) => banked(star ? 5 : 2),
+  give(hat) {
+    wear({ ...(laid || worn), hat })
+    keepLook(laid || worn)
+  },
+  seen: (x, z) => noticed(x, z) === 1,
+  wait: later,
+  signs: homes?.signs,
+})
+// Lets some time go by in the dark.
+async function later(sec) {
+  if (leaving || travelling) return false
+  leaving = true
+  const dark = $('#dark')
+  dark.style.transition = 'opacity 0.9s'
+  dark.style.opacity = 1
+  await new Promise((r) => setTimeout(r, 1300))
+  if (!net) base += sec
+  frames = 0
+  leaving = false
+  dark.style.opacity = 0
+  setTimeout(() => leaving || (dark.style.transition = ''), 950)
+  return !net
+}
 // What happens in one step of the skier, or of whoever has fallen, on the way from one place to the next.
 let missing = 0 // for how long there has been no ground in front of them
 function passed(dt, x, z, at) {
@@ -2235,6 +2294,7 @@ function frame(now) {
     paint.move(world.origin)
   }
   herd.step(body, now / 1000, dt)
+  errands.step(body, cam.position, dt)
   aim(body, speed, dt)
   const spotted = photo && !photo.busy && journal.look(insight(), now)
   if (spotted) photo.glass.sees(spotted)
@@ -2392,6 +2452,7 @@ function aim(body, speed, dt) {
   // The drone flies round them by itself, and what is in your hand or belongs to a ride stays where it is.
   if (chased && !photo && view.now !== 'drone')
     clear(rig, head.set(rig.mid.x, body.y + 1.5, rig.mid.z), dt, world.sight, world.height, eye)
+  if (!photo) errands.view(eye, at, dt)
   cam.position.copy(eye)
   cam.lookAt(at)
   cam.fov = wide
@@ -2547,6 +2608,7 @@ window.G = {
   photo: () => photo,
   takePhoto,
   journal,
+  errands,
   insight,
   herd,
   onPhoto: lens.onPhoto,

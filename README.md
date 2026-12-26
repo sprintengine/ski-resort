@@ -48,7 +48,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Leave the queue again | E, or hold S for a moment |
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
-| Use what is in front of you, such as the sign of a timed run | E |
+| Talk to somebody, or use what is in front of you, such as the sign of a timed run | E |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
 | Turn the sound and music off and on | N |
@@ -76,7 +76,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Crouch, and let go to jump | the lowest button (A on many pads) |
 | Get up | the lowest button |
 | Skip to the top of a lift | the lowest button or the left one |
-| Use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
+| Talk to somebody, or use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
@@ -116,6 +116,15 @@ at dawn. A photo that fits takes the place of the pencil drawing. The camera get
 The book keeps small copies in the browser, and you can save or share one from there. A setting also saves every photo as a file, as sharp
 as a 4K screen. The desktop game does that by itself. Deer live in the woods, and in the Wengen valley there are ibex and
 chamois on the steep ground.
+
+A few people are always in the same place, each beside a pole with an orange pennant: at the hut at the top and at the foot of the lift,
+or at six places round Wengen. Stop beside one and press E, or the button that says Talk. They have something for you to do: take
+bread to somebody while it is warm, look for a glove, tell somebody that the last chair is about to go, or show Tim the way down, who skis
+where you have skied and calls when you are too far ahead. An orange name in the picture says where to go. Nobody is ever cross. If
+you do not stop on the way and do not fall, you get a star. The menu has a page with your jobs, where you can also leave one for today, and
+the sketchbook has a stamp for some of them. One job on each mountain earns you a woolly hat, which you can then wear instead of the
+helmet. When you ski alone, Ida and Lotti let you wait by the stove for the first light or the last. Your friends see your hat, but not what
+you carry, nor Tim.
 
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
@@ -266,6 +275,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/subjects.js` works out what is in a photo, and `public/challenges.js` has the pages of the sketchbook that ask for it. Another page
   is one more line there. `public/journal.js` keeps which are done, `public/album.js` the pictures, which stay in the browser, and
   `public/sketchbook.js` draws the book, with the pencil drawings from `public/pencil.js`.
+- `public/people.js` has the people who are always there: their places, clothes and words. `public/jobs.js` has what they ask for. Another
+  person or job is one more entry in its list, and the tests look whether everybody stands clear on the real ground.
+  `public/guest.js` is how Tim follows you, `public/folk.js` draws the people and what is carried or lost, `public/talk.js`
+  is the card that somebody speaks on, and `public/errands.js` joins all of that with the game.
 - `public/lines.js` finds ways down through the trees, and draws the old tracks that are there already.
 - `public/crowd.js` is everybody else on the mountain: beginners in a snowplough, those who have done it for years, and experts. Where
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes

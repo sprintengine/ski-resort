@@ -8,7 +8,7 @@ const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 
 const bell = (v, wide) => Math.exp(-((v / wide) ** 2))
 const TAU = Math.PI * 2,
   SIDES = [-1, 1]
-const [JACKET, LEGS, HAT, SKI, PACK, TRIM, BLACK, METAL, LENS, , POLE, BOOTS, GLOVES, STRAP, SKIN] = DYES.keys()
+const [JACKET, LEGS, HAT, SKI, PACK, TRIM, BLACK, METAL, LENS, , POLE, BOOTS, GLOVES, STRAP, SKIN, WOOL] = DYES.keys()
 
 // The parts of the body that move by themselves. Each has its own space, which begins at the joint that it hangs from,
 // with y along the part and z to the front. The last seven are there twice, once for each side.
@@ -246,8 +246,9 @@ const pane = (x, y, out = 0) => {
 }
 const edge = (a, k = 1) => [Math.cos(a), Math.sin(a)].map((v) => Math.sign(v) * Math.abs(v) ** 0.6 * k)
 
-// A whole rider as a list of parts. `fine` is 1 near by, and less for the ones further away.
-export function model(fine, kind = 'ski') {
+// A whole rider as a list of parts. `fine` is 1 near by, and less for the ones further away. With a `hat` there is a woolly one instead of
+// the helmet, and a `bare` face has no goggles.
+export function model(fine, kind = 'ski', { hat = false, bare = false } = {}) {
   const near = fine === 1,
     parts = [],
     n = (rows, least = 3) => Math.max(least, Math.round(rows * (near ? 0.86 : fine))),
@@ -523,7 +524,8 @@ export function model(fine, kind = 'ski') {
     SKIN,
     skin(even(n(34, 8)), az.length - 1, (u, v) => face(mix(-0.14, 0.05, u), az[Math.round(v * (az.length - 1))]), { open: true, from: [0, -0.04, 0] }),
   )
-  put(
+  if (hat) woolly({ put, near, n, only, both }, bare)
+  else put(
     HEAD,
     HAT,
     skin(near ? [...even(16).map((u) => u * 0.96), 0.985, 1, 1.001, 1.002] : [0, 0.25, 0.5, 0.75, 1, 1.001], n(44, 14), (u, v) => {
@@ -550,13 +552,16 @@ export function model(fine, kind = 'ski') {
       grid(9, 22),
     ),
   )
-  both((s) => {
-    put(HEAD, BLACK, blob(s * 0.117, -0.042, -0.006, 0.026, 0.056, 0.047, { hard: 2.4, rows: n(9, 4), round: n(16, 8) }))
-    only(() =>
-      put(HEAD, BLACK, tube([[s * 0.118, -0.075, 0.012, 0.0075], [s * 0.098, -0.112, 0.04, 0.0075], [s * 0.055, -0.139, 0.075, 0.0075], [0, -0.146, 0.092, 0.0075]], { rows: 10, round: 6, flat: 0.35, out: ([x, y, z]) => [x, y + 0.06, z * 0.4] })),
-    )
-  })
-  put(
+  if (!hat)
+    both((s) => {
+      put(HEAD, BLACK, blob(s * 0.117, -0.042, -0.006, 0.026, 0.056, 0.047, { hard: 2.4, rows: n(9, 4), round: n(16, 8) }))
+      only(() =>
+        put(HEAD, BLACK, tube([[s * 0.118, -0.075, 0.012, 0.0075], [s * 0.098, -0.112, 0.04, 0.0075], [s * 0.055, -0.139, 0.075, 0.0075], [0, -0.146, 0.092, 0.0075]], { rows: 10, round: 6, flat: 0.35, out: ([x, y, z]) => [x, y + 0.06, z * 0.4] })),
+      )
+    })
+  if (bare) return parts
+  // The band goes under a hat, and over a helmet.
+  if (!hat) put(
     HEAD,
     STRAP,
     skin(
@@ -574,7 +579,7 @@ export function model(fine, kind = 'ski') {
       { open: true, from: [0, 0.02, 0] },
     ),
   )
-  only(() => put(HEAD, BLACK, blob(0, 0.017, -0.179, 0.022, 0.026, 0.006, { hard: 4, rows: 6, round: 14 })))
+  if (!hat) only(() => put(HEAD, BLACK, blob(0, 0.017, -0.179, 0.022, 0.026, 0.006, { hard: 4, rows: 6, round: 14 })))
   // The frame, with a soft edge behind it that lies on the face.
   put(
     HEAD,
@@ -614,6 +619,57 @@ export function model(fine, kind = 'ski') {
   return parts
 }
 
+// A hat that somebody has knitted: ribs that run up to a bobble, and an edge that is turned up. Without goggles there is a face under it.
+function woolly({ put, near, n, only, both }, bare) {
+  const RIBS = 22,
+    rib = (a) => (near ? 0.5 + 0.5 * Math.cos(a * RIBS) : 0.5),
+    // Over goggles it sits as a helmet does. Without them it is close to the head, and comes down to the brows and the ears.
+    behind = (a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))),
+    rim = (a) => (bare ? mix(1.31, mix(1.72, 1.98, smooth(1.6, 2.6, behind(a))), smooth(0.35, 1.5, behind(a))) : brow(a) + 0.02),
+    slack = bare ? -0.021 : 0,
+    round = near ? RIBS * 4 : n(44, 14),
+    knit = (from, to, out, rows) =>
+      skin(even(n(rows, 4)), round, (u, v) => {
+        const a = v * TAU,
+          e = mix(from, to(a), u),
+          r = rib(a) * smooth(0.12, 0.5, e)
+        return [...shell(e, a, slack + out(u) + 0.005 * r), 0.72 + 0.28 * r]
+      })
+  put(HEAD, WOOL, knit(0, rim, () => 0.004, 10))
+  // The edge is folded over, so it is thick and round.
+  put(
+    HEAD,
+    WOOL,
+    skin(even(n(9, 5)), round, (u, v) => {
+      const a = v * TAU,
+        b = u * TAU,
+        wide = 0.17 + 0.05 * smooth(0.8, 2, behind(a))
+      return [...shell(rim(a) - wide * (0.5 - 0.5 * Math.cos(b)), a, slack + 0.009 + 0.011 * Math.sin(b) + 0.005 * rib(a)), 0.7 + 0.3 * rib(a)]
+    }),
+  )
+  const [y, z, r] = [0.2 + slack, -0.014, 0.05]
+  put(
+    HEAD,
+    GLOVES,
+    skin(even(n(16, 6)), n(26, 8), (u, v) => {
+      const e = u * Math.PI,
+        a = v * TAU,
+        tuft = near ? Math.sin(a * 9 + e * 7) * Math.sin(e * 11 - a * 4) * Math.sin(e) : 0,
+        d = r * (1 + 0.09 * tuft)
+      return [Math.sin(e) * Math.sin(a) * d, y + Math.cos(e) * d * 0.94, z + Math.sin(e) * Math.cos(a) * d, 0.85 + 0.15 * tuft]
+    }),
+  )
+  if (!bare) return
+  both((s) => {
+    const [ex, ey] = [0.033, -0.003],
+      ez = face(ey, Math.asin(ex / 0.094))[2]
+    put(HEAD, BLACK, blob(s * ex, ey, ez - 0.001, 0.0085, 0.0115, 0.005, { hard: 2, rows: n(8, 4), round: n(14, 8), turn: s * 0.3 }))
+    only(() => put(HEAD, METAL, blob(s * ex + 0.003, ey + 0.004, ez + 0.0035, 0.0022, 0.0026, 0.0014, { hard: 2, rows: 4, round: 8 })))
+    only(() => put(HEAD, BLACK, tube([[s * 0.017, 0.026, 0.1165, 0.0022], [s * 0.034, 0.031, 0.1105, 0.0038], [s * 0.052, 0.025, 0.099, 0.002]], { rows: 8, round: 6 })))
+  })
+  only(() => put(HEAD, BOOTS, tube([[-0.02, -0.0815, 0.1125, 0.0009], [0, -0.0845, 0.1235, 0.0017], [0.02, -0.0815, 0.1125, 0.0009]], { rows: 9, round: 5 })))
+}
+
 /* ---------- what is under the feet ---------- */
 // The way along a runner and across it, as a flat top, two sides and a base.
 function plank(put, { zs, wide, rise, low, high, dyes: [top, side, base], across, crown = 0, only }) {
@@ -642,6 +698,8 @@ const widths = (list) => {
   }
 }
 const UNDER = {
+  // Somebody who has come out of a door, and not down a mountain.
+  foot() {},
   // Skis are narrow in the middle, and turn up at the tip.
   ski({ put, near, n, grid, only }) {
     plank(put, {
@@ -829,9 +887,9 @@ function clustered(parts, long) {
 }
 const made = new Map()
 // A kind of rider in one of four levels: 0 for close by, 1 for the slope around you, 2 for people far away, and 3 for dots of people on
-// the other side of the valley. Each is made once.
-export function shape(kind = 'ski', level = 0) {
-  const key = kind + level
-  if (!made.has(key)) made.set(key, geometry(level < 2 ? model([1, 0.38][level], kind) : clustered(model(0.38, kind), [CELLED, 0.3][level - 2])))
+// the other side of the valley. Each is made once. `head` is what `model` knows about hats and faces.
+export function shape(kind = 'ski', level = 0, head = {}) {
+  const key = `${kind}${level}${head.hat ? 'hat' : ''}${head.bare ? 'bare' : ''}`
+  if (!made.has(key)) made.set(key, geometry(level < 2 ? model([1, 0.38][level], kind, head) : clustered(model(0.38, kind, head), [CELLED, 0.3][level - 2])))
   return made.get(key)
 }

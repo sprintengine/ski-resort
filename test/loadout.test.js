@@ -5,13 +5,13 @@ import { test } from 'node:test'
 import { dyes, DYES, load, nearest, pack, PALETTE, PRESETS, save, SLOTS, stranger, STRANGERS, surprise, unpack } from '../public/loadout.js'
 
 const any = (n) => Math.floor(Math.random() * n),
-  random = () => ({ kind: any(3), goofy: !any(2), bag: !any(2), colours: SLOTS.map(() => any(32)), skin: any(4) })
+  random = () => ({ kind: any(3), goofy: !any(2), bag: !any(2), colours: SLOTS.map(() => any(32)), skin: any(4), hat: !any(2) })
 test('a look comes back whole from three small numbers', () => {
   for (let i = 0; i < 1000; i++) {
     const look = random(),
       pages = pack(look)
     assert.ok(pages.every((p) => Number.isInteger(p) && p >= 0 && p < 65536))
-    assert.deepEqual(unpack(pages, look.skin), look)
+    assert.deepEqual(unpack(pages, look.skin, look.hat), look)
   }
 })
 test('a look that was changed on the way is refused', () => {

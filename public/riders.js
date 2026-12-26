@@ -446,6 +446,38 @@ function sledger(o) {
   }
   return limbs(k)
 }
+// Somebody who stands on their own feet and has all day. `stance` says what they do with their hands, `time` is in seconds, `wave` how
+// far a hand is up, and `gaze` how far the head is turned.
+const HANDS = {
+  hips: () => [V(-0.225, 1.0, 0.05), V(0.225, 1.0, 0.05), V(0.8, -0.5, 0.3), V(-0.8, -0.5, 0.3)],
+  folded: () => [V(0.13, 1.19, 0.25), V(-0.14, 1.14, 0.27), V(1, 0.1, 0.2), V(-1, 0.15, 0.2)],
+  // As you hold your arms when you show somebody how to ski.
+  wide: (t) => [V(-0.4, 1.06 + 0.02 * Math.sin(t * 1.1), 0.33), V(0.4, 1.06 + 0.02 * Math.sin(t * 1.1 + 1), 0.33), V(0.3, -0.5, 1), V(-0.3, -0.5, 1)],
+  leaning: () => [V(-0.33, 1.17, 0.27), V(-0.2, 1.2, 0.28), V(0.9, -0.4, 0.2), V(-0.9, -0.3, 0.2)],
+  // A brush in one hand, which goes over the picture now and then, and the colours in the other.
+  painting: (t) => {
+    const at = Math.max(0, Math.sin(t * 0.5))
+    return [V(-0.27, 1.06, 0.3), V(0.2 + 0.05 * Math.sin(t * 2.1) * at, 1.16 + at * 0.14 + 0.03 * Math.sin(t * 3.3) * at, 0.42 + 0.06 * at), V(0.2, -0.2, 1), V(-0.2, 0.7, 1)]
+  },
+}
+function standing({ stance = 'hips', time = 0, wave = 0, gaze = 0, nod = 0 }) {
+  const sway = Math.sin(time * 0.43) * 0.022,
+    breath = Math.sin(time * 1.5) * 0.006,
+    bow = stance === 'leaning' ? 0.16 : stance === 'wide' ? 0.12 : 0.03,
+    [left, right, holdLeft, holdRight] = HANDS[stance](time),
+    swing = Math.sin(time * 8.5)
+  right.lerp(V(0.36 + 0.09 * swing, 1.73, 0.16), wave)
+  holdRight.lerp(V(0.4 * swing, 1, 0.1), wave)
+  for (const h of [left, right]) h.add(V(sway, breath, 0))
+  return limbs({
+    ...{ hip: V(sway, stance === 'wide' ? 0.88 : 0.945, 0), dir: V(-sway * 0.7, 1, bow).normalize(), turn: 0 },
+    ...{ at: V(0, 0, 0), along: V(0, 0, 1), up: V(0, 1, 0) },
+    foot: SIDES.map((s) => V(s * (stance === 'wide' ? 0.19 : 0.13), 0.085, s * 0.025)),
+    toe: SIDES.map((s) => V(s * 0.26, 0, 1).normalize()),
+    look: V(Math.sin(gaze), -0.04 - nod, Math.cos(gaze)).normalize(),
+    ...{ hand: [left, right], hold: [holdLeft, holdRight] },
+  })
+}
 // For each kind: its pose, whether there are poles, and the tracks that it leaves, as [from the middle, half its width].
 export const RIDERS = {
   ski: {
@@ -457,6 +489,7 @@ export const RIDERS = {
     ],
   },
   board: { joints: boarder, poles: false, tracks: [[0, 0.125]] },
+  foot: { joints: standing, poles: false, tracks: [] },
   sledge: {
     joints: sledger,
     poles: false,

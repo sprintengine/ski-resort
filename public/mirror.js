@@ -99,8 +99,8 @@ void main(){vec2 s=mat2(.86,.5,-.5,.86)*p;float brush=n(s*vec2(1.6,17.))*.6+n(s*
     wear(next) {
       look = next
       kind = KINDS[look.kind]
-      figure.geometry = shape(kind, 0)
-      shadow.geometry = shape(kind, 1)
+      figure.geometry = shape(kind, 0, { hat: look.hat })
+      shadow.geometry = shape(kind, 1, { hat: look.hat })
       u.dye.value = dyes(look).map(colour)
       u.bag.value = look.bag ? 1 : 0
     },
