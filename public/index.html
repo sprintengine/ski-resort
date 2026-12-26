@@ -347,6 +347,18 @@
     .trip span { display: flex; flex-wrap: wrap; gap: 3px 13px; margin-top: 4px; font-size: 14px; opacity: 0.9 }
     .trip :is(i, em) { font-style: normal; white-space: nowrap }
     .trip i::before { content: ''; display: inline-block; width: 13px; height: 6px; margin: 0 6px 2px 0; border-radius: 3px; background: var(--run); box-shadow: 0 0 0 1px #fff6e6b0 }
+    /* How to ski: freely, or with a map that begins blank. */
+    .modes { display: flex; gap: 4px; width: max-content; padding: 4px; border-radius: 13px; background: #1a1230b3 }
+    .modes button, .trip .modes button, #start .modes button { flex: none; min-width: 0; padding: 6px 15px; border-radius: 10px; font-size: 15px; background: none; box-shadow: none; translate: none; opacity: 0.8 }
+    .modes button::before { content: none }
+    .modes button[aria-pressed='true'], #start .modes button[aria-pressed='true'], .trip .modes button[aria-pressed='true'] { background: #fff0da; color: #2c1f52; opacity: 1 }
+    .model .trip { width: max-content }
+    .trip .about { max-width: 330px }
+    .trip .modes { flex: none; flex-direction: column; margin-left: -8px }
+    @media (max-height: 500px) { .trip .modes { flex-direction: row; margin-left: -10px } .modes button, .trip .modes button { padding-inline: 11px } .model .trip { gap: 16px } }
+    @media (max-width: 640px) { .model .trip { flex-wrap: wrap; width: calc(100vw - 28px) } .trip .modes { flex-direction: row; margin: 0 } }
+    #start .modes { justify-self: center }
+    @media (pointer: coarse) { .modes button, .trip .modes button, #start .modes button { min-height: 44px } }
     .trip button { position: relative; flex: none; border-radius: 14px; padding: 12px 22px; --face: #ff5a2e; --lip: #b5321a }
     #map .you { position: absolute; left: 0; top: 0; z-index: 2; width: 26px; height: 30px; margin: -17px -13px; background: #fff0da; clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%) }
     #map .you::before { content: ''; position: absolute; inset: 5px 5px 4px; background: #ff5a2e; clip-path: inherit }
@@ -355,6 +367,49 @@
     .touch #map p { right: var(--r); top: var(--t) }
     @media (max-width: 640px) { #map p { left: 14px; right: 14px !important; top: 14px; flex-wrap: wrap; justify-content: flex-end } .trip { width: calc(100vw - 28px); justify-content: space-between } }
     @media (max-height: 500px) { #map p { top: 14px } #map p button { padding: 9px 13px; font-size: 15px } .trip { bottom: max(12px, env(safe-area-inset-bottom)); padding: 8px 12px 13px 18px } .trip b { font-size: 18px } .trip span { flex-wrap: nowrap; overflow: hidden } #map small { display: none } }
+    /* The map of explorer mode: how far it has come, and what somebody has noted on it with a pencil. */
+    #map .explored { position: absolute; z-index: 3; left: max(28px, env(safe-area-inset-left)); top: 24px; pointer-events: none; text-shadow: 0 1px 3px #1d1546, 0 2px 20px #1d1546 }
+    #map .explored b { display: block; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15 }
+    #map .explored span { font-size: 14px; opacity: 0.9 }
+    #map .mark { position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 0; font-style: normal; pointer-events: none; color: #4a3b62 }
+    #map .mark[hidden] { display: none }
+    #map .mark span { position: absolute; translate: -50% 0; top: 9px; font-size: 13px; font-weight: 600; white-space: nowrap; text-shadow: 0 0 3px #fff3de, 0 0 3px #fff3de, 0 0 6px #fff3de }
+    #map .mark::before { content: ''; position: absolute; box-sizing: border-box }
+    #map .foot::before { width: 14px; height: 14px; margin: -7px; border: 2.5px dashed #4a3b62; border-radius: 50%; background: #fff3dea0 }
+    #map .guess span { top: -14px; font-size: 24px; font-weight: 700 }
+    #map .cross::before { width: 15px; height: 15px; margin: -7.5px; background: #b03a6e; clip-path: polygon(14% 0, 50% 36%, 86% 0, 100% 14%, 64% 50%, 100% 86%, 86% 100%, 50% 64%, 14% 100%, 0 86%, 36% 50%, 0 14%) }
+    #map .spot::before { width: 18px; height: 15px; margin: -8px -9px; border: 2.5px solid #9c6238; border-radius: 2px; background: linear-gradient(#6f9fd6 45%, #fff3e2 45%); box-shadow: 0 1px 4px #1a123099 }
+    @media (max-width: 1000px) { #map .explored span { display: block; max-width: 220px } }
+    @media (max-width: 640px) { #map .explored { top: 118px } }
+    @media (max-height: 500px) { #map .explored { top: 12px } #map .explored b { font-size: 21px } #map .explored span { font-size: 12px; max-width: 190px } }
+    /* Something new is on it. */
+    #chart.new::after, #icons.new [data-is='map']::after { content: ''; position: absolute; right: -5px; top: -5px; width: 15px; height: 13px; border-radius: 58% 42% 55% 45%; background: #ff5a2e; box-shadow: 0 0 0 2px #fff0da }
+    #menu .total { font-size: 26px; letter-spacing: -0.02em }
+    #menu .part .bar { flex: none; width: min(38%, 260px); height: 10px; border-radius: 5px; background: #1a1230a0; overflow: hidden }
+    #menu .part .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ff5a2e, #ffb65a) }
+    #menu .names { margin-top: 4px; opacity: 0.85 }
+    /* Something has been discovered. The picture gets darker round the edges, and its name stands in one wide stroke of paint. */
+    #found { position: fixed; inset: 0; pointer-events: none; display: grid; justify-items: center; align-content: start; font-size: clamp(28px, 7.6vmin + 6px, 70px) }
+    #found[hidden] { display: none }
+    #found .shade { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 42%, #1a123000 30%, #1a1230b8 115%); opacity: 0; transition: opacity 0.35s }
+    #found.on .shade { opacity: 1 }
+    #found .shade::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 24%, #ffd9a0a6, #ff9a5a3d 55%, #ff9a5a00 80%); opacity: 0 }
+    #found.on .shade::after { animation: glow 2.6s 0.25s ease-out both }
+    @keyframes glow { 0% { opacity: 0; scale: 0.5 1 } 28% { opacity: 1 } 100% { opacity: 0; scale: 1.5 1.1 } }
+    #found.half .shade { display: none }
+    #found .stroke { position: relative; margin-top: 6.5vh; width: min(70vw, 19em); height: 5.2em }
+    #found canvas { position: absolute; left: 0; top: 0.72em; width: 100%; height: 3.55em; filter: drop-shadow(0 0.06em 0.12em #1a123066) }
+    #found .words { position: absolute; inset: 0 -20vw; display: grid; justify-items: center; align-content: center; text-align: center; mask: linear-gradient(90deg, #000 calc(var(--far) - 12%), #0000 var(--far)); -webkit-mask: linear-gradient(90deg, #000 calc(var(--far) - 12%), #0000 var(--far)) }
+    #found small { position: absolute; top: 0.1em; font-size: max(15px, 0.4em); font-weight: 600; letter-spacing: 0.01em; text-shadow: 0 1px 2px #1a1230, 0 0 14px #1a1230cc }
+    #found b { margin-top: -0.1em; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; color: #33215c }
+    #found span { position: absolute; bottom: 0.2em; width: max-content; max-width: 88vw; font-size: max(14px, 0.34em); font-weight: 600; text-shadow: 0 1px 2px #1a1230, 0 0 14px #1a1230cc }
+    #found.half { font-size: clamp(20px, 4vmin + 4px, 36px) }
+    #found.half .stroke { margin-top: 5vh }
+    #found.off .shade { opacity: 0; transition-duration: 0.6s }
+    #found.off .stroke { animation: dry 0.7s ease-in forwards; mask: linear-gradient(90deg, #0000 33%, #000 48%) 100% 0 / 300% 100%; -webkit-mask: linear-gradient(90deg, #0000 33%, #000 48%) 100% 0 / 300% 100% }
+    @keyframes dry { to { mask-position: 0 0; -webkit-mask-position: 0 0; opacity: 0.4 } }
+    @media (prefers-reduced-motion: reduce) { #found .stroke { opacity: 0; transition: opacity 0.4s } #found.on .stroke { opacity: 1 } #found.off .stroke { animation: none; mask: none; -webkit-mask: none; opacity: 0 } }
+    .photo #found { visibility: hidden }
     /* After a cliff it is dark, and there are two ways back. */
     #after { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; padding: 20px; animation: dawn 0.5s both }
     body:has(#after) #thumbs { visibility: hidden }

@@ -1,11 +1,12 @@
 // What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
-import { choose, linked } from './areas.js'
+import { choose, exploring, linked, start } from './areas.js'
 import { glass } from './glass.js'
 import { pad } from './pads.js'
 import './options.js'
 import { onLoaded } from './loading.js'
 import { settings } from './settings.js'
 import { level, startSound } from './sound.js'
+import * as mode from './mode.js'
 
 const $ = (s) => document.querySelector(s),
   title = $('#start'),
@@ -60,6 +61,13 @@ dress.onclick = async () => {
 
 on('Credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
 
+// An address that names a mountain goes there without the model, so there the title asks how to ski.
+const from = start().id
+if (linked) {
+  if (exploring()) mode.choose(linked.id, true)
+  form.querySelector('div').before(mode.choice(() => linked.id).el)
+}
+
 // A game pad works everything before the game as well. It leaves out the name, which nobody can write with it.
 const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')].filter((b) => !b.closest('[hidden]')),
   shown = (o) => () => !o.hidden && !o.inert
@@ -99,8 +107,8 @@ async function choice() {
   await fade(title)
   stage.inert = false
   stage.focus() // so that the next thing that the keyboard comes to is the first mountain, and Enter goes to the last one
-  const { id, from, arrived, loaded } = await model.picked
-  choose(id, from)
+  const { id, from, explore, arrived, loaded } = await model.picked
+  choose(id, from, explore)
   onLoaded(loaded)
   await arrived
   off()
@@ -148,6 +156,7 @@ form.onsubmit = async (e) => {
   document.activeElement?.blur()
   turnOff(true)
   try {
+    if (linked) choose(linked.id, from, mode.explores(linked.id))
     const model = linked ? null : await choice(),
       game = await import('./main.js')
     await game.ready

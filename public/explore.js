@@ -165,6 +165,8 @@ export const placeAt = (map, x, z, within) => {
   }
   return best
 }
+// Whether somebody has skied a run at `s` metres from its top.
+export const been = (map, piece, s) => has(map.runs, piece.from + min(piece.n - 1, floor(s / BIT)))
 // How much of something named has been skied, from 0 to 1.
 export function covered(map, { pieces }) {
   let n = 0,
@@ -210,7 +212,7 @@ export function step(map, { x, z, riding, snow }, dt) {
   if ((map.sight += dt) >= EVERY.land) {
     map.sight = 0
     if (stamp(facts.grid, map.land, x, z, riding ? SEES.ride : SEES.ski)) map.fresh = true
-    if (snow) look(map, x, z, events)
+    if (!riding) look(map, x, z, events)
   }
   if ((map.sec += dt) >= EVERY.run) {
     map.sec = 0
@@ -327,6 +329,14 @@ const pack = (b) => btoa(String.fromCharCode(...b)),
     if (b.length !== n) throw new Error('it has another size')
     return b
   }
+// The land on a map that has been kept, for whoever has not loaded the mountain.
+export function landOf(kept) {
+  try {
+    return Uint8Array.from(atob(kept.land), (c) => c.charCodeAt(0))
+  } catch {
+    return new Uint8Array()
+  }
+}
 // A map as something that JSON can hold, about 4 kB, and back.
 export const save = (map) => ({
   hash: map.facts.hash,

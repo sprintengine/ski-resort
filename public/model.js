@@ -1,11 +1,14 @@
 // Turning the model round, pointing at its mountains, and flying into the one that is chosen. Nothing is drawn while nothing moves.
 import * as THREE from 'three'
-import { AREAS } from './areas.js'
+import { AREAS, bottom } from './areas.js'
 import { hit, onBlock } from './carve.js'
 import { pad } from './pads.js'
 import { picker, lastTime, remember } from './picker.js'
 import { towards } from './places.js'
 import { relief } from './relief.js'
+import { explores, kept } from './mode.js'
+import { sheet } from './sheet.js'
+import { landOf } from './explore.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -13,6 +16,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
 const IDLE = 0.07, // how fast it turns by itself, in radians a second
   FLIGHT = 2.2, // seconds
   FOV = 26,
+  PAINTS = 2.2, // seconds for the paint that is new on a map
   COMING = 1.5, // seconds to come close to a mountain, or to go back from it
   NEAR = { mouse: 17, touch: 26 }, // how many pixels from a place to start still count as pointing at it
   CLOSE = [1300, 2600], // metres round you that a map shows at the least, and when it is opened
@@ -94,7 +98,8 @@ export function beside({ x, y, w, h }, taken, screen, was = 0) {
 // `el` holds the canvas, and gets a button for each mountain and for each place on it where you can start. Pressing a mountain brings it
 // close, with the names of its places round it, and pressing a place flies there. With `map` it is a map of the
 // mountain `map.only` that shows where `map.you()` is. It has `map.places` on it, except those that `map.knows(place)` says no to. Once
-// one of them is chosen `map.chosen(place)` hears of it, and `map.go(place)` when it is chosen a second time. `map.others()` are the
+// `map.sheet` is the paper of explorer mode, see sheet.js, and `map.marks()` lists what is drawn on it with a pencil, as { x, z, kind, name }.
+// Once one of them is chosen `map.chosen(place)` hears of it, and `map.go(place)` when it is chosen a second time. `map.others()` are the
 // friends to show.
 export async function model(el, map) {
   const upright = () => (el.clientWidth || innerWidth) < (el.clientHeight || innerHeight)
@@ -109,6 +114,24 @@ export async function model(el, map) {
   }
   let made = relief(await shape(upright())),
     { blocks } = made
+  // The sheets of paper over the mountains that somebody would rather explore. A map has one of its own.
+  const sheets = new Map(map?.sheet ? [[map.only, map.sheet]] : []),
+    blank = (id) => (map ? !!map.sheet : explores(id))
+  function cover() {
+    for (const b of blocks) {
+      if (!map && blank(b.id) && !sheets.has(b.id)) {
+        const s = sheet(b.id)
+        s.take(landOf(kept(b.id)), null) // which runs were skied is only known in the game
+        sheets.set(b.id, s)
+      }
+      const s = sheets.get(b.id)
+      if (!s) continue
+      b.light.land.value = s.land
+      b.light.ink.value = s.ink
+    }
+  }
+  cover()
+  for (const b of blocks) b.light.blank.value = blank(b.id) ? 1 : 0
   const canvas = el.querySelector('canvas'),
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }),
     cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 40),
@@ -118,9 +141,10 @@ export async function model(el, map) {
     keys = new Set(),
     push = { x: 0, y: 0, in: 0 }, // the same from the stick and the triggers of a game pad, from -1 to 1
     finger = hand()
-  const words = map ? null : await picker(el, { back: () => leave(), go: () => go(close, chosen) }),
+  const words = map ? null : await picker(el, { back: () => leave(), go: () => go(close, chosen), changed: () => changed() }),
     lately = map ? null : lastTime()
-  let close = null, // the mountain that you have come close to
+  let paints = map?.news ? { t: -0.35 } : null, // the paint that is new on a map, and how far it has come
+    close = null, // the mountain that you have come close to
     coming = null, // the way there, while the camera is on it
     idle = !map, // until somebody touches it
     lit = null,
@@ -232,9 +256,17 @@ export async function model(el, map) {
     words?.show(n?.id, n?.start, !!n && lately?.id === n.id && lately.from === n.start.id)
     wake()
   }
+  // Somebody would rather explore this mountain, or would not: the paint leaves it, or comes back.
+  function changed() {
+    cover()
+    light(close)
+    choose(favourite(close))
+    wake()
+  }
   // From a mountain to one of its places, or to the place that you were at last.
   const favourite = (b) => {
     const all = nodes.filter((n) => n.id === b.id)
+    if (!map && blank(b.id)) return all.find((n) => n.start === bottom(AREAS.find((a) => a.id === b.id)))
     return all.find((n) => lately?.id === b.id && n.start.id === lately.from) || all[0]
   }
   // The way to look at a mountain from which most of its places can be seen and stand well apart, without going further round it than needed.
@@ -462,7 +494,7 @@ export async function model(el, map) {
     // On a map the names of those that matter most come first, and the rest go by how near they are to you.
     const order = map || close ? [chosen, node, ...nodes].filter((n, i, all) => n && all.indexOf(n) === i) : nodes
     for (const n of order) {
-      n.o.hidden = !!map?.knows && !map.knows(n.start)
+      n.o.hidden = map ? !!map.knows && !map.knows(n.start) : blank(n.id)
       if (n.o.hidden) {
         n.seen = false
         continue
@@ -504,6 +536,7 @@ export async function model(el, map) {
       }
     }
     if (!you) return
+    pencil(from)
     friends()
     const { x, z, yaw } = map.you(),
       p = onBlock(blocks[0], { x, z }),
@@ -511,6 +544,34 @@ export async function model(el, map) {
       [a, b] = put(p),
       [c, d] = put([q[0], p[1], q[2]])
     you.style.transform = `translate(${a}px,${b}px) rotate(${Math.atan2(c - a, b - d)}rad)`
+  }
+  // What somebody would draw on a map with a pencil. Nobody can press it.
+  const drawn = new Map()
+  function pencil(from) {
+    const all = map.marks?.() || []
+    for (const { id, x, z, kind, name } of all) {
+      if (!drawn.has(id)) {
+        const o = document.createElement('i')
+        o.className = `mark ${kind}`
+        o.append(Object.assign(document.createElement('span'), { textContent: name }))
+        el.append(o)
+        drawn.set(id, o)
+      }
+      const o = drawn.get(id),
+        p = onBlock(blocks[0], { x, z }),
+        way = p.map((v, k) => v - from[k]),
+        far = Math.hypot(...way),
+        [a, b] = put(p)
+      o.style.transform = `translate(${a}px,${b}px)`
+      o.hidden =
+        hit(
+          blocks[0],
+          from,
+          way.map((v) => v / far),
+        ) <
+          far - 0.03 ||
+        (reach < whole && Math.hypot(p[0] - centre.x, p[2] - centre.z) > reach * 1.35)
+    }
   }
   // Friends are dots in the colour of their coats. Choosing one of them chooses the place that is nearest to them.
   const pals = new Map()
@@ -628,18 +689,27 @@ export async function model(el, map) {
         busy = true
       }
     }
+    // What is new on a map of explorer mode is painted in front of your eyes.
+    if (paints) {
+      paints.t = calm.matches ? 1 : Math.min(1, paints.t + dt / PAINTS)
+      map.sheet.flow(paints.t)
+      if (paints.t === 1) paints = null
+      busy = true
+    }
     // The runs that begin at the place that is pointed at, or at the one that is chosen, stand out from the others.
-    const shown = map ? null : node || chosen
+    const shown = map ? null : node || chosen,
+      veil = close && blank(close.id)
     for (const b of blocks) {
       if (shown?.id === b.id) b.light.from.value = AREAS.find((a) => a.id === b.id).starts.indexOf(shown.start)
       for (const [what, to] of [
         ['lit', lit === b ? 1 : 0],
         ['dim', lit && lit !== b ? (close ? 0.8 : 0.55) : 0],
-        ['sel', shown?.id === b.id ? 1 : 0],
+        ['sel', shown?.id === b.id && !veil ? 1 : 0],
+        ['blank', blank(b.id) ? 1 : 0],
       ]) {
         const u = b.light[what],
           left = to - u.value
-        u.value = Math.abs(left) < 0.004 ? to : u.value + left * ease(to ? 4.5 : 3.5, dt)
+        u.value = Math.abs(left) < 0.004 ? to : what === 'blank' ? u.value + Math.sign(left) * Math.min(Math.abs(left), calm.matches ? 1 : dt / 1.1) : u.value + left * ease(to ? 4.5 : 3.5, dt)
         busy ||= u.value !== to
       }
     }
@@ -682,8 +752,9 @@ export async function model(el, map) {
       // Whoever has asked for less motion stays where they are, and sees the mountain light up.
       flight = { t: calm.matches ? 1 : 0, f: 0, to: new THREE.Vector3(...n.p), done }
     })
-    remember(b.id, n.start.id)
-    picked({ id: b.id, from: n.start.id, arrived, loaded: words.leave(b.id, n.start) })
+    const explore = blank(b.id)
+    if (!explore) remember(b.id, n.start.id)
+    picked({ id: b.id, from: n.start.id, explore, arrived, loaded: words.leave(b.id, n.start, explore ? kept(b.id)?.last?.name : undefined) })
     wake()
   }
 
@@ -864,6 +935,7 @@ export async function model(el, map) {
         const old = made
         made = relief(s)
         blocks = made.blocks
+        cover()
         const was = close?.id
         close = coming = null
         close = blocks.find((b) => b.id === was) || null
@@ -942,6 +1014,7 @@ export async function model(el, map) {
       stop.abort()
       cancelAnimationFrame(going)
       made.free()
+      for (const s of sheets.values()) if (s !== map?.sheet) s.free()
       gl.dispose()
       gl.forceContextLoss()
     },

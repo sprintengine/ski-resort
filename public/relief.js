@@ -3,13 +3,23 @@ import * as THREE from 'three'
 import { BITS, LAYOUT, lay, ROSE, RUN, TABLE } from './carve.js'
 
 const LIGHT = `
-uniform vec3 sun;uniform vec4 roseA,roseB;uniform float lit,dim,sel;uniform int from;uniform vec2 mid;
+uniform vec3 sun;uniform sampler2D land,ink;uniform vec4 box;uniform float blank;uniform vec4 roseA,roseB;uniform float lit,dim,sel;uniform int from;uniform vec2 mid;
 attribute vec3 at,n;attribute vec4 more,horA,horB,paint;
 const vec3 LIT=vec3(1.,.94,.885),WARM=vec3(1.,.70,.53),SHADE=vec3(.585,.56,.90),DEEP=vec3(.36,.33,.72),ROCKA=vec3(.87,.575,.51),ROCKB=vec3(.235,.205,.455),GOLD=vec3(1.,.83,.56);
 bool isRun(){return paint.a>1.05&&paint.a<1.5;}
 // Whether you can ski by here from the place that is pointed at.
 bool leads(){return from>=0&&((int((paint.a-${RUN.toFixed(3)})/.3*${BITS}.+.5)>>from)&1)==1;}
 bool isLamp(){return paint.a>1.8&&paint.a<1.95;}
+// How much of the paint is there, from 0 to 1. A map of explorer mode is bare paper wherever nobody has been, and the edge of the paint is
+// ragged, stroke by stroke. While a sheet is laid over a mountain, the paint goes from the middle outwards.
+vec2 onSheet(vec3 p){return (p.xz-box.xy)*box.zw;}
+float painted(vec3 p,float r){
+  if(blank<=0.)return 1.;
+  float seen=smoothstep(0.,.3,texture2D(land,onSheet(p)).r-.35+(r-.5)*.5),gone=blank*1.5-length(onSheet(p)-.5)*1.1;
+  return max(seen,1.-smoothstep(0.,.3,gone+(r-.5)*.3));}
+const vec3 PAPER=vec3(.945,.885,.775),PENCIL=vec3(.40,.33,.45);
+// The paper still has the shape of the mountain, in one soft shade.
+vec3 bare(float r){float d=dot(n,normalize(sun));return PAPER*mix(vec3(.66,.63,.74),vec3(1.03),smoothstep(-.3,.75,d+more.z*.12))+(fract(r*9.)-.5)*.02;}
 vec3 lightOn(vec3 p,float r){
   vec3 big=vec3(more.x,sqrt(max(.02,1.-dot(more.xy,more.xy))),more.y);
   float d=dot(n,sun),b=dot(big,sun),hor=dot(horA,roseA)+dot(horB,roseB);
@@ -38,7 +48,10 @@ vec3 lightOn(vec3 p,float r){
   return mix(c,c*vec3(.62,.58,.78),dim);
 }`
 const EDGE = `varying vec4 c;void main(){gl_FragColor=c;}`
-const FLAT = `varying vec4 c;${LIGHT}void main(){c=vec4(lightOn(at,.5),1.);gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
+const FLAT = `varying vec4 c;${LIGHT}void main(){
+  float k=painted(at,.5);
+  vec3 blankHere=n.y<.05?PAPER*mix(vec3(.50,.45,.56),vec3(.74,.68,.70),smoothstep(-.4,.6,dot(n,normalize(sun)))):bare(.5);
+  c=vec4(mix(blankHere,lightOn(at,.5),k),1.);gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
 const STROKE = `uniform float foc,drift;uniform vec2 res;varying vec4 c;varying vec2 u;attribute vec3 dir;attribute vec4 size;${LIGHT}
 void main(){
   float r=size.z;vec3 p=at;if(paint.a>2.5)p.x+=.07*sin(drift*.12+paint.a*9.);vec4 v=viewMatrix*vec4(p,1.),k=projectionMatrix*v;
@@ -54,8 +67,24 @@ void main(){
   float cover=abs(size.w);
   if(isRun()){bool on=leads();broad*=on?1.+.45*sel:1.-.2*sel;broad*=min(1.,res.y*2.2/px);cover*=on?1.:1.-.55*sel;}
   if(isLamp()&&cover<.5)cover*=1.+1.6*lit;
+  vec3 hue=lightOn(p,r);
+  float dry=painted(at,r);
+  if(blank>0.){
+    // A run that nobody has skied yet is a line of a pencil, and one that has been skied from its top to its end is painted with a full brush.
+    if(isRun()){
+      float skied=max(texture2D(ink,onSheet(at)).r,1.-blank),some=smoothstep(.2,.5,skied),whole=smoothstep(.7,.95,skied);bool rim=paint.r>.95;
+      broad*=mix(rim?0.:.26,mix(.66,1.3,whole),some);cover*=mix(rim?0.:.8,mix(.8,1.,whole),some);hue=mix(PENCIL,hue,some);
+      cover*=smoothstep(.4,.9,dry);
+    }else if(dry<1.){
+      // The ground has a few thin hatches where it is steep. Nothing else stands on bare paper.
+      bool earth=dir.x!=0.&&paint.a<=.5&&!thin,side=n.y<.12;
+      float hatch=earth&&!side?step(fract(r*17.),smoothstep(.12,.5,1.-n.y)*.5)*.5:0.;
+      if(!side)broad*=mix(.2,1.,dry);
+      hue=mix(PENCIL,hue,dry);cover*=mix(hatch,1.,dry);
+    }
+  }
   vec2 e=l>.01?d/l:vec2(1.,0.);l=max(l,thin?0.:broad);
-  c=vec4(lightOn(p,r),cover);u=vec2(position.x*.5+.5,position.y*.5+.5);if(thin)u=vec2(-1.);
+  c=vec4(hue,cover);u=vec2(position.x*.5+.5,position.y*.5+.5);if(thin)u=vec2(-1.);
   vec4 near=projectionMatrix*vec4(v.xyz+normalize(-v.xyz)*(isRun()?.014:.004+size.y*.5),1.);
   k.z=near.z/near.w*k.w;
   gl_Position=k;gl_Position.xy+=(e*position.x*l+vec2(-e.y,e.x)*position.y*broad)/res*2.*k.w;
@@ -148,6 +177,8 @@ export function relief({ maps, made, tall }) {
       sel: { value: 0 },
       from: { value: -1 },
       mid: { value: new THREE.Vector2(x, z) },
+      // For explorer mode: how much of a blank sheet lies over it, and what has been painted on that, see sheet.js.
+      ...{ blank: { value: 0 }, land: { value: null }, ink: { value: null }, box: { value: new THREE.Vector4() } },
     }),
     flat = new THREE.PlaneGeometry(2, 2)
   add(flat, `varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}`, SKY, shared, -3, {
@@ -168,6 +199,7 @@ export function relief({ maps, made, tall }) {
   add(geometry(made.table.strokes), STROKE, BRUSHED, wood, 1, wet)
   blocks.forEach((b, i) => {
     b.light = own(b.x, b.z)
+    b.light.box.value.set(b.x - b.half, b.z - b.deep, 0.5 / b.half, 0.5 / b.deep)
     add(geometry(made.mountains[i].surface), FLAT, EDGE, b.light, 0, both)
     add(geometry(made.mountains[i].strokes), STROKE, BRUSHED, b.light, 2, wet)
   })

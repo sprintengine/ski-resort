@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { area, named, start as chosen } from './areas.js'
+import { area, exploring, named, start as chosen } from './areas.js'
 import { drawOn, LIFT, open } from './world.js'
 import * as paint from './paint.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
@@ -739,24 +739,35 @@ if (!WIDE) {
   )
 }
 const here = () => (doll ? doll.hip : me.p)
+// In explorer mode there is a map that begins blank, and only what is on it can be gone to.
+const trek = exploring()
+  ? (await import('./explorer.js')).explorer({
+      ...{ area: area(), scene, world, runs: world.runs, places: spots, planned },
+      lift: built && [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }],
+      heard: () => ($('#chart').classList.add('new'), $('#icons').classList.add('new')),
+    })
+  : null
 let rode = false, // whether you have been on a train or a lift that nobody has heard of the end of
   leaving = false,
   fate = null // the choice after a cliff, while it is there
 // `tops.last` is where you were put down last, by a lift or by the map. It is kept for the next visit, but a place that the address or the
 // picker names comes before that.
 const spotOf = (p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, yaw: p.yaw || 0 }),
-  first = spotOf(spots.find((p) => p.from === start.id) || start)
-W.tops.last = (!named() && load('tops')[area().id]) || first
+  first = trek?.last || spotOf(spots.find((p) => p.from === start.id) || start)
+W.tops.last = (!trek && !named() && load('tops')[area().id]) || first
 const lastTop = () => W.tops.last
 const toLastTop = () => `Back to ${lastTop().name.replace(/^The /, 'the ')}`
 function cameTo(place) {
   rode = false
   W.tops.last = spotOf(place)
-  save('tops', { ...load('tops'), [area().id]: W.tops.last })
+  if (trek) trek.last = W.tops.last
+  else save('tops', { ...load('tops'), [area().id]: W.tops.last })
 }
 // Something has let go of you there. The place has the name of whatever is near it.
-const gotOff = ({ x, z, yaw } = { x: me.p.x, z: me.p.z, yaw: me.yaw }) =>
+const gotOff = ({ id, x, z, yaw } = { x: me.p.x, z: me.p.z, yaw: me.yaw }) => {
+  trek?.arrived({ x, z, n: id })
   cameTo({ ...nearest(spots, x, z, 160), x, z, yaw, name: nearest(spots, x, z, 160)?.name || 'where you got off' })
+}
 W.onLift((what) => what.on || gotOff(what))
 // Stands you at a place, in the middle of nothing: no trick, no track that goes on from where you were, and nothing that had you before.
 function put(x, z, yaw = 0, speed = 0) {
@@ -821,6 +832,8 @@ async function carry(x, z, set) {
   setTimeout(() => leaving || (dark.style.transition = ''), 320)
   return there
 }
+// Somebody has thrown their map away, so the day begins at the bottom again.
+const cleanSheet = () => (pause.close(), (W.tops.last = trek.last))
 const goTo = (place) =>
   carry(place.x, place.z, () => {
     standAt(place)
@@ -1401,6 +1414,10 @@ function toggleMap() {
     b.onclick = f
     row.append(b)
   }
+  if (trek) {
+    el.append(trek.title())
+    for (const o of [$('#chart'), $('#icons')]) o.classList.remove('new')
+  }
   el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
@@ -1418,6 +1435,7 @@ function toggleMap() {
         only: area().id,
         you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
         places: spots,
+        ...(trek && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
         chosen: trip.show,
         go: goTo,
         others: () =>
@@ -1541,6 +1559,7 @@ const pause = menu({
       ['Tricks', () => pause.show('Tricks', moves(pad.names, hero.kind)), true],
       ['Your rider', dressUp, true],
       ['Map', toggleMap],
+      trek && ['What you have explored', () => pause.page('What you have explored', trek.page(() => goTo(cleanSheet()))), true],
       ['Records', () => board.open(true)],
       race.on && ['Give up this run', () => race.end('gone')],
       globalThis.desktop
@@ -1663,6 +1682,8 @@ function begin(name) {
   glass.awake(true)
   intro = performance.now() + 8e3
   teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
+  const hello = trek?.welcome(first)
+  if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()
   $('#thumbs').hidden = false
@@ -1876,7 +1897,7 @@ function getOff(skipped) {
 // The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
 let rides = null
 const openRides = (data, ready, planned = riding.plan(data, world.height)) =>
-  (rides = riding.rides(scene, world, planned, { ready, sound: tread }))
+  (rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek?.stations }))
 if (planned)
   openRides(
     world.about,
@@ -2222,6 +2243,15 @@ function frame(now) {
   write('#clock', clock.face(hour))
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
+  // A moment to say what has been discovered: on the snow and in nobody's way.
+  trek?.step(
+    dt,
+    {
+      ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
+      ready: !(me.air || doll || dead || race.on || waits() || leaving || wait?.mode === 'off' || rides?.on?.mode === 'off' || $('#news').className),
+    },
+    cam.position,
+  )
   remember(dt, {
     p: me.p,
     speed,
@@ -2399,7 +2429,7 @@ export const ready = (async () => {
   loaded(0.8)
   paint.light(clock.hourAt(seconds()))
   if (WIDE) {
-    const { x, z } = resume || start
+    const { x, z } = resume || first
     await travel(x, z)
     Object.assign(me, newSkier(x, z, world))
   } else await paint.develop(gl, rest)
@@ -2440,6 +2470,7 @@ window.G = {
   goTo,
   lastTop,
   spots,
+  trek,
   toggleMap,
   map: () => map,
   me,
