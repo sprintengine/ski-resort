@@ -59,6 +59,7 @@ SETTINGS = dict(
     canopy_off=(0, 0),  # metres to move those trees to the east and to the south, so that the fewest of them stand on roads and houses
     begins={},  # metres to leave out at the top of a run that no lift goes to any more, by where it begins on the map
     relief={},  # what tools/relief.js needs: see for_the_model
+    pictures=None,  # what tools/scenery.py tells the leafy trees by
     start=None,  # the name of a place to begin, and the number of the run that goes from there
 )
 A = runpy.run_path(str(HERE / 'areas' / f'{NAME}.py'))

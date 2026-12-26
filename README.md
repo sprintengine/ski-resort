@@ -404,7 +404,9 @@ The sounds are public domain recordings, listed in [`public/sounds`](public/soun
 The songs in `public/music` were made with Suno.
 The ground of the Wengen valley comes from [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) (© swisstopo).
 Its runs, lifts, railways, roads, woods and houses come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
-contributors, ODbL), and the land round it from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
+contributors, ODbL), its trees from the [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/) by Meta and World
+Resources Institute (CC BY 4.0, source imagery © 2016 Vantor) and modified Copernicus Sentinel data 2022 and 2025, and the land round it
+from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
 The ground of St. Anton comes from the survey of Austria (© [BEV](https://www.bev.gv.at), CC BY 4.0) by way of
 [Mapterhorn](https://mapterhorn.com/attribution), its map from OpenStreetMap by way of [Overture Maps](https://overturemaps.org), and its trees
 from the [canopy height maps](https://registry.opendata.aws/dataforgood-fb-forests/) of Meta and WRI (CC BY 4.0, source imagery © 2016 Vantor).

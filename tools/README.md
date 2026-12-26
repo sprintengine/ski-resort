@@ -24,15 +24,17 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    where most mistakes can be seen. The next part says what to look for.
 6. **Tell the game** in `public/areas.js`. `west` and `north` are in `area.json`. Give it `hidden: true` until it is ready for everybody, so
    that only an address with `?area=<area>` finds it.
-7. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
+7. **Put the trees and the streams where they are**, for an area in Switzerland, with `python3 -I tools/scenery.py fetch <area> <folder>` and then `make` in place of
+   `fetch`. See below. It has to be done again after every time that the area has been made.
+8. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
    that the area has been made:
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
-8. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
+9. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
    while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in `public/areas.js`.
-9. **Choose the places to start**, and the timed runs and speed traps in `tools/courses.js`, which go by the place of a run in the list of
+10. **Choose the places to start**, and the timed runs and speed traps in `tools/courses.js`, which go by the place of a run in the list of
    `area.json`. Then run `node tools/courses.js` and `node tools/facts.js`.
-10. **Give it people and things to find**: `people.js`, `jobs.js`, `hidden.js`, `challenges.js` and `HERDS` in `wildlife.js`, all in `public`.
-11. **Check the area**, as below.
+11. **Give it people and things to find**: `people.js`, `jobs.js`, `hidden.js`, `challenges.js` and `HERDS` in `wildlife.js`, all in `public`.
+12. **Check the area**, as below.
 
 ## What usually needs a hand
 
@@ -248,6 +250,25 @@ reads what the ones before it have written:
 
 With `--dry` the first one only says what it would do. The last two are for all the areas at once.
 
+## Trees and streams
+
+`tools/scenery.py` changes a map that is there already: the trees and the cover of the chunks, the woods in `far.bin`, and `wood` in
+`area.json`, which says what part of the trees the game draws. It also writes `water.bin`. It needs numpy, scipy, rasterio and
+pyarrow, takes about a minute, and only knows the Swiss grid so far.
+
+- The trees come from a map of the height of all canopies, 1 m to a pixel, that was made from pictures of satellites. `canopy.py` finds
+  the tops in it. Around Wengen the pictures are from October 2018.
+- The canopy stands some metres beside the ground, and more the higher it is. The script finds out how far by moving it about until the
+  fewest trees stand on roads, rails and houses. Near Wengen that is 7 m at 1200 m, and 2 or 3 m of error are left.
+- `pictures` in the settings are two scenes of Sentinel-2 without a cloud, one of summer and one before the leaves come. They tell which trees
+  are bare. Few woods on the map say what grows in them, so nothing has tested this well.
+- No tree stands within 3.5 m of a run, on a road, in a house, in a river or under a rope. In a thick wood only the 6 best of each 24 m
+  square are kept.
+
+`water.bin` is one zlib stream of JSON, which `readStreams` in `public/streams.js` reads. `streams` has a list for each: half the width in
+1/10 m, and x and z in 1/8 m, each value as how far it is from the last. The lines come from OpenStreetMap and are moved to the bottom of the bed
+that the survey has. What runs only after rain, or in a pipe, is left out. The water is only painted, and skis go over it as over snow.
+
 ## `cliffs.json`
 
 `node tools/cliffs.js <area>` makes this file in a few seconds. It lets somebody slide down the hill from every 6 m of the edge of every run, and
@@ -263,6 +284,9 @@ Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the 
 - Heights: [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d), © swisstopo.
 - Runs, lifts, railways, woods, rock, water, buildings, roads and names: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, under the Open Database Licence.
+- Trees: Meta and World Resources Institute, 2026,
+  [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/), CC BY 4.0. Source imagery © 2016 Vantor. Which of them
+  are bare: contains modified Copernicus Sentinel data 2022 and 2025.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
 

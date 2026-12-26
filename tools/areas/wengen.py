@@ -40,3 +40,5 @@ relief = dict(
         (46.6129, 7.941, 3, 70),  # Männlichen
     ],
 )
+# The pictures that tell which trees lose their leaves: Sentinel-2 on 18 July 2022 and 8 April 2025.
+pictures = 'sentinel-s2-l2a-cogs/32/T/MS/2022/7/S2B_32TMS_20220718_0_L2A', 'sentinel-s2-l2a-cogs/32/T/MS/2025/4/S2C_32TMS_20250408_0_L2A'

@@ -87,7 +87,7 @@ for (const place of AREAS.filter((a) => a.data)) {
         assert.ok(u >= 0 && u <= SIZE && v >= 0 && v <= SIZE)
         const at = Math.min(Math.round(v / 2), SIDE - 1) * SIDE + Math.min(Math.round(u / 2), SIDE - 1)
         assert.notEqual(cover[at], 1)
-        assert.ok(trees[i + 3] > 3 && trees[i + 3] < 30)
+        assert.ok(trees[i + 3] > 3 && trees[i + 3] <= 40)
       }
     }
     assert.ok(many > 0)
