@@ -92,7 +92,7 @@ those of a chunk but without any edge.
 
 - `roads`: half the width in 1/10 m, then three lists, x and z in 1/8 m and the height in 1/16 m, and a number that is the sum of 1 for a
   bridge, 2 for a link that is not on the map, and 4 for a road that is on a route. Each list has its first value and then how far each
-  one is from the last. The points are about 6 m apart. The heights are those of the survey without its bumps, never more than a metre off.
+  one is from the last. The points are about 6 m apart, and 2 m on a road that crosses rails. The heights are those of the survey without its bumps, never more than a metre off.
 - `routes`: how to ski on from the end of a run, or from a station, to a station or a lift: its name in `to`, its `kind`, how `long` the way
   is in metres, and its `points`, a list of x and one of z like those of a road. No route climbs more than 15 m in all.
 

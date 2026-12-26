@@ -496,8 +496,9 @@ const rails = atlas(
 )
 // How high the snow is over the rails where a road crosses them, or nothing.
 const crossing = (x, z) => {
-  const o = rails.at(x, z).find((r) => Math.hypot(r.x - x, r.z - z) < 3.5)
-  return o && Math.abs(o.y - survey(x, z)) < 2.5 ? o.y + 0.15 : undefined
+  const away = (r) => Math.hypot(r.x - x, r.z - z),
+    o = rails.at(x, z).reduce((m, r) => (!m || away(r) < away(m) ? r : m), null)
+  return o && away(o) < 5 && Math.abs(o.y - survey(x, z)) < 1.5 ? o.y + 0.2 : undefined
 }
 // How steep the ground is across a road, or along it. A road that cannot be cut into such a slope would leave a scar in the rock.
 const steep = (p, i) => {
@@ -510,10 +511,14 @@ const steep = (p, i) => {
 const roads = []
 // Cuts a road where it cannot stay, and works out its heights: the survey's, without its bumps, and never more than a metre off.
 function clear(p, w, flags) {
-  const q = even(p, 6),
-    bad = q.map((_, i) => steep(q, i) > 0.45),
+  // Where it goes over rails its points are closer together, or it would sink between them and leave the rails above the snow.
+  const rough = even(p, 6),
+    fine = rough.some((a) => rails.at(...a).some((r) => Math.hypot(r.x - a[0], r.z - a[1]) < 9)),
+    q = fine ? even(p, 2) : rough,
     route = flags & ROUTE,
-    gone = q.map(([x, z], i) => onRun(x, z) > 3 || (!route && bad[i] && [1, 2].some((k) => bad[i - k] && bad[i + 2 - k])))
+    bad = rough.map((_, i) => steep(rough, i) > 0.45),
+    scar = rough.filter((_, i) => !route && bad[i] && [1, 2].some((k) => bad[i - k] && bad[i + 2 - k])),
+    gone = q.map((a) => onRun(...a) > 3 || scar.some((b) => far(a, b) < 3))
   const pieces = [[]]
   q.forEach((a, i) => (gone[i] ? pieces.push([]) : pieces.at(-1).push(a)))
   for (const part of pieces) {

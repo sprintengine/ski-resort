@@ -173,3 +173,26 @@ test('from the end of the run in Wengen you can ski through the village to the s
   }
   assert.ok(time < 55, `${Math.round(time)} s, ${way.long} m`)
 })
+test('a road goes over the rails, and not under them', async () => {
+  const area = JSON.parse(file('area.json')),
+    { at, busy, level } = paving(roads),
+    chunks = new Map()
+  let crossed = 0
+  for (const { points: q } of area.rail.lines)
+    for (let i = 1; i < q.length; i++) {
+      const [a, b] = [q[i - 1], q[i]]
+      if (a[3] || b[3]) continue
+      for (let t = 0; t < 1; t += 1 / Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]))) {
+        const [x, y, z] = [0, 1, 2].map((e) => a[e] + (b[e] - a[e]) * t)
+        if (!at(x, z).length || !busy(x, z, -1)) continue
+        const [c, r] = nearest(Math.floor((x - WEST) / SIZE), Math.floor((z - NORTH) / SIZE)),
+          key = `${c}_${r}`
+        if (!chunks.has(key)) chunks.set(key, (await unpack(file(`${key}.bin`), c, r)).height)
+        const ground = chunks.get(key)(x, z)
+        if (Math.abs(ground - y) > 1) continue // a bridge
+        crossed++
+        assert.ok(level(x, z, ground) > y - 0.2, `${Math.round(x)}, ${Math.round(z)}`)
+      }
+    }
+  assert.ok(crossed > 50)
+})
