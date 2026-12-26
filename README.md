@@ -44,6 +44,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Skip to the top, once you are on it | E |
 | Open the map, to see where you are | M |
 | Turn the sound and music off and on | N |
+| Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick a
 little to the side to carve, further to skid, up to use your poles, and down to stop. Two quick
@@ -63,12 +64,18 @@ A game pad works from the title onwards. Press any of its buttons to begin.
 | Ski with the others | the highest button (Y on many pads) |
 | Open the map | View, Share or minus |
 | Turn the sound and music off and on | press the right stick |
+| Open and close the menu | Menu, Options or plus |
+| Go to the next page of the settings | the buttons over the triggers |
+
+When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
+how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
+The frame limit goes as high as your screen does, because a browser draws no more often than that.
 
 A browser holds the sound back until you click or press a key once.
 
 The first time that you ski, short lessons show these moves one at a time, with the control that you are using. Each one goes once
-you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. An address with
-`?lessons` in it shows them again.
+you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. The settings can
+show them again, and so does an address with `?lessons` in it.
 
 The camera looks along the run by itself, and down the hill beside it. If you turn it to the side, it comes back once you are moving.
 
@@ -95,12 +102,17 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
   the painter needs.
 - `public/touch.js` is the stick for a thumb, and `public/pads.js` does the same for a game pad and moves through the menus with it.
+- `public/settings.js` keeps what a player has chosen. Any part of the game adds its own options with `settings.add` and listens with
+  `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start.
+- `public/keys.js` turns the key that was pressed into the one that the game was made with, so only it knows that a key has moved.
+  A new key is added with `action`.
+- `public/pace.js` decides when a picture is drawn, and how sharp it is.
 - `public/lessons.js` knows the first lessons and when each one has been done, and `public/teacher.js` draws them.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from `public/wengen`, and `public/unpack.js` reads them.
 - `public/paint.js` draws everything as strokes, and moves the sun and the shadows.
-- `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. An address with
-  `&quality=ultra` or `&strokes=coarse` chooses one. `public/blocks.js` knows where loose rocks lie.
+- `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
+  chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. `public/blocks.js` knows where loose rocks lie.
 - `public/ski.js` is how a skier moves. It draws nothing, so it can be tested by itself.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
 - `public/lines.js` finds ways down through the trees, and draws the tracks that people leave there.
@@ -115,7 +127,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
   computer, and `worker.js` runs them on Cloudflare.
 
-There is no build step. Run the tests with `npm test`.
+- `public/deeds.js` remembers what somebody has done for the first time, for Steam's achievements.
+- [`desktop`](desktop/README.md) makes a program of its own out of the game, for Steam.
+
+There is no build step on the web. Run the tests with `npm test`.
 
 ## Credits
 
