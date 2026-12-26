@@ -24,20 +24,37 @@ settings.on(['sound.all', 'sound.music', 'sound.effects'], (v, id) => level({ [i
 settings.on('sound.on', (on) => level({ muted: !on }))
 let sheet = null
 const quiet = form.querySelector('.quiets'),
-  on = (text, f) => {
+  small = (text) => {
     const b = Object.assign(document.createElement('button'), {
       type: 'button',
       className: 'quiet',
       textContent: text,
       disabled: true,
     })
+    quiet.append(b)
+    return b
+  },
+  on = (text, f) => {
+    const b = small(text)
     b.onclick = async () => {
       if (!pad.on) b.blur() // a pad comes back to it afterwards
       sheet ||= import('./menu.js').then((m) => m.menu())
       f(await sheet)
     }
-    quiet.append(b)
   }
+const dress = small('Your rider')
+dress.onclick = async () => {
+  dress.disabled = true // it only opens once, however often it is pressed while it loads
+  try {
+    const [{ wardrobe }, { load }] = await Promise.all([import('./wardrobe.js'), import('./loadout.js')])
+    dress.disabled = false
+    dress.focus({ preventScroll: true }) // it comes back to here
+    if (!title.inert) wardrobe(load())
+  } catch (e) {
+    console.error(e)
+    dress.disabled = false
+  }
+}
 on('Settings', (menu) => menu.open())
 if (globalThis.desktop) {
   let page = null

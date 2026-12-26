@@ -9,7 +9,8 @@ const f = (v) => (Number.isInteger(v) ? `${v}.` : `${v}`)
 
 /* ---------- for each corner ---------- */
 // It needs `mat4 bone(int)`, which is where a part is in the rider's own space, `vec3 joint(int)`, which is only the place of it,
-// `mat3 turn` and `vec3 spot`, which put the rider on the mountain, and `vec3 dye[]` or whatever `paintOf(int)` reads.
+// `mat3 turn` and `vec3 spot`, which put the rider on the mountain, `vec3 dye[]` or whatever `paintOf(int)` reads, and `bagged()`, which
+// is 0 for somebody without a bag.
 // A sleeve, a leg and a jacket each go over two parts. A corner between them turns by a share of both round the joint, which stays
 // as thick as it is when the arm is straight.
 const LIMBS = [0, 1].flatMap((s) => [
@@ -35,20 +36,22 @@ void body(){int b=int(col.w+.5),d=int(col.x+.5);mat4 own=bone(b);mat3 r=mat3(own
  #else
  if(col.z>.5)r=mat3(bone(b==${HIPS}?${TORSO}:b-1));
  #endif
- here=own[3].xyz+r*position;out_=normalize(r*normal);
+ // Nothing is left of a bag that somebody has at home.
+ bool bag=d==${id.PACK}||(d==${id.BLACK}||d==${id.METAL})&&b==${TORSO},none=bagged()<.5;
+ here=own[3].xyz+(bag&&none?vec3(0.):r*position);out_=normalize(r*normal);
  #ifndef FAR
  // The skirt of the jacket lies on the thighs, whichever way they point.
  if(b==${HIPS}&&d!=${id.LEGS}&&position.y<.12&&col.y>.8){drape(${bone(THIGH, 0)},r);drape(${bone(THIGH, 1)},r);}
  #endif
  toSun=sun*turn;hold=vec2(1.);
  #ifdef CLOSE
- mat4 t=bone(${TORSO});vec3 hip=t[3].xyz;bool bag=d==${id.PACK}||d==${id.BLACK}&&b==${TORSO};
+ mat4 t=bone(${TORSO});vec3 hip=t[3].xyz;
  if(b!=${HIPS}&&b!=${TORSO})blocked(hip+t[1].xyz*.03,hip+t[1].xyz*.4,.15);
- if(!bag)blocked(hip+t[1].xyz*.12-t[2].xyz*.22,hip+t[1].xyz*.34-t[2].xyz*.22,.1);
+ if(!bag&&!none)blocked(hip+t[1].xyz*.12-t[2].xyz*.22,hip+t[1].xyz*.34-t[2].xyz*.22,.1);
  if(b!=${HEAD})blocked(joint(${HEAD}),joint(${HEAD})+vec3(0.,.02,0.),.145);
  ${LIMBS.map(([a, b, from, thick, not]) => `if(${not.map((n) => `b!=${n}`).join('&&')})blocked(mix(joint(${a}),joint(${b}),${f(from)}),joint(${b}),${f(thick)});`).join('\n ')}
  #endif
- at=spot+turn*here;mat3 w=turn*r;r0=w[0];r1=w[1];q=position;nq=normal;k=col;paint=paintOf(d);second=paintOf(${id.YOKE});
+ at=spot+turn*here;mat3 w=turn*r;r0=w[0];r1=w[1];q=position;nq=bag&&none?vec3(0.):normal;k=col;paint=paintOf(d);second=paintOf(${id.YOKE});
  // Only the snow says whether the sun shines here. High up on a chair its shade is far below you.
  how=vec4(mix(ground(spot.xz,0.).z,1.,.7*smoothstep(2.5,6.,spot.y-hgt(spot.xz))),hold,bend);}
 `

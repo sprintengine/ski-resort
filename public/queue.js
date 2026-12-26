@@ -1,5 +1,6 @@
 // The queue at the bottom of the lift. There are two lanes, and one person from each gets on every chair. Everybody
 // holds a ticket, which is the number of the chair that they will take. The people in it follow the shared clock.
+import { STRANGERS } from './loadout.js'
 import { LIFT } from './world.js'
 import { DAY, EMPTIES, hourAt, liftOpen, NIGHT } from './clock.js'
 export const CHAIRS = 46
@@ -93,7 +94,7 @@ function comers(day, side) {
       const chair = Math.max(n + COMING, last + 1)
       if (chair - n > LONGEST) break
       last = chair
-      out.push({ came: n, after: k, chair, side, outfit: Math.floor(chance(n, side, 3 + k) * 8) })
+      out.push({ came: n, after: k, chair, side, outfit: Math.floor(chance(n, side, 3 + k) * STRANGERS) })
     }
   }
   if (days.size > 6) days.clear()
