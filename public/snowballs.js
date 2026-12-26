@@ -13,10 +13,10 @@ const STEP = 1 / 120,
   MOST = 24, // that can be seen at once
   BIG = 0.135, // metres from the middle of one to its outside, which is more than fits in a glove, but has to be seen from far away
   CHEST = 1.15, // metres over the snow
-  PUSH = 6, // metres a second that one gives to whoever it hits
   STRAIGHT = 24, // and that it leaves the hand with where nobody is aimed at
   TELLS = 3, // times that the ring says which key throws
   WAITS = 1.1 // seconds until somebody who was hit must have been seen to fall
+export const PUSH = 6 // metres a second that one gives to whoever it hits
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const CRIES = ['Splat!', 'Got them!', 'Bullseye!', 'Smack!', 'Right on the helmet!', 'Down they go!']
@@ -96,8 +96,10 @@ export function snowballs(scene, world, game) {
   const sees = (o) => {
     const eye = { x: me.p.x, y: me.p.y + 1.5, z: me.p.z }
     if (!sight(world.height, eye, o)) return false
-    const at = V()
-    for (let i = 1; i < 5; i++) if (world.wall(at.set(...['x', 'y', 'z'].map((k) => eye[k] + ((o[k] - eye[k]) * i) / 5)), 0.1)) return false
+    const at = V(),
+      n = Math.ceil(Math.hypot(o.x - eye.x, o.z - eye.z) / 1.5) // close enough together for a hut or the corner of a house
+    for (let i = 1; i < n; i++)
+      if (world.wall(at.set(eye.x + ((o.x - eye.x) * i) / n, eye.y + ((o.y - eye.y) * i) / n, eye.z + ((o.z - eye.z) * i) / n), 0.1)) return false
     return true
   }
   // Where a target is now and how fast it goes. A friend is drawn a little late, so they are carried on.
@@ -329,7 +331,7 @@ export function snowballs(scene, world, game) {
       if (there) flying.splice(i, 1)
       if (!at) return null
       if (there) game.splash(V(at.x, at.y + CHEST, at.z), V(dx, 0, dz))
-      thud(0.35)
+      if (at.distanceTo(me.p) < 60) thud(0.35)
       return them ? null : friends.get(from) || null
     },
   }

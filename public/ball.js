@@ -101,7 +101,7 @@ export function sight(height, a, b) {
 export const SCOOP = 0.6, // seconds to pick it up
   LEAVES = 0.2, // from the key until it flies
   SWING = 0.55, // and until the arm is back
-  PAUSE = 2.5 // from one throw to the next, which the server keeps to as well
+  PAUSE = 2.8 // from one throw to the next. The server wants 2.4, and what is on its way may bunch up a little
 export function hand() {
   let how = '',
     t = 0,
