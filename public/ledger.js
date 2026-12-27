@@ -2,6 +2,7 @@
 // the game, which goes on. From the menu the skier waits. Alone it only has your own.
 import { categories, low } from './book.js'
 import { clockOf } from './course.js'
+import { drawn } from './glyphs.js'
 import { pad } from './pads.js'
 
 const HOLD = 400 // milliseconds. Whoever holds the key for longer than this wants it to go when they let go
@@ -117,7 +118,7 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
       opened = performance.now()
       const groups = sorted()
       order = groups.flatMap((g) => g.list)
-      const close = make('button', { type: 'button', textContent: halts ? 'Back to skiing' : 'Close', onclick: () => api.close() }),
+      const close = make('button', { type: 'button', className: 'disc', title: 'Close', ariaLabel: halts ? 'Back to skiing' : 'Close', onclick: () => api.close() }, drawn('close')),
         forget = make('button', { type: 'button', className: 'forget', textContent: 'Remove my records' })
       forget.onclick = () => {
         if (performance.now() > sure) {

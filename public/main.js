@@ -41,8 +41,9 @@ import { AIR, BALL, ELSEWHERE, FALLEN, HIT, kindBits, kindOf, LEFT, OPEN, OPENBA
 import { HERDS, wildlife } from './wildlife.js'
 import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
+import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
-import { lean, row, stays, steer, thumbs, thumbTo } from './touch.js'
+import { lean, row, stays, steer, thumbs, thumbTo, tip as caption } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { wanted } from './lessons.js'
 import './options.js'
@@ -888,7 +889,7 @@ const here = () => (doll ? doll.hip : me.p)
 const trek = explorer({
   ...{ area: area(), scene, world, runs: world.runs, places: spots, planned },
   lift: built && [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }],
-  heard: () => ($('#chart').classList.add('new'), $('#icons').classList.add('new')),
+  heard: () => $('#icons').classList.add('new'),
 })
 let rode = false, // whether you have been on a train or a lift that nobody has heard of the end of
   leaving = false,
@@ -1654,25 +1655,29 @@ function toggleMap() {
       runs: runsFrom(world.runs, p),
     }),
   })
-  for (const [text, f] of [
-    [dead ? 'Back' : 'Back to skiing', toggleMap],
-    [toLastTop(), () => goTo(lastTop())],
+  for (const [icon, text, f] of [
+    ['back', dead ? 'Back' : 'Back to skiing', toggleMap],
+    ['top', toLastTop(), () => goTo(lastTop())],
     [
+      'records',
       'Records',
       () => {
         toggleMap()
         board.open(true)
       },
     ],
-    ['Another mountain', () => location.assign(location.pathname)],
+    ['mountain', 'Another mountain', () => location.assign(location.pathname)],
   ]) {
     const b = document.createElement('button')
-    b.textContent = text
+    b.type = 'button'
+    b.className = 'disc'
+    b.ariaLabel = text
+    b.append(sketch(icon), caption(text))
     b.onclick = f
     row.append(b)
   }
   if (!free()) el.append(trek.title())
-  for (const o of [$('#chart'), $('#icons')]) o.classList.remove('new')
+  $('#icons').classList.remove('new')
   el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
@@ -1861,33 +1866,32 @@ const pause = menu({
   head: () => ({ title: net ? 'Menu' : 'Paused', note: net ? 'The others ski on.' : '' }),
   entries: () =>
     [
-      ['Back to skiing', () => {}],
-      race.on && ['Give up this run', () => race.end('gone')],
-      [toLastTop(), () => goTo(lastTop())],
-      ['Your rider', dressUp, true],
-      ['Map', toggleMap],
-      ['Explored', () => pause.page('Explored', trek.page(cleanSheet)), true],
-      ['Jobs', () => pause.show('Jobs', errands.page()), true],
-      ['Sketchbook', openBook, true],
-      ['Records', () => board.open(true)],
-      ['Tricks', () => pause.show('Tricks', moves(pad.names, hero.kind)), true],
+      { text: 'Back to skiing', place: 'big' },
+      race.on && { text: 'Give up this run', place: 'big', does: () => race.end('gone') },
+      { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
+      { text: 'Map', place: 'big', does: toggleMap },
+      { text: 'Settings', place: 'big', does: () => pause.open('last'), stays: true },
+      { text: 'Your rider', icon: 'rider', does: dressUp, stays: true },
+      { text: 'Sketchbook', icon: 'book', does: openBook, stays: true },
+      { text: 'Tricks', icon: 'tricks', does: () => pause.show('Tricks', moves(pad.names, hero.kind)), stays: true },
+      { text: 'Jobs', icon: 'jobs', does: () => pause.show('Jobs', errands.page()), stays: true },
+      { text: 'Explored', icon: 'explore', does: () => pause.page('Explored', trek.page(cleanSheet)), stays: true },
+      { text: 'Records', icon: 'records', does: () => board.open(true) },
       globalThis.desktop
-        ? ['Ski together', meet, true]
-        : !$('#invite').hidden && !$('#invite').disabled && ['Ski together', () => $('#invite').click()],
+        ? { text: 'Ski together', icon: 'together', place: 'small', does: meet, stays: true }
+        : !$('#invite').hidden && !$('#invite').disabled && { text: 'Ski together', icon: 'together', place: 'small', does: () => $('#invite').click() },
       // The cross on their card needs the pointer, which the mouse look has taken.
-      lessons?.showing && ['Put the lessons away', () => (lessons?.dismiss(), pause.close())],
-      ['Settings', () => pause.open('last'), true],
-      ['Choose another mountain', () => location.assign(location.pathname)],
-      [
-        'Credits',
-        () =>
+      lessons?.showing && { text: 'Put the lessons away', icon: 'lessons', place: 'small', does: () => (lessons?.dismiss(), pause.close()) },
+      { text: 'Choose another mountain', icon: 'mountain', place: 'small', does: () => location.assign(location.pathname) },
+      {
+        ...{ text: 'Credits', icon: 'credits', place: 'small', stays: true },
+        does: () =>
           layOver(async () => {
             const { CREDITS } = await import('./credits.js')
             if (pause.on) pause.page('Credits', CREDITS)
           }),
-        true,
-      ],
-      globalThis.desktop && ['Leave the game', () => desktop.quit()],
+      },
+      globalThis.desktop && { text: 'Leave the game', icon: 'leave', place: 'small', does: () => desktop.quit() },
     ].filter(Boolean),
   opened() {
     closePhoto()
@@ -2009,18 +2013,9 @@ function begin(name) {
   startSound()
   $('#thumbs').hidden = false
   // Nobody is connected to anything until they want company.
-  const b = $('#invite'),
-    chart = $('#chart'),
-    button = $('#pause')
-  chart.hidden = button.hidden = $('#icons').hidden = false
-  button.onclick = () => {
-    button.blur()
-    pause.open()
-  }
-  chart.onclick = () => {
-    chart.blur()
-    toggleMap()
-  }
+  const b = $('#invite')
+  $('#top').hidden = false
+  b.replaceChildren(sketch('together'), caption('Ski together'))
   b.onclick = async () => {
     b.blur()
     b.disabled = true
@@ -2728,7 +2723,7 @@ function frame(now) {
   if (!map?.covers) draw()
   if (!playing) return // a test can ask for frames before play begins
   write('#speed', ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
-  write('#clock', clock.face(hour))
+  write('#clock', glyph(hour > 7 && hour < 17.5 ? 'sun' : 'moon') + clock.face(hour))
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
   // A moment to say what has been discovered: on the snow and in nobody's way.

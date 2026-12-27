@@ -1,6 +1,7 @@
 // The words round the model while you choose where to ski: the numbers under the name of each mountain, a card for the place to start, a
 // line that says what to do, and the bar that fills while the game loads. The model itself is in model.js.
 import { AREAS } from './areas.js'
+import { drawn } from './glyphs.js'
 import * as mode from './mode.js'
 
 const make = (tag, props = {}, ...inside) => {
@@ -40,9 +41,9 @@ export async function picker(el, { back, go }) {
   let here = null // what the card shows: { id, start, last }
   const name = make('b'),
     more = make('span'),
-    begin = make('button', { type: 'button', className: 'begin', textContent: 'Ski from here', onclick: go }),
+    begin = make('button', { type: 'button', className: 'begin', onclick: go }, drawn('ski'), 'Ski from here'),
     card = make('div', { className: 'trip', hidden: true }, make('div', { className: 'about' }, name, more), begin),
-    away = make('button', { type: 'button', className: 'back', textContent: 'All mountains', onclick: back, hidden: true }),
+    away = make('button', { type: 'button', className: 'back', onclick: back, hidden: true }, drawn('back'), 'All mountains'),
     hint = make('p', { className: 'hint' })
   card.setAttribute('role', 'status')
   function show(it) {
@@ -53,7 +54,7 @@ export async function picker(el, { back, go }) {
       f = about[id]?.starts[start.id],
       down = f ? runs(f.km) : [],
       blank = !mode.free() && mode.about(id)
-    begin.textContent = blank ? blank.go : 'Ski from here'
+    begin.lastChild.data = blank ? blank.go : 'Ski from here'
     // Whoever explores begins at the summit, or goes on where they were, so there is nothing to choose.
     if (blank) {
       name.textContent = blank.title
@@ -84,7 +85,7 @@ export async function picker(el, { back, go }) {
         { className: 'share' },
         ...COLOURS.map((c, i) => Object.assign(make('i', { className: c }), { style: `flex-grow:${f.km[i]}` })),
       )
-      return [...head, make('small', {}, ...sums(f).map((t) => make('span', { textContent: t }))), bar]
+      return [...head, make('small', {}, ...sums(f).map((t, i) => make('span', {}, drawn(['runs', 'lift', 'pin'][i]), t))), bar]
     },
     hint: (text) => {
       hint.textContent = text || ''
