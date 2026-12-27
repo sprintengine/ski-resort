@@ -110,6 +110,57 @@ export const JOBS = {
       fell: 'The red has got into the white. I have always wanted to try that.',
     },
   ],
+  davos: [
+    {
+      ...{ id: 'nutcake', name: 'Nut cake for Wolfgang', kind: 'carry', from: 'ursina', to: { x: 985, z: -885, r: 7, yaw: 0.8, name: 'The bench at Wolfgang' }, item: 'bread', par: 640 },
+      ask: 'The signalman at Wolfgang has had one apple since six o’clock. Would you leave this nut cake on the bench by the station?',
+      on: 'The bench is by the station at Wolfgang. Take run 42 to the Gruobenalp, and run 16 down from there.',
+      note: 'A note lies on the bench',
+      thanks: 'Every train will be on time today. I have cake',
+      late: 'I had begun to look at the pencil. The cake is better',
+      fell: 'Crumbs, mostly. A signalman has a spoon for that',
+    },
+    {
+      ...{ id: 'count', name: 'The man who counts snow', kind: 'tell', from: 'ursina', to: { person: 'reto' }, hours: [15.2, 16.1], gives: 'hat' },
+      ask: 'Reto counts snowflakes on the Weissfluh, and has put his radio off for it. The last cabin goes at half past four. Tell him?',
+      on: 'Reto is on the Weissfluh. Take the cable car, and then the next one to the summit. The last cabin goes at half past four.',
+      thanks: 'Half past four? And now I have lost count. Never mind. This hat was for number five thousand, but you have earned it.',
+      lost: 'The cabin has stopped. Reto will count his own steps on the way down',
+    },
+    {
+      ...{ id: 'cabglove', name: 'A glove for the night shift', kind: 'find', from: 'flurina', to: { person: 'flurina' }, item: 'glove', what: 'the glove' },
+      spots: [[2425, -9843], [2442, -9550], [2484, -8813]], // prettier-ignore
+      ask: 'I waved to the moon last night, and it kept my glove. It flew out of the cab somewhere along run 4.',
+      on: 'It is red, and it must be beside run 4. The Schaffürggli chair goes up to it.',
+      found: 'A red glove that smells of engine oil',
+      thanks: 'I had to steer all night with one hand in my pocket. Some of the lines on run 4 show it.',
+    },
+    {
+      ...{ id: 'applause', name: 'Half a pair', kind: 'find', from: 'lieni', to: { person: 'menga' }, item: 'ski', what: 'the ski' },
+      spots: [[-2135, 10186], [-2385, 9927], [-2750, 9350]], // prettier-ignore
+      ask: 'A man took off a ski to clap for me, and it left along run 8. He is with Menga in Davos Platz now, trying skates.',
+      on: 'It must be beside run 8. The man is with Menga in Davos Platz, and the train goes there from Glaris.',
+      found: 'One ski that did not stay for the second tune',
+      thanks: 'He will be glad. He can skate as far as the barrier. After that the barrier does the work.',
+    },
+    {
+      ...{ id: 'fifth', name: 'The fifth mountain', kind: 'guide', from: 'flurina', to: { x: 1744, z: -8617, r: 40, name: 'The foot of run 4' }, par: 420 },
+      ...{ guest: { name: 'Tim', x: 2278, z: -10099, yaw: 2.18 } },
+      ask: 'A young man is standing beside run 4, inside a very big map. This morning he asked my machine the way. It was parked.',
+      on: 'He is beside run 4, some way down from the Schaffürggli. His name is Tim.',
+      met: 'Five mountains on one map, and I have been lost on four of them. May I ski behind you on this one?',
+      thanks: 'That is all five. Your tracks were easier to read than the map, and they fold better',
+      lost: 'Tim has found some other people to follow',
+    },
+    {
+      ...{ id: 'flower', name: 'A flower in winter', kind: 'carry', from: 'balz', to: { person: 'menga' }, item: 'parcel', par: 780 },
+      ask: 'This one has flowered in my window, months too early. Menga sees nothing but ice all day. Would you take it down to her?',
+      on: 'Menga is in Davos Platz, by the Bolgen lift. The railway goes down from the Schatzalp, and the street does the rest.',
+      thanks: 'A real one? It goes on the dashboard of the ice machine. Then it has the best view of the game.',
+      late: 'It has shut for the night. A sensible plant. Thank you.',
+      fell: 'One leaf fewer. Balz counts them, so we shall say nothing.',
+    },
+  ],
   home: [
     {
       ...{ id: 'post', name: 'The post for the valley', kind: 'carry', from: 'ida', to: { person: 'karl' }, item: 'letters', par: 240 },

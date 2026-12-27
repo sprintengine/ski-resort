@@ -87,6 +87,45 @@ export const PEOPLE = {
       splat: 'It stays in the picture.',
     },
   ],
+  davos: [
+    {
+      ...{ id: 'ursina', name: 'Ursina', at: 'the Parsennhütte', x: -1321, z: -2834, yaw: 0.84, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([24, 10, 14, 20, 1, 2, 25, 13], 2, { hat: true }),
+      hello: ['A slice of nut cake weighs as much as a ski boot. I cut small ones.', 'There is room by the stove, if you do not mind the socks.'],
+      splat: 'That will be a puddle by the stove in a minute.',
+      hour: [15.9, 17.2, 'They have all gone down. The hills turn pink now, and my coffee stays hot until I have drunk it.'],
+    },
+    {
+      ...{ id: 'reto', name: 'Reto', at: 'the Weissfluh', x: -3490, z: -1112, yaw: -2.81, stance: 'hips', prop: 'crate' },
+      look: dressed([17, 12, 28, 2, 21, 2, 21, 21], 0, { bag: true }),
+      hello: ['I measure the snow every morning. It has never once said thank you.', 'No two snowflakes are the same. I am up to four thousand, and so far it is true.'],
+      splat: 'Wet, coarse and well aimed. I shall note all three.',
+    },
+    {
+      ...{ id: 'menga', name: 'Menga', at: 'Davos Platz', x: -1316, z: 3791, yaw: -2.22, stance: 'leaning', prop: 'shovel' },
+      look: dressed([28, 9, 11, 20, 1, 2, 20, 31], 1, { hat: true }),
+      hello: ['I look after the ice in Davos. It needs cold nights and no advice.', 'Skaters go round in circles. You people only ever go down.'],
+      splat: 'On my ice that would have been a penalty.',
+    },
+    {
+      ...{ id: 'balz', name: 'Balz', at: 'the Schatzalp', x: -1953, z: 2554, yaw: -1.99, stance: 'folded', prop: 'crate' },
+      look: dressed([7, 25, 24, 20, 1, 2, 25, 19], 0, { hat: true }),
+      hello: ['I am the gardener. There are five thousand plants under here, and I know where each one sleeps.', 'Come back in June. I shall be in the same place, and you will not know it.'],
+      splat: 'Not there, please. Those are the primroses.',
+    },
+    {
+      ...{ id: 'flurina', name: 'Flurina', at: 'the Madrisa', x: 1669, z: -8689, yaw: 2.59, stance: 'wide', prop: 'cones' },
+      look: dressed([16, 21, 8, 2, 1, 2, 21, 0], 3, { hat: true }),
+      hello: ['I comb the snow all night. At nine you all come, and by ten nobody would know.', 'From my cab I have seen more sunrises than any cockerel in Klosters.'],
+      splat: 'My machine throws further than that.',
+    },
+    {
+      ...{ id: 'lieni', name: 'Lieni', at: 'the Rinerhorn', x: -1843, z: 10564, yaw: -0.48, stance: 'hips', prop: 'bench' },
+      look: dressed([29, 22, 30, 20, 1, 2, 25, 25], 1, { hat: true }),
+      hello: ['I practise the alphorn up here. It was the neighbours’ idea.', 'Four notes today. The fifth is still somewhere over Sertig.'],
+      splat: 'Lucky. In the horn it would have come out as a low F.',
+    },
+  ],
   home: [
     {
       ...{ id: 'ida', name: 'Ida', at: 'the top', x: 33, z: -831, yaw: 0.2, stance: 'folded', prop: 'bench', stove: true },

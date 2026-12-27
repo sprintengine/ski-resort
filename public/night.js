@@ -25,6 +25,8 @@ export const LIT = {
       ['Nassereinlift', 4670, 474],
     ],
   },
+  // There is floodlit skiing on this slope in the real place too. Neither the run nor its pieces have a name on the map.
+  davos: { name: 'Selfranga above Klosters', lifts: ['Skilift Selfranga'], runs: [['', 3681, -3574]] },
 }
 const NEAR = 8 // metres
 const entry = (run) => {

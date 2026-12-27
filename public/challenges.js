@@ -47,6 +47,27 @@ export const CHALLENGES = {
     { id: 'lights', text: 'St. Anton with its lights on', need: { ...see('village', { id: 'st-anton' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
     { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
   ],
+  davos: [
+    { id: 'weissfluh', text: 'The Weissfluh', need: { peak: 'Weissflue' }, hint: 'The highest of the Parsenn, with a cable car on top.', draw: 'schilthorn' },
+    { id: 'schiahorn', text: 'The Schiahorn, from the Strelapass', need: { peak: 'Schiahorn', from: { x: -3357, z: 1609, r: 900 } }, hint: 'The steep one in the north. The people of Davos have it behind the house.', draw: 'tschuggen' },
+    { id: 'schiahorn-evening', text: 'The Schiahorn in the last sun', need: { peak: 'Schiahorn', hour: EVENING }, draw: 'tschuggen dusk' },
+    { id: 'pair', text: 'The Jakobshorn and the Brämabüel', need: { peak: ['Jakobshorn', 'Brämabüel'] }, hint: 'They stand side by side, so look from across the valley.', draw: 'three' },
+    { id: 'casanna', text: 'The Casanna, from the Parsennhütte', need: { peak: 'Casanna', from: { x: -1299, z: -2820, r: 900 } }, draw: 'eiger' },
+    { id: 'pischahorn', text: 'The Pischahorn, from the Gotschnagrat', need: { peak: 'Pischahorn', from: { x: 447, z: -3853, r: 900 } }, hint: 'In the south-east, behind Laret and higher than all that is near it. Zoom in.', draw: 'wetterhorn' },
+    { id: 'schwarzhorn', text: 'The Flüela Schwarzhorn, far off', need: { peak: 'Flüela Schwarzhorn' }, hint: 'The highest of all, in the south-east. Look from the Parsenn or the Strelapass, and zoom in.', draw: 'silver' },
+    { id: 'madrisahorn', text: 'The Madrisahorn', need: { peak: 'Madrisahorn' }, hint: 'Behind the runs of the Madrisa, in the north. The Gotschnagrat looks straight at it.', draw: 'eiger dusk' },
+    { id: 'ibex', text: 'An ibex', need: see('animal', { id: 'ibex' }), hint: 'They live beside run 3 in the Hauptertäli, over the Strelapass, under the Brämabüel, and beside run 1 on the Madrisa. Zoom in.', draw: 'ibex' },
+    { id: 'ibex-dawn', text: 'An ibex at dawn', need: { ...see('animal', { id: 'ibex' }), hour: DAWN }, hint: 'Before a quarter past nine, where they always are. The first lifts go at eight.', draw: 'ibex sun' },
+    { id: 'chamois', text: 'Two chamois in one picture', need: see('animal', { id: 'chamois', n: 2 }), hint: 'They live beside run 43 on the Gotschna, run 22, run 8 on the Rinerhorn and run 9 on the Madrisa. Zoom in.', draw: 'chamois' },
+    { id: 'lastchair', text: 'The last chairs of the day', need: { ...see('chair', { moving: true }), hour: [16.25, 17.1] }, hint: 'The lifts shut at half past four.', draw: 'chair dusk' },
+    { id: 'cable', text: 'A cable car in the air', need: see('cable', { moving: true }), hint: 'One goes over the Gotschnaboden, one to the Weissfluh and one up the Jakobshorn.', draw: 'cable' },
+    { id: 'train', text: 'The train at Klosters', need: { ...see('train'), from: { x: 2966, z: -5060, r: 450 } }, draw: 'train' },
+    { id: 'close', text: 'Somebody going past, close enough to feel', need: see(['skier', 'friend'], { near: 9, speed: 6 }), draw: 'skier' },
+    { id: 'six', text: 'Six people in one picture', need: see(['skier', 'friend', 'person'], { n: 6 }), draw: 'six' },
+    { id: 'ursina', text: 'Ursina, who keeps the hut', need: see('person', { id: 'ursina' }), hint: 'She is at the Parsennhütte, beside a pole with an orange pennant.', draw: 'person bench' },
+    { id: 'lights', text: 'Davos with its lights on', need: { ...see('village', { id: 'davos' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
+    { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
+  ],
   home: [
     { id: 'range', text: 'The mountains down the valley', need: { range: true }, draw: 'three' },
     { id: 'range-dawn', text: 'The mountains at dawn', need: { range: true, hour: DAWN }, draw: 'three sun' },
@@ -75,6 +96,7 @@ export const CHALLENGES = {
 export const SPOTS = {
   wengen: [{ kind: 'village', id: 'wengen', name: 'Wengen', x: -3489, z: -3678, y: 14, tall: 25, wide: 80, most: 3500 }],
   stanton: [{ kind: 'village', id: 'st-anton', name: 'St. Anton', x: 4640, z: 1080, y: 14, tall: 25, wide: 90, most: 3500 }],
+  davos: [{ kind: 'village', id: 'davos', name: 'Davos', x: -1550, z: 3450, y: 14, tall: 25, wide: 90, most: 3500 }],
   home: [
     { kind: 'spot', id: 'sign', name: 'The signpost', x: 21, z: -781, y: 2.4, tall: 3.4 },
     { kind: 'spot', id: 'hut', name: 'The hut', x: 42, z: -838, y: 4, tall: 9, most: 400 },
@@ -104,6 +126,17 @@ export const PEAKS = [
   { id: 'Omeshorn', name: 'The Omeshorn', tall: 500 },
   { id: 'Patteriol', name: 'The Patteriol', tall: 1000, x: -1216, z: 10752, area: 'stanton' },
   { id: 'Hoher Riffler', name: 'The Hoher Riffler', tall: 1000, x: 12544, z: 2496, area: 'stanton' },
+  { id: 'Weissflue', name: 'The Weissfluh', tall: 400 },
+  { id: 'Schiahorn', name: 'The Schiahorn', tall: 500 },
+  { id: 'Casanna', name: 'The Casanna', tall: 400 },
+  { id: 'Jakobshorn', name: 'The Jakobshorn', tall: 400 },
+  { id: 'Brämabüel', name: 'The Brämabüel', tall: 300 },
+  { id: 'Rinerhorn', name: 'The Rinerhorn', tall: 300 },
+  { id: 'Tällihorn', name: 'The Tällihorn', tall: 400 },
+  { id: 'Wuosthorn', name: 'The Wuosthorn', tall: 500 },
+  { id: 'Pischahorn', name: 'The Pischahorn', tall: 900, x: 8130, z: 1086, area: 'davos' },
+  { id: 'Flüela Schwarzhorn', name: 'The Flüela Schwarzhorn', tall: 1000, x: 7810, z: 9790, area: 'davos' },
+  { id: 'Madrisahorn', name: 'The Madrisahorn', tall: 700, x: 2242, z: -11906, area: 'davos' },
 ]
 // Every page that has to be filled for the book to be full. One that needs somebody else does not hold it back.
 export const pagesOf = (area) => CHALLENGES[area] || []

@@ -143,7 +143,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'davos', name: 'Davos', where: 'Klosters, Parsenn and Jakobshorn, Switzerland', hidden: true, size: 2048, cell: 2, data: 'davos/', west: -5120, north: -11264 },
-    stops: ['Davos Platz', 'Davos Dorf', 'Klosters', 'Weissfluhjoch', 'Schatzalp'],
+    stops: ['Davos Platz', 'Davos Dorf', 'Klosters', 'Klosters Dorf', 'Glaris', 'Weissfluhjoch', 'Schatzalp'],
     model: { x: -5120, z: -11264, size: 22528, wide: 10240 },
     summit: 'weissfluh',
     peaks: [
@@ -155,16 +155,16 @@ export const AREAS = [
       { name: 'Geisshorn', x: 503, z: -10195 },
     ],
     starts: [
-      { id: 'weissfluh', name: 'Weissfluh', x: -3460, z: -1109, yaw: 1.96 },
+      { id: 'weissfluh', name: 'Weissfluh', x: -3495, z: -1126, yaw: -3.09 },
       { id: 'weissfluhjoch', name: 'Weissfluhjoch', x: -2756, z: -828, yaw: 2.13 },
-      { id: 'jakobshorn', name: 'Jakobshorn', x: 627, z: 5772, yaw: 1.81 },
-      { id: 'rinerhorn', name: 'Rinerhorn', x: -1787, z: 10629, yaw: -2 },
+      { id: 'jakobshorn', name: 'Jakobshorn', x: 627, z: 5772, yaw: -1.93 },
+      { id: 'rinerhorn', name: 'Rinerhorn', x: -1850, z: 10577, yaw: -1.21 },
       { id: 'gotschna', name: 'Gotschnagrat', x: 447, z: -3853, yaw: 1.17 },
       { id: 'strela', name: 'Strelapass', x: -3357, z: 1609, yaw: 2.16 },
       { id: 'madrisa', name: 'Madrisa', x: 2247, z: -10402, yaw: -1.17 },
       { id: 'platz', name: 'Davos Platz', x: -1321, z: 3757, yaw: -1.82 },
       { id: 'dorf', name: 'Davos Dorf', x: -170, z: 1615, yaw: 1.77 },
-      { id: 'klosters', name: 'Klosters', x: 2805, z: -5104, yaw: 0.56 },
+      { id: 'klosters', name: 'Klosters', x: 2920, z: -5070, yaw: 0 },
     ],
   },
 ]

@@ -44,8 +44,9 @@ export function approaches(height, to, dots, step = 10) {
   return dots.filter((d) => been.has(`${Math.round((d.x - to.x) / step)} ${Math.round((d.z - to.z) / step)}`))
 }
 // `facts` is a survey from explore.js, and the day begins at `start`. The answer has the runs, lifts, places and spots that were come to,
-// and `how`, which tells the way in words. `from(spot)` lists the dots of the runs from which there is a way to a spot.
-export function search(facts, trains, height, start, from) {
+// and `how`, which tells the way in words. `from(spot)` lists the dots of the runs from which there is a way to a spot. `walks` are longer
+// ways that are known to go, such as the streets of a village, each as a list of [x, z] in the direction that somebody takes it.
+export function search(facts, trains, height, start, from, walks = []) {
   const best = facts.pieces.map(() => Infinity), // how far up each run they have been
     got = { pieces: new Set(), lifts: new Set(), places: new Set(), spots: new Set() },
     how = [],
@@ -105,6 +106,10 @@ export function search(facts, trains, height, start, from) {
       got.pieces.add(piece.key)
       for (let j = k; j < end; j += 4) stand(dots[j], name || 'a run')
       stand(dots.at(-1), name || 'a run')
+    }
+    for (const w of walks) {
+      const [[x, z], end] = [w[0], w.at(-1)]
+      if (near({ x, z })) stand({ x: end[0], z: end[1] }, `a walk from ${at.by}`)
     }
   }
   for (const s of facts.spots) {
