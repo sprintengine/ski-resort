@@ -174,6 +174,8 @@ For a snowball, come within 32 m of somebody. With a mouse you aim yourself: put
 throw allows for how fast you both go. With a thumb or a pad, in the view from the drone, or when the mouse does not look round, a ring
 closes round the nearest one in front of you, and the ball finds its own way to them.
 Your hits are counted.
+It works on everybody who is on the snow: on a run, on the way to a lift or from it, in a queue or in front of a pub. Those who ski go
+down, unless they have only just got up or are nearly at their lift, and those who stand in a queue or at a table only rock on their feet.
 The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
 
 Friends can run into you and hit you with a snowball too, but never at the start, in a queue, on a lift, in a timed run or when you have

@@ -1,7 +1,7 @@
 // The people who get off a lift. They go out the way that you do, and then ski on down a run that begins there, so that nobody who has just
 // got off in front of you is gone a moment later. queue.js knows who was on which chair, so all of it follows from the clock and friends see
 // the same people. At the end of their way they stand at the side, until nobody can see them any more.
-import { chance, course, EXPERT, INTERMEDIATE, lane, LEVELS, past, read, STEP, wayDown } from './crowd.js'
+import { chance, course, EXPERT, INTERMEDIATE, lane, late, LEVELS, lies, past, rate, read, STEP, wayDown } from './crowd.js'
 import { DAY, NIGHT } from './clock.js'
 import { lit } from './night.js'
 import { newTrail } from './tracks.js'
@@ -219,7 +219,8 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
         }
       })
       for (const [key, o] of on) {
-        const t = sec - o.at,
+        const t = sec - o.at - late(o, sec),
+          pace = rate(o, sec),
           { p } = o
         place(o, t, B)
         const [x, z, dx, dz] = B,
@@ -230,7 +231,7 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
         if (!o.in) {
           if (o.over || over) {
             // They are only forgotten when `got` does not know them any more, or they would come back.
-            if (t > o.top.most) on.delete(key)
+            if (sec - o.at > o.top.most) on.delete(key)
             continue
           }
           if (d > AWAY) continue
@@ -264,11 +265,16 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
         p.still = still
         p.across[0] = -dz
         p.across[1] = dx
-        p.speed = hypot(C[0] - A[0], C[1] - A[1]) / (2 * D)
-        p.pull = clamp(Math.atan((p.speed * turn) / D / 9.8), -0.9, 0.9) * go
-        p.skid = clamp((turn / D) * o.level.swing, -0.5, 0.5) * go + o.side * 1.25 * min(1, o.ends / 3) * smooth(0.15, 0.85, still) // less for those who stop at once
+        p.speed = (hypot(C[0] - A[0], C[1] - A[1]) / (2 * D)) * pace
+        p.down = 0
+        p.pull = clamp(Math.atan((p.speed * turn * pace) / D / 9.8), -0.9, 0.9) * go
+        p.skid = clamp((turn / D) * pace * o.level.swing, -0.5, 0.5) * go + o.side * 1.25 * min(1, o.ends / 3) * smooth(0.15, 0.85, still) // less for those who stop at once
         p.yaw = y1 + turn / 2 + p.skid
         p.crouch = (0.2 + 0.45 * Math.abs(p.pull)) * go + 0.06
+        // A snowball can knock them over once they are clear of the lift.
+        o.now = sec
+        o.open = p.d > o.top.off.long && !gear
+        if (o.hit) lies(o.hit, sec, p)
         show(o)
       }
     },

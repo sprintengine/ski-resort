@@ -101,10 +101,11 @@ function painted(name) {
 }
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt),
   round = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
+  ALONG = new THREE.Vector3(0, 0, 1),
   UPRIGHT = new THREE.Vector3(0, 1, 0)
 
 export async function bars(scene, world, pubs, breathe = async () => {}) {
-  if (!pubs.length) return { step() {}, list: [] }
+  if (!pubs.length) return { near: () => [], step() {}, list: [] }
   const shape = model(front(), 0.35, 0.06, 2.2),
     held = model(mug(0, 0, 0), 0.1, 0.025, 2.5)
   await breathe()
@@ -142,15 +143,23 @@ export async function bars(scene, world, pubs, breathe = async () => {}) {
       body.add(cup)
       body.visible = false
       scene.add(body)
-      crew.guests.push({ body, cup, u, v, turn, time: time * 2, yaw: 0, cheers: 0 })
+      crew.guests.push({ body, cup, u, v, turn, time: time * 2, yaw: 0, cheers: 0, shaken: 0 })
       await breathe()
     }
     crews.push(crew)
   }
-  const palm = new THREE.Matrix4()
+  const palm = new THREE.Matrix4(),
+    tips = new THREE.Quaternion()
   let since = 1
+  const around = []
   return {
     list,
+    // The guests who are close to a place, for the snowballs. They only rock on their feet.
+    near(x, z) {
+      around.length = 0
+      for (const c of crews) if (c.at) for (const g of c.guests) if (g.x !== undefined && Math.hypot(g.x - x, g.z - z) < 60) around.push(g)
+      return around
+    },
     // `you` is the skier, and `eye` is where the picture is seen from.
     step(you, eye, dt) {
       since += dt
@@ -199,6 +208,11 @@ export async function bars(scene, world, pubs, breathe = async () => {}) {
           g.time += dt
           body.position.set(x, world.height(x, z), z)
           body.quaternion.setFromAxisAngle(UPRIGHT, g.yaw)
+          Object.assign(g, { x, y: body.position.y, z })
+          if (g.shaken > 0) {
+            g.shaken = Math.max(0, g.shaken - dt / 0.9)
+            body.quaternion.multiply(tips.setFromAxisAngle(ALONG, 0.22 * g.shaken * Math.sin(g.shaken * 14)))
+          }
           body.fine(p.far < FINE)
           if (p.far > 90 && g.posed) continue
           body.pose({ stance: 'drinking', time: g.time, wave: 0.8 * g.cheers, gaze: Math.max(-0.7, Math.min(0.7, round(to - g.yaw))) * g.cheers })

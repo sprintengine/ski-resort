@@ -1,7 +1,7 @@
 // The people who ski down to a lift and join its queue. queue.js knows when each of them comes to the end of it, so they set off just early
 // enough, some hundred metres up a run that ends there. Where no run does, they come along the street. All of it follows from the
 // clock, so friends see the same people.
-import { chance, course, lane, LEVELS, INTERMEDIATE, EXPERT, past, read, STEP } from './crowd.js'
+import { chance, course, lane, late, LEVELS, lies, INTERMEDIATE, EXPERT, past, rate, read, STEP } from './crowd.js'
 import { coming, filled, SKI, spot } from './queue.js'
 import { lit } from './night.js'
 import { newTrail } from './tracks.js'
@@ -14,6 +14,7 @@ const FAR = 480, // metres that they come down
   OFTEN = 100, // seconds that the longest of these ways may take
   SMALL = 220, // metres from which nobody notices that somebody was not there before
   FADE = 1.5, // seconds
+  CATCHES = 48, // and those that somebody who falls needs, to be back in time for the queue
   D = 0.2
 const clamp = (v, a, b) => max(a, min(b, v)),
   wrap = (a) => atan2(sin(a), Math.cos(a))
@@ -176,10 +177,11 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
             const luck = (k) => chance(c.came * 2 + (l.side > 0 ? 1 : 0), 80 + k, c.after + n * 7),
               ways = c.late && q.ways[i].lit.length ? q.ways[i].lit : q.ways[i],
               way = ways[Math.floor(luck(0) * ways.length)][luck(1) < 0.35 ? 1 : 0],
-              g = way.long - left
+              key = `${n} ${c.came} ${c.after} ${i}`,
+              known = on.get(key),
+              g = way.long - left - (known ? late(known, -left) : 0)
             if (g < 0) continue
-            const key = `${n} ${c.came} ${c.after} ${i}`
-            let o = on.get(key)
+            let o = known
             if (!o) {
               const [thin, wide] = way.level.wide
               o = { way, level: way.level, outfit: c.outfit, ph: luck(2) * 6.28, sway: luck(3) * 2 - 1, wide: thin + (wide - thin) * luck(4), side: luck(5) - 0.3 }
@@ -190,7 +192,11 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
             place(o, max(0, g - D), A)
             place(o, min(way.long, g + D), C)
             place(o, g, B)
-            const { p } = o
+            const { p } = o,
+              pace = rate(o, -left)
+            // Their own clock, which is at 0 when they are in the queue, and whether a snowball can still knock them over.
+            o.now = -left
+            o.open = left > CATCHES
             if (!o.in) {
               // Nobody appears while somebody looks, unless they are so far away that they are only a few dots.
               const s = seen(B[0], B[1])
@@ -204,11 +210,13 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
               v = hypot(C[0] - A[0], C[1] - A[1]) / (2 * D)
             p.x = B[0]
             p.z = B[1]
-            p.speed = v
-            p.pull = clamp(Math.atan((v * turn) / D / 9.8), -0.9, 0.9)
-            p.skid = clamp((turn / D) * o.level.swing, -0.5, 0.5)
+            p.speed = v * pace
+            p.down = 0
+            p.pull = clamp(Math.atan((v * turn * pace * pace) / D / 9.8), -0.9, 0.9)
+            p.skid = clamp((turn / D) * pace * o.level.swing, -0.5, 0.5)
             p.yaw = y1 + turn / 2 + p.skid
             p.crouch = 0.26 + 0.45 * Math.abs(p.pull)
+            if (o.hit) lies(o.hit, o.now, p)
             // They come out of whatever they made way for before they are in the queue.
             o.aside *= clamp(left / 2, 0, 1)
             show(o)
