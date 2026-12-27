@@ -80,7 +80,7 @@ const COURSES = {
     { id: 'gerent', name: 'Gerent', runs: [23] },
     { id: 'panorama', name: 'Rastkogel Panorama', runs: [112] },
     { id: 'horberggrube', name: 'Horberggrube', runs: [95] },
-    { id: 'eggalm', name: 'Eggalm Nord', runs: [125] },
+    { id: 'eggalm', name: 'Eggalm Nord', runs: [125], skip: 36 },
     { id: 'tux', name: 'Eggalm to Vorderlanersbach', runs: [124] },
   ],
   davos: [

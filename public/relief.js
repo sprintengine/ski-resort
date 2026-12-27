@@ -1,6 +1,6 @@
 // Paints the model that carve.js has made the shape of, and lights it.
 import * as THREE from 'three'
-import { BITS, LAYOUT, lay, ROSE, RUN, TABLE } from './carve.js'
+import { BITS, LAYOUT, lay, ROSE, RUN, tableOf } from './carve.js'
 import { RELIEF } from './daylight.js'
 
 const LIGHT = `
@@ -217,7 +217,7 @@ export function relief({ maps, made, tall }) {
   return {
     scene,
     tall,
-    far: TABLE,
+    far: tableOf(blocks),
     blocks,
     shared,
     // The lamp stands to the left of whoever is looking, so that the light moves over the slopes as the table turns.
