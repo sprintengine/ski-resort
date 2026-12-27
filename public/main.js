@@ -220,6 +220,9 @@ export function enrich(name, strokes) {
   // Its dots are so small that it has to have more of them to be sharp, and that nobody can see how thick the paint is.
   if (hand) Object.assign(quality, { fine: false, relief: 0, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
   Object.assign(quality, tried)
+  // Most graphics cards let a shader look at sixteen pictures. In a real valley the ground needs nearly all of them, and one that needs
+  // more is not drawn at all, so the snow would be black.
+  if (WIDE && gl.capabilities.maxTextures < 24) quality.cast = 0
   paint.rich(quality)
   if (cast !== quality.cast) flat?.again()
   others?.limit(quality.tracks)
