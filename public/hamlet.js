@@ -2,7 +2,7 @@
 // shapes, which all of them share. Each shape comes at several levels of detail, and one level melts into the next as you come
 // near, dot by dot, so that nothing ever pops in.
 import * as THREE from 'three'
-import { BRUSHF, LIGHT, mat, poster, RICH, U, wet } from './paint.js'
+import { BRUSHF, LIGHT, mat, poster, RICH, wet } from './paint.js'
 import { RELIEF, RELIEF_IN } from './daylight.js'
 import { DETAIL, FACADE, FACADE_IN } from './facade.js'
 import { bake, CHURCH, chimney, choose, FOOT, lamps, lantern, MADE, parts, pieces, SHAPES, speck } from './homes.js'
@@ -441,18 +441,16 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
   // The finest shapes are only made when a picture is rich enough to show them, one in a frame, so that the game does not stop for them.
   // Until all of them are there, and always on a phone, the next plainer ones begin right in front of you.
   const ends = bands.map((b) => [b[1].to, b[2].to])
-  // A picture with fewer dots shows less of a house, so there the plainest shape begins nearer by. The one before it does not, because
-  // the edges of a roof show the difference from far away.
-  const FULL = 1500 // dots for each metre that is one metre away
+  // A plainer picture shows less of a house, so there the plainest shape begins nearer by. The one before it does not, because the edges
+  // of a roof show the difference from far away. It goes by the choice of the player, and not by how many dots there are right now, or
+  // the houses would change whenever the picture gets sharper.
   let finest = -1,
     reach = 1
   const finer = () => {
     const more = RICH.houses > 0 && levels[0].some((s) => s.wake()),
       to = more ? 0 : RICH.houses,
       most = RICH.spare ? 0.3 : 1, // how far the finer shapes reach
-      want = Math.min(most, Math.max(0.5, U.foc.value / FULL)),
-      // The view widens and the picture gets sharper by small steps, and the shapes need not follow each of them.
-      near = want === most || Math.abs(want / reach - 1) > 0.15 ? want : reach
+      near = Math.min(most, Math.max(0.5, RICH.near))
     if (to === finest && near === reach) return
     finest = to
     reach = near

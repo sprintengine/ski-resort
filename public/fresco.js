@@ -17,7 +17,8 @@ const LAYERS = 6, // the ways that strokes can lie, half a turn in all
   PARTS = 16, // of a ring, seen from its middle, so that those behind you are not drawn
   STRIPS = 4, // in which a picture of the ground is painted, and twice as many when there is no hurry
   HASTE = 0.25, // seconds that it may take
-  OLD = 6, // seconds after which it is painted again, because the sun has moved on
+  MOVED = 0.008, // how far the sun goes before it is painted again, as an angle. The shadows wait for as much.
+  OLD = 30, // seconds after which it is painted again in any case
   REACH = 200, // how wide that is, in the metres of its ring
   SPARE = REACH / 2 - HALF - 4 // how far you can go before it has to be painted again
 const f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`)
@@ -186,7 +187,7 @@ export function fresco(gl, scene, wraps) {
       new THREE.PlaneGeometry(2, 2),
       mat(
         `varying vec2 v;void main(){v=position.xy*.5;gl_Position=vec4(position.xy,0.,1.);}`,
-        `${COMMON}uniform vec2 mid;uniform float cell,broad;varying vec2 v;void main(){vec2 p=mid+v*broad;float l=log2(max(.06,cell));vec4 r=h4(floor(gl_FragCoord.xy));touch=r.z-.5;vec4 g=ground(p,l);${wraps ? 'faint=l;above=hgt(p);' : ''}vec3 c=snow(p,g);
+        `${COMMON}uniform vec2 mid;uniform float cell,broad;varying vec2 v;void main(){vec2 p=mid+v*broad;float l=log2(max(.06,cell));vec4 r=h4(mod(floor(p/cell+.5),4096.));touch=r.z-.5;vec4 g=ground(p,l);${wraps ? 'faint=l;above=hgt(p);' : ''}vec3 c=snow(p,g);
          // No two strokes have quite the same paint.
          c=mix(c,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);c=mix(c,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*g.z);
          gl_FragColor=vec4(flooded(c,p),1.);}`,
@@ -208,34 +209,39 @@ export function fresco(gl, scene, wraps) {
     gl.render(wash, eye)
     gl.setRenderTarget(null)
   }
-  for (let k = FIRST; k < RINGS; k++) pictures.push({ s: 2 ** (k + FINEST), mid: V2(), want: V2(), rt: null, age: Infinity })
+  for (let k = FIRST; k < RINGS; k++) pictures.push({ s: 2 ** (k + FINEST), mid: V2(), want: V2(), rt: null, age: Infinity, lit: new THREE.Vector3(), power: 0 })
   for (let k = 0; k < RINGS; k++) {
     const s = 2 ** (k + FINEST),
       mine = pictures[Math.max(0, k - FIRST)],
       next = pictures[Math.min(pictures.length - 1, Math.max(0, k + 1 - FIRST))],
       u = {
         ...look,
-        ...{ s: { value: s }, mid: { value: V2() }, size: { value: 1 }, shift: { value: new THREE.Vector4() }, combs },
+        ...{ s: { value: s }, mid: { value: V2() }, size: { value: 1 }, grow: { value: k ? 2 : 1 }, shift: { value: new THREE.Vector4() }, combs },
         ...{ pic: { value: null }, next: { value: null }, at: { value: new THREE.Vector4() }, then: { value: new THREE.Vector4() } },
       },
       o = new THREE.Mesh(
         k ? cut.g : whole.g,
         mat(
-          `${MIST}${BEAMED}uniform vec2 mid;uniform float s,size;uniform vec4 shift,at;varying vec4 tile,pick,haze,way,ray;void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=vec3(p.x,hgt(p),p.y);
-      tile=vec4(l,l*.5)/size+shift;pick=vec4((p-at.xy)*at.z+.5,position.xz/${HALF}.);haze=mist(w);ray=beamed(w,1.);
+          `${MIST}${BEAMED}uniform vec2 mid;uniform float s,size,grow;uniform vec4 shift,at;varying vec4 tile,pick,haze,way,ray;void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=vec3(p.x,hgt(p),p.y);
+      // Towards its edge the ground takes the shape that the next ring gives it, so that no ridge jumps when the rings move along.
+      vec2 off=abs(p-cameraPosition.xz)/(s*${HALF - 1}.);float into=smoothstep(.72,.92,max(off.x,off.y));vec2 odd=mod(floor(p/(2.*s)+.5),2.)*2.*s;if(into>0.&&odd.x+odd.y>0.){odd.y=-odd.y;w.y=mix(w.y,(hgt(p-odd)+hgt(p+odd))*.5,into);}
+      tile=vec4(l,l/grow)/size+shift;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);ray=beamed(w,1.);
       // They lie the way that the slope falls, more or less, and along the groomed runs. How well groomed it is, is how long the first half of way is.
-      vec4 g=ground(p,log2(max(.5,s)));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
+      vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
       float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)));}}
       way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next;uniform highp vec4 at,then;uniform highp float size;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs;varying highp vec4 tile,pick;varying vec4 haze,ray;varying highp vec4 way;
-      void main(){float n=layer(way.xy),out_=max(abs(pick.z),abs(pick.w));highp vec2 spot=tile.xy;vec4 b=texture(dabs,vec3(tile.xy,n));highp float wide=size*${LONG.toFixed(4)};
-      // One by one, they give way to strokes that are twice as big, which the next ring begins with.
-      if(b.a<smoothstep(.5,.95,out_)*1.02){spot=tile.zw;b=texture(dabs,vec3(spot,n));wide*=2.;}
-      highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec3 c=texture2D(pic,q).rgb;float far=smoothstep(.82,.97,out_);if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy).rgb,far);
+          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs;varying highp vec4 tile,pick;varying vec4 haze,ray;varying highp vec4 way;
+      // One stroke: its colour is that of the ground in its middle.
+      vec3 stroke(vec4 b,highp vec2 spot,float n,highp float wide,float far){highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec3 c=texture2D(pic,q).rgb;if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy).rgb,far);
       c+=(b.z-.5)*.4+vec3(1.,.1,-.9)*(b.a-.5)*.03;
 #ifdef RELIEF
       c=raised(c,rise(b,spot,n,normalize(sun.xz+.001)));
 #endif
+      return c;}
+      void main(){float n=layer(way.xy),out_=max(abs(pick.z),abs(pick.w)),far=smoothstep(.82,.97,out_);highp float wide=size*${LONG.toFixed(4)};vec4 b=texture(dabs,vec3(tile.xy,n));
+      // One by one, they melt into strokes that are twice as big, which the next ring begins with. None of them comes or goes at once.
+      float keep=grow<1.5?1.:clamp((b.a-smoothstep(.4,.95,out_)*1.4)/.4+1.,0.,1.);vec3 c=vec3(0.);if(keep>0.)c=stroke(b,tile.xy,n,wide,far);
+      if(keep<1.)c=mix(stroke(texture(dabs,vec3(tile.zw,n)),tile.zw,n,wide*grow,far),c,keep);
       float K=length(way.xy)-.01;if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
       highp float near=dot(way.zw,way.zw);if(near<20.){float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));}
       gl_FragColor=vec4(mix(c,haze.rgb,haze.a)*ray.a+ray.rgb,1.);}`,
@@ -260,6 +266,8 @@ export function fresco(gl, scene, wraps) {
     ;[p.rt, easel] = [easel, p.rt || target()]
     p.mid.copy(mid)
     p.age = 0
+    p.lit.copy(U.sun.value)
+    p.power = U.power.value
   }
   return {
     // Everything has to be painted afresh, because the ground, the light or the card is another one.
@@ -298,11 +306,14 @@ export function fresco(gl, scene, wraps) {
       if (U.corner.value && came !== (came = U.corner.value.version)) for (const p of pictures) p.age = Math.max(p.age, OLD - 2)
       // How near the edge of a picture you are, or will be in some seconds. Beyond 1 there is ground without a colour.
       const off = (p, soon = 0) => Math.max(Math.abs(x + goes.x * soon - p.mid.x), Math.abs(z + goes.y * soon - p.mid.y)) / (SPARE * p.s)
-      // As it lies ahead of you, it lasts longer.
+      // As it lies ahead of you, it lasts longer. It moves by whole dots, so that every dot lands on the ground where the last one did, and
+      // nobody sees that it has been painted again.
       const middle = (p, to) => {
         const m = 0.7 * SPARE * p.s,
-          v = Math.max(1, goes.length())
-        return to.set(x + (goes.x / v) * Math.min(m, v * 2), z + (goes.y / v) * Math.min(m, v * 2))
+          v = Math.max(1, goes.length()),
+          cell = (REACH * p.s) / wide()
+        to.set(x + (goes.x / v) * Math.min(m, v * 2), z + (goes.y / v) * Math.min(m, v * 2))
+        return to.divideScalar(cell).round().multiplyScalar(cell)
       }
       // Whatever cannot be used at all is painted in one go.
       for (const p of pictures)
@@ -312,13 +323,16 @@ export function fresco(gl, scene, wraps) {
           paint(easel, p.want, p.s, 0, 1)
           hang(p, p.want)
           work = null
-        } else p.age += dt
+        } else {
+          p.age += dt
+          if (p.lit.angleTo(U.sun.value) > MOVED || Math.abs(p.power - U.power.value) > 0.05) p.age = Math.max(p.age, OLD)
+        }
       if (!work) {
-        // Then the one that you leave first, and if there is none, the one that is oldest, as the sun moves on.
+        // Then the one that you leave first, and if there is none, the one that has been out of date for longest.
         const urgent = pictures.reduce((a, b) => (off(b, HASTE) > off(a, HASTE) ? b : a)),
           old = pictures.reduce((a, b) => (b.age > a.age ? b : a)),
           soon = off(urgent, HASTE) > 0.95,
-          p = soon ? urgent : old.age > OLD ? old : null
+          p = soon ? urgent : old.age >= OLD ? old : null
         if (p) work = { p, mid: middle(p, V2()), strip: 0, strips: soon ? STRIPS : STRIPS * 2 }
       }
       if (work) {
@@ -336,9 +350,11 @@ export function fresco(gl, scene, wraps) {
       rings.forEach(({ s, u, o, mine, next, from }, k) => {
         const q = s * 2,
           mid = u.mid.value.set(Math.round(x / q) * q, Math.round(z / q) * q),
-          size = (u.size.value = 10 * s * U.grain.value),
+          // The two finest rings have the same strokes. So the fine ones reach further, and you meet fewer that change on your way.
+          size = (u.size.value = 5 * Math.max(s, 2 ** (FINEST + 1)) * U.grain.value),
+          more = size * u.grow.value,
           part = (v, z) => ((v / z) % 1) + 1
-        u.shift.value.set(part(mid.x, size), part(mid.y, size), part(mid.x, size * 2), part(mid.y, size * 2))
+        u.shift.value.set(part(mid.x, size), part(mid.y, size), part(mid.x, more), part(mid.y, more))
         const wide = 1 / (REACH * mine.s),
           less = mine.s / next.s
         u.pic.value = mine.rt.texture
