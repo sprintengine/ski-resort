@@ -94,7 +94,7 @@ test('the lights burn from dusk to nine, and are out at 21:20', () => {
 
 const long = (line) => line.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0)
 // How far a place is from the edge of the nearest of some runs.
-const beside = (runs, x, z) => Math.min(...runs.flatMap((r) => r.pts.map((p, i) => Math.hypot(p[0] - x, p[1] - z) - (r.wide?.[i] ?? r.w))))
+const beside = (runs, x, z) => Math.min(...runs.map((r) => r.pts.reduce((least, p, i) => Math.min(least, Math.hypot(p[0] - x, p[1] - z) - (r.wide?.[i] ?? r.w)), Infinity)))
 const about_ = (id, lines, masts) => {
   const metres = lines.map(long)
   console.log(`# ${id}: ${metres.map(Math.round).join(' + ')} m are lit by ${masts.length} masts`)

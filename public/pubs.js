@@ -41,6 +41,26 @@ export const PUBS = {
     { name: 'The Hungry Crow', x: 5497.3, y: 142.9, z: -77.7, yaw: 1.21 },
     { name: 'The End of the Road', x: -3507.6, y: 208.8, z: 192.3, yaw: -1.69 },
   ],
+  valleys: [
+    { name: 'The Crumpled Beret', x: 3798.8, y: 559.0, z: -8403.7, yaw: -1.82 },
+    { name: 'The Left-Handed Croissant', x: 3689.7, y: 556.4, z: -8518.9, yaw: -1.40 },
+    { name: 'The Reluctant Waiter', x: 5281.9, y: 357.5, z: -8920.7, yaw: -1.34 },
+    { name: 'The Squeaky Cork', x: 4564.9, y: 255.0, z: -9347.3, yaw: 2.00 },
+    { name: 'The Unposted Letter', x: 2851.5, y: 59.0, z: -10431.7, yaw: 0.54 },
+    { name: 'The Sulking Cockerel', x: 891.4, y: 143.1, z: -10457.3, yaw: 1.64 },
+    { name: 'The Runaway Raclette', x: -1534.4, y: 234.5, z: -6195.5, yaw: 1.97 },
+    { name: 'The Bottomless Onion Soup', x: -1452.0, y: 235.6, z: -6059.8, yaw: -0.06 },
+    { name: 'The Folded Napkin', x: -522.0, y: 483.6, z: -3951.5, yaw: 1.39 },
+    { name: 'The Philosophical Donkey', x: -3974.1, y: 604.8, z: 1296.8, yaw: -1.81 },
+    { name: 'The Upside-Down Tart', x: -3763.8, y: 631.6, z: 2461.3, yaw: 1.92 },
+    { name: 'The Snoozing Baguette', x: -857.2, y: 1072.5, z: 4801.9, yaw: -1.72 },
+    { name: 'The Last But One', x: -940.8, y: 1090.1, z: 4367.0, yaw: -2.10 },
+    { name: 'The Second Cousin', x: -6424.6, y: 179.7, z: -4881.6, yaw: -0.73 },
+    { name: 'The Blue Shutters', x: -2307.3, y: 1206.3, z: -2970.6, yaw: 2.73 },
+    { name: 'The Absent Cook', x: -1731.9, y: 1159.4, z: 9942.8, yaw: 0.70 },
+    { name: 'The Rolling Cheese', x: -2890.2, y: 1041.0, z: 1140.1, yaw: -1.03 },
+    { name: 'The Wrong Valley', x: 3656.0, y: 909.1, z: -4460.7, yaw: 2.39 },
+  ],
 }
 export const pubsOf = (area) => PUBS[area] || []
 const HEARD = 80 // metres

@@ -25,6 +25,15 @@ export const LIT = {
       ['Nassereinlift', 4670, 474],
     ],
   },
+  // The real place has a floodlit toboggan run between the same two villages. This easy run goes the same way.
+  valleys: {
+    name: 'The Tovets chair in Courchevel',
+    lifts: ['Tovets'],
+    runs: [
+      ['Tovets', 3817.7, -8669.7],
+      ['Tovets', 4367.1, -9137.4],
+    ],
+  },
 }
 const NEAR = 8 // metres
 const entry = (run) => {

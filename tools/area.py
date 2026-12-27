@@ -58,7 +58,7 @@ SETTINGS = dict(
     no_pylon=(),  # where the map has a pylon in the middle of a run, as (x, z). The ones beside it carry the rope, or a new one does
     more_lifts={},  # other kinds of lift on the map, and what the game builds for them, such as {'drag_lift': 'drag'}
     tallest={},  # metres that the pylons of a lift may be tall, by its name, where they have to be taller than those of others
-    moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name: lifts that share a house need one each in the game
+    moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name, or by (kind, name) where two lifts have the same: lifts that share a house need one each in the game
     wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
     source='overpass',  # where to ask for the map: the servers of OpenStreetMap, or 'overture' for the copy that Overture Maps keeps
     backcountry=True,  # whether runs count that the map calls backcountry, which means that nobody grooms them
@@ -717,7 +717,7 @@ def find_lifts(H):
         y = at(H, *q.T)
         if y[0] > y[-1]:
             q, y, real = q[::-1], y[::-1], real[::-1]
-        for end, to in zip((0, -1), A.moved.get(tag(e, 'name'), ())):
+        for end, to in zip((0, -1), A.moved.get((kind, tag(e, 'name')), A.moved.get(tag(e, 'name'), ()))):
             if to:
                 q[end], y[end] = to, at(H, *to)
         real &= ~np.array([any(math.dist(p, at_) < 6 for at_ in A.no_pylon) for p in q])

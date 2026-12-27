@@ -57,4 +57,23 @@ export const HIDDEN = {
     ],
     without: [],
   },
+  valleys: {
+    spots: [
+      { id: 'saint-martin', name: 'The church of Saint-Martin', x: -6446, z: -4865 },
+      { id: 'cherferie', name: 'Pas de Cherferie', x: -3178, z: -4931 },
+      { id: 'roc-de-fer', name: 'Roc de Fer', x: -3924, z: -6170 },
+      { id: 'tougnete', name: 'Col de Tougnète', x: -2331, z: -3050 },
+      { id: 'village-chapel', name: 'The chapel of Méribel Village', x: -1608, z: -8804 },
+      { id: 'loze', name: 'Col de la Loze', x: 1250, z: -7450 },
+      { id: 'assumption', name: 'The chapel of Courchevel', x: 3972, z: -8437 },
+      { id: 'bel-air', name: 'Mont Bel-Air', x: 5624, z: -6296 },
+      { id: 'chanrossa', name: 'Col de Chanrossa', x: 4546, z: -3603 },
+      { id: 'pas-du-lac', name: 'Pas du Lac', x: 1821, z: -4485 },
+      { id: 'chambre', name: 'Col de la Chambre', x: -658, z: 2596 },
+      { id: 'snows', name: 'Our Lady of the Snows in Val Thorens', x: -510, z: 4391 },
+      { id: 'rosael', name: 'Brèche de Rosaël', x: -1238, z: 7924 },
+    ],
+    // These three begin above every other run and lift, so nobody can ski the whole of them.
+    without: ['97 Lac Noir@-6615,3098', 'Creux Noirs@1953,-3871', 'Ibex@-832,-439'],
+  },
 }
