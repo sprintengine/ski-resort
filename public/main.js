@@ -37,7 +37,7 @@ import { atMost } from './contact.js'
 import { dolls } from './dolls.js'
 import { PUSH, snowballs } from './snowballs.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
-import { facing, ragdoll, skier, stand } from './skier.js'
+import { facing, ragdoll, skier, stand, towardsView } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
@@ -431,6 +431,7 @@ function paintOne(o, own) {
   const { d, how } = o,
     { kind, goofy } = 'kind' in o ? o : people[o.outfit], // those who only wait or ride have what goes with their clothes
     block = blockOf(kind, goofy),
+    rocks = o.shaken > 0 ? 0.3 * o.shaken * Math.sin(o.shaken * 14) : 0,
     s = Object.assign(shown_, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, n: o.n, look: o.outfit, kind, roll: 0, next: 0, blend: 0 })
   s.there = (o.there ?? 1) * clamp((d - 1.6) / 1.4, 0, 1) * clamp((1450 - d) / 200, 0, 1) // a helmet right at the eye would fill the picture
   if (how) {
@@ -438,6 +439,7 @@ function paintOne(o, own) {
     const { carry = 1, push } = o,
       hauls = how === 'haul'
     s.row = block + ROW[!hauls ? how : carry < 0.5 ? 'stand' : push > 0.3 ? how : 'carry']
+    s.roll = rocks
     if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: push, stride: o.stride, ...(hauls ? { carry } : { walk: 1 }) }, kind)
   } else {
     const { p } = o
@@ -447,7 +449,7 @@ function paintOne(o, own) {
       return pack.put(s)
     }
     if (p.down) return strip(s, block + FALLS + (o.side > 0 ? FALL : 0), FALL, p.down / 2), pack.put(s)
-    s.roll = -p.pull * 0.4 + (o.shaken > 0 ? 0.3 * o.shaken * Math.sin(o.shaken * 14) : 0)
+    s.roll = -p.pull * 0.4 + rocks
     if (own) {
       const face = turned(o.x, o.z, o.yaw, p.speed) * clamp((80 - d) / 25, 0, 1) * (1 - p.still), // the others all face straight on
         rest = clamp(p.still * 2 - 1, 0, 1)
@@ -482,7 +484,8 @@ const sight = { x: 1e9, y: 0, z: 0, sec: 0 }, // where the picture was seen from
   tired = (x, z) => waiting.tired(Math.hypot(x - cam.position.x, z - cam.position.z)),
   tally = { sec: 0, n: 0 }, // of the pieces of track that were made lately
   sees = { seen: noticed, near: within, anew: true, dt: 0, tired },
-  nearby = [] // those of the crowd who are within 60 m, for whoever wants to run into them
+  nearby = [], // those of the crowd who are within 60 m, for whoever wants to run into them
+  beside = [] // and everybody else on the snow there: on the way to a lift or from it, and in a queue
 function moveCrowd(sec, taken) {
   pack.begin(cam)
   live = 0
@@ -495,6 +498,11 @@ function moveCrowd(sec, taken) {
     inLine = /glide|lane|quit/.test((wait || (rides?.on?.lift?.loop && rides.on))?.mode),
     players = inLine ? [] : [me.p],
     line = [...PEOPLE.values(), ...(rides?.waiting || [])].filter((o) => Math.hypot(o.x - eye.x, o.z - eye.z) < 90)
+  beside.length = 0
+  for (const o of line) {
+    if (o.shaken > 0) o.shaken -= sees.dt / 0.9
+    if (Math.hypot(o.x - eye.x, o.z - eye.z) < 60) beside.push(o)
+  }
   if (inLine) line.push(me.p)
   for (const f of friends.values()) if (f.p) (f.flags & QUEUE ? line : players).push(f.p)
   if (guest) players.push(guest)
@@ -548,7 +556,8 @@ function moveCrowd(sec, taken) {
     o.yaw = p.yaw
     show(o)
   }
-  // Those who are on their way to a queue, or have come up with a lift. They take no part in a collision, but they make way.
+  // Those who are on their way to a queue, or have come up with a lift. They take no part in a collision, but they make way, and a snowball
+  // finds them as it does the others.
   const all = nearby.slice()
   const passes = (o) => {
     const { p } = o,
@@ -556,8 +565,10 @@ function moveCrowd(sec, taken) {
     if (d < 60) {
       swerve(o, p, players, sees.dt, line)
       all.push(o)
+      beside.push(o)
     } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt, line) // or they would jump back
-    o.goofy = o.side < 0
+    if (o.shaken > 0) o.shaken -= sees.dt / 0.9
+    ;({ kind: o.kind, goofy: o.goofy } = people[o.outfit])
     if (d < reach && !o.how) follows(o, p, snowTime, d < 25, d)
     else if (o.trail.last) o.trail = newTrail()
     show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw }))
@@ -2432,8 +2443,9 @@ const QUIET = [
     puff(me.p, me.v.clone().multiplyScalar(0.4), 4 + 10 * much, 3)
   },
   company = {
-    ...{ me, crowd, nearby, friends, cam, page, burst, nudge },
+    ...{ me, crowd, nearby, beside, friends, cam, page, burst, nudge },
     always: errands.near,
+    guests: inns.near,
     began: 40, // what `seconds` is when the clock of the group begins
     net: () => net,
     free: () => onSkis() && playing && !waits(),
@@ -2442,7 +2454,7 @@ const QUIET = [
     calm: (x, z, r) => !!nearest(QUIET, x, z, r) || (world.road?.(x, z) || 0) > 0.5,
     ok: (x, z) => world.clear(x, z, 0.5) && !rocky(world, x, z),
     fall: tipOver,
-    tumble: (o, v, close) => o.out && nearby.includes(o) && tumbling.add(o, v, close),
+    tumble: (o, v, close) => (o.out ? nearby : beside).includes(o) && tumbling.add(o, v, close),
     gust: (p) => {
       puff(p, me.v.clone().multiplyScalar(0.5), 30, 3, 1.3)
       whoosh()
@@ -2721,8 +2733,16 @@ function frame(now) {
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
     // On ice you totter from side to side, more and more until you fall.
     look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15) * dt * 60
-    // The body keeps facing down the run while the skis turn under it.
-    const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed, loose)
+    // The body faces wherever the player looks while the skis turn under it. The drone looks at the mountains by itself, so there it is
+    // down the run. A trick needs the whole body, and whoever queues faces the way that they walk.
+    const face =
+      me.trick || look.grab > 0.02 || queues
+        ? 0
+        : view.now !== 'drone'
+          ? towardsView(me.yaw, rig.yaw + rig.look.yaw)
+          : me.air
+            ? 0
+            : turned(me.p.x, me.p.z, me.yaw, speed, loose)
     look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
     look.over += (Math.max(me.over, me.drive) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)

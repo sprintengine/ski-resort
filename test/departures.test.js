@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { about, bring, height, inHouse, planned, world } from './ground.js'
 import { area as here } from '../public/areas.js'
-import { patience } from '../public/crowd.js'
+import { fell, late, patience } from '../public/crowd.js'
 import { departures, waysFrom } from '../public/departures.js'
 import * as queue from '../public/queue.js'
 import { runOf } from '../public/stream.js'
@@ -113,4 +113,33 @@ test('most lifts have a run to go down from, and it is clear', async () => {
   console.log(`# ${REAL}: ${some} of ${loops.length} lifts, none for ${none.join(', ')}, ${bad} of ${all} places are not clear`)
   assert.ok(bad < all * 0.005)
   assert.ok(some > loops.length * 0.9)
+})
+test('whoever a snowball knocks over after the lift lies there, gets up and catches up with their own time', () => {
+  const top = people.list.find((q) => q.ways?.flat().some((w) => w.long > 90)),
+    eye = { x: top.x, z: top.z },
+    dt = 0.1,
+    sees = { seen: () => 1, anew: true, dt }
+  let who = null,
+    was = null,
+    lay = 0,
+    since = 0
+  sec = 900
+  for (let i = 0; i < 1400; i++, sec += dt) {
+    people.step(sec, eye, sees, (o) => {
+      if (o.top !== top) return
+      if (!who && o.open && o.p.speed > 4 && o.ends > 80 && sec - o.at < 30) {
+        who = o
+        since = sec
+        fell(o, o.p, sec, 6, 0)
+      } else if (o === who) {
+        assert.ok(Math.hypot(o.p.x - was[0], o.p.z - was[1]) < 30 * dt, 'they jump')
+        if (o.p.down) lay += dt
+      }
+      if (o === who) was = [o.p.x, o.p.z]
+    })
+    sees.anew = false
+  }
+  assert.ok(who, 'somebody was hit')
+  assert.ok(lay > 4.5 && lay < 7.5, `they lay there for ${lay} s`)
+  assert.equal(late(who, since + 50), 0)
 })

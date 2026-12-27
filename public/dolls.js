@@ -37,7 +37,7 @@ export function dolls(world, kinds) {
       for (const o of all) {
         const { rag } = o.doll
         // They are up again, or nobody has them in sight any more.
-        if (!o.out || (!o.p.down && rag.age > 0.3) || o.p.down > 1.6 || rag.age > 9) {
+        if (o.out === false || !o.there || (!o.p.down && rag.age > 0.3) || o.p.down > 1.6 || rag.age > 9) {
           o.doll = null
           all.delete(o)
           continue

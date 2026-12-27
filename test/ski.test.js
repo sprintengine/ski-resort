@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { BALANCE, deepAt, newSkier, PACE, press, slipping, SOON, step, tapped, way } from '../public/ski.js'
 import { build } from '../public/world.js'
 import { joints } from '../public/riders.js'
-import { facing } from '../public/skier.js'
+import { facing, towardsView } from '../public/skier.js'
 
 // A plain slope that falls away towards positive z.
 const slope = (fall, piste = 1, wall = () => null) => {
@@ -51,6 +51,16 @@ test('the body faces down the hill while the skis point across it', () => {
   assert.ok(Math.abs(facing(3.1, 0)) < 0.05, 'but not when you are climbing')
   const J = joints({ skid: 1 })
   assert.ok(J.hand[0].distanceTo(J.shoulder[0]) < 0.6 && J.knee[0].distanceTo(J.hipSide[0]) < 0.47)
+})
+test('the body faces wherever the player looks, but no further round than a back can turn', () => {
+  for (const yaw of [0, 2, -3]) {
+    // The body is turned against `skid`.
+    const faces = (view) => -towardsView(yaw, yaw + view)
+    for (const view of [-0.9, -0.3, 0, 0.5, 1]) assert.ok(Math.abs(faces(view) - view) < 1e-9, `${view}: ${faces(view)}`)
+    for (const view of [1.2, 1.6, 2.2]) assert.ok(faces(view) === faces(1.2) && faces(view) < 1.2 && faces(-view) === -faces(view), `stays at the limit for ${view}`)
+    assert.ok(Math.abs(faces(Math.PI)) < 1e-9, 'straight on when the player looks back at them')
+    for (let v = -4; v < 4; v += 0.01) assert.ok(Math.abs(faces(v + 0.01) - faces(v)) < 0.04, `swings round at ${v}`)
+  }
 })
 const turnOf = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 test('the body faces along a run that crosses the mountain, and nothing jumps on the way off it', () => {
