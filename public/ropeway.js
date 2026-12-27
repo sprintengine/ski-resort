@@ -229,6 +229,7 @@ export function loop(way) {
       c.up = d >= LOAD - 0.01 && d < run - 2
       c.off = d >= run - 2
       c.gone = ((u - offAt + 1) % 1) * times.total
+      c.since = ((u - loadAt + 1) % 1) * times.total // and how long ago people got on
       c.ticket = round(count(ran) - (u - loadAt) * n)
       return c
     },
@@ -305,6 +306,7 @@ export const arrives = (secs, sec, { empties } = BY_DAY) => (sec % (DAY + NIGHT)
 
 // The two lanes of the queue at the bottom of a lift. `queue` says where its middle goes, from the seat outwards, and which of its
 // points is the mouth, see ways.js. Without one the lanes are those from home, moved to where this lift is.
+const BESIDE = 4.75 // metres from the middle of a gondola to where people wait for the next cabin
 export function lanes(way, queue) {
   const p = way.posts[0],
     put = frame(p.x, p.z, p.fx, p.fz)
@@ -315,6 +317,8 @@ export function lanes(way, queue) {
     }
     const { pts: middle, mouth } = queue
     const pts = middle.map((q, i) => {
+      // They stand beside a cabin, one behind the other, and step in through its door.
+      if (!i && way.kind === 'gondola') return put(BESIDE + 0.1 * side, LOAD - 0.45 * side)
       if (i < 2) return put((i ? 5.8 : 2.9) + SEAT * side, i ? -3.6 : LOAD)
       // Two lanes stay as far apart round a bend as they are before it. The right one is on the right of whoever comes in.
       const [a, b] = [middle[i === 2 ? 2 : i - 1], middle[min(i + 1, middle.length - 1)]],

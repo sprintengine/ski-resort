@@ -466,7 +466,9 @@ function beside([ax, az], [bx, bz], x, z) {
   return hypot(x - ax - dx * t, z - az - dz * t)
 }
 // Begins the way in. `q` is what somebody does there from now on: they 'glide' to the mouth, walk up the 'lane' or 'quit' it.
-export const joins = (me, { lane, s, path }) => ({
+// With `foot` they take off what they ride at the mouth and walk from there: `gear` goes from 0, on their feet, to 1, in their hands.
+export const joins = (me, { lane, s, path }, foot = false) => ({
+  ...{ foot, gear: 0 },
   ...{ mode: path ? 'glide' : 'lane', lane, s, path, d: 0, t: 0, fresh: false, back: 0 },
   v: hypot(me.v.x, me.v.z),
   from: path ? null : [me.p.x, me.p.z], // they step over to the middle of the lane, and are not there at once
@@ -504,7 +506,13 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
     return ''
   }
   if (q.mode === 'lane' && q.back > BACK) said = quits(q)
-  const go = q.mode === 'quit' ? -4 : WALK
+  // Nobody walks while they take it off or put it on again, which they do once they are out.
+  if (q.foot) {
+    const wants = q.mode === 'lane' || (q.gear > 0 && q.s <= mouth + 3) ? 1 : 0
+    q.gear = clamp(q.gear + (wants ? dt : -dt) / GEAR, 0, 1)
+  }
+  const busy = q.gear > 0 && q.gear < 1,
+    go = busy ? 0 : q.mode === 'quit' ? -4 : WALK
   q.v += (go - q.v) * (1 - Math.exp(-5 * dt))
   const s = max(q.mode === 'quit' ? 0 : min(q.s, most), q.s - q.v * dt)
   q.v = dt ? (q.s - s) / dt : 0
@@ -522,7 +530,7 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
     out = q.mode === 'quit' ? PI : 0
   put(x, z, at.yaw + out, floor(s, x, z), 6)
   me.v.set(sin(at.yaw), 0, cos(at.yaw)).multiplyScalar(q.v)
-  return q.mode === 'quit' && s > mouth + 3 ? 'free' : said
+  return q.mode === 'quit' && s > mouth + 3 && !q.gear ? 'free' : said
 
   function put(x, z, yaw, y, rate) {
     me.p.set(x, y, z)
@@ -700,22 +708,32 @@ export const setsOff = (way, { side = 0, sits = false, at = null, t = 0 } = {}) 
   side,
   sits,
   at,
+  gear: way.foot ? 1 : 0,
 })
 export const PAST = 1.8
 export const RISE = 0.5 // how many seconds it takes to get up from the seat
 // How far somebody has come on their way off after so many seconds, and how fast they are.
 const GAIN = 1.2,
   HELD = (SLIDE - 2) / GAIN
-export const slid = (t) => (t < HELD ? 2 * t + (GAIN / 2) * t * t : ((2 + SLIDE) / 2) * HELD + SLIDE * (t - HELD))
+export const GEAR = 1.2 // how many seconds it takes to put on what you ride, or to take it off
+// Whoever comes out of a cabin walks the first `foot` metres, stands still to put their skis on, and goes from there.
+export function slid(t, foot = 0) {
+  if (!foot) return t < HELD ? 2 * t + (GAIN / 2) * t * t : ((2 + SLIDE) / 2) * HELD + SLIDE * (t - HELD)
+  const on = max(0, t - foot / WALK - GEAR)
+  return min(foot, t * WALK) + (on < SLIDE / 3 ? 1.5 * on * on : SLIDE * (on - SLIDE / 6))
+}
+// How much of it is still in their hands then.
+export const inHand = (t, foot = 0) => (foot ? 1 - clamp((t - foot / WALK) / GEAR, 0, 1) : 0)
 // Two who come together keep apart: this is how far beside the way each of them goes.
 export function besideWay(way, d, side) {
   const { x, z, yaw } = way.spot(d),
-    o = side * mix(0.55, 0.8, clamp(d / 6, 0, 1))
+    // The door of a cabin is on the outside, and its rope goes on over the way for a while.
+    o = side * mix(0.55, 0.8, clamp(d / 6, 0, 1)) * (way.aside ? 0.6 : 1) + (way.aside || 0) * (1 - clamp((d - 4) / 5, 0, 1))
   return { x: x - cos(yaw) * o, z: z + sin(yaw) * o, yaw }
 }
 // Where a stranger is who got off so many seconds ago, or nothing once they are away. They go the same way as you do, and on.
 export function leaving(way, side, secs) {
-  const d = slid(secs),
+  const d = slid(secs, way.foot),
     on = d - way.long
   if (on > 14) return null
   const p = besideWay(way, d, side)
@@ -740,8 +758,12 @@ export function roomBehind(way, { x, z }, yaw) {
 // Moves somebody by one frame on their way off. It says whether they are on their own now.
 export function moveOff(q, me, dt, ask, { floor, normal }) {
   q.t += dt
-  q.v = min(SLIDE, 2 + GAIN * q.t)
-  q.d = slid(q.t)
+  const was = q.d,
+    { foot } = q.way
+  q.d = slid(q.t, foot)
+  q.gear = inHand(q.t, foot)
+  q.v = !foot ? min(SLIDE, 2 + GAIN * q.t) : q.gear === 1 ? WALK : q.gear ? 0 : min(SLIDE, 3 * (q.t - foot / WALK - GEAR))
+  me.stride += q.gear === 1 ? (q.d - was) / 1.6 : 0
   const { x, z, yaw } = besideWay(q.way, q.d, q.side),
     up = q.at ? clamp(q.t / RISE, 0, 1) : 1,
     y = floor(q.d, x, z)
@@ -749,8 +771,9 @@ export function moveOff(q, me, dt, ask, { floor, normal }) {
   me.yaw += wrap(yaw - me.yaw) * (1 - Math.exp(-9 * dt))
   me.n.set(...normal(q.d, x, z))
   me.v.set(sin(yaw), 0, cos(yaw)).multiplyScalar(q.v)
-  me.poling = me.plough = 0
-  const own = abs(ask.turn || 0) > 0.3 || ask.back || ask.tuck || ask.quick
+  me.plough = 0
+  me.poling = foot ? me.poling + ((q.gear === 1 ? 1 : 0) - me.poling) * (1 - Math.exp(-8 * dt)) : 0
+  const own = !q.gear && (abs(ask.turn || 0) > 0.3 || ask.back || ask.tuck || ask.quick)
   if (q.d < q.way.long && !(own && q.d > q.way.clear)) return false
   me.yaw = yaw
   return true

@@ -41,14 +41,15 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 //   goofy                                       whether the right foot is in front, on a board
 //   sit                                         on a chair, from 0 to 1
 //   walk                                        with a sledge behind them on its rope
-//   carry                                       on their own feet in a cabin, with a hand on the board or the sledge
+//   carry                                       on their own feet with what they ride in their hands, from 0 to 1: they bend down, take it
+//                                               off and pick it up. It stands beside them, and with `pole` and `stride` they walk with it
 //   rest                                        sitting in the snow behind a board
 //   arm                                         what one hand does with a snowball, as { how, t }: 'scoop', 'hold' or 'throw'
 //   grab, grip                                  how far the body has got into what is held in the air, and its number in tricks.js
 // The answer has a point for each joint: hip, chest, head, and one for each side of hipSide, shoulder, knee, foot, elbow, hand, tip,
 // skiAt, skiDir and skiUp. The right side comes first. A board or a sledge is the first runner, and the second one is the rope of the sledge. `twist` is how far the body is turned. `look` is where the head points and `toe` where the boots do, if that
 // is not straight on.
-function skis({
+function onSkis({
   crouch = 0,
   lean = 0,
   air = 0,
@@ -171,6 +172,32 @@ function skis({
   }
   return J
 }
+// On foot two skis are held as one, sole to sole: upright beside somebody who waits, and on the shoulder of somebody who walks.
+const UPRIGHT = [[-0.4, 0.72, 0.1], [0, 1, 0], [-1, 0, 0], [-0.38, 1.2, 0.12], [0, -1, 0.1]], // prettier-ignore
+  SHOULDERED = [[-0.28, 1.57, -0.22], [0.03, -0.14, 1], [0, 1, 0.14], [-0.28, 1.47, 0.33], [0, 0.12, -1]] // prettier-ignore
+function skis(o) {
+  const { carry = 0 } = o
+  if (!carry) return onSkis(o)
+  const J = onSkis(o),
+    k = {
+      ...{ hip: J.hip, dir: J.dir, turn: J.twist, foot: J.foot, hand: J.hand, toe: J.skiDir.map(copy) },
+      look: turnedTo(J.twist),
+      hold: J.tip.map((t, i) => copy(t).sub(J.hand[i])),
+      ...{ at: copy(J.skiAt[0]), along: copy(J.skiDir[0]), up: copy(J.skiUp[0]) },
+    },
+    walks = afoot(o, UPRIGHT, SHOULDERED),
+    pair = SIDES.map((s) => ({ at: copy(walks.at).addScaledVector(walks.up, -s * 0.012), up: copy(walks.up).multiplyScalar(-s) })),
+    along = copy(walks.along),
+    much = lifted(carry),
+    body = limbs(picksUp(k, walks, carry))
+  body.skiAt = J.skiAt.map((v, i) => v.lerp(pair[i].at, much))
+  body.skiDir = J.skiDir.map((v) => v.lerp(along, much).normalize())
+  body.skiUp = J.skiUp.map((v, i) => {
+    v.lerp(pair[i].up, much)
+    return v.addScaledVector(body.skiDir[i], -v.dot(body.skiDir[i])).normalize()
+  })
+  return body
+}
 // The other kinds have both feet on one thing. Each way of being is a short list of points: where the hips are and which way the back goes from
 // there (`dir`), how far the body is turned, the feet and the hands, which way the boots, the head and what the hands hold point, and the
 // runner itself. Two ways of being are blended by blending those points, and only then come the knees and the elbows.
@@ -180,6 +207,7 @@ function blend(a, b, t) {
   if (t <= 0) return a
   if (t >= 1) return b
   const to = points(b)
+  if (a.sole || b.sole) a.sole = copy(a.sole || a.up).lerp(b.sole || b.up, t).normalize()
   points(a).forEach((v, i) => v.lerp(to[i], t))
   a.turn = mix(a.turn, b.turn, t)
   a.up.addScaledVector(a.along, -a.up.dot(a.along) / a.along.lengthSq())
@@ -192,11 +220,12 @@ function mirrored(k) {
   return {
     ...{ hip: flip(k.hip), dir: flip(k.dir), look: flip(k.look), turn: -k.turn, at: flip(k.at), up: flip(k.up) },
     ...{ foot: swap(k.foot), toe: swap(k.toe), hand: swap(k.hand), hold: swap(k.hold) },
+    ...(k.sole && { sole: flip(k.sole) }),
     along: flip(k.along).negate(), // the bindings have to point the other way, and both ends of a board are the same
   }
 }
 // Fills in everything else.
-function limbs({ hip, dir, look, turn, foot, toe, hand, hold, at, along, up, rope }) {
+function limbs({ hip, dir, look, turn, foot, toe, hand, hold, at, along, up, rope, sole }) {
   const F = V(Math.sin(turn), 0, Math.cos(turn)),
     side = (w) => V(w * Math.cos(turn), 0, -w * Math.sin(turn)),
     hipSide = () => SIDES.map((s) => copy(hip).add(side(s * 0.1)))
@@ -213,6 +242,7 @@ function limbs({ hip, dir, look, turn, foot, toe, hand, hold, at, along, up, rop
   hand = hand.map((h, i) => h.sub(shoulder[i]).clampLength(0, ARMS * 1.96).add(shoulder[i])) // and nor are their arms
   return {
     ...{ hip, chest, dir, shoulder, look, foot, toe, hand, hipSide: hips, twist: turn },
+    ...(sole && { sole }),
     head: copy(chest).addScaledVector(dir, 0.17).add(V(0, 0.05, 0)).addScaledVector(F, 0.03),
     knee: SIDES.map((s, i) => bend(hips[i], foot[i], THIGHS, THIGHS, side(s * 0.4).add(F).add(V(0, 0.25, 0)))),
     elbow: SIDES.map((s, i) => bend(shoulder[i], hand[i], ARMS, ARMS, side(s * 0.5).addScaledVector(F, -0.4).add(V(0, -0.8, 0)))),
@@ -303,15 +333,36 @@ function onChair() {
     hold: [V(0.9, 0, 0.4), V(-0.9, 0, 0.4)],
   }
 }
-// Somebody who stands on their own feet with the board or the sledge upright beside them, and a hand on it.
-const carrying = (at, up, top) => ({
-  ...{ hip: V(0.03, 0.93, 0), dir: V(-0.02, 1, 0.1).normalize(), turn: 0, at, along: V(0, 1, 0), up },
-  foot: SIDES.map((s) => V(s * 0.12, 0.085, s * 0.03)),
-  toe: SIDES.map((s) => V(s * 0.2, 0, 1).normalize()),
-  look: V(0.12, -0.02, 1).normalize(),
-  hand: [top, V(0.27, 0.93, 0.1)],
-  hold: [V(0, -1, 0.1), V(0.1, -1, 0.2)],
-})
+// Somebody on their own feet who has what they ride in their hands. `held` and `borne` say how, for whoever stands and for whoever walks: where
+// it is, which way it points, which way its top looks, where the right hand holds it and where that hand points.
+function afoot({ pole = 0, stride = 0 }, held, borne) {
+  const a = stride * Math.PI * 2,
+    step = pole * Math.cos(a),
+    [at, along, up, hand, hold] = held.map((v, i) => V(...v).lerp(V(...borne[i]), pole))
+  return {
+    ...{ hip: V(0.03 * (1 - pole), 0.93 - 0.02 * Math.abs(step), 0), dir: V(-0.02 * (1 - pole), 1, 0.1 + 0.05 * pole).normalize(), turn: 0 },
+    ...{ at, along: along.normalize(), up: up.normalize(), sole: V(0, 1, 0) },
+    foot: SIDES.map((s) => V(s * 0.12, 0.085 + 0.12 * pole * Math.max(0, -s * Math.sin(a)), s * 0.27 * step + (1 - pole) * s * 0.03)),
+    toe: SIDES.map((s) => V(s * 0.2, -0.4 * pole * Math.max(0, -s * Math.cos(a)), 1).normalize()),
+    look: V(0.12 * (1 - pole), -0.02, 1).normalize(),
+    hand: [hand, V(0.27, 0.93, 0.1 - 0.22 * step)],
+    hold: [hold, V(0.1, -1, 0.2)],
+  }
+}
+// It stays on the snow until their hands are down there, and comes up with them.
+const lifted = (carry) => rises(0.4, 1, carry)
+// Between riding, `k`, and walking with it, `to`, they go down in their knees and reach for their boots.
+function picksUp(k, to, carry) {
+  const down = Math.sin(Math.PI * clamp(carry, 0, 1)) ** 2
+  k = blend(k, to, lifted(carry))
+  if (!down) return k
+  k.hip.y -= 0.36 * down
+  k.hip.z -= 0.16 * down
+  k.dir.lerp(V(0, 0.5, 0.85), down).normalize()
+  k.look.lerp(V(0, -0.7, 0.7), down * 0.7).normalize()
+  k.hand.forEach((h, i) => h.lerp(V(SIDES[i] * 0.2, 0.36, 0.2), down * (i ? 1 : 1 - lifted(carry))))
+  return k
+}
 // On the way to a rest they sit down in the snow behind their board.
 function resting() {
   const board = strapped(V(0, 0.13, 0), V(0, 0, 1), V(-0.55, 0.84, 0).normalize())
@@ -345,6 +396,9 @@ function gripping(k, held, turnBy) {
   if (held.look) to.look = V(...held.look).normalize()
   return turnBy ? turnBy(to) : to
 }
+// A board stands beside them, and goes under their arm.
+const BESIDE = [[-0.4, 0.8, 0.1], [0, 1, 0], [1, 0, 0], [-0.38, 1.2, 0.12], [0, -1, 0.1]], // prettier-ignore
+  UNDER_ARM = [[-0.42, 0.98, 0.04], [0, 0.06, 1], [1, 0, 0], [-0.45, 0.86, 0.06], [0, -0.3, 1]] // prettier-ignore
 function boarder(o) {
   const { goofy, sit = 0, pole = 0, grab = 0, grip = 0, lean = 0, roll = 0, skid = 0, pace = 0, carry = 0, rest = 0 } = o,
     held = grab && SHAPES_OF.board[grip],
@@ -355,7 +409,7 @@ function boarder(o) {
   if (rest) k = blend(k, resting(), rest)
   if (held) k = blend(k, gripping(riding({ ...mine, crouch: held.crouch, lean: 0, roll: 0 }), held), grab)
   if (sit) k = blend(k, onChair(), sit)
-  if (carry) k = blend(k, carrying(V(-0.4, 0.8, 0.1), V(1, 0, 0), V(-0.38, 1.2, 0.12)), carry)
+  if (carry) k = picksUp(k, afoot(mine, BESIDE, UNDER_ARM), carry)
   return limbs(goofy ? mirrored(k) : k)
 }
 
@@ -433,6 +487,7 @@ const lapful = () => ({
   hand: [V(-0.3, 0.92, 0.1), V(0.28, 0.93, 0.13)],
   hold: [V(1, 0, 0), V(1, 0, 0)],
 })
+const ON_END = [[-0.52, 0.56, 0.1], [0, 1, 0], [1, 0, 0], [-0.38, 1.1, 0.1], [0, -1, 0.1]] // prettier-ignore
 function sledger(o) {
   const { sit = 0, pole = 0, sprint = 0, walk = 0, carry = 0, grab = 0, grip = 0 } = o,
     held = grab && SHAPES_OF.sledge[grip]
@@ -442,8 +497,9 @@ function sledger(o) {
   if (held) k = blend(k, gripping(sitting({ crouch: held.crouch, air: 1 }), held), grab)
   if (sit) k = blend(k, lapful(), sit)
   if (carry) {
-    const c = carrying(V(-0.52, 0.56, 0.1), V(1, 0, 0), V(-0.38, 1.1, 0.1))
-    k = blend(k, Object.assign(c, { rope: V(0.1, -1, 0).normalize() }), carry)
+    // They pull it behind them when they walk, and stand it up beside them when they wait.
+    const c = afoot({ stride: o.stride }, ON_END, ON_END)
+    k = picksUp(k, blend(Object.assign(c, { rope: V(0.1, -1, 0).normalize() }), towing({ ...o, pole }), pole), carry)
   }
   return limbs(k)
 }
@@ -667,7 +723,7 @@ export function place(J, bones) {
     follow(FORE, i, elbow, hand, bones[bone(UPPER, i)], 1)
     set(HAND, i, hand, SPINE.copy(J.tip[i]).sub(hand), B.copy(hand).sub(elbow))
     set(RUNNER, i, J.skiAt[i], SPINE.crossVectors(J.skiDir[i], B.crossVectors(J.skiUp[i], J.skiDir[i])), J.skiDir[i])
-    if (J.toe) set(BOOT, i, foot, J.skiUp[i], J.toe[i])
+    if (J.toe) set(BOOT, i, foot, J.sole || J.skiUp[i], J.toe[i])
     else if (!J.face) bones[bone(BOOT, i)].copy(bones[bone(RUNNER, i)]).setPosition(foot)
   }
   return bones
