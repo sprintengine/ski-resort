@@ -52,7 +52,7 @@ import { settings } from './settings.js'
 import * as keys from './keys.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
-import { pacer, dotsFor } from './pace.js'
+import { counter, pacer, dotsFor } from './pace.js'
 import { chase, clear, drag, newRig } from './camera.js'
 import { summits } from './drone.js'
 import { look as through, view } from './views.js'
@@ -1979,6 +1979,7 @@ function moveOn() {
   race.later(gone)
   if (dead) dead += gone
   last = performance.now()
+  counted = counter() // the time in the menu is not a slow picture
   level({ still: false })
 }
 // A picture that stands still has to be drawn again when something about it has changed.
@@ -2491,13 +2492,17 @@ const drawNow = pacer(),
   soundNow = pacer(),
   palsNow = pacer(), // friends move on the map too
   limit = () => (inUse() ? settings.get('graphics.fps') : 15) // a window that nobody is using needs few
+let counted = counter()
 function tick(now) {
   if (travelling) return
   if (still()) return standStill()
   if (stopped) moveOn() // the others came or went while the menu was open
   if (!drawNow(now, limit())) return
   frame(now)
+  const rate = settings.get('graphics.rate') && counted(now)
+  if (rate) write('#rate', `${rate}<small>fps</small>`)
 }
+settings.on('graphics.rate', (on) => on || write('#rate', ''), false)
 // How far a skier's body is turned from the skis to face the way that they are going. Someone who is crossing flat snow looks ahead.
 // Beside the runs `free` leaves the runs out of it, and then only the slope counts.
 const wild = Object.create(world, { runs: { value: null }, lean: { value: 0 } })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { pacer, dotsFor } from '../public/pace.js'
+import { counter, pacer, dotsFor } from '../public/pace.js'
 
 // How many pictures a second are drawn on a screen that shows `screen` of them, whose clock is up to 1 ms out.
 function drawn(screen, limit, seconds = 20) {
@@ -28,6 +28,22 @@ test('after a wait no picture is owed, and a clock that is put back does not sto
   assert.ok(now(100, 60), 'the clock was put back')
   assert.ok(now(1000, 15) && !now(1005, 15))
   assert.ok(now(1010, 144), 'a higher limit counts at once')
+})
+test('the pictures of a second are counted as they come, and a wait does not count', () => {
+  const at = counter(),
+    told = []
+  let now = 0
+  const draw = (n, gap) => {
+    for (let i = 0; i < n; i++) told.push(at((now += gap)))
+    return told.splice(0).filter((r) => r !== undefined)
+  }
+  assert.deepEqual(draw(129, 1000 / 64), [64, 64, 64, 64])
+  assert.deepEqual(draw(32, 1000 / 32), [32, 32])
+  assert.deepEqual(draw(2, 700), [1, 1], 'a picture that takes long is a low rate')
+  now += 60000
+  assert.deepEqual(draw(65, 1000 / 64), [64, 64], 'the minute away is left out')
+  now = 0
+  assert.deepEqual(draw(65, 1000 / 64), [64, 64], 'and so is a clock that was put back')
 })
 test('the resolution is a part of the screen, and never more than 4K', () => {
   assert.equal(dotsFor('auto', 1.25, 2, 1280, 720), 1.25)

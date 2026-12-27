@@ -14,6 +14,29 @@ export function pacer() {
   }
 }
 
+// Counts the pictures that are drawn. Call it at each one: it answers how many there were a second, every half a second, and otherwise
+// nothing. After a wait of two seconds the game stood still or nobody was looking, so it begins again.
+export function counter(every = 500) {
+  let from = NaN,
+    last = NaN,
+    n = 0
+  return (now) => {
+    const on = now >= last && now - last < 2000
+    last = now
+    if (!on) {
+      from = now
+      n = 0
+      return
+    }
+    n++
+    if (now - from < every) return
+    const rate = Math.round((n * 1000) / (now - from))
+    from = now
+    n = 0
+    return rate
+  }
+}
+
 const MOST = 8.3e6 // the dots of a 4K screen
 // How many dots there are to one point of the page. `scale` is a part of what the screen has, in percent, or 'auto' for `auto`.
 // There are never more than `most` in the whole picture.
