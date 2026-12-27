@@ -43,7 +43,7 @@ function place({ missing = [], twice = false } = {}) {
           pictures = { tall: H, lane: new Uint16Array(N * N), ground: small, track: small.slice(0, 4) }
         // A road lies along the west side of every piece.
         const R = Uint8Array.from({ length: N * N }, (_, i) => (i % N < 6 ? 255 : 0))
-        worker.onmessage({ data: { piece: { key: m.key, H, M: new Uint8Array(N * N), R, trees, houses: [], pictures } } })
+        worker.onmessage({ data: { piece: { key: m.key, H, M: new Uint8Array(N * N), I: new Uint8Array(N * N), R, trees, houses: [], pictures } } })
       }
     },
     flat = { x: -13000, z: -13000, cell: 1000, w: 27, h: 27, H: new Float32Array(27 * 27).fill(FAR) },
