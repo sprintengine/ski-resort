@@ -271,7 +271,7 @@ ${AIR({
   thick: WRAPS ? 3200 : 1500,
 })}${CAST}float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
 ${WRAPS ? WALLS : ''}vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
-${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=shaped(p,mix(away.w,s,k));b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);s=shaped(p,s);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
+${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);if(k<1.||distance(p,cameraPosition.xz)>${TREES - 500}.)away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=shaped(p,mix(away.w,s,k));b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);s=shaped(p,s);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shades,vec3(st,0.),l${LESS}).r,textureLod(shades,vec3(st,1.),l${LESS}).r,shMix),l);}
 // How much of a slope is rock, from the way that it faces. Then what the rock there looks like, and how much snow lies on it.
 float bare(vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
@@ -698,19 +698,23 @@ const COAT = {
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneMinusSrcAlphaFactor,
 }
-const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.)discard;float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
- vec2 st=${UV('p')};vec4 g=laid(p,texture2D(bT,st),mix(texture(shades,vec3(st,0.)).r,texture(shades,vec3(st,1.)).r,shMix),log2(max(.06,px)));float off=1.-g.w;vec4 trod=textureLod(trk,st,1.);
+const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
+ // Beyond 50 m nobody can see the grain of the snow, but only stone, which is steep.
+ vec2 st=${UV('p')};vec4 b=texture2D(bT,st);vec2 fall=(b.xy*255.-128.)/127.;if(d>50.&&dot(fall,fall)<.25){gl_FragColor=vec4(0.);return;}
+ vec4 g=laid(p,b,mix(texture(shades,vec3(st,0.)).r,texture(shades,vec3(st,1.)).r,shMix),log2(max(.06,px)));float off=1.-g.w;
  vec2 m=(texture2D(nT,p/13.).xy-.5)*mix(.12,.75,off)+(texture2D(nT,p.yx/3.1+.37).xy-.5)*mix(.14,.6,off);
- if(g.w>.6){float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
-  float ph=at/.125,wide=fwidth(ph),K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))*(1.-.75*smoothstep(.3,.8,trod.g));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}
- vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(78.,30.,d);
+ // The ridges of the groomer, for as long as they are wider than a dot.
+ if(g.w>.7){float at=textureLod(lane,st,0.).r,ph=at/.125,wide=fwidth(ph);if(wide<.55){vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
+  float K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))*(1.-.75*smoothstep(.3,.8,textureLod(trk,st,1.).g));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}}
+ vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(50.,26.,d);
  float dark=clamp(-by*1.5,0.,.6),light=clamp(by*1.3,0.,.5)*(.35+.65*l);float f=lamplight(p);
 #ifdef RELIEF
  dark*=.8;light*=.8;
 #endif
  vec4 o=vec4(mix(mix(c_deep,c_shade,.45+.4*l),vec3(.62,.53,.64),f)*dark+mix(mix(c_shade,c_lit*1.02,l),vec3(1.,.97,.88),f)*light,dark+light);
- float far=smoothstep(34.,12.,d);if(far*l>0.){float cell=.014*exp2(max(0.,floor(log2(px*1.6/.014))));vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
-  float hit=smoothstep(.93,.99,dot(reflect(v,normalize(n1+(h.xyz-.5)*1.7)),sun))*smoothstep(.6,.85,n.y)*smoothstep(1.3,.5,length(inverse(mat2(dFdx(p),dFdy(p)))*(fract(q)-.5)*cell))*step(.6,h.w);o.rgb+=c_lit*hit*far*l*.9;}
+ // Glints. Their grains get bigger further away, and none are left where one size takes over from the next, so that they do not all change there.
+ float far=smoothstep(34.,12.,d);if(far*l>0.){float step_=max(0.,log2(px*1.6/.014)),part=fract(step_),cell=.014*exp2(floor(step_)),calm=step_>0.?smoothstep(0.,.2,part)*smoothstep(1.,.8,part):1.;vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
+  float hit=smoothstep(.93,.99,dot(reflect(v,normalize(n1+(h.xyz-.5)*1.7)),sun))*smoothstep(.6,.85,n.y)*smoothstep(1.3,.5,length(inverse(mat2(dFdx(p),dFdy(p)))*(fract(q)-.5)*cell))*step(.6,h.w);o.rgb+=c_lit*hit*calm*far*l*.6;}
  float r=dot(g.xy,g.xy)*off>.27?bare(g.xy,textureLod(nT,p/431.,0.).w)*off:0.;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
  gl_FragColor=vec4(o.rgb,o.a);}`
 // The loose blocks round you. blocks.js knows where they lie.
@@ -1080,19 +1084,33 @@ export function forest(scene, trees, most = trees.length) {
    if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
    if(vz<max(.9,cor.z*h*1.1)){gl_Position=vec4(2.,2.,2.,1.);return;}col+=(q-.5)*.09;c=vec4(fogc(col,w),here);u=vec2(cor.x,cor.y*.5+.5);vec2 z=along(w,d*h*cor.z);float zl=min(length(z),cor.z*px*1.5);vec2 e=zl>.01?normalize(z):vec2(0.,-1.);
    vec2 sz=vec2(max(zl,cor.w*px),max(cor.w*px,1.));gl_Position=place(w,e*(cor.x-.5)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5*(own.x==1.?1.:1.25-.85*cor.x),h*(own.x>1.5?0.:.012));}`
+  // While a tree goes over from one shape to the next, both of them are drawn. The one that comes takes the dots that the other one leaves,
+  // so it never changes at once. `melt` is how much there is of the one that comes, and less than 0 for the one that goes. Leaving out dots
+  // costs time, so all other trees are drawn without.
+  const both = (vs, fs, o) => [
+    mat(vs, fs, o),
+    mat(
+      vs.replace('void main(){', 'attribute float melt;varying float f;void main(){f=melt;'),
+      fs.replace(
+        'void main(){',
+        'varying float f;void main(){float dots=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))));if(f>0.?dots>=f:dots<-f)discard;',
+      ),
+      o,
+    ),
+  ]
   // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
-  const rich = mat(
+  const rich = both(
     shape,
     `uniform sampler2D brush;uniform vec3 c_lit,c_deep,c_shade;${RELIEF_IN}varying vec2 u;varying vec4 c;${RELIEF}void main(){vec4 b=laidOn(u,c.rgb);if(c.a<1.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>=c.a)discard;
    if(u.x<-1.){gl_FragColor=vec4(c.rgb,1.);return;}float a=smoothstep(.4,.7,b.a);if(a<.1)discard;gl_FragColor=vec4(b.rgb,a);}`,
     { p: { alphaToCoverage: true } },
   )
-  const plain = mat(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`)
+  const plain = both(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`)
   // Soft edges leave the picture a little see-through, and a pale page would shine round every stroke.
   document.querySelector('canvas').style.background = '#000'
   // Beyond that, where there is little to spare, a tree is two triangles that always face you: a side in the light and one out of it.
   // The snow lies on it in tiers, as long as anybody could tell them apart.
-  const mark = mat(
+  const mark = both(
     LIGHT +
       `attribute vec4 tree;attribute float sd,larch;varying vec3 a,b;varying vec4 u;void main(){float h=tree.w${SHRUNK};vec3 w=tree.xyz,away=w-cameraPosition;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z);
      vec3 side=normalize(vec3(-away.z,0.,away.x));w+=(side*position.x*(.86+.3*fract(sd*17.))+vec3(0.,position.y,0.))*h;vec3 n=normalize(side*sign(position.z)*.8+vec3(0.,.45,0.)-.5*normalize(vec3(away.x,0.,away.z)));
@@ -1109,20 +1127,47 @@ export function forest(scene, trees, most = trees.length) {
     g.setAttribute('larch', new THREE.Float32BufferAttribute(Array(6).fill(kind === 3 ? 1 : 0), 1))
     return g
   })
-  const STEPS = [45, 110, 260]
+  const STEPS = [45, 110, 260],
+    MELT = 0.4, // seconds in which one shape goes over into the next
+    list = (size) => {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(most * size), size)
+      a.setUsage(THREE.DynamicDrawUsage)
+      return a
+    }
   const kinds = [0, 1, 2, 3].map((kind) =>
     [0, 1, 2, 3, 4].map((level) => {
-      const g = level < 4 ? treeShape(kind, level) : marks[kind],
-        a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4),
-        b = new THREE.InstancedBufferAttribute(new Float32Array(most), 1)
-      a.setUsage(THREE.DynamicDrawUsage)
-      b.setUsage(THREE.DynamicDrawUsage)
-      g.setAttribute('tree', a)
-      g.setAttribute('sd', b)
-      g.instanceCount = 0
-      return { n: 0, g, a, b, o: add(scene, g, level === 4 ? mark : level < 2 || kind === 3 ? rich : plain, 0) }
+      const whole = level < 4 ? treeShape(kind, level) : marks[kind],
+        paints = level === 4 ? mark : level < 2 || kind === 3 ? rich : plain
+      // The second one is for the trees that are melting.
+      return paints.map((paint, i) => {
+        const g = i ? new THREE.InstancedBufferGeometry() : whole
+        if (i) {
+          g.setIndex(whole.index)
+          for (const k of Object.keys(whole.attributes)) if (k !== 'tree' && k !== 'sd') g.setAttribute(k, whole.attributes[k])
+        }
+        const a = list(4),
+          b = list(1),
+          c = i ? list(1) : null
+        g.setAttribute('tree', a)
+        g.setAttribute('sd', b)
+        if (c) g.setAttribute('melt', c)
+        g.instanceCount = 0
+        return { n: 0, g, a, b, c, o: add(scene, g, paint, 0) }
+      })
     }),
   )
+  const all = kinds.flat(2)
+  const stand = (d, x, y, z, h, sd, melt) => {
+    if (d.n === most) return
+    const i = d.n++,
+      to = d.a.array
+    to[i * 4] = x
+    to[i * 4 + 1] = y
+    to[i * 4 + 2] = z
+    to[i * 4 + 3] = h
+    d.b.array[i] = sd
+    if (d.c) d.c.array[i] = melt
+  }
   // Trees that stand together are kept together, six numbers for each. The place of a tree decides what kind it is.
   const GROVE = WRAPS ? 64 : 60,
     groves = new Map(),
@@ -1147,15 +1192,22 @@ export function forest(scene, trees, most = trees.length) {
     m = new THREE.Matrix4(),
     ball = new THREE.Sphere(),
     spot = V3()
+  let turn = 0
   // Only the trees that are in the picture are drawn, so the ones close by can afford to be rich.
   scene.onBeforeRender = (_, __, cam) => {
     view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
-    for (const k of kinds) for (const d of k) d.n = 0
+    for (const d of all) d.n = 0
     const { x, y, z } = cam.position,
+      now = performance.now() / 1000,
       FAR = STEPS.map((d) => d * RICH.trees)
-    for (const { mid, trees } of groves.values()) {
+    turn++
+    for (const grove of groves.values()) {
+      const { mid, trees } = grove
       if (!view.intersectsSphere(mid) || (WRAPS && mid.center.distanceTo(cam.position) - mid.radius > TREES)) continue
       const near = mid.center.distanceTo(cam.position) - mid.radius < FAR[0]
+      // For each tree: its shape, the one it had before, when it changed, and the last picture that it was in.
+      if (grove.state?.length !== (trees.length / 6) * 4) grove.state = new Float64Array((trees.length / 6) * 4).fill(-1)
+      const { state } = grove
       for (let j = 0; j < trees.length; j += 6) {
         const a = trees[j],
           b = trees[j + 1],
@@ -1163,31 +1215,39 @@ export function forest(scene, trees, most = trees.length) {
           h = trees[j + 3],
           sd = trees[j + 4]
         if (near && !view.intersectsSphere(ball.set(spot.set(a, b + h / 2, c), h * 0.62))) continue
-        const far = hypot(a - x, b - y, c - z),
-          // They become marks one by one, and not all along a line.
-          d = kinds[trees[j + 5]][far > RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)) ? 4 : far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]
-        if ((WRAPS && far > TREES) || d.n === most) continue
-        const i = d.n++,
-          to = d.a.array
-        to[i * 4] = a
-        to[i * 4 + 1] = b
-        to[i * 4 + 2] = c
-        to[i * 4 + 3] = h
-        d.b.array[i] = sd
-      }
-    }
-    for (const k of kinds)
-      for (const { n, g, a, b, o } of k) {
-        g.instanceCount = n
-        o.visible = n > 0
-        for (const e of [a, b]) {
-          e.clearUpdateRanges()
-          e.addUpdateRange(0, n * e.itemSize)
-          e.needsUpdate = true
+        const far = hypot(a - x, b - y, c - z)
+        if (WRAPS && far > TREES) continue
+        // They become marks one by one, and not all along a line.
+        const end = RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)),
+          shapes = kinds[trees[j + 5]],
+          i = (j / 6) * 4,
+          at = (far) => (far > end ? 4 : far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3)
+        // It gets plainer a little later than it would get finer, or one right on the line would go to and fro.
+        let level = at(far)
+        if (level > state[i]) level = Math.max(state[i], at(far / 1.06))
+        // One that was not in the last picture has the right shape at once. Nor does it begin to change while it still does.
+        if (state[i + 3] !== turn - 1) state.set([level, level, -1e9], i)
+        else if (state[i] !== level && now - state[i + 2] >= MELT) state.set([level, state[i], now], i)
+        state[i + 3] = turn
+        const melt = (now - state[i + 2]) / MELT
+        if (!(melt < 1)) stand(shapes[state[i]][0], a, b, c, h, sd)
+        else {
+          stand(shapes[state[i]][1], a, b, c, h, sd, Math.max(0.001, melt))
+          stand(shapes[state[i + 1]][1], a, b, c, h, sd, -Math.max(0.001, melt))
         }
       }
+    }
+    for (const { n, g, a, b, c, o } of all) {
+      g.instanceCount = n
+      o.visible = n > 0
+      for (const e of c ? [a, b, c] : [a, b]) {
+        e.clearUpdateRanges()
+        e.addUpdateRange(0, n * e.itemSize)
+        e.needsUpdate = true
+      }
+    }
   }
-  wood = { shapes: kinds.map((k) => k[1].g), groves }
+  wood = { shapes: kinds.map((k) => k[1][0].g), groves }
   // Where the ground follows you, no grove belongs to two pieces of it.
   return { plant, fell: (trees) => trees.forEach((t) => groves.delete(keyOf(t))) }
 }

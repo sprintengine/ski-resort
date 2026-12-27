@@ -50,11 +50,12 @@ export function choice(quality, strokes, light) {
 
 // The picture gets less sharp when frames come late, and sharper again once they have come in time for a while. `at` is how sharp
 // it is now, `calm` counts the looks in a row at which all was well, and `wait` is how many of those it takes to try a step up.
-// A step that turns out to be too much makes the next try wait twice as long, so that the picture does not swing to and fro.
+// A step that turns out to be too much makes the next try wait four times as long, so that the picture does not swing to and fro where
+// the player can see it.
 export const LOOK = 2 // seconds between two looks
-const STEP = 0.85,
+const STEP = 0.9,
   SOON = 4, // looks after a step up in which late frames are the fault of that step
-  [FIRST, LAST] = [5, 160]
+  [FIRST, LAST] = [5, 640]
 export const sharpness = (most, least) => ({ at: most, most, least: Math.min(least, most), calm: 0, wait: FIRST, tried: false })
 // What comes after a look. `gap` is how many seconds there were between two frames, on average, and `limit` is the most frames in a
 // second that the player allows, or 0 for as many as the screen shows. Nobody can tell a slow card from a slow screen by the time
@@ -64,7 +65,7 @@ export function judge(s, gap, limit = 60) {
     calm = gap < due * 1.1 ? s.calm + 1 : 0
   if (gap > due * 1.3)
     return s.at > s.least
-      ? { ...s, at: Math.max(s.least, s.at * STEP), calm: 0, tried: false, wait: s.tried ? Math.min(LAST, s.wait * 2) : s.wait }
+      ? { ...s, at: Math.max(s.least, s.at * STEP), calm: 0, tried: false, wait: s.tried ? Math.min(LAST, s.wait * 4) : s.wait }
       : { ...s, calm: 0, tried: false }
   if (s.at < s.most && calm >= s.wait) return { ...s, at: Math.min(s.most, s.at / STEP), calm: 0, tried: true }
   const held = s.tried && calm >= SOON // the last step up was not too much, so the next one need not wait for long
