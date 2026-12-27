@@ -268,3 +268,11 @@ export function facing(yaw, hill) {
     uphill = clamp((Math.abs(a) - 1.9) / 0.6, 0, 1) // someone who is climbing looks where they are going
   return clamp(a * 0.8, -1.2, 1.2) * (1 - uphill)
 }
+// The same for somebody who faces the way that the player looks, along `view`. They turn no further than a back can, and stay like that while
+// the player looks further round. Nearer to straight behind them they come back to the front, or they would swing from one side to the other there.
+const WRUNG = 1.1
+export function towardsView(yaw, view) {
+  const a = Math.atan2(Math.sin(yaw - view), Math.cos(yaw - view)),
+    behind = clamp((Math.abs(a) - 2.3) / 0.7, 0, 1)
+  return clamp(a, -WRUNG, WRUNG) * (1 - behind * behind * (3 - 2 * behind))
+}

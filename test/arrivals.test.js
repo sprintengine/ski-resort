@@ -6,6 +6,7 @@ import { about, bring, height, inHouse, planned, world } from './ground.js'
 import { area as here } from '../public/areas.js'
 import { arrivals } from '../public/arrivals.js'
 import { liftSeconds } from '../public/clock.js'
+import { fell, stands } from '../public/crowd.js'
 import * as queue from '../public/queue.js'
 import { readRoads } from '../public/roads.js'
 import { runOf } from '../public/stream.js'
@@ -99,4 +100,42 @@ test('most lifts have a way down to their queue, clear of houses and trees', asy
   console.log(`# ${REAL}: ${some} of ${queues.length} lifts, none for ${none.join(' ')}, ${bad} of ${all} places are not clear`)
   assert.ok(bad < all * 0.005)
   assert.ok(some > queues.length * 0.7)
+})
+test('whoever a snowball knocks over on the way to a queue slides, lies there, gets up and is still in time', () => {
+  chairs = queue.PACE * liftSeconds(200)
+  const people = arrivals(hill),
+    end = queue.spot(people.list[0].lanes[0], people.list[0].lanes[0].far.at(-1)),
+    dt = 1 / 20,
+    sees = { seen: () => 1, anew: true, dt }
+  let who = null,
+    left = 0,
+    lay = 0,
+    was = null,
+    gone = false
+  for (let t = 0; t < 110 && !gone; t += dt, chairs += dt * queue.PACE) {
+    let there = false
+    people.step({ x: end.x, z: end.z }, sees, (o) => {
+      if (!who && o.open && o.now > -60 && o.p.speed > 4) {
+        who = o
+        left = -o.now
+        fell(o, o.p, o.now, 6, 0)
+      } else if (o === who) {
+        const { x, z, down, speed } = o.p
+        if (was) assert.ok(Math.hypot(x - was[0], z - was[1]) < 28 * dt, 'they jump')
+        if (down) lay += dt
+        if (down === 1) assert.equal(speed, 0)
+      }
+      if (o === who) {
+        there = true
+        was = [o.p.x, o.p.z]
+      }
+    })
+    sees.anew = false
+    gone = who && !there
+  }
+  assert.ok(who && gone && left > 48, `${left}`)
+  assert.ok(lay > 4.5 && lay < 7.5, `they lay there for ${lay} s`)
+  const far = Math.min(...people.list[0].lanes.map((k) => (({ x, z }) => Math.hypot(x - was[0], z - was[1]))(queue.spot(k, k.far.at(-1)))))
+  assert.ok(far < 2, `${far} m from the queue`)
+  assert.ok(!stands(who, who.now, who.p) || who.now - who.hit.since > 20)
 })

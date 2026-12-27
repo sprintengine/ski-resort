@@ -72,6 +72,9 @@ skis have worn grooves. Everywhere else beside the runs it is deep.
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
 **Left and right keys** to **The skier’s left**, under Controls in the settings, to turn to your own left and right instead.
 
+Your upper body faces wherever you look, as far round as a back can turn, while the skis go their own way under it. With the drone it
+faces down the run.
+
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
 where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
@@ -99,7 +102,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
-| Move the camera, or turn the model | the right stick |
+| Move the camera, or turn the model | the right stick. The triggers bring the model nearer |
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
 | See yourself from near, from far or from a drone | the highest button (Y on many pads) |
 | Take out the camera | the button over the left trigger. The triggers zoom, the lowest button takes the photo and the right one puts it away |
@@ -110,7 +113,8 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Go to the next page of the settings | the buttons over the triggers |
 
 On the map, a triangle is the top of a lift, a square is a station and a dot is a place to start. Click or tap one, or go from one to the
-next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Zoom with the wheel, two fingers or + and -.
+next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Drag to turn the map, and zoom with
+the wheel, two fingers or + and -. The table with all the mountains turns and zooms in the same way.
 The way back to the top of the last lift that you took is on the map and in the menu.
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
@@ -170,6 +174,8 @@ For a snowball, come within 32 m of somebody. With a mouse you aim yourself: put
 throw allows for how fast you both go. With a thumb or a pad, in the view from the drone, or when the mouse does not look round, a ring
 closes round the nearest one in front of you, and the ball finds its own way to them.
 Your hits are counted.
+It works on everybody who is on the snow: on a run, on the way to a lift or from it, in a queue or in front of a pub. Those who ski go
+down, unless they have only just got up or are nearly at their lift, and those who stand in a queue or at a table only rock on their feet.
 The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
 
 Friends can run into you and hit you with a snowball too, but never at the start, in a queue, on a lift, in a timed run or when you have
