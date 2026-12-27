@@ -4,6 +4,7 @@
 // to the other over a whole piece, so that there is never a step or a hole.
 import { area } from './areas.js'
 import { coarse } from './maps.js'
+import { frozenBy } from './frost.js'
 import { hypot } from './sums.js'
 import { nearest } from './unpack.js'
 import { CELL, obstacles, S } from './world.js'
@@ -53,6 +54,7 @@ export function open({ about, lines, roads = [], far, worker }) {
   const H = new Float32Array(S * S),
     M = new Uint8Array(S * S),
     R = new Uint8Array(S * S), // where the roads are
+    I = new Uint8Array(S * S), // and where it freezes
     corners = new Uint8Array(SIDE * SIDE), // how much of the near ground shows at the corners of the pieces, up to 255
     level = new Float32Array(SIDE * SIDE),
     slots = Array(SIDE * SIDE).fill(null),
@@ -131,6 +133,9 @@ export function open({ about, lines, roads = [], far, worker }) {
     coarse: farAt, // the same for everybody, whatever ground has come
     piste: (x, z) => (read(M, x, z) / 255) * near(x, z),
     road: (x, z) => (read(R, x, z) / 255) * near(x, z),
+    freeze: 0.5, // how much of `icing` it takes to be ice now, see conditions.js
+    icing: (x, z) => (read(I, x, z) / 255) * near(x, z),
+    ice: (x, z) => frozenBy(world.icing(x, z), world.freeze),
     normal(x, z) {
       let u, v
       if (near(x, z) >= 1) {
@@ -221,7 +226,7 @@ export function open({ about, lines, roads = [], far, worker }) {
   // A piece goes to the graphics card in small steps, each of them a list of what to call.
   function steps(slot) {
     const { piece, c, r } = slot,
-      { H: h, M: m, R: q, trees, pictures } = piece,
+      { H: h, M: m, R: q, I: w, trees, pictures } = piece,
       X = mod(c, SIDE) * N,
       Y = mod(r, SIDE) * N,
       out = [
@@ -230,6 +235,7 @@ export function open({ about, lines, roads = [], far, worker }) {
             H.set(h.subarray(j * N, j * N + N), (Y + j) * S + X)
             M.set(m.subarray(j * N, j * N + N), (Y + j) * S + X)
             R.set(q.subarray(j * N, j * N + N), (Y + j) * S + X)
+            I.set(w.subarray(j * N, j * N + N), (Y + j) * S + X)
           }
         },
       ],

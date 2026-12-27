@@ -1,6 +1,8 @@
 // The first mountain: its heights, its runs and its trees. A worker makes it, and workers cannot find three.js, so nothing
 // here may need that.
 import { area } from './areas.js'
+import { frozenBy } from './frost.js'
+import { glaze } from './glaze.js'
 import { solidity } from './solids.js'
 export const S = area().size, // how many heights lie along each side of the ground that is kept ready
   HALF = S / 2,
@@ -21,7 +23,7 @@ export const drawn = () => seed
 export const drawOn = (from) => (seed = from)
 const P = new Float32Array(65536)
 for (let i = 0; i < 65536; i++) P[i] = rnd()
-const noise = (x, y) => {
+export const noise = (x, y) => {
   const xi = Math.floor(x),
     yi = Math.floor(y)
   let u = x - xi,
@@ -500,6 +502,16 @@ export function make() {
   trees = trees.filter((t) => stands(M, t[0], t[2]))
   for (const t of trees) t[1] = H[(Math.round(t[2]) + HALF) * S + Math.round(t[0]) + HALF] - 0.3
   const ice = patches()
+  // On cold days more of it freezes than those patches: where a run is steep, and where all of them end beside the lift.
+  const I = new Uint8Array(S * S)
+  for (let j = 4; j < S - 4; j++)
+    for (let i = j * S + 4; i < j * S + S - 4; i++) {
+      if (M[i] < 0.05) continue
+      const slope = Math.hypot(H[i - 4] - H[i + 4], H[i - 4 * S] - H[i + 4 * S]) / 8,
+        x = (i % S) - HALF,
+        z = j - HALF
+      I[i] = 255 * Math.max(Math.min(0.35, glaze(x, z, slope, M[i], 0)), glaze(x, z, slope, 0, 0.85 * M[i] * ss(785, 810, z)))
+    }
   // The mountain with its trees and buildings standing on it, which is what casts the shadows.
   const T = H.slice()
   for (const [x, y, z, h] of trees) {
@@ -514,7 +526,7 @@ export function make() {
     B[i * 4 + 2] = 255
     B[i * 4 + 3] = M[i] * 255
   }
-  return { H, M, NX, NZ, T, B, trees, runs: [...RUNS, SHELF], patches: ice }
+  return { H, M, I, NX, NZ, T, B, trees, runs: [...RUNS, SHELF], patches: ice }
 }
 export const build = () => open(make())
 
@@ -602,7 +614,7 @@ export function obstacles() {
   }
 }
 // The numbers of a mountain, with the questions that the game asks about them.
-export function open({ H, M, NX, NZ, T, B, trees, runs, patches }) {
+export function open({ H, M, I, NX, NZ, T, B, trees, runs, patches }) {
   const things = obstacles()
   things.plant(trees)
   const world = {
@@ -615,7 +627,9 @@ export function open({ H, M, NX, NZ, T, B, trees, runs, patches }) {
     ...things,
     lean: 0.25, // every run here goes towards positive z, and so does the view beside them
     edge: [-1000, 1000, -850, 990],
-    ice: (x, z) => frozen(patches, x, z),
+    icing: (x, z) => Math.max(frozen(patches, x, z), at(I, x, z) / 255),
+    freeze: 0.5, // how much of that it takes to be ice now, see conditions.js
+    ice: (x, z) => frozenBy(world.icing(x, z), world.freeze),
     height: (x, z) => at(H, x, z),
     piste: (x, z) => at(M, x, z),
     normal: (x, z) => {
