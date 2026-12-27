@@ -6,7 +6,7 @@ import { fresco } from './fresco.js'
 import { wear as wearing } from './wear.js'
 import { worn as wornBy } from './worn.js'
 import { steady as tripodFor } from './steady.js'
-import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
+import { choice, EASED, guess, heavy, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
 import { freeze, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
@@ -236,7 +236,7 @@ export function enrich(name, strokes) {
   old?.size(quality.worn)
   sharp = climbing
     ? sharpness(Math.min(devicePixelRatio, step.sharp), step.sharp)
-    : sharpness(Math.min(devicePixelRatio * (quality.over ?? 1), quality.sharp), quality.least)
+    : sharpness(Math.min(devicePixelRatio * (quality.over ?? 1), quality.sharp), quality.least, quality.over && Math.min(devicePixelRatio, 2))
   size()
 }
 // What the address names counts until something is chosen in the menu.
@@ -2525,6 +2525,7 @@ let last = performance.now(),
   frames = 1, // `ready` has painted the light already
   taken = 0, // seconds and frames since the last look at how well the card keeps up
   drawn = 0,
+  began = performance.now(), // when play began, or the clock was put to another hour
   wasRunning = null,
   veer = 0 // how fast the skis are turning, in radians a second
 const tip = V() // and how fast the way that they lie is changing
@@ -2584,9 +2585,11 @@ const write = (where, text) => {
   if (written[where] !== text) $(where).innerHTML = written[where] = text
 }
 function frame(now) {
-  const dt = clamp((now - last) / 1000, 0, 0.05)
+  const dt = clamp((now - last) / 1000, 0, 0.05),
+    gone = clamp((now - last) / 1000, 0, 0.25) // how long it really was, unless something else held it up
   last = now
   frames++
+  if (frames === 1) began = now
   pad.poll()
   mouselook.step()
   const sec = seconds(),
@@ -2599,9 +2602,9 @@ function frame(now) {
   if (map?.covers && (rides?.riding || ride || (friends.size && palsNow(now, 10)))) map.model?.wake()
   // Frames that are late for another reason than the card do not count: under the map, in a window at the back, and at the start.
   // Nor do any while the player has chosen how sharp the picture is.
-  if (map?.covers || !inUse() || frames < (climbing ? 60 : 240) || settings.get('graphics.scale') !== 'auto') taken = drawn = 0
+  if (map?.covers || !inUse() || (climbing ? frames < 60 : now - began < 4000) || settings.get('graphics.scale') !== 'auto') taken = drawn = 0
   else {
-    taken += dt
+    taken += climbing ? dt : gone
     drawn++
   }
   if (taken > LOOK) {
@@ -2616,6 +2619,12 @@ function frame(now) {
       const before = sharp.at
       sharp = judge(sharp, gap, limit())
       if (sharp.at !== before) size()
+      // It cannot get any less sharp, and is still far too slow.
+      else if (heavy(sharp, gap, limit()) && quality.over) {
+        Object.assign(quality, EASED)
+        paint.rich(quality)
+        tell('Ultra is too much for this computer, so some of the detail far away is left out. Very high will run better')
+      }
     }
     taken = drawn = 0
   }

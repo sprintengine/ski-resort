@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { choice, guess, judge, LOOK, QUALITY, sharpness, STROKES } from '../public/quality.js'
+import { choice, EASED, guess, heavy, judge, LOOK, QUALITY, sharpness, STROKES } from '../public/quality.js'
 
 // Looks at a card that needs `cost(at)` seconds for a frame, on a screen that shows `screen` frames in a second.
 function play(s, seconds, cost, limit = 60, screen = 60) {
@@ -73,6 +73,27 @@ test('late frames make it less sharp, but never less than allowed', () => {
   assert.equal(s.at, 0.8)
   assert.ok(seen[0] < 1.5)
   assert.equal(sharpness(0.5, 0.8).least, 0.5, 'a plain screen has no more dots than that')
+})
+test('a card that draws three frames in a second has the fewest dots within ten seconds', () => {
+  const { seen } = play(sharpness(2.5, 1, 2), 10, (at) => 0.33 * (at / 2) ** 2)
+  assert.equal(seen.at(-1), 1)
+})
+test('more dots than the screen has are only drawn by a card that has shown that it can', () => {
+  const s = sharpness(2.5, 1, 2)
+  assert.equal(s.at, 2)
+  assert.equal(play(s, 60, () => 0.004).s.at, 2.5)
+  const { seen } = play(s, 600, (at) => 0.0039 * at ** 2) // enough for all the dots of the screen, and for hardly any more
+  assert.ok(Math.max(...seen.slice(-20)) < 2.2, `${seen.slice(-20)}`)
+  assert.equal(sharpness(1.5, 1, 2).at, 1.5, 'and it never begins with more than it may have')
+})
+test('a card that is a little late all the time gets fewer dots as well', () => {
+  assert.ok(play(sharpness(2, 0.9), 60, (at) => 0.0185 * (at / 2) ** 2).s.at < 2)
+})
+test('Ultra gives up its extra detail where even the fewest dots come far too late', () => {
+  const least = sharpness(2.5, 1, 1)
+  assert.ok(heavy(least, 0.05) && !heavy(least, 0.02) && !heavy(sharpness(2.5, 1, 2), 0.05))
+  assert.ok(!heavy(least, 1 / 30, 30))
+  for (const [k, v] of Object.entries(EASED)) assert.equal(v, QUALITY.very[k] ?? { many: 1, finest: 0 }[k], k)
 })
 test('it gets all of it back after a heavy place', () => {
   const heavy = play(sharpness(1.5, 0.8), 30, () => 0.05).s
