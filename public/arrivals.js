@@ -7,7 +7,7 @@ import { LEAST, setOut } from './homing.js'
 import { comesIn, coming, filled, named, SKI, spot } from './queue.js'
 import { lit } from './night.js'
 import { newTrail } from './tracks.js'
-import { curve } from './ways.js'
+import { curve, whole } from './ways.js'
 const { atan2, hypot, max, min, sin } = Math
 const FAR = 480, // metres that they come down
   STREET = 170, // and along a street
@@ -116,11 +116,14 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
     A = [0, 0],
     B = [0, 0],
     C = [0, 0]
-  function find(q) {
+  // It stops after each way, because all of them at once would hold up the picture.
+  function* search(q) {
     lines ??= runs.filter((r) => r.name !== 'shelf').map((r) => (lit(r) && bright.add(lane(r)), lane(r)))
     const about = { height, clear },
       others = list.flatMap((o) => (o === q || hypot(o.x - q.x, o.z - q.z) > FAR * 1.5 ? [] : [filled(o.lanes)]))
-    return q.lanes.map((l) => {
+    const found = []
+    for (const l of q.lanes) {
+      yield
       let ways = waysTo(l, lines, about)
       if (!ways.length) {
         roads ??= streets.flatMap((s) => [s, s.slice().reverse()])
@@ -128,19 +131,26 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
       }
       // They ski round the queues of the other lifts, unless one of those is so near that they would not get to their own. A way that still goes
       // through one is only taken where there is no other.
-      ways = ways.map((w) => {
+      for (const [i, w] of ways.entries()) {
+        yield
         const pts = past(w.pts, others),
           [a, b] = [pts.at(-1), w.pts.at(-1)]
-        return a[0] === b[0] && a[1] === b[1] ? { ...w, pts } : w
-      })
+        if (a[0] === b[0] && a[1] === b[1]) ways[i] = { ...w, pts }
+      }
       const free = ways.filter((w) => !w.pts.some(([x, z]) => others.some((line) => line.some(([u, v]) => hypot(u - x, v - z) < 2))))
       if (free.length) ways = free
-      const all = ways.map((w) => [INTERMEDIATE, EXPERT].map((n) => timed(w, LEVELS[n], height, clear)))
+      const all = []
+      for (const w of ways) {
+        yield
+        all.push([INTERMEDIATE, EXPERT].map((n) => timed(w, LEVELS[n], height, clear)))
+      }
       // In the evening they only come down the runs that are lit, if one of the ways is.
       all.lit = all.filter((_, i) => bright.has(ways[i].line))
-      return all
-    })
+      found.push(all)
+    }
+    return found
   }
+  const find = (q) => whole(search(q))
   // Where somebody is after `g` seconds of their way.
   const X = [0, 0],
     Z = [0, 0],
@@ -298,8 +308,12 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
         if (!q.ways) {
           // The trees are only known once the ground around the queue has come.
           if (made || ![-100, 100].every((d) => sure(q.x + d, q.z + d) && sure(q.x + d, q.z - d))) return
-          made = true // one in each picture
-          q.ways = find(q)
+          made = true // a part of one in each picture
+          q.hunt ??= search(q)
+          const { done, value } = anew ? { done: true, value: whole(q.hunt) } : q.hunt.next()
+          if (!done) return
+          q.hunt = null
+          q.ways = value
         }
         q.lanes.forEach((l, i) => {
           // Whoever could not appear anywhere without being noticed does not turn up at the end of the queue either.

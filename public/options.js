@@ -1,15 +1,17 @@
 // What can be chosen before the game has loaded, or without it. The parts of the game add their own.
 import { again } from './lessons.js'
+import { PARTS, picksOf, STEPS } from './quality.js'
 import { settings } from './settings.js'
 import './keys.js'
 
-const { desktop, document } = globalThis
+const { desktop, document } = globalThis,
+  custom = () => settings.get('graphics.quality') === 'custom'
 settings
   .add({
     id: 'graphics.quality',
     tab: 'Graphics',
     label: 'Picture quality',
-    hint: 'Automatic picks what runs well on your device.',
+    hint: 'Automatic picks what runs well on your device. With Custom you set each part yourself.',
     type: 'choice',
     // `auto` is not a quality, so whoever looks it up finds none and works one out.
     options: [
@@ -20,6 +22,7 @@ settings
       ['high', 'High'],
       ['very', 'Very high'],
       ['ultra', 'Ultra'],
+      ['custom', 'Custom'],
     ],
     default: 'auto',
     here: true,
@@ -28,10 +31,8 @@ settings
     id: 'graphics.strokes',
     tab: 'Graphics',
     label: 'Brush stroke size',
-    hint: 'Small strokes show more detail, but can slow the game down.',
     type: 'choice',
     options: [
-      ['fine', 'Small'],
       ['normal', 'Medium'],
       ['coarse', 'Large'],
     ],
@@ -42,6 +43,7 @@ settings
     tab: 'Graphics',
     label: 'Extra effects',
     hint: 'Thick paint, sunbeams and sharper shadows. They look great, but can slow the game down.',
+    when: () => !custom(),
     type: 'choice',
     options: [
       ['auto', 'Automatic'],
@@ -52,6 +54,37 @@ settings
     default: 'auto',
     here: true,
   })
+// Every part of the picture by itself, for whoever chooses Custom. quality.js says what each of them does.
+const WORDS = { low: 'Low', medium: 'Medium', high: 'High', very: 'Very high', ultra: 'Ultra' }
+for (const [part, label, hint = '', names] of [
+  ['trees', 'Tree detail', 'How many brush strokes trees have, and how far away you still see them.'],
+  ['far', 'Tree distance', 'How far away trees keep their branches.'],
+  ['houses', 'House detail', 'How far away houses show their finest shape.'],
+  ['people', 'Skier detail', 'How far away other skiers are finely drawn, and how many move in their own way.'],
+  ['tracks', 'Tracks in the snow', 'How many ski tracks stay, and how sharp the old ones are.'],
+  ['shapes', 'Tree and house shadows', 'Far shows their shape about 160 metres away, and Near about 75.', { low: 'Soft', very: 'Near', ultra: 'Far' }],
+  ['snow', 'Fine snow and rock near you'],
+  ['folds', 'Folds in clothes'],
+  ['fine', 'Finer snow and sky', 'Brush strokes have cleaner edges.'],
+  ['paint', 'Thick paint', 'Brush strokes have ridges that catch the sun.'],
+  ['rays', 'Sunbeams', 'Haze between the mountains that the sun shines through.'],
+  ['flow', 'Smooth sun shadows', 'Shadows creep along with the sun. When this is off, they move in steps.'],
+  ['steady', 'Calm the flicker', 'Blends each picture with the last ones, so that trees far away hold still.'],
+  ['over', 'Extra smooth edges', 'Draws up to four times as many dots as your screen has. This needs a very fast graphics card.'],
+]) {
+  const { on, steps = STEPS } = PARTS[part]
+  settings.add({
+    id: `graphics.own.${part}`,
+    tab: 'Graphics',
+    label,
+    hint,
+    when: custom,
+    here: true,
+    ...(on ? { type: 'switch' } : { type: 'choice', options: steps.map((s) => [s, (names || WORDS)[s]]) }),
+    default: picksOf('high')[part],
+  })
+}
+settings
   .add({
     id: 'graphics.fps',
     tab: 'Graphics',

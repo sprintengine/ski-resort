@@ -823,3 +823,11 @@ export function moveOff(q, me, dt, ask, { floor, normal }) {
   me.yaw = yaw
   return true
 }
+
+// Does all of something at once that could also be done a step at a time, and gives what comes out of it.
+export function whole(steps) {
+  for (;;) {
+    const { done, value } = steps.next()
+    if (done) return value
+  }
+}

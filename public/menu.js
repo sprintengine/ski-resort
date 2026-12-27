@@ -209,6 +209,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     say()
     stops.push(settings.on(s.id, show))
     const o = make('div', { className: `row ${s.type}-row` })
+    o.dataset.id = s.id
     if (s.type !== 'button') o.append(make('div', { className: 'what' }, make('span', { id: name, textContent: s.label }), hint))
     else if (s.hint) o.append(hint)
     o.append(box)
@@ -248,6 +249,23 @@ export function menu({ entries, head, opened, closed } = {}) {
           return b
         }),
       )
+    // Some rows are only there for one choice of another one. The list stays where it is, and so does whoever chose.
+    const there = () => settings.list(tab).filter((s) => s.when()).map((s) => s.id).join(),
+      begun = there()
+    stops.push(
+      settings.on(
+        rows.filter((r) => r.s.type === 'choice').map((r) => r.s.id),
+        (_, id) => {
+          if (there() === begun) return
+          const { scrollTop } = list
+          chosen()
+          const now = inner.querySelector('.list')
+          now.scrollTop = scrollTop
+          now.querySelector(`[data-id="${id}"] [aria-checked="true"]`)?.focus({ preventScroll: true })
+        },
+        false,
+      ),
+    )
     // Moving one key can change what is written on another.
     if (tab === 'Controls') {
       let was = stamp()

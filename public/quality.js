@@ -1,6 +1,5 @@
 // How rich the picture is, from the plainest to the richest. Nothing here loads anything, so a menu can show the lists.
-// `sharp` is the most dots for each point of the page, and `least` is how far that may fall when frames come late. `grain` is how
-// big the brush strokes are: half as big means four times as many. `close` turns on the coat of fine snow and the stone round you.
+// `sharp` is the most dots for each point of the page, and `least` is how far that may fall when frames come late. `close` turns on the coat of fine snow and the stone round you.
 // `trees` is up to how many metres a tree has all of its strokes. Beyond that they get fewer and wider little by little, and the last ones
 // go at `strokes` metres. Beyond `far` metres a tree is only a mark, because its boughs would be smaller than a dot there. `fine` paints the snow and the sky from pictures that are twice as fine,
 // see fresco.js. `steady` mixes each picture with the ones before it, see steady.js.
@@ -14,22 +13,24 @@
 // `phone` is for a device that is held in the hands, and for a computer that cannot do more. `dots` is the most of them in a picture, and
 // `spare` thins out the houses.
 // Nobody gets it by the graphics card. headroom.js does that, and climbs to `hand` where there is room.
-const FULL = { relief: 2, rays: 1, cast: 2048 }
+const FULL = { relief: 2, rays: 1, cast: 2048, span: 150 }
 // `relief` is how much depth the paint has: 1 lights its ridges, and 2 lets it throw shadows as well. `rays` is whether the sun
 // throws beams through the haze, and `cast` is how many dots wide the picture is that gives the shadows of trees and houses a shape.
+// `span` is how many metres of the ground that picture covers, with you in the middle, and `thick` is how high the ridges of the paint are.
+// `flow` lets every shadow creep along with the sun, where it otherwise takes a step now and then.
 // All three are in daylight.js, and cost nothing where they are not named.
 export const QUALITY = {
-  phone: { sharp: 1, least: 0.5, grain: 1.4, close: false, trees: 11, strokes: 100, live: 3, tracks: 400, worn: 512, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
-  hand: { sharp: 0.9, least: 0.5, grain: 1.3, close: false, trees: 15, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
-  low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 20, strokes: 170, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
-  medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500 },
-  high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, far: 550 },
-  very: { sharp: 2, least: 0.9, grain: 0.72, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, far: 650, fine: true, steady: true, ...FULL },
-  ultra: { sharp: 2.5, over: 2, least: 1, grain: 0.66, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, far: 1000, fine: true, steady: true, ...FULL },
+  phone: { sharp: 1, least: 0.5, close: false, trees: 11, strokes: 100, live: 3, tracks: 400, worn: 512, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
+  hand: { sharp: 0.9, least: 0.5, close: false, trees: 15, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
+  low: { sharp: 1, least: 0.55, close: false, trees: 20, strokes: 170, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
+  medium: { sharp: 1.25, least: 0.7, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500 },
+  high: { sharp: 1.5, least: 0.8, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, far: 550, flow: true },
+  very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, far: 650, fine: true, steady: true, flow: true, ...FULL },
+  ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, far: 1000, fine: true, steady: true, flow: true, ...FULL, cast: 4096, span: 320, thick: 1.5 },
 }
 // What Ultra goes back to on a card that cannot draw it, even with the fewest dots.
 const { trees, strokes, near, houses, far } = QUALITY.very
-export const EASED = { trees, strokes, near, houses, far, many: 1, finest: 0, over: undefined }
+export const EASED = { trees, strokes, near, houses, far, many: 1, finest: 0, over: undefined, cast: FULL.cast, span: FULL.span }
 // What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
 export const LIGHTS = {
   auto: {},
@@ -37,9 +38,11 @@ export const LIGHTS = {
   paint: { relief: 2, rays: 0, cast: 0 },
   full: FULL,
 }
-// How big the player likes the strokes, on top of that. They are far enough apart to be told from each other at a glance. The fine ones
-// cost three quarters as much again.
-export const STROKES = { fine: 0.75, normal: 1, coarse: 2.1 }
+// How big the player likes the strokes, on top of that. They are far enough apart to be told from each other at a glance.
+export const STROKES = { normal: 1, coarse: 1.5 }
+// How big the brush strokes are before that. It is the same for every choice, because the whole game is meant to look painted, and
+// small ones show that the snow is made of the same few strokes over and over.
+export const GRAIN = 1.4
 // The one to begin with, from the name of the graphics card, which some browsers keep to themselves.
 export const guess = (card = '', touch = false) =>
   touch || /swiftshader|llvmpipe/i.test(card)
@@ -49,11 +52,56 @@ export const guess = (card = '', touch = false) =>
       : /GTX|RTX|Radeon (RX|Pro)|Apple M\d+ (Pro|Max|Ultra)|\bArc\b/i.test(card)
         ? 'high'
         : 'medium'
-// Everything about one choice. A name that nobody knows, such as one from a newer version, counts as the middle one.
-export function choice(quality, strokes, light) {
-  const tier = Object.hasOwn(QUALITY, quality) ? QUALITY[quality] : QUALITY.medium,
+// The parts of a quality that a player can choose one by one. Some have the same steps as the qualities, and take what it says there.
+// The others are on or off, and `on` is what they add. options.js has the words for them.
+export const STEPS = ['low', 'medium', 'high', 'very', 'ultra']
+export const PARTS = {
+  trees: { keys: ['trees', 'strokes', 'many', 'finest'] },
+  far: { keys: ['far'] },
+  houses: { keys: ['houses'] },
+  people: { keys: ['near', 'live'] },
+  tracks: { keys: ['tracks', 'worn'] },
+  shapes: { keys: ['cast', 'span'], steps: ['low', 'very', 'ultra'] },
+  snow: { on: { close: true } },
+  folds: { on: { folds: true } },
+  fine: { on: { fine: true } },
+  paint: { on: { relief: 2, thick: 1.5 } },
+  rays: { on: { rays: 1 } },
+  flow: { on: { flow: true } },
+  steady: { on: { steady: true } },
+  over: { on: { over: 2, sharp: 2.5 } },
+}
+const PLAIN = { sharp: 2, least: 0.8, close: false, folds: false }
+export function custom(picks) {
+  const all = { ...PLAIN }
+  for (const [part, { keys, on }] of Object.entries(PARTS)) {
+    const pick = picks[part]
+    if (on) pick && Object.assign(all, on)
+    else {
+      const from = QUALITY[Object.hasOwn(QUALITY, pick) ? pick : 'medium']
+      for (const k of keys) if (k in from) all[k] = from[k]
+    }
+  }
+  return all
+}
+// What each part is in one of the qualities, to begin with that and change it. A weaker one than the first step counts as that.
+export function picksOf(quality) {
+  const name = quality === 'phone' || quality === 'hand' ? 'low' : Object.hasOwn(QUALITY, quality) ? quality : 'medium',
+    tier = QUALITY[name]
+  return Object.fromEntries(
+    Object.entries(PARTS).map(([part, { on, steps = STEPS }]) => [
+      part,
+      on ? !!tier[Object.keys(on)[0]] : steps.findLast((s) => STEPS.indexOf(s) <= STEPS.indexOf(name)),
+    ]),
+  )
+}
+// Everything about one choice. Whoever wants all of the light keeps what a quality has more of than that. A name that nobody knows, such as one from a newer version, counts as the middle one.
+// `picks` are what somebody has chosen part by part, which counts for `custom`.
+export function choice(quality, strokes, light, picks) {
+  const own = quality === 'custom' && picks,
+    tier = own ? custom(picks) : Object.hasOwn(QUALITY, quality) ? QUALITY[quality] : QUALITY.medium,
     size = Object.hasOwn(STROKES, strokes) ? STROKES[strokes] : 1
-  return { ...tier, ...(Object.hasOwn(LIGHTS, light) && LIGHTS[light]), grain: tier.grain * size }
+  return { ...tier, ...(!own && !(light === 'full' && tier.cast) && Object.hasOwn(LIGHTS, light) && LIGHTS[light]), grain: GRAIN * size }
 }
 
 // The picture gets less sharp when frames come late, and sharper again once they have come in time for a while. `at` is how sharp
@@ -67,7 +115,8 @@ const STEP = 0.9,
   DEEP = 0.6, // the most that is taken away after one look
   [FIRST, LAST] = [5, 640]
 // It begins at `at`, and has to earn whatever is above that.
-export const sharpness = (most, least, at = most) => ({ at: Math.min(at, most), most, least: Math.min(least, most), calm: 0, late: 0, wait: FIRST, tried: false })
+// Every step is seen for a moment, because the whole picture is made anew. So `step` makes them bigger, and fewer, where there is a long way up.
+export const sharpness = (most, least, at = most, step = STEP) => ({ at: Math.min(at, most), most, least: Math.min(least, most), step, calm: 0, late: 0, wait: FIRST, tried: false })
 // What comes after a look. `gap` is how many seconds there were between two frames, on average, and `limit` is the most frames in a
 // second that the player allows, or 0 for as many as the screen shows. Nobody can tell a slow card from a slow screen by the time
 // between frames, so it is never made less sharp to go faster than 60.
@@ -75,15 +124,17 @@ export function judge(s, gap, limit = 60) {
   const due = 1 / Math.min(limit || 60, 60),
     calm = gap < due * 1.1 ? s.calm + 1 : 0,
     late = calm ? 0 : s.late + 1
-  // A step up that makes any frame late was too much. Otherwise a little late has to last for a while.
-  if (gap > due * 1.3 || (late && s.tried) || late >= LATE) {
+  // A step up that makes any frame late was too much, and so was one that costs a fast screen some of the frames that it had until then.
+  // Otherwise a little late has to last for a while.
+  const worse = s.tried && gap > s.before * 1.12 && gap > 1.05 / (limit || 1e3)
+  if (gap > due * 1.3 || (late && s.tried) || late >= LATE || worse) {
     // A card that is far too slow gets there in a few looks, and not in a minute.
-    const step = gap > due * 2 ? Math.max(DEEP, Math.sqrt(due / gap)) : STEP
+    const step = gap > due * 2 ? Math.max(DEEP, Math.sqrt(due / gap)) : s.tried ? s.step : STEP
     return s.at > s.least
       ? { ...s, at: Math.max(s.least, s.at * step), calm: 0, late: 0, tried: false, wait: s.tried ? Math.min(LAST, s.wait * 4) : s.wait }
       : { ...s, calm: 0, late: 0, tried: false }
   }
-  if (s.at < s.most && calm >= s.wait) return { ...s, at: Math.min(s.most, s.at / STEP), calm: 0, late: 0, tried: true }
+  if (s.at < s.most && calm >= s.wait) return { ...s, at: Math.min(s.most, s.at / s.step), calm: 0, late: 0, tried: true, before: gap }
   const held = s.tried && calm >= SOON // the last step up was not too much, so the next one need not wait for long
   return { ...s, calm, late, tried: s.tried && !held, wait: held ? FIRST : s.wait }
 }

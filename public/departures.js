@@ -8,7 +8,7 @@ import { about, FURTHER, LEAST, mouthOf, toLift } from './homing.js'
 import { lit } from './night.js'
 import { filled } from './queue.js'
 import { newTrail } from './tracks.js'
-import { besideWay, curve, SLIDE, slid } from './ways.js'
+import { besideWay, curve, SLIDE, slid, whole } from './ways.js'
 const { atan2, hypot, max, min, sin, PI } = Math
 const FAR = 900, // metres that they ski down
   // How far a run may be from the place where they can choose, how far they may climb to it, whether they may go back under the roof of the
@@ -33,14 +33,16 @@ const clamp = (v, a, b) => max(a, min(b, v)),
   wrap = (a) => atan2(sin(a), Math.cos(a))
 
 // The ways down from the end of a way off, at most three, the easiest to get to first.
-export function waysFrom(off, runs, about) {
+export const waysFrom = (off, runs, about) => whole(waysOneByOne(off, runs, about))
+// The same, a run at a time, because all of them at once would hold up the picture.
+function* waysOneByOne(off, runs, about) {
   for (const how of TRIES) {
-    const found = search(off, runs, about, how)
+    const found = yield* search(off, runs, about, how)
     if (found.length) return found
   }
   return []
 }
-function search(off, runs, { height, clear }, { reach, climb, roof, least }) {
+function* search(off, runs, { height, clear }, { reach, climb, roof, least }) {
   const [x0, z0] = off.pts.at(-1),
     { yaw } = off.spot(off.long),
     top = height(x0, z0),
@@ -57,6 +59,7 @@ function search(off, runs, { height, clear }, { reach, climb, roof, least }) {
       if (d < best) [best, i] = [d, k]
     })
     if (i < 0) continue
+    yield
     // They come onto the run some way further down, so that it is one wide turn.
     let at = i,
       on = 0
@@ -116,10 +119,14 @@ export function departures({ tops, runs, height, clear, lines = [], queues = [],
     mouths = queues.map((q) => ({ ...mouthOf(q, height), line: filled(q.lanes) })),
     [A, B, C] = [0, 1, 2].map(() => [0, 0, 0, 0]),
     [X, Z, P, F] = [0, 1, 2, 3].map(() => [0, 0])
-  function find(q) {
-    const ways = waysFrom(q.off, open, { height, clear }).map(({ run, link, down }) => {
-      const each = down.map(({ level, pts, on }) => {
-        let goes = null
+  function* seek(q) {
+    const ways = []
+    for (const { run, link, down } of yield* waysOneByOne(q.off, open, { height, clear })) {
+      const each = []
+      for (const { level, pts: straight, on } of down) {
+        yield
+        let goes = null,
+          pts = straight
         for (let k = 0; k < (mouths.length ? 3 : 0) && !goes; k++) goes = toLift(past(on(k), lines), mouths, FAR, { height, clear })
         if (goes) pts = goes.pts
         const room = pts[0][2],
@@ -127,10 +134,10 @@ export function departures({ tops, runs, height, clear, lines = [], queues = [],
           round = past(way, lines)
         // They begin where the lift lets them go, whatever is there.
         const ends = timed(round[0] === way[0] ? round : way, level, height, clear)
-        return goes ? Object.assign(ends, { to: goes.to, trek: about(goes.pts, mouths[goes.to]) }) : ends
-      })
-      return Object.assign(each, { lit: lit(run) })
-    })
+        each.push(goes ? Object.assign(ends, { to: goes.to, trek: about(goes.pts, mouths[goes.to]) }) : ends)
+      }
+      ways.push(Object.assign(each, { lit: lit(run) }))
+    }
     // Where no run begins they stop a little further on, clear of those who come after them.
     if (!ways.length) {
       const [x, z] = q.off.pts.at(-1),
@@ -147,6 +154,7 @@ export function departures({ tops, runs, height, clear, lines = [], queues = [],
     ways.lit = ways.filter((w) => w.lit)
     return ways
   }
+  const find = (q) => whole(seek(q))
   // Where somebody is `t` seconds after they got off, and which way it goes there: [x, z, dx, dz].
   function place(o, t, to) {
     const { off, v, from, afoot } = o.top,
@@ -221,8 +229,12 @@ export function departures({ tops, runs, height, clear, lines = [], queues = [],
         if (!q.ways) {
           // The trees are only known once the ground around has come.
           if (made || ![-100, 100].every((d) => sure(q.x + d, q.z + d) && sure(q.x + d, q.z - d))) return
-          made = true // one in each picture
-          q.ways = find(q)
+          made = true // a part of one in each picture
+          q.hunt ??= seek(q)
+          const { done, value } = anew ? { done: true, value: whole(q.hunt) } : q.hunt.next()
+          if (!done) return
+          q.hunt = null
+          q.ways = value
           q.most = q.off.long / 2 + max(...q.ways.flat().map((w) => w.long)) + GATHER + STOPS + 15
         }
         for (const c of q.got(q.most)) {

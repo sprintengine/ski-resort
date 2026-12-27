@@ -6,7 +6,7 @@ import { fresco } from './fresco.js'
 import { wear as wearing } from './wear.js'
 import { worn as wornBy } from './worn.js'
 import { steady as tripodFor } from './steady.js'
-import { choice, EASED, guess, heavy, judge, LOOK, QUALITY, sharpness } from './quality.js'
+import { choice, EASED, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
 import { breaks } from './break.js'
@@ -157,6 +157,9 @@ const remembered = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) =>
   known = hand ? headroom.load(remembered, Date.now()) : null
 // Smooth edges cannot be turned off later, so whoever could not keep up the last time begins without them.
 const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: !(known?.held < headroom.PLAINEST), powerPreference: 'high-performance' })
+// Nothing here asks three.js to change a colour. If it could, it would make every shader once for the screen and once more for the picture that
+// steady.js mixes, and that second time would come while somebody skis.
+gl.outputColorSpace = THREE.LinearSRGBColorSpace
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
@@ -227,12 +230,17 @@ const size = () => {
   cam.aspect = page.wide / page.high
   paint.CLOTHES.cloth.value = quality.folds && sharp.at >= Math.min(0.8, sharp.most) ? 1 : 0 // a machine that is too slow for sharp pictures has no folds in its clothes
 }
+// What the player has chosen part by part.
+const own = Object.keys(PARTS).map((part) => `graphics.own.${part}`),
+  picks = () => Object.fromEntries(Object.keys(PARTS).map((part) => [part, settings.get(`graphics.own.${part}`)]))
+let tierNow = '' // the name of the quality that is drawn
 // Changes it at any time, also while somebody is skiing. quality.js lists the names, and any other one is chosen here.
 export function enrich(name, strokes) {
   climbing = hand && (!name || name === 'auto')
   const step = headroom.LADDER[room?.at],
     cast = quality?.cast
-  quality = choice(climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand), strokes, settings.get('graphics.light'))
+  tierNow = climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand)
+  quality = choice(tierNow, strokes, settings.get('graphics.light'), picks())
   // Its dots are so small that it has to have more of them to be sharp, and that nobody can see how thick the paint is.
   if (hand) Object.assign(quality, { fine: false, relief: 0, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
   Object.assign(quality, tried)
@@ -244,7 +252,7 @@ export function enrich(name, strokes) {
   old?.size(quality.worn)
   sharp = climbing
     ? sharpness(Math.min(devicePixelRatio, step.sharp), step.sharp)
-    : sharpness(Math.min(devicePixelRatio * (quality.over ?? 1), quality.sharp), quality.least, quality.over && Math.min(devicePixelRatio, 2))
+    : sharpness(Math.min(devicePixelRatio * (quality.over ?? 1), quality.sharp), quality.least, quality.over && Math.min(devicePixelRatio, 2), quality.over && 0.8)
   size()
 }
 // What the address names counts until something is chosen in the menu.
@@ -2151,9 +2159,23 @@ new ResizeObserver(() => {
   redraw()
 }).observe($('#c'))
 settings.on('graphics.scale', redraw, false)
+// Whoever chooses Custom for the first time begins with what they had until then.
 settings.on(
-  ['graphics.quality', 'graphics.strokes', 'graphics.light'],
-  () => {
+  'graphics.quality',
+  (name) => {
+    if (name !== 'custom' || !own.every((id) => settings.get(id) === settings.list('Graphics').find((s) => s.id === id).default)) return
+    for (const [part, pick] of Object.entries(picksOf(tierNow))) settings.set(`graphics.own.${part}`, pick)
+  },
+  false,
+)
+let changing = false // whether the picture is about to be made anew. Many parts may change at once, and it is only made once.
+settings.on(
+  ['graphics.quality', 'graphics.strokes', 'graphics.light', ...own],
+  async (_, id) => {
+    if (changing || (own.includes(id) && settings.get('graphics.quality') !== 'custom')) return
+    changing = true
+    await null
+    changing = false
     enrich(settings.get('graphics.quality'), settings.get('graphics.strokes')) // which counts more than the address from now on
     wish.delete('quality')
     wish.delete('strokes')
@@ -2731,7 +2753,8 @@ function frame(now) {
   if (frames === 1) began = now
   pad.poll()
   mouselook.step()
-  const sec = seconds(),
+  // Everything that goes by the clock moves by as much as the picture does. The time of day would also count how long the browser took to begin.
+  const sec = stopped ? seconds() : base + (now - baseAt) / 1000,
     hour = clock.hourAt(sec)
   U.t.value = now / 1000
   weather(sec, dt)
@@ -2762,7 +2785,7 @@ function frame(now) {
       else if (heavy(sharp, gap, limit()) && quality.over) {
         Object.assign(quality, EASED)
         paint.rich(quality)
-        tell('Ultra is too much for this computer, so some of the detail far away is left out. Very high will run better')
+        tell(tierNow === 'custom' ? 'These graphics settings are too much for this computer, so some of the detail far away is left out' : 'Ultra is too much for this computer, so some of the detail far away is left out. Very high will run better')
       }
     }
     taken = drawn = 0
@@ -3191,6 +3214,9 @@ export const ready = (async () => {
     await travel(x, z)
     Object.assign(me, newSkier(x, z, world))
   } else await paint.develop(gl, rest)
+  // What has been put there meanwhile needs shaders too, and those that come later are made out of sight.
+  await gl.compileAsync(scene, cam)
+  paint.ripen(gl, scene, cam)
   loaded(0.95)
 })()
 // A tablet may take the graphics card away while another app is open, and with it everything that only the card had.
