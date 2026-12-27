@@ -137,6 +137,57 @@ export const JOBS = {
       thanks: 'They were waiting right here. Such a cold hand, and such a big smile.',
     },
   ],
+  mayrhofen: [
+    {
+      ...{ id: 'cheese', name: 'Supper for the night shift', kind: 'carry', from: 'zenzi', to: { person: 'wastl' }, item: 'bread', par: 330 },
+      ask: 'Wastl drives his machine all night and forgets to eat. Would you take him bread and grey cheese, down to the Horberg?',
+      on: 'Wastl is at the Horberg. Run 53 goes along the ridge, and run 31 goes down to him.',
+      thanks: 'I could smell it before I could see you. That is how it should be.',
+      late: 'It has grown stronger on the way. That happens to all of us.',
+      fell: 'Now there is snow on it. At last somebody has salted it.',
+    },
+    {
+      ...{ id: 'signal', name: 'The eagle on the signal', kind: 'tell', from: 'luis', to: { person: 'hias' }, hours: [14.6, 15.8], gives: 'hat' },
+      ask: 'My eagle likes to sit on the signal, and then no train dares to leave. Would you warn Hias, before the lifts shut?',
+      on: 'Hias is at the station in Mayrhofen. The cable car goes down, and so does run 5.',
+      thanks: 'So that is why it has been red since lunch! Here, a hat. He only takes the ones with feathers.',
+      lost: 'The lifts have stopped. Hias has seen for himself who sits up there',
+    },
+    {
+      ...{ id: 'postbag', name: 'The post over the top', kind: 'carry', from: 'hias', to: { person: 'nandl' }, item: 'letters', par: 1800 },
+      ask: 'This bag is for Nandl in Lanersbach. By road it gets there tomorrow. Over the top, somebody quick is there today.',
+      on: 'Nandl is in Lanersbach. Go up the Penken, take the 150er Tux, and ski on by way of the Eggalm.',
+      thanks: 'Over two mountains, with all of that? I shall have to run to keep up with my own post.',
+      late: 'Still before the road. Put it down, and then yourself.',
+      fell: 'A few of them are wet. Those are the bills, so nobody will mind.',
+    },
+    {
+      ...{ id: 'plumbline', name: 'Not the Plumb Line', kind: 'guide', from: 'wastl', to: { x: 490, z: -727, r: 40, name: 'The foot of run 33' }, par: 240 },
+      ...{ guest: { name: 'Tim', x: 1213, z: -559, yaw: -2.4 } },
+      ask: 'A young man went up for the Plumb Line, looked over the edge, and walked away again. He is beside run 33 now.',
+      on: 'He is near the top of run 33, on the way down from the Knorren chair. His name is Tim.',
+      met: 'It is as steep as a roof! I have only ever been under one. May I ski behind you?',
+      thanks: 'I only looked at your skis. The mountain I shall look at from the café',
+      lost: 'Tim has found some other people to follow',
+    },
+    {
+      ...{ id: 'leftglove', name: 'The left glove', kind: 'find', from: 'nandl', to: { person: 'nandl' }, item: 'glove', what: 'the glove' },
+      spots: [[-4350, 1196], [-4484, 1338], [-4706, 1550]], // prettier-ignore
+      ask: 'I took off a glove to ring a doorbell, and it has not come home with me. It must be beside run 77b.',
+      on: 'It is red, and a left one. It must be beside run 77b, above the village.',
+      found: 'One red glove, a left one',
+      thanks: 'There it is. With one bare hand, every letter is urgent.',
+    },
+    {
+      ...{ id: 'garnet', name: 'A garnet for the chapel', kind: 'carry', from: 'rosina', to: { x: 874, z: 154, r: 7, yaw: 0.6, name: 'The bench' }, item: 'letters', par: 700 },
+      ask: 'The chapel on the Penken is built like a garnet, and has none. Would you leave this one on the bench beside it?',
+      on: 'The bench is below the chapel, on the ridge of the Penken. Run 53 goes past it.',
+      note: 'A note lies on the bench',
+      thanks: 'So small, and it lights up the whole room. Thank you',
+      late: 'It was in the rock for thirty million years. It did not mind the wait',
+      fell: 'Not a scratch on it. I hope the same goes for you',
+    },
+  ],
 }
 export const jobsOf = (area) => JOBS[area] || []
 

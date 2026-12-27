@@ -25,6 +25,7 @@ export const LIT = {
       ['Nassereinlift', 4670, 474],
     ],
   },
+  mayrhofen: { name: 'Hinteranger in Lanersbach', lifts: ['Hinterangerlift'], runs: [['Hinteranger', -5360, 2420]] },
 }
 const NEAR = 8 // metres
 const entry = (run) => {

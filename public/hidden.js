@@ -57,4 +57,23 @@ export const HIDDEN = {
     ],
     without: [],
   },
+  mayrhofen: {
+    spots: [
+      { id: 'chapel', name: 'The chapel like a garnet', x: 872, z: 112 },
+      { id: 'penken', name: 'The summit of the Penken', x: 505, z: 387 },
+      { id: 'knorren', name: 'The summit of the Knorren', x: 1164, z: -57 },
+      { id: 'wanglspitze', name: 'The summit of the Wanglspitze', x: -1444, z: -1221 },
+      { id: 'schafskopf', name: 'Schafskopf', x: -590, z: -2545 },
+      { id: 'gerennte', name: 'The knob above the Upper Wall', x: 1268, z: -2359 },
+      { id: 'rotkopf', name: 'Rotkopf', x: -3045, z: -686 },
+      { id: 'gschossberg', name: 'Gschößberg', x: 2041, z: -522 },
+      { id: 'plumb-line', name: 'Under the Plumb Line', x: 860, z: -700 },
+      { id: 'rosary', name: 'The Rosenkranzkapelle', x: -4655, z: 1100 },
+      { id: 'lanersbach', name: 'The church of Lanersbach', x: -5085, z: 2085 },
+      { id: 'vorderlanersbach', name: 'The church of Vorderlanersbach', x: -3716, z: 1228 },
+      { id: 'ahorn', name: 'The ridge above the last lift', x: 6490, z: 4137 },
+    ],
+    // These two begin in hamlets on the far side of the Penken, where no run and no train goes.
+    without: ['lift:2270:2130', 'lift:1810:-3790'],
+  },
 }

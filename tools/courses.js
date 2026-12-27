@@ -47,6 +47,18 @@ const COURSES = {
     { id: 'taeli', name: 'Muggengrat-Täli', runs: [150] },
     { id: 'madloch', name: 'Madlochalm', runs: [163] },
   ],
+  mayrhofen: [
+    { id: 'plumb-line', name: 'Plumb Line', runs: [70] },
+    { id: 'upper-wall', name: 'Upper Wall', runs: [42] },
+    { id: 'lower-wall', name: 'Lower Wall', runs: [29] },
+    { id: 'ahorn', name: 'Ahorn Talabfahrt', runs: [19] },
+    { id: 'neuraut', name: 'Neurautabfahrt', runs: [71] },
+    { id: 'gerent', name: 'Gerent', runs: [23] },
+    { id: 'panorama', name: 'Rastkogel Panorama', runs: [112] },
+    { id: 'horberggrube', name: 'Horberggrube', runs: [95] },
+    { id: 'eggalm', name: 'Eggalm Nord', runs: [125] },
+    { id: 'tux', name: 'Eggalm to Vorderlanersbach', runs: [124] },
+  ],
 }
 // Where the middle of the trap is, in metres down the run. `warn` puts a sign in front of one that comes as a surprise.
 const TRAPS = {
@@ -64,6 +76,14 @@ const TRAPS = {
     { id: 'valfagehr', name: 'Valfagehr', runs: [92], at: 1950 },
     { id: 'seelehang', name: 'Seelehang', runs: [110], at: 942 },
     { id: 'jazzi', name: 'Jazzi', runs: [154], at: 1440 },
+  ],
+  mayrhofen: [
+    { id: 'plumb-line', name: 'Plumb Line', runs: [70], at: 482, warn: true },
+    { id: 'lower-wall', name: 'Lower Wall', runs: [29], at: 834, warn: true },
+    { id: 'ahorn', name: 'Ahorn Talabfahrt', runs: [19], at: 2514 },
+    { id: 'nordhang', name: 'Penken Nordhang', runs: [92], at: 1064 },
+    { id: 'horberggrube', name: 'Horberggrube', runs: [95], at: 796 },
+    { id: 'eggalm', name: 'Eggalm Nord', runs: [125], at: 942 },
   ],
 }
 const HOME = [

@@ -69,6 +69,27 @@ export const CHALLENGES = {
     { id: 'moon', text: 'The moon', need: { moon: true }, draw: 'moon' },
     { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
   ],
+  mayrhofen: [
+    { id: 'ahornspitze', text: 'The Ahornspitze', need: { peak: 'Ahornspitze' }, hint: 'The big one in the east, behind the runs of the Ahorn.', draw: 'eiger' },
+    { id: 'ahornspitze-evening', text: 'The Ahornspitze in the last sun', need: { peak: 'Ahornspitze', hour: EVENING }, draw: 'eiger dusk' },
+    { id: 'rastkogel', text: 'The Rastkogel, from the Eggalm', need: { peak: 'Rastkogel', from: { x: -6077, z: 1285, r: 900 } }, hint: 'The highest one in the north-east, beyond the next valley.', draw: 'schilthorn' },
+    { id: 'wanglspitze', text: 'The Wanglspitze, from the valley', need: { peak: 'Wanglspitze', from: { x: -4894, z: 1824, r: 900 } }, hint: 'Look up to the north-east from the last bends above Lanersbach. Zoom in.', draw: 'tschuggen' },
+    { id: 'spitzegg', text: 'The Spitzegg, across the valley', need: { peak: 'Spitzegg' }, hint: 'In the south, where nobody has built a lift. The runs on the Rastkogel have a good view of it.', draw: 'silver' },
+    { id: 'filzenkogel', text: 'The Filzenkogel, from the Penken', need: { peak: 'Filzenkogel', from: { x: 566, z: 416, r: 1200 } }, hint: 'It stands right above the lifts of the Ahorn. Zoom in.', draw: 'wetterhorn' },
+    { id: 'other-side', text: 'The other mountains, from the Ahorn', need: { peak: ['Rastkogel', 'Wanglspitze'], from: { x: 6190, z: 3882, r: 900 } }, hint: 'The Rastkogel and the Wanglspitze in one picture, far off in the north-west. Zoom in.', draw: 'three far' },
+    { id: 'ibex', text: 'An ibex', need: see('animal', { id: 'ibex' }), hint: 'They live on the steep ground beside runs 61, 64 and 67a. Zoom in, because they do not let you come near.', draw: 'ibex' },
+    { id: 'ibex-dawn', text: 'An ibex at dawn', need: { ...see('animal', { id: 'ibex' }), hour: DAWN }, hint: 'Before a quarter past nine, on the steep ground beside runs 61, 64 and 67a.', draw: 'ibex sun' },
+    { id: 'chamois', text: 'Two chamois in one picture', need: see('animal', { id: 'chamois', n: 2 }), hint: 'They live beside runs 13, 66 and 77a, and are off before you are near. Zoom in.', draw: 'chamois' },
+    { id: 'stag', text: 'The stag, with his antlers', need: see('animal', { id: 'stag' }), hint: 'He keeps to the woods, beside run 5 on the Ahorn and run 29 above the Horberg.', draw: 'stag' },
+    { id: 'lastchair', text: 'The last chairs of the day', need: { ...see('chair', { moving: true }), hour: [16.25, 17.1] }, hint: 'The lifts shut at half past four.', draw: 'chair dusk' },
+    { id: 'cable', text: 'A cable car in the air', need: see('cable', { moving: true }), hint: 'One goes up the Ahorn, and one from the Penken to the Wanglspitze.', draw: 'cable' },
+    { id: 'train', text: 'The train at Mayrhofen', need: { ...see('train'), from: { x: 5245, z: 142, r: 450 } }, hint: 'The station is at the lower end of the village. Follow the signs from the Ahornbahn.', draw: 'train' },
+    { id: 'close', text: 'Somebody going past, close enough to feel', need: see(['skier', 'friend'], { near: 9, speed: 6 }), draw: 'skier' },
+    { id: 'six', text: 'Six people in one picture', need: see(['skier', 'friend', 'person'], { n: 6 }), draw: 'six' },
+    { id: 'zenzi', text: 'Zenzi, who keeps the hut', need: see('person', { id: 'zenzi' }), hint: 'She is on the Penken, beside a pole with an orange pennant.', draw: 'person bench' },
+    { id: 'lights', text: 'Mayrhofen with its lights on', need: { ...see('village', { id: 'mayrhofen' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
+    { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
+  ],
 }
 // The places that a page is about. `y` is how high over the ground the middle of it is, and `most` how near you have to be, in metres. A village is
 // `wide` metres to either side of its middle.
@@ -81,6 +102,7 @@ export const SPOTS = {
     { kind: 'spot', id: 'shelf', name: 'Palette Knife', x: 80, z: 150, y: 2, tall: 36, most: 600 },
     { kind: 'village', id: 'houses', name: 'The houses', x: 85, z: 850, y: 5, tall: 10, wide: 30, most: 1500 },
   ],
+  mayrhofen: [{ kind: 'village', id: 'mayrhofen', name: 'Mayrhofen', x: 5396, z: 393, y: 14, tall: 25, wide: 90, most: 3500 }],
 }
 // The mountains that have a name in a photo, how much of each one you know it by in metres, and where the survey does not say it, where
 // it is and which area has it.
@@ -104,6 +126,11 @@ export const PEAKS = [
   { id: 'Omeshorn', name: 'The Omeshorn', tall: 500 },
   { id: 'Patteriol', name: 'The Patteriol', tall: 1000, x: -1216, z: 10752, area: 'stanton' },
   { id: 'Hoher Riffler', name: 'The Hoher Riffler', tall: 1000, x: 12544, z: 2496, area: 'stanton' },
+  { id: 'Ahornspitze', name: 'The Ahornspitze', tall: 900, x: 9608, z: 4476, area: 'mayrhofen' },
+  { id: 'Rastkogel', name: 'The Rastkogel', tall: 600 },
+  { id: 'Wanglspitze', name: 'The Wanglspitze', tall: 450 },
+  { id: 'Spitzegg', name: 'The Spitzegg', tall: 600 },
+  { id: 'Filzenkogel', name: 'The Filzenkogel', tall: 400 },
 ]
 // Every page that has to be filled for the book to be full. One that needs somebody else does not hold it back.
 export const pagesOf = (area) => CHALLENGES[area] || []

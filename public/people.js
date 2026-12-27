@@ -102,6 +102,45 @@ export const PEOPLE = {
       splat: 'One every few seconds, please. Not two.',
     },
   ],
+  mayrhofen: [
+    {
+      ...{ id: 'zenzi', name: 'Zenzi', at: 'the Penken', x: 555, z: 321, yaw: 0, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([12, 31, 14, 20, 1, 2, 25, 6], 1, { hat: true }),
+      hello: ['The cheese is grey because it ought to be. Try it first, and ask me after that.', 'There is bread with cheese, and there is cheese with bread.'],
+      splat: 'Keep it. I have a whole cellar full of cold things.',
+      hour: [15.9, 17.2, 'The cows had this view all summer, and never said a word about it.'],
+    },
+    {
+      ...{ id: 'wastl', name: 'Wastl', at: 'the Horberg', x: 1238, z: -1346, yaw: -0.75, stance: 'hips', prop: 'cones' },
+      look: dressed([16, 27, 28, 2, 1, 2, 21, 27], 2, { hat: true }),
+      hello: ['I comb the snow all night, and by noon you have it in curls again.', 'On the Plumb Line my machine hangs on a rope. You do not.'],
+      splat: 'I will roll that one flat tonight.',
+    },
+    {
+      ...{ id: 'rosina', name: 'Rosina', at: 'the Horbergjoch', x: -2286, z: -2267, yaw: 1.4, stance: 'leaning', prop: 'shovel' },
+      look: dressed([29, 24, 11, 16, 1, 2, 25, 30], 3, { hat: true }),
+      hello: ['Everybody comes up here for the view. I come for the stones.', 'There are garnets in this rock, as red as jam. You only have to look down.'],
+      splat: 'No stone in it. What a pity.',
+    },
+    {
+      ...{ id: 'nandl', name: 'Nandl', at: 'Lanersbach', x: -4872, z: 1929, yaw: 2.36, stance: 'wide', prop: 'crate' },
+      look: dressed([2, 9, 9, 20, 1, 2, 21, 2], 0, { hat: true }),
+      hello: ['Half the valley has the same surname. I go by the dogs.', 'Up with the letters and down with the empty bag. There are worse rounds.'],
+      splat: 'That one needs a stamp.',
+    },
+    {
+      ...{ id: 'hias', name: 'Hias', at: 'the station', x: 5228, z: 103, yaw: -0.75, stance: 'folded', prop: 'crate' },
+      look: dressed([18, 20, 0, 20, 1, 2, 21, 27], 1, { hat: true }),
+      hello: ['The rails are narrow, and so is the train. Only the tall ones have complained.', 'This is where the line ends. From here on it is all uphill.'],
+      splat: 'Not on the platform. I have only just swept it.',
+    },
+    {
+      ...{ id: 'luis', name: 'Luis', at: 'the Ahorn', x: 6208, z: 3865, yaw: -2.1, stance: 'wide', prop: 'bench' },
+      look: dressed([24, 25, 19, 20, 1, 2, 25, 19], 2, { hat: true }),
+      hello: ['My eagle is out. He never says when he will be back.', 'He can see a mouse two kilometres away. Me he has never noticed.'],
+      splat: 'The eagle would have caught it.',
+    },
+  ],
 }
 export const peopleOf = (area) => PEOPLE[area] || []
 // What they say to somebody who stops: whatever goes with the hour, or one line after the other.
