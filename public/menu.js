@@ -261,7 +261,7 @@ export function menu({ entries, head, opened, closed } = {}) {
           chosen()
           const now = inner.querySelector('.list')
           now.scrollTop = scrollTop
-          now.querySelector(`[data-id="${id}"] [aria-checked="true"], [data-id="${id}"] button`)?.focus({ preventScroll: true })
+          now.querySelector(`[data-id="${id}"] [aria-checked="true"]`)?.focus({ preventScroll: true })
         },
         false,
       ),

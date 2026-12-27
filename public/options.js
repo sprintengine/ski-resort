@@ -56,7 +56,7 @@ settings
   })
 // Every part of the picture by itself, for whoever chooses Custom. quality.js says what each of them does.
 const WORDS = { low: 'Low', medium: 'Medium', high: 'High', very: 'Very high', ultra: 'Ultra' }
-for (const [part, label, hint, names] of [
+for (const [part, label, hint = '', names] of [
   ['trees', 'Tree detail', 'How many brush strokes trees have, and how far away you still see them.'],
   ['far', 'Tree distance', 'How far away trees keep their branches.'],
   ['houses', 'House detail', 'How far away houses show their finest shape.'],

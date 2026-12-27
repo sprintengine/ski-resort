@@ -19,6 +19,7 @@ const LAYERS = 6, // the ways that strokes can lie, half a turn in all
   HASTE = 0.25, // seconds that it may take
   MOVED = 0.008, // how far the sun goes before it is painted again, as an angle. The shadows wait for as much.
   // With `flow` in quality.js one of them is always being painted, so that the shadows on the snow creep and never jump.
+  FADES = 1.2, // seconds in which a stroke goes over from the light into the shade, with `flow`
   OLD = 30, // seconds after which it is painted again in any case
   REACH = 200, // how wide that is, in the metres of its ring
   LESS = 0.83, // how big the second lot of strokes is, next to the first
@@ -132,27 +133,44 @@ export function fresco(gl, scene, wraps) {
   let easel = null // the picture that is being painted, which takes the place of an old one once it is done
   const wash = new THREE.Scene(),
     eye = new THREE.Camera(), // the light on ice and the lamps far away look different from another place
-    paints = { mid: { value: V2() }, broad: { value: 1 }, cell: { value: 1 }, me: { value: new THREE.Vector3(1e6, 0, 1e6) } },
+    paints = { mid: { value: V2() }, broad: { value: 1 }, cell: { value: 1 }, much: { value: 1 }, old: { value: null }, gone: { value: V2() }, me: { value: new THREE.Vector3(1e6, 0, 1e6) } },
     cloth = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       mat(
         `varying vec2 v;void main(){v=position.xy*.5;gl_Position=vec4(position.xy,0.,1.);}`,
-        `${COMMON}uniform vec2 mid;uniform float cell,broad;varying vec2 v;void main(){vec2 p=mid+v*broad;float l=log2(max(.06,cell));vec4 r=h4(mod(floor(p/cell+.5),4096.));touch=r.z-.5;vec4 g=ground(p,l);${wraps ? 'faint=l;above=hgt(p);' : ''}vec3 c=snow(p,g);
+        `${COMMON}uniform vec2 mid,gone;uniform float cell,broad,much;varying vec2 v;void main(){vec2 p=mid+v*broad;float l=log2(max(.06,cell));vec4 r=h4(mod(floor(p/cell+.5),4096.));touch=r.z-.5;vec4 g=ground(p,l);${wraps ? 'faint=l;above=hgt(p);' : ''}vec3 c=snow(p,g);
          // No two strokes have quite the same paint.
          c=mix(c,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);c=mix(c,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*g.z);
-         gl_FragColor=vec4(flooded(c,p),1.);}`,
-        { u: paints, p: { depthTest: false } },
+         vec2 old=abs(v+gone/broad);gl_FragColor=vec4(flooded(c,p),max(old.x,old.y)>.5?1.:much);}`,
+        { u: paints, p: { depthTest: false, transparent: true } },
+      ),
+    ),
+    // What was there before lies under it, so that a new picture only changes a little of it each time.
+    under = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      mat(
+        `varying vec2 v;void main(){v=position.xy*.5;gl_Position=vec4(position.xy,0.,1.);}`,
+        `precision highp float;uniform sampler2D old;uniform vec2 mid,gone;uniform float broad;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(old,v+gone/broad+.5).rgb,1.);}`,
+        { u: paints, p: { depthTest: false, transparent: true } },
       ),
     )
-  cloth.frustumCulled = false
-  wash.add(cloth)
-  const paint = (into, mid, s, strip, strips) => {
+  cloth.renderOrder = 1
+  for (const o of [under, cloth]) {
+    o.frustumCulled = false
+    wash.add(o)
+  }
+  // `over` is a picture of the same ring that lies under it, and `much` is how much of the new one there is.
+  const paint = (into, mid, s, strip, strips, over, much = 1) => {
     const all = into.width,
       from = Math.floor((all * strip) / strips),
       to = Math.floor((all * (strip + 1)) / strips)
     paints.mid.value.copy(mid)
     paints.broad.value = REACH * s
     paints.cell.value = (REACH * s) / all
+    paints.much.value = much
+    under.visible = much < 1
+    paints.old.value = under.visible ? over.rt.texture : null
+    if (under.visible) paints.gone.value.copy(mid).sub(over.mid)
     into.scissorTest = true
     into.scissor.set(0, from, all, to - from)
     gl.setRenderTarget(into)
@@ -232,6 +250,8 @@ export function fresco(gl, scene, wraps) {
     ;[p.rt, easel] = [easel, p.rt || target()]
     p.mid.copy(mid)
     p.age = 0
+    p.at = seen
+    p.other = false
     p.lit.copy(U.sun.value)
     p.power = U.power.value
   }
@@ -270,7 +290,10 @@ export function fresco(gl, scene, wraps) {
       if (lit.angleTo(U.sun.value) > 0.02) for (const p of pictures) p.age = Infinity
       lit.copy(U.sun.value)
       // Ground that has just been fetched is painted soon.
-      if (U.corner.value && came !== (came = U.corner.value.version)) for (const p of pictures) p.age = Math.max(p.age, OLD - 2)
+      if (U.corner.value && came !== (came = U.corner.value.version)) for (const p of pictures) {
+          p.age = Math.max(p.age, OLD - 2)
+          p.other = true
+        }
       // How near the edge of a picture you are, or will be in some seconds. Beyond 1 there is ground without a colour.
       const off = (p, soon = 0) => Math.max(Math.abs(x + goes.x * soon - p.mid.x), Math.abs(z + goes.y * soon - p.mid.y)) / (SPARE * p.s)
       // As it lies ahead of you, it lasts longer. It moves by whole dots, so that every dot lands on the ground where the last one did, and
@@ -292,18 +315,25 @@ export function fresco(gl, scene, wraps) {
           work = null
         } else {
           p.age += dt
-          if (p.lit.angleTo(U.sun.value) > (RICH.flow ? 0.0004 : MOVED) || Math.abs(p.power - U.power.value) > 0.05) p.age = Math.max(p.age, OLD)
+          if (Math.abs(p.power - U.power.value) > 0.05) p.other = true
+          if (p.other && p.age < OLD - 2) p.age = OLD
+          if (p.lit.angleTo(U.sun.value) > (RICH.flow ? 0.0004 : MOVED)) p.age = Math.max(p.age, OLD)
         }
       if (!work) {
         // Then the one that you leave first, and if there is none, the one that has been out of date for longest.
         const urgent = pictures.reduce((a, b) => (off(b, HASTE) > off(a, HASTE) ? b : a)),
-          old = pictures.reduce((a, b) => (b.age > a.age ? b : a)),
+          // The shadows with a shape are only on the nearest ones, which take more turns.
+          turn = (p) => (p.age < OLD || !RICH.flow ? p.age : (now - p.at) * (p.s <= 2 ? 3 : 1) + 1e3),
+          old = pictures.reduce((a, b) => (turn(b) > turn(a) ? b : a)),
           soon = off(urgent, HASTE) > 0.95,
           p = soon ? urgent : old.age >= OLD ? old : null
-        if (p) work = { p, mid: middle(p, V2()), strip: 0, strips: soon ? STRIPS : STRIPS * 2 }
+        if (p) {
+          work = { p, mid: middle(p, V2()), strip: 0, strips: soon ? STRIPS : STRIPS * 2, much: 1 }
+          if (RICH.flow && !p.other) work.much = Math.max(0.2, 1 - Math.exp(-(now - p.at) / 1000 / FADES))
+        }
       }
       if (work) {
-        paint(easel, work.mid, work.p.s, work.strip++, work.strips)
+        paint(easel, work.mid, work.p.s, work.strip++, work.strips, work.p, work.much)
         if (work.strip === work.strips) {
           hang(work.p, work.mid)
           work = null
