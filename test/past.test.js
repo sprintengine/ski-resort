@@ -106,7 +106,7 @@ test('also a beginner goes round whoever stands in a queue, though not round a p
     const o = { level: LEVELS[BEGINNER], i: 1 }
     let d = 1e9
     for (let t = 0; t < 14; t += 1 / 60) {
-      const p = { x: 0, z: t * 3, off: 0, room: 8, across: [1, 0], still: 0, down: 0 }
+      const p = { x: 0, z: t * 3, off: 0, room: 8, speed: 3, across: [1, 0], still: 0, down: 0 }
       swerve(o, p, players, 1 / 60, line)
       d = min(d, hypot(p.x - 0.2, p.z - 24))
     }

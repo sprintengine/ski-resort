@@ -1,6 +1,7 @@
 // Draws the pubs of pubs.js in front of their houses: a painted sign, a string of lights, two tables, and guests with a mug in their hand.
 import * as THREE from 'three'
 import { bone, HAND } from './body.js'
+import { strays } from './dolls.js'
 import { poster, RICH } from './paint.js'
 import { GUESTS, POSTS, spot, TABLES } from './pubs.js'
 import { beam, brushed, model, pillow, pipe, place } from './shapes.js'
@@ -154,14 +155,14 @@ export async function bars(scene, world, pubs, breathe = async () => {}) {
   const around = []
   return {
     list,
-    // The guests who are close to a place, for the snowballs. They only rock on their feet.
+    // The guests who are close to a place, for the snowballs.
     near(x, z) {
       around.length = 0
       for (const c of crews) if (c.at) for (const g of c.guests) if (g.x !== undefined && Math.hypot(g.x - x, g.z - z) < 60) around.push(g)
       return around
     },
-    // `you` is the skier, and `eye` is where the picture is seen from.
-    step(you, eye, dt) {
+    // `you` is the skier, and `eye` is where the picture is seen from. `falls` draws whoever lies in the snow, as `draws` in dolls.js does.
+    step(you, eye, dt, falls = null) {
       since += dt
       const settle = since > 0.5 // the ground gets finer as you come near
       if (settle) {
@@ -197,7 +198,10 @@ export async function bars(scene, world, pubs, breathe = async () => {}) {
           const { body, cup } = g
           body.visible = !!p
           if (!p) continue
-          const [x, z] = spot(p, g.u, g.v),
+          const at = { yaw: g.yaw }
+          ;[at.x, at.z] = spot(p, g.u, g.v)
+          strays(g, at)
+          const { x, z } = at,
             near = Math.hypot(x - you.x, z - you.z),
             to = Math.atan2(you.x - x, you.z - z),
             home = p.yaw + g.turn
@@ -207,8 +211,15 @@ export async function bars(scene, world, pubs, breathe = async () => {}) {
           g.cheers += ((near < 16 && near > 3 ? 1 : 0) - g.cheers) * ease(4, dt)
           g.time += dt
           body.position.set(x, world.height(x, z), z)
-          body.quaternion.setFromAxisAngle(UPRIGHT, g.yaw)
+          body.quaternion.setFromAxisAngle(UPRIGHT, at.yaw)
           Object.assign(g, { x, y: body.position.y, z })
+          if (g.fall) {
+            g.n = world.normal(x, z)
+            g.posed = false
+            cup.visible = false // it lies somewhere in the snow
+            body.fine(p.far < FINE)
+            if (falls?.(g, body, at.yaw)) continue
+          } else cup.visible = true
           if (g.shaken > 0) {
             g.shaken = Math.max(0, g.shaken - dt / 0.9)
             body.quaternion.multiply(tips.setFromAxisAngle(ALONG, 0.22 * g.shaken * Math.sin(g.shaken * 14)))

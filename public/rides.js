@@ -7,6 +7,7 @@ import { apart } from './houses.js'
 import * as M from './machines.js'
 import { hoursOf, shutWords } from './night.js'
 import { coatOnly, copies, fromRows, grooves, inShade, poster, tint } from './paint.js'
+import { strays } from './dolls.js'
 import { calm } from './ski.js'
 import * as queue from './queue.js'
 import { bracing, gateway, HINGE, LIFTED, passes, raised, seatAt } from './boarding.js'
@@ -575,6 +576,7 @@ export function rides(
     return 1 - smooth(3.5, 6, off)
   }
   const held = lifts.map(() => new Set()) // the tickets that players have had, less than zero for the left lane
+  for (const l of lifts) l.who = new Map() // who has skied down to it instead of a stranger, see queue.js
   const taken = new Set() // the seats that players have now
   let sec = 0,
     on = null, // what you are doing: in a lane, on a lift, on a train or on your way out
@@ -589,10 +591,12 @@ export function rides(
   // Everyone who has a ticket for a lift, in the left lane and the right one.
   function crowd(l) {
     const now = l.loop.count(ran(l)),
-      key = `${floor(now * 2)} ${held[l.id].size} ${held[l.id].behind?.length}`
-    if (l.key !== key) {
+      key = `${floor(now * 2)} ${held[l.id].size} ${held[l.id].behind?.length} ${l.who.size}`
+    // Whoever comes has to be there at once, or they would be gone for a moment where they join the queue.
+    if (l.key !== key || now >= l.next) {
       l.key = key
-      l.crowd = [-1, 1].map((side) => queue.people(now, side, held[l.id], l.hours))
+      l.next = min(...[-1, 1].flatMap((side) => queue.coming(now, side, 9, l.hours).flatMap(({ p }) => (p.came > now ? [p.came] : []))))
+      l.crowd = [-1, 1].map((side) => queue.people(now, side, held[l.id], l.hours, l.who))
       l.seats = l.crowd.map((all) => new Map(all.map((c) => [c.ticket, c.p.outfit])))
     }
     return l.crowd
@@ -818,8 +822,10 @@ export function rides(
         // At the mouth they stop to take their skis off, and then they walk after the others.
         if (foot && o.s < queue.mouthAt(lane)) o.carry = min(1, o.carry + dt / W.GEAR)
         if (foot) o.how = o.carry ? 'haul' : 'walk'
-        const busy = foot && o.carry > 0 && o.carry < 1,
-          s = file.least(c, busy ? o.s : max(o.s + (want - o.s) * ease(5, dt), foot && o.carry ? o.s - 1.4 * queue.WALK * dt : -1e9)),
+        // Whoever lies in the snow keeps their place, and lets the chairs go that would come too soon for them.
+        if (queue.misses(o, c.ticket - now)) held[l.id].add(c.ticket * lane.side)
+        const busy = o.fall || (foot && o.carry > 0 && o.carry < 1),
+          s = file.least(c, busy ? o.s : max(o.s + (want - o.s) * ease(5, dt), o.s - (foot && o.carry ? 1.4 * queue.WALK : queue.HURRY) * dt)),
           gone = abs(s - o.s)
         o.s = s
         o.push = clamp((gone / max(dt, 0.001)) * 1.5, 0, 1)
@@ -829,6 +835,7 @@ export function rides(
           aside = here && on.mode === 'quit' ? lane.side * queue.yields(s - on.s) : 0
         at.x -= cos(at.yaw) * aside
         at.z += sin(at.yaw) * aside
+        if (strays(o, at)) Object.assign(o, { push: 0.8, stride: o.stride + dt })
         Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
         // Whoever is next for a chair gets ready for it.
         const left = c.ticket - now
@@ -1322,7 +1329,7 @@ export function rides(
       return !!on && (W.leaves(on) || W.returns(on))
     },
     // The queues that people ski down to, for arrivals.js.
-    queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, hours: l.hours, now: () => l.loop.count(ran(l)) })),
+    queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, hours: l.hours, who: l.who, now: () => l.loop.count(ran(l)) })),
     // The places where strangers get off, for departures.js.
     tops: lifts.flatMap((l) =>
       l.loop

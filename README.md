@@ -185,9 +185,12 @@ For a snowball, come within 32 m of somebody. With a mouse you aim yourself: put
 throw allows for how fast you both go. With a thumb or a pad, in the view from the drone, or when the mouse does not look round, a ring
 closes round the nearest one in front of you, and the ball finds its own way to them.
 Your hits are counted.
-It works on everybody who is on the snow: on a run, on the way to a lift or from it, in a queue or in front of a pub. Those who ski go
-down, unless they have only just got up or are nearly at their lift, and those who stand in a queue or at a table only rock on their feet.
-The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
+It works on everybody who is on the snow: on a run, on the way to a lift or from it, in a queue or in front of a pub. Whoever has not only
+just got up goes down and tumbles, gets up, and carries on. Those who stood in a queue or at a table walk back to it, and whoever misses
+their chair that way takes a later one. The people who are always there, such as Lotti and Karl, fall as well, and have something to say
+about it.
+
+The others ski down to a lift, wait in its queue and ride up again, and at the top they set off down the next run.
 
 Friends can run into you and hit you with a snowball too, but never at the start, in a queue, on a lift, in a timed run or when you have
 only just got up, and not again and again. If you want none of it, set **Who you can crash into** to **No one**, or turn off **Other players can hit you with
@@ -431,7 +434,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   elsewhere needs a new `VERSION`.
 - `public/contact.js` knows when two people touch, how hard, and when somebody has to be left in peace. `public/clash.js` lets that happen to
   you, the crowd and your friends. Everybody decides for themselves whether they fall, and says so with `OPEN` in `public/flags.js`, so
-  nothing happens with an older version of the game or of the server. `public/dolls.js` throws the people of the crowd about.
+  nothing happens with an older version of the game or of the server. `public/dolls.js` throws everybody else about, also those who only stand there.
 - `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tow.js` makes the track under a drag lift firm and level, with ramps where it would be too steep, and `grooves` in `paint.js` draws what skis have worn into it.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
@@ -440,10 +443,12 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
+- `public/homing.js` finds a lift near the end of a way down, and the way from there into its queue.
 - `public/arrivals.js` has the people who ski down to that queue. They set off up the slope just early enough, so that nobody appears
-  behind a lift.
-- `public/departures.js` has the people who get off a lift. They ski on down a run that begins there, and go only once nobody can see them
-  or they are far away.
+  behind a lift. Whoever of the crowd is down asks for a place there with `claim`, and gets that of somebody who has not set out yet. `who`
+  of a lift says who has which place, so that the same person stands in the queue and rides up.
+- `public/departures.js` has the people who get off a lift. They ski on down a run that begins there, to the next lift where there is one, and
+  otherwise go only once nobody can see them.
 - `public/ways.js` is how you get into that queue and away from the top, at every lift. It also finds the places for the queues and the
   ways off. `onLift` in it tells whoever wants to know when you board a lift or get off, and `tops.last` is the top where you got off last.
 - `public/signs.js` puts up signposts where the ways part, and `public/boards.js` letters them. The boards are the only things that
