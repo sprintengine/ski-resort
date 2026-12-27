@@ -49,12 +49,12 @@ export function sandbox(G, paint) {
     relief: on.relief ? LIGHTS.full.relief : 0,
     rays: on.rays ? LIGHTS.full.rays : 0,
     cast: on.cast ? LIGHTS.full.cast : 0,
+    thick: +thick.value,
   })
   // Shaders that have been made once are kept, so that going back and forth takes no time.
   const keep = () => G.gl.info.programs.forEach((p) => p.kept || ((p.kept = true), p.usedTimes++))
   const show = (on, haze = on.rays ? +mist.value : 0) => {
     U.misty.value = haze
-    U.impasto.value = +thick.value
     keep()
     G.tryOut(what(on), tier.quality)
   }

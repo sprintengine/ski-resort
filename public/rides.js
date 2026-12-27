@@ -265,6 +265,7 @@ export function rides(
   }
   const worn = lifts.filter((l) => l.kind === 'drag').map((l) => grooves(scene, track(l.way), queue.SEAT))
   const pylons = new Map()
+  // They stand a little deeper in the snow than they need to, so that many of them can have the same shape. A shape takes a while to make.
   const tall = (h) => pylons.get(h) || pylons.set(h, model(pylon(0, h, 0, 0), 0.7, 0.1, 1.6)).get(h)
   const put = (shape, x, y, z, yaw, near = 45, order = 26) => {
     const o = place(shape, near, order)
@@ -1338,7 +1339,7 @@ export function rides(
           const d = hypot(p.x - eye.x, p.z - eye.z)
           away = min(away, d)
           if (l.kind === 'cable' || p === way.posts[0] || p === way.posts.at(-1)) continue
-          if (d < TALL) (p.o ??= fixed(put(tall(p.top - p.foot), p.x, p.foot, p.z, p.yaw, 60))).visible = true
+          if (d < TALL) (p.o ??= fixed(put(tall(ceil(p.top - p.foot)), p.x, p.top - ceil(p.top - p.foot), p.z, p.yaw, 60))).visible = true
           else {
             if (p.o) p.o.visible = false
             if (d < SEEN) far.pylon.put(p.x, p.top, p.z, p.yaw, 0, p.top - p.foot + 1)

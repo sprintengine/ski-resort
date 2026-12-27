@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { choice, EASED, guess, heavy, judge, LOOK, QUALITY, sharpness, STROKES } from '../public/quality.js'
+import { choice, custom, EASED, GRAIN, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, sharpness, STROKES } from '../public/quality.js'
 
 // Looks at a card that needs `cost(at)` seconds for a frame, on a screen that shows `screen` frames in a second.
 function play(s, seconds, cost, limit = 60, screen = 60) {
@@ -16,7 +16,6 @@ const swaps = (a) => a.filter((v, i) => i && v !== a[i - 1]).length
 test('each step up costs more, and shows more', () => {
   const all = Object.values(QUALITY)
   for (let i = 1; i < all.length; i++) {
-    assert.ok(all[i].grain < all[i - 1].grain)
     for (const k of ['trees', 'live', 'near']) assert.ok(all[i][k] > all[i - 1][k], k)
     if (i > 1) for (const k of ['sharp', 'least']) assert.ok(all[i][k] > all[i - 1][k], k)
     assert.ok((all[i].far ?? Infinity) >= (all[i - 1].far ?? Infinity), 'and the trees keep their boughs for longer')
@@ -28,13 +27,25 @@ test('only the strongest cards draw more dots than the screen has', () => {
   assert.ok(QUALITY.very.steady && QUALITY.ultra.steady && !QUALITY.high.steady)
   assert.ok(QUALITY.ultra.least <= 1, 'and a plain screen is never made to have more')
 })
-test('the size of the strokes comes on top of the quality', () => {
-  assert.equal(choice('high', 'normal').grain, QUALITY.high.grain)
-  assert.ok(choice('high', 'fine').grain < choice('high').grain && choice('high').grain < choice('high', 'coarse').grain)
-  assert.ok(STROKES.normal / STROKES.fine > 1.3 && STROKES.coarse / STROKES.normal > 1.9, 'and each can be told from the next at a glance')
-  assert.equal(choice('low', 'coarse').grain, QUALITY.low.grain * STROKES.coarse)
-  assert.deepEqual(choice('toString', 'constructor'), QUALITY.medium, 'a name that nobody knows')
-  assert.equal(QUALITY.high.grain, 0.88, 'the list itself is left alone')
+test('the strokes are as big in every quality, and the player can only make them bigger', () => {
+  for (const k of [...Object.keys(QUALITY), 'custom']) assert.equal(choice(k, 'normal').grain, GRAIN, k)
+  assert.equal(choice('low', 'coarse').grain, GRAIN * STROKES.coarse)
+  assert.ok(STROKES.coarse / STROKES.normal > 1.4, 'and one can be told from the other at a glance')
+  assert.equal(choice('ultra', 'fine').grain, GRAIN, 'the small ones are gone, also for whoever had chosen them')
+  assert.deepEqual(choice('toString', 'constructor'), { ...QUALITY.medium, grain: GRAIN }, 'a name that nobody knows')
+})
+test('each part can be chosen by itself, beginning with any of the qualities', () => {
+  for (const name of ['low', 'medium', 'high', 'very', 'ultra']) {
+    const made = custom(picksOf(name)),
+      { sharp, least, spare, dots, thick, ...rest } = QUALITY[name]
+    for (const [k, v] of Object.entries(rest)) assert.deepEqual(made[k], v, `${name} ${k}`)
+  }
+  const picks = { ...picksOf('low'), trees: 'ultra', rays: true }
+  assert.equal(choice('custom', 'normal', 'plain', picks).rays, 1, 'and the other choice of effects does not count then')
+  assert.equal(custom(picks).trees, QUALITY.ultra.trees)
+  assert.equal(custom(picks).houses, 0)
+  assert.equal(custom({}).far, QUALITY.medium.far, 'whatever is missing is in the middle')
+  assert.deepEqual(Object.keys(picksOf('phone')), Object.keys(PARTS))
 })
 test('light and paint come with the quality, unless somebody says otherwise', () => {
   const { relief, rays, cast } = QUALITY.ultra
@@ -42,8 +53,10 @@ test('light and paint come with the quality, unless somebody says otherwise', ()
   assert.ok(QUALITY.very.relief)
   for (const k of ['phone', 'hand', 'low', 'medium', 'high']) assert.ok(!QUALITY[k].relief && !QUALITY[k].rays && !QUALITY[k].cast, k)
   assert.equal(choice('ultra', 'normal', 'plain').relief, 0)
-  assert.equal(choice('medium', 'normal', 'full').cast, cast)
-  assert.deepEqual(choice('high', 'normal', 'auto'), QUALITY.high)
+  assert.equal(choice('medium', 'normal', 'full').cast, QUALITY.very.cast)
+  assert.deepEqual(choice('high', 'normal', 'auto'), { ...QUALITY.high, grain: GRAIN })
+  assert.equal(choice('ultra', 'normal', 'full').cast, cast, 'and all of the light is never less than what comes with it')
+  assert.ok(cast > QUALITY.very.cast)
 })
 test('the graphics card decides where to begin', () => {
   for (const [card, touch, want] of [
@@ -115,4 +128,12 @@ test('nothing that is handed in is changed', () => {
   judge(s, 0.05)
   judge(s, 0.01)
   assert.equal(s.at, 1.5)
+})
+test('a step up is taken back when it costs a fast screen the pictures that it had', () => {
+  let s = sharpness(2, 1, 1, 0.8)
+  for (let i = 0; i < 5; i++) s = judge(s, 1 / 144, 144)
+  assert.equal(s.at, 1.25, 'few steps, because each of them can be seen')
+  assert.equal(judge(s, 1 / 144, 144).at, 1.25)
+  assert.equal(judge(s, 1 / 100, 144).at, 1, 'even though 100 is more than anybody needs')
+  assert.equal(judge(s, 1 / 100, 0).at, 1)
 })

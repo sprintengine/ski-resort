@@ -67,11 +67,10 @@ export const HAZE_OF = (reach) => `uniform mat4 beamsI;varying vec2 v;void main(
 /* ---------- shadows with a shape ---------- */
 // The ground keeps its shade in cells of one or two metres, which is enough for a mountain and makes a blot of a tree. Round the camera
 // there is a second picture, as the sun sees it, with the trees and the houses in it.
-export const SIDE = 150 // metres along each side of the ground that it covers
 export const CAST = `#ifdef CAST
-uniform highp sampler2DShadow castT;uniform mat4 castM;uniform float castOn;
+uniform highp sampler2DShadow castT;uniform mat4 castM;uniform float castOn,castWide;
 float shaped(vec2 p,float s){if(castOn<=0.)return s;vec3 w=vec3(p.x,hgt(p),p.y);vec3 q=(castM*vec4(w,1.)).xyz;vec2 e=abs(q.xy-.5);float k=smoothstep(.5,.42,max(e.x,e.y))*castOn;if(k<=0.)return s;q.z-=.0009;
- float a=0.;const float o=.13/${SIDE}.;a+=texture(castT,q+vec3(o,o*.4,0.));a+=texture(castT,q+vec3(-o*.4,o,0.));a+=texture(castT,q+vec3(-o,-o*.4,0.));a+=texture(castT,q+vec3(o*.4,-o,0.));
+ float a=0.;float o=.13/castWide;a+=texture(castT,q+vec3(o,o*.4,0.));a+=texture(castT,q+vec3(-o*.4,o,0.));a+=texture(castT,q+vec3(-o,-o*.4,0.));a+=texture(castT,q+vec3(o*.4,-o,0.));
  return mix(s,min(a*.25,sunlit(w+vec3(0.,.3,0.),46.)),k);}
 #else
 #define shaped(p,s) s
@@ -80,12 +79,12 @@ float shaped(vec2 p,float s){if(castOn<=0.)return s;vec3 w=vec3(p.x,hgt(p),p.y);
 // `trees` are the shapes and the groves of the wood, `ground` is a square of snow that lies round its `mid`, and `solids(x, z, r)` gives the parts of the houses near a place.
 export function caster({ U, trees, solids, things, ground }) {
   const scene = new THREE.Scene(),
-    cam = new THREE.OrthographicCamera(-SIDE / 2, SIDE / 2, SIDE / 2, -SIDE / 2, 1, 900),
+    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900),
     uniforms = { sunAt: { value: new THREE.Matrix4() } },
     blind = 'void main(){gl_FragColor=vec4(1.);}',
     paint = (vertexShader) => new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader: blind, side: THREE.DoubleSide, colorWrite: false }),
     show = (o) => ((o.frustumCulled = false), scene.add(o), o),
-    MOST = 900
+    MOST = 3000
   // The wood, in the plainer of its fine shapes, and without the strokes, which have no place of their own. It bends as `forest` bends it.
   const wood = paint(
     `attribute vec4 cor,tree;attribute float sd;void main(){if(cor.z>0.){gl_Position=vec4(2.,2.,2.,1.);return;}float ca=cos(sd*40.),sa=sin(sd*40.);vec3 o=position;
@@ -132,6 +131,7 @@ export function caster({ U, trees, solids, things, ground }) {
     ball = new THREE.Sphere()
   scene.add(ground)
   let target = null,
+    side = 0, // metres along each side of the ground that it covers
     seen = 0
   const upload = (a, n) => {
     a.clearUpdateRanges()
@@ -139,7 +139,7 @@ export function caster({ U, trees, solids, things, ground }) {
     a.needsUpdate = true
   }
   const fill = () => {
-    const R = SIDE * 0.75
+    const R = side * 0.75
     for (const w of woods) w.g.instanceCount = 0
     for (const { mid: m, trees: list } of trees.groves.values()) {
       if (Math.hypot(m.center.x - mid.x, m.center.z - mid.z) > R + m.radius) continue
@@ -187,10 +187,17 @@ export function caster({ U, trees, solids, things, ground }) {
     U.castOn.value = 0
     was.setScalar(1e9)
   }
-  // Draws it anew when the camera has gone some way or the sun has moved. `dots` is how many there are along each side, or 0 for none.
-  const draw = (gl, eye, dots) => {
-    if (target?.width !== dots) drop()
+  // Draws it anew when the camera has gone some way or the sun has moved, which `flow` makes it do a little at a time. `dots` is how many
+  // there are along each side, or 0 for none, and `span` is how many metres that is.
+  const draw = (gl, eye, dots, span, flow) => {
+    if (target?.width !== dots || side !== span) drop()
     if (!dots) return
+    if (side !== span) {
+      side = U.castWide.value = span
+      cam.left = cam.bottom = -side / 2
+      cam.right = cam.top = side / 2
+      cam.updateProjectionMatrix()
+    }
     if (!target) {
       const depthTexture = new THREE.DepthTexture(dots, dots, THREE.UnsignedIntType)
       depthTexture.compareFunction = THREE.LessEqualCompare
@@ -200,15 +207,16 @@ export function caster({ U, trees, solids, things, ground }) {
     }
     // It lies all round you, because fresco.js keeps the colours of the ground for a while, and you may turn.
     mid.copy(eye)
-    if (mid.distanceTo(was) < 9 && sun.angleTo(U.sun.value) < 0.003 && ++seen % 90) return
-    was.copy(mid)
+    const gone = mid.distanceTo(was) >= 9 || !(++seen % 90)
+    if (!gone && sun.angleTo(U.sun.value) < (flow ? 0.0005 : 0.003)) return
+    if (gone) was.copy(mid)
     sun.copy(U.sun.value)
     sun.y = Math.max(sun.y, 0.05)
     // It moves by whole dots, so that the edges of the shadows stand still while it does.
     cam.position.set(0, 0, 0)
     cam.lookAt(-sun.x, -sun.y, -sun.z)
     cam.updateMatrixWorld()
-    const dot = SIDE / dots,
+    const dot = side / dots,
       inv = cam.quaternion.clone().invert()
     mid.applyQuaternion(inv)
     mid.x = Math.round(mid.x / dot) * dot
@@ -216,7 +224,8 @@ export function caster({ U, trees, solids, things, ground }) {
     mid.applyQuaternion(cam.quaternion)
     cam.position.copy(mid).addScaledVector(sun, 450 / sun.length())
     cam.updateMatrixWorld()
-    fill()
+    // Which trees and houses there are only changes on the way.
+    if (gone) fill()
     ground.material.uniforms.mid.value.set(Math.round(cam.position.x - (sun.x * 450) / sun.length()), Math.round(cam.position.z - (sun.z * 450) / sun.length()))
     U.castM.value.copy(to).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse)
     gl.setRenderTarget(target)

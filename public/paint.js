@@ -92,10 +92,11 @@ const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze 
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0 }
-export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0 }) {
+export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false }
+export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast })
+  U.impasto.value = thick
+  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -111,6 +112,7 @@ const all = new Set(),
     ...((RICH.rays || RICH.cast) && { AIRY: 1 }),
     ...(RICH.rays && { RAYS: 1 }),
     ...(RICH.cast && { CAST: 1 }),
+    ...(RICH.close && { TWO: 1 }), // two lots of strokes on the snow, see fresco.js
   })
 let chosen = {}
 export const U = {
@@ -145,6 +147,7 @@ export const U = {
   castT: { value: null }, // and the trees and houses near by, as the sun sees them
   castM: { value: new THREE.Matrix4() },
   castOn: { value: 0 },
+  castWide: { value: 150 }, // metres along each side of the ground that this covers
   impasto: { value: 1 }, // how thick the paint is
   misty: { value: 1 }, // and how much haze there is for the sun to shine on
   trk: { value: null },
@@ -322,6 +325,26 @@ export const mat = (vs, fs, o = {}) => {
   return m
 }
 export const wet = { transparent: true, depthWrite: false }
+// What is only put into the world while somebody skis may need a shader that nobody has needed yet, and making one can take longer than ten
+// pictures. So it stays out of sight until the card has it ready, which it sees to in the meantime.
+export function ripen(gl, scene, cam) {
+  const keyOf = (m) => `${JSON.stringify(m.defines)}${m.vertexShader}${m.fragmentShader}`,
+    known = new Set([...all].map(keyOf))
+  scene.addEventListener('childadded', ({ child }) =>
+    child.traverse((o) => {
+      const m = o.material
+      if (!all.has(m) || !m.visible) return
+      const key = keyOf(m)
+      if (known.has(key)) return
+      m.visible = false
+      const done = () => {
+        m.visible = true
+        known.add(key)
+      }
+      gl.compileAsync(o, cam, scene).then(done, done)
+    }),
+  )
+}
 const add = (scene, geo, m, order) => {
   const o = new THREE.Mesh(geo, m)
   o.frustumCulled = false
@@ -695,17 +718,19 @@ export function follow(gl, now, all) {
     return settled(now)
   }
   drift(gl, now)
-  const come = Math.min(1, (now - moved) / 900) // how far the newest one has been faded in
+  // A picture that shows every shadow well has a new one all the time, each only a little further on, so that they creep and never jump.
+  const { flow } = RICH,
+    come = Math.min(1, (now - moved) / (flow ? 1500 : 900)) // how far the newest one has been faded in
   U.shMix.value = behind ? 1 - come : come
   if (come < 1) return
   if (strip === 0) shadows.done = shadows.begun
   // Nothing is worked out again until the sun has moved far enough to see.
-  if (strip === 0 && !shadows.wanted && castSun.value.angleTo(U.sun.value) < 0.008) return
+  if (strip === 0 && !shadows.wanted && castSun.value.angleTo(U.sun.value) < (flow ? 0.0008 : 0.008)) return
   if (strip === 0) {
     castSun.value.copy(U.sun.value)
     shadows.begun++
   }
-  draw(gl, strip++)
+  for (let n = flow ? 3 : 1; n > 0 && strip < STRIPS; n--) draw(gl, strip++)
   if (strip === STRIPS) {
     strip = 0
     moved = now
@@ -894,7 +919,7 @@ export function terrain(scene, world) {
   // The snow as the sun sees it. It lies a little lower there, so that no slope is covered in stripes of its own shadow.
   crust = new THREE.Mesh(
     new THREE.PlaneGeometry(160, 160, 160, 160).rotateX(-Math.PI / 2),
-    mat('uniform vec2 mid;void main(){vec2 p=mid+position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(p.x,hgt(p)-.6,p.y,1.);}', 'void main(){gl_FragColor=vec4(1.);}', {
+    mat('uniform vec2 mid;\n#ifndef CAST\nuniform float castWide;\n#endif\nvoid main(){float k=castWide/150.;vec2 p=mid+position.xz*k;gl_Position=projectionMatrix*viewMatrix*vec4(p.x,hgt(p)-.6*k,p.y,1.);}', 'void main(){gl_FragColor=vec4(1.);}', {
       u: { mid: { value: new THREE.Vector2() } },
     }),
   )
@@ -1599,13 +1624,16 @@ const DARKEN = {
   blendDst: THREE.OneFactor,
 }
 // Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances. On firm snow it
-// comes further forward, so that it also lies on what `grooves` puts on top.
+// comes further forward, so that it also lies on what `grooves` puts on top. `up` is how high the corner is over the snow, and `fall` how far the
+// light still goes down behind it. Where the hill falls away from the sun that is more, up to a limit: beyond it the shadow would be
+// drawn out for ever, and only that of the legs would be left.
 const onSnowOf = (
   w,
   on,
   reach,
-) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};vec2 g=w.xz-d*max(0.,w.y-hgt(w.xz));g=w.xz-d*max(0.,w.y-hgt(g));
-  vec4 k=ground(g,0.);float y=hgt(g),lit=k.z*${on}*smoothstep(9.,2.,w.y-y)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12+.4*k.w);`
+) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};float up=max(0.,w.y-hgt(w.xz)),r=max(.4,1.-dot(d,vec2(hgt(w.xz+vec2(1.,0.))-hgt(w.xz-vec2(1.,0.)),hgt(w.xz+vec2(0.,1.))-hgt(w.xz-vec2(0.,1.)))*.5));
+  float fall=up/r;fall=clamp(fall+(w.y-fall-hgt(w.xz-d*fall))/r,0.,up*2.5);vec2 g=w.xz-d*fall;
+  vec4 k=ground(g,0.);float y=hgt(g),lit=k.z*${on}*smoothstep(9.,2.,up)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12+.4*k.w+.08*fall);`
 // One body whose parts move, for you and your friends: `g` is a shape from body.js, and the plainer `plain` throws the shadow.
 export const CLOTHES = { cloth: { value: 1 } } // 0 leaves out the folds, for a machine that has enough to do
 export function figure(g, plain, bones, dyes) {
@@ -2167,5 +2195,5 @@ export function castNear(gl, cam, solids) {
   }
   if (!RICH.cast && !near) return
   near ||= caster({ U, trees: wood, solids, things, ground: crust })
-  near.draw(gl, cam.position, U.glow.value > 0 ? RICH.cast : 0)
+  near.draw(gl, cam.position, U.glow.value > 0 ? RICH.cast : 0, RICH.span, RICH.flow)
 }

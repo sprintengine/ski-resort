@@ -51,3 +51,11 @@ test('the resolution is a part of the screen, and never more than 4K', () => {
   const k = dotsFor(150, 1, 2, 2560, 1440)
   assert.ok(Math.abs(k * k * 2560 * 1440 - 8.3e6) < 1)
 })
+test('a screen that is a little faster than the limit loses no picture', () => {
+  for (const [screen, limit] of [[144.05, 144], [143.9, 144], [60.02, 60]]) {
+    const now = pacer()
+    let left = 0
+    for (let i = 0; i < screen * 60; i++) if (!now((i * 1000) / screen, limit) && i > 400) left++
+    assert.equal(left, 0, `${limit} on ${screen}`)
+  }
+})

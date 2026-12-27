@@ -18,8 +18,11 @@ const LAYERS = 6, // the ways that strokes can lie, half a turn in all
   STRIPS = 4, // in which a picture of the ground is painted, and twice as many when there is no hurry
   HASTE = 0.25, // seconds that it may take
   MOVED = 0.008, // how far the sun goes before it is painted again, as an angle. The shadows wait for as much.
+  // With `flow` in quality.js one of them is always being painted, so that the shadows on the snow creep and never jump.
   OLD = 30, // seconds after which it is painted again in any case
   REACH = 200, // how wide that is, in the metres of its ring
+  LESS = 0.83, // how big the second lot of strokes is, next to the first
+  NOISE = 21, // and how big the noise that chooses between them
   SPARE = REACH / 2 - HALF - 4 // how far you can go before it has to be painted again
 const f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 const V2 = (x = 0, y = 0) => new THREE.Vector2(x, y)
@@ -163,7 +166,7 @@ export function fresco(gl, scene, wraps) {
       next = pictures[Math.min(pictures.length - 1, Math.max(0, k + 1 - FIRST))],
       u = {
         ...look,
-        ...{ s: { value: s }, mid: { value: V2() }, size: { value: 1 }, grow: { value: k ? 2 : 1 }, shift: { value: new THREE.Vector4() }, combs },
+        ...{ s: { value: s }, mid: { value: V2() }, size: { value: 1 }, grow: { value: k ? 2 : 1 }, shift: { value: new THREE.Vector4() }, apart: { value: new THREE.Vector4() }, combs },
         // The first rings look at the two finer pictures of the tracks, and the others at the two wider ones. The first ring of all only needs the
         // finest one, which is 2 here, and those far away the widest one, which is 3.
         ...{ wornA: U[k < 3 ? 'worn0' : 'worn1'], wornB: U[k < 3 ? 'worn1' : 'worn2'], inA: U[k < 3 ? 'wornAt0' : 'wornAt1'], inB: U[k < 3 ? 'wornAt1' : 'wornAt2'], tracked: { value: k ? (k < 5 ? 1 : k < 7 ? 3 : 0) : 2 } },
@@ -172,15 +175,23 @@ export function fresco(gl, scene, wraps) {
       o = new THREE.Mesh(
         k ? cut.g : whole.g,
         mat(
-          `${MIST}${BEAMED}uniform vec2 mid;uniform float s,size,grow;uniform vec4 shift,at;varying vec4 tile,pick,haze,way,ray;void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=vec3(p.x,hgt(p),p.y);
+          `${MIST}${BEAMED}uniform vec2 mid;uniform float s,size,grow;uniform vec4 shift,at,apart;varying vec4 tile,pick,haze,way,ray,other;void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=vec3(p.x,hgt(p),p.y);
       // Towards its edge the ground takes the shape that the next ring gives it, so that no ridge jumps when the rings move along.
       vec2 off=abs(p-cameraPosition.xz)/(s*${HALF - 1}.);float into=smoothstep(.72,.92,max(off.x,off.y));vec2 odd=mod(floor(p/(2.*s)+.5),2.)*2.*s;if(into>0.&&odd.x+odd.y>0.){odd.y=-odd.y;w.y=mix(w.y,(hgt(p-odd)+hgt(p+odd))*.5,into);}
-      tile=vec4(l,l/grow)/size+shift;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);ray=beamed(w,1.);
+      tile=vec4(l,l/grow)/size+shift;other=vec4(l,l/grow)/(size*${LESS})+apart;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);ray=beamed(w,1.);
       // They lie the way that the slope falls, more or less, and along the groomed runs. How well groomed it is, is how long the first half of way is.
       vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
       float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)));}}
       way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick;varying vec4 haze,ray;varying highp vec4 way;
+          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next,nT;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick,other;varying vec4 haze,ray;varying highp vec4 way;
+      // The same strokes lie there over and over, every few metres. So there are two lots of them, a big one and a smaller one, which repeat at different
+      // places, and the noise at the middle of each stroke of the first says which of the two you see there.
+      vec4 taken(inout highp vec2 spot,highp vec2 two,float n,inout highp float wide){vec4 a=texture(dabs,vec3(spot,n));
+#ifdef TWO
+       vec4 b=texture(dabs,vec3(two,n));highp vec2 mid=way.zw+me.xz+(a.xy*2.-1.)*wide;
+       if(textureLod(nT,mid/(wide*${f1(NOISE)}),0.).z<=.5){spot=two;wide*=${LESS};a=b;}
+#endif
+       return a;}
       // One stroke: its colour is that of the ground in its middle.
       vec3 stroke(vec4 b,highp vec2 spot,float n,highp float wide,float far){highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec3 c=texture2D(pic,q).rgb;if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy).rgb,far);
       c+=(b.z-.5)*.4+vec3(1.,.1,-.9)*(b.a-.5)*.03;
@@ -188,10 +199,10 @@ export function fresco(gl, scene, wraps) {
       c=raised(c,rise(b,spot,n,normalize(sun.xz+.001)));
 #endif
       return c;}
-      void main(){float n=layer(way.xy),out_=max(abs(pick.z),abs(pick.w)),far=smoothstep(.82,.97,out_);highp float wide=size*${LONG.toFixed(4)};vec4 b=texture(dabs,vec3(tile.xy,n));
+      void main(){float n=layer(way.xy),out_=max(abs(pick.z),abs(pick.w)),far=smoothstep(.82,.97,out_);highp float wide=size*${LONG.toFixed(4)},broad=wide*grow;highp vec2 spot=tile.xy,far_=tile.zw;vec4 b=taken(spot,other.xy,n,wide);
       // One by one, they melt into strokes that are twice as big, which the next ring begins with. None of them comes or goes at once.
-      float keep=grow<1.5?1.:clamp((b.a-smoothstep(.4,.95,out_)*1.4)/.4+1.,0.,1.);vec3 c=vec3(0.);if(keep>0.)c=stroke(b,tile.xy,n,wide,far);
-      if(keep<1.)c=mix(stroke(texture(dabs,vec3(tile.zw,n)),tile.zw,n,wide*grow,far),c,keep);
+      float keep=grow<1.5?1.:clamp((b.a-smoothstep(.4,.95,out_)*1.4)/.4+1.,0.,1.);vec3 c=vec3(0.);if(keep>0.)c=stroke(b,spot,n,wide,far);
+      if(keep<1.){vec4 d=taken(far_,other.zw,n,broad);c=mix(stroke(d,far_,n,broad,far),c,keep);}
       // What everybody has left there since the morning.
       float trod=0.;if(tracked*wornF>0.){highp vec2 p=way.zw+me.xz,a=(p-inA.xy)*inA.z,b=(p-inB.xy)*inB.z;
        vec2 t=vec2(.5,0.);if(tracked!=2.)t+=(texture2D(wornB,b+.5).rg-t)*smoothstep(.49,.4,max(abs(b.x),abs(b.y)))*step(.0001,inB.z);
@@ -281,7 +292,7 @@ export function fresco(gl, scene, wraps) {
           work = null
         } else {
           p.age += dt
-          if (p.lit.angleTo(U.sun.value) > MOVED || Math.abs(p.power - U.power.value) > 0.05) p.age = Math.max(p.age, OLD)
+          if (p.lit.angleTo(U.sun.value) > (RICH.flow ? 0.0004 : MOVED) || Math.abs(p.power - U.power.value) > 0.05) p.age = Math.max(p.age, OLD)
         }
       if (!work) {
         // Then the one that you leave first, and if there is none, the one that has been out of date for longest.
@@ -311,6 +322,7 @@ export function fresco(gl, scene, wraps) {
           more = size * u.grow.value,
           part = (v, z) => ((v / z) % 1) + 1
         u.shift.value.set(part(mid.x, size), part(mid.y, size), part(mid.x, more), part(mid.y, more))
+        u.apart.value.set(...[size, size, more, more].map((v, i) => part(i % 2 ? mid.y : mid.x, v * LESS)))
         const wide = 1 / (REACH * mine.s),
           less = mine.s / next.s
         u.pic.value = mine.rt.texture

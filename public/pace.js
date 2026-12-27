@@ -3,10 +3,18 @@
 // Answers whether to draw now, so that `limit` pictures a second come out on any screen. A page only hears of the moments at which
 // the screen is ready, so 60 on a screen of 144 waits for two or three of them, by turns. A picture that could not be drawn in its turn is not made up for.
 export function pacer() {
-  let due = 0
+  let due = 0,
+    last = NaN,
+    screen = 0, // how long the screen takes from one picture to the next, once that is known
+    n = 0
   return (now, limit) => {
+    const step = now - last
+    last = now
+    if (step > 0 && step < 100) screen = n++ < 40 ? step : screen + (step - screen) * 0.05
     if (!limit) return true
     const gap = 1000 / limit
+    // A screen of 144 has never quite as many. Counting them out against each other would leave out a picture every few seconds.
+    if (n > 200 && screen > gap * 0.97) return !!(due = now + gap)
     if (due - now > gap * 2) due = now // the clock was put back, or the limit was much lower until now
     if (now < due - gap * 0.25) return false
     due = (now - due > gap ? now : due) + gap
