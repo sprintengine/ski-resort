@@ -40,7 +40,7 @@ settings
     id: 'graphics.light',
     tab: 'Graphics',
     label: 'Light and paint',
-    hint: 'Thick oil paint, beams of sun and sharper shadows. They look best, and make a laptop warmer.',
+    hint: 'Thick oil paint, beams of sun and sharper shadows. They look best, and are more work to draw.',
     type: 'choice',
     options: [
       ['auto', 'Automatic'],
@@ -55,7 +55,7 @@ settings
     id: 'graphics.fps',
     tab: 'Graphics',
     label: 'Frame limit',
-    hint: 'All or half of what your screen can show looks smoothest. More than 60 makes a laptop warmer.',
+    hint: 'All or half of what your screen can show looks smoothest. More than 60 is more work to draw.',
     type: 'choice',
     options: [
       [30, '30'],
@@ -64,7 +64,7 @@ settings
       [144, '144'],
       [0, 'As fast as the screen'],
     ],
-    default: 60, // more than that makes a laptop hot, and hardly anybody sees it
+    default: 60, // more than that is a lot more work, and hardly anybody sees it
     here: true,
   })
   .add({
