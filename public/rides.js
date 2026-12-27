@@ -6,11 +6,12 @@ import { chalet } from './chalet.js'
 import { apart } from './houses.js'
 import * as M from './machines.js'
 import { hoursOf, shutWords } from './night.js'
-import { coatOnly, copies, fromRows, inShade, poster, tint } from './paint.js'
+import { coatOnly, copies, fromRows, grooves, inShade, poster, tint } from './paint.js'
 import { calm } from './ski.js'
 import * as queue from './queue.js'
 import { called, COME, needed, railway } from './railway.js'
 import * as R from './ropeway.js'
+import { track } from './tow.js'
 import { beam, box, brushed, model, pillow, place } from './shapes.js'
 import { hypot } from './sums.js'
 import { STRANGERS as LOOKS } from './loadout.js'
@@ -207,8 +208,14 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
     path([s.put(10, -22), s.put(10, 22)], 17)
     if (s.off) path(W.course(s.off), 6)
   }
+  // Nor on the sides of a ramp.
+  const tows = all
+    .filter((l) => l.kind === 'drag')
+    .map(({ way, ends: [low] }) => ({ pts: track(way), ramps: (known && known.tows?.[W.named('drag', low)]) || [] }))
+  for (const { pts, ramps } of tows)
+    for (const [from, ...ys] of ramps) path([0, ys.length - 1].map((k) => pts.slice((from + k) * 2, (from + k) * 2 + 2)), 11)
   const flat = boxes.map(({ x, z, w, d, a, top }) => ({ x, z, w, d, a, top }))
-  return { lifts: all, trains, lodges, boxes, pads, without, stands: { pads, boxes: flat, clear } }
+  return { lifts: all, trains, lodges, boxes, pads, without, stands: { pads, boxes: flat, clear, tows } }
 }
 // Puts the buildings and the pylons in the way of skiers and of the sun. It has to happen before the ground is painted. Where the
 // ground comes in pieces, a worker makes the shadows, from `stands`.
@@ -249,6 +256,7 @@ export function rides(
     car: once(M.carriageOfTrain),
     arm: once(() => model([tint(box(1.15, 0.09, 0.09, 0.6, 0, 0), 'fff0d8', 0, [1, 0, 0])], 0.3, 0.05, 2)),
   }
+  const worn = lifts.filter((l) => l.kind === 'drag').map((l) => grooves(scene, track(l.way), queue.SEAT))
   const pylons = new Map()
   const tall = (h) => pylons.get(h) || pylons.set(h, model(pylon(0, h, 0, 0), 0.7, 0.1, 1.6)).get(h)
   const put = (shape, x, y, z, yaw, near = 45, order = 26) => {
@@ -1250,6 +1258,7 @@ export function rides(
         }
         if (!halted(l)) hum.lift = min(hum.lift, ends)
       }
+      for (const g of worn) g(eye)
       for (const k of line.keys()) if (!waiting.has(k)) line.delete(k)
       putUp(eye)
       if (trains.lines.length) {
