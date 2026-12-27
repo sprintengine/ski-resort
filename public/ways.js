@@ -727,12 +727,18 @@ export function walked(t, foot) {
 }
 // How much of it is still in their hands then, from 1 to 0.
 export const inHand = (t, foot) => 1 - clamp((t - foot / WALKS) / GEAR, 0, 1)
+const gently = (t) => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t))
 // Two who come together keep apart: this is how far beside the way each of them goes.
 export function besideWay(way, d, side) {
   const { x, z, yaw } = way.spot(d),
-    // The door of a cabin is on the outside, and its rope goes on over the way for a while.
-    o = side * mix(0.55, 0.8, clamp(d / 6, 0, 1)) * (way.aside ? 0.6 : 1) + (way.aside || 0) * (1 - clamp((d - 4) / 5, 0, 1))
-  return { x: x - cos(yaw) * o, z: z + sin(yaw) * o, yaw }
+    // They step out of a cabin to the outside, where its door is, and its rope goes on over the way for a while.
+    o = side * mix(0.55, 0.8, clamp(d / 6, 0, 1)) * (way.aside ? 0.6 : 1) + (way.aside || 0) * gently(d / 3) * (1 - gently((d - 4) / 6))
+  if (!way.aside) return { x: x - cos(yaw) * o, z: z + sin(yaw) * o, yaw }
+  // So far out every corner between two points of the way would be a step to the side, so it goes round them.
+  const p = way.spot(d - 0.7),
+    q = way.spot(d + 0.7),
+    to = atan2(q.x - p.x, q.z - p.z)
+  return { x: x - cos(to) * o, z: z + sin(to) * o, yaw: to }
 }
 // Which way to look while on it.
 export const looks = ({ way, d }) => (d < way.look ? way.spot(d + 3).yaw : way.gaze)
@@ -756,7 +762,7 @@ export function moveOff(q, me, dt, ask, { floor, normal }) {
   q.v = !foot ? min(SLIDE, 2 + GAIN * q.t) : q.gear === 1 ? WALKS : q.gear ? 0 : min(SLIDE, 3 * (q.t - foot / WALKS - GEAR))
   me.stride += q.gear === 1 ? (q.d - was) / 1.6 : 0
   const { x, z, yaw } = besideWay(q.way, q.d, q.side),
-    up = q.at ? clamp(q.t / RISE, 0, 1) : 1,
+    up = q.at ? clamp(q.t / (foot ? 2 * RISE : RISE), 0, 1) : 1,
     y = floor(q.d, x, z)
   me.p.set(up < 1 ? mix(q.at.x, x, up) : x, up < 1 ? mix(q.at.y, y, up) : y, up < 1 ? mix(q.at.z, z, up) : z)
   me.yaw += wrap(yaw - me.yaw) * (1 - Math.exp(-9 * dt))
