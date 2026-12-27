@@ -164,7 +164,7 @@ export function tip(text, key) {
   if (key) queueMicrotask(() => ['pointerenter', 'focus'].forEach((on) => o.parentElement?.addEventListener(on, () => (cap.textContent = key()))))
   return o
 }
-// The round buttons at the top, for whatever has a place there in input.js. A click does what the key would. What they do and which key does
+// The round buttons in the corner of a phone, for whatever has a place there in input.js, which is hardly anything but the menu. A click does what the key would. What they do and which key does
 // it stands under the one that is pointed at.
 export function row({ press, release }) {
   const el = document.querySelector('#icons'),

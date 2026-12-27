@@ -13,13 +13,13 @@ settings
   .add({
     id: 'game.crash',
     tab: 'Game',
-    label: 'Crash into people',
-    hint: 'Other players only knock you over while you ski together, and never at a lift, in a timed run or when you have only just got up.',
+    label: 'Who you can crash into',
+    hint: 'Other players can only knock you over when you ski together.',
     type: 'choice',
     options: [
-      ['all', 'Everybody'],
-      ['folk', 'Not other players'],
-      ['off', 'Nobody'],
+      ['all', 'Everyone'],
+      ['folk', 'Only computer skiers'],
+      ['off', 'No one'],
     ],
     default: 'all',
   })

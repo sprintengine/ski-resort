@@ -30,27 +30,27 @@ const touchOnly = () => !!globalThis.matchMedia?.('(hover: none) and (pointer: c
 settings.add({
   id: 'controls.steering',
   tab: 'Controls',
-  label: 'Steering',
-  hint: 'Whose left and right the keys turn to. With the camera, you go where you look.',
+  label: 'Left and right keys',
+  hint: 'Should left mean left on your screen, or the skier’s own left?',
   type: 'choice',
   options: [
-    ['camera', 'Relative to the camera'],
-    ['skier', 'Relative to the skier'],
+    ['camera', 'Left on my screen'],
+    ['skier', 'The skier’s left'],
   ],
   default: 'camera',
   when: () => !touchOnly(), // a thumb always steers like that
 })
 for (const [name, code, label] of [
-  ['forward', 'KeyW', 'Push on'],
-  ['back', 'KeyS', 'Slow down, and go backwards'],
+  ['forward', 'KeyW', 'Go forward'],
+  ['back', 'KeyS', 'Slow down and go backward'],
   ['left', 'KeyA', 'Turn left'],
   ['right', 'KeyD', 'Turn right'],
-  ['crouch', 'Space', 'Crouch, jump and turn over in the air'],
-  ['grab', 'ShiftLeft', 'Skate off fast, and grab a ski in the air'],
-  ['shape', 'KeyQ', 'Strike a shape in the air'],
-  ['use', 'KeyE', 'Use what is here, or skip to the top of a lift'],
-  ['map', 'KeyM', 'Map'],
-  ['mute', 'KeyN', 'Sound on and off'],
+  ['crouch', 'Space', 'Crouch, jump and do tricks'],
+  ['grab', 'ShiftLeft', 'Sprint, and grab your ski in the air'],
+  ['shape', 'KeyQ', 'Do a pose in the air'],
+  ['use', 'KeyE', 'Talk, use something or skip a lift ride'],
+  ['map', 'KeyM', 'Open the map'],
+  ['mute', 'KeyN', 'Turn sound on or off'],
 ])
   action(name, code, label)
 

@@ -7,15 +7,15 @@ import { settings } from './settings.js'
 
 const V = () => new THREE.Vector3()
 export const VIEWS = [
-  ['near', 'Near'],
+  ['near', 'Close'],
   ['far', 'Far'],
   ['drone', 'Drone'],
 ]
 settings.add({
   id: 'camera.view',
   tab: 'Camera',
-  label: 'See yourself from',
-  hint: 'The drone keeps the mountains in the picture.',
+  label: 'Camera view',
+  hint: 'How close the camera is. The drone films you from the air.',
   type: 'choice',
   options: VIEWS,
   default: 'near',
