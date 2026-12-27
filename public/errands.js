@@ -84,7 +84,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
     return {
       ...{ text: out.text, gift },
       more: gift
-        ? 'You have a woolly hat. You can change it under Your rider in the menu'
+        ? 'You have a woolly hat. You can change it under Character in the menu'
         : stamp
           ? `A new stamp in the sketchbook: ${stamp.name}`
           : out.star

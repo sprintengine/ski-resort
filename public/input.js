@@ -28,7 +28,7 @@ import * as keys from './keys.js'
 
 // `code` is what the game listens for, and the key of a new player. `sends` is what a button says instead, where the key means more than
 // that: E also chooses a station from a list. `touch` is the place of its button: `big`, `second` and `third` are
-// the thumbs, `top` is the row of small ones. `pad` has its buttons in each state of the skier, by the names that `read` in pads.js
+// the thumbs, `top` is the small one in the corner, and what is under `menu` is only in there, so that the mountain has the screen to itself. `pad` has its buttons in each state of the skier, by the names that `read` in pads.js
 // gives them. `own` marks what the game can do by itself, without anybody adding it. The states are
 //   snow, air, queue (for a lift), ride, fallen, dead (over a cliff, or on the way), countdown (of a race) and photo.
 const ALL = 'snow air queue ride fallen countdown'.split(' ')
@@ -39,30 +39,30 @@ export const TABLE = {
   grab: { own: true, code: 'ShiftLeft', touch: 'second', text: 'Grab', icon: 'grab', pad: { air: 'b' } },
   shape: { own: true, code: 'KeyQ', touch: 'second', text: 'Grab, tapped twice', pad: { air: 'lb rb' } },
   skip: { own: true, code: 'KeyE', touch: 'big', text: 'Skip', icon: 'skip', pad: { ride: 'a x', countdown: 'a x' } },
-  leave: { code: 'KeyE', sends: 'Leave', touch: 'big', text: 'Leave', icon: 'leave', pad: { queue: 'b' }, label: 'Leave the queue' },
-  use: { code: 'KeyE', touch: 'third', text: 'Use', pad: { snow: 'x' }, label: 'Use what is here, or skip to the top of a lift' },
-  ball: { code: 'KeyF', touch: 'second', text: 'Snowball', icon: 'ball', pad: { snow: 'rb' }, label: 'Pick up a snowball, and throw it' },
-  sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3' }, label: 'Skate off fast' },
+  leave: { code: 'KeyE', sends: 'Leave', touch: 'big', text: 'Leave', icon: 'leave', pad: { queue: 'b' }, label: 'Leave the lift queue' },
+  use: { code: 'KeyE', touch: 'third', text: 'Use', pad: { snow: 'x' }, label: 'Talk, use something or skip a lift ride' },
+  ball: { code: 'KeyF', touch: 'second', text: 'Snowball', icon: 'ball', pad: { snow: 'rb' }, label: 'Pick up and throw a snowball' },
+  sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3' }, label: 'Sprint' },
   view: {
     code: 'KeyC',
-    touch: 'top',
+    touch: 'menu',
     text: 'View',
     pad: all('y'),
-    label: 'Near view, far view or drone',
+    label: 'Change the camera view',
     icon: 'view',
   },
   photo: {
     code: 'KeyP',
-    touch: 'top',
+    touch: 'menu',
     text: 'Camera',
     pad: { snow: 'lb', ride: 'lb', photo: 'lb' },
-    label: 'Take out the camera',
+    label: 'Take a photo',
     icon: 'camera',
   },
   map: {
     own: true,
     code: 'KeyM',
-    touch: 'top',
+    touch: 'menu',
     text: 'Map',
     pad: all('view'),
     icon: 'map',
@@ -79,7 +79,7 @@ export const TABLE = {
   take: { own: true, code: 'Space', touch: 'big', text: 'Take it', pad: { photo: 'a' } },
   close: { own: true, code: 'Escape', touch: 'third', text: 'Back', pad: { photo: 'b menu' } },
   mute: { own: true, code: 'KeyN', touch: 'menu', text: 'Sound', pad: {} },
-  voice: { code: 'KeyV', touch: 'top', text: 'Talk', pad: all('r3'), label: 'Talk to those near you', icon: 'voice' },
+  voice: { code: 'KeyV', touch: 'top', text: 'Talk', pad: all('r3'), label: 'Talk to nearby players', icon: 'voice' },
 }
 // What a button of it says to the game.
 export const sent = (name) => TABLE[name].sends || TABLE[name].code
@@ -109,7 +109,7 @@ export const input = {
     const { code, label, touch } = TABLE[name]
     added.set(name, { does, up, when, text, icon })
     if (keys.free(code) && !keys.taken(code)) keys.action(name, code, label)
-    if (name === 'sprint') keys.rename(code, 'Skate off fast, and grab a ski in the air')
+    if (name === 'sprint') keys.rename(code, 'Sprint, and grab your ski in the air')
     if (touch === 'top') for (const f of topped) f()
   },
   has: there,
@@ -148,7 +148,7 @@ export const input = {
   },
   icon: (name) => glyph(added.get(name)?.icon || TABLE[name].icon),
   // The buttons at the top, from the left, and whether each of them can be pressed now.
-  top: (mode) => ['voice', 'photo', 'view', 'map', 'menu'].filter(there).map((name) => ({ name, on: fits(name, mode) && ready(name) })),
+  top: (mode) => ['voice', 'menu'].filter(there).map((name) => ({ name, on: fits(name, mode) && ready(name) })),
   // What a button of a pad does now: the name of it, or nothing.
   button: (button, mode) =>
     Object.keys(TABLE).find((name) => TABLE[name].pad[mode]?.split(' ').includes(button) && ready(name)) || '',

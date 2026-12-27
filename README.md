@@ -70,13 +70,13 @@ The snow in the villages and round the stations is trodden down, so it is as fir
 skis have worn grooves. Everywhere else beside the runs it is deep.
 
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
-**Steering** to **Relative to the skier**, under Controls in the settings, to turn to your own left and right instead.
+**Left and right keys** to **The skier’s left**, under Controls in the settings, to turn to your own left and right instead.
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
 where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
-something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small buttons at the top take out the camera,
-where two fingers zoom, change the view, and open the map and the menu. Everything else is in there.
+something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small button in the corner opens the menu, which has
+everything else: the map, the camera, where two fingers zoom, and the other views.
 
 Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
 picture, and paints more once it knows how much the device can do. It remembers that for the next time. If the picture was ever zoomed
@@ -115,9 +115,10 @@ The way back to the top of the last lift that you took is on the map and in the 
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
-The frame limit goes as high as your screen does, because a browser draws no more often than that.
+**Invert vertical** and **Invert horizontal**, under Camera, turn the camera the other way round, for the mouse, the arrow keys, a thumb and a game pad.
+**Maximum frames per second** goes as high as your screen does, because a browser draws no more often than that.
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
-**Show the frame rate**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
+**Show frames per second**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
 
 A browser holds the sound back until you click or press a key once.
 
@@ -172,7 +173,7 @@ Your hits are counted.
 The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
 
 Friends can run into you and hit you with a snowball too, but never at the start, in a queue, on a lift, in a timed run or when you have
-only just got up, and not again and again. If you want none of it, turn off **Crash into people** or **Other players can hit you with
+only just got up, and not again and again. If you want none of it, set **Who you can crash into** to **No one**, or turn off **Other players can hit you with
 snowballs** in the settings. They count for you alone, and nobody can knock you down against them.
 
 Skis do not hold on bare rock, and nobody can climb a wall. You scrape along the front of a house, fall if you ski into it, and slide off
@@ -194,7 +195,7 @@ light blue patches are ice. Your skis slide away on them when you turn or brake,
 forcing a hard turn or a hard stop there, you fall.
 
 There is only ice when it is cold and has not snowed: on the steepest parts of the runs, and at the bottom, on the roads and between the houses of
-the villages. A label by the clock says what the snow is like, and turns blue while you are on ice:
+the villages. The menu says what the snow is like, beside the time of day:
 
 - **Good snow** is as you know it, without any ice.
 - **Fresh snow** lies on everything after a snowfall. It is soft and a little slower. By noon it is skied in, and there is no ice on that day.
@@ -215,15 +216,15 @@ know, a train only tells you the names of stations that you know, and after a cl
 took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.
 
 Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
-**Explored** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
+**Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
 trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
-With **Pick a spot** the whole map is there and you can start at any place. **Go anywhere on the map**
+With **Pick a spot** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
 
 ## Skis, a snowboard or a sledge
 
-**Your rider**, on the title and in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
+**Your character** on the title, or **Character** in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
 helmet, goggles, bag, boots, gloves and whatever is under your feet, your skin, and whether you have a bag at all. On a board you also
 choose which foot is in front. Drag the picture to turn it round. *Surprise me* puts something together for you. Everything is open from the
 start, it is kept in the browser, and your friends see you as you are. An older version of the game shows them the nearest of eight looks.
