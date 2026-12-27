@@ -45,7 +45,8 @@ export async function work(id, folder) {
     )
   const tracks = list.filter((b) => b.under === undefined && b.w === 6),
     solid = atlas([...houses, ...boxes.filter((b) => b.stops), ...tracks], 32, (b) => Math.hypot(b.w, b.d) / 2 + 8)
-  const laid = [] // the queues so far
+  const laid = [], // the queues so far
+    stuck = [] // what has no room. All of it is said at once, because a new area usually has a few
   const free = (x, z, r) => !solid.at(x, z).some((b) => apart(b, x, z) < r) && !laid.some((b) => apart(b, x, z) < r)
   const tidy = (v, n) => +v.toFixed(n),
     spots = (pts) => pts.map((p) => p.map((v) => tidy(v, 1)))
@@ -61,7 +62,10 @@ export async function work(id, folder) {
         made: (more) => (x, z) => level([...close, ...more], x, z, chunk(x, z)(x, z)),
         free: (x, z, r) => free(x, z, r) && !others.some((e) => Math.hypot(e.x - x, e.z - z) < APART),
       })
-    if (!q) throw new Error(`There is no room for the queue of ${l.id} ${l.way.name}`)
+    if (!q) {
+      stuck.push(`There is no room for the queue of ${l.id} ${l.way.name}, at ${spots([[l.low.x, l.low.z]])}`)
+      continue
+    }
     out.queues[named(l.kind, l.low)] = {
       ...{ mouth: q.mouth, pts: spots(q.pts) },
       pads: q.pads.map((p) => ({
@@ -78,7 +82,7 @@ export async function work(id, folder) {
   const off = (e, kind, name) => {
     const { from, yaw, under } = stepping(e, kind),
       o = wayOut(from, yaw, { height, free, runs, under })
-    if (!o) throw new Error(`There is no way off at ${name}`)
+    if (!o) return void stuck.push(`There is no way off at ${name}, at ${spots([[e.x, e.z]])}`)
     out.offs[named(kind, e)] = {
       to: spots([o.to])[0],
       yaw: tidy(o.yaw, 3),
@@ -95,6 +99,7 @@ export async function work(id, folder) {
     if (all.length) out.tows[named(l.kind, l.low)] = all
   }
   for (const s of trains.stations) off(s, 'rail', s.name)
+  if (stuck.length) throw new Error(stuck.join('\n'))
   return { out, said, dir }
 }
 // Where whatever hangs from a rope would be too near to the snow, away from the stations, and how high the rope has to be there.
