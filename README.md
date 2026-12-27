@@ -19,6 +19,9 @@ Mayrhofen and Davos have a lit slope each as well.
 At night the piste machines come out as well and comb the runs, and you can see their lamps from across the valley. They stop for
 whoever stands in front of them.
 
+You need not wait for the evening. **Take a break** in the menu lets the time pass in the dark until the hour that you choose, today or the next
+day, and you ski on from where you were. It works when you ski alone, because everybody who skis together shares one clock.
+
 ## Play
 
 ```sh
@@ -52,7 +55,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Skate off fast when you are slow | hold shift |
 | Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
-| Speed up on the far side of a bump, or hop | let go of space |
+| Jump, wherever you are, and speed up as well on the far side of a bump | let go of space |
+| Turn round in the air to ski backwards, or to the front again | tap W twice |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the mouse, or the arrow keys. Escape gives you the pointer back |
 | See yourself from near, from far or from a drone | C |
@@ -103,6 +107,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
+| Turn round in the air to ski backwards, or to the front again | push the left stick up twice |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the globe and the model | the right stick, and the triggers bring them nearer |
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
@@ -159,6 +164,10 @@ you were going. When you are slow, you lean forward and swing the tails round. G
 runs are quick and quiet. Beside them the snow is deep: you sink in to your knees, float up as you go faster, and swing round in long soft
 turns, because there is nothing for an edge to hold on to. There are cliffs out there, and deer.
 
+Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
+rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
+over the boards between the crosses, or under a bridge.
+
 Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
 Your own stay longest.
 
@@ -176,9 +185,12 @@ For a snowball, come within 32 m of somebody. With a mouse you aim yourself: put
 throw allows for how fast you both go. With a thumb or a pad, in the view from the drone, or when the mouse does not look round, a ring
 closes round the nearest one in front of you, and the ball finds its own way to them.
 Your hits are counted.
-It works on everybody who is on the snow: on a run, on the way to a lift or from it, in a queue or in front of a pub. Those who ski go
-down, unless they have only just got up or are nearly at their lift, and those who stand in a queue or at a table only rock on their feet.
-The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
+It works on everybody who is on the snow: on a run, on the way to a lift or from it, in a queue or in front of a pub. Whoever has not only
+just got up goes down and tumbles, gets up, and carries on. Those who stood in a queue or at a table walk back to it, and whoever misses
+their chair that way takes a later one. The people who are always there, such as Lotti and Karl, fall as well, and have something to say
+about it.
+
+The others ski down to a lift, wait in its queue and ride up again, and at the top they set off down the next run.
 
 Friends can run into you and hit you with a snowball too, but never at the start, in a queue, on a lift, in a timed run or when you have
 only just got up, and not again and again. If you want none of it, set **Who you can crash into** to **No one**, or turn off **Other players can hit you with
@@ -274,10 +286,16 @@ Crouch, let go two to four metres before the lip of a jump, and press again in t
 | forward and to the side | Misty 540 or 720 | Truck driver | Daffy |
 
 A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again if there is air
-for it. If you let go early you still come round, but more slowly, so begin early. While you hold a
+for it. If you let go of a flip early you still come round, but more slowly, so begin early. A spin that you let go of may stop half way. While you hold a
 grab, the turn that you are in goes on until it is round. Every flip, a spin, and each different grab or shape in one jump counts as
 a trick, and two of them make the jump worth twice as much, three of them three times, up to five times. The points are yours once
-you have landed. If you come down crooked you only keep half of them, and if you fall they are all gone.
+you have landed. If you come down a little crooked you only keep half of them. More than about 40 degrees off, or with your skis across the way
+that you fly, you catch an edge and fall, and they are all gone.
+
+If you land backwards, you ski on backwards. You steer as you always do, and look over your shoulder. Push forward twice in the air, without the
+trick button, to turn round to the front again, or from the front to the back. You cannot push yourself along backwards, and when you get slow
+you come round to the front by yourself.
+
 The menu has the whole list, with the keys that you have chosen. A board and a sledge have grabs and shapes of their own, on the same
 keys, and the menu shows those of what you ride.
 
@@ -358,6 +376,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   and flies into it. An address that ends in `?area=wengen` skips all of it, and `&from=murren` says where to start. The game shows the
   same model as its map. `public/picker.js` has the words round it, and `public/facts.json` the numbers in them. Run
   `node tools/facts.js` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
+- `public/ahead.js` fetches the files of the game while you look at the globe, and the land of a mountain while you look at its model. It
+  names every file that the game starts with, and `test/ahead.test.js` says when one is missing. Nothing is worked out or sent to the
+  graphics card while the globe is on its way to a mountain, see `rest` in `public/globe.js`.
 - `public/credits.js` names whoever has to be named, and `public/company.js` is the page of the desktop game for skiing on one network.
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that
@@ -416,7 +437,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   elsewhere needs a new `VERSION`.
 - `public/contact.js` knows when two people touch, how hard, and when somebody has to be left in peace. `public/clash.js` lets that happen to
   you, the crowd and your friends. Everybody decides for themselves whether they fall, and says so with `OPEN` in `public/flags.js`, so
-  nothing happens with an older version of the game or of the server. `public/dolls.js` throws the people of the crowd about.
+  nothing happens with an older version of the game or of the server. `public/dolls.js` throws everybody else about, also those who only stand there.
 - `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tow.js` makes the track under a drag lift firm and level, with ramps where it would be too steep, and `grooves` in `paint.js` draws what skis have worn into it.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
@@ -425,10 +446,12 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
+- `public/homing.js` finds a lift near the end of a way down, and the way from there into its queue.
 - `public/arrivals.js` has the people who ski down to that queue. They set off up the slope just early enough, so that nobody appears
-  behind a lift.
-- `public/departures.js` has the people who get off a lift. They ski on down a run that begins there, and go only once nobody can see them
-  or they are far away.
+  behind a lift. Whoever of the crowd is down asks for a place there with `claim`, and gets that of somebody who has not set out yet. `who`
+  of a lift says who has which place, so that the same person stands in the queue and rides up.
+- `public/departures.js` has the people who get off a lift. They ski on down a run that begins there, to the next lift where there is one, and
+  otherwise go only once nobody can see them.
 - `public/ways.js` is how you get into that queue and away from the top, at every lift. It also finds the places for the queues and the
   ways off. `onLift` in it tells whoever wants to know when you board a lift or get off, and `tops.last` is the top where you got off last.
 - `public/signs.js` puts up signposts where the ways part, and `public/boards.js` letters them. The boards are the only things that
@@ -452,7 +475,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
   of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
-- `public/clock.js` is the day that everyone shares.
+- `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
 - `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and
   `public/frost.js` whether a place is ice now. The painter and `public/ski.js` go by the same map, so what looks like ice is ice.
 - `public/music.js` chooses the song for the time of day.

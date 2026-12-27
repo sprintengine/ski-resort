@@ -173,17 +173,22 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
   const SAYS = { call: 'Wait for me!', steep: 'Not down there, please. I will find another way.' }
   // How Tim stands on the snow, in the words of the crowd.
   const shape = { ...{ x: 0, y: 0, z: 0, yaw: 0, n: [0, 1, 0], kind: 0, goofy: false, side: 1 }, p: { pull: 0, crouch: 0.3, plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 0 } }
-  // All of them as the snowballs and whoever runs into them see them, in the words of the crowd. They only rock on their feet.
-  const solid = there.all.map((o) => ({
-      ...{ ...o.who, y: 0, out: true, p: { yaw: o.who.yaw, skid: 0, speed: 0, down: 0 } },
-      rock: (much) => (o.shaken = Math.max(o.shaken, much)),
-    })),
+  // All of them as the snowballs and whoever runs into them see them, in the words of the crowd.
+  const solid = there.all.map(
+      (o) =>
+        (o.as = {
+          ...{ ...o.who, y: 0, out: true, p: { yaw: o.who.yaw, skid: 0, speed: 0, pull: 0, crouch: 0.07, still: 0, down: 0 } },
+          rock: (much) => (o.shaken = Math.max(o.shaken, much)),
+        }),
+    ),
     tim = {
+      as: shape, // whom the crowd draws
       ...{ id: 'guest', out: true, x: 0, y: 0, z: 0, p: { yaw: 0, skid: 0, speed: 0, down: 0 } },
       splat: 'Is that how one says hello up here?',
       rock: (much) => (shape.shaken = Math.max(shape.shaken || 0, much)),
     },
     around = []
+  let slid = null // how far Tim has slid in a fall
   const api = {
     get on() {
       return talk.on
@@ -193,22 +198,23 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
       around.length = 0
       for (const o of solid)
         if (Math.hypot(o.x - x, o.z - z) < 60) {
-          o.y = world.height(o.x, o.z)
+          if (!o.fall) o.y = world.height(o.x, o.z)
           around.push(o)
         }
       if (guest && guest.state !== 'lost' && Math.hypot(guest.x - x, guest.z - z) < 60) {
         Object.assign(tim, { x: guest.x, y: world.height(guest.x, guest.z), z: guest.z, name: 'Tim' })
         tim.p.yaw = guest.yaw
         tim.p.speed = guest.v
+        tim.p.down = shape.p.down
         around.push(tim)
       }
       return around
     },
     // `body` is where you are, also in a fall, and `eye` where the picture is seen from.
-    step(body, eye, dt) {
+    step(body, eye, dt, falls) {
       const job = jobOf(now),
         fallen = off() === 'down'
-      there.step(body, eye, dt, talks)
+      there.step(body, eye, dt, talks, falls)
       there.carry(job?.kind === 'carry' ? job.item : null, hero(), worn().bag)
       if (fallen && !down) {
         if (now) now.falls++
@@ -219,7 +225,13 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
         }
       }
       down = fallen
-      if (guest && now?.stage === 'back') {
+      // Tim goes on from where he gets up.
+      if (shape.fall) slid = [shape.fall.x, shape.fall.z]
+      else if (slid) {
+        if (guest) Object.assign(guest, { x: guest.x + slid[0], z: guest.z + slid[1] })
+        slid = null
+      }
+      if (guest && now?.stage === 'back' && !shape.fall) {
         Object.assign(ways, { x: body.x, y: body.y, z: body.z, on: !off() && !riding(), ride: riding() })
         const said = guests.step(guest, ways, dt, height)
         if (SAYS[said]) tell(`${job.guest.name}: ${SAYS[said]}`, 4500)
@@ -258,14 +270,19 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
     // Whoever follows you, for the crowd to draw, or nobody.
     guest() {
       if (!guest || guest.state === 'lost') return null
-      const { x, z, yaw, v, lean } = guest,
-        { p } = shape,
+      const { yaw, lean } = guest,
+        { p, fall } = shape,
+        [x, z, v] = [guest.x + (fall?.x || 0), guest.z + (fall?.z || 0), fall ? 0 : guest.v],
         moves = Math.min(1, v / 2)
       p.pull = lean * 1.6
       p.plough = 0.75 * moves
       p.crouch = 0.1 + 0.22 * moves
       p.speed = v
       return Object.assign(shape, { x, z, yaw, y: world.height(x, z), n: world.normal(x, z) })
+    },
+    // A break has let `sec` go by, which nobody holds against you.
+    rested(sec) {
+      if (now) now.at += sec
     },
     // The map has taken you somewhere.
     went() {

@@ -1,4 +1,5 @@
 // What happens before the game: the title, and then the globe that you choose a mountain from. The game is only loaded after that.
+import { fetchAll, GAME, GLOBE, leave, near } from './ahead.js'
 import { choose, exploring, linked, named, start } from './areas.js'
 import { glass } from './glass.js'
 import { drawn } from './glyphs.js'
@@ -116,13 +117,14 @@ let off = null // takes the model away from the pad
 
 // The title comes first, and the rest is fetched while it is being read.
 let coming = null
-const fetchGlobe = () => (coming ||= import('./globe.js').then((m) => m.globe(stage)))
-const ahead = () => {
-  if (!linked) fetchGlobe().catch(() => (coming = null))
-  const l = document.createElement('link')
-  l.rel = 'modulepreload'
-  l.href = 'main.js'
-  document.head.append(l)
+const fetchGlobe = () => (coming ||= import('./globe.js').then((m) => m.globe(stage, { near, left: leave })))
+const ahead = async () => {
+  if (linked) near(linked.id, start())
+  else {
+    fetchAll(GLOBE)
+    await fetchGlobe().catch(() => (coming = null))
+  }
+  fetchAll(GAME)
 }
 addEventListener('load', () => setTimeout(ahead, 100))
 
@@ -157,13 +159,6 @@ async function choice() {
   onLoaded(loaded)
   await arrived
   off()
-  // The page may stand still for a moment while the game starts. The browser moves a finished picture by itself, so the
-  // camera seems to drift on however busy the page is.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    $('#model canvas').animate(
-      { scale: [1, 1.3] },
-      { duration: 14e3, easing: 'cubic-bezier(0.3, 0.1, 0.6, 1)', fill: 'forwards' },
-    )
   return globe
 }
 // Takes the picture of the model away with one broad stroke of a brush. The edge of the stroke is a picture with bristles, a third as

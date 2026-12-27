@@ -2,7 +2,8 @@
 import * as THREE from 'three'
 import { LIFT } from './world.js'
 import * as signs from './signs.js'
-import { CHAIRS, GATES, LOAD, MOUTH, PACE, SEAT } from './queue.js'
+import { gateway, HINGE, LIFTED, raised } from './boarding.js'
+import { CHAIRS, GATES, lane, LOAD, MOUTH, PACE, SEAT } from './queue.js'
 import { coatOnly, fromRows, tint } from './paint.js'
 import { chalet, smokeAt, solidOf } from './chalet.js'
 import { beam, box, brushed, dice, dye, blend, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
@@ -115,7 +116,7 @@ export function plan(world) {
     homes.push(all)
     solid(x, z, w, d, y + h + r * 0.6, a, solidOf(all))
   }
-  // The ropes of the queue, and the posts of its gates.
+  // The ropes of the queue. The gate itself is in boarding.js.
   const from = GATES[1] + 1,
     long = MOUTH.z - from
   for (const x of [-1.5, 0, 1.5]) {
@@ -135,11 +136,6 @@ export function plan(world) {
         )
       was = [z, y]
     }
-    const g = world.height(X, GATES[1])
-    thin.push(
-      brushed(tint(box(0.24, 1.5, 0.5, X, g + 0.6, GATES[1]), ORANGE), 0.5, 0.09, 2),
-      pillow(0.34, 0.2, 0.6, SNOW, 0.6).translate(X, g + 1.38, GATES[1]),
-    )
     world.solids.push({
       x: X,
       z: (GATES[1] + MOUTH.z) / 2,
@@ -277,7 +273,8 @@ export function bigWheel() {
   return model(parts, 0.6, 0.09, 1.8)
 }
 // Two padded seats in a bent frame. The cable is at the middle, and people sit facing the other way from the backrest.
-export function chair() {
+// Without `barred` its bar is left out, because it moves: `bar` has it.
+export function chair(barred = true) {
   const R = 0.055,
     parts = [
       ...roller(0, 0.02, -0.17, 0.13),
@@ -310,22 +307,9 @@ export function chair() {
       ),
       beam([-1.24, -2.86, 0.2], [1.24, -2.86, 0.2], 0.08, 0.08, DARK),
       beam([-1.24, -2.88, -0.16], [1.24, -2.88, -0.16], 0.08, 0.08, DARK),
-      // The safety bar.
-      pipe(
-        [
-          [-1.24, -2.12, 0.5],
-          [-1.24, -2.16, 0],
-          [-1.16, -2.2, -0.34],
-          [0, -2.2, -0.38],
-          [1.16, -2.2, -0.34],
-          [1.24, -2.16, 0],
-          [1.24, -2.12, 0.5],
-        ],
-        0.042,
-        STEEL,
-      ),
     ]
   parts.push(spin(parts[5].clone(), 0).scale(-1, 1, 1))
+  if (barred) parts.push(safety())
   for (const x of [-SEAT, SEAT])
     parts.push(
       brushed(pillow(1.06, 0.2, 0.64, ORANGE, 0.35).translate(x, -2.73, 0.02), 0.34, 0.08, 2),
@@ -333,6 +317,22 @@ export function chair() {
     )
   return model(parts, 0.3, 0.045, 1.8)
 }
+const safety = () =>
+  pipe(
+    [
+      [-1.24, -2.12, 0.5],
+      [-1.24, -2.16, 0],
+      [-1.16, -2.2, -0.34],
+      [0, -2.2, -0.38],
+      [1.16, -2.2, -0.34],
+      [1.24, -2.16, 0],
+      [1.24, -2.12, 0.5],
+    ],
+    0.042,
+    STEEL,
+  )
+// The bar by itself, about the place where it turns.
+export const bar = () => model([safety().translate(0, -HINGE[0], -HINGE[1])], 0.3, 0.045, 1.8)
 // Smoke from the chimneys: a few soft strokes that rise, drift and thin out.
 function smoke(scene, homes) {
   const PUFFS = 16,
@@ -509,23 +509,29 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
   const at = (LOAD * STEPS) / whole,
     loadAt = mix(times[at | 0], times[(at | 0) + 1], at % 1),
     offAt = times[Math.round(((run - 2) * STEPS) / whole)]
-  const seat = chair()
+  const seat = chair(),
+    bare = chair(false),
+    over = bar()
   const chairs = Array.from({ length: CHAIRS }, () => {
-    const o = place(seat, 9)
+    const o = new THREE.Group(),
+      whole = place(seat, 9)
+    o.add(whole)
     scene.add(o)
-    return { o, t: 0, ticket: 0 }
+    return { o, whole, t: 0, ticket: 0 }
   })
-  // One arm across each lane, which swings away when somebody goes through.
-  const arms = [-1, 1].map((side) => {
-    const o = place(model([tint(box(1.15, 0.09, 0.09, 0.6 * side, 0, 0), 'fff0d8', 0, [1, 0, 0])], 0.3, 0.05, 2))
-    o.position.set(GATES[0], world.height(...GATES) + 1, GATES[1])
-    scene.add(o)
-    return o
-  })
-  const gate = (side, open) => {
-    const o = arms[side > 0 ? 1 : 0]
-    o.rotation.y += (side * (open ? 1.45 : 0) - o.rotation.y) * 0.15
+  // Near the stations the bar moves, so there a chair is made of two pieces.
+  const lift = (c, up) => {
+    if (up > 0 && !c.parts) {
+      c.parts = [place(bare, 9), place(over, 9)]
+      c.parts[1].position.set(0, ...HINGE)
+      c.o.add(...c.parts)
+    }
+    c.whole.visible = !(up > 0)
+    if (!c.parts) return
+    for (const p of c.parts) p.visible = up > 0
+    c.parts[1].rotation.x = LIFTED * up
   }
+  const gate = gateway(scene, world.height, [lane(-1), lane(1)], true).step
   // The number of the chair that is at the loading line. It is a whole number just as the chair gets there.
   const count = (ran) => ran * PACE - loadAt * CHAIRS
   const update = (ran, now) => {
@@ -539,7 +545,9 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
       c.up = d >= LOAD - 0.01 && d < run - 2
       c.off = d >= run - 2
       c.gone = ((u - offAt + 1) % 1) * loop // seconds since they got off
+      c.since = ((u - loadAt + 1) % 1) * loop // and since they got on
       c.ticket = Math.round(count(ran) - (u - loadAt) * CHAIRS)
+      lift(c, raised(d, run, bend))
       c.o.position.set(p.x, p.y, p.z)
       c.o.rotation.set(0, p.a, d > 30 && d < run - 30 ? 0.03 * Math.sin(now / 900 + i) : 0)
     })

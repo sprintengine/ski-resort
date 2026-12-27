@@ -1,9 +1,10 @@
 // Buildings, for whoever runs into them and for the camera, which must not look through them. Each one is made of parts: walls, a
 // roof that slopes and stands out over them, and balconies. A part is a box that is turned about y, as three.js does it, and goes
 // from `low` to `top`. A part with a `pitch` is a roof: its top falls away from its ridge, which lies along the depth of the part,
-// by `pitch` for every metre. Nothing here draws.
+// by `pitch` for every metre. The top of a part with a `rise` goes up by that much for every metre along its depth, and a `deck` stops
+// nobody who goes under it: it is only there to come down on. Nothing here draws.
 const { abs, ceil, cos, floor, hypot, max, min, sin } = Math
-export const topAt = (b, u) => (b.pitch ? b.top - abs(u) * b.pitch : b.top)
+export const topAt = (b, u, v = 0) => (b.pitch ? b.top - abs(u) * b.pitch : b.rise ? b.top + v * b.rise : b.top)
 // Where a place is from the middle of a part, across it and along it.
 const across = (b, x, z) => (x - b.x) * b.c - (z - b.z) * b.s,
   along = (b, x, z) => (x - b.x) * b.s + (z - b.z) * b.c
@@ -26,9 +27,10 @@ export function solidity() {
   }
   // Whether somebody touches a part, and nothing else is asked.
   const touches = (b, x, y, z, r, tall) => {
-    if (y + tall <= b.low) return false
-    const u = across(b, x, z)
-    return abs(u) < b.w / 2 + r && abs(along(b, x, z)) < b.d / 2 + r && y < topAt(b, u) - STEP
+    if (b.deck || y + tall <= b.low) return false
+    const u = across(b, x, z),
+      v = along(b, x, z)
+    return abs(u) < b.w / 2 + r && abs(v) < b.d / 2 + r && y < topAt(b, u, v) - STEP
   }
   let look = 0 // counts the times that `sight` was asked, so that it looks at every part once
   // One side of a part cuts off what lies outside of it. `f` and `g` are how far outside the two ends are.
@@ -88,34 +90,37 @@ export function solidity() {
           s.seen = look
           const [u, v, p, q] = [across(s, a.x, a.z), along(s, a.x, a.z), across(s, b.x, b.z), along(s, b.x, b.z)]
           // Whoever is inside of something already sees what is in there.
-          if (abs(u) < s.w / 2 && abs(v) < s.d / 2 && a.y > s.low && a.y < topAt(s, u)) continue
+          if (abs(u) < s.w / 2 && abs(v) < s.d / 2 && a.y > s.low && a.y < topAt(s, u, v)) continue
           from = 0
           to = 1
           for (const k of [-1, 1]) {
             cut(k * u - s.w / 2 - near, k * p - s.w / 2 - r)
             cut(k * v - s.d / 2 - near, k * q - s.d / 2 - r)
             const m = k * (s.pitch || 0)
+            if (s.rise) continue
             cut(a.y - s.top + u * m - near, b.y - s.top + p * m - r)
           }
+          if (s.rise) cut(a.y - topAt(s, u, v) - near, b.y - topAt(s, p, q) - r)
           cut(s.low - a.y - near, s.low - b.y - r)
           if (from < to && from < first) first = from
         }
       return first
     },
-    // Every part that is within `r` of a place, for whoever draws their shadows.
+    // Every part of a building that is within `r` of a place, for whoever draws their shadows.
     near(x, z, r) {
       const all = new Set()
       for (let i = floor((x - r) / SQUARE); i <= floor((x + r) / SQUARE); i++)
         for (let j = floor((z - r) / SQUARE); j <= floor((z + r) / SQUARE); j++)
-          for (const b of squares.get(i * 65536 + j) || NONE) if (b.w >= THIN || b.d >= THIN) all.add(b)
+          for (const b of squares.get(i * 65536 + j) || NONE) if (!b.track && (b.w >= THIN || b.d >= THIN)) all.add(b)
       return all
     },
     // Whether a point in the air is in something or within `r` of it.
     within: (x, y, z, r = 0) =>
       at(x, z).some((b) => {
-        const u = across(b, x, z)
+        const u = across(b, x, z),
+          v = along(b, x, z)
         return (
-          abs(u) < b.w / 2 + r && abs(along(b, x, z)) < b.d / 2 + r && y > b.low - r && y < topAt(b, min(abs(u), b.w / 2)) + r
+          abs(u) < b.w / 2 + r && abs(v) < b.d / 2 + r && y > b.low - r && y < topAt(b, min(abs(u), b.w / 2), v) + r
         )
       }),
     // The top of whatever is over a place and big enough to stand on, as [its height, the part]. There may be nothing.
@@ -124,9 +129,10 @@ export function solidity() {
         high = -Infinity
       for (const b of at(x, z)) {
         if (b.w < 2 || b.d < 2) continue
-        const u = across(b, x, z)
-        if (abs(u) > b.w / 2 || abs(along(b, x, z)) > b.d / 2 || topAt(b, u) <= high) continue
-        high = topAt(b, u)
+        const u = across(b, x, z),
+          v = along(b, x, z)
+        if (abs(u) > b.w / 2 || abs(v) > b.d / 2 || topAt(b, u, v) <= high) continue
+        high = topAt(b, u, v)
         best = b
       }
       return best && [high, best]

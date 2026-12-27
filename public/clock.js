@@ -17,6 +17,13 @@ export const hourAt = (sec) => {
   const late = t - DAY - EVENING
   return late < 0 ? LATE + (late / EVENING) * (LATE - 17) : (LATE + (late / (NIGHT - EVENING)) * (32 - LATE)) % 24
 }
+// The other way round: how many seconds after `sec` it is `hour` for the next time, from 0 to 24.
+export function until(sec, hour) {
+  const late = (hour + 24 - LATE) % 24, // hours after the last lift
+    at = hour >= 8 && hour < 17 ? ((hour - 8) / 9) * DAY : hour >= 17 && hour < LATE ? DAY + ((hour - 17) / (LATE - 17)) * EVENING : DAY + EVENING + (late / (32 - LATE)) * (NIGHT - EVENING),
+    all = DAY + NIGHT
+  return (((at - sec) % all) + all) % all
+}
 export const untilLast = (sec, { closes } = BY_DAY) => closes - (sec % (DAY + NIGHT))
 export const liftOpen = (sec, hours) => untilLast(sec, hours) > 0
 export const liftRuns = (sec, { empties } = BY_DAY) => sec % (DAY + NIGHT) < empties - 0.1

@@ -9,6 +9,7 @@ import { steady as tripodFor } from './steady.js'
 import { choice, EASED, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
+import { breaks } from './break.js'
 import { freeze, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
 import {
   calm,
@@ -17,10 +18,12 @@ import {
   newSkier,
   press as pressFor,
   rocky,
+  stony,
   slant,
   SOON,
   step,
   sunk,
+  leads,
   tapped,
   tumbled as drops,
   topple,
@@ -31,10 +34,11 @@ import { dyes, KINDS, load as lastLook, save as keepLook, nearest as likest, pac
 import { joints, newBones, place as placed, tumbled } from './riders.js'
 import { arrivals } from './arrivals.js'
 import { departures } from './departures.js'
-import { at as whereabouts, attend, patience, populate, spread, swerve } from './crowd.js'
+import { at as whereabouts, attend, patience, populate, restsIn, spread, swerve } from './crowd.js'
+import { LEAST as PAUSE } from './homing.js'
 import { clashes } from './clash.js'
 import { atMost } from './contact.js'
-import { dolls } from './dolls.js'
+import { dolls, strays } from './dolls.js'
 import { PUSH, snowballs } from './snowballs.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
 import { facing, ragdoll, skier, stand, towardsView } from './skier.js'
@@ -63,6 +67,7 @@ import { look as through, view } from './views.js'
 import * as lens from './photo.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
+import { bracing, passes, seatAt } from './boarding.js'
 import * as stream from './stream.js'
 import * as riding from './rides.js'
 import { nightshift } from './nightshift.js'
@@ -91,6 +96,7 @@ import { chatter, pubsOf } from './pubs.js'
 import * as night from './night.js'
 import { floodlights } from './floodlights.js'
 import { loaded } from './loading.js'
+import { stone } from './stone.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -124,6 +130,7 @@ async function atHome() {
   const { lines, pictures, trodden, B, drawn } = await next()
   worker.terminate()
   paint.setup(Object.assign(world, { B }), pictures)
+  world.stone = stone(world, pictures.drifts, false)
   paint.setTracks(trodden)
   world.B = world.T = null // only the painter needs them, and it lets go of them as well
   drawOn(drawn)
@@ -140,6 +147,7 @@ async function elsewhere() {
   planned.stands.clear.push(...night.felled(masts))
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
+  world.stone = stone(world, place.pictures.drifts, true)
   drawOn(place.drawn)
   return { world, built: null, lines: [], planned, homes: place.village, beams, masts }
 }
@@ -294,13 +302,19 @@ const CROWD = WIDE ? 2400 : 800, // friends would not see the same people if thi
   GUEST = LOOKS + 1,
   ways = lines.filter((l) => l.path),
   // Where people queue, for everybody who skis past.
-  queues = (planned ? planned.lifts.filter((l) => l.loop).map((l) => l.lanes) : built ? [[queue.lane(-1), queue.lane(1)]] : []).map(queue.filled)
+  goals = (planned ? planned.lifts.filter((l) => l.loop) : built ? [{ lanes: [queue.lane(-1), queue.lane(1)] }] : []).map(({ lanes }) => ({ lanes })),
+  queues = goals.map(({ lanes }) => queue.filled(lanes))
 const crowd = await populate(CROWD, {
-  ...{ runs: world.runs, ways, lines: queues, breathe },
+  ...{ runs: world.runs, ways, lines: queues, queues: goals, breathe },
   height: world.coarse || world.height, // the same on every machine, whatever ground has come
   clear: world.clear,
 })
-for (const [i, o] of crowd.entries()) Object.assign(o, { outfit: i % LOOKS, goofy: o.side < 0, p: {}, n: [0, 1, 0], trail: newTrail() })
+// Each is dressed like somebody who rides the same, so that they are still the same person in a queue and on a chair.
+for (const [i, o] of crowd.entries()) {
+  const goofy = o.side < 0,
+    like = people.flatMap((q, n) => (q.kind === o.kind && (q.kind !== 1 || !!q.goofy === goofy) ? [n] : []))
+  Object.assign(o, { outfit: like.length ? like[i % like.length] : i % LOOKS, goofy, p: {}, n: [0, 1, 0], trail: newTrail() })
+}
 // Everybody but you and your friends is drawn in one go, near or far. These are the poses that any of them can take, the same ones for each
 // kind of rider: 33 leans from one side to the other, the same while they brake, a fall to each side with getting up again, and
 // what they do when they are not on their way down. Whoever is close by has a row of their own after those.
@@ -312,7 +326,9 @@ const LEANS = 33,
   // On a chair, behind a bar, waiting on foot, with their things beside them in a cabin, walking with them, and at rest beside a run.
   STILLS = { sit: { sit: 1 }, stand: { crouch: 0.07 }, walk: { crouch: 0.07, walk: 1 }, carry: { crouch: 0.05, carry: 1 }, haul: { carry: 1, pole: 1, stride: 0.05 }, rest: { crouch: 0.07, rest: 1 } },
   ROW = Object.fromEntries(Object.keys(STILLS).map((how, i) => [how, STILL + i])),
-  BLOCK = STILL + Object.keys(STILLS).length,
+  SITS = STILL + Object.keys(STILLS).length, // from their feet onto a chair
+  SITTING = 7,
+  BLOCK = SITS + SITTING,
   // Beginners on skis are in a snowplough, those on a board slide down across the hill, and on a sledge both heels are in the snow.
   BRAKING = [{ spread: 0.8 }, { skid: 1.1, brake: 0.6 }, { brake: 1 }],
   // A block for each kind, and one more for those who have their right foot in front on a board.
@@ -341,6 +357,7 @@ blocks.forEach(({ name, kind, goofy }, k) => {
   }
   for (const [k, side] of [-1, 1].entries())
     for (let i = 0; i < FALL; i++) pack.pose(row + FALLS + k * FALL + i, placed(tumbled((i / (FALL - 1)) * 2, side, name), frameOf))
+  for (let i = 0; i < SITTING; i++) pose(row + SITS + i, { goofy, crouch: 0.07, walk: 1, sit: i / (SITTING - 1) }, kind)
   for (const how in STILLS) pose(row + ROW[how], { goofy, ...STILLS[how] }, kind)
 })
 for (let i = 0; i < LOOKS; i++) pack.look(i, dyes(people[i]), people[i].bag)
@@ -348,7 +365,8 @@ pack.look(GHOST, dyes(stranger(0)).map(() => 'bfe4ff'))
 pack.look(GUEST, dyes({ colours: [26, 8, 16, 3, 1, 2, 20, 22], skin: 0 }), false)
 const HOURS = night.hoursOf('home') // when the lift of the first mountain runs
 // The people in the queue, from the seat backwards, in the left lane and the right one.
-const PEOPLE = new Map()
+const PEOPLE = new Map(),
+  WHO = new Map() // those of them who have skied down to it from further up, see queue.js
 let lanes = [[], []],
   chairs = 0 // how many have gone
 function moveQueue(now, dt) {
@@ -356,7 +374,7 @@ function moveQueue(now, dt) {
   const seen = new Set(),
     gates = [false, false]
   if (!built) return
-  lanes = [-1, 1].map((side) => queue.people(now, side, held, HOURS))
+  lanes = [-1, 1].map((side) => queue.people(now, side, held, HOURS, WHO))
   lanes.forEach((all, i) => {
     const l = queue.lane(i ? 1 : -1),
       here = wait?.lane === l && wait.mode !== 'off',
@@ -369,7 +387,9 @@ function moveQueue(now, dt) {
         o = PEOPLE.get(key) || { outfit: c.p.outfit, s: want, stride: 0, how: 'walk' }
       PEOPLE.set(key, o)
       seen.add(key)
-      const s = line.least(c, o.s + (want - o.s) * ease(5, dt)),
+      // Whoever lies in the snow keeps their place, and lets the chairs go that would come too soon for them.
+      if (queue.misses(o, c.ticket - now)) held.add(c.ticket * l.side)
+      const s = line.least(c, o.fall ? o.s : Math.max(o.s + (want - o.s) * ease(5, dt), o.s - queue.HURRY * dt)),
         gone = Math.abs(s - o.s)
       o.s = s
       o.push = clamp((gone / Math.max(dt, 0.001)) * 1.5, 0, 1)
@@ -379,15 +399,29 @@ function moveQueue(now, dt) {
         aside = here && wait.mode === 'quit' ? l.side * queue.yields(s - wait.s) : 0
       at.x -= Math.cos(at.yaw) * aside
       at.z += Math.sin(at.yaw) * aside
+      if (strays(o, at)) Object.assign(o, { push: 0.8, stride: o.stride + dt })
       Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
       o.d = Math.hypot(o.x - cam.position.x, o.z - cam.position.z)
-      if (Math.abs(s - queue.gateAt(l)) < 1 && o.push > 0.1) gates[i] = true
+      // Whoever is next gets ready to sit down.
+      o.sit = s < 0.3 ? bracing((c.ticket - now) / queue.PACE) : 0
+      if (passes(l, s, c.ticket - now, o.push > 0.1)) gates[i] = true
     }
   })
-  if (wait?.mode === 'lane' && Math.abs(wait.s - queue.gateAt(wait.lane)) < 1 && wait.v > 0.3)
+  if (/lane|quit/.test(wait?.mode) && passes(wait.lane, wait.s, wait.mode === 'lane' ? wait.ticket - now : 9, Math.abs(wait.v) > 0.3))
     gates[wait.lane.side > 0 ? 1 : 0] = true
-  gates.forEach((open, i) => lift.gate(i ? 1 : -1, open))
+  lift.gate(gates, cam.position, dt)
   for (const k of PEOPLE.keys()) if (!seen.has(k)) PEOPLE.delete(k)
+}
+// Where somebody is on a chair, and how far they sit. `late` is where they stood when it came, if that was not quite their place.
+function onSeat(c, seat, late) {
+  const [x, z] = queue.lane(seat).pts[0],
+    { sit, at } = seatAt(seat, c.up ? c.since : 1e9, c.since < 2 ? world.height(x, z) - c.o.position.y : -3.2, late)
+  return {
+    sit,
+    p: V(...at)
+      .applyEuler(c.o.rotation)
+      .add(c.o.position),
+  }
 }
 // Whoever got on each chair is sitting on it, unless a player has that seat.
 function fillChairs(taken) {
@@ -403,11 +437,9 @@ function fillChairs(taken) {
     for (const i of [0, 1]) {
       const outfit = got[i].get(c.ticket)
       if (outfit === undefined || taken.has(`${lift.chairFor(c.ticket)} ${i}`)) continue
-      const p = V(queue.SEAT * (i ? 1 : -1), -3.15, -0.25)
-          .applyEuler(c.o.rotation)
-          .add(c.o.position),
+      const { p, sit } = onSeat(c, queue.SEAT * (i ? 1 : -1)),
         n = V(0, 1, 0).applyEuler(c.o.rotation)
-      show({ x: p.x, y: p.y, z: p.z, yaw: c.o.rotation.y + Math.PI, n: [n.x, n.y, n.z], outfit, how: 'sit' })
+      show({ x: p.x, y: p.y, z: p.z, yaw: c.o.rotation.y + Math.PI, n: [n.x, n.y, n.z], outfit, how: 'sit', sit })
     }
   }
 }
@@ -424,7 +456,7 @@ function show(o) {
   const what = pack.sees(o.x, o.y, o.z)
   if (!what) return
   o.d = hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z)
-  if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01) || (o.how === 'haul' && (o.push > 0.01 || o.carry < 1)))) close.push(o)
+  if (what === 2 && o.d < 80 && (o.doll || !o.how || (o.how === 'walk' && o.push > 0.01) || (o.how === 'haul' && (o.push > 0.01 || o.carry < 1)))) close.push(o)
   else paintOne(o, (o.own = false))
 }
 // A place in a strip of poses, from 0 to 1, lies between two of its rows.
@@ -442,26 +474,28 @@ function paintOne(o, own) {
     rocks = o.shaken > 0 ? 0.3 * o.shaken * Math.sin(o.shaken * 14) : 0,
     s = Object.assign(shown_, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, n: o.n, look: o.outfit, kind, roll: 0, next: 0, blend: 0 })
   s.there = (o.there ?? 1) * clamp((d - 1.6) / 1.4, 0, 1) * clamp((1450 - d) / 200, 0, 1) // a helmet right at the eye would fill the picture
+  if (o.doll && own) {
+    Object.assign(s, { yaw: 0, n: UPRIGHT, row: FIRST + live++ })
+    pack.pose(s.row, placed(tumbling.pose(o), frameOf))
+    return pack.put(s)
+  }
+  if (o.p?.down) return strip(s, block + FALLS + (o.side > 0 ? FALL : 0), FALL, o.p.down / 2), pack.put(s)
   if (how) {
     // Whoever has it in their hands stands with it as in a cabin when they wait, and is on it again when they have put it on.
     const { carry = 1, push } = o,
       hauls = how === 'haul'
     s.row = block + ROW[!hauls ? how : carry < 0.5 ? 'stand' : push > 0.3 ? how : 'carry']
+    // Between their feet and a chair.
+    if ((how === 'sit' || how === 'walk') && o.sit > 0 && o.sit < 1 && !own) strip(s, block + SITS, SITTING, o.sit)
     s.roll = rocks
-    if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: push, stride: o.stride, ...(hauls ? { carry } : { walk: 1 }) }, kind)
+    if (own) pose((s.row = FIRST + live++), { goofy, sit: how === 'walk' && o.sit < 1 ? o.sit : 0, crouch: 0.08, pole: push, stride: o.stride, ...(hauls ? { carry } : { walk: 1 }) }, kind)
   } else {
     const { p } = o
-    if (o.doll && own) {
-      Object.assign(s, { yaw: 0, n: UPRIGHT, row: FIRST + live++ })
-      pack.pose(s.row, placed(tumbling.pose(o), frameOf))
-      return pack.put(s)
-    }
-    if (p.down) return strip(s, block + FALLS + (o.side > 0 ? FALL : 0), FALL, p.down / 2), pack.put(s)
     s.roll = -p.pull * 0.4 + rocks
     if (own) {
       const face = turned(o.x, o.z, o.yaw, p.speed) * clamp((80 - d) / 25, 0, 1) * (1 - p.still), // the others all face straight on
         rest = clamp(p.still * 2 - 1, 0, 1)
-      pose((s.row = FIRST + live++), { goofy, crouch: p.crouch, spread: p.plough, brake: p.brake || p.slip * 0.6, skid: face, rest, ...leaning(p.pull) }, kind)
+      pose((s.row = FIRST + live++), { goofy, crouch: p.crouch, spread: p.plough, brake: p.brake || p.slip * 0.6, skid: face, rest, pole: p.push || 0, stride: p.stride || 0, pace: (p.pace || 0) * 0.8, ...leaning(p.pull) }, kind)
     } else if (p.still > 0.7) s.row = block + ROW.rest
     else strip(s, block + (p.plough || p.slip || p.brake > 0.5 ? BRAKES : 0), LEANS, p.pull * 0.5 + 0.5)
   }
@@ -494,6 +528,37 @@ const sight = { x: 1e9, y: 0, z: 0, sec: 0 }, // where the picture was seen from
   sees = { seen: noticed, near: within, anew: true, dt: 0, tired },
   nearby = [], // those of the crowd who are within 60 m, for whoever wants to run into them
   beside = [] // and everybody else on the snow there: on the way to a lift or from it, and in a queue
+// Whoever comes down to a lift asks for a place in its queue some time before, and goes there once they have come to rest. From then on arrivals.js has
+// them, and then the queue, the lift and departures.js. Their next lap begins when nobody sees it.
+const ASKS = 70, // seconds before they are there
+  LIFTS = 900, // metres from the lift, where somebody could see it
+  soon = { lap: 0, left: 0 }
+function homewards(o, sec) {
+  const lift = inflow?.list[o.way.to],
+    next = 0.4 + (0.2 * o.outfit) / LOOKS
+  o.asks = sec + next
+  if (!lift || hypot(lift.x - cam.position.x, lift.z - cam.position.z) > LIFTS) return
+  restsIn(o, sec, soon)
+  let { lap, left } = soon
+  // They are still down there from the last one, because somebody looks.
+  if (o.out && o.on < lap) [lap, left] = [o.on, -1]
+  if (left > ASKS || o.went === lap || (!o.out && !outAt(o, sec + left - o.done))) return
+  if (o.slot && o.slotted !== lap) o.slot = null
+  o.slot ??= inflow.claim(o.way.to, Math.max(0, left) + PAUSE + o.way.trek, o.outfit)
+  o.slotted = lap
+  if (left > 0) o.asks = sec + Math.min(next, left + 0.02)
+  if (!o.slot || left > 0) return
+  if (!o.out) whereabouts(o, sec, o.p)
+  if (o.p.down || o.p.still < 1) return
+  inflow.sets(Object.assign(o, { there: o.out ? o.there : 0 }), o.slot)
+  Object.assign(o, { went: lap, on: null, out: false, there: 0, slot: null, aside: 0, trail: newTrail() })
+}
+// Nobody turns faster than this, in radians a second, however slowly they go.
+const SWINGS = 4.5
+const turnsTo = (o, yaw, dt) => {
+  const d = Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw))
+  return o.yaw === undefined || !dt || Math.abs(d) < SWINGS * dt || !o.here ? yaw : o.yaw + Math.sign(d) * SWINGS * dt
+}
 function moveCrowd(sec, taken) {
   pack.begin(cam)
   live = 0
@@ -528,6 +593,7 @@ function moveCrowd(sec, taken) {
   }
   let histories = 3 // the tracks of those who have just come near are worked out for so many of them in one picture
   for (const o of crowd) {
+    if (o.way.to !== undefined && (!(sec < o.asks) || o.asks > sec + 2)) homewards(o, sec)
     // Nobody has to know where somebody is all the time who is out of the picture and a long way off. They are looked for again after
     // `o.rests`, each at a moment of their own, or as soon as they could be about to come into it.
     if (sec < o.rests && !sees.anew && !(o.out && pack.sees(o.x, o.y, o.z, 6))) continue
@@ -541,6 +607,7 @@ function moveCrowd(sec, taken) {
     o.out = o.there > 0
     if (!o.out) {
       o.rests = sec + 0.3 + (0.3 * o.outfit) / LOOKS
+      o.here = false
       if (o.trail.last) o.trail = newTrail()
       continue
     }
@@ -561,7 +628,8 @@ function moveCrowd(sec, taken) {
     // Whoever is close by sinks into deep snow as you do.
     o.y = world.height(p.x, p.z) - (d < 60 ? sunk(deepAt(world, p.x, p.z), p.speed) * clamp((60 - d) / 15, 0, 1) : 0)
     o.n = world.normal(p.x, p.z)
-    o.yaw = p.yaw
+    o.yaw = turnsTo(o, p.yaw, sees.dt)
+    o.here = true
     show(o)
   }
   // Those who are on their way to a queue, or have come up with a lift. They take no part in a collision, but they make way, and a snowball
@@ -579,7 +647,7 @@ function moveCrowd(sec, taken) {
     ;({ kind: o.kind, goofy: o.goofy } = people[o.outfit])
     if (d < reach && !o.how) follows(o, p, snowTime, d < 25, d)
     else if (o.trail.last) o.trail = newTrail()
-    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw }))
+    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: turnsTo(o, p.yaw, sees.dt), here: true }))
   }
   inflow?.step(eye, sees, passes)
   outflow?.step(sec, eye, sees, passes)
@@ -780,6 +848,9 @@ function heard(what, how, cause) {
     doll.bumped = bumped
     doll.rock = cause === 'rock'
     doll.iced = cause === 'ice'
+    if (cause === 'edge') tell('You caught an edge. Land with your skis along the way that you go')
+    doll.railed = cause === 'track' || cause === 'train' ? cause : ''
+    if (cause === 'track') doll.over = { x: v.x, z: v.z }
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
     look.squash = clamp(how / 9, 0, 1)
@@ -855,7 +926,7 @@ function boom(dt) {
 // A turn in deep snow throws it up over the tips, past the head and into the camera.
 function faceShot(much, v) {
   tread(0.5 * much)
-  const ahead = V(Math.sin(me.yaw), 0, Math.cos(me.yaw)),
+  const ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
     any = () => Math.random() - 0.5,
     n = (quality.close ? 100 : 34) * much
   for (let i = 0; i < n; i++) {
@@ -877,7 +948,7 @@ function trails(dt) {
   if (me.air || me.v.lengthSq() < 0.5) return offSnow(path)
   const speed = me.v.length(),
     { deep } = me,
-    ahead = V(Math.sin(me.yaw), 0, Math.cos(me.yaw)),
+    ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
     right = V(ahead.z, 0, -ahead.x),
     fast = clamp(speed / 12, 0, 1.6),
     bite = clamp((me.side - 2.2) / 6, 0, 1) + me.plough * 0.35 + (me.mode === 'stop' ? 0.6 : 0),
@@ -986,6 +1057,7 @@ function goOn() {
 }
 function standAt({ x, z, yaw = 0 }) {
   put(x, z, yaw, 2)
+  world.rails?.aside(me.p)
   world.wall(me.p, 0.8)
   me.p.y = world.height(me.p.x, me.p.z)
 }
@@ -1057,13 +1129,15 @@ function getUp() {
   let { x, z } = doll.hip
   clash.peace.rose(clash.t)
   // Whoever lies on rock gets up at the foot of it.
-  for (let i = 0; i < 60 && rocky(world, x, z); i++) {
+  for (let i = 0; i < 80 && stony(world, x, z); i++) {
     const n = world.normal(x, z),
       l = Math.hypot(n[0], n[2])
     x += (n[0] / l) * 1.5
     z += (n[2] / l) * 1.5
   }
-  me.p.set(x, 0, z)
+  me.p.set(x, world.height(x, z), z)
+  // Whoever fell on the railway gets up beside it, on the side that they were going to.
+  world.rails?.aside(me.p, doll.over)
   world.wall(me.p, 0.8)
   me.p.y = world.height(me.p.x, me.p.z)
   const n = world.normal(me.p.x, me.p.z)
@@ -1130,6 +1204,13 @@ const goodbye = (id) => {
     clash.forget(id)
   }
 }
+// The clock has been put to another hour, so nobody keeps the place in a queue that they had at the old one.
+function jumped() {
+  frames = 0
+  clash.anew()
+  inflow?.anew()
+  for (const o of crowd) Object.assign(o, { slot: null, went: undefined, asks: 0 })
+}
 // Goes to the mountain that everyone shares. The answer is empty when it worked, and otherwise says why it did not.
 const FULL = 'The shared mountain is full, so you are skiing alone'
 const join = (name) =>
@@ -1145,8 +1226,7 @@ const join = (name) =>
           if (Math.abs(s + 40 - seconds()) < 1.5) return
           base = s + 40
           baseAt = performance.now()
-          frames = 0
-          clash.anew()
+          jumped()
         },
         refused: (why) => done(why === 1013 ? FULL : 'The others could not be reached, so you are skiing alone'),
         all: (l) => l.forEach(welcome),
@@ -1220,6 +1300,7 @@ function tellNow(s) {
   s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[part - 1], part, worn.skin, worn.hat)
   net.send(s)
 }
+const OVER = 0.95 // how far round somebody looks who skis backwards
 const HOP = 0.1 // how far the skis come off the snow in a flick
 function report(now) {
   if (!net || now - sent < 66) return
@@ -1293,7 +1374,8 @@ function showFriends(now, dt) {
       p = V(x, y, z),
       last = f.p || p
     const chair = onChair(f)
-    if (chair) p.copy(lift.chairs[chair.i].o.position).add(V(chair.seat, -3.15, -0.25))
+    const place = chair && onSeat(lift.chairs[chair.i], chair.seat)
+    if (chair) p.copy(place.p)
     const seat = flags & ELSEWHERE ? rides?.friend(f.id, f.reports.at(-1).s.slice(4, 9), f.o) : false
     f.o.visible = seat !== null
     if (seat) p.copy(f.o.position)
@@ -1317,7 +1399,7 @@ function showFriends(now, dt) {
       if (chair) {
         f.o.position.copy(p)
         f.o.rotation.set(0, Math.PI, 0)
-        f.o.pose({ sit: 1 })
+        f.o.pose({ sit: place.sit })
       } else if (flags & PHOTO) {
         stand(f.o, p, V(...world.normal(x, z)), yaw)
         f.o.pose({ crouch: 0.08 })
@@ -1346,7 +1428,7 @@ function showFriends(now, dt) {
                 ...f.look,
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
-                spread: f.spread,
+                spread: f.v.x * Math.sin(yaw) + f.v.z * Math.cos(yaw) < 0 ? -f.spread : f.spread,
                 brake: f.o.kind === 'board' ? clamp(Math.abs(Math.sin(f.skid)) * 1.5 - 0.7, 0, 1) : 0,
               },
         )
@@ -1450,6 +1532,7 @@ function hint(sec) {
   if (dead) return ''
   if (doll?.iced) return 'Turn gently on the ice, or wait until you are over it'
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
+  if (doll?.railed && doll.age < 4) return doll.railed === 'train' ? 'Trains do not stop for skiers' : 'Keep off the railway, and cross it only where there are boards'
   if (doll?.words && doll.age < 2.6) return doll.words
   if (doll) return canRise() && !touch.on ? 'Press <b>space</b> to get up' : ''
   if (wait) return wait.hint
@@ -1552,7 +1635,8 @@ pad.gone(() => {
 let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
-const NO_WISH = steer(0, 0)
+const NO_WISH = steer(0, 0),
+  round = { held: '', last: '', at: 0, time: 0 } // the same for forward, which turns them round in the air
 let took = null // where the thumb was when they left the snow, until it moves
 function byThumb() {
   if (me.air) {
@@ -1567,7 +1651,7 @@ const gazes = new THREE.Vector3()
 function towards({ x, y }) {
   // The drone has a view of its own.
   if (view.now === 'drone') cam.getWorldDirection(gazes)
-  return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, me.yaw)
+  return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, leads(me))
 }
 // The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
 // moved, and they do what they always do.
@@ -1597,6 +1681,10 @@ function asked(dt = 0) {
     back = keyed ? keyed.back : !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
+    // `tapped` only knows back, so this is told of forward as if it were that. It listens on the snow as well, or a key that has been
+    // held since then would count as the first push.
+    push = pad.on ? -pad.y : touch.on ? -touch.y : 0,
+    about = !!tapped(round, 0, Math.max(key.KeyW ? 1 : 0, push), dt, pad.on || touch.on ? SOON.stick : SOON.keys) && me.air,
     // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
     grab = !!(key.ShiftLeft || key.ShiftRight),
     fresh = (k) => key[k] && from[k] !== 'air',
@@ -1611,6 +1699,7 @@ function asked(dt = 0) {
     forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
     back,
     round: !!thumb.round,
+    about,
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,
@@ -1774,7 +1863,8 @@ function toggleMap() {
 let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
-const waits = (starts = race.holds) => !!(map || pause.on || glass.on || input.waits || board.holds || errands.on || fate || starts)
+let resting = false // during a break
+const waits = (starts = race.holds) => !!(map || pause.on || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
 const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
 settings.on('camera.view', () => document.body.classList.toggle('drone', view.now === 'drone'))
@@ -1930,6 +2020,17 @@ function outside() {
 // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
 let joining = false
 const alone = () => !(net || joining || wait || ride || rides?.on)
+// Why nobody can take a break now, or nothing.
+const noBreak = () =>
+  net || joining
+    ? 'Everybody here shares one clock, so you can only take a break when you ski alone.'
+    : race.on || race.holds
+      ? 'Finish your timed run first, or give it up.'
+      : ride || wait || rides?.on
+        ? 'You can take a break once you are off the lift.'
+        : doll || dead || inAir()
+          ? 'You can take a break once you are back on your feet.'
+          : ''
 async function invite() {
   joining = true
   await together(myName)
@@ -1955,6 +2056,10 @@ const pause = menu({
       globalThis.desktop
         ? { text: 'Ski together', icon: 'together', place: 'apart', does: meet, stays: true }
         : alone() && { text: 'Ski together', icon: 'together', place: 'apart', does: invite },
+      {
+        ...{ text: 'Take a break', icon: 'rest', place: 'apart', stays: true },
+        does: () => pause.page('Take a break', breaks({ seconds, not: noBreak, take: (hour) => (pause.close(), takeBreak(hour)) })),
+      },
       // The cross on their card needs the pointer, which the mouse look has taken.
       lessons?.showing && { text: 'Skip the tutorial', icon: 'lessons', place: 'small', does: () => (lessons?.dismiss(), pause.close()) },
       { text: 'Choose another mountain', icon: 'mountain', place: 'small', does: () => location.assign(location.pathname) },
@@ -2182,6 +2287,12 @@ const LANES = [-1, 1].map((side) => queue.lane(side)),
       return { off: { ...out, under, post, ...W.trail(W.curve(from, yaw, out.to, out.yaw)) } }
     })(),
   }
+// How many seconds it is until the chair comes, for whoever stands where it does. Nobody sits down for a drag lift or a cabin.
+const toSeat = () => {
+  const q = wait || rides?.on
+  if (q.mode !== 'lane' || !q.ticket || q.s > 0.3 || (!wait && q.lift?.kind !== 'chair')) return 1e9
+  return (q.ticket - (wait ? chairs : q.lift.loop.count(clock.liftSeconds(seconds(), q.lift.hours)))) / queue.PACE
+}
 let steady = null // where the view stays for a moment after you have got off, and until when
 const tellHome = (end, on) => {
   const [x, z] = end ? home.off.to : [queue.MOUTH.x, queue.MOUTH.z]
@@ -2269,7 +2380,9 @@ function stepQueue(now, dt) {
           ? 'Your chair is next'
           : 'Press <b>E</b> to leave the queue'
   if (left <= 0 && s < 1) {
-    ride = { i: lift.chairFor(wait.ticket), side: l.side, seat: l.side * queue.SEAT }
+    const [x, z] = l.pts[0],
+      seat = l.side * queue.SEAT
+    ride = { i: lift.chairFor(wait.ticket), side: l.side, seat, late: [seat + me.p.x - x, me.p.z - z - queue.STANDS] }
     me.v.set(0, 0, 0)
     wait = null
     tellHome(0, true)
@@ -2333,10 +2446,10 @@ if (rides || built) {
   const about = { runs: world.runs, clear: world.clear, sure: world.sure, height: world.coarse || world.height }
   inflow = arrivals({
     ...{ ...about, streets: world.ways },
-    queues: rides ? rides.queues : [{ lanes: [queue.lane(-1), queue.lane(1)], hours: HOURS, now: () => chairs }],
+    queues: rides ? rides.queues : [{ lanes: [queue.lane(-1), queue.lane(1)], hours: HOURS, who: WHO, now: () => chairs }],
   })
   outflow = departures({
-    ...{ ...about, lines: queues },
+    ...{ ...about, lines: queues, queues: goals, inflow: () => inflow },
     tops: rides
       ? rides.tops
       : [
@@ -2432,12 +2545,29 @@ async function later(sec) {
   dark.style.transition = 'opacity 0.9s'
   dark.style.opacity = 1
   await new Promise((r) => setTimeout(r, 1300))
-  if (!net) base += sec
+  if (!net) {
+    base += sec
+    jumped()
+  }
   frames = 0
   leaving = false
   dark.style.opacity = 0
   setTimeout(() => leaving || (dark.style.transition = ''), 950)
   return !net
+}
+// A break until it is `hour`. The skier stays where they are meanwhile, and stands there afterwards.
+async function takeBreak(hour) {
+  if (noBreak()) return
+  const sec = clock.until(seconds(), hour)
+  resting = true
+  const done = await later(sec)
+  resting = false
+  if (!done) return
+  leave()
+  put(me.p.x, me.p.z, leads(me))
+  errands.rested(sec)
+  const words = night.backWords(seconds())
+  tell(`It is ${clock.face(clock.hourAt(seconds()))}${words && `. ${words}`}`)
 }
 // What happens in one step of the skier, or of whoever has fallen, on the way from one place to the next.
 let missing = 0 // for how long there has been no ground in front of them
@@ -2476,6 +2606,14 @@ const QUIET = [
     calm: (x, z, r) => !!nearest(QUIET, x, z, r) || (world.road?.(x, z) || 0) > 0.5,
     ok: (x, z) => world.clear(x, z, 0.5) && !rocky(world, x, z),
     fall: tipOver,
+    // Whoever is nearly at a queue leaves the way that the clock has for them, and whoever carries their skis has dropped them.
+    floor(o, v, close) {
+      if (o.outfit !== undefined && !('kind' in o)) Object.assign(o, { kind: people[o.outfit].kind, goofy: people[o.outfit].goofy })
+      const it = inflow?.falls(o) || o,
+        fell = tumbling.fells(it, v, close, !!inflow?.own.has(it) || o === errands.guest())
+      if (fell && it.how === 'haul') it.carry = 0
+      return fell
+    },
     tumble: (o, v, close) => (o.out ? nearby : beside).includes(o) && tumbling.add(o, v, close),
     gust: (p) => {
       puff(p, me.v.clone().multiplyScalar(0.5), 30, 3, 1.3)
@@ -2491,7 +2629,7 @@ const QUIET = [
     has: () => !doll && !dead && !leaving,
     says: ({ name, splat }) => tell(`${name}: ${splat}`, 4000),
     points: () => input.how === 'keys' && mouselook.on && view.now !== 'drone', // the drone looks at the mountains
-    look: () => (view.now === 'drone' ? me.yaw : rig.yaw + rig.look.yaw),
+    look: () => (view.now === 'drone' ? leads(me) : rig.yaw + rig.look.yaw),
     splash(p, v) {
       if (p.distanceTo(cam.position) > 160) return
       for (let i = 0; i < 72; i++) {
@@ -2549,6 +2687,7 @@ let last = performance.now(),
   drawn = 0,
   began = performance.now(), // when play began, or the clock was put to another hour
   wasRunning = null,
+  peeks = 1, // the shoulder that they look over when they ski backwards
   veer = 0 // how fast the skis are turning, in radians a second
 const tip = V() // and how fast the way that they lie is changing
 // The skier moves in fixed steps, so a frame that falls between two of them is carried on by what is left over.
@@ -2740,10 +2879,11 @@ function frame(now) {
     // It has put you in your seat.
   } else if (ride) {
     const c = lift.chairs[ride.i]
-    me.p.copy(c.o.position).add(V(ride.seat, -3.15, -0.25))
+    const { p, sit } = onSeat(c, ride.seat, ride.late)
+    me.p.copy(p)
     hero.position.copy(me.p)
     hero.rotation.set(0, Math.PI, 0)
-    hero.pose({ sit: 1 })
+    hero.pose({ sit, crouch: 0.2 * (1 - sit) })
     if (c.off || ride.done) {
       if (ride.done) rig.on = false
       getOff(ride.done)
@@ -2756,7 +2896,7 @@ function frame(now) {
     hero.pose({ sit: 1 - k, crouch: 0.4 * k })
   } else {
     // How far the body leans comes from how hard the turn pulls, which is what holds a carve up.
-    const pull = clamp(speed / 13, 0, 1),
+    const pull = clamp(speed / 13, 0, 1) * (me.fakie ? -1 : 1), // backwards their left is on the other side
       lean = -(me.edge - 0.45 * me.slip * Math.sign(me.drift)) * pull
     look.lean += (lean - look.lean) * ease(9, dt)
     // Across a slope you stand up straight, not square to the snow, and that puts the uphill foot higher.
@@ -2766,17 +2906,20 @@ function frame(now) {
     // On ice you totter from side to side, more and more until you fall.
     look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15) * dt * 60
     // The body faces wherever the player looks while the skis turn under it. The drone looks at the mountains by itself, so there it is
-    // down the run. A trick needs the whole body, and whoever queues faces the way that they walk.
+    // down the run. Whoever skis backwards looks over the shoulder on the inside of the turn. A trick needs the whole body, and whoever queues faces the way that they walk.
+    if (Math.abs(me.edge) > 0.3) peeks = Math.sign(me.edge)
     const face =
       me.trick || look.grab > 0.02 || queues
         ? 0
-        : view.now !== 'drone'
-          ? towardsView(me.yaw, rig.yaw + rig.look.yaw)
-          : me.air
-            ? 0
-            : turned(me.p.x, me.p.z, me.yaw, speed, loose)
-    look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
-    look.over += (Math.max(me.over, me.drive) - look.over) * ease(8, dt)
+        : me.fakie
+          ? OVER * peeks
+          : view.now !== 'drone'
+            ? towardsView(me.yaw, rig.yaw + rig.look.yaw)
+            : me.air
+              ? 0
+              : turned(me.p.x, me.p.z, me.yaw, speed, loose)
+    look.skid += (face - look.skid) * ease(me.flick ? 20 : me.fakie ? 4 : 8, dt)
+    look.over += (Math.max(me.over, me.drive * (me.fakie ? 0.3 : 1)) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
     const crouch = clamp(
       (me.tuck ? 0.95 : 0.2 + 0.42 * me.drive + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
@@ -2810,10 +2953,11 @@ function frame(now) {
       crouch: look.crouch,
       lean: look.lean,
       air: me.air ? 1 : 0,
-      spread: me.plough,
+      spread: me.fakie ? -me.plough : me.plough, // backwards the tails are together
       brake: look.brake,
       sprint: me.sprint * me.poling, // whoever is as fast as they can be sits down on their sledge
       walk: look.walk,
+      sit: bracing(queues ? toSeat() : 1e9),
       carry: queues && !wait ? queues.gear || 0 : 0,
       roll: look.roll,
       skid: look.skid,
@@ -2837,8 +2981,8 @@ function frame(now) {
     paint.move(world.origin)
   }
   herd.step(body, now / 1000, dt)
-  errands.step(body, cam.position, dt)
-  inns.step(body, cam.position, dt)
+  errands.step(body, cam.position, dt, tumbling.draws)
+  inns.step(body, cam.position, dt, tumbling.draws)
   lamps.step(cam.position, dt)
   aim(body, speed, dt)
   const spotted = photo && !photo.busy && journal.look(insight(), now)
@@ -2967,7 +3111,7 @@ function aim(body, speed, dt) {
     // another way for a while. Only someone who is
     // walking is seen from behind. The view stays where it is while they are slow, unless they have only just set off.
     const walking = me.poling > 0.2 && speed < 4.5,
-      ahead = follow(course, world, body.x, body.z, dt, gaze ?? me.yaw).view
+      ahead = follow(course, world, body.x, body.z, dt, gaze ?? leads(me)).view
     loose = !doll && !wait && !rides?.on && gaze === undefined && (loose ? course.on < 0.65 : course.on < 0.35)
     const aims = balls.dotted,
       stays = aims || (loose && (rig.look.idle < 3 || (walking && !steers))),
@@ -2982,7 +3126,7 @@ function aim(body, speed, dt) {
             : stays
               ? rig.yaw
               : walking
-                ? me.yaw
+                ? leads(me)
                 : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
                   ? ahead
                   : rig.yaw,
@@ -3155,7 +3299,7 @@ window.G = {
   setClock: (s) => {
     base = s
     baseAt = performance.now()
-    frames = 0
+    jumped()
   },
   setShot: (s) => {
     shot = s
@@ -3210,6 +3354,8 @@ window.G = {
   balls,
   burst,
   tumbling,
+  beside,
+  pubs: () => inns,
   race,
   board,
   records: book,

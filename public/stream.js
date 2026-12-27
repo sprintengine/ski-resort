@@ -2,6 +2,7 @@
 // size that wrap round, so that a piece of ground that comes into the square takes the place of the one that has left it, and
 // nothing ever has to be moved or made bigger. Beyond the square lies the coarse map of the far mountains, and the one gives way
 // to the other over a whole piece, so that there is never a step or a hole.
+import { take } from './ahead.js'
 import { area } from './areas.js'
 import { coarse } from './maps.js'
 import { frozenBy } from './frost.js'
@@ -20,14 +21,7 @@ const mod = (v, n) => ((v % n) + n) % n
 const rest = () => new Promise((r) => setTimeout(r))
 
 // The first answer of the worker says what the place is, and what to draw it with. `open` is then given the painter.
-export async function fetchPlace() {
-  const worker = new Worker(new URL(`./chunks.js?area=${area().id}`, import.meta.url), { type: 'module' })
-  const first = await new Promise((yes, no) => {
-    worker.onmessage = ({ data: m }) => (m.first ? yes(m.first) : m.failed && no(new Error(m.failed)))
-    worker.onerror = (e) => no(new Error(e.message || 'the worker did not start'))
-  })
-  return { ...first, worker }
-}
+export const fetchPlace = () => take(area().id)
 const COLOUR = { green: [0.1, 0.55, 0.3], blue: [0.16, 0.36, 0.8], red: [0.86, 0.16, 0.12], black: [0.09, 0.07, 0.12] }
 // A run as the page knows it, from what area.json says and its smooth line.
 export const runOf = (r, flat) => {

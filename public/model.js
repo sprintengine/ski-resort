@@ -14,7 +14,7 @@ import { landOf } from './explore.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
   ease = (rate, dt) => 1 - Math.exp(-rate * dt)
-const FLIGHT = 2.2, // seconds
+const FLIGHT = 1.7, // seconds
   FOV = 26,
   PAINTS = 2.2, // seconds for the paint that is new on a map
   COMING = 1.5, // seconds to come close to a mountain, or to turn it to a place
@@ -114,7 +114,7 @@ export function beside({ x, y, w, h }, taken, screen, was = 0) {
 }
 
 // `el` gets a button for each place where you can start, with its name beside it, and pressing one that is chosen flies there. `pick` says
-// which mountain it is, as `id`, and has the `gl` that draws the globe as well. `pick.back()` goes back to that, and
+// which mountain it is, as `id`, and has the `gl` that draws the globe as well, and `text`, which may be a promise of its relief file. `pick.back()` goes back to that, and
 // `pick.picked(where)` hears what has been chosen. With `map` in its place it is a map of the
 // mountain `map.only` that shows where `map.you()` is. It has `map.places` on it, except those that `map.knows(place)` says no to. Once
 // `map.sheet` is the paper of explorer mode, see sheet.js, and `map.marks()` lists what is drawn on it with a pencil, as { x, z, kind, name }.
@@ -122,15 +122,19 @@ export function beside({ x, y, w, h }, taken, screen, was = 0) {
 // friends to show.
 export async function model(el, map, pick) {
   const upright = () => (el.clientWidth || innerWidth) < (el.clientHeight || innerHeight)
+  const text = await pick?.text // the shape of the land, if the globe has fetched it already
   const shape = (tall) => {
     const carver = new Worker(new URL('./carve.js', import.meta.url), { type: 'module' })
     return new Promise((done, failed) => {
       carver.onmessage = ({ data }) => (data.failed ? failed(new Error(data.failed)) : done(data))
       carver.onerror = (e) => failed(new Error(e.message || 'The model did not load'))
-      carver.postMessage({ id: map?.only || pick.id, tall, lights: !map })
+      carver.postMessage({ id: map?.only || pick.id, tall, lights: !map, text })
     }).finally(() => carver.terminate())
   }
-  let made = relief(await shape(upright())),
+  // `pick.rest()` is waited for before each piece of work, so that nothing is done while the globe is on its way here.
+  const shaped = await shape(upright())
+  await pick?.rest()
+  let made = relief(shaped),
     { blocks } = made
   // The sheet of paper over a mountain that somebody would rather explore. A map has one of its own.
   const sheets = new Map(map?.sheet ? [[map.only, map.sheet]] : []),
@@ -276,6 +280,7 @@ export async function model(el, map, pick) {
     chosen = n
     for (const k of nodes) k.o.classList.toggle('chosen', k === n)
     map?.chosen?.(n ? n.start : null)
+    if (n) pick?.near?.(n.id, n.start)
     words?.show(n?.id, n?.start, !!n && lately?.id === n.id && lately.from === n.start.id)
     wake()
   }
@@ -891,6 +896,7 @@ export async function model(el, map, pick) {
   lookAt()
   settle()
   await gl.compileAsync(made.scene, cam)
+  if (pick) await made.feed(gl, cam, pick.rest)
   const draw = () => gl.render(made.scene, cam)
   if (map) draw()
   return {

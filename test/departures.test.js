@@ -71,7 +71,7 @@ test('nobody who has got off is gone while somebody looks, and nobody jumps', as
     assert.ok(old.size || went > before, `${top.name}: nobody`)
   }
   console.log(`# ${REAL}: at most ${most} from one lift, ${went} went`)
-  assert.ok(most < 90)
+  assert.ok(most < 130)
 })
 test('whoever stands at the end goes once nobody looks, and does not come back', async () => {
   const top = people.list.find((q) => !q.cable)

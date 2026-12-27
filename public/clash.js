@@ -36,6 +36,7 @@ settings
 //   ok(x, z)                whether somebody can lie there
 //   fall(how, cause, words) you go down, with whatever speed you have
 //   tumble(o, v, close)     one of the crowd does, and it can be seen
+//   floor(o, v, close)      so does anybody else, who only stands there. The answer is whether they were on their feet
 //   burst(p, v, close)      the snow that flies up
 //   nudge(much)             you stay up, but only just
 //   gust(p)                 somebody went through you
@@ -85,7 +86,8 @@ export function clashes(game) {
   // So does somebody who is on their way to a lift or from one. Only this game knows, because the others have no number for them, and they
   // have caught up with where everybody else sees them a while later.
   function trips(o, dx, dz, close) {
-    if (!o.open || !stands(o, o.now, o.p)) return false
+    if (!o.open) return game.floor(o, { x: dx, z: dz }, close)
+    if (!stands(o, o.now, o.p)) return false
     fell(o, o.p, o.now, dx, dz, game.ok)
     game.tumble(o, { x: dx, z: dz }, close)
     return true
@@ -118,11 +120,11 @@ export function clashes(game) {
       tellBrush(o, how === 'stagger' ? 1 : 0.5)
     }
   }
-  // Whoever is always there stays on their feet. They rock a little, and the one who came too fast lies in the snow.
+  // Whoever is always there rocks a little when somebody brushes past them. When it was too fast, both lie in the snow.
   function withFolk(dt, a) {
     const wish = settings.get('game.crash')
     for (const o of game.always(me.p.x, me.p.z)) {
-      if (Math.abs(o.x - a.x) > 4 || Math.abs(o.z - a.z) > 4 || Math.abs(o.y - me.p.y) > TALL) continue
+      if (o.p.down || Math.abs(o.x - a.x) > 4 || Math.abs(o.z - a.z) > 4 || Math.abs(o.y - me.p.y) > TALL) continue
       const hit = meet(a, { x: o.x, z: o.z, vx: Math.sin(o.p.yaw) * o.p.speed, vz: Math.cos(o.p.yaw) * o.p.speed }, dt)
       if (!hit) continue
       const calm = wish === 'off' || !mine.over(t) || mine.still || game.calm(o.x, o.z, CALM),
@@ -131,7 +133,7 @@ export function clashes(game) {
         push(hit)
         continue // somebody who stands beside them to talk
       }
-      o.rock(how === 'brush' ? 0.4 : 1)
+      if (how !== 'fall' || !game.floor(o.as || o, { x: hit.b[0], z: hit.b[1] }, hit.close)) o.rock(how === 'brush' ? 0.4 : 1)
       if (how === 'fall') return over(hit, o.x, o.z, o.y, 'body')
       push(hit)
       tellBrush(o, how === 'stagger' ? 1 : 0.5)
