@@ -81,6 +81,7 @@ export const newSkier = (x, z, world, kind) => ({
   landed: -9,
   landHit: 0,
   piste: 1,
+  ice: 0, // how much ice there is under the skis, from 0 to 1
   road: 0, // how much of a road there is under the skis, from 0 to 1
   trick: null, // what is being turned in the air, see `fly`
   kept: null, // which controls have been held since before this jump, and so mean nothing yet
@@ -162,6 +163,8 @@ const FLICK = 0.33 // how many seconds the tails take to swing round
 // you fall. Straightening up brings them back, and so does snow. `lost` is how long they have been slipping, and `side` how
 // fast they are going sideways: they only come back once they run straight.
 export const BALANCE = 1
+// Whoever goes no faster than people do in a village has longer to catch themselves.
+const CAUGHT = (speed) => mix(2, 1, smooth(5, 11, speed))
 export function slipping(lost, ice, asks, side, dt) {
   if (ice > 0.5) return asks ? lost + dt : side > 2 ? lost : Math.max(0, lost - 2.5 * dt)
   return Math.max(0, lost - 2.5 * dt)
@@ -439,10 +442,13 @@ export const POWDER = {
   push: 6.6, // how hard the snow pushes back in a turn, in metres a second every second. A groomed run gives 12
   swing: 3.4, // how soon the skis follow the feet. On a groomed run it is 9
 }
+const NEW = 0.3 // how deep new snow is on a run, where 1 is the snow beside it
 // How deep the snow is at a place, from 0 to 1. On a run and on a road it is packed, and none stays on rock.
 export const deepAt = (world, x, z) => {
   const loose = 1 - smooth(0.05, 0.5, world.piste(x, z))
-  return loose && loose * (1 - (world.road?.(x, z) || 0)) * (1 - smooth(0.9, ROCK, pitch(world.height, x, z)))
+  // New snow lies on the runs as well, but not so deep, and on no road for long.
+  const deep = Math.max(loose, NEW * (world.snow?.fresh || 0))
+  return deep && deep * (1 - (world.road?.(x, z) || 0)) * (1 - smooth(0.9, ROCK, pitch(world.height, x, z)))
 }
 // How far under the snow somebody is who goes at so many metres a second there, before the spring and the turns.
 export const sunk = (deep, speed) => deep * mix(POWDER.under, POWDER.over, smooth(...POWDER.float, speed))
@@ -539,13 +545,16 @@ export function step(me, input, world, dt, tell = () => {}) {
   const ice = me.air ? 0 : world.ice?.(p.x, p.z) || 0,
     asks = speed > 3 && (Math.abs(turn) > 0.3 || back || !!me.halt || me.flick > 0),
     held = me.lost
+  me.ice = ice
   me.lost = slipping(held, ice, asks, me.side, dt)
   if (me.lost && !held) emit('slip', speed)
-  if (me.lost > BALANCE * k.ice) {
+  if (me.lost > BALANCE * k.ice * CAUGHT(speed)) {
     me.lost = 0
     return emit('crash', speed, 'ice')
   }
   const slick = ice * Math.min(1, me.lost * 6) // how little the snow holds
+  // A run that has frozen is hard all over: edges and brakes bite less on it, and it is faster.
+  const hard = (world.snow?.hard || 0) * me.piste * (1 - me.deep)
 
   // Someone who runs into the foot of a wall comes to a stop there, and only the way down throws them.
   const bare = !me.air && me.piste < 0.5 && speed > 2.5 && v.y < 0 && rocky(world, p.x, p.z)
@@ -716,7 +725,7 @@ export function step(me, input, world, dt, tell = () => {}) {
 
     // On its edge a ski bends into an arc. The faster you go, the wider the arc, or the edge would let go.
     const forth = Math.max(0, v.x * Math.sin(me.yaw) + v.z * Math.cos(me.yaw)),
-      grip = mix(k.grip[0], POWDER.push * k.grip[1], me.deep) * (tuck ? 1.1 : 1),
+      grip = mix(k.grip[0], POWDER.push * k.grip[1], me.deep) * (tuck ? 1.1 : 1) * (1 - 0.3 * hard),
       arc = me.edge * Math.min(forth / k.arc, (0.8 * grip) / Math.max(1, forth))
     // Flat, it is swung round until it is well across the way you are going. Slow skis stop when they are across the
     // hill, unless you push yourself further with the poles.
@@ -774,7 +783,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     // The snow can only push so hard: a lot against an edge, and little against flat skis, which skid on over it.
     const along = v.dot(f),
       lat = v.clone().addScaledVector(f, -along),
-      loose = Math.max(mix(mix(4.2, 5.6, me.deep), 8, slow), steep * 1.3),
+      loose = Math.max(mix(mix(4.2, 5.6, me.deep) * (1 - 0.25 * hard), 8, slow), steep * 1.3),
       // On snow that is nearly as steep as rock the edges hold less, and it all slides away to the side.
       loosely = steep > 6 && me.piste < 0.5 ? 1 - 0.3 * smooth(1, 1.1, pitch(world.height, p.x, p.z)) : 1,
       // Sideways, whatever holds them back does so across the skis.
@@ -795,10 +804,10 @@ export function step(me, input, world, dt, tell = () => {}) {
     speed = v.length()
     // Cars have packed the snow of a road so hard that skis hardly slow down on it. Streets are flat, and people want to get through.
     const ploughs =
-      mix(mix(k.snow[0], k.snow[1] * (POWDER.drag[0] + POWDER.drag[1] * Math.max(0, me.sink)), me.deep), 0.012, me.road) * G
+      mix(mix(k.snow[0], k.snow[1] * (POWDER.drag[0] + POWDER.drag[1] * Math.max(0, me.sink)), me.deep), 0.012, me.road) * G * (1 - 0.2 * hard)
     let drag =
       ploughs + (tuck ? k.wind[1] : k.wind[0] * mix(1, 0.68, me.drive * (1 - 0.5 * me.deep))) * (1 + 0.3 * me.deep) * speed * speed
-    drag += (me.plough * k.brake[0] + (me.mode === 'stop' ? firm * mix(1, 7.5 / 11, me.deep) : 0)) * (1 - 0.9 * slick)
+    drag += (me.plough * k.brake[0] + (me.mode === 'stop' ? firm * mix(1, 7.5 / 11, me.deep) : 0)) * (1 - 0.9 * slick) * (1 - 0.25 * hard)
     if (speed > 0.001) v.multiplyScalar(Math.max(0, 1 - (drag * dt) / speed))
 
     // Pushing with the poles: quick enough on the flat, and slow work uphill.
