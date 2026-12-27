@@ -98,6 +98,26 @@ export const PUBS = {
     { name: 'The Short Platform', x: 6061.9, y: -611.0, z: -3737.2, yaw: 0.56 },
     { name: 'The Second Breakfast', x: 5054.0, y: -590.4, z: -2050.8, yaw: 3.02 },
   ],
+  davos: [
+    { name: 'The Flat Battery', x: -1517.3, y: 340.6, z: 3633.0, yaw: 2.54 },
+    { name: 'The Backwards Sledge', x: -1551.9, y: 357.7, z: 3484.5, yaw: 2.14 },
+    { name: 'The Third Spoon', x: 152.7, y: 356.8, z: 1566.1, yaw: 2.54 },
+    { name: 'The Warm Radiator', x: 79.3, y: 357.4, z: 1712.6, yaw: 1.34 },
+    { name: 'The Sleepless Porter', x: 2969.7, y: -9.0, z: -5084.7, yaw: 0.39 },
+    { name: 'The Knotted Scarf', x: 2938.5, y: -8.6, z: -5156.7, yaw: -2.74 },
+    { name: 'The Squeaky Pump', x: 2566.5, y: -74.1, z: -6551.6, yaw: -2.30 },
+    { name: 'The Last Potato', x: -4594.6, y: 254.2, z: 8834.2, yaw: 2.97 },
+    { name: 'The Leaning Milk Churn', x: -3122.4, y: 305.1, z: 6396.3, yaw: -2.49 },
+    { name: 'The Polite Wolf', x: 941.3, y: 433.7, z: -1058.4, yaw: -1.86 },
+    { name: 'The Pressed Flower', x: -1947.4, y: 684.5, z: 2437.4, yaw: 2.17 },
+    { name: 'The Slipping Hat', x: 558.4, y: 1068.9, z: -3826.2, yaw: -1.20 },
+    { name: 'The Folded Map', x: 1515.6, y: 641.4, z: -2845.3, yaw: -0.72 },
+    { name: 'The Night Shift', x: 1610.9, y: 674.0, z: -8658.3, yaw: 1.98 },
+    { name: 'The Missing Fifth', x: -2820.1, y: 853.8, z: 8947.7, yaw: -0.08 },
+    { name: 'The Forgetful Donkey', x: -1002.5, y: 839.5, z: 5661.7, yaw: -1.45 },
+    { name: 'The Lamp Left On', x: 3399.8, y: -15.4, z: -4408.1, yaw: 1.44 },
+    { name: 'The Early Supper', x: -2343.6, y: 365.3, z: -6380.1, yaw: 0.69 },
+  ],
 }
 export const pubsOf = (area) => PUBS[area] || []
 const HEARD = 80 // metres

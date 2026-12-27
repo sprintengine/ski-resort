@@ -83,6 +83,18 @@ const COURSES = {
     { id: 'eggalm', name: 'Eggalm Nord', runs: [125] },
     { id: 'tux', name: 'Eggalm to Vorderlanersbach', runs: [124] },
   ],
+  davos: [
+    { id: 'hoehenweg', name: 'Weissfluhjoch to Davos Dorf', runs: [21, 41] },
+    { id: 'nord', name: 'Gipfel Nord', runs: [0] },
+    { id: 'klosters', name: 'Kreuzweg to Klosters', runs: [86] },
+    { id: 'wolfgang', name: 'Gruobenalp to Wolfgang', runs: [76] },
+    { id: 'strela', name: 'Strelapass to Schatzalp', runs: [121, 22] },
+    { id: 'brama', name: 'Bräma', runs: [1] },
+    { id: 'gampen', name: 'Gämpen to Davos Platz', runs: [63, 64] },
+    { id: 'nullisch', name: 'Nüllischgratweg', runs: [51] },
+    { id: 'rinerhorn', name: 'Rinerhorn', runs: [45] },
+    { id: 'madrisa', name: 'Madrisa to Klosters Dorf', runs: [61] },
+  ],
 }
 // Where the middle of the trap is, in metres down the run. `warn` puts a sign in front of one that comes as a surprise.
 const TRAPS = {
@@ -124,6 +136,14 @@ const TRAPS = {
     { id: 'nordhang', name: 'Penken Nordhang', runs: [92], at: 1064 },
     { id: 'horberggrube', name: 'Horberggrube', runs: [95], at: 796 },
     { id: 'eggalm', name: 'Eggalm Nord', runs: [125], at: 942 },
+  ],
+  davos: [
+    { id: 'hoehenweg', name: 'Höhenweg', runs: [41], at: 436, warn: true },
+    { id: 'nord', name: 'Gipfel Nord', runs: [0], at: 1136 },
+    { id: 'schifer', name: 'Schifer', runs: [88], at: 1604 },
+    { id: 'brama', name: 'Bräma', runs: [1], at: 1176 },
+    { id: 'nullisch', name: 'Nüllischgratweg', runs: [51], at: 2240 },
+    { id: 'madrisa', name: 'Madrisa', runs: [61], at: 960 },
   ],
 }
 const HOME = [

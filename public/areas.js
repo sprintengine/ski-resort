@@ -70,9 +70,8 @@ export const AREAS = [
       { id: 'trittkopf', name: 'Trittkopf', x: -1588, z: -2407, yaw: 0.89 },
     ],
   },
-  // These have their ground, but no people, jobs or hidden spots yet, so only an address that ends in ?area=whistler finds them.
   {
-    ...{ id: 'whistler', name: 'Whistler', where: 'British Columbia, Canada', hidden: true, size: 2048, cell: 2, data: 'whistler/', west: -5120, north: -5120 },
+    ...{ id: 'whistler', name: 'Whistler', where: 'British Columbia, Canada', size: 2048, cell: 2, data: 'whistler/', west: -5120, north: -5120 },
     stops: [],
     model: { x: -5120, z: -5120, size: 10240, turned: true },
     summit: 'blackcomb',
@@ -94,7 +93,7 @@ export const AREAS = [
     ],
   },
   {
-    ...{ id: 'valleys', name: 'Courchevel, Méribel and Val Thorens', where: 'Savoie, France', hidden: true, size: 2048, cell: 2, data: 'valleys/', west: -6656, north: -11008 },
+    ...{ id: 'valleys', name: 'Courchevel, Méribel and Val Thorens', where: 'Savoie, France', size: 2048, cell: 2, data: 'valleys/', west: -6656, north: -11008 },
     stops: [],
     model: { x: -6656, z: -11008, size: 22016, wide: 13312 },
     summit: 'caron',
@@ -118,7 +117,7 @@ export const AREAS = [
     ],
   },
   {
-    ...{ id: 'mayrhofen', name: 'Mayrhofen', where: 'Penken, Ahorn and Lanersbach, Austria', hidden: true, size: 2048, cell: 2, data: 'mayrhofen/', west: -7168, north: -4608 },
+    ...{ id: 'mayrhofen', name: 'Mayrhofen', where: 'Penken, Ahorn and Lanersbach, Austria', size: 2048, cell: 2, data: 'mayrhofen/', west: -7168, north: -4608 },
     stops: ['Mayrhofen', 'Ramsau'],
     model: { x: -7168, z: -4608, size: 9216, wide: 14336 },
     // Not the highest one, but nobody gets down to Mayrhofen from the Penken, and from the Ahorn there is a way to all the rest.
@@ -144,8 +143,8 @@ export const AREAS = [
     ],
   },
   {
-    ...{ id: 'davos', name: 'Davos', where: 'Klosters, Parsenn and Jakobshorn, Switzerland', hidden: true, size: 2048, cell: 2, data: 'davos/', west: -5120, north: -11264 },
-    stops: ['Davos Platz', 'Davos Dorf', 'Klosters', 'Weissfluhjoch', 'Schatzalp'],
+    ...{ id: 'davos', name: 'Davos', where: 'Klosters, Parsenn and Jakobshorn, Switzerland', size: 2048, cell: 2, data: 'davos/', west: -5120, north: -11264 },
+    stops: ['Davos Platz', 'Davos Dorf', 'Klosters', 'Klosters Dorf', 'Glaris', 'Weissfluhjoch', 'Schatzalp'],
     model: { x: -5120, z: -11264, size: 22528, wide: 10240 },
     summit: 'weissfluh',
     peaks: [
@@ -157,16 +156,16 @@ export const AREAS = [
       { name: 'Geisshorn', x: 503, z: -10195 },
     ],
     starts: [
-      { id: 'weissfluh', name: 'Weissfluh', x: -3460, z: -1109, yaw: 1.96 },
+      { id: 'weissfluh', name: 'Weissfluh', x: -3495, z: -1126, yaw: -3.09 },
       { id: 'weissfluhjoch', name: 'Weissfluhjoch', x: -2756, z: -828, yaw: 2.13 },
-      { id: 'jakobshorn', name: 'Jakobshorn', x: 627, z: 5772, yaw: 1.81 },
-      { id: 'rinerhorn', name: 'Rinerhorn', x: -1787, z: 10629, yaw: -2 },
+      { id: 'jakobshorn', name: 'Jakobshorn', x: 627, z: 5772, yaw: -1.93 },
+      { id: 'rinerhorn', name: 'Rinerhorn', x: -1850, z: 10577, yaw: -1.21 },
       { id: 'gotschna', name: 'Gotschnagrat', x: 447, z: -3853, yaw: 1.17 },
       { id: 'strela', name: 'Strelapass', x: -3357, z: 1609, yaw: 2.16 },
       { id: 'madrisa', name: 'Madrisa', x: 2247, z: -10402, yaw: -1.17 },
       { id: 'platz', name: 'Davos Platz', x: -1321, z: 3757, yaw: -1.82 },
       { id: 'dorf', name: 'Davos Dorf', x: -170, z: 1615, yaw: 1.77 },
-      { id: 'klosters', name: 'Klosters', x: 2805, z: -5104, yaw: 0.56 },
+      { id: 'klosters', name: 'Klosters', x: 2920, z: -5070, yaw: 0 },
     ],
   },
 ]

@@ -113,4 +113,23 @@ export const HIDDEN = {
     // These two begin in hamlets on the far side of the Penken, where no run and no train goes.
     without: ['lift:2270:2130', 'lift:1810:-3790'],
   },
+  davos: {
+    spots: [
+      { id: 'weissfluh', name: 'The summit of the Weissfluh', x: -3548, z: -1134 },
+      { id: 'strela', name: 'The old way over the Strelapass', x: -3418, z: 1277 },
+      { id: 'gruenturm', name: 'Grüenturm', x: -2204, z: 530 },
+      { id: 'seetaeli', name: 'The far side of the Seetäli', x: -1500, z: -3150 },
+      { id: 'bobbahn', name: 'The old bob run', x: -1180, z: 2320 },
+      { id: 'st-theodul', name: 'The church of St. Theodul', x: -78, z: 1669 },
+      { id: 'bramabuel', name: 'The summit of the Brämabüel', x: 673, z: 4853 },
+      { id: 'clavadel', name: 'The huts of the Clavadeleralp', x: -1269, z: 5972 },
+      { id: 'rinerhorn', name: 'The top that no lift goes to', x: -1962, z: 9421 },
+      { id: 'spina', name: 'The barns at Spina', x: -4229, z: 9161 },
+      { id: 'klosters', name: 'The church of Klosters', x: 3080, z: -5153 },
+      { id: 'schlappin', name: 'The hamlet of Schlappin', x: 4366, z: -9676 },
+    ],
+    // Five runs begin above every lift, one on the way over from the next valley and four on the ridge beside the Strelapass. The others are
+    // in the woods round Serneus and Conters, from where nothing goes back up.
+    without: ['8@2302,-11223', '-@-3806,1464', '-@-3995,1531', '56 Schifer - Küblis@-3465,-8278', '-@-171,-6909', '-@-174,-6902'],
+  },
 }
