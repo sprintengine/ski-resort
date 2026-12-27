@@ -116,6 +116,7 @@ When you ski alone, the menu stops the world. When you ski together, the others 
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
 The frame limit goes as high as your screen does, because a browser draws no more often than that.
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
+**Show the frame rate**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
 
 A browser holds the sound back until you click or press a key once.
 
@@ -359,7 +360,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   fills the screen, on a phone or a tablet from the first touch on.
 - `public/keys.js` turns the key that was pressed into the one that the game was made with, so only it knows that a key has moved.
   A new key is added with `action`.
-- `public/pace.js` decides when a picture is drawn, and how sharp it is.
+- `public/pace.js` decides when a picture is drawn, counts them, and says how sharp each one is.
 - `public/lessons.js` knows the first lessons and when each one has been done, and `public/teacher.js` draws them.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from a folder such as `public/wengen`, and `public/unpack.js` reads them.

@@ -68,6 +68,15 @@ settings
     here: true,
   })
   .add({
+    id: 'graphics.rate',
+    tab: 'Graphics',
+    label: 'Show the frame rate',
+    hint: 'How many frames a second you get, in the top right corner while you ski. It never goes above the frame limit.',
+    type: 'switch',
+    default: false,
+    here: true,
+  })
+  .add({
     id: 'graphics.scale',
     tab: 'Graphics',
     label: 'Resolution',
