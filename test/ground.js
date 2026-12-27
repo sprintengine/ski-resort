@@ -36,9 +36,9 @@ export async function bring(x, z) {
         [x0, z0] = [west + c * LONG, north + r * LONG],
         raw = H.slice(),
         pads = planned.pads.filter((p) => p.x > x0 - 60 && p.z > z0 - 60 && p.x < x0 + LONG + 60 && p.z < z0 + LONG + 60)
-      tread(planned.stands.tows, H, 264, 2, x0 - 8, z0 - 8)
       for (let i = 0; pads.length && i < H.length; i++)
         H[i] = level(pads, x0 + ((i % 264) - 4) * 2, z0 + (Math.floor(i / 264) - 4) * 2, H[i])
+      tread(planned.stands.tows, H, 264, 2, x0 - 8, z0 - 8)
       const wood = Array.from({ length: trees.length / 5 }, (_, i) => Array.from(trees.subarray(i * 5, i * 5 + 5)))
         .filter(([x, , z]) => !cleared(planned.stands.clear, x, z))
         .map(([x, y, z, h]) => [x, level(pads, x, z, y), z, h])

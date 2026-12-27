@@ -106,11 +106,11 @@ function piece(key, { H: heights, trees }) {
     for (let j = 0; j < N; j++)
       for (let i = 0; i < N; i++) lifted[j * N + i] = heights[(j + PAD) * W + i + PAD] - was[(j + PAD) * W + i + PAD]
   }
-  // The track of a drag lift is combed like a run.
-  const towed = tread(stands.tows, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL) || []
   if (pads.length)
     for (let i = 0; i < heights.length; i++)
       heights[i] = level(pads, x0 + ((i % W) - PAD) * CELL, z0 + (Math.floor(i / W) - PAD) * CELL, heights[i])
+  // The track of a drag lift is combed like a run, and goes up to its stations on ramps.
+  const towed = tread(stands.tows, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
   for (let k = 0; k < near.length; k += 2) {
     const p = lines[near[k]],
       i = near[k + 1],

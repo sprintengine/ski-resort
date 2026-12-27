@@ -208,8 +208,14 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
     path([s.put(10, -22), s.put(10, 22)], 17)
     if (s.off) path(W.course(s.off), 6)
   }
+  // Nor on the sides of a ramp.
+  const tows = all
+    .filter((l) => l.kind === 'drag')
+    .map(({ way, ends: [low] }) => ({ pts: track(way), ramps: (known && known.tows?.[W.named('drag', low)]) || [] }))
+  for (const { pts, ramps } of tows)
+    for (const [from, ...ys] of ramps) path([0, ys.length - 1].map((k) => pts.slice((from + k) * 2, (from + k) * 2 + 2)), 11)
   const flat = boxes.map(({ x, z, w, d, a, top }) => ({ x, z, w, d, a, top }))
-  return { lifts: all, trains, lodges, boxes, pads, without, stands: { pads, boxes: flat, clear, tows: all.filter((l) => l.kind === 'drag').map((l) => track(l.way)) } }
+  return { lifts: all, trains, lodges, boxes, pads, without, stands: { pads, boxes: flat, clear, tows } }
 }
 // Puts the buildings and the pylons in the way of skiers and of the sun. It has to happen before the ground is painted. Where the
 // ground comes in pieces, a worker makes the shadows, from `stands`.
