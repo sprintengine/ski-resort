@@ -267,6 +267,10 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
       p.speed = v
       return Object.assign(shape, { x, z, yaw, y: world.height(x, z), n: world.normal(x, z) })
     },
+    // A break has let `sec` go by, which nobody holds against you.
+    rested(sec) {
+      if (now) now.at += sec
+    },
     // The map has taken you somewhere.
     went() {
       if (now) now.went = true

@@ -9,6 +9,7 @@ import { steady as tripodFor } from './steady.js'
 import { choice, EASED, guess, heavy, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
+import { breaks } from './break.js'
 import { freeze, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
 import {
   calm,
@@ -1766,7 +1767,8 @@ function toggleMap() {
 let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
-const waits = (starts = race.holds) => !!(map || pause.on || glass.on || input.waits || board.holds || errands.on || fate || starts)
+let resting = false // during a break
+const waits = (starts = race.holds) => !!(map || pause.on || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
 const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
 settings.on('camera.view', () => document.body.classList.toggle('drone', view.now === 'drone'))
@@ -1922,6 +1924,17 @@ function outside() {
 // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
 let joining = false
 const alone = () => !(net || joining || wait || ride || rides?.on)
+// Why nobody can take a break now, or nothing.
+const noBreak = () =>
+  net || joining
+    ? 'Everybody here shares one clock, so you can only take a break when you ski alone.'
+    : race.on || race.holds
+      ? 'Finish your timed run first, or give it up.'
+      : ride || wait || rides?.on
+        ? 'You can take a break once you are off the lift.'
+        : doll || dead || inAir()
+          ? 'You can take a break once you are back on your feet.'
+          : ''
 async function invite() {
   joining = true
   await together(myName)
@@ -1947,6 +1960,10 @@ const pause = menu({
       globalThis.desktop
         ? { text: 'Ski together', icon: 'together', place: 'apart', does: meet, stays: true }
         : alone() && { text: 'Ski together', icon: 'together', place: 'apart', does: invite },
+      {
+        ...{ text: 'Take a break', icon: 'rest', place: 'apart', stays: true },
+        does: () => pause.page('Take a break', breaks({ seconds, not: noBreak, take: (hour) => (pause.close(), takeBreak(hour)) })),
+      },
       // The cross on their card needs the pointer, which the mouse look has taken.
       lessons?.showing && { text: 'Skip the tutorial', icon: 'lessons', place: 'small', does: () => (lessons?.dismiss(), pause.close()) },
       { text: 'Choose another mountain', icon: 'mountain', place: 'small', does: () => location.assign(location.pathname) },
@@ -2416,6 +2433,20 @@ async function later(sec) {
   dark.style.opacity = 0
   setTimeout(() => leaving || (dark.style.transition = ''), 950)
   return !net
+}
+// A break until it is `hour`. The skier stays where they are meanwhile, and stands there afterwards.
+async function takeBreak(hour) {
+  if (noBreak()) return
+  const sec = clock.until(seconds(), hour)
+  resting = true
+  const done = await later(sec)
+  resting = false
+  if (!done) return
+  leave()
+  put(me.p.x, me.p.z, me.yaw)
+  errands.rested(sec)
+  const words = night.backWords(seconds())
+  tell(`It is ${clock.face(clock.hourAt(seconds()))}${words && `. ${words}`}`)
 }
 // What happens in one step of the skier, or of whoever has fallen, on the way from one place to the next.
 let missing = 0 // for how long there has been no ground in front of them

@@ -19,6 +19,9 @@ Mayrhofen and Davos have a lit slope each as well.
 At night the piste machines come out as well and comb the runs, and you can see their lamps from across the valley. They stop for
 whoever stands in front of them.
 
+You need not wait for the evening. **Take a break** in the menu lets the time pass in the dark until the hour that you choose, today or the next
+day, and you ski on from where you were. It works when you ski alone, because everybody who skis together shares one clock.
+
 ## Play
 
 ```sh
@@ -452,7 +455,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
   of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
-- `public/clock.js` is the day that everyone shares.
+- `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
 - `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and
   `public/frost.js` whether a place is ice now. The painter and `public/ski.js` go by the same map, so what looks like ice is ice.
 - `public/music.js` chooses the song for the time of day.

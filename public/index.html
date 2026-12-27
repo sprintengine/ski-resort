@@ -139,9 +139,9 @@
     #menu .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 24px }
     #menu .tiles button { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 88px; padding: 10px 2px; border-radius: 12px; font-size: 14px }
     #menu .tiles .glyph { width: 28px; height: 28px; color: #ffb27a }
-    /* Company is something else than a page to look at, so it has a row to itself. */
+    /* Company and a break are something else than a page to look at, so they have a row to themselves. */
     #menu .apart:empty { display: none }
-    #menu .apart { margin-top: 10px }
+    #menu .apart { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px }
     #menu .apart button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 12px; font-size: 16px }
     #menu .apart .glyph { color: #ffb27a }
     #menu .now { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 15px; font-weight: 500 }
@@ -191,6 +191,9 @@
     #menu .waiting { --face: var(--red); --on: var(--ink); --edge: #0000 }
     #menu h3 { margin: 26px 0 0; font-size: 23px }
     #menu .list p { margin: 4px 0 4px; font-size: 15px; line-height: 1.45; opacity: 0.8 }
+    #menu .hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 12px }
+    #menu .hours button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; font-variant-numeric: tabular-nums }
+    #menu .hours .glyph { width: 20px; height: 20px; color: var(--gold) }
     #menu .how { flex: 0 1 auto; text-align: right }
     #menu .how b { display: inline-block; font-weight: 600; color: #ffb27a }
     #menu .how b::first-letter { text-transform: uppercase }
