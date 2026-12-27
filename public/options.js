@@ -18,6 +18,7 @@ settings
       ['low', 'Low'],
       ['medium', 'Medium'],
       ['high', 'High'],
+      ['very', 'Very high'],
       ['ultra', 'Ultra'],
     ],
     default: 'auto',

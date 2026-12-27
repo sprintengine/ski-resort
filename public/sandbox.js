@@ -93,7 +93,7 @@ export function sandbox(G, paint) {
       bench.lastChild.after(more)
     }
   }
-  const pick = el('select', { ariaLabel: 'Quality' }, ...Object.keys(QUALITY).map((k) => el('option', { value: k, textContent: { phone: 'Lightest', hand: 'Phone' }[k] || k[0].toUpperCase() + k.slice(1) })))
+  const pick = el('select', { ariaLabel: 'Quality' }, ...Object.keys(QUALITY).map((k) => el('option', { value: k, textContent: { phone: 'Lightest', hand: 'Phone', very: 'Very high' }[k] || k[0].toUpperCase() + k.slice(1) })))
   pick.value = tier.quality
   pick.onchange = () => {
     tier.quality = pick.value

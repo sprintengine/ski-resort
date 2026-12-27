@@ -3,7 +3,9 @@
 // big the brush strokes are: half as big means four times as many. `close` turns on the coat of fine snow and the stone round you.
 // `trees` is up to how many metres a tree has all of its strokes. Beyond that they get fewer and wider little by little, and the last ones
 // go at `strokes` metres. Beyond `far` metres a tree is only a mark, because its boughs would be smaller than a dot there. `fine` paints the snow and the sky from pictures that are twice as fine,
-// see fresco.js. `live` is how many of the other skiers hold themselves in
+// see fresco.js. `steady` mixes each picture with the ones before it, see steady.js.
+// `over` is how many more dots than the screen has may be drawn, which are then blended into one. `many` is how many times as many
+// strokes as usual a tree has close by, and up to `finest` metres its boughs stay round. `live` is how many of the other skiers hold themselves in
 // a way of their own, `tracks` is how many pieces of track all of them leave behind, and you as well, `worn` is how many dots wide the pictures of the
 // older tracks are, see wear.js, `near` stretches how far away
 // their bodies are finely made, and `folds` is whether clothes have any. `houses` is how many metres away the finest shape of a house
@@ -21,7 +23,8 @@ export const QUALITY = {
   low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 20, strokes: 170, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
   medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500 },
   high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, far: 550 },
-  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, far: 650, fine: true, ...FULL },
+  very: { sharp: 2, least: 0.9, grain: 0.72, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, far: 650, fine: true, steady: true, ...FULL },
+  ultra: { sharp: 2.5, over: 2, least: 1, grain: 0.66, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, far: 1000, fine: true, steady: true, ...FULL },
 }
 // What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
 export const LIGHTS = {
