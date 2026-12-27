@@ -1,10 +1,12 @@
 // The menu: a few large buttons while the game waits, and the settings behind one of them. It shows whatever has been added in
 // settings.js. Everything on it can be reached with the mouse, a finger, the keyboard and a game pad.
 import './options.js'
+import { drawn, NAMES } from './glyphs.js'
 import { free, give, keyOf, printed, stamp, words } from './keys.js'
 import { input } from './input.js'
 import { pad } from './pads.js'
 import { settings } from './settings.js'
+import { edge, stroke } from './strokes.js'
 
 const { document } = globalThis
 
@@ -113,7 +115,8 @@ const CONTROLS = {
 }
 
 /* ---------- the menu ---------- */
-// `entries()` lists the buttons of the first page: what is written on each, what it does, and whether the menu stays open for that.
+// `entries()` lists the buttons of the first page: the `text` on each, what it `does`, and whether the menu `stays` open for that. Its
+// `place` is `big` for what most people come for, `small` for what is seldom needed, and otherwise a tile with an `icon` from glyphs.js.
 // Without it there are only the settings. `head()` gives the title of that page and a line under it. `opened` and `closed` are
 // called when it comes and goes.
 export function menu({ entries, head, opened, closed } = {}) {
@@ -138,6 +141,17 @@ export function menu({ entries, head, opened, closed } = {}) {
     waiting = null
     f(physical)
   }
+  // The first page lies along one side, and the others are a card in the middle.
+  function look(page) {
+    el.className = page
+    inner.className = `panel ${page}${page === 'first' ? ' scrolls' : ''}`
+  }
+  // What stands at the top of every other page: the way out of it, and its name.
+  function heading(title) {
+    const words = entries ? 'Back' : 'Done',
+      out = make('button', { type: 'button', className: 'leave disc', title: words, 'aria-label': words, onclick: api.back }, drawn(entries ? 'back' : 'close'))
+    return { out, top: make('header', {}, out, make('h2', { textContent: title })) }
+  }
   const clear = () => {
     if (waiting) hear('')
     for (const stop of stops) stop()
@@ -147,21 +161,32 @@ export function menu({ entries, head, opened, closed } = {}) {
     clear()
     page = 'first'
     const { title, note } = head?.() || {},
-      all = entries().map(([text, f, stays]) =>
-        make('button', {
-          type: 'button',
-          textContent: text,
-          onclick: () => {
-            if (!stays) close()
-            f()
+      places = { big: make('div', { className: 'big' }), tile: make('div', { className: 'tiles' }), small: make('div', { className: 'small' }) },
+      wash = make('div', { className: 'wash' }),
+      all = entries().map(({ text, icon, place = 'tile', does, stays }) => {
+        const b = make(
+          'button',
+          {
+            type: 'button',
+            onclick: () => {
+              if (!stays) close()
+              does?.()
+            },
           },
-        }),
-      )
-    inner.className = 'panel first scrolls'
+          ...(icon ? [drawn(icon)] : []),
+          text,
+        )
+        places[place].append(b)
+        return b
+      })
+    look('first')
+    // The edge of the ink has the bristles of the brush, and so has the paint under what is chosen.
+    wash.style.setProperty('--stroke', edge(5))
+    places.big.style.setProperty('--dab', stroke(3, 0.022, 0.09))
     inner.replaceChildren(
-      make('h2', { textContent: title || 'Menu' }),
-      ...(note ? [make('p', { textContent: note })] : []),
-      ...all,
+      wash,
+      make('header', {}, make('h2', { textContent: title || 'Menu' }), ...(note ? [make('p', { textContent: note })] : [])),
+      ...Object.values(places),
     )
     all[then]?.focus({ preventScroll: true })
   }
@@ -194,7 +219,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         { className: 'list scrolls', role: 'tabpanel', id: 'settings-list', 'aria-label': tab },
         ...rows.map((r) => r.o),
       ),
-      back = make('button', { type: 'button', className: 'leave', textContent: entries ? 'Back' : 'Done', onclick: api.back }),
+      { top } = heading('Settings'),
       bar = make(
         'div',
         { className: 'tabs', role: 'tablist' },
@@ -202,12 +227,13 @@ export function menu({ entries, head, opened, closed } = {}) {
           const b = make('button', {
             type: 'button',
             role: 'tab',
-            textContent: t,
             tabIndex: t === tab ? 0 : -1,
             'aria-selected': t === tab,
             'aria-controls': 'settings-list',
             onclick: () => go(t),
           })
+          if (NAMES.includes(t.toLowerCase())) b.append(drawn(t.toLowerCase()))
+          b.append(t)
           b.adjust = turn
           return b
         }),
@@ -235,8 +261,8 @@ export function menu({ entries, head, opened, closed } = {}) {
           onclick: () => settings.reset(tab),
         }),
       )
-    inner.className = 'panel settings'
-    inner.replaceChildren(make('header', {}, make('h2', { textContent: 'Settings' }), back), bar, list)
+    look('settings')
+    inner.replaceChildren(top, bar, list)
     if (focus) bar.querySelector('[tabindex="0"]').focus({ preventScroll: true })
   }
   // A page that is only there to be read. `all` has what is on it, as groups with a title, a note and the moves in it. A move may
@@ -280,33 +306,28 @@ export function menu({ entries, head, opened, closed } = {}) {
         )
       }
     }
-    const back = make('button', { type: 'button', className: 'leave', textContent: 'Back', onclick: api.back })
-    inner.className = 'panel settings'
-    inner.replaceChildren(make('header', {}, make('h2', { textContent: title }), back), list)
-    back.focus({ preventScroll: true })
+    const { out, top } = heading(title)
+    look('settings')
+    inner.replaceChildren(top, list)
+    out.focus({ preventScroll: true })
   }
   // Any other page. `fill(redraw)` gives what is on it, and is asked again when it has to be drawn afresh.
   function other(title, fill) {
     clear()
     page = 'list'
     from = title
-    const back = make('button', {
-        type: 'button',
-        className: 'leave',
-        textContent: entries ? 'Back' : 'Done',
-        onclick: api.back,
-      }),
+    const { out, top } = heading(title),
       list = make('div', { className: 'list scrolls', role: 'region', 'aria-label': title }),
       draw = () => {
         if (!inner?.contains(list)) return // it has been left in the meantime
         const had = list.contains(document.activeElement)
         list.replaceChildren(...fill(draw))
-        if (had) back.focus({ preventScroll: true })
+        if (had) out.focus({ preventScroll: true })
       }
-    inner.className = 'panel settings'
-    inner.replaceChildren(make('header', {}, make('h2', { textContent: title }), back), list)
+    look('settings')
+    inner.replaceChildren(top, list)
     draw()
-    back.focus({ preventScroll: true })
+    out.focus({ preventScroll: true })
   }
   // Lines that are only there to be read, with a title over each group. A line can have the focus, so that a pad can move the page.
   const lines = (groups) => () =>
@@ -431,7 +452,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         first(
           Math.max(
             0,
-            entries().findIndex(([text]) => text === from),
+            entries().findIndex(({ text }) => text === from),
           ),
         )
       else close()

@@ -1,5 +1,17 @@
 // Edges that a brush has left, for the cards of the lessons, the pages of the sketchbook and whatever people say.
 const mix = (a, b, t) => a + (b - a) * t
+// The right edge of a stroke so broad that it fills the side of the screen: many fine hairs, a few of which carried the paint further.
+export function edge(seed, deep = 0.1) {
+  const hair = (k) => Math.abs(Math.sin(k * 12.99 + seed) * 43758.5) % 1,
+    all = ['0% 0%']
+  for (let k = 0; k <= 260; k++) {
+    const y = k / 260,
+      round = 0.35 * Math.sin(y * 5 + seed) + 0.2 * Math.sin(y * 13 + seed * 2),
+      far = k % 2 ? hair(k) ** 3 * (0.35 + 0.65 * hair(Math.floor(k / 14))) : 0
+    all.push(`${(100 * (1 - deep * (0.7 - 0.25 * round - 0.6 * far))).toFixed(2)}% ${(100 * y).toFixed(2)}%`)
+  }
+  return `polygon(${all.join()},0% 100%)`
+}
 // The outline of one broad stroke of a brush, with bristles at both ends, as a shape to cut things out with.
 export function stroke(seed, deep = 0.04, rough = 0.02) {
   const wave = (v, k) => Math.sin(v * k + seed * 1.7 * k) * 0.5 + 0.5,
