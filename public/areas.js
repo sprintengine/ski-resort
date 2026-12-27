@@ -7,9 +7,11 @@
 // `summit`, the highest place that a run goes down from. `where` stands under its name. `model` is the square of
 // land that the model shows, from its north-west corner, and it may be as `wide` as it says. A `turned` one has the south at its back. The `peaks` are for the camera that
 // keeps a mountain in the picture. Where the mountains are only painted on the sky, they are the ways to look at them.
+// `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
 export const AREAS = [
   {
     ...{ id: 'home', name: 'Fresh Paint Mountain', size: 2048, cell: 1 },
+    globe: [-21, 45],
     model: { x: -960, z: -960, size: 1920 },
     summit: 'top',
     peaks: [{ yaw: 0 }, { yaw: 1.9 }, { yaw: -1.9 }],
@@ -20,6 +22,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'wengen', name: 'Lauterbrunnen', where: 'Wengen and Mürren, Switzerland', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
+    globe: [7.97, 46.57],
     stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Grindelwald', 'Mürren', 'Allmendhubel'],
     model: { x: -11008, z: -6912, size: 13824, wide: 17408, turned: true },
     summit: 'schilthorn',
@@ -45,6 +48,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'stanton', name: 'St. Anton', where: 'St. Christoph, Stuben and Zürs, Austria', size: 2048, cell: 2, data: 'stanton/', west: -7424, north: -5376 },
+    globe: [10.21, 47.14],
     stops: ['Langen', 'St. Anton'],
     model: { x: -7424, z: -5376, size: 10752, wide: 14848 },
     summit: 'valluga',
@@ -72,6 +76,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'whistler', name: 'Whistler', where: 'British Columbia, Canada', size: 2048, cell: 2, data: 'whistler/', west: -5120, north: -5120 },
+    globe: [-122.93, 50.08],
     stops: [],
     model: { x: -5120, z: -5120, size: 10240, turned: true },
     summit: 'blackcomb',
@@ -94,6 +99,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'valleys', name: 'Courchevel, Méribel and Val Thorens', where: 'Savoie, France', size: 2048, cell: 2, data: 'valleys/', west: -6656, north: -11008 },
+    globe: [6.59, 45.34],
     stops: [],
     model: { x: -6656, z: -11008, size: 22016, wide: 13312 },
     summit: 'caron',
@@ -118,6 +124,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'mayrhofen', name: 'Mayrhofen', where: 'Penken, Ahorn and Lanersbach, Austria', size: 2048, cell: 2, data: 'mayrhofen/', west: -7168, north: -4608 },
+    globe: [11.79, 47.17],
     stops: ['Mayrhofen', 'Ramsau'],
     model: { x: -7168, z: -4608, size: 9216, wide: 14336 },
     // Not the highest one, but nobody gets down to Mayrhofen from the Penken, and from the Ahorn there is a way to all the rest.
@@ -144,6 +151,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'davos', name: 'Davos', where: 'Klosters, Parsenn and Jakobshorn, Switzerland', size: 2048, cell: 2, data: 'davos/', west: -5120, north: -11264 },
+    globe: [9.84, 46.82],
     stops: ['Davos Platz', 'Davos Dorf', 'Klosters', 'Klosters Dorf', 'Glaris', 'Weissfluhjoch', 'Schatzalp'],
     model: { x: -5120, z: -11264, size: 22528, wide: 10240 },
     summit: 'weissfluh',

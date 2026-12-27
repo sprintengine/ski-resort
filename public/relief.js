@@ -1,6 +1,6 @@
 // Paints the model that carve.js has made the shape of, and lights it.
 import * as THREE from 'three'
-import { BITS, LAYOUT, lay, ROSE, RUN, tableOf } from './carve.js'
+import { BITS, LAYOUT, lay, ROSE, RUN, TABLE } from './carve.js'
 import { RELIEF } from './daylight.js'
 
 const LIGHT = `
@@ -54,7 +54,7 @@ const FLAT = `varying vec4 c;${LIGHT}void main(){
   vec3 blankHere=n.y<.05?PAPER*mix(vec3(.50,.45,.56),vec3(.74,.68,.70),smoothstep(-.4,.6,dot(n,normalize(sun)))):bare(.5);
   c=vec4(mix(blankHere,lightOn(at,.5),k),1.);gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
 // The paint is as thick as it is on the slopes in the richest picture, see daylight.js. A small screen has too few dots to show that.
-const THICK = !globalThis.matchMedia?.('(pointer: coarse)').matches
+export const THICK = !globalThis.matchMedia?.('(pointer: coarse)').matches
 const STROKE = `uniform float foc,drift;uniform vec2 res;varying vec4 c;varying vec2 u;varying float impasto;attribute vec3 dir;attribute vec4 size;${LIGHT}
 void main(){
   float r=size.z;vec3 p=at;if(paint.a>2.5)p.x+=.07*sin(drift*.12+paint.a*9.);vec4 v=viewMatrix*vec4(p,1.),k=projectionMatrix*v;
@@ -94,7 +94,7 @@ void main(){
   k.z=near.z/near.w*k.w;
   gl_Position=k;gl_Position.xy+=(e*position.x*l+vec2(-e.y,e.x)*position.y*broad)/res*2.*k.w;
 }`
-const BRUSHED = `${THICK ? '#define RELIEF 2\n#define SMALL 1.5,5.' : ''}
+export const BRUSHED = `${THICK ? '#define RELIEF 2\n#define SMALL 1.5,5.' : ''}
 uniform sampler2D brush;uniform vec3 sun;varying vec4 c;varying vec2 u;varying float impasto;
 const vec3 c_sun=vec3(1.,.83,.56),c_lit=vec3(1.,.94,.885),c_shade=vec3(.585,.56,.90),c_deep=vec3(.36,.33,.72);
 ${RELIEF}void main(){
@@ -118,7 +118,7 @@ void main(){vec2 p=(q-vec2(.5,horizon))*vec2(res.x/res.y,1.),s=mat2(.985,.174,-.
 let seed = 3
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
   clamp = (v, a, b) => Math.max(a, Math.min(b, v))
-function bristles() {
+export function bristles() {
   const w = 128,
     h = 48,
     d = new Uint8Array(w * h * 4),
@@ -217,7 +217,7 @@ export function relief({ maps, made, tall }) {
   return {
     scene,
     tall,
-    far: tableOf(blocks),
+    far: TABLE,
     blocks,
     shared,
     // The lamp stands to the left of whoever is looking, so that the light moves over the slopes as the table turns.

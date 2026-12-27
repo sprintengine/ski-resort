@@ -31,6 +31,7 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
 9. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
    while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in `public/areas.js`.
+   Say where it is on the globe with `globe` in `public/areas.js`, as its longitude and latitude.
 10. **Choose the places to start**, and the timed runs and speed traps in `tools/courses.js`, which go by the place of a run in the list of
    `area.json`. Then run `node tools/courses.js` and `node tools/facts.js`.
 11. **Give it people and things to find**: `people.js`, `jobs.js`, `hidden.js`, `challenges.js` and `HERDS` in `wildlife.js`, all in `public`.
@@ -305,6 +306,17 @@ Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the 
   are bare: contains modified Copernicus Sentinel data 2022 and 2025.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
+
+## The globe
+
+`python3 -I tools/globe.py fetch <folder>` and then `make` in place of `fetch` write `public/globe`, the earth that you choose a mountain
+from. They need rasterio, and 900 MB of room in the folder. There are heights of the whole world in cells of 13 km, of the Alps in cells of
+770 m, of the west of Canada in cells of 750 m, and of the island of Fresh Paint Mountain, which the tool makes up. They are pictures: a cell is
+`(brightness / 255)² × most` metres high, and the upper half of its alpha says how much of it is land. `colours.webp` has the colours of the land
+above and the depth of the sea below. `globe.json` says where each map lies, how high the mountains are that can be chosen, and where the
+frontiers run in the Alps. `public/earth.js` squares the heights, and `FAR_TALL` and `NEAR_TALL` in `public/globe.js` say how high they stand.
+Make it again if there is a new place to ski. If that is far from the others, give it a finer map of its own in `PARTS`, and `boxes` in
+`public/globe.js` one more place.
 
 ## Timed runs
 
