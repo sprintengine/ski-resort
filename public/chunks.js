@@ -4,6 +4,7 @@ import { area } from './areas.js'
 import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { atlas, inside as covers, readVillage, solids, town } from './houses.js'
+import { glaze } from './glaze.js'
 import { BANK, lay, paved, readRoads, traced } from './roads.js'
 import { byPiece, mark, readStreams } from './streams.js'
 import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
@@ -246,10 +247,21 @@ function piece(key, { H: heights, trees }) {
     track[i] = 128
     track[i + 3] = street[i / 4]
   }
+  // Where it freezes: on the steep parts of the runs, on the roads, round the stations and between the houses. It is in the same picture.
+  const I = new Uint8Array(N * N)
+  for (let id = 0; id < I.length; id++) {
+    if (!M[id]) continue
+    const [i, j] = [id % N, Math.floor(id / N)],
+      k = (j + PAD) * W + i + PAD,
+      slope = Math.hypot(heights[k - e] - heights[k + e], heights[k - e * W] - heights[k + e * W]) / 8,
+      walked = Math.max(street[id], trod ? trod[id] : 0) >= M[id]
+    track[id * 4 + 2] = I[id] = 255 * glaze(x0 + i * CELL, z0 + j * CELL, slope, walked ? 0 : M[id] / 255, walked ? M[id] / 255 : 0)
+  }
   return {
     key,
     H,
     M,
+    I,
     R: street,
     trees: new Float32Array(stand),
     pictures: { tall, lane, ground: [ground, ...smaller(ground, N, 6)], track: [track, ...smaller(track, N, 3)] },

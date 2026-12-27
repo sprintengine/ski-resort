@@ -6,6 +6,7 @@ import { fresco } from './fresco.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
+import { freeze, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
 import {
   calm,
   cliffAhead,
@@ -52,7 +53,7 @@ import { settings } from './settings.js'
 import * as keys from './keys.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
-import { pacer, dotsFor } from './pace.js'
+import { counter, pacer, dotsFor } from './pace.js'
 import { chase, clear, drag, newRig } from './camera.js'
 import { summits } from './drone.js'
 import { look as through, view } from './views.js'
@@ -847,10 +848,10 @@ function trails(dt) {
     carve = Math.abs(me.edge) * clamp((speed - 7) / 12, 0, 1),
     way = Math.abs(me.drift) > 0.5 ? Math.sign(me.drift) : -Math.sign(me.edge) || 1
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  flecks += dt * fast * (me.piste * (bite * 1200 + carve * 130) + deep * (110 * fast + bite * 1000 + carve * 220))
+  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (bite * 1200 + carve * 130) + deep * (110 * fast + bite * 1000 + carve * 220))
   // In deep snow both shins push a bow wave in front of them, the more the deeper they are.
   const bow = 34 * deep * Math.max(0, me.sink)
-  puffs += dt * (fast * (me.piste * (bite * 170 + carve * 5) + deep * (55 * fast + bite * 210 + carve * 45)) + bow * speed)
+  puffs += dt * (fast * (me.piste * (1 - 0.7 * me.ice) * (bite * 170 + carve * 5) + deep * (55 * fast + bite * 210 + carve * 45)) + bow * speed)
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -1979,6 +1980,7 @@ function moveOn() {
   race.later(gone)
   if (dead) dead += gone
   last = performance.now()
+  counted = counter() // the time in the menu is not a slow picture
   level({ still: false })
 }
 // A picture that stands still has to be drawn again when something about it has changed.
@@ -2491,13 +2493,17 @@ const drawNow = pacer(),
   soundNow = pacer(),
   palsNow = pacer(), // friends move on the map too
   limit = () => (inUse() ? settings.get('graphics.fps') : 15) // a window that nobody is using needs few
+let counted = counter()
 function tick(now) {
   if (travelling) return
   if (still()) return standStill()
   if (stopped) moveOn() // the others came or went while the menu was open
   if (!drawNow(now, limit())) return
   frame(now)
+  const rate = settings.get('graphics.rate') && counted(now)
+  if (rate) write('#rate', `${rate}<small>fps</small>`)
 }
+settings.on('graphics.rate', (on) => on || write('#rate', ''), false)
 // How far a skier's body is turned from the skis to face the way that they are going. Someone who is crossing flat snow looks ahead.
 // Beside the runs `free` leaves the runs out of it, and then only the slope counts.
 const wild = Object.create(world, { runs: { value: null }, lean: { value: 0 } })
@@ -2512,6 +2518,22 @@ function turned(x, z, yaw, speed, free = false) {
 const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
 const herd = WIDE ? wildlife(scene, world, HERDS[area().id] || [], hand ? 2 : 3) : wildlife(scene, world)
 // The page only has to lay itself out again when a number has changed.
+// The snow of this hour. It changes slowly, and at once only for whoever is carried to another hour or to the start of a timed run.
+world.snow = { ...SNOW.good }
+const today = Math.floor(Date.now() / 864e5)
+let snowed = { sec: -1e9, asked: '' }
+function weather(sec, dt) {
+  const set = settings.get('game.snow'),
+    asked = race.on ? 'race' : set,
+    now = Math.abs(sec - snowed.sec) > 20 || (asked !== snowed.asked && snowed.asked !== 'race')
+  settleTo(world.snow, race.on ? SNOW.good : SNOW[set] || snowAt(sec, net ? 0 : today), dt, now)
+  snowed = { sec, asked }
+  world.freeze = freeze(world.snow, WIDE && race.on)
+  // What has frozen is painted with the ground, which has to be painted again if that is not what it shows.
+  if (Math.abs(U.freeze.value - world.freeze) > 0.05) flat.again()
+  U.freeze.value = world.freeze
+  flat.snow.combed = 1 - 0.75 * world.snow.fresh
+}
 const written = {}
 const write = (where, text) => {
   if (written[where] !== text) $(where).innerHTML = written[where] = text
@@ -2525,6 +2547,7 @@ function frame(now) {
   const sec = seconds(),
     hour = clock.hourAt(sec)
   U.t.value = now / 1000
+  weather(sec, dt)
   paint.light(hour)
   // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
   if (frames === 1 || shadowNow(now, hand ? 30 : 60)) paint.follow(gl, now, frames === 1)
@@ -2752,6 +2775,8 @@ function frame(now) {
   if (!playing) return // a test can ask for frames before play begins
   write('#speed', ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
   write('#clock', glyph(hour > 7 && hour < 17.5 ? 'sun' : 'moon') + clock.face(hour))
+  const under = me.ice > 0.5 && !me.air && !doll && !wait && !ride && !rides?.on ? 'ice' : wordFor(world.snow)
+  write('#snow', `<i class="${under}"></i>${WORDS[under]}`)
   // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
   $('#invite').hidden = !!(net || wait || ride || rides?.on)
   // A moment to say what has been discovered: on the snow and in nobody's way.
@@ -2798,7 +2823,9 @@ function frame(now) {
       deep: me.deep,
       rise: me.rise,
       slip: me.slip,
-      ice: me.lost,
+      ice: me.ice,
+      lost: me.lost,
+      hard: world.snow.hard,
       side: me.side,
       edge: Math.abs(me.edge),
       liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec, HOURS) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),

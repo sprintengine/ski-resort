@@ -140,7 +140,7 @@ test('a fall on the steepest pitch is not taken for a cliff', () => {
     assert.ok(!deadly(p, q))
   }
 })
-test('the blue run is where it always was, and has no ice', () => {
+test('the blue run is where it always was, and has no ice until all of the runs end beside the lift', () => {
   const was = [
     [546.41, 544.58, 542.14],
     [523.33, 523.3, 522.4],
@@ -159,7 +159,8 @@ test('the blue run is where it always was, and has no ice', () => {
     const [x, z] = blue.pts[40 + k * 100]
     ys.forEach((y, j) => assert.ok(Math.abs(world.height(x + (j - 1) * 15, z) - y) < 0.02, `${x} ${z}`))
   })
-  for (const [x, z] of blue.pts) for (let u = -24; u <= 24; u += 4) assert.equal(world.ice(x + u, z) + world.ice(x, z + u), 0)
+  for (const [x, z] of blue.pts.filter((p) => p[1] < 760))
+    for (let u = -24; u <= 24; u += 4) assert.equal(world.ice(x + u, z) + world.ice(x, z + u), 0)
   assert.deepEqual(down(blue, 40, 1900, skiers.fast).falls, [])
 })
 test('ice lies on the black run and on the steep parts of the red one, with a way round every patch', () => {

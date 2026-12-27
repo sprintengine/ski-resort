@@ -116,6 +116,7 @@ When you ski alone, the menu stops the world. When you ski together, the others 
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
 The frame limit goes as high as your screen does, because a browser draws no more often than that.
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
+**Show the frame rate**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
 
 A browser holds the sound back until you click or press a key once.
 
@@ -186,7 +187,16 @@ at speed you go through them. Further out there is only a sign, and a red edge a
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
-straighten up before you fall.
+straighten up before you fall. When you are slow you have two.
+
+There is ice on the very steep parts of the runs, on the roads and between the houses of the villages, and how much of it depends on the day. A
+label by the clock says what the snow is like, and turns blue while you are on ice:
+
+- **Good snow** is as you know it.
+- **Fresh snow** lies on everything after a snowfall. It is soft and a little slower, and covers most of the ice. By noon it is skied in.
+- **Icy** is a clear cold morning, or late on any day. Runs are faster, edges and brakes hold less, and there is a lot more ice.
+
+**Snow conditions** in the settings, under **Game**, keeps it one way. A timed run is always on good snow, and in the valleys without ice.
 
 ## Explore a mountain
 
@@ -347,7 +357,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   fills the screen, on a phone or a tablet from the first touch on.
 - `public/keys.js` turns the key that was pressed into the one that the game was made with, so only it knows that a key has moved.
   A new key is added with `action`.
-- `public/pace.js` decides when a picture is drawn, and how sharp it is.
+- `public/pace.js` decides when a picture is drawn, counts them, and says how sharp each one is.
 - `public/lessons.js` knows the first lessons and when each one has been done, and `public/teacher.js` draws them.
 - `public/stream.js` keeps 4 km of ground ready round you in a place that is too big to load at once. `public/chunks.js` is the
   worker that fetches it in pieces from a folder such as `public/wengen`, and `public/unpack.js` reads them.
@@ -424,6 +434,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares.
+- `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and
+  `public/frost.js` whether a place is ice now. The painter and `public/ski.js` go by the same map, so what looks like ice is ice.
 - `public/music.js` chooses the song for the time of day.
 - `public/wardrobe.js` is the screen where you choose your rider, and `public/mirror.js` draws the picture on it. They also work on the
   title, where no mountain has been chosen, so they must not load `public/paint.js`. A test makes sure of that. A saved look only

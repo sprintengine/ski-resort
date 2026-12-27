@@ -169,6 +169,7 @@ function heaven(scene) {
 
 // `wraps` is whether the place is bigger than the ground that is kept ready.
 export function fresco(gl, scene, wraps) {
+  const snow = { combed: 1 } // less than 1 while new snow lies on the ridges
   const FINEST = -3, // the first ring has cells of a quarter of a metre
     RINGS = (wraps ? 9 : 7) - FINEST,
     FIRST = 2, // the first ring with a picture of its own. The ones inside it use the same.
@@ -270,6 +271,7 @@ export function fresco(gl, scene, wraps) {
     p.power = U.power.value
   }
   return {
+    snow,
     // Everything has to be painted afresh, because the ground, the light or the card is another one.
     again() {
       for (const p of pictures) p.age = Infinity
@@ -289,7 +291,7 @@ export function fresco(gl, scene, wraps) {
         this.again()
       }
       dip(gl)
-      combs.value = RICH.close ? 0.6 : 1
+      combs.value = (RICH.close ? 0.6 : 1) * snow.combed
       easel ||= target()
       const { x, z } = cam.position,
         now = performance.now(),
