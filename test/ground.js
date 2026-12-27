@@ -7,6 +7,7 @@ const { area, AREAS } = await import('../public/areas.js'),
   { plan, stand } = await import('../public/rides.js'),
   { cleared, level } = await import('../public/ropeway.js'),
   { unpack, unpackFar } = await import('../public/unpack.js'),
+  { tread } = await import('../public/tow.js'),
   { obstacles } = await import('../public/world.js')
 
 const { data, west, north, stops } = area().data ? area() : AREAS.find((a) => a.data),
@@ -37,6 +38,7 @@ export async function bring(x, z) {
         pads = planned.pads.filter((p) => p.x > x0 - 60 && p.z > z0 - 60 && p.x < x0 + LONG + 60 && p.z < z0 + LONG + 60)
       for (let i = 0; pads.length && i < H.length; i++)
         H[i] = level(pads, x0 + ((i % 264) - 4) * 2, z0 + (Math.floor(i / 264) - 4) * 2, H[i])
+      tread(planned.stands.tows, H, 264, 2, x0 - 8, z0 - 8)
       const wood = Array.from({ length: trees.length / 5 }, (_, i) => Array.from(trees.subarray(i * 5, i * 5 + 5)))
         .filter(([x, , z]) => !cleared(planned.stands.clear, x, z))
         .map(([x, y, z, h]) => [x, level(pads, x, z, y), z, h])

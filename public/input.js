@@ -10,7 +10,7 @@
 //
 // `does()` is called when it is pressed, by whatever means. `when()` says whether it is on offer now, which is on top of the states of
 // the skier in TABLE, and without it there it always is. `text` is what a thumb reads on the button, as words or as a function, and
-// `icon` is an SVG for the buttons at the top. TABLE has a good one of both already. `up()` is for something that is let go of. The key
+// `icon` names a picture in glyphs.js for a button. TABLE has a good one of both already. `up()` is for something that is let go of. The key
 // is added to the settings by itself, so do not call `action()` in keys.js as well. What nobody has added has no button, no key and no
 // place on a pad. `use` has one owner, who knows everything that E can be about.
 //
@@ -23,9 +23,9 @@
 // start, or wants the menu, has to be heard.
 //
 // Something that lies in front of the game and has buttons calls `pad.screen()`, see pads.js, and has the class `scrolls` where it scrolls.
+import { glyph } from './glyphs.js'
 import * as keys from './keys.js'
 
-const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
 // `code` is what the game listens for, and the key of a new player. `sends` is what a button says instead, where the key means more than
 // that: E also chooses a station from a list. `touch` is the place of its button: `big`, `second` and `third` are
 // the thumbs, `top` is the row of small ones. `pad` has its buttons in each state of the skier, by the names that `read` in pads.js
@@ -34,14 +34,14 @@ const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
 const ALL = 'snow air queue ride fallen countdown'.split(' ')
 const all = (button) => Object.fromEntries(ALL.map((s) => [s, button]))
 export const TABLE = {
-  crouch: { own: true, code: 'Space', touch: 'big', text: 'Crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
+  crouch: { own: true, code: 'Space', touch: 'big', text: 'Crouch', icon: 'crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
   flick: { own: true, pad: { snow: 'b' } }, // a key or a thumb does it by pushing twice
-  grab: { own: true, code: 'ShiftLeft', touch: 'second', text: 'Grab', pad: { air: 'b' } },
+  grab: { own: true, code: 'ShiftLeft', touch: 'second', text: 'Grab', icon: 'grab', pad: { air: 'b' } },
   shape: { own: true, code: 'KeyQ', touch: 'second', text: 'Grab, tapped twice', pad: { air: 'lb rb' } },
-  skip: { own: true, code: 'KeyE', touch: 'big', text: 'Skip', pad: { ride: 'a x', countdown: 'a x' } },
-  leave: { code: 'KeyE', sends: 'Leave', touch: 'big', text: 'Leave', pad: { queue: 'b' }, label: 'Leave the queue' },
+  skip: { own: true, code: 'KeyE', touch: 'big', text: 'Skip', icon: 'skip', pad: { ride: 'a x', countdown: 'a x' } },
+  leave: { code: 'KeyE', sends: 'Leave', touch: 'big', text: 'Leave', icon: 'leave', pad: { queue: 'b' }, label: 'Leave the queue' },
   use: { code: 'KeyE', touch: 'third', text: 'Use', pad: { snow: 'x' }, label: 'Use what is here, or skip to the top of a lift' },
-  ball: { code: 'KeyF', touch: 'second', text: 'Snowball', pad: { snow: 'rb' }, label: 'Pick up a snowball, and throw it' },
+  ball: { code: 'KeyF', touch: 'second', text: 'Snowball', icon: 'ball', pad: { snow: 'rb' }, label: 'Pick up a snowball, and throw it' },
   sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3' }, label: 'Skate off fast' },
   view: {
     code: 'KeyC',
@@ -49,7 +49,7 @@ export const TABLE = {
     text: 'View',
     pad: all('y'),
     label: 'Near view, far view or drone',
-    icon: svg('<path d="M2.5 12s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>'),
+    icon: 'view',
   },
   photo: {
     code: 'KeyP',
@@ -57,7 +57,7 @@ export const TABLE = {
     text: 'Camera',
     pad: { snow: 'lb', ride: 'lb', photo: 'lb' },
     label: 'Take out the camera',
-    icon: svg('<path d="M3 8h4l1.6-2.5h6.8L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.4"/>'),
+    icon: 'camera',
   },
   map: {
     own: true,
@@ -65,7 +65,7 @@ export const TABLE = {
     touch: 'top',
     text: 'Map',
     pad: all('view'),
-    icon: svg('<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20"/>'),
+    icon: 'map',
   },
   menu: {
     own: true,
@@ -73,13 +73,13 @@ export const TABLE = {
     touch: 'top',
     text: 'Menu',
     pad: { ...all('menu'), dead: 'menu' },
-    icon: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    icon: 'menu',
   },
   records: { code: 'Tab', touch: 'menu', text: 'Records', pad: {}, label: 'Records' }, // the browser owns Tab, so nobody can move it
   take: { own: true, code: 'Space', touch: 'big', text: 'Take it', pad: { photo: 'a' } },
   close: { own: true, code: 'Escape', touch: 'third', text: 'Back', pad: { photo: 'b menu' } },
   mute: { own: true, code: 'KeyN', touch: 'menu', text: 'Sound', pad: {} },
-  voice: { code: 'KeyV', touch: 'top', text: 'Talk', pad: all('r3'), label: 'Talk to those near you', icon: svg('<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>') },
+  voice: { code: 'KeyV', touch: 'top', text: 'Talk', pad: all('r3'), label: 'Talk to those near you', icon: 'voice' },
 }
 // What a button of it says to the game.
 export const sent = (name) => TABLE[name].sends || TABLE[name].code
@@ -146,7 +146,7 @@ export const input = {
     const { text = TABLE[name].text } = added.get(name) || {}
     return typeof text === 'function' ? text() : text
   },
-  icon: (name) => added.get(name)?.icon || TABLE[name].icon,
+  icon: (name) => glyph(added.get(name)?.icon || TABLE[name].icon),
   // The buttons at the top, from the left, and whether each of them can be pressed now.
   top: (mode) => ['voice', 'photo', 'view', 'map', 'menu'].filter(there).map((name) => ({ name, on: fits(name, mode) && ready(name) })),
   // What a button of a pad does now: the name of it, or nothing.
@@ -178,16 +178,16 @@ input.topped = (f) => void topped.push(f)
 // up, and `kept` whether they went into the air still crouching, which is not a trick yet.
 export function offers({ mode, rise = false, kept = false }) {
   const o = { big: null, second: null, third: null },
-    put = (name, text = input.text(name)) => (o[TABLE[name].touch] = { name, code: sent(name), text }),
+    put = (name, text = input.text(name), icon = TABLE[name].icon) => (o[TABLE[name].touch] = { name, code: sent(name), text, ...(icon && { icon }) }),
     maybe = (name) => added.has(name) && ready(name) && put(name)
   if (mode === 'photo') {
     put('take')
     put('close')
   } else if (mode === 'countdown' || mode === 'ride') put('skip')
-  else if (mode === 'fallen') rise && put('crouch', 'Get up')
+  else if (mode === 'fallen') rise && put('crouch', 'Get up', 'jump')
   else if (mode === 'queue') maybe('leave')
   else if (mode === 'air') {
-    put('crouch', kept ? undefined : 'Trick')
+    put('crouch', ...(kept ? [] : ['Trick', 'tricks']))
     put('grab')
   } else if (mode === 'snow') {
     put('crouch')

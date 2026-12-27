@@ -65,7 +65,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
-The snow in the villages and round the stations is trodden down, so it is as firm as a run. Everywhere else beside the runs it is deep.
+The snow in the villages and round the stations is trodden down, so it is as firm as a run. So is the track under a drag lift, where everybody's
+skis have worn grooves. Everywhere else beside the runs it is deep.
 
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
 **Steering** to **Relative to the skier**, under Controls in the settings, to turn to your own left and right instead.
@@ -114,7 +115,7 @@ The way back to the top of the last lift that you took is on the map and in the 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
 The frame limit goes as high as your screen does, because a browser draws no more often than that.
-It begins at 60, because more than that makes a laptop hot.
+It begins at 60, because more than that is a lot more work and hardly anybody sees it.
 
 A browser holds the sound back until you click or press a key once.
 
@@ -338,6 +339,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   needs one call of `input.add`, which is explained at the top of it. `public/touch.js` has the stick and the buttons for the thumbs, and
   `public/pads.js` reads a game pad and moves through everything that lies in front of the game, which has to say so with `pad.screen`.
 - `public/glass.js` keeps a browser from zooming and scrolling under the fingers. Only what has the class `scrolls` can be scrolled.
+- `public/glyphs.js` has the pictures on the buttons, all drawn with one pen. Names and big numbers are in Federo, whose letters flare like
+  those of the logo, and everything that has to be read is in Inter. The colours of the page are at the top of `public/index.html`.
 - `public/settings.js` keeps what a player has chosen. Any part of the game adds its own options with `settings.add` and listens with
   `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start. `public/full.js`
   fills the screen, on a phone or a tablet from the first touch on.
@@ -386,6 +389,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   you, the crowd and your friends. Everybody decides for themselves whether they fall, and says so with `OPEN` in `public/flags.js`, so
   nothing happens with an older version of the game or of the server. `public/dolls.js` throws the people of the crowd about.
 - `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
+- `public/tow.js` makes the track under a drag lift firm and level, with ramps where it would be too steep, and `grooves` in `paint.js` draws what skis have worn into it.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
@@ -452,4 +456,6 @@ The ground of St. Anton comes from the survey of Austria (© [BEV](https://www.b
 [Mapterhorn](https://mapterhorn.com/attribution), its map from OpenStreetMap by way of [Overture Maps](https://overturemaps.org), and its trees
 from the [canopy height maps](https://registry.opendata.aws/dataforgood-fb-forests/) of Meta and WRI (CC BY 4.0, source imagery © 2016 Vantor).
 `tools/relief.js` makes the small model of it from the same survey and map.
+The letters are [Federo](https://fonts.google.com/specimen/Federo) by Cyreal and [Inter](https://rsms.me/inter) by the Inter Project Authors, both under the SIL Open
+Font License in `public/fonts`.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

@@ -174,7 +174,7 @@ export function sandbox(G, paint) {
       table.replaceChildren(
         ...WAYS.map(([name], i) => el('tr', {}, el('td', { textContent: name }), el('td', { textContent: `${best[i].toFixed(1)} ms${i ? ` (${best[i] < best[0] ? '' : '+'}${(best[i] - best[0]).toFixed(1)})` : ''}` }))),
       )
-      note.textContent = `For one picture of ${width} by ${height} dots, in ${pick.selectedOptions[0].textContent}. 60 pictures a second leave 16.7 ms for each. The less of that is used, the cooler the machine stays.`
+      note.textContent = `For one picture of ${width} by ${height} dots, in ${pick.selectedOptions[0].textContent}. 60 pictures a second leave 16.7 ms for each. The less of that is used, the more there is to spare.`
     } finally {
       show(has)
       ask.disabled = false

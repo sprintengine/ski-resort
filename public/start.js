@@ -1,6 +1,7 @@
 // What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
 import { choose, exploring, linked, named, start } from './areas.js'
 import { glass } from './glass.js'
+import { drawn } from './glyphs.js'
 import { pad } from './pads.js'
 import './options.js'
 import './full.js'
@@ -25,26 +26,27 @@ addEventListener('touchstart', () => {}, { passive: true })
 settings.on(['sound.all', 'sound.music', 'sound.effects'], (v, id) => level({ [id.slice(6)]: v / 100 }))
 settings.on('sound.on', (on) => level({ muted: !on }))
 let sheet = null
+for (const b of form.querySelectorAll('button')) b.prepend(drawn(b.value))
 const quiet = form.querySelector('.quiets'),
-  small = (text) => {
+  small = (text, icon) => {
     const b = Object.assign(document.createElement('button'), {
       type: 'button',
       className: 'quiet',
-      textContent: text,
       disabled: true,
     })
+    b.append(drawn(icon), text)
     quiet.append(b)
     return b
   },
-  on = (text, f) => {
-    const b = small(text)
+  on = (text, icon, f) => {
+    const b = small(text, icon)
     b.onclick = async () => {
       if (!pad.on) b.blur() // a pad comes back to it afterwards
       sheet ||= import('./menu.js').then((m) => m.menu())
       f(await sheet)
     }
   }
-const dress = small('Your rider')
+const dress = small('Your rider', 'rider')
 dress.onclick = async () => {
   dress.disabled = true // it only opens once, however often it is pressed while it loads
   try {
@@ -57,12 +59,12 @@ dress.onclick = async () => {
     dress.disabled = false
   }
 }
-on('Settings', (menu) => menu.open())
+on('Settings', 'settings', (menu) => menu.open())
 if (globalThis.desktop) {
   let page = null
-  on('Whom to ski with', async (menu) => menu.page('Ski together', (page ||= (await import('./company.js')).company())))
+  on('Whom to ski with', 'together', async (menu) => menu.page('Ski together', (page ||= (await import('./company.js')).company())))
 }
-on('Credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
+on('Credits', 'credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
 
 // An address that names a mountain goes there without the model.
 const from = start().id,
@@ -80,20 +82,21 @@ const how = () =>
         form.classList.remove('asks')
         r(yes)
       },
-      button = (text, f, small) => {
-        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick: f })
+      button = (icon, text, f, small) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', onclick: f })
+        b.append(drawn(icon), text)
         if (small) b.append(Object.assign(document.createElement('small'), { textContent: small }))
         el.append(b)
         return b
       },
       ways = [
-        ['Explore', 'Start at the top, and find out what is there', false],
-        ['Pick a spot', 'See every run, and start where you like', true],
+        ['explore', 'Explore', 'Start at the top, and find out what is there', false],
+        ['pin', 'Pick a spot', 'See every run, and start where you like', true],
       ]
     el.className = 'how'
-    for (const [text, small, free] of ways)
-      button(text, () => (settings.set('game.free', free), answer(true)), small)
-    button('Back', (back = () => answer(false))).className = 'quiet'
+    for (const [icon, text, small, free] of ways)
+      button(icon, text, () => (settings.set('game.free', free), answer(true)), small)
+    button('back', 'Back', (back = () => answer(false))).className = 'quiet'
     form.classList.add('asks')
     form.append(el)
     // The second tap of a double tap lands where the answers are now.

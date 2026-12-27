@@ -1,4 +1,4 @@
-// Works out where the queue of every lift lies, how people get away from its top, and where its rope has to be higher than the coarse
+// Works out where the queue of every lift lies, how people get away from its top, the ramps under the drag lifts, and where a rope has to be higher than the coarse
 // ground says, on the fine ground of the chunks. It reads the chunks, area.json and far.bin in public/<area>, and writes ways.json there:
 //   node tools/ways.js <area> [folder] [--dry]
 // tools/village.js reads that file, so it has to run afterwards. What this one makes does not depend on village.bin.
@@ -9,6 +9,7 @@ import { apart, atlas, KIND } from '../public/houses.js'
 import { coarse } from '../public/maps.js'
 import { plan } from '../public/rides.js'
 import { air, lanes, level } from '../public/ropeway.js'
+import { ramps } from '../public/tow.js'
 import { known, named, queueFor, stepping, wayOut } from '../public/ways.js'
 import { chunks, openArea } from './open.js'
 import { meets, rooms } from './rooms.js'
@@ -48,7 +49,7 @@ export async function work(id, folder) {
   const free = (x, z, r) => !solid.at(x, z).some((b) => apart(b, x, z) < r) && !laid.some((b) => apart(b, x, z) < r)
   const tidy = (v, n) => +v.toFixed(n),
     spots = (pts) => pts.map((p) => p.map((v) => tidy(v, 1)))
-  const out = { queues: {}, offs: {}, snow },
+  const out = { queues: {}, offs: {}, snow, tows: {} },
     said = []
   for (const l of lifts) {
     if (!l.loop) continue
@@ -87,6 +88,10 @@ export async function work(id, folder) {
   }
   for (const l of lifts)
     l.ends.forEach((e, i) => (l.cable || i) && off(e, l.kind, `${l.id} ${l.way.name} ${i ? 'top' : 'low'}`))
+  for (const l of lifts) {
+    const all = l.kind === 'drag' ? ramps(l.way, height) : []
+    if (all.length) out.tows[named(l.kind, l.low)] = all
+  }
   for (const s of trains.stations) off(s, 'rail', s.name)
   return { out, said, dir }
 }
@@ -106,12 +111,12 @@ function ropes({ lifts, pads }, on) {
   return out
 }
 // One place on every line, so that a change can be read.
-export const text = ({ queues, offs, snow }) => {
+export const text = ({ queues, offs, snow, tows }) => {
   const part = (all) =>
     `{\n${Object.entries(all)
       .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
       .join(',\n')}\n  }`
-  return `{\n  "queues": ${part(queues)},\n  "offs": ${part(offs)},\n  "snow": ${part(snow)}\n}\n`
+  return `{\n  "queues": ${part(queues)},\n  "offs": ${part(offs)},\n  "snow": ${part(snow)},\n  "tows": ${part(tows)}\n}\n`
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const args = process.argv.slice(2),

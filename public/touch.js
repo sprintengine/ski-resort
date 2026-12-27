@@ -1,4 +1,5 @@
 // Skiing with your thumbs: a stick on the left to steer with, and up to three buttons on the right. Each fades while it is held.
+import { drawn } from './glyphs.js'
 import { input, TABLE } from './input.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
@@ -75,7 +76,7 @@ function button(el, { press, release }, code = () => el.does?.code) {
     offer(o) {
       if (el.does?.code === o?.code && el.does?.text === o?.text) return
       el.does = o
-      if (o) el.textContent = o.text
+      if (o) el.replaceChildren(...(o.icon ? [drawn(o.icon)] : []), o.text)
       show()
     },
   }
@@ -153,7 +154,18 @@ export function thumbs({ press, release }) {
   return me
 }
 
-// The small buttons at the top of a phone, for whatever has a place there in input.js. A click does what the key would.
+// The words beside a round button, with the key that does the same. The key may change, so it is asked for whenever somebody points at it.
+export function tip(text, key) {
+  const o = document.createElement('span'),
+    cap = document.createElement('kbd')
+  o.className = 'tip'
+  o.ariaHidden = 'true'
+  o.append(text, ...(key ? [cap] : []))
+  if (key) queueMicrotask(() => ['pointerenter', 'focus'].forEach((on) => o.parentElement?.addEventListener(on, () => (cap.textContent = key()))))
+  return o
+}
+// The round buttons at the top, for whatever has a place there in input.js. A click does what the key would. What they do and which key does
+// it stands under the one that is pointed at.
 export function row({ press, release }) {
   const el = document.querySelector('#icons'),
     all = new Map()
@@ -164,8 +176,10 @@ export function row({ press, release }) {
       ...input.top('snow').map(({ name }) => {
         const b = document.createElement('button')
         b.type = 'button'
+        b.className = 'disc'
         b.innerHTML = input.icon(name)
         b.ariaLabel = input.text(name)
+        b.append(tip(input.text(name), () => input.name(name, 'keys')))
         b.dataset.is = name
         b.onclick = () => {
           b.blur()

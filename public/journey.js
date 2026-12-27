@@ -1,5 +1,6 @@
 // What stands on the page when you go somewhere else on the mountain: the card for the place that you have chosen on the map, and the
 // choice that you have after a cliff. main.js says what each of them does.
+import { drawn } from './glyphs.js'
 import { pad } from './pads.js'
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
@@ -12,7 +13,7 @@ const css = (c) => (c ? `rgb(${c.map((v) => Math.round(v * 255)).join()})` : '#8
 export function tripCard({ facts, go }) {
   const name = make('b'),
     more = make('span'),
-    button = make('button', { type: 'button', textContent: 'Ski from here' }),
+    button = make('button', { type: 'button' }, drawn('ski'), 'Ski from here'),
     el = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), button)
   el.setAttribute('role', 'status')
   let place = null

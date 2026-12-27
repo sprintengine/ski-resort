@@ -37,6 +37,8 @@ export const CREDITS = [
     title: 'Made with',
     lines: [
       ['three.js', '© three.js authors, MIT licence'],
+      ['Federo', '© 2011 Cyreal, SIL Open Font License 1.1'],
+      ['Inter', '© 2020 The Inter Project Authors, SIL Open Font License 1.1'],
       ['ws', '© Einar Otto Stangvik and others, MIT licence'],
       globalThis.desktop && ['Electron and Chromium', '© their authors. Their licences are in the folder of the game'],
     ].filter(Boolean),
