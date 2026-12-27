@@ -1,6 +1,7 @@
 // Paints the model that carve.js has made the shape of, and lights it.
 import * as THREE from 'three'
 import { BITS, LAYOUT, lay, ROSE, RUN, TABLE } from './carve.js'
+import { RELIEF } from './daylight.js'
 
 const LIGHT = `
 uniform vec3 sun;uniform sampler2D land,ink;uniform vec4 box;uniform float blank;uniform vec4 roseA,roseB;uniform float lit,dim,sel;uniform int from;uniform vec2 mid;
@@ -52,7 +53,9 @@ const FLAT = `varying vec4 c;${LIGHT}void main(){
   float k=painted(at,.5);
   vec3 blankHere=n.y<.05?PAPER*mix(vec3(.50,.45,.56),vec3(.74,.68,.70),smoothstep(-.4,.6,dot(n,normalize(sun)))):bare(.5);
   c=vec4(mix(blankHere,lightOn(at,.5),k),1.);gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
-const STROKE = `uniform float foc,drift;uniform vec2 res;varying vec4 c;varying vec2 u;attribute vec3 dir;attribute vec4 size;${LIGHT}
+// The paint is as thick as it is on the slopes in the richest picture, see daylight.js. A small screen has too few dots to show that.
+const THICK = !globalThis.matchMedia?.('(pointer: coarse)').matches
+const STROKE = `uniform float foc,drift;uniform vec2 res;varying vec4 c;varying vec2 u;varying float impasto;attribute vec3 dir;attribute vec4 size;${LIGHT}
 void main(){
   float r=size.z;vec3 p=at;if(paint.a>2.5)p.x+=.07*sin(drift*.12+paint.a*9.);vec4 v=viewMatrix*vec4(p,1.),k=projectionMatrix*v;
   vec3 eye=normalize(cameraPosition-p);
@@ -83,15 +86,20 @@ void main(){
       hue=mix(PENCIL,hue,dry);cover*=mix(hatch,1.,dry);
     }
   }
+  // Thick paint takes a broad brush, or nobody could see that it is thick. Bare paper keeps its thin lines.
+  ${THICK ? 'impasto=.3;if(dir.x!=0.&&paint.a<=.5&&!thin&&dry>=1.){if(fract(r*23.)<.45)broad=0.;broad*=1.9+1.3*smoothstep(.6,1.,fract(r*13.));l*=1.5;impasto=1.5;}' : ''}
   vec2 e=l>.01?d/l:vec2(1.,0.);l=max(l,thin?0.:broad);
   c=vec4(hue,cover);u=vec2(position.x*.5+.5,position.y*.5+.5);if(thin)u=vec2(-1.);
   vec4 near=projectionMatrix*vec4(v.xyz+normalize(-v.xyz)*(isRun()?.014:.004+size.y*.5),1.);
   k.z=near.z/near.w*k.w;
   gl_Position=k;gl_Position.xy+=(e*position.x*l+vec2(-e.y,e.x)*position.y*broad)/res*2.*k.w;
 }`
-const BRUSHED = `uniform sampler2D brush;varying vec4 c;varying vec2 u;void main(){
+const BRUSHED = `${THICK ? '#define RELIEF 2\n#define SMALL 2.,7.' : ''}
+uniform sampler2D brush;uniform vec3 sun;varying vec4 c;varying vec2 u;varying float impasto;
+const vec3 c_sun=vec3(1.,.83,.56),c_lit=vec3(1.,.94,.885),c_shade=vec3(.585,.56,.90),c_deep=vec3(.36,.33,.72);
+${RELIEF}void main(){
   if(u.x<0.){gl_FragColor=c;return;}
-  vec4 b=texture2D(brush,u);float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;gl_FragColor=vec4(c.rgb+(b.r-.5)*.085+h*.14,b.a*c.a);}`
+  vec4 o=laidOn(u,c.rgb);gl_FragColor=vec4(o.rgb,o.a*c.a);}`
 const GLOW = `varying vec2 q;void main(){float d=length(q);gl_FragColor=vec4(.09,.055,.24,.72*smoothstep(1.,.45,d));}`
 // A calm evening, in the colours of the picture behind the title: indigo above, and the last light low down behind the peaks.
 const SKY = `uniform vec2 res;uniform float horizon;varying vec2 q;
@@ -124,6 +132,8 @@ function bristles() {
         i = (y * w + x) * 4,
         ends = clamp((u - 0.03 - q * 0.1) * 20, 0, 1) * clamp((0.78 + r * 0.2 - v * v * 0.12 - u) * 8, 0, 1)
       d[i] = 255 * clamp(0.5 + (b - 0.5) * 0.8 + (Math.abs(v) > 0.72 ? 0.16 : 0), 0, 1)
+      // How high the paint stands, most of all at the sides and where the brush was lifted.
+      d[i + 1] = 255 * clamp(0.34 + (b - 0.5) * 0.5 + 0.4 * clamp((Math.abs(v) - 0.5) * 3, 0, 1) + 0.45 * clamp((u - 0.56 - r * 0.2 + v * v * 0.12) * 5, 0, 1), 0, 1) * ends * clamp((1 - Math.abs(v)) * 6, 0, 1)
       d[i + 3] = 255 * ends * clamp((1 - Math.abs(v)) * 5, 0, 1) * (0.7 + 0.3 * b)
     }
   const t = new THREE.DataTexture(d, w, h)
