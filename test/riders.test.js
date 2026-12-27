@@ -19,7 +19,7 @@ const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5]
     { sprint: 1, pole: 1, stride: 0.4 },
     { sit: 0.5 },
     { walk: 1, pole: 1, stride: 0.7 },
-    { carry: 1 },
+    ...[0.2, 0.5, 0.8, 1].flatMap((carry) => [{ carry }, { carry, pole: 1, stride: 0.3 }, { carry, pole: 0.5, stride: 0.8 }]),
     { rest: 1 },
     ...SHAPES.slice(1).map((_, i) => i + 1).map((grip) => ({ air: 1, crouch: 0.95, grab: 1, grip })),
   ],
@@ -167,4 +167,19 @@ test('an arm with a snowball goes down to the snow, up again and over the should
         if (how === 'scoop') assert.ok(low < 0.22, `${kind}: ${low}`)
         if (how === 'throw') assert.ok(high > -0.1, `${kind}: ${high}`)
       }
+})
+
+test('whoever is on foot has their boots on the ground and what they ride off it, and takes it off without a jump', () => {
+  for (const kind of KINDS)
+    for (const pole of [0, 1]) {
+      const J = joints({ carry: 1, pole, stride: 0.2 }, kind)
+      assert.ok((J.sole || J.skiUp[0]).y > 0.99 && Math.min(J.foot[0].y, J.foot[1].y) < 0.12, `${kind}: stands on their soles`)
+      if (kind !== 'sledge') assert.ok(J.skiAt.every((p) => p.y > 0.6) && J.hand[0].distanceTo(J.skiAt[0]) < 0.75, `${kind}: has it in their hand`)
+      let was = null
+      for (let carry = 0; carry <= 1.0001; carry += 0.02) {
+        const now = joints({ carry: Math.min(1, carry), pole }, kind)
+        if (was) for (const k of ['hand', 'foot', 'skiAt']) for (const i of [0, 1]) assert.ok(now[k][i].distanceTo(was[k][i]) < 0.2, `${kind}: ${k} jumps at ${carry.toFixed(2)}`)
+        was = now
+      }
+    }
 })

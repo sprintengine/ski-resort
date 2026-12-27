@@ -251,6 +251,37 @@ for (const skip of [false, true])
         skisOn(me, name(l))
       }
   })
+test('people take their skis off for a cabin and walk in, and keep them on for a chair and a drag lift', async () => {
+  for (const kind of ['cable', 'gondola', 'chair', 'drag']) {
+    const l = planned.lifts.find((l) => l.kind === kind)
+    if (!l) continue
+    const lane = l.lanes ? l.lanes[0] : l.ends[0].lane,
+      to = l.ends[1],
+      foot = kind === 'cable' || kind === 'gondola',
+      seen = { in: new Set(), out: new Set() }
+    await bring(...mouth(lane))
+    const me = comes(lane)
+    let was = null,
+      far = 0
+    // Nobody is anywhere else from one picture to the next, neither at the door of the cabin nor when they get out of it.
+    const watch = (part) => () => {
+      const { on } = api
+      if (on && /lane|off/.test(on.mode)) seen[part].add(on.gear === 1 ? 'hand' : on.gear ? 'between' : 'on')
+      if (on && was && foot) far = Math.max(far, me.p.distanceTo(was))
+      was = on && on.mode !== 'ride' ? me.p.clone() : null
+      return false
+    }
+    const both = (f, g) => () => (f(), g())
+    let t = await run(api, me, noon, 200, both(watch('in'), () => api.on?.mode === 'ride'))
+    assert.equal(api.on?.lift, l)
+    await bring(to.x, to.z)
+    t = await run(api, me, t, 260, () => api.on?.mode === 'off')
+    t = await run(api, me, t, 30, both(watch('out'), () => !api.on))
+    for (const part of ['in', 'out']) assert.deepEqual([...seen[part]].sort(), foot ? ['between', 'hand', 'on'] : ['on'], `${name(l)}: ${part}`)
+    assert.ok(far < 0.4, `${name(l)}: jumps ${far} m`)
+    told.length = 0
+  }
+})
 test('every train goes where you choose, within a few seconds, however long you take to choose', async () => {
   for (const s of stations)
     for (const [k, to] of s.reach.entries()) {

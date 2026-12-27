@@ -1014,6 +1014,7 @@ export function rides(
     if (on.mode === 'glide' || on.mode === 'lane' || on.mode === 'quit') return walk(me, dt, ask)
     if (on.mode === 'board') return board(me, dt, ask)
     if (on.mode === 'off') {
+      if (on.leaves?.t < 1) return leave(me, dt)
       if (W.moveOff(on, me, dt, ask, on.end.lane ? floorOf(on.end) : snow)) {
         view = { gaze: on.way.gaze, way: on.way, until: sec + CALM }
         choice.until = max(choice.until, sec + CALM)
@@ -1030,7 +1031,9 @@ export function rides(
     } else {
       const w = l.cable.when(sec)
       if (!w.moving && w.trip === on.trip.n && l.cable.doors(sec) > 0.9) {
+        const { i, spot } = on
         getOff(me, l.ends[on.trip.to])
+        on.leaves = { i, spot, t: 0 }
         rig.on = false
       } else if (w.trip > on.trip.n) leap(me, l.ends[on.trip.to])
     }
@@ -1096,6 +1099,19 @@ export function rides(
     if (far < 1) me.stride += far / 1.6
     me.poling += ((far > 0.5 * dt ? 1 : 0) - me.poling) * ease(8, dt)
     on.gear = 1
+  }
+  // Out of a big cabin through its door, to where the lane begins.
+  function leave(me, dt) {
+    const { i, spot, t } = on.leaves,
+      { o } = on.lift.cabins[i],
+      { lane } = on.end,
+      to = lane.pts[0],
+      k = (on.leaves.t = min(1, t + dt / BOARDS)),
+      at = through(o, to, SPOTS[spot], 1 - k),
+      high = V(0, -M.BIG.drop + 0.08, 0).applyMatrix4(o.matrixWorld).y
+    steps(me, at.x, at.z, dt)
+    steady(me, at.x, mix(high, deck(on.end, 0, ...to), k), at.z, at.yaw + PI, dt, 9)
+    me.n.set(0, 1, 0)
   }
   // From the platform into the cabin or the train.
   function board(me, dt, ask) {
