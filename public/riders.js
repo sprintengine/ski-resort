@@ -35,7 +35,7 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 // what it has no use for:
 //   crouch, lean, roll, air, over, turn, skid   how the body is held
 //   pole, stride, kick, pace                    pushing off, and stepping round on the spot
-//   spread                                      a snowplough
+//   spread                                      a snowplough, and less than 0 is one with the tails together, for whoever goes backwards
 //   brake                                       how hard they brake, on a board or a sledge
 //   sprint                                      how much of the pushing is as hard as they can
 //   goofy                                       whether the right foot is in front, on a board
@@ -115,7 +115,7 @@ function onSkis({
     // Both skis stay on the snow when the body tips over, so the inside knee bends and the outside leg reaches.
     const lift = s === mover ? raised : 0
     const off = Math.max(0, -s * shove)
-    const wide = s * (0.15 + spread * 0.1 + Math.abs(roll) * 0.05 + vee * 0.6 + off * 0.26),
+    const wide = s * (0.15 + Math.abs(spread) * 0.1 + Math.abs(roll) * 0.05 + vee * 0.6 + off * 0.26),
       tip = clamp(roll + lean * 0.5, -1.1, 1.1),
       up = V(-Math.sin(tip - roll), Math.cos(tip - roll), 0),
       high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07 + lift * 0.09 + (sit ? 0.09 : 0)
@@ -419,7 +419,7 @@ function boarder(o) {
 // On a sledge they sit with their feet on the runners in front and hold on to the seat beside them. They lean with their back, and the foot on the
 // inside of a turn goes down into the snow. To brake they put both heels in, and to go fast they lie back.
 function sitting({ crouch = 0, lean = 0, roll = 0, skid = 0, air = 0, brake = 0, spread = 0, pole = 0, stride = 0, over = 0 }) {
-  brake = Math.max(brake, spread)
+  brake = Math.max(brake, Math.abs(spread))
   const a = stride * Math.PI * 2,
     push = pole * Math.cos(a),
     // Whatever else the body does, the sledge lies on the snow, and what they sit on is the sledge.

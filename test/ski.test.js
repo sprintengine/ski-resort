@@ -509,3 +509,33 @@ test('whoever stands still and pulls back goes backwards, on anything, and on a 
     assert.ok(go(slope(0.1), (t) => ({ back: true, turn: t > 1 ? 0.6 : 0 }), 3).yaw > 0.2, `${kind} can turn`)
   }
 })
+test('letting go is always a jump: down the back of a bump, off one, into a rise and in the middle of a stop', () => {
+  const l = (d) => Math.hypot(1, d)
+  const ground = (y, d) => ({ height: (x, z) => y(z), normal: (x, z) => [0, 1 / l(d(z)), -d(z) / l(d(z))], piste: () => 1, wall: () => null })
+  const waves = ground((z) => -0.25 * z + 0.7 * Math.sin(z / 5), (z) => -0.25 + 0.14 * Math.cos(z / 5)),
+    dip = ground((z) => (z < 30 ? -0.3 * z : -9 + 0.2 * (z - 30)), (z) => (z < 30 ? -0.3 : 0.2))
+  for (const [world, more] of [[waves, {}], [dip, {}], [waves, { back: true }], [waves, { turn: 1 }]])
+    for (const speed of [3, 9, 16])
+      for (let at = 40; at < 260; at += 7) {
+        const me = newSkier(0, 0, world)
+        me.v.set(0, 0, speed)
+        let hops = 0,
+          down = false,
+          crashed = false
+        for (let i = 0; i < at + 60 && !hops; i++) {
+          const tuck = i > at - 12 && i <= at
+          step(me, { ...still, ...more, tuck }, world, 1 / 120, (w) => {
+            if (w === 'hop') hops++
+            if (w === 'crash') crashed = true
+          })
+          if (crashed) break
+          // In the middle of a real jump there is nothing to jump from.
+          if (i === at && me.air && me.p.y - world.height(0, me.p.z) > 0.6) down = true
+        }
+        assert.ok(hops || down || crashed, `at ${at} with ${speed} m/s and ${JSON.stringify(more)}`)
+        if (!hops) continue
+        let air = 0
+        for (; me.air && air < 5; air += 1 / 120) step(me, { ...still, ...more }, world, 1 / 120)
+        assert.ok(air > 0.35, `only ${air} s in the air, at ${at} with ${speed} m/s`)
+      }
+})

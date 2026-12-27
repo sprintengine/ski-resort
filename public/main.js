@@ -22,6 +22,7 @@ import {
   SOON,
   step,
   sunk,
+  leads,
   tapped,
   tumbled as drops,
   topple,
@@ -773,6 +774,7 @@ function heard(what, how, cause) {
     doll.bumped = bumped
     doll.rock = cause === 'rock'
     doll.iced = cause === 'ice'
+    if (cause === 'edge') tell('You caught an edge. Land with your skis along the way that you go')
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
     look.squash = clamp(how / 9, 0, 1)
@@ -848,7 +850,7 @@ function boom(dt) {
 // A turn in deep snow throws it up over the tips, past the head and into the camera.
 function faceShot(much, v) {
   tread(0.5 * much)
-  const ahead = V(Math.sin(me.yaw), 0, Math.cos(me.yaw)),
+  const ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
     any = () => Math.random() - 0.5,
     n = (quality.close ? 100 : 34) * much
   for (let i = 0; i < n; i++) {
@@ -870,7 +872,7 @@ function trails(dt) {
   if (me.air || me.v.lengthSq() < 0.5) return offSnow(path)
   const speed = me.v.length(),
     { deep } = me,
-    ahead = V(Math.sin(me.yaw), 0, Math.cos(me.yaw)),
+    ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
     right = V(ahead.z, 0, -ahead.x),
     fast = clamp(speed / 12, 0, 1.6),
     bite = clamp((me.side - 2.2) / 6, 0, 1) + me.plough * 0.35 + (me.mode === 'stop' ? 0.6 : 0),
@@ -1213,6 +1215,7 @@ function tellNow(s) {
   s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[part - 1], part, worn.skin, worn.hat)
   net.send(s)
 }
+const OVER = 0.95 // how far round somebody looks who skis backwards
 const HOP = 0.1 // how far the skis come off the snow in a flick
 function report(now) {
   if (!net || now - sent < 66) return
@@ -1339,7 +1342,7 @@ function showFriends(now, dt) {
                 ...f.look,
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
-                spread: f.spread,
+                spread: f.v.x * Math.sin(yaw) + f.v.z * Math.cos(yaw) < 0 ? -f.spread : f.spread,
                 brake: f.o.kind === 'board' ? clamp(Math.abs(Math.sin(f.skid)) * 1.5 - 0.7, 0, 1) : 0,
               },
         )
@@ -1545,7 +1548,8 @@ pad.gone(() => {
 let flick = '' // what a game pad has asked for with its button
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
-const NO_WISH = steer(0, 0)
+const NO_WISH = steer(0, 0),
+  round = { held: '', last: '', at: 0, time: 0 } // the same for forward, which turns them round in the air
 let took = null // where the thumb was when they left the snow, until it moves
 function byThumb() {
   if (me.air) {
@@ -1560,7 +1564,7 @@ const gazes = new THREE.Vector3()
 function towards({ x, y }) {
   // The drone has a view of its own.
   if (view.now === 'drone') cam.getWorldDirection(gazes)
-  return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, me.yaw)
+  return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, leads(me))
 }
 // The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
 // moved, and they do what they always do.
@@ -1590,6 +1594,10 @@ function asked(dt = 0) {
     back = keyed ? keyed.back : !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
+    // `tapped` only knows back, so this is told of forward as if it were that. It listens on the snow as well, or a key that has been
+    // held since then would count as the first push.
+    push = pad.on ? -pad.y : touch.on ? -touch.y : 0,
+    about = !!tapped(round, 0, Math.max(key.KeyW ? 1 : 0, push), dt, pad.on || touch.on ? SOON.stick : SOON.keys) && me.air,
     // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
     grab = !!(key.ShiftLeft || key.ShiftRight),
     fresh = (k) => key[k] && from[k] !== 'air',
@@ -1604,6 +1612,7 @@ function asked(dt = 0) {
     forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
     back,
     round: !!thumb.round,
+    about,
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,
@@ -2500,7 +2509,7 @@ const QUIET = [
     has: () => !doll && !dead && !leaving,
     says: ({ name, splat }) => tell(`${name}: ${splat}`, 4000),
     points: () => input.how === 'keys' && mouselook.on && view.now !== 'drone', // the drone looks at the mountains
-    look: () => (view.now === 'drone' ? me.yaw : rig.yaw + rig.look.yaw),
+    look: () => (view.now === 'drone' ? leads(me) : rig.yaw + rig.look.yaw),
     splash(p, v) {
       if (p.distanceTo(cam.position) > 160) return
       for (let i = 0; i < 72; i++) {
@@ -2558,6 +2567,7 @@ let last = performance.now(),
   drawn = 0,
   began = performance.now(), // when play began, or the clock was put to another hour
   wasRunning = null,
+  peeks = 1, // the shoulder that they look over when they ski backwards
   veer = 0 // how fast the skis are turning, in radians a second
 const tip = V() // and how fast the way that they lie is changing
 // The skier moves in fixed steps, so a frame that falls between two of them is carried on by what is left over.
@@ -2764,7 +2774,7 @@ function frame(now) {
     hero.pose({ sit: 1 - k, crouch: 0.4 * k })
   } else {
     // How far the body leans comes from how hard the turn pulls, which is what holds a carve up.
-    const pull = clamp(speed / 13, 0, 1),
+    const pull = clamp(speed / 13, 0, 1) * (me.fakie ? -1 : 1), // backwards their left is on the other side
       lean = -(me.edge - 0.45 * me.slip * Math.sign(me.drift)) * pull
     look.lean += (lean - look.lean) * ease(9, dt)
     // Across a slope you stand up straight, not square to the snow, and that puts the uphill foot higher.
@@ -2774,17 +2784,20 @@ function frame(now) {
     // On ice you totter from side to side, more and more until you fall.
     look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15) * dt * 60
     // The body faces wherever the player looks while the skis turn under it. The drone looks at the mountains by itself, so there it is
-    // down the run. A trick needs the whole body, and whoever queues faces the way that they walk.
+    // down the run. Whoever skis backwards looks over the shoulder on the inside of the turn. A trick needs the whole body, and whoever queues faces the way that they walk.
+    if (Math.abs(me.edge) > 0.3) peeks = Math.sign(me.edge)
     const face =
       me.trick || look.grab > 0.02 || queues
         ? 0
-        : view.now !== 'drone'
-          ? towardsView(me.yaw, rig.yaw + rig.look.yaw)
-          : me.air
-            ? 0
-            : turned(me.p.x, me.p.z, me.yaw, speed, loose)
-    look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
-    look.over += (Math.max(me.over, me.drive) - look.over) * ease(8, dt)
+        : me.fakie
+          ? OVER * peeks
+          : view.now !== 'drone'
+            ? towardsView(me.yaw, rig.yaw + rig.look.yaw)
+            : me.air
+              ? 0
+              : turned(me.p.x, me.p.z, me.yaw, speed, loose)
+    look.skid += (face - look.skid) * ease(me.flick ? 20 : me.fakie ? 4 : 8, dt)
+    look.over += (Math.max(me.over, me.drive * (me.fakie ? 0.3 : 1)) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
     const crouch = clamp(
       (me.tuck ? 0.95 : 0.2 + 0.42 * me.drive + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
@@ -2818,7 +2831,7 @@ function frame(now) {
       crouch: look.crouch,
       lean: look.lean,
       air: me.air ? 1 : 0,
-      spread: me.plough,
+      spread: me.fakie ? -me.plough : me.plough, // backwards the tails are together
       brake: look.brake,
       sprint: me.sprint * me.poling, // whoever is as fast as they can be sits down on their sledge
       walk: look.walk,
@@ -2975,7 +2988,7 @@ function aim(body, speed, dt) {
     // another way for a while. Only someone who is
     // walking is seen from behind. The view stays where it is while they are slow, unless they have only just set off.
     const walking = me.poling > 0.2 && speed < 4.5,
-      ahead = follow(course, world, body.x, body.z, dt, gaze ?? me.yaw).view
+      ahead = follow(course, world, body.x, body.z, dt, gaze ?? leads(me)).view
     loose = !doll && !wait && !rides?.on && gaze === undefined && (loose ? course.on < 0.65 : course.on < 0.35)
     const aims = balls.dotted,
       stays = aims || (loose && (rig.look.idle < 3 || (walking && !steers))),
@@ -2990,7 +3003,7 @@ function aim(body, speed, dt) {
             : stays
               ? rig.yaw
               : walking
-                ? me.yaw
+                ? leads(me)
                 : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
                   ? ahead
                   : rig.yaw,
