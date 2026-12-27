@@ -4,7 +4,8 @@
 // `trees` is up to how many metres a tree has all of its strokes. Beyond that they get fewer and wider little by little, and the last ones
 // go at `strokes` metres. Beyond `far` metres a tree is only a mark, because its boughs would be smaller than a dot there. `fine` paints the snow and the sky from pictures that are twice as fine,
 // see fresco.js. `steady` mixes each picture with the ones before it, see steady.js.
-// `over` is how many more dots than the screen has may be drawn, which are then blended into one. `many` is how many times as many
+// `over` is how many more dots than the screen has may be drawn, which are then blended into one. A card gets
+// them a few at a time, for as long as it keeps up. `many` is how many times as many
 // strokes as usual a tree has close by, and up to `finest` metres its boughs stay round. `live` is how many of the other skiers hold themselves in
 // a way of their own, `tracks` is how many pieces of track all of them leave behind, and you as well, `worn` is how many dots wide the pictures of the
 // older tracks are, see wear.js, `near` stretches how far away
@@ -26,6 +27,9 @@ export const QUALITY = {
   very: { sharp: 2, least: 0.9, grain: 0.72, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, far: 650, fine: true, steady: true, ...FULL },
   ultra: { sharp: 2.5, over: 2, least: 1, grain: 0.66, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, far: 1000, fine: true, steady: true, ...FULL },
 }
+// What Ultra goes back to on a card that cannot draw it, even with the fewest dots.
+const { trees, strokes, near, houses, far } = QUALITY.very
+export const EASED = { trees, strokes, near, houses, far, many: 1, finest: 0, over: undefined }
 // What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
 export const LIGHTS = {
   auto: {},
@@ -59,19 +63,29 @@ export function choice(quality, strokes, light) {
 export const LOOK = 2 // seconds between two looks
 const STEP = 0.9,
   SOON = 4, // looks after a step up in which late frames are the fault of that step
+  LATE = 3, // looks in a row at which frames come a little late, before that counts as too much
+  DEEP = 0.6, // the most that is taken away after one look
   [FIRST, LAST] = [5, 640]
-export const sharpness = (most, least) => ({ at: most, most, least: Math.min(least, most), calm: 0, wait: FIRST, tried: false })
+// It begins at `at`, and has to earn whatever is above that.
+export const sharpness = (most, least, at = most) => ({ at: Math.min(at, most), most, least: Math.min(least, most), calm: 0, late: 0, wait: FIRST, tried: false })
 // What comes after a look. `gap` is how many seconds there were between two frames, on average, and `limit` is the most frames in a
 // second that the player allows, or 0 for as many as the screen shows. Nobody can tell a slow card from a slow screen by the time
 // between frames, so it is never made less sharp to go faster than 60.
 export function judge(s, gap, limit = 60) {
   const due = 1 / Math.min(limit || 60, 60),
-    calm = gap < due * 1.1 ? s.calm + 1 : 0
-  if (gap > due * 1.3)
+    calm = gap < due * 1.1 ? s.calm + 1 : 0,
+    late = calm ? 0 : s.late + 1
+  // A step up that makes any frame late was too much. Otherwise a little late has to last for a while.
+  if (gap > due * 1.3 || (late && s.tried) || late >= LATE) {
+    // A card that is far too slow gets there in a few looks, and not in a minute.
+    const step = gap > due * 2 ? Math.max(DEEP, Math.sqrt(due / gap)) : STEP
     return s.at > s.least
-      ? { ...s, at: Math.max(s.least, s.at * STEP), calm: 0, tried: false, wait: s.tried ? Math.min(LAST, s.wait * 4) : s.wait }
-      : { ...s, calm: 0, tried: false }
-  if (s.at < s.most && calm >= s.wait) return { ...s, at: Math.min(s.most, s.at / STEP), calm: 0, tried: true }
+      ? { ...s, at: Math.max(s.least, s.at * step), calm: 0, late: 0, tried: false, wait: s.tried ? Math.min(LAST, s.wait * 4) : s.wait }
+      : { ...s, calm: 0, late: 0, tried: false }
+  }
+  if (s.at < s.most && calm >= s.wait) return { ...s, at: Math.min(s.most, s.at / STEP), calm: 0, late: 0, tried: true }
   const held = s.tried && calm >= SOON // the last step up was not too much, so the next one need not wait for long
-  return { ...s, calm, tried: s.tried && !held, wait: held ? FIRST : s.wait }
+  return { ...s, calm, late, tried: s.tried && !held, wait: held ? FIRST : s.wait }
 }
+// Whether even the least sharp picture comes far too late.
+export const heavy = (s, gap, limit = 60) => s.at <= s.least && gap > 1.5 / Math.min(limit || 60, 60)
