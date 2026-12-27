@@ -63,6 +63,7 @@ The map was not made for a game, so every area has some of these. The settings a
 - **A pylon in the middle of a run.** `no_pylon` takes it away, and a lift that crosses a whole valley may need taller ones with `tallest`.
 - **Runs that begin under the wheel of a lift**, where people get stuck. `begins` leaves out the first 20 m or so.
 - **Holes in the survey**, which `make` shows as a deep hollow in a run. `pits` fills them.
+- **A funicular that people change on half way.** Give it to the settings twice, with `part` 0 and 1.
 - **Chutes that nobody grooms.** Whistler has a hundred. `wild` leaves them as open snow.
 - **Woods that never end.** `grove` thins them, so that the game can draw them.
 - **Tops without a house.** Add one to `lodges`, where the snow is level and clear of the runs and lifts.
@@ -97,6 +98,8 @@ such an area says `wood: 1` in its `area.json`, so that the game draws all of th
 | --- | --- | --- |
 | Wengen | swissALTI3D, © swisstopo | from the woods on the map |
 | St. Anton | © BEV, by way of Mapterhorn, CC BY 4.0 | canopy height maps by Meta and WRI, CC BY 4.0, source imagery © 2016 Vantor |
+| Mayrhofen | the same | the same |
+| Davos | swissALTI3D, © swisstopo, by way of Mapterhorn | the same |
 | Whistler | Natural Resources Canada, by way of Mapterhorn, Open Government Licence – Canada | the same |
 | The Three Valleys | LiDAR HD © IGN, by way of Mapterhorn, Licence Ouverte 2.0 | the same |
 

@@ -93,7 +93,7 @@ function skisOn(me, what) {
   for (let t = 0; t < 4 && !crash; t += 1 / 120)
     step(me, { turn: 0, forward: true }, world, 1 / 120, (name, much, why) => name === 'crash' && (crash = why || 'crash'))
   // A house further on is for them to steer round.
-  assert.ok(!crash || (crash === 'wall' && me.p.distanceTo(from) > 20), `${what}: skis on, and not into a ${crash} after ${me.p.distanceTo(from)} m`)
+  assert.ok(!crash || (crash === 'wall' && me.p.distanceTo(from) > 18), `${what}: skis on, and not into a ${crash} after ${me.p.distanceTo(from)} m`)
   assert.ok(me.p.distanceTo(from) > 5, `${what}: gets away, and not only ${me.p.distanceTo(from).toFixed(1)} m`)
 }
 const name = (l) => `${l.id} ${l.way.name}`

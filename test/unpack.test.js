@@ -6,7 +6,7 @@ import { AREAS } from '../public/areas.js'
 import { EDGE, nearest, pieces, SIDE, SIZE, unpack, unpackFar } from '../public/unpack.js'
 const WIDE = SIDE + 2 * EDGE,
   // A station of each place, or a village where there is no railway, and how high it is.
-  KNOWN = { wengen: ['Kleine Scheidegg', 2061], stanton: ['St. Anton', 1301], whistler: ['Whistler Village', 675], valleys: ['Val Thorens', 2317] }
+  KNOWN = { wengen: ['Kleine Scheidegg', 2061], stanton: ['St. Anton', 1301], whistler: ['Whistler Village', 675], valleys: ['Val Thorens', 2317], mayrhofen: ['Mayrhofen', 633], davos: ['Davos Platz', 1540] }
 for (const place of AREAS.filter((a) => a.data)) {
   const folder = new URL(`../public/${place.data}`, import.meta.url),
     area = JSON.parse(readFileSync(new URL('area.json', folder))),
