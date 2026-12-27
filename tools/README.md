@@ -214,7 +214,8 @@ map at the start, which is some metres wrong round a station, and everybody has 
 
 - `queues`: for each lift with chairs, cabins or bars that follow one another, by its kind and the place of its low end. `pts` are the
   middle of the queue from the seat outwards, `mouth` says at which of them you ski in, and past that they are the way that strangers
-  come down. `pads` are the places where the snow has to be even: middle, size and turn, the height `y` there, how fast it rises
+  come down. A queue lies beside the runs. Only where a station stands on a run itself does a part of its queue lie there too, and
+  `ways.js` says for each queue how much. `test/past.test.js` looks at that, and whether anybody skis through one. `pads` are the places where the snow has to be even: middle, size and turn, the height `y` there, how fast it rises
   towards x and z (`gx`, `gz`), and how wide the edge is (`rim`).
 - `offs`: for each end where people get off, how they get to where they can choose. The way ends at `to` with the skis pointing along
   `yaw`. `gaze` is the way to look, from `look` metres on, and after `clear` metres they may turn off it. An end may be changed by hand

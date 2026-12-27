@@ -276,9 +276,11 @@ const CROWD = WIDE ? 2400 : 800, // friends would not see the same people if thi
   people = Array.from({ length: LOOKS }, (_, i) => stranger(i)), // the ways of being dressed that there are among them
   GHOST = LOOKS, // and two more, for the pale skier who shows your best run and for whoever follows you down
   GUEST = LOOKS + 1,
-  ways = lines.filter((l) => l.path)
+  ways = lines.filter((l) => l.path),
+  // Where people queue, for everybody who skis past.
+  queues = (planned ? planned.lifts.filter((l) => l.loop).map((l) => l.lanes) : built ? [[queue.lane(-1), queue.lane(1)]] : []).map(queue.filled)
 const crowd = await populate(CROWD, {
-  ...{ runs: world.runs, ways, breathe },
+  ...{ runs: world.runs, ways, lines: queues, breathe },
   height: world.coarse || world.height, // the same on every machine, whatever ground has come
   clear: world.clear,
 })
@@ -481,7 +483,12 @@ function moveCrowd(sec, taken) {
   for (const o of rides?.folk || []) show(o)
   const eye = cam.position,
     guest = errands.guest(),
-    players = [me.p, ...[...friends.values()].map((f) => f.p).filter(Boolean)]
+    // Whoever stands in a queue is seen by everybody, and the others only by those who ski well.
+    inLine = /glide|lane|quit/.test((wait || (rides?.on?.lift?.loop && rides.on))?.mode),
+    players = inLine ? [] : [me.p],
+    line = [...PEOPLE.values(), ...(rides?.waiting || [])].filter((o) => Math.hypot(o.x - eye.x, o.z - eye.z) < 90)
+  if (inLine) line.push(me.p)
+  for (const f of friends.values()) if (f.p) (f.flags & QUEUE ? line : players).push(f.p)
   if (guest) players.push(guest)
   // Whoever has just been carried elsewhere, or has joined another clock, has a picture that is all new.
   sees.anew = Math.hypot(eye.x - sight.x, eye.y - sight.y, eye.z - sight.z) > 60 || Math.abs(sec - sight.sec) > 2
@@ -517,9 +524,9 @@ function moveCrowd(sec, taken) {
     o.rests = d > 200 ? sec + 0.1 + (0.1 * o.outfit) / LOOKS : 0
     if (o.shaken > 0) o.shaken -= sees.dt / 0.9
     if (d < 60) {
-      swerve(o, p, players, sees.dt)
+      swerve(o, p, players, sees.dt, line)
       nearby.push(o)
-    } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt) // they had made way for a friend
+    } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt, line) // they had made way for a friend
     else o.aside = 0
     if (d < reach) {
       if (o.trail.last) follows(o, p, snowTime, d < 25, d)
@@ -539,9 +546,9 @@ function moveCrowd(sec, taken) {
     const { p } = o,
       d = hypot(p.x - eye.x, p.z - eye.z)
     if (d < 60) {
-      swerve(o, p, players, sees.dt)
+      swerve(o, p, players, sees.dt, line)
       all.push(o)
-    } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt) // or they would jump back
+    } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt, line) // or they would jump back
     o.goofy = o.side < 0
     if (d < reach && !o.how) follows(o, p, snowTime, d < 25, d)
     else if (o.trail.last) o.trail = newTrail()
@@ -2261,7 +2268,7 @@ if (rides || built) {
     queues: rides ? rides.queues : [{ lanes: [queue.lane(-1), queue.lane(1)], hours: HOURS, now: () => chairs }],
   })
   outflow = departures({
-    ...about,
+    ...{ ...about, lines: queues },
     tops: rides
       ? rides.tops
       : [

@@ -55,9 +55,11 @@ export async function work(id, folder) {
   for (const l of lifts) {
     if (!l.loop) continue
     const others = near.filter((e) => e.own !== l && Math.hypot(e.x - l.low.x, e.z - l.low.z) < 80 + APART),
+      close = [...pads, ...laid].filter((p) => Math.hypot(p.x - l.low.x, p.z - l.low.z) < 110),
       q = queueFor(l.low, {
         height,
         runs,
+        made: (more) => (x, z) => level([...close, ...more], x, z, chunk(x, z)(x, z)),
         free: (x, z, r) => free(x, z, r) && !others.some((e) => Math.hypot(e.x - x, e.z - z) < APART),
       })
     if (!q) {

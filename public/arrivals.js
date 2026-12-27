@@ -1,8 +1,8 @@
 // The people who ski down to a lift and join its queue. queue.js knows when each of them comes to the end of it, so they set off just early
 // enough, some hundred metres up a run that ends there. Where no run does, they come along the street. All of it follows from the
 // clock, so friends see the same people.
-import { chance, course, lane, LEVELS, INTERMEDIATE, EXPERT, read, STEP } from './crowd.js'
-import { coming, SKI, spot } from './queue.js'
+import { chance, course, lane, LEVELS, INTERMEDIATE, EXPERT, past, read, STEP } from './crowd.js'
+import { coming, filled, SKI, spot } from './queue.js'
 import { lit } from './night.js'
 import { newTrail } from './tracks.js'
 import { curve } from './ways.js'
@@ -110,13 +110,23 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
     C = [0, 0]
   function find(q) {
     lines ??= runs.filter((r) => r.name !== 'shelf').map((r) => (lit(r) && bright.add(lane(r)), lane(r)))
-    const about = { height, clear }
+    const about = { height, clear },
+      others = list.flatMap((o) => (o === q || hypot(o.x - q.x, o.z - q.z) > FAR * 1.5 ? [] : [filled(o.lanes)]))
     return q.lanes.map((l) => {
       let ways = waysTo(l, lines, about)
       if (!ways.length) {
         roads ??= streets.flatMap((s) => [s, s.slice().reverse()])
         ways = waysTo(l, roads, about, { reach: 45, far: STREET, least: 45, drop: -4 })
       }
+      // They ski round the queues of the other lifts, unless one of those is so near that they would not get to their own. A way that still goes
+      // through one is only taken where there is no other.
+      ways = ways.map((w) => {
+        const pts = past(w.pts, others),
+          [a, b] = [pts.at(-1), w.pts.at(-1)]
+        return a[0] === b[0] && a[1] === b[1] ? { ...w, pts } : w
+      })
+      const free = ways.filter((w) => !w.pts.some(([x, z]) => others.some((line) => line.some(([u, v]) => hypot(u - x, v - z) < 2))))
+      if (free.length) ways = free
       const all = ways.map((w) => [INTERMEDIATE, EXPERT].map((n) => timed(w, LEVELS[n], height, clear)))
       // In the evening they only come down the runs that are lit, if one of the ways is.
       all.lit = all.filter((_, i) => bright.has(ways[i].line))

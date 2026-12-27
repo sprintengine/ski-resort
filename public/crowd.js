@@ -1,7 +1,7 @@
 // The other people on the mountain: which runs they take, how well they ski, and where each of them is. All of that follows from the
 // shared clock alone, so that friends see the same people in the same places. This draws nothing, so it can be tested by itself.
 import { hypot } from './sums.js'
-export const VERSION = 2 // of the crowd. Two games only agree about who number 17 is if they have the same one.
+export const VERSION = 3 // of the crowd. Two games only agree about who number 17 is if they have the same one.
 export const STEP = 0.5 // seconds between the entries of a course
 const TAU = Math.PI * 2,
   D = 0.2, // seconds between the spots that a speed and a turn are measured from
@@ -139,6 +139,96 @@ export function wayDown(run, from, far, joins, runs, pick) {
     ;[run, at] = next.length ? next[pick % next.length] : [null, 0]
   }
   return { pts }
+}
+// Nobody skis through a queue. Where one takes up a part of a way, the way goes past it on the side that has more room, and is as much
+// narrower. A way that ends at a queue stops short of it. `lines` are the queues, each as a list of [x, z] about a metre apart, see `filled` in queue.js.
+const WIDE = 3.2, // metres from the middle of a queue to whoever skis past it
+  BESIDE = 6, // how many points of a way before and after a queue already keep clear of it,
+  JOINS = 30, // in how many one queue follows on another,
+  ENDS = 40, // metres from a queue in which the way may end that stops short of it
+  BENDS = 0.22 // and how many metres to the side a way may go for each metre along
+export function past(pts, lines) {
+  const n = pts.length,
+    taken = new Array(n).fill(null)
+  let any = false,
+    [west, east, north, south] = [1e9, -1e9, 1e9, -1e9]
+  for (const [x, z] of pts) {
+    west = Math.min(west, x)
+    east = Math.max(east, x)
+    north = Math.min(north, z)
+    south = Math.max(south, z)
+  }
+  for (const line of lines) {
+    const [cx, cz] = line[line.length >> 1],
+      reach = line.length / 2 + 45
+    if (cx < west - reach || cx > east + reach || cz < north - reach || cz > south + reach) continue
+    for (let i = 0; i < n; i++) {
+      const [x, z, room] = pts[i]
+      if (Math.abs(x - cx) > reach || Math.abs(z - cz) > reach) continue
+      const [a, b] = [pts[Math.max(0, i - 4)], pts[Math.min(n - 1, i + 4)]],
+        l = hypot(b[0] - a[0], b[1] - a[1]) || 1,
+        [dx, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+      for (const [u, v] of line) {
+        const along = (u - x) * dx + (v - z) * dz,
+          side = (v - z) * dx - (u - x) * dz
+        if (Math.abs(along) > WIDE || Math.abs(side) > room + WIDE) continue
+        const t = (taken[i] ??= [1e9, -1e9])
+        t[0] = Math.min(t[0], side - WIDE)
+        t[1] = Math.max(t[1], side + WIDE)
+        any = true
+      }
+    }
+  }
+  if (!any) return pts
+  const last = taken.findLastIndex((t) => t)
+  let left = 0
+  for (let i = last; i < n - 1 && left < ENDS; i++) left += hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])
+  if (left < ENDS) {
+    let from = last
+    for (let i = last; i >= from - JOINS; i--) if (taken[i]) from = i
+    if (from > 2 * JOINS) return past(pts.slice(0, from - BESIDE), lines)
+  }
+  const off = new Array(n).fill(0),
+    room = pts.map((p) => p[2])
+  for (let i = 0; i < n; i++) {
+    if (!taken[i]) continue
+    let end = i
+    for (let j = i; j < n && j <= end + JOINS; j++) if (taken[j]) end = j
+    // One side for all of it, or they would have to go back through the queue.
+    let [left, right] = [1e9, 1e9]
+    for (let j = i; j <= end; j++)
+      if (taken[j]) [left, right] = [Math.min(left, taken[j][0] + pts[j][2]), Math.min(right, pts[j][2] - taken[j][1])]
+    const from = Math.max(0, i - BESIDE),
+      to = Math.min(n - 1, end + BESIDE)
+    for (let j = from; j <= to; j++) {
+      let [low, high] = [-pts[j][2], pts[j][2]]
+      for (let k = Math.max(i, j - BESIDE); k <= Math.min(end, j + BESIDE); k++)
+        if (taken[k]) [low, high] = left > right ? [low, Math.min(high, taken[k][0])] : [Math.max(low, taken[k][1]), high]
+      // Where there is no room at all on the run they go by just beside it.
+      off[j] = high > low ? (low + high) / 2 : left > right ? high : low
+      room[j] = Math.max(0, (high - low) / 2)
+    }
+    i = end
+  }
+  // They set out for that side in good time, and are as slow to come back.
+  const eased = off.slice()
+  for (const [first, last, step] of [
+    [1, n, 1],
+    [n - 2, -1, -1],
+  ])
+    for (let i = first; i !== last; i += step) {
+      const p = eased[i - step],
+        most = Math.max(0, Math.abs(p) - BENDS * hypot(pts[i][0] - pts[i - step][0], pts[i][1] - pts[i - step][1]))
+      if (Math.abs(eased[i]) < most) eased[i] = Math.sign(p) * most
+    }
+  return pts.map((p, i) => {
+    if (!eased[i]) return p
+    const [a, b] = [pts[Math.max(0, i - 4)], pts[Math.min(n - 1, i + 4)]],
+      l = hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      // Whoever only goes over there or comes back has what is left of the run on that side.
+      free = eased[i] === off[i] ? room[i] : Math.min(room[i], Math.max(0, p[2] - Math.abs(eased[i])))
+    return [p[0] - ((b[1] - a[1]) / l) * eased[i], p[1] + ((b[0] - a[0]) / l) * eased[i], free]
+  })
 }
 // The corners of a way are rounded, and there is less room where that takes them off its middle.
 function rounded({ pts, off, end }, r = 6) {
@@ -497,8 +587,9 @@ function place(o, sec, lap, u, pace, out, near) {
 
 /* ---------- everybody ---------- */
 // Who is out today. `ways` are the lines through the trees, which only a few of the best skiers take, and `clear(x, z, r)` says whether a
-// place is free of buildings. Each course is worked out once for everybody who takes it, and `breathe` is called between two of them.
-export async function populate(count, { runs, ways = [], height, clear, breathe = () => {} }) {
+// place is free of buildings. `lines` are the queues that they ski past. Each course is worked out once for everybody who takes it, and
+// `breathe` is called between two of them.
+export async function populate(count, { runs, ways = [], height, clear, lines = [], breathe = () => {} }) {
   const open = runs.filter((r) => r.name !== 'shelf' && r.pts.length > 60).map((run) => ({ run, metres: lane(run).length * 1.5 })),
     all = open.map(({ run }) => run),
     made = new Map(),
@@ -553,7 +644,7 @@ export async function populate(count, { runs, ways = [], height, clear, breathe 
       way = line
         ? once(line, () => course(through(line.path, all), height, { ...level, speed: [5, 9, 4.5, 8] }, clear))
         : once(`${l} ${all.indexOf(b.run)} ${b.from}`, () =>
-            course(b.down || wayDown(b.run, b.from, level.far, level.joins, all, b.pick), height, level, clear),
+            course({ pts: past((b.down || wayDown(b.run, b.from, level.far, level.joins, all, b.pick)).pts, lines) }, height, level, clear),
           )
     await breathe()
     const lead = person(i, way, level),
@@ -573,22 +664,24 @@ const through = ({ pts, off, end }, runs) => {
   return { off, end, pts: pts.map((p, i) => [p[0], p[1], i >= off && i < end ? 0 : (room.get(p) ?? 0)]) }
 }
 // Good skiers do not ski into a player: they swing out to the side that they are on and drift back to their line behind them, and they
-// never leave the run for it. Beginners cannot, so mind them. This is the only part that does not follow from the clock.
+// never leave the run for it. Beginners cannot, so mind them, but they do see a queue: `line` has the people who stand in one. This is the only part that does not follow from the clock.
 const ROOMY = 2.4
-export function swerve(o, p, players, dt) {
-  let want = 0
+export function swerve(o, p, players, dt, line = []) {
+  let want = 0,
+    most = 0
   const [rx, rz] = p.across,
     was = o.aside || 0,
     fits = (w) => Math.abs(p.off + w) <= p.room
-  if (!o.level.plough && p.still < 0.5 && !p.down)
-    for (const q of players) {
+  for (const all of p.still < 0.5 && !p.down ? [o.level.plough ? [] : players, line] : [])
+    for (const q of all) {
       const dx = q.x - p.x,
         dz = q.z - p.z
       if (dx * dx + dz * dz > 625) continue
       const ahead = dx * rz - dz * rx,
         side = dx * rx + dz * rz,
         soon = clamp(1 - Math.abs(ahead - 4) / 18, 0, 1)
-      if (Math.abs(side) > ROOMY || !soon) continue
+      if (Math.abs(side) > ROOMY || soon <= most) continue
+      most = soon
       const [one, other] = side > was ? [side - ROOMY, side + ROOMY] : [side + ROOMY, side - ROOMY]
       want = (fits(one) || !fits(other) ? one : other) * Math.min(1, soon * 2)
     }

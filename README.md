@@ -154,7 +154,8 @@ Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplou
 Your own stay longest.
 
 The others on the runs are beginners, who wander from side to side, people who ski well, and a few experts who make short, quick
-turns. Beginners keep to the easy runs. They have no eyes for you, so leave them room.
+turns. Beginners keep to the easy runs. They have no eyes for you, so leave them room. Nobody skis through a queue, though: the queues lie
+beside the runs, and where one has to begin on a run, everybody goes round it and whoever stands in it.
 
 Whoever you ski into feels it as much as you do. A slow bump is only a brush, a faster one makes you stagger, and a fast one puts you both
 down in a burst of snow, with the skis flying. The people of the mountain get up again and ski on.
