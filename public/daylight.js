@@ -12,7 +12,10 @@ import * as THREE from 'three'
 export const RELIEF_IN = 'uniform vec3 sun,c_sun;uniform float impasto;'
 export const RELIEF = `vec4 laidOn(vec2 u,vec3 c){vec4 b=texture2D(brush,u);
 #ifdef RELIEF
- vec2 l=(viewMatrix*vec4(sun,0.)).xy+vec2(0.,.2),X=dFdx(u),Y=dFdy(u);l/=max(.05,length(l));float wide=1./max(1e-4,length(vec2(X.y,Y.y))),big=smoothstep(2.5,8.,wide),e=clamp(wide*.09,1.,5.);vec2 to=(X*l.x+Y*l.y)*e;
+#ifndef SMALL
+#define SMALL 2.5,8.
+#endif
+ vec2 l=(viewMatrix*vec4(sun,0.)).xy+vec2(0.,.2),X=dFdx(u),Y=dFdy(u);l/=max(.05,length(l));float wide=1./max(1e-4,length(vec2(X.y,Y.y))),big=smoothstep(SMALL,wide),e=clamp(wide*.09,1.,5.);vec2 to=(X*l.x+Y*l.y)*e;
  vec4 near=texture2D(brush,u+to),far=texture2D(brush,u+to*2.6);
  float rise=((b.g-near.g)*.75+(b.g-far.g)*.6)*big*impasto,bright=dot(c,vec3(.3,.55,.15));
  c+=(b.r-.5)*mix(.085,.11,big);c=rise>0.?mix(c,mix(c,c_lit*1.06,.5)+c_sun*.09,min(1.,rise*1.5)*(.12+.88*bright*bright)):mix(c,c*mix(c_shade,vec3(.62),.3),min(.8,-rise*1.15));
