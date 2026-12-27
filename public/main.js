@@ -26,6 +26,7 @@ import { shape } from './body.js'
 import { dyes, KINDS, load as lastLook, save as keepLook, nearest as likest, pack as packed, PALETTE, PRESETS, STRANGERS as LOOKS, stranger, unpack } from './loadout.js'
 import { joints, newBones, place as placed, tumbled } from './riders.js'
 import { arrivals } from './arrivals.js'
+import { departures } from './departures.js'
 import { at as whereabouts, attend, patience, populate, spread, swerve } from './crowd.js'
 import { clashes } from './clash.js'
 import { atMost } from './contact.js'
@@ -292,8 +293,8 @@ const LEANS = 33,
   BRAKES = LEANS,
   FALLS = LEANS * 2,
   STILL = FALLS + FALL * 2,
-  // On a chair, behind a bar, waiting on foot, with their things beside them in a cabin, and at rest beside a run.
-  STILLS = { sit: { sit: 1 }, stand: { crouch: 0.07 }, walk: { crouch: 0.07, walk: 1 }, carry: { crouch: 0.05, carry: 1 }, rest: { crouch: 0.07, rest: 1 } },
+  // On a chair, behind a bar, waiting on foot, with their things beside them in a cabin, walking with them, and at rest beside a run.
+  STILLS = { sit: { sit: 1 }, stand: { crouch: 0.07 }, walk: { crouch: 0.07, walk: 1 }, carry: { crouch: 0.05, carry: 1 }, haul: { carry: 1, pole: 1, stride: 0.05 }, rest: { crouch: 0.07, rest: 1 } },
   ROW = Object.fromEntries(Object.keys(STILLS).map((how, i) => [how, STILL + i])),
   BLOCK = STILL + Object.keys(STILLS).length,
   // Beginners on skis are in a snowplough, those on a board slide down across the hill, and on a sledge both heels are in the snow.
@@ -376,13 +377,6 @@ function fillChairs(taken) {
       c.gone < 12 &&
       Math.hypot(c.o.position.x - cam.position.x, c.o.position.z - cam.position.z) < W.NEAR
     )
-    // Those who have just got off ski out as you do.
-    if (c.gone < 12)
-      for (const i of [0, 1]) {
-        const outfit = got[i].get(c.ticket),
-          at = outfit !== undefined && W.leaving(home.off, i ? 1 : -1, c.gone)
-        if (at) show(Object.assign(at, { outfit, y: world.height(at.x, at.z), n: world.normal(at.x, at.z) }))
-      }
     if (!c.up) continue
     for (const i of [0, 1]) {
       const outfit = got[i].get(c.ticket)
@@ -404,12 +398,11 @@ const shown_ = { roll: 0, look: 0, row: 0, next: 0, blend: 0, there: 1 },
 const UPRIGHT = [0, 1, 0],
   tumbling = dolls(world, KINDS) // and those who have just been knocked over
 let live = 0 // how many have had one
-const GLIDING = { pull: 0, crouch: 0.28, plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 4.5 } // for those who ski out from the top of a lift
 function show(o) {
   const what = pack.sees(o.x, o.y, o.z)
   if (!what) return
   o.d = hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z)
-  if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01))) close.push(o)
+  if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01) || (o.how === 'haul' && (o.push > 0.01 || o.carry < 1)))) close.push(o)
   else paintOne(o, (o.own = false))
 }
 // A place in a strip of poses, from 0 to 1, lies between two of its rows.
@@ -427,10 +420,13 @@ function paintOne(o, own) {
     s = Object.assign(shown_, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, n: o.n, look: o.outfit, kind, roll: 0, next: 0, blend: 0 })
   s.there = (o.there ?? 1) * clamp((d - 1.6) / 1.4, 0, 1) * clamp((1450 - d) / 200, 0, 1) // a helmet right at the eye would fill the picture
   if (how) {
-    s.row = block + ROW[how]
-    if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: o.push, stride: o.stride, walk: 1 }, kind)
+    // Whoever has it in their hands stands with it as in a cabin when they wait, and is on it again when they have put it on.
+    const { carry = 1, push } = o,
+      hauls = how === 'haul'
+    s.row = block + ROW[!hauls ? how : carry < 0.5 ? 'stand' : push > 0.3 ? how : 'carry']
+    if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: push, stride: o.stride, ...(hauls ? { carry } : { walk: 1 }) }, kind)
   } else {
-    const { p = GLIDING } = o
+    const { p } = o
     if (o.doll && own) {
       Object.assign(s, { yaw: 0, n: UPRIGHT, row: FIRST + live++ })
       pack.pose(s.row, placed(tumbling.pose(o), frameOf))
@@ -533,9 +529,9 @@ function moveCrowd(sec, taken) {
     o.yaw = p.yaw
     show(o)
   }
-  // Those who are on their way to a queue. They take no part in a collision, but they make way.
+  // Those who are on their way to a queue, or have come up with a lift. They take no part in a collision, but they make way.
   const all = nearby.slice()
-  inflow?.step(eye, sees, (o) => {
+  const passes = (o) => {
     const { p } = o,
       d = hypot(p.x - eye.x, p.z - eye.z)
     if (d < 60) {
@@ -543,10 +539,12 @@ function moveCrowd(sec, taken) {
       all.push(o)
     } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt) // or they would jump back
     o.goofy = o.side < 0
-    if (d < reach) follows(o, p, snowTime, d < 25, d)
+    if (d < reach && !o.how) follows(o, p, snowTime, d < 25, d)
     else if (o.trail.last) o.trail = newTrail()
     show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw }))
-  })
+  }
+  inflow?.step(eye, sees, passes)
+  outflow?.step(sec, eye, sees, passes)
   machines?.step(sec, eye, players, sees, [mine, others])
   spread(all, sees.dt)
   tumbling.step(sees.dt)
@@ -1223,13 +1221,14 @@ function report(now) {
 }
 // A friend in a queue does not say how far they are in their stride, so that comes from how far they get. Nobody walks that fast on the way
 // in and on the way off, where they glide.
-function onFoot(f, p, last, dt) {
+// `gear` is how much of what they ride is in their hands.
+function onFoot(f, p, last, dt, gear = 0) {
   const gone = Math.min(0.3, Math.hypot(p.x - last.x, p.z - last.z)),
     glides = gone > 3.9 * dt && gone < 9 * dt
   f.steps += gone / 1.6
   f.push = mix(f.push || 0, gone > 0.004 && !glides ? 1 : 0, 0.12)
   f.foot = mix(f.foot ?? 1, glides ? 0 : 1, 0.12)
-  return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps }
+  return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps, carry: gear }
 }
 // How fast a friend goes who has come this far since the last picture. Whoever was put elsewhere, or whose reports were held up for a
 // moment, has not skied there, and must not run into anybody with that speed.
@@ -1250,7 +1249,7 @@ function showFriends(now, dt) {
     if (seat) p.copy(f.o.position)
     else if (flags & ELSEWHERE) {
       stand(f.o, p, V(0, 1, 0), yaw)
-      f.o.pose(onFoot(f, p, last, dt))
+      f.o.pose(onFoot(f, p, last, dt, rides?.gearOf(f.reports.at(-1).s.slice(4, 9))))
     } else if (flags & FALLEN) {
       if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world, false, 0, flags & HIT ? 0.4 : 0)
       f.doll.hip.lerp(p, ease(1.2, dt))
@@ -1833,6 +1832,7 @@ function about() {
   for (const [i, o] of crowd.entries()) if (o.out) somebody('skier', i, 'A skier', o, { speed: o.p.down || o.p.still > 0.7 ? 0 : o.p.speed })
   for (const o of PEOPLE.values()) somebody('skier', '', 'A skier', o)
   for (const o of rides?.folk || []) somebody('skier', '', 'A skier', o)
+  for (const o of outflow?.people || []) somebody('skier', '', 'A skier', o, { speed: o.p.speed })
   for (const f of friends.values()) if (f.p && f.o.visible) somebody('friend', f.id, f.name, f.p, { air: f.air, speed: f.v?.length() || 0 })
   for (const o of rides?.shown([x, y, z]) || []) all.push({ name: { chair: 'A chair', drag: 'A ski lift', cabin: 'A cabin', cable: 'A cable car', train: 'A train' }[o.kind], ...o })
   const moving = clock.liftRuns(seconds(), HOURS)
@@ -2235,7 +2235,8 @@ if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () =
 // The plan has to be made, and put on the world with `riding.stand`, before the ground is painted.
 let rides = null,
   machines = null, // those that comb the runs at night
-  inflow = null // those who ski down to the queues
+  inflow = null, // those who ski down to the queues
+  outflow = null // and those who have got off at the top
 const openRides = (data, ready, planned = riding.plan(data, world.height)) => {
   rides = riding.rides(scene, world, planned, { ready, sound: tread, stations: trek.stations })
   rides.doors.forEach((d, i) => offerLift(i, d, d.what, d.open, () => rides.enter(me, seconds(), d)))
@@ -2251,12 +2252,24 @@ if (planned)
       }),
     planned,
   )
-if (rides || built)
+if (rides || built) {
+  const about = { runs: world.runs, clear: world.clear, sure: world.sure, height: world.coarse || world.height }
   inflow = arrivals({
-    ...{ runs: world.runs, streets: world.ways, clear: world.clear, sure: world.sure },
-    height: world.coarse || world.height,
+    ...{ ...about, streets: world.ways },
     queues: rides ? rides.queues : [{ lanes: [queue.lane(-1), queue.lane(1)], hours: HOURS, now: () => chairs }],
   })
+  outflow = departures({
+    ...about,
+    tops: rides
+      ? rides.tops
+      : [
+          {
+            ...{ off: home.off, v: 2, from: 0 },
+            got: (secs) => lanes.flatMap((all, i) => queue.arrived(all, chairs, i ? 1 : -1, lift.rides, secs, clock.stoodFor(seconds(), HOURS))),
+          },
+        ],
+  })
+}
 
 // Whoever explores alone does not stand at a cable car for minutes. The clock is only theirs, so it goes on in the dark to when the next
 // cabin comes in.
@@ -2684,6 +2697,7 @@ function frame(now) {
       brake: look.brake,
       sprint: me.sprint * me.poling, // whoever is as fast as they can be sits down on their sledge
       walk: look.walk,
+      carry: queues && !wait ? queues.gear || 0 : 0,
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
@@ -3000,6 +3014,7 @@ window.G = {
   openRides,
   rides: () => rides,
   inflow: () => inflow,
+  outflow: () => outflow,
   machines: () => machines,
   rig,
   crowd,

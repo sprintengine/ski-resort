@@ -76,8 +76,9 @@ function shell(nodes, bands, skip = () => false, brush = [0.8, 0.1, 2]) {
 // A cabin that hangs from its rope, which is at the middle of the shape. `drop` is how far below the rope the floor is.
 export const BIG = { w: 3.3, l: 6.2, h: 2.75, drop: 5.4, colour: 'd0432c' }
 export const SMALL = { w: 1.95, l: 2.1, h: 2.1, drop: 2.95, colour: '2f7f93' }
-const DOOR = 0.95 // half the width of the door of the big cabin
-export function cabin({ w, l, h, drop, colour }) {
+const WIDE = 0.95 // half the width of the door of the big cabin
+// The big one always has an opening for its door, and the small one has a shape with it for when it is in a station, on the outside.
+export function cabin({ w, l, h, drop, colour }, open = false) {
   const large = l > 4,
     y = (v) => v - drop,
     nodes = outline(w, l, large ? 0.6 : 0.5, large ? 1.25 : 1.1),
@@ -85,7 +86,7 @@ export function cabin({ w, l, h, drop, colour }) {
     light = blend(colour, 'ffc08a', 0.25),
     glass = [y(h * 0.41), y(h * 0.8)],
     // The door is in the side towards negative x, which the outline goes along from the back to the front.
-    gate = large ? (a, b) => a.x < -w / 2 + 0.01 && b.x < -w / 2 + 0.01 && abs(a.z + b.z) / 2 < DOOR : () => false
+    gate = large ? (a, b) => a.x < -w / 2 + 0.01 && b.x < -w / 2 + 0.01 && abs(a.z + b.z) / 2 < WIDE : (a, b) => open && a.x > w / 2 - 0.01 && b.x > w / 2 - 0.01
   const parts = shell(
     nodes,
     [
@@ -95,7 +96,7 @@ export function cabin({ w, l, h, drop, colour }) {
       [glass[1], y(h * 0.94), 0, -0.02, colour],
       [y(h * 0.94), y(h + 0.06), 0.07, -0.05, deep],
     ],
-    (a, b, k) => k < 3 && gate(a, b),
+    (a, b, k) => (large ? k < 3 : k < 4) && gate(a, b),
     large ? [0.7, 0.1, 2.2] : [0.45, 0.07, 2.2],
   )
   // The uprights between the windows, and the rail that people hold.
@@ -162,9 +163,11 @@ export function cabin({ w, l, h, drop, colour }) {
   return model(parts, 0.5, 0.07, 1.8)
 }
 // The door slides along the outside, towards the back.
-export function door({ w, h, drop, colour }) {
-  const y = (v) => v - drop,
-    x = -w / 2 - 0.06,
+export function door({ w, l, h, drop, colour }) {
+  const large = l > 4,
+    DOOR = large ? WIDE : l / 2 - 0.5,
+    y = (v) => v - drop,
+    x = (large ? -1 : 1) * (w / 2 + 0.06),
     parts = [
       brushed(tint(box(0.05, h * 0.4, DOOR * 2, x, y(h * 0.21), 0), blend(colour, 'ffc08a', 0.12), 0, [0, 0, 1]), 0.7, 0.1, 2.2),
       beam([x, y(h * 0.82), -DOOR], [x, y(h * 0.82), DOOR], 0.08, 0.1, CREAM),

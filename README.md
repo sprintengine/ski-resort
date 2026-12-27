@@ -393,6 +393,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/queue.js` is the queue for the lift, and who gets on which chair.
 - `public/arrivals.js` has the people who ski down to that queue. They set off up the slope just early enough, so that nobody appears
   behind a lift.
+- `public/departures.js` has the people who get off a lift. They ski on down a run that begins there, and go only once nobody can see them
+  or they are far away.
 - `public/ways.js` is how you get into that queue and away from the top, at every lift. It also finds the places for the queues and the
   ways off. `onLift` in it tells whoever wants to know when you board a lift or get off, and `tops.last` is the top where you got off last.
 - `public/signs.js` puts up signposts where the ways part, and `public/boards.js` letters them. The boards are the only things that

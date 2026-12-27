@@ -219,6 +219,7 @@ export function loop(way) {
     n,
     count,
     secs: (times.when(run) - loadAt) * times.total,
+    rides: (offAt - loadAt) * times.total, // seconds from the seat to where they get off
     chairFor: (ticket) => ((-ticket % n) + n) % n,
     // Number `i` of them. `up` is true while people are on it, `off` where they get off, and `gone` how many seconds ago that was.
     carrier(i, ran) {

@@ -712,36 +712,27 @@ export const setsOff = (way, { side = 0, sits = false, at = null, t = 0 } = {}) 
 })
 export const PAST = 1.8
 export const RISE = 0.5 // how many seconds it takes to get up from the seat
-// How far somebody has come on their way off after so many seconds, and how fast they are.
-const GAIN = 1.2,
-  HELD = (SLIDE - 2) / GAIN
-export const GEAR = 1.2 // how many seconds it takes to put on what you ride, or to take it off
-// Whoever comes out of a cabin walks the first `foot` metres, stands still to put their skis on, and goes from there.
-export function slid(t, foot = 0) {
-  if (!foot) return t < HELD ? 2 * t + (GAIN / 2) * t * t : ((2 + SLIDE) / 2) * HELD + SLIDE * (t - HELD)
-  const on = max(0, t - foot / WALK - GEAR)
-  return min(foot, t * WALK) + (on < SLIDE / 3 ? 1.5 * on * on : SLIDE * (on - SLIDE / 6))
+// How far somebody has come on their way off after so many seconds, if they begin it `v` metres a second fast.
+const GAIN = 1.2
+export const slid = (t, v = 2) => {
+  const gains = (SLIDE - v) / GAIN
+  return t < gains ? v * t + (GAIN / 2) * t * t : ((v + SLIDE) / 2) * gains + SLIDE * (t - gains)
 }
-// How much of it is still in their hands then.
-export const inHand = (t, foot = 0) => (foot ? 1 - clamp((t - foot / WALK) / GEAR, 0, 1) : 0)
+export const GEAR = 1.2, // how many seconds it takes to put on what you ride, or to take it off
+  WALKS = 3 // metres a second, for whoever walks out of a cabin with it
+// The same for whoever comes out of a cabin. They walk the first `foot` metres, stand still to put their skis on, and go from there.
+export function walked(t, foot) {
+  const on = max(0, t - foot / WALKS - GEAR)
+  return min(foot, t * WALKS) + (on < SLIDE / 3 ? 1.5 * on * on : SLIDE * (on - SLIDE / 6))
+}
+// How much of it is still in their hands then, from 1 to 0.
+export const inHand = (t, foot) => 1 - clamp((t - foot / WALKS) / GEAR, 0, 1)
 // Two who come together keep apart: this is how far beside the way each of them goes.
 export function besideWay(way, d, side) {
   const { x, z, yaw } = way.spot(d),
     // The door of a cabin is on the outside, and its rope goes on over the way for a while.
     o = side * mix(0.55, 0.8, clamp(d / 6, 0, 1)) * (way.aside ? 0.6 : 1) + (way.aside || 0) * (1 - clamp((d - 4) / 5, 0, 1))
   return { x: x - cos(yaw) * o, z: z + sin(yaw) * o, yaw }
-}
-// Where a stranger is who got off so many seconds ago, or nothing once they are away. They go the same way as you do, and on.
-export function leaving(way, side, secs) {
-  const d = slid(secs, way.foot),
-    on = d - way.long
-  if (on > 14) return null
-  const p = besideWay(way, d, side)
-  if (on > 0) {
-    p.x += sin(p.yaw) * on
-    p.z += cos(p.yaw) * on
-  }
-  return p
 }
 // Which way to look while on it.
 export const looks = ({ way, d }) => (d < way.look ? way.spot(d + 3).yaw : way.gaze)
@@ -760,9 +751,9 @@ export function moveOff(q, me, dt, ask, { floor, normal }) {
   q.t += dt
   const was = q.d,
     { foot } = q.way
-  q.d = slid(q.t, foot)
-  q.gear = inHand(q.t, foot)
-  q.v = !foot ? min(SLIDE, 2 + GAIN * q.t) : q.gear === 1 ? WALK : q.gear ? 0 : min(SLIDE, 3 * (q.t - foot / WALK - GEAR))
+  q.d = foot ? walked(q.t, foot) : slid(q.t)
+  q.gear = foot ? inHand(q.t, foot) : 0
+  q.v = !foot ? min(SLIDE, 2 + GAIN * q.t) : q.gear === 1 ? WALKS : q.gear ? 0 : min(SLIDE, 3 * (q.t - foot / WALKS - GEAR))
   me.stride += q.gear === 1 ? (q.d - was) / 1.6 : 0
   const { x, z, yaw } = besideWay(q.way, q.d, q.side),
     up = q.at ? clamp(q.t / RISE, 0, 1) : 1,
