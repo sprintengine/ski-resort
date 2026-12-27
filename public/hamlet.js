@@ -34,10 +34,10 @@ const HOUSE = `attribute vec4 nor,dir,col,cor,here,size,more,tone;attribute vec2
  else if(kind==${MADE.shutter}.){float p=fract(more.z*7.13);a*=p<.3?vec3(.33,.5,.38):p<.55?vec3(.66,.24,.2):p<.7?vec3(.3,.42,.66):p<.85?vec3(.5,.3,.22):vec3(.86,.8,.72);}
  else if(kind==${MADE.glass}.){float on=step(h1(vec2(id*3.7+1.,more.z*97.)),more.w),night=smoothstep(.04,.45,stars);a=mix(mix(vec3(.3,.29,.46),a,.34*on),mix(vec3(.12,.12,.27),a*vec3(1.05,1.,.95),on),night);em=mix(.45,1.,night*on);home=on;
   if(cor.z>0.&&vz>${LEVELS[3].from}.){if(night*on<.03)return;a=mix(vec3(.25,.18,.3),a,night);}}
- basked=sunlit(w,11.);float s=smoothstep(-.25,.75,dot(n,sun))*basked*mix(.25,1.,glow*textureLod(fS0,st0(here.xz),0.).r);vec3 low=a*mix(c_deep,vec3(.75),.35)*1.05;
+ basked=sunlit(w,11.);float s=smoothstep(-.25,.75,dot(n,sun))*basked*mix(.25,1.,glow*textureLod(fS,vec3(st0(here.xz),0.),0.).r);vec3 low=a*mix(c_deep,vec3(.75),.35)*1.05;
  if(kind==${MADE.wood}.||kind==${MADE.base}.)low+=vec3(1.,.55,.2)*a*.3*stars*more.w*smoothstep(tall*size.y+1.,0.,q.y);
  vec3 e=mix(mix(low,a*mix(vec3(1.),c_lit,.7)*1.06,s),a,em);
- if(kind==${MADE.snow}.){float l=smoothstep(-.1,.55,dot(n,sun))*basked*mix(.2,1.,glow*textureLod(fS0,st0(here.xz),0.).r);e=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,dot(n,sun)+n.y*.35)),c_lit,l);e=mix(e,c_warm,l*(1.-l)*1.2)*mix(vec3(1.),a+.02,.6);}
+ if(kind==${MADE.snow}.){float l=smoothstep(-.1,.55,dot(n,sun))*basked*mix(.2,1.,glow*textureLod(fS,vec3(st0(here.xz),0.),0.).r);e=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,dot(n,sun)+n.y*.35)),c_lit,l);e=mix(e,c_warm,l*(1.-l)*1.2)*mix(vec3(1.),a+.02,.6);}
  if(cor.z<=0.){c=vec4(fogc(e,w),1.);kin=vec4(cor.x,id*3.7+floor(more.z*97.),home,s);if(cor.x>0.){lp=q;ln=nor.xyz/k;lt=dir.xyz;lv=w-cameraPosition;lv.xz=vec2(lv.x*r.x-lv.z*r.y,lv.z*r.x+lv.x*r.y);pool=q-porch*size.xyz;vec2 m=siz*32.;pane=vec4(cor.yw/127.,m.x*length(dir.xyz*k),m.y*k.y);}gl_Position=place(w,vec2(0.),fore+over*.5);return;}
  if(dot(n,normalize(cameraPosition-w))<.1)return;vec2 z2=siz*8.;vec3 t=dir.xyz*k;t.xz=spin(t.xz,r);
  float lamp_=vz>${LEVELS[3].from}.&&kind==${MADE.glass}.?1.:0.;if(vz<max(.9,z2.x*1.1))return;float px=foc/vz;vec2 z=along(w,t*z2.x);float zl=min(length(z),z2.x*px*1.5);vec2 f=zl>.01?normalize(z):vec2(1.,0.);
