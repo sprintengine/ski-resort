@@ -464,8 +464,9 @@ export function post() {
     1.8,
   )
 }
-// Ropes and posts on both sides of a lane. `rows` holds the places of the posts in each row, as [x, y, z] on the snow.
-export function gates(rows) {
+// Ropes and posts on both sides of a lane. `rows` holds the places of the posts in each row, as [x, y, z] on the snow. With `thick` the first
+// one of each row is a thick one.
+export function gates(rows, thick = true) {
   const parts = []
   for (const row of rows)
     row.forEach(([x, y, z], i) => {
@@ -473,6 +474,7 @@ export function gates(rows) {
         tint(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 7).translate(x, y + 0.45, z), STEEL),
         pillow(0.2, 0.12, 0.2, SNOW, 0.8).translate(x, y + 1.13, z),
       )
+      if (!i && !thick) return
       if (!i)
         return parts.push(
           brushed(tint(box(0.34, 1.5, 0.34, x, y + 0.6, z), ORANGE), 0.5, 0.09, 2),

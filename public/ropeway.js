@@ -2,7 +2,7 @@
 // cabins. It all follows the shared clock, so that everyone on the mountain sees the same. Nothing here draws.
 import { BY_DAY, DAY, NIGHT, untilLast } from './clock.js'
 import { hypot } from './sums.js'
-import { lane, LOAD, PACE, SEAT } from './queue.js'
+import { lane, LOAD, PACE, SEAT, STANDS } from './queue.js'
 import { LIFT } from './world.js'
 const { PI, abs, atan2, ceil, cos, exp, floor, max, min, round, sin } = Math
 export const clamp = (v, a, b) => max(a, min(b, v))
@@ -314,13 +314,13 @@ export function lanes(way, queue) {
   return [-1, 1].map((side) => {
     if (!queue) {
       const l = lane(side)
-      return { side, far: l.far, pts: l.pts.map(([x, z]) => put(x - LIFT.x, LIFT.z0 - z)) }
+      return { side, far: l.far, ahead: [p.fx, p.fz], pts: l.pts.map(([x, z]) => put(x - LIFT.x, LIFT.z0 - z)) }
     }
     const { pts: middle, mouth } = queue
     const pts = middle.map((q, i) => {
       // They stand beside a cabin, one behind the other, and step in through its door.
       if (!i && way.kind === 'gondola') return put(BESIDE + 0.1 * side, LOAD - 0.45 * side)
-      if (i < 2) return put((i ? 5.8 : 2.9) + SEAT * side, i ? -3.6 : LOAD)
+      if (i < 2) return put((i ? 5.8 : 2.9) + SEAT * side, i ? -3.6 : way.kind === 'chair' ? LOAD + STANDS : LOAD)
       // Two lanes stay as far apart round a bend as they are before it. The right one is on the right of whoever comes in.
       const [a, b] = [middle[i === 2 ? 2 : i - 1], middle[min(i + 1, middle.length - 1)]],
         one = i > 2 && dir(middle[i - 1], q),
@@ -330,7 +330,8 @@ export function lanes(way, queue) {
         wide = (0.75 * side) / max(0.5, abs(dx * straight[0] + dz * straight[1]))
       return [q[0] + dz * wide, q[1] - dx * wide]
     })
-    return { side, mouth, pts, far: measure(pts) }
+    // The way that they face when it comes for them. Whoever waits for a cabin looks at the rope, as they come.
+    return { side, mouth, pts, far: measure(pts), ahead: way.kind === 'gondola' ? dir(pts[1], pts[0]) : [p.fx, p.fz] }
   })
 }
 const dir = (a, b) => {

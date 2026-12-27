@@ -66,6 +66,7 @@ import { look as through, view } from './views.js'
 import * as lens from './photo.js'
 import { follow, newCourse } from './along.js'
 import * as queue from './queue.js'
+import { bracing, passes, seatAt } from './boarding.js'
 import * as stream from './stream.js'
 import * as riding from './rides.js'
 import { nightshift } from './nightshift.js'
@@ -310,7 +311,9 @@ const LEANS = 33,
   // On a chair, behind a bar, waiting on foot, with their things beside them in a cabin, walking with them, and at rest beside a run.
   STILLS = { sit: { sit: 1 }, stand: { crouch: 0.07 }, walk: { crouch: 0.07, walk: 1 }, carry: { crouch: 0.05, carry: 1 }, haul: { carry: 1, pole: 1, stride: 0.05 }, rest: { crouch: 0.07, rest: 1 } },
   ROW = Object.fromEntries(Object.keys(STILLS).map((how, i) => [how, STILL + i])),
-  BLOCK = STILL + Object.keys(STILLS).length,
+  SITS = STILL + Object.keys(STILLS).length, // from their feet onto a chair
+  SITTING = 7,
+  BLOCK = SITS + SITTING,
   // Beginners on skis are in a snowplough, those on a board slide down across the hill, and on a sledge both heels are in the snow.
   BRAKING = [{ spread: 0.8 }, { skid: 1.1, brake: 0.6 }, { brake: 1 }],
   // A block for each kind, and one more for those who have their right foot in front on a board.
@@ -339,6 +342,7 @@ blocks.forEach(({ name, kind, goofy }, k) => {
   }
   for (const [k, side] of [-1, 1].entries())
     for (let i = 0; i < FALL; i++) pack.pose(row + FALLS + k * FALL + i, placed(tumbled((i / (FALL - 1)) * 2, side, name), frameOf))
+  for (let i = 0; i < SITTING; i++) pose(row + SITS + i, { goofy, crouch: 0.07, walk: 1, sit: i / (SITTING - 1) }, kind)
   for (const how in STILLS) pose(row + ROW[how], { goofy, ...STILLS[how] }, kind)
 })
 for (let i = 0; i < LOOKS; i++) pack.look(i, dyes(people[i]), people[i].bag)
@@ -379,13 +383,26 @@ function moveQueue(now, dt) {
       at.z += Math.sin(at.yaw) * aside
       Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
       o.d = Math.hypot(o.x - cam.position.x, o.z - cam.position.z)
-      if (Math.abs(s - queue.gateAt(l)) < 1 && o.push > 0.1) gates[i] = true
+      // Whoever is next gets ready to sit down.
+      o.sit = s < 0.3 ? bracing((c.ticket - now) / queue.PACE) : 0
+      if (passes(l, s, c.ticket - now, o.push > 0.1)) gates[i] = true
     }
   })
-  if (wait?.mode === 'lane' && Math.abs(wait.s - queue.gateAt(wait.lane)) < 1 && wait.v > 0.3)
+  if (/lane|quit/.test(wait?.mode) && passes(wait.lane, wait.s, wait.mode === 'lane' ? wait.ticket - now : 9, Math.abs(wait.v) > 0.3))
     gates[wait.lane.side > 0 ? 1 : 0] = true
-  gates.forEach((open, i) => lift.gate(i ? 1 : -1, open))
+  lift.gate(gates, cam.position, dt)
   for (const k of PEOPLE.keys()) if (!seen.has(k)) PEOPLE.delete(k)
+}
+// Where somebody is on a chair, and how far they sit. `late` is where they stood when it came, if that was not quite their place.
+function onSeat(c, seat, late) {
+  const [x, z] = queue.lane(seat).pts[0],
+    { sit, at } = seatAt(seat, c.up ? c.since : 1e9, c.since < 2 ? world.height(x, z) - c.o.position.y : -3.2, late)
+  return {
+    sit,
+    p: V(...at)
+      .applyEuler(c.o.rotation)
+      .add(c.o.position),
+  }
 }
 // Whoever got on each chair is sitting on it, unless a player has that seat.
 function fillChairs(taken) {
@@ -401,11 +418,9 @@ function fillChairs(taken) {
     for (const i of [0, 1]) {
       const outfit = got[i].get(c.ticket)
       if (outfit === undefined || taken.has(`${lift.chairFor(c.ticket)} ${i}`)) continue
-      const p = V(queue.SEAT * (i ? 1 : -1), -3.15, -0.25)
-          .applyEuler(c.o.rotation)
-          .add(c.o.position),
+      const { p, sit } = onSeat(c, queue.SEAT * (i ? 1 : -1)),
         n = V(0, 1, 0).applyEuler(c.o.rotation)
-      show({ x: p.x, y: p.y, z: p.z, yaw: c.o.rotation.y + Math.PI, n: [n.x, n.y, n.z], outfit, how: 'sit' })
+      show({ x: p.x, y: p.y, z: p.z, yaw: c.o.rotation.y + Math.PI, n: [n.x, n.y, n.z], outfit, how: 'sit', sit })
     }
   }
 }
@@ -445,8 +460,10 @@ function paintOne(o, own) {
     const { carry = 1, push } = o,
       hauls = how === 'haul'
     s.row = block + ROW[!hauls ? how : carry < 0.5 ? 'stand' : push > 0.3 ? how : 'carry']
+    // Between their feet and a chair.
+    if ((how === 'sit' || how === 'walk') && o.sit > 0 && o.sit < 1 && !own) strip(s, block + SITS, SITTING, o.sit)
     s.roll = rocks
-    if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: push, stride: o.stride, ...(hauls ? { carry } : { walk: 1 }) }, kind)
+    if (own) pose((s.row = FIRST + live++), { goofy, sit: how === 'walk' && o.sit < 1 ? o.sit : 0, crouch: 0.08, pole: push, stride: o.stride, ...(hauls ? { carry } : { walk: 1 }) }, kind)
   } else {
     const { p } = o
     if (o.doll && own) {
@@ -1298,7 +1315,8 @@ function showFriends(now, dt) {
       p = V(x, y, z),
       last = f.p || p
     const chair = onChair(f)
-    if (chair) p.copy(lift.chairs[chair.i].o.position).add(V(chair.seat, -3.15, -0.25))
+    const place = chair && onSeat(lift.chairs[chair.i], chair.seat)
+    if (chair) p.copy(place.p)
     const seat = flags & ELSEWHERE ? rides?.friend(f.id, f.reports.at(-1).s.slice(4, 9), f.o) : false
     f.o.visible = seat !== null
     if (seat) p.copy(f.o.position)
@@ -1322,7 +1340,7 @@ function showFriends(now, dt) {
       if (chair) {
         f.o.position.copy(p)
         f.o.rotation.set(0, Math.PI, 0)
-        f.o.pose({ sit: 1 })
+        f.o.pose({ sit: place.sit })
       } else if (flags & PHOTO) {
         stand(f.o, p, V(...world.normal(x, z)), yaw)
         f.o.pose({ crouch: 0.08 })
@@ -2196,6 +2214,12 @@ const LANES = [-1, 1].map((side) => queue.lane(side)),
       return { off: { ...out, under, post, ...W.trail(W.curve(from, yaw, out.to, out.yaw)) } }
     })(),
   }
+// How many seconds it is until the chair comes, for whoever stands where it does. Nobody sits down for a drag lift or a cabin.
+const toSeat = () => {
+  const q = wait || rides?.on
+  if (q.mode !== 'lane' || !q.ticket || q.s > 0.3 || (!wait && q.lift?.kind !== 'chair')) return 1e9
+  return (q.ticket - (wait ? chairs : q.lift.loop.count(clock.liftSeconds(seconds(), q.lift.hours)))) / queue.PACE
+}
 let steady = null // where the view stays for a moment after you have got off, and until when
 const tellHome = (end, on) => {
   const [x, z] = end ? home.off.to : [queue.MOUTH.x, queue.MOUTH.z]
@@ -2283,7 +2307,9 @@ function stepQueue(now, dt) {
           ? 'Your chair is next'
           : 'Press <b>E</b> to leave the queue'
   if (left <= 0 && s < 1) {
-    ride = { i: lift.chairFor(wait.ticket), side: l.side, seat: l.side * queue.SEAT }
+    const [x, z] = l.pts[0],
+      seat = l.side * queue.SEAT
+    ride = { i: lift.chairFor(wait.ticket), side: l.side, seat, late: [seat + me.p.x - x, me.p.z - z - queue.STANDS] }
     me.v.set(0, 0, 0)
     wait = null
     tellHome(0, true)
@@ -2768,10 +2794,11 @@ function frame(now) {
     // It has put you in your seat.
   } else if (ride) {
     const c = lift.chairs[ride.i]
-    me.p.copy(c.o.position).add(V(ride.seat, -3.15, -0.25))
+    const { p, sit } = onSeat(c, ride.seat, ride.late)
+    me.p.copy(p)
     hero.position.copy(me.p)
     hero.rotation.set(0, Math.PI, 0)
-    hero.pose({ sit: 1 })
+    hero.pose({ sit, crouch: 0.2 * (1 - sit) })
     if (c.off || ride.done) {
       if (ride.done) rig.on = false
       getOff(ride.done)
@@ -2845,6 +2872,7 @@ function frame(now) {
       brake: look.brake,
       sprint: me.sprint * me.poling, // whoever is as fast as they can be sits down on their sledge
       walk: look.walk,
+      sit: bracing(queues ? toSeat() : 1e9),
       carry: queues && !wait ? queues.gear || 0 : 0,
       roll: look.roll,
       skid: look.skid,
