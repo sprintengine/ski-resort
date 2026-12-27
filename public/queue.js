@@ -10,6 +10,7 @@ const mix = (a, b, t) => a + (b - a) * t
 const smooth = (t) => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t))
 export const SEAT = 0.55 // how far each seat is from the middle of the chair
 export const LOAD = 2.4 // how far past the end of the cable people get on
+export const STANDS = 0.45 // how far in front of the middle of the chair they stand then, so that its seat only just touches their legs
 const GATE = [LIFT.x + 9.3, LIFT.z0 + 7.6],
   END = LIFT.z0 + 27,
   GAP = 1.9 // between one person and the next
@@ -17,7 +18,7 @@ const GATE = [LIFT.x + 9.3, LIFT.z0 + 7.6],
 // Each lane, from the place where you sit down back to where people ski in. `side` is -1 for the left.
 const LANES = [-1, 1].map((side) => {
   const pts = [
-      [LIFT.x + 2.9 + SEAT * side, LIFT.z0 - LOAD],
+      [LIFT.x + 2.9 + SEAT * side, LIFT.z0 - LOAD - STANDS],
       [LIFT.x + 5.8 + SEAT * side, LIFT.z0 + 3.6],
       [GATE[0] + 0.75 * side, GATE[1]],
       [GATE[0] + 0.75 * side, END],
@@ -27,7 +28,7 @@ const LANES = [-1, 1].map((side) => {
     ],
     far = [0]
   for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
-  return { side, pts, far }
+  return { side, pts, far, ahead: [0, -1] }
 })
 export const lane = (seat) => LANES[seat > 0 ? 1 : 0]
 // A place `s` metres back from the seat, and the way that someone there is facing.
@@ -35,12 +36,67 @@ export function spot(l, s) {
   s = clamp(s, 0, l.far.at(-1))
   let i = 1
   while (i < l.pts.length - 1 && l.far[i] < s) i++
+  const f = (s - l.far[i - 1]) / (l.far[i] - l.far[i - 1])
+  if (l.ahead && i < 3) return round(l, i, f)
   const [a, b] = [l.pts[i - 1], l.pts[i]],
-    f = (s - l.far[i - 1]) / (l.far[i] - l.far[i - 1])
-  return { x: mix(a[0], b[0], f), z: mix(a[1], b[1], f), yaw: Math.atan2(a[0] - b[0], a[1] - b[1]) }
+    on = heading(l, i),
+    from = i > 1 ? heading(l, i - 1) : on
+  // They turn just before a corner and just after it, and not all at once. At the mouth they already face up the lane.
+  const mouth = l.mouth ?? 3,
+    to = i < l.pts.length - 1 && i !== mouth ? heading(l, i + 1) : on,
+    front = i > 1 ? s - l.far[i - 1] : TURNS,
+    back = l.far[i] - s,
+    late = i - 1 === mouth
+  let yaw = on
+  if (l.ahead && i > 3 && front < TURNS) yaw = on + wrap(from - on) * (late ? 1 : 0.5) * (1 - smooth(front / TURNS))
+  else if (l.ahead && back < TURNS) yaw = on + wrap(to - on) * 0.5 * (1 - smooth(back / TURNS))
+  return { x: mix(a[0], b[0], f), z: mix(a[1], b[1], f), yaw }
 }
+const TURNS = 1.1
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+// The way that people go from point `i` of a lane to the one before it.
+const heading = (l, i) => Math.atan2(l.pts[i - 1][0] - l.pts[i][0], l.pts[i - 1][1] - l.pts[i][1])
+// From the gate to the line and on to the seat they go in one curve. It leaves the gate straight on, and at the seat they face up the rope,
+// which is the way that `ahead` points.
+const STEPS = 24,
+  bends = new WeakMap()
+function round(l, i, f) {
+  let all = bends.get(l)
+  if (!all) {
+    const [one, two] = [heading(l, 1), heading(l, 2)],
+      ways = [Math.atan2(...l.ahead), one + wrap(two - one) / 2, heading(l, 3)]
+    all = [0, 1].map((k) => curve(l.pts[k], ways[k], l.pts[k + 1], ways[k + 1]))
+    bends.set(l, all)
+  }
+  const at = all[i - 1],
+    want = f * at.long
+  let k = 1
+  while (k < STEPS && at.pts[k][3] < want) k++
+  const [p, q] = [at.pts[k - 1], at.pts[k]],
+    t = clamp((want - p[3]) / (q[3] - p[3]), 0, 1)
+  return { x: mix(p[0], q[0], t), z: mix(p[1], q[1], t), yaw: p[2] + wrap(q[2] - p[2]) * t }
+}
+// From `b` to `a`, but measured from `a`. At each end they face the way that is given. The points are [x, z, yaw, how far from a].
+function curve(a, yawA, b, yawB) {
+  const m = Math.hypot(a[0] - b[0], a[1] - b[1]),
+    [u, v] = [
+      [-Math.sin(yawA) * m, -Math.cos(yawA) * m],
+      [-Math.sin(yawB) * m, -Math.cos(yawB) * m],
+    ],
+    pts = []
+  for (let k = 0; k <= STEPS; k++) {
+    const t = k / STEPS,
+      is = (j) => a[j] * (2 * t ** 3 - 3 * t * t + 1) + u[j] * (t ** 3 - 2 * t * t + t) + b[j] * (3 * t * t - 2 * t ** 3) + v[j] * (t ** 3 - t * t),
+      goes = (j) => (a[j] - b[j]) * (6 * t * t - 6 * t) + u[j] * (3 * t * t - 4 * t + 1) + v[j] * (3 * t * t - 2 * t),
+      [x, z] = [is(0), is(1)],
+      was = pts.at(-1)
+    pts.push([x, z, Math.atan2(-goes(0), -goes(1)), was ? was[3] + Math.hypot(x - was[0], z - was[1]) : 0])
+  }
+  return { pts, long: pts[STEPS][3] }
+}
+const BEHIND = 0.75 // how far in front of the closed gate the first one waits
 // Where someone stands when `k` more chairs have to go before theirs: at the seat, at the line, at the gate, or behind it.
-const place = (l, k) => (k < 3 ? l.far[k] : l.far[2] + GAP * (k - 2))
+const place = (l, k) => (k < 2 ? l.far[k] : l.far[2] + BEHIND + GAP * (k - 2))
 // The same, while time runs. Everyone moves up just after a chair has gone, and then stands still.
 export function due(l, wait) {
   const k = Math.max(0, Math.floor(wait))
@@ -132,7 +188,7 @@ const order = (p) => p.came + p.after / 10
 // is, for good: whoever had to wait would otherwise be gone with a chair that has left. `was` is what this gave them before, for whoever
 // has missed a chair and keeps their place.
 export function take(held, l, s, now, crowd, ticket, was = null) {
-  const first = was?.first ?? Math.min(now, ...crowd.filter((c) => c.ticket > now && whereIs(l, c, now) >= s + 0.5).map((c) => order(c.p))),
+  const first = was?.first ?? Math.min(now, ...crowd.filter((c) => c.ticket > now && whereIs(l, c, now) >= s).map((c) => order(c.p))),
     mine = { side: l.side, ticket, first }
   held.add(ticket * l.side)
   ;(held.behind ??= []).push(mine)
@@ -194,7 +250,7 @@ export const WALK = 3.4 // how fast a player moves up, in metres a second
 // `late` is how many seconds they need for something else on the way, such as taking their skis off.
 export function ticketFor(l, s, now, crowd, held, missed = false, late = 0) {
   let t = Math.ceil(now + 0.4 + (s / (WALK - 0.6) + late) * PACE)
-  for (const c of crowd) if (c.ticket > now && whereIs(l, c, now) < s + (missed ? -0.8 : 0.5)) t = Math.max(t, c.ticket + 1)
+  for (const c of crowd) if (c.ticket > now && whereIs(l, c, now) < s + (missed ? -0.8 : 0)) t = Math.max(t, c.ticket + 1)
   while (held.has(t * l.side)) t++
   return t
 }
