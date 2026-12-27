@@ -76,7 +76,12 @@ test('no shader looks at more pictures than every graphics card allows', { skip:
     const gone = new Promise((done) => browser.once('exit', done))
     browser.kill()
     await gone
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    // The helpers of Chrome go a little later than Chrome itself, and may still write there. What is left over is no reason to fail.
+    try {
+      rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    } catch (e) {
+      t.diagnostic(`${home} is still there: ${e.message}`)
+    }
   })
   let page
   for (let i = 0; !page && i < 300; i++) {
