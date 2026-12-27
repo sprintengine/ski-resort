@@ -47,6 +47,18 @@ const COURSES = {
     { id: 'taeli', name: 'Muggengrat-Täli', runs: [150] },
     { id: 'madloch', name: 'Madlochalm', runs: [163] },
   ],
+  whistler: [
+    { id: 'peak-to-creek', name: 'Peak to Creek', runs: [3] },
+    { id: 'downhill', name: 'Creekside Downhill', runs: [6] },
+    { id: 'franz', name: 'Franz’s', runs: [12] },
+    { id: 'highway', name: 'Highway 86', runs: [9] },
+    { id: 'harmony', name: 'Harmony Ridge', runs: [14] },
+    { id: 'ode', name: 'Jeff’s Ode To Joy', runs: [15] },
+    { id: 'burnt-stew', name: 'Burnt Stew Trail', runs: [7] },
+    { id: 'cruiser', name: 'Cruiser', runs: [21] },
+    { id: 'cloud-nine', name: 'Cloud Nine', runs: [22] },
+    { id: 'jersey', name: 'Jersey Cream', runs: [34] },
+  ],
 }
 // Where the middle of the trap is, in metres down the run. `warn` puts a sign in front of one that comes as a surprise.
 const TRAPS = {
@@ -64,6 +76,14 @@ const TRAPS = {
     { id: 'valfagehr', name: 'Valfagehr', runs: [92], at: 1950 },
     { id: 'seelehang', name: 'Seelehang', runs: [110], at: 942 },
     { id: 'jazzi', name: 'Jazzi', runs: [154], at: 1440 },
+  ],
+  whistler: [
+    { id: 'downhill', name: 'Creekside Downhill', runs: [6], at: 1484 },
+    { id: 'ptarmigan', name: 'Ptarmigan', runs: [39], at: 928, warn: true },
+    { id: 'ode', name: 'Jeff’s Ode To Joy', runs: [15], at: 1408 },
+    { id: 'cloud-nine', name: 'Cloud Nine', runs: [22], at: 636 },
+    { id: 'glacier-drive', name: 'Glacier Drive', runs: [19], at: 988 },
+    { id: 'jersey', name: 'Jersey Cream', runs: [34], at: 1328 },
   ],
 }
 const HOME = [

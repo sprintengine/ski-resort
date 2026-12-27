@@ -41,6 +41,23 @@ export const PUBS = {
     { name: 'The Hungry Crow', x: 5497.3, y: 142.9, z: -77.7, yaw: 1.21 },
     { name: 'The End of the Road', x: -3507.6, y: 208.8, z: 192.3, yaw: -1.69 },
   ],
+  whistler: [
+    { name: 'The Soggy Toque', x: -1590.3, y: -486.4, z: -3506.3, yaw: 1.79 },
+    { name: 'The Polite Grizzly', x: -1784.8, y: -514.4, z: -3541.6, yaw: 2.97 },
+    { name: 'The Loud Loon', x: -1830.8, y: -528.4, z: -3593.8, yaw: 1.96 },
+    { name: 'The Shy Sasquatch', x: -1364.4, y: -514.9, z: -3765.6, yaw: -0.89 },
+    { name: 'The Lost Canoe', x: -1318.6, y: -516.3, z: -3790.9, yaw: 2.25 },
+    { name: 'The Sleepy Beaver', x: -1508.8, y: -522.6, z: -3934.0, yaw: 1.43 },
+    { name: 'The Second Helping', x: -1845.2, y: -528.8, z: -3729.2, yaw: 0.64 },
+    { name: 'The Flannel Shirt', x: -1641.1, y: -525.6, z: -3941.5, yaw: 3.08 },
+    { name: 'The Rattling Paddle', x: -1208.4, y: -517.1, z: -3945.1, yaw: 2.87 },
+    { name: 'The Patient Heron', x: -960.0, y: -470.8, z: -3746.7, yaw: 1.36 },
+    { name: 'The Old Snowshoe', x: -4201.7, y: -548.0, z: -1724.3, yaw: 0.90 },
+    { name: 'The Burnt Marshmallow', x: -4281.4, y: -551.0, z: -1528.3, yaw: -1.62 },
+    { name: 'The Whistling Marmot', x: -1082.8, y: 633.4, z: 1236.0, yaw: 1.39 },
+    { name: 'The Steamed-Up Window', x: 2136.3, y: 671.5, z: -1637.5, yaw: 2.99 },
+    { name: 'The Raven and Sandwich', x: -1817.7, y: 975.1, z: 2306.6, yaw: -0.34 },
+  ],
 }
 export const pubsOf = (area) => PUBS[area] || []
 const HEARD = 80 // metres

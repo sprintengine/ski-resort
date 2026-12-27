@@ -25,6 +25,8 @@ export const LIT = {
       ['Nassereinlift', 4670, 474],
     ],
   },
+  // The gentle slope above the Upper Village, which has a chair of its own.
+  whistler: { name: 'The Magic Chair in the Upper Village', lifts: ['Magic Chair'], runs: [['Yellow Brick Road', -719, -3537]] },
 }
 const NEAR = 8 // metres
 const entry = (run) => {
