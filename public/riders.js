@@ -139,16 +139,19 @@ function onSkis({
       mix(0.32, 0.42, crouch),
     )
     // On the spot, the poles take turns: one plants while the other pushes.
-    const arm = mix(swing, s * Math.sign(pace) * swing, much),
-      arms = Math.max(pole, much * 0.55)
-    const push = V(s * 0.3, -0.22 - 0.12 * (1 - arm) * 0.5, 0.05 + 0.42 * arm)
+    const turns = mix(1, s * Math.sign(pace), much),
+      arm = swing * turns,
+      arms = Math.max(pole, much * 0.55),
+      back = Math.max(0, -turns * Math.sin(stride * Math.PI * 2)) // on their way to the front again
+    // The hands plant in front with the elbows bent, are pulled down past the hips, and end behind them on straight arms.
+    const push = V(s * 0.28, -0.42 + 0.17 * arm * (1 + arm), 0.12 + arm * (0.4 - 0.1 * arm))
     const hand = sit ? V(s * 0.27, 0.96, 0.12) : copy(chest).add(round(rest.lerp(push, arms)))
     J.hand.push(hand)
-    J.elbow.push(bend(shoulder, hand, ARMS, ARMS, round(V(s * 0.8, -0.9, -0.3))))
-    const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(
-      V(s * 0.08, -1, -0.25 + 0.2 * arm - 0.4),
-      arms,
-    )
+    // The elbows stay beside the ribs and point back while they pull. Out to the side, the shoulders would roll in.
+    J.elbow.push(bend(shoulder, hand, ARMS, ARMS, round(V(s * 0.8, -0.9, -0.3).lerp(V(s * 0.18, -0.5, -1), arms))))
+    // While they push, the tips stand in the snow behind the hands, and on the way back they come off it.
+    const down = clamp((hand.y - 0.02 - 0.16 * back) / 1.1, 0.25, 0.97)
+    const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(V(s * 0.06, -down, -Math.sqrt(1 - down * down)), arms)
     J.tip.push(copy(hand).add(sit ? V(0, -0.95, 0.2) : round(lie.setLength(1.1))))
   }
   if (held) {

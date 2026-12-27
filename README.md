@@ -72,6 +72,9 @@ skis have worn grooves. Everywhere else beside the runs it is deep.
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
 **Left and right keys** to **The skier’s left**, under Controls in the settings, to turn to your own left and right instead.
 
+Your upper body faces wherever you look, as far round as a back can turn, while the skis go their own way under it. With the drone it
+faces down the run.
+
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
 where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is

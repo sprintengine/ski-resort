@@ -38,6 +38,24 @@ test('every pose of every kind is a body that could be a person', () => {
       }
     }
 })
+test('whoever pushes with their poles pulls with their elbows beside them, until their arms are straight behind them', () => {
+  const at = (stride, more) => joints({ pole: 1, stride, ...more })
+  for (const more of [{}, { kick: 1 }, { crouch: 0.5 }])
+    for (let t = 0; t <= 1; t += 0.05) {
+      const J = at(t, more)
+      for (const i of [0, 1]) {
+        const out = Math.abs(J.elbow[i].x - J.chest.x),
+          what = `${JSON.stringify(more)} ${t.toFixed(2)}`
+        assert.ok(out < 0.36, `${what}: an elbow is ${out} out to the side`)
+        assert.ok(J.elbow[i].z < Math.max(J.hand[i].z, J.shoulder[i].z), `${what}: an elbow points forward`)
+        if (t > 0.1 && t < 0.45) assert.ok(Math.abs(J.tip[i].y) < 0.12, `${what}: a pole pushes ${J.tip[i].y} over the snow`)
+        if (t > 0.6 && t < 0.9) assert.ok(J.tip[i].y > 0.05, `${what}: a pole drags`)
+      }
+    }
+  const [plant, end] = [at(0), at(0.5)]
+  assert.ok(plant.hand[0].z > plant.chest.z + 0.3 && end.hand[0].z < end.chest.z - 0.3)
+  assert.ok(plant.hand[0].distanceTo(plant.shoulder[0]) < 0.48 && end.hand[0].distanceTo(end.shoulder[0]) > 0.5)
+})
 test('a pose that uses its points again is the same pose, and one that does not can be kept', () => {
   const kept = {}
   joints({ crouch: 1, lean: 1 }, 'ski', kept)

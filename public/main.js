@@ -36,7 +36,7 @@ import { atMost } from './contact.js'
 import { dolls } from './dolls.js'
 import { PUSH, snowballs } from './snowballs.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
-import { facing, ragdoll, skier, stand } from './skier.js'
+import { facing, ragdoll, skier, stand, towardsView } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
@@ -2718,8 +2718,16 @@ function frame(now) {
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
     // On ice you totter from side to side, more and more until you fall.
     look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15) * dt * 60
-    // The body keeps facing down the run while the skis turn under it.
-    const face = me.air ? 0 : turned(me.p.x, me.p.z, me.yaw, speed, loose)
+    // The body faces wherever the player looks while the skis turn under it. The drone looks at the mountains by itself, so there it is
+    // down the run. A trick needs the whole body, and whoever queues faces the way that they walk.
+    const face =
+      me.trick || look.grab > 0.02 || queues
+        ? 0
+        : view.now !== 'drone'
+          ? towardsView(me.yaw, rig.yaw + rig.look.yaw)
+          : me.air
+            ? 0
+            : turned(me.p.x, me.p.z, me.yaw, speed, loose)
     look.skid += (face - look.skid) * ease(me.flick ? 20 : 8, dt)
     look.over += (Math.max(me.over, me.drive) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
