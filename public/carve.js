@@ -27,23 +27,10 @@ const noise = (x, y) => {
 }
 
 /* ---------- the shape of a block ---------- */
-// Turns the stored heights of a mountain into a block that stands at `x` on the table.
-export function block({ id, per, span, cols, rows, wide: ratio, tall, heights, top }, x, z) {
-  const broad = ratio * span,
-    raw = Uint8Array.from(atob(heights), (c) => c.charCodeAt(0)),
-    H = Float32Array.from(new Uint16Array(raw.buffer), (v) => FOOT + (v / 65535) * tall * span),
-    n = cols,
-    half = broad / 2,
-    deep = span / 2,
-    at = (G) => (px, pz) => {
-      const u = clamp(((px - x + half) / broad) * (n - 1), 0, n - 1.001),
-        v = clamp(((pz - z + deep) / span) * (rows - 1), 0, rows - 1.001),
-        i = u | 0,
-        j = v | 0,
-        a = j * n + i
-      return mix(mix(G[a], G[a + 1], u - i), mix(G[a + n], G[a + n + 1], u - i), v - j)
-    }
-  // The same ground without its detail, which is what tells a hollow from a ridge.
+// The stored heights of a mountain, and the same ground without its detail, which is what tells a hollow from a ridge.
+function fieldsOf({ span, cols: n, rows, tall, heights }) {
+  const raw = Uint8Array.from(atob(heights), (c) => c.charCodeAt(0)),
+    H = Float32Array.from(new Uint16Array(raw.buffer), (v) => FOOT + (v / 65535) * tall * span)
   let wide = H
   for (let pass = 0; pass < 2; pass++)
     for (const step of [1, n]) {
@@ -56,6 +43,24 @@ export function block({ id, per, span, cols, rows, wide: ratio, tall, heights, t
         return sum / 11
       })
     }
+  return { H, wide }
+}
+// Turns them into a block that stands at `x` on the table. The worker sends its `fields` along, so that the page does not have to do it again.
+export function block({ id, per, span, cols, rows, wide: ratio, top, ...map }, x, z) {
+  const broad = ratio * span,
+    fields = map.fields || fieldsOf({ ...map, span, cols, rows }),
+    { H, wide } = fields,
+    n = cols,
+    half = broad / 2,
+    deep = span / 2,
+    at = (G) => (px, pz) => {
+      const u = clamp(((px - x + half) / broad) * (n - 1), 0, n - 1.001),
+        v = clamp(((pz - z + deep) / span) * (rows - 1), 0, rows - 1.001),
+        i = u | 0,
+        j = v | 0,
+        a = j * n + i
+      return mix(mix(G[a], G[a + 1], u - i), mix(G[a + n], G[a + n + 1], u - i), v - j)
+    }
   const height = at(H),
     peak = H.reduce((a, b) => Math.max(a, b)),
     spot = (u, v) => [x - half + u, height(x - half + u, z - deep + v), z - deep + v]
@@ -66,6 +71,7 @@ export function block({ id, per, span, cols, rows, wide: ratio, tall, heights, t
     half,
     deep,
     peak,
+    fields,
     bare: id === 'home' ? 1.02 : 1.22, // how steep the ground is where snow no longer stays on it
     height,
     wide: at(wide),
@@ -115,11 +121,11 @@ const SNOW = hex('#fff0dd'),
   TREES = ['#4f7480', '#3c5a78', '#2f4270', '#5f7f86'].map(hex),
   WOOD = ['#2b2461', '#282159', '#302968', '#262055'].map(hex)
 export const ROSE = 8 // the number of ways round in which the skyline is known
+const WAYS = Array.from({ length: ROSE }, (_, k) => [Math.cos((k / ROSE) * 2 * Math.PI), Math.sin((k / ROSE) * 2 * Math.PI)])
 // How steeply you look up from a spot to the skyline, each way round. The sun is hidden when it is lower than that.
-function skyline(blocks, x, y, z, out) {
+function skyline(blocks, x, y, z, out, at = 0) {
   for (let k = 0; k < ROSE; k++) {
-    const c = Math.cos((k / ROSE) * 2 * Math.PI),
-      s = Math.sin((k / ROSE) * 2 * Math.PI)
+    const [c, s] = WAYS[k]
     let most = 0
     for (let d = 0.012; d < 0.9; d *= 1.32) {
       const u = x + c * d,
@@ -127,17 +133,46 @@ function skyline(blocks, x, y, z, out) {
       for (const b of blocks)
         if (Math.abs(u - b.x) < b.half && Math.abs(v - b.z) < b.deep) most = Math.max(most, (b.height(u, v) - y) / d)
     }
-    out.push(most)
+    out[at + k] = most
+  }
+}
+// Most of the strokes lie on the ground of a block, so its skylines are worked out once on a grid, and each stroke blends the four round it.
+// That is most of the work of a model, and it takes a fraction of the time this way.
+const GRID = 0.0135, // from one to the next
+  ON = 0.02 // how far above the ground or below it something still has the skyline of the ground
+function skies(blocks, b) {
+  const n = Math.ceil((2 * b.half) / GRID) + 1,
+    m = Math.ceil((2 * b.deep) / GRID) + 1,
+    all = new Float32Array(n * m * ROSE)
+  for (let j = 0; j < m; j++)
+    for (let i = 0; i < n; i++) {
+      const x = b.x + ((i / (n - 1)) * 2 - 1) * b.half,
+        z = b.z + ((j / (m - 1)) * 2 - 1) * b.deep
+      skyline(blocks, x, b.height(x, z), z, all, (j * n + i) * ROSE)
+    }
+  // The answer says whether the spot is on this ground at all.
+  return (x, y, z, out) => {
+    const u = (((x - b.x) / b.half + 1) / 2) * (n - 1),
+      v = (((z - b.z) / b.deep + 1) / 2) * (m - 1)
+    if (u < 0 || v < 0 || u > n - 1 || v > m - 1 || Math.abs(y - b.height(x, z)) > ON) return false
+    const i = Math.min(n - 2, u | 0),
+      j = Math.min(m - 2, v | 0),
+      at = (j * n + i) * ROSE,
+      s = u - i,
+      t = v - j
+    for (let k = 0; k < ROSE; k++) out[k] = mix(mix(all[at + k], all[at + ROSE + k], s), mix(all[at + n * ROSE + k], all[at + (n + 1) * ROSE + k], s), t)
+    return true
   }
 }
 // The numbers that the light needs to know about each point, and how many there are of each. A point is the corner of a surface or
 // the middle of a stroke. `dir` is half of the stroke, `size` is its length, its breadth, a number of its own and how much it covers,
 // and `more` is the wider ground (x and z) how much of a ridge it is, and how much of it is bare rock. `paint` is a colour, and how much of it hides the snow.
 export const LAYOUT = { at: 3, dir: 3, size: 4, n: 3, more: 4, horA: 4, horB: 4, paint: 4 }
-function pot(blocks) {
+// `sky` knows the skylines of the ground, see skies.
+function pot(blocks, sky) {
   const kinds = Object.entries(LAYOUT),
     data = Object.fromEntries(kinds.map(([k, n]) => [k, new Float32Array(4096 * n)])),
-    sky = []
+    seen = new Float32Array(ROSE)
   let count = 0,
     room = 4096
   return {
@@ -150,10 +185,17 @@ function pot(blocks) {
           data[k].set(old)
         }
       }
-      sky.length = 0
-      skyline(blocks, ...p, sky)
-      const point = { at: p, dir, size, n, more, paint, horA: sky.slice(0, 4), horB: sky.slice(4) }
-      for (const [k, n] of kinds) data[k].set(point[k], count * n)
+      if (!sky?.(...p, seen)) skyline(blocks, ...p, seen)
+      data.at.set(p, count * 3)
+      data.dir.set(dir, count * 3)
+      data.size.set(size, count * 4)
+      data.n.set(n, count * 3)
+      data.more.set(more, count * 4)
+      data.paint.set(paint, count * 4)
+      for (let k = 0; k < 4; k++) {
+        data.horA[count * 4 + k] = seen[k]
+        data.horB[count * 4 + k] = seen[4 + k]
+      }
       return count++
     },
     done: (index) => ({
@@ -206,8 +248,8 @@ const outline = (b, f) => {
   return { x: b.x + x, z: b.z + z, nx, nz }
 }
 
-function carved(blocks, b) {
-  const paint = pot(blocks),
+function carved(blocks, b, sky) {
+  const paint = pot(blocks, sky),
     index = [],
     N = Math.round(170 * Math.sqrt(4 * b.half * b.deep))
   for (let j = 0; j <= N; j++)
@@ -245,8 +287,8 @@ export const RUN = 1.1,
   LAMP = 1.9
 export const runOf = (bits) => RUN + (bits / BITS) * 0.3
 // `leads` is from facts.json, see tools/facts.js.
-function strokes(blocks, b, { per, runs, lifts, rails, trees, houses }, leads = []) {
-  const paint = pot(blocks),
+function strokes(blocks, b, sky, { per, runs, lifts, rails, trees, houses }, leads = []) {
+  const paint = pot(blocks, sky),
     area = 4 * b.half * b.deep,
     big = area > 1.5, // a big country has finer strokes and smaller trees
     long = 2 * b.deep,
@@ -483,12 +525,16 @@ export function carve(maps, tall, facts = {}) {
   const blocks = lay(maps, tall)
   return {
     table: table(blocks),
-    mountains: blocks.map((b, i) => ({ surface: carved(blocks, b), strokes: strokes(blocks, b, maps[i], facts[b.id]?.leads) })),
+    mountains: blocks.map((b, i) => {
+      const sky = skies(blocks, b)
+      return { surface: carved(blocks, b, sky), strokes: strokes(blocks, b, sky, maps[i], facts[b.id]?.leads), fields: b.fields }
+    }),
   }
 }
 // `lights` asks for what lights the runs up that begin at a place. A map has nothing to light up.
-async function answer({ id, tall, lights }) {
+async function answer({ id, tall, lights, text }) {
   const read = async () => {
+    if (text) return JSON.parse(text) // the globe had it already
     const r = await fetch(`relief/${id}.json`)
     if (!r.ok) throw new Error(`relief/${id}.json ${r.status}`)
     return r.json()
@@ -501,10 +547,11 @@ async function answer({ id, tall, lights }) {
       : {},
     maps = [await read()],
     made = carve(maps, tall, facts),
-    parts = [made.table, ...made.mountains].flatMap((m) => [m.surface, m.strokes])
+    fields = made.mountains.map((m) => m.fields),
+    parts = [...[made.table, ...made.mountains].flatMap((m) => [m.surface, m.strokes]), ...fields]
   postMessage(
     {
-      maps: maps.map(({ runs, lifts, rails, trees, houses, ...m }) => m), // what the page needs to know where the ground is
+      maps: maps.map(({ runs, lifts, rails, trees, houses, heights, ...m }, i) => ({ ...m, fields: fields[i] })), // what the page needs to know where the ground is
       made,
       tall,
     },

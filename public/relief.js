@@ -100,6 +100,8 @@ const vec3 c_sun=vec3(1.,.83,.56),c_lit=vec3(1.,.94,.885),c_shade=vec3(.585,.56,
 ${RELIEF}void main(){
   if(u.x<0.){gl_FragColor=c;return;}
   vec4 o=laidOn(u,c.rgb);gl_FragColor=vec4(o.rgb,o.a*c.a);}`
+const BACK = `varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}`,
+  FLOOR = `varying vec2 q;uniform vec3 sun;void main(){q=position.xy;vec3 p=vec3(position.x*2.3-sun.x*.35,-.3,position.y*2.3-sun.z*.35);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`
 const GLOW = `varying vec2 q;void main(){float d=length(q);gl_FragColor=vec4(.09,.055,.24,.72*smoothstep(1.,.45,d));}`
 // A calm evening, in the colours of the picture behind the title: indigo above, and the last light low down behind the peaks.
 const SKY = `uniform vec2 res;uniform float horizon;varying vec2 q;
@@ -157,61 +159,80 @@ function geometry({ count, index, ...data }) {
   }
   return g
 }
+// How each part is drawn. The glow must be drawn before the table is, so it does not count as something that can be seen through.
+const HOW = {
+  sky: { vertexShader: BACK, fragmentShader: SKY, depthWrite: false, depthTest: false },
+  glow: { vertexShader: FLOOR, fragmentShader: GLOW, blending: THREE.CustomBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide },
+  surface: { vertexShader: FLAT, fragmentShader: EDGE, side: THREE.DoubleSide },
+  strokes: { vertexShader: STROKE, fragmentShader: BRUSHED, transparent: true, depthWrite: false, side: THREE.DoubleSide },
+}
+// What the light has to know about a mountain whose middle is at `x` and `z`.
+const lightOf = (shared, x, z) => ({
+  ...shared,
+  lit: { value: 0 },
+  dim: { value: 0 },
+  sel: { value: 0 },
+  from: { value: -1 },
+  mid: { value: new THREE.Vector2(x, z) },
+  // For explorer mode: how much of a blank sheet lies over it, and what has been painted on that, see sheet.js.
+  ...{ blank: { value: 0 }, land: { value: null }, ink: { value: null }, box: { value: new THREE.Vector4() } },
+})
+const sharedBy = () => ({
+  brush: { value: bristles() },
+  sun: { value: new THREE.Vector3(0.5, 0.5, 0.5) },
+  roseA: { value: new THREE.Vector4() },
+  roseB: { value: new THREE.Vector4() },
+  foc: { value: 1 },
+  drift: { value: 0 },
+  horizon: { value: 0.6 }, // how far up the screen the sky begins
+  res: { value: new THREE.Vector2(1, 1) },
+})
+// The smallest model that there can be. Whoever draws it once has all the shaders of a mountain ready on the graphics card, and they stay there
+// until it is let go of. A card can take half a second to prepare them, which would be in the middle of the way to the mountain.
+export function sample() {
+  const scene = new THREE.Scene(),
+    shared = sharedBy(),
+    uniforms = lightOf(shared, 0, 0),
+    flat = new THREE.PlaneGeometry(2, 2),
+    none = Object.fromEntries(Object.entries(LAYOUT).map(([k, n]) => [k, new Float32Array(3 * n)])),
+    shapes = { sky: flat, glow: flat, surface: geometry({ ...none, count: 3, index: new Uint32Array([0, 1, 2]) }), strokes: geometry({ ...none, count: 1 }) }
+  for (const k in HOW) {
+    const m = new THREE.Mesh(shapes[k], new THREE.ShaderMaterial({ uniforms, ...HOW[k] }))
+    m.frustumCulled = false
+    scene.add(m)
+  }
+  return { scene, free: () => (letGo(scene), shared.brush.value.dispose()) }
+}
+function letGo(scene) {
+  scene.traverse((o) => {
+    o.geometry?.dispose()
+    o.material?.dispose()
+  })
+}
 // Builds the whole model, with one thing to light up for each mountain.
 export function relief({ maps, made, tall }) {
   const scene = new THREE.Scene(),
     blocks = lay(maps, tall),
-    brush = { value: bristles() },
-    shared = {
-      brush,
-      sun: { value: new THREE.Vector3() },
-      roseA: { value: new THREE.Vector4() },
-      roseB: { value: new THREE.Vector4() },
-      foc: { value: 1 },
-      drift: { value: 0 },
-      horizon: { value: 0.6 }, // how far up the screen the sky begins
-      res: { value: new THREE.Vector2(1, 1) },
-    }
-  const add = (g, vertexShader, fragmentShader, uniforms, order, more = {}) => {
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, ...more }))
+    shared = sharedBy(),
+    all = [] // the numbers that go to the graphics card, see feed
+  const add = (g, kind, uniforms, order) => {
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, ...HOW[kind] }))
     m.frustumCulled = false
     m.renderOrder = order
     scene.add(m)
-    return m
+    if (kind === 'surface' || kind === 'strokes') all.push(...Object.values(g.attributes).map((a) => [a, m.material]))
   }
-  const wet = { transparent: true, depthWrite: false, side: THREE.DoubleSide },
-    own = (x, z) => ({
-      ...shared,
-      lit: { value: 0 },
-      dim: { value: 0 },
-      sel: { value: 0 },
-      from: { value: -1 },
-      mid: { value: new THREE.Vector2(x, z) },
-      // For explorer mode: how much of a blank sheet lies over it, and what has been painted on that, see sheet.js.
-      ...{ blank: { value: 0 }, land: { value: null }, ink: { value: null }, box: { value: new THREE.Vector4() } },
-    }),
-    flat = new THREE.PlaneGeometry(2, 2)
-  add(flat, `varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}`, SKY, shared, -3, {
-    depthWrite: false,
-    depthTest: false,
-  })
-  const floor = `varying vec2 q;uniform vec3 sun;void main(){q=position.xy;vec3 p=vec3(position.x*2.3-sun.x*.35,-.3,position.y*2.3-sun.z*.35);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`
-  // It must be drawn before the table is, so it does not count as something that can be seen through.
-  add(flat, floor, GLOW, shared, -2, {
-    blending: THREE.CustomBlending,
-    depthWrite: false,
-    depthTest: false,
-    side: THREE.DoubleSide,
-  })
-  const both = { side: THREE.DoubleSide },
-    wood = own(0, 0)
-  add(geometry(made.table.surface), FLAT, EDGE, wood, 0, both)
-  add(geometry(made.table.strokes), STROKE, BRUSHED, wood, 1, wet)
+  const flat = new THREE.PlaneGeometry(2, 2),
+    wood = lightOf(shared, 0, 0)
+  add(flat, 'sky', shared, -3)
+  add(flat, 'glow', shared, -2)
+  add(geometry(made.table.surface), 'surface', wood, 0)
+  add(geometry(made.table.strokes), 'strokes', wood, 1)
   blocks.forEach((b, i) => {
-    b.light = own(b.x, b.z)
+    b.light = lightOf(shared, b.x, b.z)
     b.light.box.value.set(b.x - b.half, b.z - b.deep, 0.5 / b.half, 0.5 / b.deep)
-    add(geometry(made.mountains[i].surface), FLAT, EDGE, b.light, 0, both)
-    add(geometry(made.mountains[i].strokes), STROKE, BRUSHED, b.light, 2, wet)
+    add(geometry(made.mountains[i].surface), 'surface', b.light, 0)
+    add(geometry(made.mountains[i].strokes), 'strokes', b.light, 2)
   })
   const { sun, roseA, roseB } = shared
   return {
@@ -230,12 +251,28 @@ export function relief({ maps, made, tall }) {
       roseA.value.fromArray(w, 0)
       roseB.value.fromArray(w, 4)
     },
+    // Sends the numbers to the graphics card a few at a time, or it would stand still for all 20 MB of them with the first picture. `rest` is
+    // waited for in between. Three.js sends whatever belongs to a mesh before it finds that there is nothing to draw.
+    async feed(gl, cam, rest) {
+      const few = new THREE.Scene()
+      let size = 0
+      for (const [a, material] of all) {
+        const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('at', a), material)
+        m.frustumCulled = false
+        few.add(m)
+        size += a.array.byteLength
+        if (size < 1e6) continue
+        await rest()
+        gl.render(few, cam)
+        few.clear()
+        size = 0
+      }
+      await rest()
+      gl.render(few, cam)
+    },
     free() {
-      scene.traverse((o) => {
-        o.geometry?.dispose()
-        o.material?.dispose()
-      })
-      brush.value.dispose()
+      letGo(scene)
+      shared.brush.value.dispose()
     },
   }
 }
