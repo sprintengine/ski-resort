@@ -154,6 +154,9 @@ turns, because there is nothing for an edge to hold on to. There are cliffs out 
 Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
 Your own stay longest.
 
+The runs are smooth in the morning and get more tracks all day, most of all where people come to a lift and set off from it. New ones only come
+where you are not looking. Your own tracks stay until the night, when machines comb the runs and it snows.
+
 The others on the runs are beginners, who wander from side to side, people who ski well, and a few experts who make short, quick
 turns. Beginners keep to the easy runs. They have no eyes for you, so leave them room. Nobody skis through a queue, though: the queues lie
 beside the runs, and where one has to begin on a run, everybody goes round it and whoever stands in it.
@@ -402,6 +405,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tow.js` makes the track under a drag lift firm and level, with ramps where it would be too steep, and `grooves` in `paint.js` draws what skis have worn into it.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
+- `public/worn.js` lists the tracks that the whole day leaves on the runs and round the lifts, and `public/wear.js` draws them into three small pictures of the ground, which `fresco.js` looks at.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
   Everybody else on the mountain is that same body, drawn in one go by `riders` in `paint.js`.

@@ -3,6 +3,8 @@ import { area, exploring, named, start as chosen } from './areas.js'
 import { drawOn, LIFT, open } from './world.js'
 import * as paint from './paint.js'
 import { fresco } from './fresco.js'
+import { wear as wearing } from './wear.js'
+import { worn as wornBy } from './worn.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
@@ -201,7 +203,7 @@ const card = () => {
 const wish = new URLSearchParams(location.search)
 let tried = {} // what the sandbox changes about the quality
 const DENSE = 1.8 // how many times as many dots there are to a point on a device in the hand
-let quality, sharp, mine, others // the last two are your own tracks and those of everybody else
+let quality, sharp, old, mine, others // the last two are your own tracks and those of everybody else
 let room = hand ? headroom.begin(known) : null, // which step of the ladder it is on
   climbing = false // whether that ladder counts, and nobody has chosen a quality
 const page = { wide: 0, high: 0 } // how big the picture is, in points. The size of the window would also change while somebody zooms.
@@ -227,6 +229,7 @@ export function enrich(name, strokes) {
   if (cast !== quality.cast) flat?.again()
   others?.limit(quality.tracks)
   mine?.limit(quality.tracks)
+  old?.size(quality.worn)
   sharp = climbing
     ? sharpness(Math.min(devicePixelRatio, step.sharp), step.sharp)
     : sharpness(Math.min(devicePixelRatio, quality.sharp), quality.least)
@@ -587,6 +590,14 @@ let snowTime = 0, // seconds that this game has been moving, by which tracks fad
   reach = 130 // metres within which people leave any. On a busy run there would soon be too many of them.
 others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tracks)), 21.5)
 others.limit(quality.tracks)
+// And what the whole day has left there, see worn.js. Of the tracks that somebody really leaves, all of yours stay, and some of the others'.
+const paths = wornBy({ runs: world.runs, clear: world.clear, height: world.coarse || world.height })
+old = wearing(gl, paths, !WIDE)
+old.size(quality.worn)
+const SOME = 6 // one person in so many
+function imprinted(trail, last, own) {
+  if (last && trail.last && trail.last !== last && hypot(trail.last[0] - last[0], trail.last[1] - last[1]) < 5) old.keep(last, trail.last, own)
+}
 function follows(o, p, when, live, d) {
   const { last } = o.trail,
     piece = PIECE * clamp(d / 30, 1, 2.4)
@@ -596,7 +607,9 @@ function follows(o, p, when, live, d) {
 }
 function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece = PIECE) {
   const deep = deepAt(world, x, z)
+  const { last } = trail
   imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+  if ((trail.luck ??= Math.floor(Math.random() * SOME)) === 0) imprinted(trail, last)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
 const before = {}
@@ -880,7 +893,9 @@ function trails(dt) {
   // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
   const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
     spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep })
+  const { last } = path
   imprint(path, spot, Math.max(0.4, speed * 0.06), mine.put, snowTime, mix(MINE.piste, MINE.powder, deep), true)
+  imprinted(path, last, true)
 }
 
 /* ---------- going somewhere else ---------- */
@@ -2957,6 +2972,8 @@ function draw() {
   around?.draw(cam, U.stars.value)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
+  paths.lifts(inflow?.list, outflow?.list)
+  old.draw(cam, snowTime)
   flat.draw(cam) // it paints those shadows
   gl.render(scene, cam)
 }
@@ -2999,6 +3016,7 @@ $('#c').addEventListener('webglcontextlost', () => {
 $('#c').addEventListener('webglcontextrestored', async () => {
   if (room) enrich(...wished())
   flat.again()
+  old.again()
   if (WIDE) {
     world.forget()
     around?.again()
@@ -3057,6 +3075,8 @@ window.G = {
   nearby,
   mine,
   others,
+  old,
+  paths,
   lines,
   pack,
   doll: () => doll,
