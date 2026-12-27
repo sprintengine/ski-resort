@@ -58,7 +58,8 @@ export const newSkier = (x, z, world, kind) => ({
   flick: 0, // how many seconds of a flick of the tails are left
   whip: 0, // how far that flick turns the skis
   light: 0, // how much weight is off the snow, from 0 to 1
-  lost: 0, // how many seconds the skis have been slipping on ice
+  lost: 0, // how many seconds the skis have been slipping on ice, up to `SLIPS`
+  strain: 0, // and for how many of them that was in a hard turn or stop, which ends in a fall
   halt: 0, // the side of a parallel stop, or 0
   back: 0, // whether it swings back from that now
   slips: '', // whether a board is only across the hill for as long as that is asked for ('hold'), or until it stops ('stop')
@@ -159,12 +160,12 @@ export function tapped(tap, x, y, dt, soon) {
 export const PACE = 0.5 // how far one step round on the spot turns you, in radians
 const FLICK = 0.33 // how many seconds the tails take to swing round
 
-// Ice holds you up for as long as you ask nothing of it. Skis that turn or brake on it slip away, and after `BALANCE` seconds
-// you fall. Straightening up brings them back, and so does snow. `lost` is how long they have been slipping, and `side` how
-// fast they are going sideways: they only come back once they run straight.
-export const BALANCE = 1
-// Whoever goes no faster than people do in a village has longer to catch themselves.
-const CAUGHT = (speed) => mix(2, 1, smooth(5, 11, speed))
+// Ice holds you up for as long as you ask nothing of it. Skis that turn or brake on it slip away, and the tails swing about. That alone throws
+// nobody. Whoever goes on forcing a hard turn or stop falls after `BALANCE` seconds of it. Straightening up brings the skis back, and so does
+// snow. `lost` is how long they have been slipping, and `side` how fast they are going sideways: they only come back once they run straight.
+export const BALANCE = 1.2
+const SLIPS = 1,
+  WAG = 1.1 // how far the tails swing about on ice, in radians a second
 export function slipping(lost, ice, asks, side, dt) {
   if (ice > 0.5) return asks ? lost + dt : side > 2 ? lost : Math.max(0, lost - 2.5 * dt)
   return Math.max(0, lost - 2.5 * dt)
@@ -546,10 +547,13 @@ export function step(me, input, world, dt, tell = () => {}) {
     asks = speed > 3 && (Math.abs(turn) > 0.3 || back || !!me.halt || me.flick > 0),
     held = me.lost
   me.ice = ice
-  me.lost = slipping(held, ice, asks, me.side, dt)
+  me.lost = Math.min(SLIPS, slipping(held, ice, asks, me.side, dt))
+  // They slide wherever they want to go, but only a hard turn or stop at speed, held on to, takes their feet away.
+  const forces = asks && speed > 7 && (Math.abs(turn) > 0.8 || !!me.halt)
+  me.strain = slipping(me.strain, ice, forces, 0, dt)
   if (me.lost && !held) emit('slip', speed)
-  if (me.lost > BALANCE * k.ice * CAUGHT(speed)) {
-    me.lost = 0
+  if (me.strain > BALANCE * k.ice) {
+    me.lost = me.strain = 0
     return emit('crash', speed, 'ice')
   }
   const slick = ice * Math.min(1, me.lost * 6) // how little the snow holds
@@ -769,10 +773,12 @@ export function step(me, input, world, dt, tell = () => {}) {
     // Feet need a moment longer than skis that swing.
     const round = me.spin * dt * mix(1, 0.85, much)
     me.yaw += round * mix(1, 6 * foot * (1 - foot), much)
+    // Skis that slip on ice swing out further than anybody wants, and wag.
+    if (slick && asks) me.yaw += slick * (0.5 * me.spin + WAG * Math.sin(me.time * 5)) * dt
     if (me.pace) me.stride += Math.abs(round) / PACE
     if (Math.floor(me.stride) !== before) emit('pole', 1)
 
-    if (slick && !asks) me.yaw += wrap(heading - me.yaw) * ease(6 * slick, dt)
+    if (slick && !asks) me.yaw += wrap(heading - me.yaw) * ease(3 * slick, dt)
     const f = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     // In a flick the tails swing round the tips, so the feet go with them.
     if (me.flick) p.addScaledVector(was.sub(f), 0.4)

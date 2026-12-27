@@ -318,26 +318,39 @@ test('ice only counts against skis that ask something of it', () => {
   assert.ok(slipping(0.4, 1, false, 0, 0.1) < 0.2 && slipping(0.4, 0, true, 5, 0.1) < 0.2)
   assert.equal(slipping(0, 0.4, true, 5, 0.1), 0, 'the ragged edge is only snow')
 })
-test('straight over ice is safe, and a turn, a skid or a brake on it slips and then falls', () => {
+test('on ice a gentle turn and a brake only slide, and a hard turn that is held falls', () => {
   const ice = icy(3, 200)
   for (const input of [{}, { tuck: true }]) assert.deepEqual([over(ice, input).slipped, over(ice, input).fell], [false, false])
-  for (const input of [{ turn: 0.45 }, { turn: -1 }, { back: true }, { back: true, turn: 1 }]) {
-    assert.ok(over(ice, input).fell, JSON.stringify(input))
+  for (const input of [{ turn: 0.45 }, { back: true }]) {
+    const { me, fell, slipped } = over(ice, input)
+    assert.ok(slipped && !fell, JSON.stringify(input))
+    assert.ok(me.v.length() > over(slope(0.5), input).me.v.length() + 1, 'and they find little hold')
+  }
+  for (const input of [{ turn: -1 }, { back: true, turn: 1 }]) {
+    assert.ok(over(icy(-9, 200), input).fell, JSON.stringify(input))
     assert.ok(!over(slope(0.5), input).fell)
   }
+  assert.ok(!over({ ...icy(-9, 500), ...slope(0.05), ice: () => 1 }, { turn: 1 }, 4, 5).fell, 'nobody falls when they are slow')
 })
-test('straightening up in time saves you, and so does a carve that ends soon after it meets the ice', () => {
+test('on ice the skis swing out much further than the way goes', () => {
+  const aside = (world) => {
+    const { me } = over(world, { turn: 0.45 }, 1.2)
+    return Math.abs(wrapped(me.yaw - path(me)))
+  }
+  assert.ok(aside(icy(-9, 500)) > aside(slope(0.5)) + 0.2)
+})
+test('straightening up in time saves you, and the skis run straight again', () => {
   const ice = icy(0.1, 500)
   for (const turn of [0.45, 1]) {
-    const { me, fell, slipped } = over(ice, (t) => ({ turn: t < BALANCE * 0.85 ? turn : 0 }), 4)
+    const { me, fell, slipped } = over(ice, (t) => ({ turn: t < BALANCE * 0.85 ? turn : 0 }), 6)
     assert.ok(slipped && !fell, String(turn))
-    assert.ok(Math.abs(wrapped(me.yaw - path(me))) < 0.1 && me.lost === 0, 'and the skis run straight again')
+    assert.ok(Math.abs(wrapped(me.yaw - path(me))) < 0.1 && me.lost === 0 && me.strain === 0)
   }
   assert.ok(over(ice, (t) => ({ turn: t < BALANCE * 1.15 ? 1 : 0 })).fell)
 })
 test('a turn that only clips a patch does not end in a fall', () => {
   for (const turn of [0.45, 1]) {
-    const { fell, slipped } = over(icy(6, 12), { turn }, 4, 12)
+    const { fell, slipped } = over(icy(6, 18), { turn }, 4, 12)
     assert.ok(slipped && !fell)
   }
 })

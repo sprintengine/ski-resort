@@ -7,10 +7,11 @@ import { glaze } from '../public/glaze.js'
 import { newSkier, step } from '../public/ski.js'
 
 const at = (day, hour) => day * (DAY + NIGHT) + ((hour - 8) / 9) * DAY
-test('there are mornings with good, with new and with icy snow, and every late afternoon freezes', () => {
-  assert.deepEqual([0, 1, 2, 3].map((d) => wordFor(snowAt(at(d, 9.5)))), ['good', 'fresh', 'icy', 'good'])
-  for (const d of [0, 1, 2]) assert.deepEqual([13.5, 16.9].map((h) => wordFor(snowAt(at(d, h)))), ['good', 'icy'])
-  assert.equal(wordFor(snowAt(at(0, 9.5), 1)), 'fresh', 'somebody alone may begin on another day')
+test('there are mornings with good, with new and with icy snow, and a late afternoon freezes unless it has snowed', () => {
+  assert.deepEqual([0, 1, 2, 3].map((d) => wordFor(snowAt(at(d, 9.5)))), ['good', 'icy', 'fresh', 'good'])
+  for (const d of [0, 1]) assert.deepEqual([13.5, 16.9].map((h) => wordFor(snowAt(at(d, h)))), ['good', 'icy'])
+  for (let h = 8; h < 17; h += 0.5) assert.equal(snowAt(at(2, h)).hard > 0.01, false, `no ice on a day with new snow, at ${h}`)
+  assert.equal(wordFor(snowAt(at(0, 9.5), 1)), 'icy', 'somebody alone may begin on another day')
 })
 test('the snow never changes at once, not even at midnight or at the end of the night', () => {
   let last = snowAt(0)
@@ -27,26 +28,24 @@ test('the snow never changes at once, not even at midnight or at the end of the 
   assert.equal(settleTo(snow, { fresh: 1, hard: 0 }, 1, true).fresh, 1)
 })
 // How much of a slope or a road is ice.
-const part = (snow, slope, run, trod, prepared) => {
+const part = (snow, slope, run, trod) => {
   let on = 0
-  for (let x = 0; x < 600; x += 5) for (let z = 0; z < 600; z += 5) on += frozenBy(glaze(x, z, slope, run, trod), freeze(snow, prepared)) > 0.5
+  for (let x = 0; x < 600; x += 5) for (let z = 0; z < 600; z += 5) on += frozenBy(glaze(x, z, slope, run, trod), freeze(snow)) > 0.5
   return on / 120 ** 2
 }
 const good = { fresh: 0, hard: 0 },
   fresh = { fresh: 1, hard: 0 },
   icy = { fresh: 0, hard: 1 }
-test('ice lies on steep snow and in the villages, more of it when it is cold and hardly any under new snow', () => {
+test('ice lies on the steepest snow and in the villages, and only when it is cold and has not snowed', () => {
   for (const [slope, run, trod] of [
     [0.6, 1, 0],
     [0.05, 0, 1],
   ]) {
     const [a, b, c] = [fresh, good, icy].map((s) => part(s, slope, run, trod))
-    assert.ok(a < 0.05 && b > 0.08 && b < 0.35 && c > 0.3 && c < 0.65, `${a} ${b} ${c}`)
+    assert.ok(a === 0 && b === 0 && c > 0.2 && c < 0.45, `${a} ${b} ${c}`)
   }
-  assert.equal(part(good, 0.25, 1, 0), 0, 'an ordinary run has none on a good day')
-  assert.equal(part(icy, 0.05, 1, 0), 0, 'nor a flat one on a cold day')
+  assert.equal(part(icy, 0.3, 1, 0), 0, 'an ordinary run has none on a cold day either')
   assert.equal(part(icy, 0.6, 0, 0), 0, 'and deep snow never')
-  assert.equal(part(icy, 0.6, 1, 0, true), 0, 'and no timed run in a valley')
 })
 const slope = (snow) => {
   const l = 1 / Math.hypot(0.25, 1)

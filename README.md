@@ -189,17 +189,17 @@ lift and any other place on the map. Yellow and black ropes hang where a run goe
 at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
-blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
-straighten up before you fall. When you are slow you have two.
+light blue patches are ice. Your skis slide away on them when you turn or brake, and the tails swing about. A gentle turn only slides. If you go on
+forcing a hard turn or a hard stop there, you fall.
 
-There is ice on the very steep parts of the runs, on the roads and between the houses of the villages, and how much of it depends on the day. A
-label by the clock says what the snow is like, and turns blue while you are on ice:
+There is only ice when it is cold and has not snowed: on the steepest parts of the runs, and at the bottom, on the roads and between the houses of
+the villages. A label by the clock says what the snow is like, and turns blue while you are on ice:
 
-- **Good snow** is as you know it.
-- **Fresh snow** lies on everything after a snowfall. It is soft and a little slower, and covers most of the ice. By noon it is skied in.
-- **Icy** is a clear cold morning, or late on any day. Runs are faster, edges and brakes hold less, and there is a lot more ice.
+- **Good snow** is as you know it, without any ice.
+- **Fresh snow** lies on everything after a snowfall. It is soft and a little slower. By noon it is skied in, and there is no ice on that day.
+- **Icy** is a clear cold morning, or late on a day without new snow. Runs are faster, edges and brakes hold less, and there is ice.
 
-**Snow conditions** in the settings, under **Game**, keeps it one way. A timed run is always on good snow, and in the valleys without ice.
+**Snow conditions** in the settings, under **Game**, keeps it one way. A timed run is always on good snow.
 
 ## Explore a mountain
 

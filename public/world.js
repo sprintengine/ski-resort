@@ -504,13 +504,17 @@ export function make() {
   const ice = patches()
   // On cold days more of it freezes than those patches: where a run is steep, and where all of them end beside the lift.
   const I = new Uint8Array(S * S)
-  for (let j = 4; j < S - 4; j++)
-    for (let i = j * S + 4; i < j * S + S - 4; i++) {
+  // Nobody who has just begun has to learn about it on the way down.
+  const calm = blue.pts.filter((_, i) => i % 4 === 0),
+    easy = (x, z) => calm.some((p) => (p[0] - x) ** 2 + (p[1] - z) ** 2 < 36 ** 2)
+  const R = 12 // metres each way, so that the back of a bump does not count as steep
+  for (let j = R; j < S - R; j++)
+    for (let i = j * S + R; i < j * S + S - R; i++) {
       if (M[i] < 0.05) continue
-      const slope = Math.hypot(H[i - 4] - H[i + 4], H[i - 4 * S] - H[i + 4 * S]) / 8,
+      const slope = Math.hypot(H[i - R] - H[i + R], H[i - R * S] - H[i + R * S]) / (2 * R),
         x = (i % S) - HALF,
         z = j - HALF
-      I[i] = 255 * Math.max(Math.min(0.35, glaze(x, z, slope, M[i], 0)), glaze(x, z, slope, 0, 0.85 * M[i] * ss(785, 810, z)))
+      I[i] = 255 * Math.max(easy(x, z) ? 0 : Math.min(0.4, glaze(x, z, slope, M[i], 0)), glaze(x, z, slope, 0, 0.85 * M[i] * ss(785, 810, z)))
     }
   // The mountain with its trees and buildings standing on it, which is what casts the shadows.
   const T = H.slice()
