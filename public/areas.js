@@ -121,7 +121,8 @@ export const AREAS = [
     ...{ id: 'mayrhofen', name: 'Mayrhofen', where: 'Penken, Ahorn and Lanersbach, Austria', hidden: true, size: 2048, cell: 2, data: 'mayrhofen/', west: -7168, north: -4608 },
     stops: ['Mayrhofen', 'Ramsau'],
     model: { x: -7168, z: -4608, size: 9216, wide: 14336 },
-    summit: 'horbergjoch',
+    // Not the highest one, but nobody gets down to Mayrhofen from the Penken, and from the Ahorn there is a way to all the rest.
+    summit: 'ahorn',
     peaks: [
       { name: 'Rastkogel', x: -3336, z: -3430 },
       { name: 'Spitzegg', x: -1341, z: 4566 },
@@ -132,12 +133,12 @@ export const AREAS = [
     starts: [
       { id: 'horbergjoch', name: 'Horbergjoch', x: -2299, z: -2287, yaw: 1.44 },
       { id: 'penken', name: 'Penken', x: 566, z: 416, yaw: 2.89 },
-      { id: 'gschossberg', name: 'Gschößalm', x: 2706, z: -453, yaw: -1.07 },
+      { id: 'gschossberg', name: 'Gschößalm', x: 2648, z: -391, yaw: 0.17 },
       { id: 'wangl', name: 'Wanglspitze', x: -1803, z: -1385, yaw: -2.97 },
       { id: 'gerent', name: 'Gerent', x: -126, z: -2098, yaw: -1.5 },
       { id: 'rastkogel', name: 'Rastkogel', x: -3664, z: -1054, yaw: -0.23 },
       { id: 'ahorn', name: 'Ahorn', x: 6190, z: 3882, yaw: 0.73 },
-      { id: 'eggalm', name: 'Eggalm', x: -6077, z: 1285, yaw: 2.07 },
+      { id: 'eggalm', name: 'Eggalm', x: -6077, z: 1285, yaw: 2.36 },
       { id: 'mayrhofen', name: 'Mayrhofen', x: 5086, z: 1272, yaw: 2.83 },
       { id: 'lanersbach', name: 'Lanersbach', x: -4894, z: 1824, yaw: 1.05 },
     ],
