@@ -1,6 +1,6 @@
 // Running into people: into the others on the runs, and into friends when the server can tell them. contact.js works out how hard it was.
 // Whoever saw it first says so, and the other one falls as well, unless they are at peace or do not want any of this.
-import { AGAIN, knock, stands, VERSION } from './crowd.js'
+import { AGAIN, fell, knock, stands, VERSION } from './crowd.js'
 import { FALLEN, OPEN, pageOf, QUEUE, RIDING, ELSEWHERE } from './flags.js'
 import { atMost, FALL, judge, meet, peace, queued, SOON, TALL } from './contact.js'
 import { settings } from './settings.js'
@@ -13,13 +13,13 @@ settings
   .add({
     id: 'game.crash',
     tab: 'Game',
-    label: 'Crash into people',
-    hint: 'Other players only knock you over while you ski together, and never at a lift, in a timed run or when you have only just got up.',
+    label: 'Who you can crash into',
+    hint: 'Other players can only knock you over when you ski together.',
     type: 'choice',
     options: [
-      ['all', 'Everybody'],
-      ['folk', 'Not other players'],
-      ['off', 'Nobody'],
+      ['all', 'Everyone'],
+      ['folk', 'Only computer skiers'],
+      ['off', 'No one'],
     ],
     default: 'all',
   })
@@ -80,6 +80,14 @@ export function clashes(game) {
     mineOf.set(o, had)
     game.tumble(o, { x: dx, z: dz }, close)
     if (shared()) news.add(t, { e: ['down', o.i, ROUND(at - game.began), dx, dz, VERSION] })
+    return true
+  }
+  // So does somebody who is on their way to a lift or from one. Only this game knows, because the others have no number for them, and they
+  // have caught up with where everybody else sees them a while later.
+  function trips(o, dx, dz, close) {
+    if (!o.open || !stands(o, o.now, o.p)) return false
+    fell(o, o.p, o.now, dx, dz, game.ok)
+    game.tumble(o, { x: dx, z: dz }, close)
     return true
   }
   function withCrowd(dt, sec, a) {
@@ -163,6 +171,7 @@ export function clashes(game) {
     mayFall,
     mayBall,
     fells,
+    trips,
     shared,
     get t() {
       return t

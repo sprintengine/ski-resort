@@ -1,5 +1,5 @@
 // The globe that you choose a mountain from. The places where you can ski shimmer on it. You turn it, come near to the Alps, and go down to a
-// mountain, which model.js shows. earth.js works out where the paint goes. The earth is only painted afresh when the globe
+// mountain, which model.js shows. earth.js reads the heights. The earth is only painted afresh when the globe
 // moves. While it stands still there is one picture of it, and only the shimmer is drawn over that, so it does not warm a laptop.
 import * as THREE from 'three'
 import { AREAS } from './areas.js'

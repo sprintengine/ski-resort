@@ -90,13 +90,13 @@ const CONTROLS = {
     box.onclick = () => {
       text.textContent = 'Press a key'
       box.classList.add('waiting')
-      say('Escape leaves it as it is.')
+      say('Press a new key, or Escape to cancel.')
       listen((physical) => {
         if (!physical) say()
-        else if (!free(physical)) say('That key cannot be given away.')
+        else if (!free(physical)) say('You can’t use that key.')
         else {
           const other = give(action, physical)
-          say(other === false ? 'That key cannot be given away.' : other && `It has changed places with “${other}”.`)
+          say(other === false ? 'You can’t use that key.' : other && `Swapped with “${other}”.`)
         }
         show()
       })
@@ -116,9 +116,10 @@ const CONTROLS = {
 
 /* ---------- the menu ---------- */
 // `entries()` lists the buttons of the first page: the `text` on each, what it `does`, and whether the menu `stays` open for that. Its
-// `place` is `big` for what most people come for, `small` for what is seldom needed, and otherwise a tile with an `icon` from glyphs.js.
-// Without it there are only the settings. `head()` gives the title of that page and a line under it. `opened` and `closed` are
-// called when it comes and goes.
+// `place` is `big` for what most people come for, `apart` for what has a row to itself, `small` for what is seldom needed, and otherwise
+// a tile with an `icon` from glyphs.js. A dab of paint is on what is `fresh`. Without `entries` there are only the settings. `head()`
+// gives the title of that page, a line under it, and as `now` a few things to know at the moment. `opened` and `closed` are called when
+// it comes and goes.
 export function menu({ entries, head, opened, closed } = {}) {
   let el = null,
     inner = null,
@@ -160,14 +161,15 @@ export function menu({ entries, head, opened, closed } = {}) {
   function first(then = 0) {
     clear()
     page = 'first'
-    const { title, note } = head?.() || {},
-      places = { big: make('div', { className: 'big' }), tile: make('div', { className: 'tiles' }), small: make('div', { className: 'small' }) },
+    const { title, note, now } = head?.() || {},
+      places = { big: make('div', { className: 'big' }), tile: make('div', { className: 'tiles' }), apart: make('div', { className: 'apart' }), small: make('div', { className: 'small' }) },
       wash = make('div', { className: 'wash' }),
-      all = entries().map(({ text, icon, place = 'tile', does, stays }) => {
+      all = entries().map(({ text, icon, place = 'tile', does, stays, fresh }) => {
         const b = make(
           'button',
           {
             type: 'button',
+            className: fresh ? 'fresh' : '',
             onclick: () => {
               if (!stays) close()
               does?.()
@@ -183,9 +185,17 @@ export function menu({ entries, head, opened, closed } = {}) {
     // The edge of the ink has the bristles of the brush, and so has the paint under what is chosen.
     wash.style.setProperty('--stroke', edge(5))
     places.big.style.setProperty('--dab', stroke(3, 0.022, 0.09))
+    const about = make('div', { className: 'now' })
+    about.append(
+      ...(now || []).map((html) => {
+        const o = make('span')
+        o.innerHTML = html
+        return o
+      }),
+    )
     inner.replaceChildren(
       wash,
-      make('header', {}, make('h2', { textContent: title || 'Menu' }), ...(note ? [make('p', { textContent: note })] : [])),
+      make('header', {}, make('h2', { textContent: title || 'Menu' }), about, ...(note ? [make('p', { textContent: note })] : [])),
       ...Object.values(places),
     )
     all[then]?.focus({ preventScroll: true })
@@ -257,7 +267,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         make('button', {
           type: 'button',
           className: 'reset',
-          textContent: 'Back to the defaults',
+          textContent: 'Reset these settings',
           onclick: () => settings.reset(tab),
         }),
       )

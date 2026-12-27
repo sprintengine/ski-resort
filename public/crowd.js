@@ -461,7 +461,7 @@ export function late(o, sec) {
   return Math.max(0, down + s - gone)
 }
 // How fast their time goes by meanwhile.
-function rate(o, sec) {
+export function rate(o, sec) {
   const s = o.hit ? sec - o.hit.at - o.hit.down : 1e9
   if (!o.hit || sec < o.hit.at || late(o, sec) === 0) return 1
   return s < 0 ? 0 : (1 + CATCH) * Math.min(1, s / EASE)
@@ -478,8 +478,13 @@ export function knock(o, sec, dx, dz, ok = () => true) {
   const p = {}
   at(o, sec, p)
   if (p.down) return false
+  fell(o, p, sec, dx, dz, ok)
+  return true
+}
+// The same for anybody who skis, who is at `p` now and has `across`, `off` and `room` there.
+export function fell(o, p, sec, dx, dz, ok = () => true) {
   const behind = late(o, sec), // whoever is still catching up stays that much behind
-    down = 5 + 2 * chance(o.i, Math.floor(sec * 10)),
+    down = 5 + 2 * chance(o.i || 0, Math.floor(sec * 10)),
     v = p.speed,
     gx = Math.sin(p.yaw - p.skid) * v + dx,
     gz = Math.cos(p.yaw - p.skid) * v + dz,
@@ -496,7 +501,6 @@ export function knock(o, sec, dx, dz, ok = () => true) {
     z: go ? (gz / go) * far : 0,
     slide: go ? Math.max(0.3, (2 * far) / go) : 0.3,
   }
-  return true
 }
 const spots = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0, 0, 0]),
   how = [0, 1, 2].map(() => ({ m: 0, still: 0, down: 0, drop: false }))
@@ -567,24 +571,26 @@ function place(o, sec, lap, u, pace, out, near) {
   out.yaw = ahead + out.skid
   // They sink into a turn and rise between two of them, which is when the weight goes from one ski to the other.
   out.crouch = (level.plough ? 0.16 + 0.12 * Math.abs(pull) : 0.2 + 0.45 * Math.abs(pull)) * go + 0.06
-  if (hit) {
-    const t = sec - hit.since,
-      up = hit.at + hit.down - hit.since
-    if (t >= 0 && t < up) out.down = fallen(t, up)
-    const back = clamp((hypot(hit.x, hit.z) * 1.5) / (0.4 * Math.max(2, hit.v)), 4, PEACE),
-      k = t < 0 ? 0 : (t < hit.slide ? 1 - (1 - t / hit.slide) ** 2 : 1) * (1 - smooth(up, up + back, t))
-    out.x += hit.x * k
-    out.z += hit.z * k
-    out.off += (hit.x * out.across[0] + hit.z * out.across[1]) * k
-    // The run may be narrower where they ski on than it was where they lay.
-    const over = out.off - clamp(out.off, -out.room, out.room)
-    if (t >= up && over) {
-      out.x -= out.across[0] * over
-      out.z -= out.across[1] * over
-      out.off -= over
-    }
-  }
+  if (hit) lies(hit, sec, out)
   return true
+}
+// Moves `out` from where somebody would be to where a knock has thrown them, and says how far down they are.
+export function lies(hit, sec, out) {
+  const t = sec - hit.since,
+    up = hit.at + hit.down - hit.since
+  if (t >= 0 && t < up) out.down = fallen(t, up)
+  const back = clamp((hypot(hit.x, hit.z) * 1.5) / (0.4 * Math.max(2, hit.v)), 4, PEACE),
+    k = t < 0 ? 0 : (t < hit.slide ? 1 - (1 - t / hit.slide) ** 2 : 1) * (1 - smooth(up, up + back, t))
+  out.x += hit.x * k
+  out.z += hit.z * k
+  out.off += (hit.x * out.across[0] + hit.z * out.across[1]) * k
+  // The run may be narrower where they ski on than it was where they lay.
+  const over = out.off - clamp(out.off, -out.room, out.room)
+  if (t >= up && over) {
+    out.x -= out.across[0] * over
+    out.z -= out.across[1] * over
+    out.off -= over
+  }
 }
 
 /* ---------- everybody ---------- */

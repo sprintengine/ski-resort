@@ -2,7 +2,7 @@
 // in the air. ball.js knows how they fly and riders.js how an arm throws one.
 import * as THREE from 'three'
 import { aiming, fly, hand, HIT, LASTS, lead, LEAVES, pointed, sight, SWING, WIDELY } from './ball.js'
-import { at as whereabouts, stands } from './crowd.js'
+import { at as whereabouts } from './crowd.js'
 import { BALL, ELSEWHERE, FALLEN, HIT as HURT, OPENBALL } from './flags.js'
 import { input } from './input.js'
 import { copies, tint } from './paint.js'
@@ -13,13 +13,15 @@ const STEP = 1 / 120,
   MOST = 24, // that can be seen at once
   BIG = 0.135, // metres from the middle of one to its outside, which is more than fits in a glove, but has to be seen from far away
   CHEST = 1.15, // metres over the snow
+  LOW = 0.35, // and where that of somebody is who lies in it
   STRAIGHT = 24, // and that it leaves the hand with where nobody is aimed at
   TELLS = 3, // times that the ring says which key throws
   WAITS = 1.1 // seconds until somebody who was hit must have been seen to fall
 export const PUSH = 6 // metres a second that one gives to whoever it hits
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
-const CRIES = ['Splat!', 'Got them!', 'Bullseye!', 'Smack!', 'Right on the helmet!', 'Down they go!']
+const CRIES = ['Splat!', 'Got them!', 'Bullseye!', 'Smack!', 'Right on the helmet!', 'Down they go!'],
+  STAYS = 4 // of these are also true for somebody who stays on their feet
 
 // Three loose strokes of a brush. They turn while the aim is not sure yet, and close up when it is.
 const stroke = (from, to, wide) => {
@@ -48,9 +50,11 @@ const RING = `<svg viewBox="0 0 100 100"><g>${[0.1, 2.2, 4.3].map((a) => stroke(
 //   clash          what clash.js has made
 //   bit(p, v, size, life, soft, tone)   one bit of snow
 //   always(x, z)   those whom nothing knocks over, and `says(who)` is for what one of them has to say about it
+//   beside         everybody else who is close by and has no number: on the way to a lift or from it, and in a queue
+//   guests(x, z)   and those in front of a pub
 //   splash(p, v)   a ball that bursts on somebody
 export function snowballs(scene, world, game) {
-  const { me, friends, nearby, cam, page, clash } = game,
+  const { me, friends, nearby, beside, cam, page, clash } = game,
     mine = hand(),
     aim = aiming(),
     flying = [],
@@ -87,12 +91,15 @@ export function snowballs(scene, world, game) {
     ring.offsetWidth // so that it begins again
     ring.classList.add('cry')
   }
-  // Everybody who could be hit, from the crowd and from the friends whose games know about it.
-  const chest = (o) => ({ x: o.x, y: o.y + CHEST, z: o.z })
+  // Everybody who could be hit: all who are in the picture, and the friends whose games know about it. Whoever has just got up is not knocked
+  // over again so soon, but the ball bursts on them like on anybody. One who still lies there is only hit by a ball that comes their way.
+  const chest = (o) => ({ x: o.x, y: o.y + (o.p?.down ? LOW : CHEST), z: o.z })
   function targets(sec) {
     list.length = 0
-    for (const o of nearby) if (o.there > 0.9 && stands(o, sec, o.p)) list.push({ who: o, ...chest(o) })
-    for (const o of game.always(me.p.x, me.p.z)) list.push({ who: o, always: true, ...chest(o) })
+    for (const o of nearby) if (o.there > 0.5) list.push({ who: o, numbered: true, lies: !!o.p.down, ...chest(o) })
+    for (const o of beside) if ((o.there ?? 1) > 0.5) list.push({ who: o, lies: !!o.p?.down, ...chest(o) })
+    for (const o of game.guests(me.p.x, me.p.z)) list.push({ who: o, ...chest(o) })
+    for (const o of game.always(me.p.x, me.p.z)) list.push({ who: o, ...chest(o) })
     if (clash.shared())
       for (const f of friends.values())
         if (f.p && f.flags & OPENBALL && !(f.flags & (FALLEN | ELSEWHERE))) list.push({ who: f, friend: true, ...chest(f.p) })
@@ -113,6 +120,7 @@ export function snowballs(scene, world, game) {
       const v = who.v || V()
       return { x: who.p.x + v.x * 0.2, y: who.p.y + CHEST, z: who.p.z + v.z * 0.2, vx: v.x, vy: v.y, vz: v.z }
     }
+    if (!who.p) return { ...chest(who), vx: 0, vy: 0, vz: 0 } // they stand in a queue or at a table
     const way = who.p.yaw - who.p.skid,
       speed = who.p.speed
     return { ...chest(who), vx: Math.sin(way) * speed, vy: 0, vz: Math.cos(way) * speed }
@@ -136,12 +144,12 @@ export function snowballs(scene, world, game) {
     return { o: pointed(eye, way, list, from, to), at }
   }
   // Where somebody will be in `t` seconds. The crowd follows its courses, so their next turn is known. Anybody else just goes on.
-  function soon({ who, friend, always }, sec) {
+  function soon({ who, friend, numbered }, sec) {
     const { x, y, z, vx, vz } = live(who, friend),
       up = y - world.height(x, z),
       now = {},
       then = {}
-    if (!friend && !always) whereabouts(who, sec, now)
+    if (numbered) whereabouts(who, sec, now)
     return (t) => {
       let dx = vx * t,
         dz = vz * t
@@ -162,6 +170,7 @@ export function snowballs(scene, world, game) {
       shot = dotted && aimedAt(from, sec),
       to = shot ? shot.to : lock,
       aimed = to && live(to.who, to.o.friend),
+      kind = !to ? 0 : to.o.friend ? 1 : to.o.numbered ? 2 : 0, // what the others are told, who only know those with a number
       yaw = aimed ? Math.atan2(aimed.x - from.x, aimed.z - from.z) : game.look(),
       up = aimed ? 0.1 : 0.16 - 0.5 * Math.max(0, -slope(yaw)),
       fast = aimed ? 30 : STRAIGHT,
@@ -174,7 +183,7 @@ export function snowballs(scene, world, game) {
     const r = (n) => Math.round(n * 100) / 100
     clash
       .shared()
-      ?.tell({ e: ['throw', to && !to.o.always ? (to.o.friend ? 1 : 2) : 0, to && !to.o.always ? (to.o.friend ? to.who.id : to.who.i) : 0, ...[from.x, from.y, from.z, v.x, v.y, v.z].map(r)] })
+      ?.tell({ e: ['throw', kind, [0, to?.who.id, to?.who.i][kind], ...[from.x, from.y, from.z, v.x, v.y, v.z].map(r)] })
   }
   const slope = (yaw) => (world.height(me.p.x + 12 * Math.sin(yaw), me.p.z + 12 * Math.cos(yaw)) - me.p.y) / 12
   // Who a ball that goes nowhere in particular flies into.
@@ -201,19 +210,20 @@ export function snowballs(scene, world, game) {
       shout('Splat!', at, false, who)
       return game.says(who)
     }
-    if (!clash.fells(who, sec, v.x, v.z, 7)) {
-      who.shaken = 1
-      return shout('Off the shoulder', at, false, who)
-    }
+    if (who.p?.down) return shout('Already down!', at, false, who)
+    const numbered = game.crowd[who.i] === who,
+      falls = numbered ? clash.fells(who, sec, v.x, v.z, 7) : !!who.p && clash.trips(who, v.x, v.z, 7)
+    if (!falls) who.shaken = 1
+    if (!falls && who.hit) return shout('Off the shoulder', at, false, who) // so soon after the last one
     count()
-    shout(CRIES[Math.floor(Math.random() * CRIES.length)], at, true, who)
+    shout(CRIES[Math.floor(Math.random() * (falls ? CRIES.length : STAYS))], at, true, who)
   }
   function advance(dt, sec) {
     for (let i = flying.length - 1; i >= 0; i--) {
       const b = flying[i]
       let over = false
       b.at += dt
-      const to = b.you ? mySelf() : b.who && (b.friend ? friends.has(b.who.id) && b.who.p : b.who.out) ? live(b.who, b.friend) : null
+      const to = b.you ? mySelf() : b.who && (b.friend ? friends.has(b.who.id) && b.who.p : b.who.out !== false) ? live(b.who, b.friend) : null
       for (; b.at >= STEP && !over; b.at -= STEP) {
         const d = fly(b, to, STEP)
         if (to) {
@@ -329,7 +339,8 @@ export function snowballs(scene, world, game) {
       if (said === 'got') tread(0.2)
       const dotted = game.points()
       if (mine.how === 'throw' && before !== 'throw') marked = dotted ? under().o : null
-      lock = !dotted && (mine.full || said === 'throw') && game.can() ? aim.step(dt, me.p, game.look(), all, sees) : aim.drop()
+      // A bump under the skis does not spoil the aim, or a ball that leaves the hand just then would go nowhere.
+      lock = !dotted && (mine.full || said === 'throw') && game.free() ? aim.step(dt, me.p, game.look(), all.filter((o) => !o.lies), sees) : aim.drop()
       if (lock?.sure === 1 && (!snapped || was !== lock.who)) click()
       snapped = lock?.sure === 1
       was = lock?.who

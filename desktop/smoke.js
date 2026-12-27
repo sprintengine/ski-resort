@@ -167,7 +167,7 @@ try {
       return new Set(new Uint32Array(c.getImageData(0, 0, 32, 20).data.buffer)).size })()`)
     await g.shot(area)
     check(`${area} is drawn`, colours > 100, `${colours} colours`)
-    const at = await g.run(`({ speed: Math.round(G.me.v.length() * 3.6), sound: !!document.querySelector('#clock').textContent, area: new URLSearchParams(location.search).get('area') })`)
+    const at = await g.run(`({ speed: Math.round(G.me.v.length() * 3.6), area: new URLSearchParams(location.search).get('area') })`)
     check(`${area} can be skied`, at.speed > 1, JSON.stringify(at))
   }
   check('nothing went wrong on the page', !g.said.filter((s) => !/404|Refused|violates|ERR_/.test(s)).length, g.said.join('\n         '))

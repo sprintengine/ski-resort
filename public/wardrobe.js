@@ -118,7 +118,7 @@ export function wardrobe(look, done, gifts = {}) {
     chance = button('chance', () => put({ colours: surprise(look.colours) }), { textContent: 'Surprise me' }),
     el = make(
       'div',
-      { id: 'wardrobe', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Your rider' },
+      { id: 'wardrobe', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Your character' },
       make('div', { className: 'stage' }, room, chance),
       make(
         'div',

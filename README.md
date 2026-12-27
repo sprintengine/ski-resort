@@ -72,13 +72,16 @@ The snow in the villages and round the stations is trodden down, so it is as fir
 skis have worn grooves. Everywhere else beside the runs it is deep.
 
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
-**Steering** to **Relative to the skier**, under Controls in the settings, to turn to your own left and right instead.
+**Left and right keys** to **The skier’s left**, under Controls in the settings, to turn to your own left and right instead.
+
+Your upper body faces wherever you look, as far round as a back can turn, while the skis go their own way under it. With the drone it
+faces down the run.
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
 where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
-something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small buttons at the top take out the camera,
-where two fingers zoom, change the view, and open the map and the menu. Everything else is in there.
+something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small button in the corner opens the menu, which has
+everything else: the map, the camera, where two fingers zoom, and the other views.
 
 Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
 picture, and paints more once it knows how much the device can do. It remembers that for the next time. If the picture was ever zoomed
@@ -101,7 +104,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
-| Move the camera, or turn the globe and the model | the right stick, and the triggers bring the globe nearer |
+| Move the camera, or turn the globe and the model | the right stick, and the triggers bring them nearer |
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
 | See yourself from near, from far or from a drone | the highest button (Y on many pads) |
 | Take out the camera | the button over the left trigger. The triggers zoom, the lowest button takes the photo and the right one puts it away |
@@ -112,14 +115,16 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Go to the next page of the settings | the buttons over the triggers |
 
 On the map, a triangle is the top of a lift, a square is a station and a dot is a place to start. Click or tap one, or go from one to the
-next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Zoom with the wheel, two fingers or + and -.
+next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Drag to turn the map, and zoom with
+the wheel, two fingers or + and -. The model of a mountain turns and zooms in the same way.
 The way back to the top of the last lift that you took is on the map and in the menu.
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
-The frame limit goes as high as your screen does, because a browser draws no more often than that.
+**Invert vertical** and **Invert horizontal**, under Camera, turn the camera the other way round, for the mouse, the arrow keys, a thumb and a game pad.
+**Maximum frames per second** goes as high as your screen does, because a browser draws no more often than that.
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
-**Show the frame rate**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
+**Show frames per second**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
 
 A browser holds the sound back until you click or press a key once.
 
@@ -171,10 +176,12 @@ For a snowball, come within 32 m of somebody. With a mouse you aim yourself: put
 throw allows for how fast you both go. With a thumb or a pad, in the view from the drone, or when the mouse does not look round, a ring
 closes round the nearest one in front of you, and the ball finds its own way to them.
 Your hits are counted.
+It works on everybody who is on the snow: on a run, on the way to a lift or from it, in a queue or in front of a pub. Those who ski go
+down, unless they have only just got up or are nearly at their lift, and those who stand in a queue or at a table only rock on their feet.
 The people who are always there, such as Lotti and Karl, stay on their feet whatever hits them, and have something to say about it.
 
 Friends can run into you and hit you with a snowball too, but never at the start, in a queue, on a lift, in a timed run or when you have
-only just got up, and not again and again. If you want none of it, turn off **Crash into people** or **Other players can hit you with
+only just got up, and not again and again. If you want none of it, set **Who you can crash into** to **No one**, or turn off **Other players can hit you with
 snowballs** in the settings. They count for you alone, and nobody can knock you down against them.
 
 Skis do not hold on bare rock, and nobody can climb a wall. You scrape along the front of a house, fall if you ski into it, and slide off
@@ -196,7 +203,7 @@ light blue patches are ice. Your skis slide away on them when you turn or brake,
 forcing a hard turn or a hard stop there, you fall.
 
 There is only ice when it is cold and has not snowed: on the steepest parts of the runs, and at the bottom, on the roads and between the houses of
-the villages. A label by the clock says what the snow is like, and turns blue while you are on ice:
+the villages. The menu says what the snow is like, beside the time of day:
 
 - **Good snow** is as you know it, without any ice.
 - **Fresh snow** lies on everything after a snowfall. It is soft and a little slower. By noon it is skied in, and there is no ice on that day.
@@ -217,15 +224,15 @@ know, a train only tells you the names of stations that you know, and after a cl
 took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.
 
 Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
-**Explored** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
+**Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
 trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
-With **Pick a spot** the whole map is there and you can start at any place. **Go anywhere on the map**
+With **Pick a spot** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
 
 ## Skis, a snowboard or a sledge
 
-**Your rider**, on the title and in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
+**Your character** on the title, or **Character** in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
 helmet, goggles, bag, boots, gloves and whatever is under your feet, your skin, and whether you have a bag at all. On a board you also
 choose which foot is in front. Drag the picture to turn it round. *Surprise me* puts something together for you. Everything is open from the
 start, it is kept in the browser, and your friends see you as you are. An older version of the game shows them the nearest of eight looks.
@@ -344,9 +351,10 @@ There is no filter over the picture. Every stroke belongs to something in the wo
 branch, a sleeve or a part of the sky. The paint therefore stays where it is as you ski past it.
 
 - `public/start.js` shows the title and then the globe, and loads the game once you have chosen a mountain from
-  `public/areas.js`. `public/earth.js` works out where the paint goes on the globe, with mountains that are many times too high, and
-  `public/globe.js` paints it and turns it. The earth is only painted afresh when it moves. While it stands still, only the gold is drawn over a
-  picture of it, 24 times a second. `public/globe.json` has the land and the heights, see `tools/globe.py`. Then comes the model of one mountain. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
+  `public/areas.js`. `public/earth.js` reads the heights of the
+  real earth and squares them, so that the great mountains tower over the rest, and `public/globe.js` paints it and turns it. Its strokes come
+  from `public/dabs.js`, as those of the ground do. The earth is only painted afresh when it moves. While it stands still, only the gold is
+  drawn over a picture of it, 24 times a second. The maps are in `public/globe`, see `tools/globe.py`. Then comes the model of one mountain. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
   and flies into it. An address that ends in `?area=wengen` skips all of it, and `&from=murren` says where to start. The game shows the
   same model as its map. `public/picker.js` has the words round it, and `public/facts.json` the numbers in them. Run
   `node tools/facts.js` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
@@ -483,8 +491,9 @@ Mayrhofen is made in the same way from the same survey, and Davos from swissALTI
 the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)) and of
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
 `tools/relief.js` makes the small model of it from the same survey and map.
-The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the Alps, and ETOPO1 by NOAA and
-GMTED2010 by USGS for all the other mountains, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
+The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the Alps and the west of
+Canada, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and
+the Blue Marble of NASA for the colours of the land.
 The letters are [Federo](https://fonts.google.com/specimen/Federo) by Cyreal and [Inter](https://rsms.me/inter) by the Inter Project Authors, both under the SIL Open
 Font License in `public/fonts`.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

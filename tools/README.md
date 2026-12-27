@@ -309,11 +309,14 @@ Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the 
 
 ## The globe
 
-`python3 -I tools/globe.py fetch <folder>` and then `make` in place of `fetch` write `public/globe.json`, the earth that you choose a mountain
-from. They need rasterio, and 600 MB of room in the folder. The file has the land and the heights of the whole world in cells of half a
-degree, about 1300 mountains as `[longitude, latitude, height]` in tenths of a degree and in 10 m, the Alps in cells of 2.3 km, and the frontiers
-there. A height is one byte: 0 is water, and otherwise it is `(byte / 255)² × 6000` metres. `public/earth.js` makes the mountains higher than they are.
-It only has to be made again if there is a new part of the world with real mountains in it, as the Alps have.
+`python3 -I tools/globe.py fetch <folder>` and then `make` in place of `fetch` write `public/globe`, the earth that you choose a mountain
+from. They need rasterio, and 900 MB of room in the folder. There are heights of the whole world in cells of 13 km, of the Alps in cells of
+770 m, of the west of Canada in cells of 750 m, and of the island of Fresh Paint Mountain, which the tool makes up. They are pictures: a cell is
+`(brightness / 255)² × most` metres high, and the upper half of its alpha says how much of it is land. `colours.webp` has the colours of the land
+above and the depth of the sea below. `globe.json` says where each map lies, how high the mountains are that can be chosen, and where the
+frontiers run in the Alps. `public/earth.js` squares the heights, and `FAR_TALL` and `NEAR_TALL` in `public/globe.js` say how high they stand.
+Make it again if there is a new place to ski. If that is far from the others, give it a finer map of its own in `PARTS`, and `boxes` in
+`public/globe.js` one more place.
 
 ## Timed runs
 
