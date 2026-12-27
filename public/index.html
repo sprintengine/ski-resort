@@ -65,10 +65,17 @@
     :focus-visible > .tip { opacity: 1; translate: none }
     @media (hover: hover) { button:hover > .tip { opacity: 1; translate: none } }
     #speed, #clock { position: fixed; bottom: 26px; pointer-events: none; display: flex; align-items: center; background: var(--hud); border-radius: 30px; line-height: 1; font-variant-numeric: tabular-nums }
-    #speed:empty, #clock:empty { display: none }
+    #speed:empty, #clock:empty, #snow:empty { display: none }
     #speed { right: 28px; align-items: baseline; justify-content: center; min-width: 142px; padding: 9px 22px 11px; font: 48px/1 var(--show) }
     #speed small { font: 500 14px Inter, system-ui, sans-serif; opacity: 0.75; margin-left: 7px }
     #clock { left: 28px; gap: 9px; padding: 9px 18px 9px 12px; font-size: 20px; font-weight: 600 }
+    /* What the snow is like, over the clock. A thumb has its hands down there, so on a phone it is beside the speed. */
+    #snow { position: fixed; left: 28px; bottom: 74px; display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 12px; background: var(--hud); border-radius: 30px; font-size: 15px; line-height: 1; font-weight: 600; pointer-events: none }
+    #snow i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold) }
+    #snow i.fresh { background: #fff }
+    #snow i:is(.icy, .ice) { background: #7fd4f5 }
+    #snow:has(.ice) { background: #1f7fa8 }
+    body:has(#race:not([hidden])) #snow { visibility: hidden }
     #clock .glyph { width: 22px; height: 22px; color: var(--gold) }
     #dark { position: fixed; inset: 0; background: #0c0a2c; opacity: 0; pointer-events: none }
     #ahead { position: fixed; inset: 0 0 auto; height: 24vh; background: linear-gradient(#e8433399, #e8433300); opacity: 0; pointer-events: none; transition: opacity 0.25s }
@@ -311,7 +318,7 @@
     /* What somebody says: paper cut out with a brush, and their name on a dab of paint. */
     #talk { position: fixed; inset: 0; display: grid; place-items: end center; padding: 20px max(20px, env(safe-area-inset-right)) max(34px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); pointer-events: none; animation: dawn 0.2s both }
     #talk.gone { opacity: 0; transition: opacity 0.2s }
-    body:has(#talk) :is(#thumbs, #icons, #top, #say, #tags, #speed, #score, #lesson, #trick, #race, #news, #found, #lock, #ahead) { visibility: hidden }
+    body:has(#talk) :is(#thumbs, #icons, #top, #say, #tags, #speed, #snow, #score, #lesson, #trick, #race, #news, #found, #lock, #ahead) { visibility: hidden }
     #talk .card { position: relative; width: min(740px, 100%); padding: 36px 46px 32px; color: #1b1850; pointer-events: auto; animation: rise 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) both }
     @keyframes rise { from { translate: 0 46px; rotate: 1.2deg } }
     @media (prefers-reduced-motion: reduce) { #talk .card { animation: none } }
@@ -594,6 +601,7 @@
     }
     .touch #clock { left: var(--l); top: var(--t); bottom: auto; padding: 9px 14px 9px 10px; font-size: 18px }
     .touch #speed { left: calc(var(--l) + 116px); right: auto; top: var(--t); bottom: auto; min-width: 100px; padding: 6px 14px 7px; font-size: 27px }
+    .touch #snow { left: calc(var(--l) + 240px); top: calc(var(--t) + 5px); bottom: auto; font-size: 13px }
     .touch #speed small { font-size: 13px; margin-left: 5px }
     .touch #trick { top: calc(var(--t) + 118px) }
     @media (max-height: 500px) { .touch #trick { top: calc(var(--t) + 2px); max-width: 44vw } }
@@ -601,12 +609,13 @@
     .touch #say { top: calc(var(--t) + 62px); bottom: auto }
     @media (max-width: 560px) {
       .touch #speed { left: var(--l); top: calc(var(--t) + 54px) }
+      .touch #snow { left: calc(var(--l) + 116px) }
       .touch #score { top: calc(var(--t) + 108px) }
       .touch #trick { top: calc(var(--t) + 178px) }
       .touch #say { top: calc(var(--t) + 114px) }
     }
     /* Looking through the camera. The photo has none of this in it. */
-    .photo :is(#speed, #clock, #score, #lock, #trick, #say, #top, #icons, #tags, #thumbs, #lesson, #race, #news, #grand, #result) { visibility: hidden }
+    .photo :is(#speed, #clock, #snow, #score, #lock, #trick, #say, #top, #icons, #tags, #thumbs, #lesson, #race, #news, #grand, #result) { visibility: hidden }
     #photo { position: fixed; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; --x: max(28px, env(safe-area-inset-left), env(safe-area-inset-right)); --y: max(24px, env(safe-area-inset-top), env(safe-area-inset-bottom)) }
     #photo:active { cursor: grabbing }
     #photo > i { position: absolute; width: 34px; height: 34px; border: solid #fff4dcd9; border-width: 3px 0 0 3px; border-radius: 4px 0; filter: drop-shadow(0 0 3px #1d1546); pointer-events: none; left: var(--x); top: var(--y) }
@@ -964,6 +973,7 @@
   <div id="ahead"></div>
   <div id="dark"></div>
   <div id="clock"></div>
+  <div id="snow"></div>
   <div id="speed"></div>
   <div id="score" hidden><span></span><small>points</small></div>
   <div id="race" hidden><b></b><time></time><small></small></div>

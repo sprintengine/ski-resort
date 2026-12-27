@@ -36,8 +36,8 @@ const strip = (cuts) => {
 }
 export function wear(gl, tracks, home) {
   const u = { mid: { value: new THREE.Vector2() }, broad: { value: 1 }, dot_: { value: 1 } },
-    // Skis leave less on ice.
-    fragment = COMMON + ACROSS.replace('ICE', `a*=1.-.7*textureLod(trk,${UV('w')},0.).${home ? 'a' : 'b'};`),
+    // Skis leave less where it is ice now, which is worked out as in `snow` in paint.js.
+    fragment = COMMON + ACROSS.replace('ICE', `float cold=textureLod(trk,${UV('w')},0.).${home ? 'a' : 'b'};a*=1.-.7*smoothstep(.3,.7,cold+.5-freeze)*smoothstep(.03,.15,cold);`),
     look = { u, p: { transparent: true, depthTest: false, depthWrite: false } },
     row = new THREE.InstancedInterleavedBuffer(new Float32Array(MANY * ROW), ROW, BATCH),
     scene = new THREE.Scene(),

@@ -189,7 +189,16 @@ at speed you go through them. Further out there is only a sign, and a red edge a
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
 blue-grey patches are ice. Go straight over them. If you turn or brake there your skis slip away, and you have a second to
-straighten up before you fall.
+straighten up before you fall. When you are slow you have two.
+
+There is ice on the very steep parts of the runs, on the roads and between the houses of the villages, and how much of it depends on the day. A
+label by the clock says what the snow is like, and turns blue while you are on ice:
+
+- **Good snow** is as you know it.
+- **Fresh snow** lies on everything after a snowfall. It is soft and a little slower, and covers most of the ice. By noon it is skied in.
+- **Icy** is a clear cold morning, or late on any day. Runs are faster, edges and brakes hold less, and there is a lot more ice.
+
+**Snow conditions** in the settings, under **Game**, keeps it one way. A timed run is always on good snow, and in the valleys without ice.
 
 ## Explore a mountain
 
@@ -428,6 +437,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares.
+- `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and
+  `public/frost.js` whether a place is ice now. The painter and `public/ski.js` go by the same map, so what looks like ice is ice.
 - `public/music.js` chooses the song for the time of day.
 - `public/wardrobe.js` is the screen where you choose your rider, and `public/mirror.js` draws the picture on it. They also work on the
   title, where no mountain has been chosen, so they must not load `public/paint.js`. A test makes sure of that. A saved look only
