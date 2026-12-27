@@ -272,7 +272,7 @@ ${AIR({
   thick: WRAPS ? 3200 : 1500,
 })}${CAST}float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
 ${WRAPS ? WALLS : ''}vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
-${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=shaped(p,mix(away.w,s,k));b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);s=shaped(p,s);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
+${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);if(k<1.||distance(p,cameraPosition.xz)>${TREES - 500}.)away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=shaped(p,mix(away.w,s,k));b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);s=shaped(p,s);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shA,st,l${LESS}).r,textureLod(shB,st,l${LESS}).r,shMix),l);}
 // How much of a slope is rock, from the way that it faces. Then what the rock there looks like, and how much snow lies on it.
 float bare(vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
@@ -697,12 +697,15 @@ const COAT = {
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneMinusSrcAlphaFactor,
 }
-const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.)discard;float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
- vec2 st=${UV('p')};vec4 g=laid(p,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,px)));float off=1.-g.w;vec4 trod=textureLod(trk,st,1.);
+const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
+ // Beyond 50 m nobody can see the grain of the snow, but only stone, which is steep.
+ vec2 st=${UV('p')};vec4 b=texture2D(bT,st);vec2 fall=(b.xy*255.-128.)/127.;if(d>50.&&dot(fall,fall)<.25){gl_FragColor=vec4(0.);return;}
+ vec4 g=laid(p,b,mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,px)));float off=1.-g.w;
  vec2 m=(texture2D(nT,p/13.).xy-.5)*mix(.12,.75,off)+(texture2D(nT,p.yx/3.1+.37).xy-.5)*mix(.14,.6,off);
- if(g.w>.6){float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
-  float ph=at/.125,wide=fwidth(ph),K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))*(1.-.75*smoothstep(.3,.8,trod.g));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}
- vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(78.,30.,d);
+ // The ridges of the groomer, for as long as they are wider than a dot.
+ if(g.w>.7){float at=textureLod(lane,st,0.).r,ph=at/.125,wide=fwidth(ph);if(wide<.55){vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
+  float K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))*(1.-.75*smoothstep(.3,.8,textureLod(trk,st,1.).g));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}}
+ vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(50.,26.,d);
  float dark=clamp(-by*1.5,0.,.6),light=clamp(by*1.3,0.,.5)*(.35+.65*l);float f=lamplight(p);
 #ifdef RELIEF
  dark*=.8;light*=.8;

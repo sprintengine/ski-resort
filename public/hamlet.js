@@ -2,7 +2,7 @@
 // shapes, which all of them share. Each shape comes at several levels of detail, and one level melts into the next as you come
 // near, dot by dot, so that nothing ever pops in.
 import * as THREE from 'three'
-import { BRUSHF, LIGHT, mat, poster, RICH, wet } from './paint.js'
+import { BRUSHF, LIGHT, mat, poster, RICH, U, wet } from './paint.js'
 import { RELIEF, RELIEF_IN } from './daylight.js'
 import { DETAIL, FACADE, FACADE_IN } from './facade.js'
 import { bake, CHURCH, chimney, choose, FOOT, lamps, lantern, MADE, parts, pieces, SHAPES, speck } from './homes.js'
@@ -441,19 +441,25 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
   // The finest shapes are only made when a picture is rich enough to show them, one in a frame, so that the game does not stop for them.
   // Until all of them are there, and always on a phone, the next plainer ones begin right in front of you.
   const ends = bands.map((b) => [b[1].to, b[2].to])
+  // A picture with fewer dots shows less of a house, so there the plainest shape begins nearer by. The one before it does not, because
+  // the edges of a roof show the difference from far away.
+  const FULL = 1500 // dots for each metre that is one metre away
   let finest = -1,
     reach = 1
   const finer = () => {
     const more = RICH.houses > 0 && levels[0].some((s) => s.wake()),
       to = more ? 0 : RICH.houses,
-      near = RICH.spare ? 0.3 : 1 // how far the finer shapes reach
+      most = RICH.spare ? 0.3 : 1, // how far the finer shapes reach
+      want = Math.min(most, Math.max(0.5, U.foc.value / FULL)),
+      // The view widens and the picture gets sharper by small steps, and the shapes need not follow each of them.
+      near = want === most || Math.abs(want / reach - 1) > 0.15 ? want : reach
     if (to === finest && near === reach) return
     finest = to
     reach = near
     for (const i of SHAPES.keys()) {
       const b = bands[i]
       b[0].to = b[1].from = to
-      b[1].to = b[2].from = ends[i][0] * near
+      b[1].to = b[2].from = ends[i][0] * most
       b[2].to = b[3].from = ends[i][1] * near
       for (const l of [0, 1, 2, 3]) levels[l][i].reach(b[l].from, l === 3 && i === CHURCH ? 1e9 : b[l].to)
     }
