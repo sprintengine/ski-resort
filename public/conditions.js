@@ -22,9 +22,9 @@ settings.add({
 })
 export const SNOW = { good: { fresh: 0, hard: 0 }, fresh: { fresh: 1, hard: 0 }, icy: { fresh: 0, hard: 1 } }
 
-// The three kinds of day, one after another. New snow is skied in by noon, a clear cold night leaves ice until the sun has been on it, and
-// late in any day the snow that everybody has scraped freezes again.
-const DAYS = ['fine', 'snowed', 'cold']
+// The three kinds of day, one after another. Late on a fine day the snow that everybody has scraped freezes. A clear cold night after it
+// leaves ice until the sun has been on it, and again when the sun has gone. Then it snows, and there is no ice at all on that day.
+const DAYS = ['fine', 'cold', 'snowed']
 // `day` is added to the day of the clock, so that whoever skis alone, whose clock always begins on the first one, does not always get the same.
 export function snowAt(sec, day = 0) {
   const n = Math.floor(sec / (DAY + NIGHT)),
@@ -36,7 +36,7 @@ export function snowAt(sec, day = 0) {
     // The new day comes in while nothing runs, from midnight on.
     dawn = smooth(24, 31, hour),
     fresh = today === 'snowed' ? 1 - smooth(10.5, 13, hour) : 0,
-    hard = Math.max(today === 'cold' ? 1 - smooth(10, 12, hour) : 0, smooth(15, 17, hour))
+    hard = Math.max(today === 'cold' ? 1 - smooth(10, 12, hour) : 0, today === 'snowed' ? 0 : smooth(15, 17, hour))
   return {
     fresh: fresh + (next === 'snowed' ? dawn : 0),
     hard: hard + ((next === 'cold' ? 1 : 0) - hard) * dawn,

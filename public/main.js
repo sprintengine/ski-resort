@@ -1425,7 +1425,7 @@ function hint(sec) {
   if (rides?.on) return touch.on && rides.riding ? '' : other
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
   if (dead) return ''
-  if (doll?.iced) return 'Go straight over the ice, and turn after it'
+  if (doll?.iced) return 'Turn gently on the ice, or wait until you are over it'
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
   if (doll?.words && doll.age < 2.6) return doll.words
   if (doll) return canRise() && !touch.on ? 'Press <b>space</b> to get up' : ''
@@ -2543,7 +2543,7 @@ function weather(sec, dt) {
     now = Math.abs(sec - snowed.sec) > 20 || (asked !== snowed.asked && snowed.asked !== 'race')
   settleTo(world.snow, race.on ? SNOW.good : SNOW[set] || snowAt(sec, net ? 0 : today), dt, now)
   snowed = { sec, asked }
-  world.freeze = freeze(world.snow, WIDE && race.on)
+  world.freeze = freeze(world.snow)
   // What has frozen is painted with the ground, which has to be painted again if that is not what it shows.
   if (Math.abs(U.freeze.value - world.freeze) > 0.05) flat.again()
   U.freeze.value = world.freeze
