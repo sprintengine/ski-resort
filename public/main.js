@@ -339,7 +339,9 @@ function moveQueue(now, dt) {
   if (!built) return
   lanes = [-1, 1].map((side) => queue.people(now, side, held, HOURS))
   lanes.forEach((all, i) => {
-    const l = queue.lane(i ? 1 : -1)
+    const l = queue.lane(i ? 1 : -1),
+      here = wait?.lane === l && wait.mode !== 'off',
+      line = queue.file(l, here && wait.mode !== 'quit' ? { s: wait.s, first: wait.behind.first } : null)
     for (const c of all) {
       if (c.ticket <= now) continue
       const want = queue.whereIs(l, c, now)
@@ -348,12 +350,16 @@ function moveQueue(now, dt) {
         o = PEOPLE.get(key) || { outfit: c.p.outfit, s: want, stride: 0, how: 'walk' }
       PEOPLE.set(key, o)
       seen.add(key)
-      const s = o.s + (want - o.s) * ease(5, dt),
+      const s = line.least(c, o.s + (want - o.s) * ease(5, dt)),
         gone = Math.abs(s - o.s)
       o.s = s
       o.push = clamp((gone / Math.max(dt, 0.001)) * 1.5, 0, 1)
       o.stride += gone / 1.6
-      const at = queue.spot(l, s)
+      line.stands(s)
+      const at = queue.spot(l, s),
+        aside = here && wait.mode === 'quit' ? l.side * queue.yields(s - wait.s) : 0
+      at.x -= Math.cos(at.yaw) * aside
+      at.z += Math.sin(at.yaw) * aside
       Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
       o.d = Math.hypot(o.x - cam.position.x, o.z - cam.position.z)
       if (Math.abs(s - queue.gateAt(l)) < 1 && o.push > 0.1) gates[i] = true
@@ -2121,7 +2127,7 @@ function leaveQueue() {
 const chairNow = () => lift.count(clock.liftSeconds(seconds(), HOURS))
 function takeTicket(now) {
   wait.ticket = queue.ticketFor(wait.lane, wait.s, now, crowdIn(wait.lane), held)
-  held.add(wait.ticket * wait.lane.side)
+  wait.behind = queue.take(held, wait.lane, wait.s, now, crowdIn(wait.lane), wait.ticket)
 }
 // The answer is whether there was a way in.
 function enterQueue() {
@@ -2192,7 +2198,7 @@ function stepQueue(now, dt) {
   } else if (left <= 0) {
     // Too slow, so that chair goes without you.
     wait.ticket = queue.ticketFor(l, s, now, crowdIn(l), held, true)
-    held.add(wait.ticket * l.side)
+    wait.behind = queue.take(held, l, s, now, crowdIn(l), wait.ticket, wait.behind)
   }
 }
 // Off the chair, which is still beside you, or out of the dark after a skipped ride.
