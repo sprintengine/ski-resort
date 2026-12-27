@@ -8,6 +8,7 @@ const slope = (x, z) => -z * 0.2
 function game(more = {}) {
   const me = { p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 } },
     said = [],
+    floored = [],
     falls = [],
     way = course({ pts: Array.from({ length: 900 }, (_, i) => [30 * Math.sin(i / 90), i * 1.6, 12]) }, slope, LEVELS[EXPERT]),
     crowd = [0, 1].map((i) => person(i, way, LEVELS[EXPERT])),
@@ -22,10 +23,11 @@ function game(more = {}) {
     always: () => [],
     ok: () => true,
     fall: (close, cause, words) => falls.push(words),
+    floor: (o, v, close) => floored.push(close) > 0,
     ...{ tumble() {}, burst() {}, nudge() {}, gust() {} },
     ...more,
   })
-  return { me, said, falls, crowd, friends, clash }
+  return { me, said, falls, floored, crowd, friends, clash }
 }
 test('a push that somebody claims is only believed up to a point', () => {
   const { me, falls, clash } = game()
@@ -43,12 +45,12 @@ test('somebody who stands there is not shoved away by whoever runs into them', (
   assert.equal(falls.length, 0)
   assert.ok(Math.hypot(me.v.x, me.v.z) < 0.01, `${me.v.z}`)
 })
-test('whoever is always there rocks and stays where they are, and the one who was too fast falls', () => {
+test('whoever is always there rocks when somebody brushes past, and both fall when it was too fast', () => {
   const rocks = [],
     lotti = { id: 'lotti', name: 'Lotti', x: 0, y: 0, z: 0, p: { yaw: 0, skid: 0, speed: 0, down: 0 }, rock: (much) => rocks.push(much) },
     against = (speed, more) => {
       rocks.length = 0
-      const { me, falls, said, clash } = game({ always: () => [lotti], ...more })
+      const { me, falls, floored, said, clash } = game({ always: () => [lotti], ...more })
       for (let i = 0; i < 10; i++) {
         me.p.z = -3 + (3 * i) / 10
         me.v.z = speed
@@ -56,10 +58,12 @@ test('whoever is always there rocks and stays where they are, and the one who wa
         if (falls.length) break
       }
       assert.ok(lotti.x === 0 && lotti.z === 0 && !lotti.hit && !said.length)
-      return { falls: falls.length, rocks: Math.max(0, ...rocks), v: me.v.z }
+      return { falls: falls.length, floored: floored.length, rocks: Math.max(0, ...rocks), v: me.v.z }
     }
-  assert.deepEqual([against(12).falls, against(12).rocks], [1, 1])
-  assert.deepEqual([against(3.5).falls, against(3.5).rocks], [0, 1])
+  const fast = against(12),
+    light = against(3.5)
+  assert.deepEqual([fast.falls, fast.floored, fast.rocks], [1, 1, 0])
+  assert.deepEqual([light.falls, light.floored, light.rocks], [0, 0, 1])
   assert.equal(against(12, { calm: () => true }).falls, 0, 'not beside a lift')
   const slow = against(0.3)
   assert.ok(!slow.falls && !slow.rocks && slow.v < 0.3, 'whoever stops there to talk only touches them')

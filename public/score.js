@@ -99,7 +99,7 @@ function land(points, made, name, best) {
       name,
       `+${say(points)}`,
       0,
-      [clean ? 'Clean' : 'Sketchy, half the points', made.times > 1 && `${made.times}×`, best && 'Best yet']
+      [clean ? 'Clean' : 'Sketchy, half the points', made.backward && 'Backwards', made.times > 1 && `${made.times}×`, best && 'Best yet']
         .filter(Boolean)
         .join(' · '),
     )

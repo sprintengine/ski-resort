@@ -7,24 +7,29 @@ import { apart } from './houses.js'
 import * as M from './machines.js'
 import { hoursOf, shutWords } from './night.js'
 import { coatOnly, copies, fromRows, grooves, inShade, poster, tint } from './paint.js'
+import { strays } from './dolls.js'
 import { calm } from './ski.js'
 import * as queue from './queue.js'
+import { bracing, gateway, HINGE, LIFTED, passes, raised, seatAt } from './boarding.js'
 import { called, COME, needed, railway } from './railway.js'
+import { layRails } from './rails.js'
 import * as R from './ropeway.js'
 import { track } from './tow.js'
 import { beam, box, brushed, model, pillow, place } from './shapes.js'
 import { hypot } from './sums.js'
 import { STRANGERS as LOOKS } from './loadout.js'
-import { bigWheel, chair, pylon, station } from './village.js'
+import { bar, bigWheel, chair, pylon, station } from './village.js'
 import * as W from './ways.js'
 const { clamp, mix, smooth } = R
 const { PI, abs, atan2, ceil, cos, floor, max, min, round, sin, sqrt } = Math
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
-const UP = V(0, 1, 0)
+const UP = V(0, 1, 0),
+  ACROSS = V(1, 0, 0)
 // The names of the stations are painted half as wide for a small screen, where nobody can tell, because there are dozens of them.
 const BROAD = globalThis.matchMedia?.('(pointer: coarse)').matches ? 512 : 1024
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
-const SEEN = 4200, // metres. Nothing is drawn beyond this, because the haze hides it.
+const SOLID = 250, // metres. Nobody runs into a train that is further away.
+  SEEN = 4200, // metres. Nothing is drawn beyond this, because the haze hides it.
   RICH = 130, // chairs and cabins nearer than this have strokes
   TALL = 260 // and so have pylons nearer than this
 const SPOTS = [
@@ -247,6 +252,8 @@ export function rides(
   }
   const shapes = {
     chair: once(chair),
+    bare: once(() => chair(false)),
+    bar: once(bar),
     gondola: once(() => M.cabin(M.SMALL)),
     open: once(() => M.cabin(M.SMALL, true)),
     leaf: once(() => M.door(M.SMALL)),
@@ -261,7 +268,6 @@ export function rides(
     door: once(() => M.door(M.BIG)),
     carriage: once(M.carriage),
     car: once(M.carriageOfTrain),
-    arm: once(() => model([tint(box(1.15, 0.09, 0.09, 0.6, 0, 0), 'fff0d8', 0, [1, 0, 0])], 0.3, 0.05, 2)),
   }
   const worn = lifts.filter((l) => l.kind === 'drag').map((l) => grooves(scene, track(l.way), queue.SEAT))
   const pylons = new Map()
@@ -349,11 +355,18 @@ export function rides(
   }
   const coarse = lifts.flatMap((l) => ropes(l, 16))
   if (coarse.length) scene.add(coatOnly(fromRows(coarse)))
-  // The track from far away is one thin dark line.
   const railY = (line, d) => {
     const [x, z, y] = trains.lines[line].spot(d)
     return (y === y ? y : world.height(x, z)) + 0.15 // the survey has the height of the rails, if anybody has
   }
+  // Whoever takes a lift or a train is led over the track, so that is a crossing as well.
+  if (trains.lines.length && !world.rails) {
+    const led = [...lifts.flatMap((l) => [...l.ends, ...(l.lanes || []).map((lane) => ({ lane }))]), ...trains.stations]
+        .flatMap((e) => [e.off, e.lane])
+        .flatMap((way) => (way?.pts ? [way.pts.map(([x, z]) => [x, z, 2])] : []))
+    layRails(world, trains.lines, railY, [...world.runs.map((r) => r.pts), ...(world.ways || []), ...led])
+  }
+  // The track from far away is one thin dark line.
   const lines = trains.lines.flatMap((l, i) => {
     const n = ceil(l.whole / 14),
       parts = [[]]
@@ -382,8 +395,8 @@ export function rides(
     })
   // The ropes of a queue follow the snow, so they are put up once the snow is there, one at a time.
   const fences = []
-  const fence = (lane, wide) => {
-    for (let i = 2; i < (lane.mouth ?? 3); i++) fences.push({ lane, wide, i })
+  const fence = (lane, wide, lift) => {
+    for (let i = 2; i < (lane.mouth ?? 3); i++) fences.push({ lane, wide, i, lift })
   }
   function putUp(eye) {
     const i = fences.findIndex(
@@ -392,8 +405,9 @@ export function rides(
         (!world.sure || (world.sure(...lane.pts[i]) && world.sure(...lane.pts[i + 1]))),
     )
     if (i < 0) return
-    const [{ lane, wide, i: from }] = fences.splice(i, 1)
-    scene.add(place(M.gates(snowLine(lane, from, wide)), 25))
+    const [{ lane, wide, i: from, lift }] = fences.splice(i, 1)
+    scene.add(place(M.gates(snowLine(lane, from, wide), !lift), 25))
+    if (lift && from === 2) lift.gate = gateway(scene, world.height, lift.lanes, lift.kind === 'chair').step
   }
   function build(lift) {
     const { way, kind, ends } = lift
@@ -417,16 +431,7 @@ export function rides(
         pts,
         far: pts.map((p, i) => pts.slice(1, i + 1).reduce((s, q, k) => s + hypot(q[0] - pts[k][0], q[1] - pts[k][1]), 0)),
       }
-    lift.gate = both.pts[2]
-    fence(both, 1.5)
-    // The arms close the way to whoever comes in.
-    const yaw = R.turnTo(pts[2][0] - pts[3][0], pts[2][1] - pts[3][1])
-    lift.arms = [-1, 1].map((side) => ({
-      side,
-      open: 0,
-      yaw,
-      o: put(shapes.arm(), lift.gate[0], lift.low.foot + 1, lift.gate[1], yaw, 1e9, 30),
-    }))
+    fence(both, 1.5, lift)
   }
   function raise(s) {
     const foot = railY(s.line, s.d)
@@ -472,7 +477,7 @@ export function rides(
     (kind === 'chalet' ? chalet({ ...M.LODGE.chalet, ground: () => -1.6 }, 6) : M.lookout()).forEach((m, k) =>
       put(m, x, y, z, 0, k ? 1e9 : 60, 26 + k),
     )
-  const turns = new Set(lifts.flatMap((l) => [...(l.wheels || []), ...(l.arms || []).map((a) => a.o)]))
+  const turns = new Set(lifts.flatMap((l) => l.wheels || []))
   for (const o of scene.children.slice(before)) if (!turns.has(o)) fixed(o)
   // Pieces of track, which are laid as you come near to them and taken up again far behind you.
   const PIECE = 96,
@@ -497,7 +502,7 @@ export function rides(
             const d = from + (long * j) / n,
               [a, b] = l.spot(d),
               [fx, fz] = l.ahead(d)
-            return { p: [a, railY(i, d), b], r: [-fz, fx], low: world.height(a, b), road: world.road?.(a, b) }
+            return { p: [a, railY(i, d), b], r: [-fz, fx], low: world.height(a, b), road: world.road?.(a, b), open: world.rails.opens(i, d) }
           }),
           22,
           25,
@@ -517,6 +522,8 @@ export function rides(
   /* ---------- the things that move ---------- */
   const near = {
     chair: pool(() => put(shapes.chair(), 0, 0, 0, 0, 9, 30)),
+    bare: pool(() => put(shapes.bare(), 0, 0, 0, 0, 9, 30)), // a chair whose bar moves, and the bar
+    bar: pool(() => put(shapes.bar(), 0, 0, 0, 0, 9, 30)),
     gondola: pool(() => put(shapes.gondola(), 0, 0, 0, 0, 14, 30)),
     open: pool(() => put(shapes.open(), 0, 0, 0, 0, 14, 30)),
     leaf: pool(() => put(shapes.leaf(), 0, 0, 0, 0, 14, 29)),
@@ -538,7 +545,7 @@ export function rides(
   // them in a cabin.
   const folk = []
   let folks = 0
-  const person = () => (folk[folks] ??= { n: [0, 1, 0], stride: 0 }) && folk[folks++]
+  const person = () => Object.assign((folk[folks] ??= { n: [0, 1, 0], stride: 0 }), { sit: 1 }) && folk[folks++]
   const body = { position: V(), quaternion: new THREE.Quaternion() },
     [up, face] = [V(), V()]
   const aboard = (how, outfit, o, x, y, z, yaw, c) => {
@@ -569,6 +576,7 @@ export function rides(
     return 1 - smooth(3.5, 6, off)
   }
   const held = lifts.map(() => new Set()) // the tickets that players have had, less than zero for the left lane
+  for (const l of lifts) l.who = new Map() // who has skied down to it instead of a stranger, see queue.js
   const taken = new Set() // the seats that players have now
   let sec = 0,
     on = null, // what you are doing: in a lane, on a lift, on a train or on your way out
@@ -583,14 +591,18 @@ export function rides(
   // Everyone who has a ticket for a lift, in the left lane and the right one.
   function crowd(l) {
     const now = l.loop.count(ran(l)),
-      key = `${floor(now * 2)} ${held[l.id].size} ${held[l.id].behind?.length}`
-    if (l.key !== key) {
+      key = `${floor(now * 2)} ${held[l.id].size} ${held[l.id].behind?.length} ${l.who.size}`
+    // Whoever comes has to be there at once, or they would be gone for a moment where they join the queue.
+    if (l.key !== key || now >= l.next) {
       l.key = key
-      l.crowd = [-1, 1].map((side) => queue.people(now, side, held[l.id], l.hours))
+      l.next = min(...[-1, 1].flatMap((side) => queue.coming(now, side, 9, l.hours).flatMap(({ p }) => (p.came > now ? [p.came] : []))))
+      l.crowd = [-1, 1].map((side) => queue.people(now, side, held[l.id], l.hours, l.who))
       l.seats = l.crowd.map((all) => new Map(all.map((c) => [c.ticket, c.p.outfit])))
     }
     return l.crowd
   }
+  // How high the snow is where people get on a chair, measured from its rope.
+  const floorAt = (l, side, c) => (c.since < 2 ? world.height(...l.lanes[side].pts[0]) - c.y : -3.2)
   // How a carrier hangs. Chairs swing a little, and never at the stations.
   const swinging = (l, c, i) => (min(c.d, abs(l.way.whole - c.d)) > 30 ? 0.03 * sin(sec * 1.1 + i) : 0)
   // How long the line of a bar is, and where the skier that it pulls is.
@@ -620,8 +632,9 @@ export function rides(
         bar = kind === 'drag' && pulled(l, c)
       let o = null
       if (rich && d < RICH) {
-        const open = kind === 'gondola' ? ajar(l, c) : 0
-        o = near[open ? 'open' : kind].next()
+        const open = kind === 'gondola' ? ajar(l, c) : 0,
+          up = kind === 'chair' ? raised(c.d, way.whole, PI * way.k.side) : 0
+        o = near[open ? 'open' : up ? 'bare' : kind].next()
         o.position.set(c.x, c.y, c.z)
         o.rotation.set(kind === 'drag' ? -bar.tilt : tilt * 0.6, yaw, kind === 'drag' ? 0 : tilt)
         o.scale.y = bar ? bar.long : 1
@@ -630,6 +643,12 @@ export function rides(
           o.updateMatrixWorld()
           leaf.position.set(0, 0, 0.85 * open).applyMatrix4(o.matrixWorld)
           leaf.quaternion.copy(o.quaternion)
+        }
+        if (up) {
+          const over = near.bar.next()
+          o.updateMatrixWorld()
+          over.position.set(0, ...HINGE).applyMatrix4(o.matrixWorld)
+          over.quaternion.copy(o.quaternion).multiply(turn.setFromAxisAngle(ACROSS, LIFTED * up))
         }
       } else far[kind].put(c.x, c.y, c.z, yaw, bar ? -bar.tilt : 0, bar ? bar.long : 1)
       if (!c.up || halted(l) || d > 800) continue
@@ -641,7 +660,11 @@ export function rides(
         if (kind === 'drag') {
           const [x, z] = [bar.x - c.fz * seat, bar.z + c.fx * seat]
           Object.assign(person(), { how: 'stand', outfit, x, z, y: world.height(x, z), yaw: to, n: world.normal(x, z) })
-        } else if (kind === 'chair' && o) aboard('sit', outfit, o, seat, -3.15, -0.25, PI)
+        } else if (kind === 'chair' && o) {
+          const { sit, at } = seatAt(seat, c.since, floorAt(l, side, c))
+          aboard('sit', outfit, o, ...at, PI)
+          folk[folks - 1].sit = sit
+        }
         else if (o) aboard('stand', outfit, o, seat * 0.8, -M.SMALL.drop + 0.08, side ? -0.25 : 0.3, side ? PI : PI * 0.6, { since: c.since, lane: l.lanes[side], foot: l.low.foot })
         else {
           const [x, z, down] = kind === 'chair' ? [seat, 0.25, 3.15] : [seat * 0.8, 0, M.SMALL.drop - 0.08]
@@ -799,8 +822,10 @@ export function rides(
         // At the mouth they stop to take their skis off, and then they walk after the others.
         if (foot && o.s < queue.mouthAt(lane)) o.carry = min(1, o.carry + dt / W.GEAR)
         if (foot) o.how = o.carry ? 'haul' : 'walk'
-        const busy = foot && o.carry > 0 && o.carry < 1,
-          s = file.least(c, busy ? o.s : max(o.s + (want - o.s) * ease(5, dt), foot && o.carry ? o.s - 1.4 * queue.WALK * dt : -1e9)),
+        // Whoever lies in the snow keeps their place, and lets the chairs go that would come too soon for them.
+        if (queue.misses(o, c.ticket - now)) held[l.id].add(c.ticket * lane.side)
+        const busy = o.fall || (foot && o.carry > 0 && o.carry < 1),
+          s = file.least(c, busy ? o.s : max(o.s + (want - o.s) * ease(5, dt), o.s - (foot && o.carry ? 1.4 * queue.WALK : queue.HURRY) * dt)),
           gone = abs(s - o.s)
         o.s = s
         o.push = clamp((gone / max(dt, 0.001)) * 1.5, 0, 1)
@@ -810,22 +835,27 @@ export function rides(
           aside = here && on.mode === 'quit' ? lane.side * queue.yields(s - on.s) : 0
         at.x -= cos(at.yaw) * aside
         at.z += sin(at.yaw) * aside
+        if (strays(o, at)) Object.assign(o, { push: 0.8, stride: o.stride + dt })
         Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
-        if (abs(s - queue.gateAt(lane)) < 1 && o.push > 0.1) open[i] = true
+        // Whoever is next for a chair gets ready for it.
+        const left = c.ticket - now
+        o.sit = l.kind === 'chair' && s < 0.3 ? bracing(left / queue.PACE) : 0
+        if (passes(lane, s, left, o.push > 0.1)) open[i] = true
       }
     })
-    if (on?.lift === l && on.mode === 'lane' && abs(on.s - queue.gateAt(on.lane)) < 1 && on.v > 0.3)
-      open[on.lane.side > 0 ? 1 : 0] = true
-    for (const a of l.arms || []) {
-      const i = a.side > 0 ? 1 : 0
-      a.open += ((open[i] ? 1.45 : 0) - a.open) * 0.15
-      a.o.rotation.y = a.yaw + (i ? 0 : PI) + a.side * a.open
-    }
+    if (on?.lift === l && /lane|quit/.test(on.mode) && passes(on.lane, on.s, on.mode === 'lane' ? on.ticket - now : 9, abs(on.v) > 0.3)) open[on.lane.side > 0 ? 1 : 0] = true
+    l.gate?.(open, cam, dt)
   }
   // A train is two carriages, back to back, with their middle `d` metres along a line.
-  function drawTrain(i, d) {
+  // How far along its line each train is and was in the last picture, which says how fast it goes.
+  let went = new Map(),
+    stood = new Map()
+  function drawTrain(i, d, id, dt) {
     const l = trains.lines[i],
-      half = (M.CAR.l + M.CAR.gap) / 2
+      half = (M.CAR.l + M.CAR.gap) / 2,
+      was = stood.get(id),
+      speed = was !== undefined && dt > 0 && abs(d - was) < 30 * max(dt, 0.1) ? (d - was) / dt : 0
+    went.set(id, d)
     for (const s of [-1, 1]) {
       const mid = clamp(d + s * half, 5, l.whole - 5),
         [a, b] = [mid - 4.4, mid + 4.4].map((e) => {
@@ -840,19 +870,23 @@ export function rides(
         dir = b.sub(a).normalize().multiplyScalar(s)
       o.position.set(x, a.y + (dir.y * s * 8.8) / 2 + 0.28, z)
       o.rotation.set(Math.asin(dir.y), R.turnTo(dir.x, dir.z), 0)
+      if (away < SOLID) world.rails.car(x, o.position.y - 0.28, z, atan2(dir.x * s, dir.z * s), speed)
       o.visible = true
       if (away < hum.train) hum.train = away
     }
   }
   const hum = { train: 1e9, lift: 1e9 }
-  function drawTrains() {
+  function drawTrains(dt) {
     hum.train = 1e9
+    ;[went, stood] = [stood, went]
+    went.clear()
+    world.rails.cars.length = 0
     trains.sections.forEach((s, i) => {
       const t = trains.train(s, sec)
       let { d } = t
       // On the way out of the station your own train leaves at once, although the others see it wait a little longer.
       if (on?.mode === 'pull' && on.section === i) d += on.away * 0.75 * (sec - on.t1) ** 2
-      drawTrain(s.line, d)
+      drawTrain(s.line, d, i, dt)
     })
     // A called train leaves by itself when whoever called it has gone or takes too long.
     for (const c of calls) if (!c.t1 && (sec - c.t0 > 60 || (c.who !== 'me' && sec - c.seen > 2))) c.t1 = max(sec, c.t0 + COME)
@@ -860,7 +894,7 @@ export function rides(
     for (const c of calls) {
       const st = trains.stations[c.station],
         d = st && called({ ...c, from: trains.from(c.station) }, sec)
-      if (st && d !== null) drawTrain(st.line, st.d + d)
+      if (st && d !== null) drawTrain(st.line, st.d + d, c, dt)
       else if (c.t1) c.over = true
     }
     calls = calls.filter((c) => !c.over)
@@ -1093,13 +1127,19 @@ export function rides(
     if (loop) {
       if (left <= 0 && s < 1 && R.arrives(loop.secs, sec, l.hours)) {
         tells(l, l.low, true)
-        on = { mode: 'ride', lift: l, i: loop.chairFor(on.ticket), side: lane.side, seat: lane.side * queue.SEAT }
+        on = { mode: 'ride', lift: l, i: loop.chairFor(on.ticket), side: lane.side, seat: lane.side * queue.SEAT, late: l.kind === 'chair' && behind(l, me.p, lane.side) }
         me.v.set(0, 0, 0)
       } else if (left <= 0) on.ticket = hold(l, lane, s, ticket(l, lane, s, true), on.behind) // too slow, so that chair goes without you
     } else if (l) {
       if (s < 0.4 && R.canBoard(l.cable, sec, BOARDS))
         Object.assign(on, { mode: 'board', t: 0, spot: STRANGERS + floor(Math.random() * (SPOTS.length - STRANGERS)) })
     } else if (s < 5 && names.hidden) show(on.station)
+  }
+  // Where somebody stands who is about to sit down, seen from their chair as [across, along].
+  function behind(l, { x, z }, side) {
+    const [a, b] = l.lanes[side > 0 ? 1 : 0].pts[0],
+      { fx, fz } = l.way.posts[0]
+    return [side * queue.SEAT - (x - a) * fz + (z - b) * fx, -queue.STANDS - (x - a) * fx - (z - b) * fz]
   }
   // Moves their legs for as far as they are about to go, with their skis in their hands.
   function steps(me, x, z, dt) {
@@ -1289,7 +1329,7 @@ export function rides(
       return !!on && (W.leaves(on) || W.returns(on))
     },
     // The queues that people ski down to, for arrivals.js.
-    queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, hours: l.hours, now: () => l.loop.count(ran(l)) })),
+    queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, hours: l.hours, who: l.who, now: () => l.loop.count(ran(l)) })),
     // The places where strangers get off, for departures.js.
     tops: lifts.flatMap((l) =>
       l.loop
@@ -1363,7 +1403,7 @@ export function rides(
       putUp(eye)
       if (trains.lines.length) {
         lay(eye)
-        drawTrains()
+        drawTrains(dt)
       }
       for (const p of Object.values(near)) p.end()
       for (const f of Object.values(far)) f && f.end()
@@ -1582,7 +1622,7 @@ export function rides(
   // Puts a body on its chair, behind its bar or in its cabin.
   const frameOf = new THREE.Object3D()
   frameOf.rotation.order = 'YXZ'
-  function sit({ lift: l, i, seat, side, spot }, body) {
+  function sit({ lift: l, i, seat, side, spot, late }, body) {
     if (l.cable) {
       const [x, z] = SPOTS[spot] || SPOTS.at(-1),
         { o } = l.cabins[i ? 1 : 0]
@@ -1598,8 +1638,9 @@ export function rides(
     frameOf.position.set(c.x, c.y, c.z)
     frameOf.rotation.set(tilt * 0.6, R.turnTo(c.fx, c.fz) + c.a, tilt)
     if (l.kind === 'chair') {
-      inside(body, frameOf, seat, -3.15, -0.25, PI)
-      body.pose({ sit: 1 })
+      const { sit, at } = seatAt(seat, c.up ? c.since : 1e9, floorAt(l, side > 0 ? 1 : 0, c), late)
+      inside(body, frameOf, ...at, PI)
+      body.pose({ sit, crouch: 0.2 * (1 - sit) })
     } else {
       inside(body, frameOf, seat * 0.8, -M.SMALL.drop + 0.08, side > 0 ? -0.25 : 0.3, side > 0 ? PI : PI * 0.6)
       const k = stepping({ since: c.up ? c.since : 1e9, lane: l.lanes[side > 0 ? 1 : 0], foot: l.low.foot }, body)

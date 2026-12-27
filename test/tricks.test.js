@@ -421,3 +421,62 @@ test('someone who only pulls up their knees in the air skis just as if there wer
       assert.equal(ways[0].wobble, 0)
     }
 })
+// Two quick pushes forward in the air, the first of them `from` seconds after the jump.
+const twice = (from) => (t) => ({ about: Math.abs(t - from) < 0.005 })
+const behind = (me) => Math.cos(me.yaw - Math.atan2(me.v.x, me.v.z)) < -0.8
+test('forward twice in the air turns you to ski backwards, on anything, and again turns you back', () => {
+  for (const kind of ['ski', 'board', 'sledge']) {
+    const world = slope(),
+      me = newSkier(0, 0, world, kind),
+      made = []
+    me.v.set(0, 0, 14)
+    let jumps = 0
+    const hop = () => {
+      jumps++
+      let up = 0
+      for (let i = 0; i < 300; i++) {
+        up = me.air ? up + 1 / 120 : up
+        step(me, { ...still, tuck: i < 40, about: me.air && Math.abs(up - 0.25) < 0.005 }, world, 1 / 120, (w, h, c) => {
+          assert.notEqual(w, 'crash', `${kind}, jump ${jumps}`)
+          if (w === 'trick') made.push(c)
+        })
+      }
+    }
+    hop()
+    assert.ok(me.fakie && behind(me) && me.v.length() > 8, `${kind} goes on backwards`)
+    hop()
+    assert.ok(!me.fakie && !behind(me) && me.v.length() > 8, `${kind} goes on forwards`)
+    assert.deepEqual(made.map((m) => [Math.abs(m.halves), m.landing]), [[1, 'clean'], [1, 'clean']])
+  }
+})
+test('a half spin with the trick button is skied away backwards too, and a bump does not turn you round', () => {
+  const { me } = jump((t, me) => (me.air && t > 0.45 ? { tuck: true, turn: 1 } : {}))
+  assert.ok(me.fakie && behind(me), String(me.yaw))
+  const bumps = slope(0.25, (z) => 0.4 * Math.sin(z / 4))
+  let flew = 0
+  for (let i = 0; i < 480; i++) {
+    step(me, still, bumps, 1 / 120)
+    flew += me.air
+    assert.ok(me.fakie)
+  }
+  assert.ok(flew > 20)
+})
+test('backwards the keys still turn you to the same side, and somebody who gets slow comes round to the front', () => {
+  for (const side of [1, -1]) {
+    const world = slope(),
+      { me } = jump(twice(0.15), { world })
+    const way = () => Math.atan2(me.v.x, me.v.z),
+      was = way()
+    for (let i = 0; i < 90; i++) step(me, { ...still, turn: 0.45 * side }, world, 1 / 120)
+    assert.ok((way() - was) * side > 0.2 && me.fakie, `${way() - was}`)
+    for (let i = 0; i < 1200 && me.v.length() > 0.2; i++) step(me, { ...still, back: true }, world, 1 / 120)
+    for (let i = 0; i < 60; i++) step(me, { ...still, back: true }, world, 1 / 120)
+    assert.ok(!me.fakie && Math.cos(me.yaw) > 0.3, `faces down the hill again: ${me.yaw}`)
+  }
+})
+test('whoever steers themselves across the way that they fly catches an edge, but not with a small turn or a stop', () => {
+  const steers = (turn, more) => jump(() => ({ turn, ...more })).heard.find((h) => h.what === 'crash')?.why
+  assert.equal(steers(1), 'edge')
+  assert.equal(steers(0.45), undefined)
+  assert.equal(steers(1, { back: true }), undefined)
+})

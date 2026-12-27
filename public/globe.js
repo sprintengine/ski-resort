@@ -9,13 +9,14 @@ import { drawn } from './glyphs.js'
 import { beside, dots, hand, model } from './model.js'
 import { pad } from './pads.js'
 import { facts, lastTime, titles } from './picker.js'
-import { bristles, THICK } from './relief.js'
+import { bristles, sample, THICK } from './relief.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
   ss = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
   ease = (rate, dt) => 1 - Math.exp(-rate * dt),
   soft = (t) => t * t * t * (t * (t * 6 - 15) + 10),
+  dive = (t) => t * t * (1.5 - 0.5 * t), // the same, but it is still going at the end, half as fast again as on average
   turned = (d) => ((((d + 180) % 360) + 360) % 360) - 180, // the short way round
   rad = Math.PI / 180
 const FOV = 26,
@@ -28,7 +29,8 @@ const FOV = 26,
   CLOSEST = 1.18,
   SPARKS = 44, // round each place
   SHIMMER = 1000 / 24, // milliseconds between two pictures while only the shimmer moves
-  SMOOTH = 1000 / 75 // and the least while the globe turns
+  SMOOTH = 9, // and the least while the globe turns, so that a screen with 60 or 90 pictures a second gets all of them, and one with 120 half
+  DIVE = 1.3 // seconds from the globe to a mountain
 // The countries round the mountains of the Alps, and where their names stand.
 const COUNTRIES = [
   ['Switzerland', 8.5, 46.0],
@@ -366,12 +368,14 @@ const make = (tag, className, ...inside) => {
   return o
 }
 
-// `stage` holds the canvas. `picked` is a promise of where somebody wants to ski, see model.js.
-export async function globe(stage) {
+// `stage` holds the canvas. `picked` is a promise of where somebody wants to ski, see model.js. `near(id, start)` hears of each place to
+// start that is looked at, and `left()` of going back to the globe.
+export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   const [shape, about, colours] = await Promise.all([load(), facts(), new THREE.TextureLoader().loadAsync('globe/colours.webp')]),
     canvas = stage.querySelector('canvas'),
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }),
     made = paint(gl, shape, Object.assign(colours, { flipY: false })),
+    ahead = sample(), // the shaders of the mountains, see relief.js
     { shared, shimmer } = made,
     still = new THREE.WebGLRenderTarget(1, 1, { samples: 4 }), // the picture of the earth that the shimmer is drawn over
     cam = new THREE.PerspectiveCamera(FOV, 1, 0.01, 12),
@@ -398,6 +402,7 @@ export async function globe(stage) {
     pinch = null,
     mountain = null, // the one that was looked at last: { id, el, ready }
     down = null, // the one that you are on the way to, or at
+    cover = null, // the last picture of the globe, while it goes on towards a mountain that is not there yet
     was = false, // whether the names of the mountains can be seen
     picked
   const pick = new Promise((done) => (picked = done))
@@ -462,13 +467,40 @@ export async function globe(stage) {
     } else visit(s.id)
   }
   const first = (all) => stops.find((s) => s.id === (all.some((a) => a.id === lately?.id) ? lately.id : all[0].id))
-  function fly(to, long = 1.4, then) {
+  function fly(to, long = 1.4, then, by = soft) {
     spin.lon = spin.lat = 0
-    trip = { t: calm.matches ? 1 : 0, long, then, from: { ...view }, to: { ...to, lon: view.lon + turned(to.lon - view.lon) } }
+    trip = { t: calm.matches ? 1 : 0, long, then, by, from: { ...view }, to: { ...to, lon: view.lon + turned(to.lon - view.lon) } }
     wake()
   }
 
   /* ---------- a mountain ---------- */
+  // The shapes of the mountains, as they come from the server. They are small, so all of them are fetched while you look at the globe.
+  const texts = new Map()
+  function textOf(id, priority = 'high') {
+    if (!texts.has(id)) {
+      const text = fetch(`relief/${id}.json`, { priority }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`relief/${id}.json ${r.status}`))))
+      texts.set(id, text)
+      text.catch(() => texts.delete(id)) // the network may come back
+    }
+    return texts.get(id)
+  }
+  async function fetchAll() {
+    if (navigator.connection?.saveData || !open) return
+    // The one from last time is likely to be the next one too, so it is even worked out.
+    const again = SHOWN.find((a) => a.id === lately?.id)
+    if (again && !down && !mountain) fetchOf(again.id)
+    for (const a of SHOWN) {
+      if (!open) return // somebody is at a mountain, which needs the network for itself
+      await textOf(a.id, 'low').catch(() => {})
+    }
+  }
+  // Every piece of work for a mountain waits for the next picture, and for the end of the way there, or the globe would not move smoothly.
+  const rest = () =>
+    new Promise((done) => {
+      const look = () => (trip && down && open ? setTimeout(look, 30) : done())
+      if (document.hidden) setTimeout(look, 30) // there are no pictures then
+      else requestAnimationFrame(() => setTimeout(look))
+    })
   // Begins to work a mountain out, so that it is there by the time that you are. Only one is kept.
   function fetchOf(id) {
     if (mountain?.id === id) return mountain
@@ -477,7 +509,7 @@ export async function globe(stage) {
     o.hidden = true
     o.tabIndex = -1
     stage.append(o)
-    const ready = model(o, null, { id, gl, back: rise, picked: (where) => picked(where) })
+    const ready = model(o, null, { id, gl, rest, text: textOf(id).catch(() => null), back: rise, near: (id, start) => !open && near(id, start), picked: (where) => picked(where) })
     // The old one goes afterwards, because the shaders that both of them have are kept that way.
     Promise.allSettled([ready, old?.ready]).then(([, before]) => {
       before.value?.free()
@@ -497,7 +529,10 @@ export async function globe(stage) {
     const { ready } = fetchOf(id)
     let there = false,
       model = null
-    const land = () => there && model && show(model)
+    const land = () => {
+      if (there && model) return show(model)
+      if (there) melt(0) // it still has to come
+    }
     ready.then(
       (m) => {
         model = m
@@ -506,17 +541,21 @@ export async function globe(stage) {
       (e) => {
         console.error(e)
         down = null
+        cover?.remove()
+        cover = null
         el.inert = false
         say('This mountain did not load. Try again in a while.')
         fly(s.near ? CLOSE : { ...view, z: range.first })
       },
     )
-    fly({ lon: s.globe[0], lat: s.globe[1], z: s.near ? 1.42 : 0.86 }, 1.5, () => {
+    fly({ lon: s.globe[0], lat: s.globe[1], z: s.near ? 1.42 : 0.86 }, DIVE, () => {
       there = true
       land()
-    })
+    }, dive)
   }
-  // The picture that is on the screen now stays there for a moment, comes nearer, and gives way to the next one.
+  // The picture that is on the screen now stays there for a moment, and gives way to the next one. On the way down it goes on coming nearer as fast
+  // as the globe did. The browser moves it by itself, so nothing that is still being done for the mountain can hold it up. While the mountain
+  // has not come it does not give way yet, and `show` lets it go.
   function melt(scale) {
     if (calm.matches) return
     const c = make('canvas', 'melt')
@@ -524,11 +563,20 @@ export async function globe(stage) {
     c.height = canvas.height
     c.getContext('2d').drawImage(canvas, 0, 0)
     canvas.after(c)
-    c.animate({ opacity: [1, 0], scale: [1, scale] }, { duration: 750, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' }).finished.finally(() => c.remove())
+    if (scale) return void c.animate({ opacity: [1, 0], scale: [1, scale] }, { duration: 750, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' }).finished.finally(() => c.remove())
+    const fast = (Math.log(range.far / range.near) * (view.z - down.from.z) * 1.5) / DIVE,
+      to = clamp(1 + fast * 0.4, 1.15, 2)
+    c.animate([{ scale: 1, easing: 'cubic-bezier(0.2, 0.6, 0.45, 1)' }, { scale: to, offset: 0.2, easing: 'ease-out' }, { scale: to * 1.12 }], { duration: 6000, fill: 'forwards' })
+    cover = c
   }
   function show(m) {
-    draw() // a canvas only keeps its picture until the end of the frame
-    melt(1.5)
+    if (!cover) {
+      draw() // a canvas only keeps its picture until the end of the frame
+      melt(0)
+    }
+    const c = cover
+    cover = null
+    c?.animate({ opacity: [1, 0] }, { duration: 650, easing: 'cubic-bezier(0.3, 0, 0.5, 1)', fill: 'forwards' }).finished.finally(() => c.remove())
     open = false
     el.hidden = true
     mountain.o.hidden = false
@@ -539,6 +587,7 @@ export async function globe(stage) {
   function rise() {
     if (!down) return
     const { id, from } = down
+    left()
     mountain.ready.then((m) => {
       m.draw()
       melt(0.75)
@@ -607,11 +656,13 @@ export async function globe(stage) {
       return
     }
     if (took < 200) pace = pace ? mix(pace, took, 0.12) : 16
-    if (pace > 27 && haste < 2) {
+    if (pace > 21 && haste < 2) {
       haste *= Math.SQRT2
       pace = 16
     }
-    if (shared.coarse.value !== haste) sharpen(haste)
+    // On the way down to a mountain nobody can count them.
+    const to = down ? Math.max(haste, Math.SQRT2) : haste
+    if (shared.coarse.value !== to) sharpen(to)
   }
   const target = new THREE.Vector3(),
     out = new THREE.Vector3(),
@@ -748,17 +799,17 @@ export async function globe(stage) {
   }
   function frame(now) {
     going = 0
-    if (!open) return
+    if (!open || cover) return
     const moves = trip || finger.down || pinch || push.x || push.y || push.in || keys.size || spin.lon || spin.lat || stale
     // The shimmer is slow, so it does not need every picture that the screen could show.
-    if (now - last < (moves ? SMOOTH : SHIMMER) - 2) return wake()
+    if (now - last < (moves ? SMOOTH : SHIMMER - 2)) return wake()
     keepUp(now - last, moves)
     const dt = Math.min((now - last) / 1000, 0.05)
     last = now
     let busy = false
     if (trip) {
       trip.t = Math.min(1, trip.t + dt / trip.long)
-      const t = soft(trip.t)
+      const t = trip.by(trip.t)
       for (const k in view) view[k] = mix(trip.from[k], trip.to[k], t)
       stale = true
       if (trip.t === 1) {
@@ -766,7 +817,7 @@ export async function globe(stage) {
         trip = null
         draw() // the names have to be there before one of them can have the focus
         then?.()
-        if (!open) return
+        if (!open || cover) return
       }
     } else if (!down) {
       const x = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) - push.x,
@@ -846,6 +897,7 @@ export async function globe(stage) {
     spin.lon = spin.lat = 0
     aimed = stopOf(e) || under(e.clientX, e.clientY, e.pointerType === 'mouse' ? 26 : 40)
     if (e.pointerType !== 'mouse') light(aimed)
+    if (aimed?.id) fetchOf(aimed.id)
     wake()
   })
   let trail = []
@@ -964,7 +1016,10 @@ export async function globe(stage) {
   view.z = range.first
   reachable()
   place()
-  await Promise.all([gl.compileAsync(made.scene, cam), gl.compileAsync(made.gold, cam)])
+  await Promise.all([made.scene, made.gold, ahead.scene].map((s) => gl.compileAsync(s, cam)))
+  // A graphics card only finishes a shader when something is drawn with it, so everything is drawn once while the title is still in front of it.
+  gl.render(ahead.scene, cam)
+  draw()
   return {
     picked: pick,
     show() {
@@ -974,10 +1029,11 @@ export async function globe(stage) {
       // It comes round from the west, so that everybody sees that it turns.
       if (!calm.matches) Object.assign(view, { lon: EUROPE[0] - 75, lat: 30, z: 0 })
       fly({ lon: EUROPE[0], lat: EUROPE[1], z: range.first }, 2.6)
+      setTimeout(fetchAll, 2700)
       draw()
     },
     spin(x, y, nearer = 0) {
-      if (down && !open) return mountain.ready.then((m) => m.spin(x, y))
+      if (down) return open ? undefined : mountain.ready.then((m) => m.spin(x, y))
       if (!x && !y && !nearer && !push.x && !push.y && !push.in) return
       Object.assign(push, { x, y, in: nearer })
       if (x || y || nearer) trip = null
@@ -994,6 +1050,7 @@ export async function globe(stage) {
       clearTimeout(soon)
       mountain?.ready.then((m) => m.free())
       made.free()
+      ahead.free()
       still.dispose()
       gl.dispose()
       gl.forceContextLoss()

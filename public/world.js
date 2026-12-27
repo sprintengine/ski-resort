@@ -577,6 +577,8 @@ export function obstacles() {
       built.add(list.flatMap((s) => s.parts || [s]))
       list.forEach(lay)
     },
+    // Puts parts in the way that are no building, so nobody has to keep clear of them who asks `clear`.
+    fence: (parts) => built.add(parts),
     plant(trees) {
       for (const t of trees) (hash.get(key(t)) || hash.set(key(t), []).get(key(t))).push(t)
     },

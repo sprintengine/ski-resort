@@ -200,7 +200,8 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0, blast = 0) {
         // Whoever falls on a roof lies on it, and not in the house.
         const over = world.roof?.(q.p.x, q.p.z),
           y = Math.max(world.height(q.p.x, q.p.z), over && q.was.y > over[0] - 0.35 ? over[0] : -Infinity) + q.r
-        if (q.p.y > y || !over) world.wall(q.p, 0.12, 0.2)
+        const out = q.p.y > y || !over ? world.wall(q.p, 0.12, 0.2) : null
+        if (out?.v) q.o.set(q.p.x - out.v.x * dt, q.p.y - out.v.y * dt, q.p.z - out.v.z * dt) // a train takes it along
         if (q.p.y < y) {
           q.p.y = y
           doll.flail = false

@@ -1,9 +1,12 @@
 // The people who get off a lift. They go out the way that you do, and then ski on down a run that begins there, so that nobody who has just
 // got off in front of you is gone a moment later. queue.js knows who was on which chair, so all of it follows from the clock and friends see
-// the same people. At the end of their way they stand at the side, until nobody can see them any more.
+// the same people. At the end of their way there is a lift, and arrivals.js takes them there. Where there is none they stand at the side, until nobody can
+// see them any more.
 import { chance, course, EXPERT, INTERMEDIATE, lane, late, LEVELS, lies, past, rate, read, STEP, wayDown } from './crowd.js'
 import { DAY, NIGHT } from './clock.js'
+import { about, FURTHER, LEAST, mouthOf, toLift } from './homing.js'
 import { lit } from './night.js'
+import { filled } from './queue.js'
 import { newTrail } from './tracks.js'
 import { besideWay, curve, SLIDE, slid } from './ways.js'
 const { atan2, hypot, max, min, sin, PI } = Math
@@ -21,6 +24,7 @@ const FAR = 900, // metres that they ski down
   FADE = 1.5, // seconds
   GATHER = 3, // seconds in which they are as fast as the run lets them be
   STOPS = 5, // and in which they come to rest at the end
+  ASKS = 70, // seconds before they are down in which they look for a place in a queue
   JUST = 1, // second. Whoever got off so lately was on the lift a moment ago, where everybody saw them.
   D = 0.2
 const clamp = (v, a, b) => max(a, min(b, v)),
@@ -65,7 +69,7 @@ function search(off, runs, { height, clear }, { reach, climb, roof, least }) {
       if (!link.every(open) || tightest(link) < 3) continue
       const down = [INTERMEDIATE, EXPERT]
         .filter((n) => n === EXPERT || LEVELS[n].joins.includes(run.colour || run.name))
-        .map((n) => ({ level: LEVELS[n], pts: wayDown(run, at, FAR, LEVELS[n].joins, main, 0).pts }))
+        .map((n) => ({ level: LEVELS[n], pts: wayDown(run, at, FAR, LEVELS[n].joins, main, 0).pts, on: (k) => wayDown(run, at, FAR + FURTHER, LEVELS[n].joins, main, k).pts }))
         .filter(({ pts }) => pts.length * 1.5 > least)
       if (!down.length) break
       const aim = atan2(a[0] - x0, a[1] - z0)
@@ -104,20 +108,26 @@ function timed(way, level, height, clear) {
 // Where they walk out first, `afoot(secs)` says how far along it they are and how much of what they ride is in their hands, as [metres, gear].
 // `lines` are the queues that they ski past, as for the crowd. `step` calls `show` with everybody who is on their way, with where they are in `p`,
 // as it is for the people of crowd.js.
-export function departures({ tops, runs, height, clear, lines = [], sure = () => true }) {
+// `queues` are the lifts that they go to, and `inflow()` answers with what arrivals.js has made of them.
+export function departures({ tops, runs, height, clear, lines = [], queues = [], inflow = () => null, sure = () => true }) {
   const open = runs.filter((r) => r.name !== 'shelf'),
     list = tops.map((q) => ({ ...q, x: q.off.pts.at(-1)[0], z: q.off.pts.at(-1)[1], ways: null })),
     on = new Map(),
+    mouths = queues.map((q) => ({ ...mouthOf(q, height), line: filled(q.lanes) })),
     [A, B, C] = [0, 1, 2].map(() => [0, 0, 0, 0]),
     [X, Z, P, F] = [0, 1, 2, 3].map(() => [0, 0])
   function find(q) {
     const ways = waysFrom(q.off, open, { height, clear }).map(({ run, link, down }) => {
-      const each = down.map(({ level, pts }) => {
+      const each = down.map(({ level, pts, on }) => {
+        let goes = null
+        for (let k = 0; k < (mouths.length ? 3 : 0) && !goes; k++) goes = toLift(past(on(k), lines), mouths, FAR, { height, clear })
+        if (goes) pts = goes.pts
         const room = pts[0][2],
           way = [...link.slice(0, -1).map(([x, z], k) => [x, z, max(0.2, (room * k) / link.length)]), ...pts],
           round = past(way, lines)
         // They begin where the lift lets them go, whatever is there.
-        return timed(round[0] === way[0] ? round : way, level, height, clear)
+        const ends = timed(round[0] === way[0] ? round : way, level, height, clear)
+        return goes ? Object.assign(ends, { to: goes.to, trek: about(goes.pts, mouths[goes.to]) }) : ends
       })
       return Object.assign(each, { lit: lit(run) })
     })
@@ -145,6 +155,7 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
     p.still = 0
     p.gear = gear
     p.d = d
+    p.left = 1e9
     if (d <= off.long) {
       const at = besideWay(off, d, o.seat)
       to[0] = at.x
@@ -161,6 +172,7 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
       w = g - (o.ends - stops / 2),
       m = w <= 0 ? g : o.ends - stops / 2 + (w < stops ? w - (w * w) / (2 * stops) : stops / 2)
     p.still = smooth(0, stops, w)
+    p.left = stops - w // seconds until they stand still
     read(way, m + STEP, 0, X)
     read(way, m + STEP, 1, Z)
     read(way, m + STEP, 2, P)
@@ -171,7 +183,7 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
       begins = besideWay(off, off.long, o.seat),
       [x, z] = off.pts.at(-1),
       beside = -(begins.x - x) * Math.cos(begins.yaw) + (begins.z - z) * sin(begins.yaw),
-      aside = mix(mix(beside, turns, smooth(0, 7, s)), o.side * o.edge * room, p.still)
+      aside = mix(mix(beside, turns, smooth(0, 7, s)), -o.side * o.edge * room, p.still)
     to[0] = X[0] - (Z[1] / l) * aside
     to[1] = Z[0] + (X[1] / l) * aside
     to[2] = X[1] / l
@@ -187,7 +199,7 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
       way = each[luck(1) < 0.35 ? each.length - 1 : 0],
       [thin, wide] = way.level.wide
     return {
-      ...{ top, way, level: way.level, outfit, seat: side, at: sec - ago, ends: way.long * mix(way.long > 40 ? 0.7 : 0.4, 1, luck(6)), stays: 4 + 10 * luck(7) },
+      ...{ top, way, level: way.level, outfit, seat: side, at: sec - ago, ends: way.long * (way.to === undefined ? mix(way.long > 40 ? 0.7 : 0.4, 1, luck(6)) : 1), stays: 4 + 10 * luck(7) },
       ...{ ph: luck(2) * 2 * PI, sway: luck(3) * 2 - 1, wide: mix(thin, wide, luck(4)), side: luck(5) < 0.5 ? -1 : 1, edge: 0.55 + 0.45 * luck(8) },
       ...{ trail: newTrail(), in: false, over: false, leaves: false, there: 0, aside: 0 },
       p: { across: [0, 0], plough: 0, slip: 0, brake: 0, still: 0, down: 0 },
@@ -223,9 +235,25 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
           pace = rate(o, sec),
           { p } = o
         place(o, t, B)
-        const [x, z, dx, dz] = B,
+        const { way } = o,
+          [x, z, dx, dz] = B,
           { still, off, room, gear } = p,
           d = hypot(x - eye.x, z - eye.z)
+        // Whoever comes to a lift asks for a place in its queue in good time, and goes there once they have come to rest.
+        if (o.gone) {
+          if (sec - o.at > o.top.most) on.delete(key)
+          continue
+        }
+        if (way.to !== undefined && !o.slot && p.left < ASKS && !(sec < o.asks)) {
+          o.asks = sec + 1
+          o.slot = inflow()?.claim(way.to, max(0, p.left) + LEAST + way.trek, o.outfit)
+        }
+        if (o.slot && p.left <= 0 && !p.down) {
+          if (!o.in) Object.assign(p, { x, z, yaw: atan2(dx, dz) + o.side * 1.25 })
+          inflow().sets(Object.assign(o, { there: o.in ? o.there : 0 }), o.slot)
+          o.gone = true
+          continue
+        }
         if (still < 1) o.rest = t
         const over = t - (o.rest ??= t - o.stays) >= o.stays // they have stood there for as long as they meant to
         if (!o.in) {
@@ -243,7 +271,7 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
         }
         // And nobody disappears.
         const s = over || d > AWAY ? seen(x, z) : 1,
-          fades = s < 0 || (over && s > 0 && (o.leaves ||= d > SMALL || tired(x, z)))
+          fades = s < 0 || (over && s > 0 && (o.leaves ||= tired(x, z)))
         o.there = min(1, o.there + (fades ? -dt : dt) / FADE)
         if (!s || (fades && o.there <= 0)) {
           o.in = false
@@ -268,12 +296,13 @@ export function departures({ tops, runs, height, clear, lines = [], sure = () =>
         p.speed = (hypot(C[0] - A[0], C[1] - A[1]) / (2 * D)) * pace
         p.down = 0
         p.pull = clamp(Math.atan((p.speed * turn * pace) / D / 9.8), -0.9, 0.9) * go
-        p.skid = clamp((turn / D) * pace * o.level.swing, -0.5, 0.5) * go + o.side * 1.25 * min(1, o.ends / 3) * smooth(0.15, 0.85, still) // less for those who stop at once
+        p.skid = clamp((turn / D) * pace * o.level.swing, -0.5, 0.5) * go
+        // They swing their skis across the hill as they stop. Whoever stops at once does so less.
+        p.skid += wrap(atan2(dx, dz) + o.side * 1.25 * min(1, o.ends / 3) - y1 - turn / 2) * smooth(0.7, 1, still)
         p.yaw = y1 + turn / 2 + p.skid
         p.crouch = (0.2 + 0.45 * Math.abs(p.pull)) * go + 0.06
-        // A snowball can knock them over once they are clear of the lift.
         o.now = sec
-        o.open = p.d > o.top.off.long && !gear
+        o.open = true // a snowball can knock them over
         if (o.hit) lies(o.hit, sec, p)
         show(o)
       }

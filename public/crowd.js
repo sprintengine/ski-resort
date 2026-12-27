@@ -1,7 +1,9 @@
 // The other people on the mountain: which runs they take, how well they ski, and where each of them is. All of that follows from the
 // shared clock alone, so that friends see the same people in the same places. This draws nothing, so it can be tested by itself.
+import { about, FURTHER, mouthOf, toLift } from './homing.js'
+import { filled } from './queue.js'
 import { hypot } from './sums.js'
-export const VERSION = 3 // of the crowd. Two games only agree about who number 17 is if they have the same one.
+export const VERSION = 4 // of the crowd. Two games only agree about who number 17 is if they have the same one.
 export const STEP = 0.5 // seconds between the entries of a course
 const TAU = Math.PI * 2,
   D = 0.2, // seconds between the spots that a speed and a turn are measured from
@@ -330,6 +332,8 @@ export function read({ T, count }, g, k, to) {
 const SLOWS = 5, // seconds in which someone comes to rest,
   DROPS = 2, // or in which a fall stops them,
   STARTS = 5, // and in which they get going again
+  LEAVES = 13, // seconds in which they come back from the side of the run, where they stood
+  ACROSS = 1.25, // radians that the skis of somebody who stands point away from the way down
   RISE = 2.4, // seconds that it takes to get up
   LYING = 0.8 // seconds until someone who falls lies down
 // Somebody who skis down a course again and again. `lead` is who they follow, and `k` is their place behind them. Only somebody with a free
@@ -352,20 +356,26 @@ export function person(i, way, level = LEVELS[INTERMEDIATE], lead = null, k = 0)
     wide: mix(...level.wide, r(6)),
     share: mix(...level.share, r(8)),
     ph: TAU * r(7),
-    // They rest at the edge that is nearer. Whoever is on a board stands so that their heels are up the hill there: with the right foot in front
+    // They rest at the edge that is nearer, and turn towards it as they stop: to their left where this is more than 0. Whoever is on a board stands so that their heels are up the hill there: with the right foot in front
     // where this is less than 0.
-    side: sway < 0 ? -1 : 1,
+    side: sway < 0 ? 1 : -1,
     edge: 0.55 + 0.45 * r(13),
     // Every lap takes as long as the last one, so that the clock alone tells which lap it is.
-    ...((lap) => ({ lap, from: r(10) * lap }))(waits + moves + holds.reduce((a, b) => a + b + (SLOWS + STARTS) / 2, (SLOWS + STARTS) / 2) + 16 + 34 * r(14)),
+    // `done` is how far into it they are down and have come to rest.
+    ...((done, lap) => ({ done, lap, from: r(10) * lap }))(
+      ...((done) => [done, done + 16 + 34 * r(14)])(waits + moves + holds.reduce((a, b) => a + b + (SLOWS + STARTS) / 2, (SLOWS + STARTS) / 2)),
+    ),
   }
 }
 // How far somebody is in the seconds of their course, `u` seconds into a lap, and how still they stand, from 0 to 1. `down` is 0 for
-// somebody on their feet. It goes to 1 as they fall and to 2 as they get up again.
+// somebody on their feet. It goes to 1 as they fall and to 2 as they get up again. `edge` is how far they have moved to the side of the run for a
+// stop, and `sets` for how many seconds they have been getting going again, or -1.
 function progress(o, u, lap, to) {
   let m = u - o.waits
   to.still = to.down = 0
   to.drop = false
+  to.edge = 1 - smooth(0, LEAVES, m)
+  to.sets = m > 0 && m < STARTS ? m : -1
   if (m < STARTS) {
     m = Math.max(0, m)
     to.still = 1 - m / STARTS
@@ -383,6 +393,7 @@ function progress(o, u, lap, to) {
     if (w <= 0) break
     if (w >= slows + hold + STARTS) {
       m -= hold + (slows + STARTS) / 2
+      if (!falls) to.edge = Math.max(to.edge, 1 - smooth(0, LEAVES, w - slows - hold))
       continue
     }
     to.drop = falls
@@ -390,13 +401,17 @@ function progress(o, u, lap, to) {
     if (w < slows) {
       m = at + w - (w * w) / (2 * slows)
       to.still = w / slows
+      if (!falls) to.edge = Math.max(to.edge, smooth(0, 1, to.still))
     } else if (w < slows + hold) {
       m = at + slows / 2
       to.still = 1
+      if (!falls) to.edge = 1
     } else {
       const v = w - slows - hold
       m = at + slows / 2 + (v * v) / (2 * STARTS)
       to.still = 1 - v / STARTS
+      to.sets = v
+      if (!falls) to.edge = Math.max(to.edge, 1 - smooth(0, LEAVES, v))
     }
     break
   }
@@ -404,17 +419,18 @@ function progress(o, u, lap, to) {
   if (w > 0) {
     m = o.moves - SLOWS / 2 + (w < SLOWS ? w - (w * w) / (2 * SLOWS) : SLOWS / 2)
     to.still = Math.min(1, w / SLOWS)
+    to.edge = Math.max(to.edge, smooth(0, 1, to.still))
   }
   to.m = m
 }
-const fallen = (t, long) => (t <= 0 ? 0 : t < long - RISE ? Math.min(1, t / LYING) : t < long ? 1 + (t - long + RISE) / RISE : 0)
+export const fallen = (t, long) => (t <= 0 ? 0 : t < long - RISE ? Math.min(1, t / LYING) : t < long ? 1 + (t - long + RISE) / RISE : 0)
 const X = [0, 0],
   Z = [0, 0],
   P = [0, 0],
   F = [0, 0]
 // A place on their way: along the course, and out to the side in linked turns. The turns are rounder than a wave, because an edge holds
 // one curve and then quickly changes to the other. They are fastest just after they point straight down.
-function spot(o, m, still, drop, to) {
+function spot(o, m, still, edge, to) {
   const { way, level } = o
   let g = o.first + m * o.pace
   read(way, g, 0, X)
@@ -436,7 +452,7 @@ function spot(o, m, still, drop, to) {
       (0.85 + 0.15 * Math.sin(phi * 0.137 + o.i)),
     turns = (Math.sin(phi) + 0.03 * Math.sin(3 * phi)) * big + o.sway * Math.max(0, room - big),
     // Whoever stops moves to the side, but beginners do not think of that, and nobody who falls does.
-    w = clamp(mix(turns, o.side * o.edge * room, still * (drop ? 0 : level.tidy)), -room, room)
+    w = clamp(mix(turns, -o.side * o.edge * room, edge * level.tidy), -room, room)
   to[0] = X[0] - (Z[1] / l) * w
   to[1] = Z[0] + (X[1] / l) * w
   to[2] = phi
@@ -470,7 +486,7 @@ export function rate(o, sec) {
 // given the same four numbers shows the same. It answers false when nothing comes of it, because they are down already or have only
 // just got up. `ok(x, z)` can say that a place is none to slide to.
 const PEACE = 10 // seconds in which they are back on their own line at the latest
-export const AGAIN = 20 // seconds from one knock to the next, which the server keeps to as well, or a friend would not hear of it
+export const AGAIN = 5 // seconds from one knock to the next, which the server keeps to as well. Nobody is on their feet again sooner.
 // Whether `knock` could do it now. `p` is where they are, as `at` gives it.
 export const stands = (o, sec, p) => !p.down && !(o.hit && sec < o.hit.since + AGAIN)
 export function knock(o, sec, dx, dz, ok = () => true) {
@@ -495,7 +511,9 @@ export function fell(o, p, sec, dx, dz, ok = () => true) {
   if (over) far = Math.min(far, Math.max(0, (over > 0 ? p.room - p.off : p.room + p.off) / Math.abs(over)))
   while (far > 0.5 && !ok(p.x + (gx / go) * far, p.z + (gz / go) * far)) far -= 1
   if (far <= 0.5) far = 0
+  const left = o.hit ? drawn(o.hit, sec) : [0, 0]
   o.hit = {
+    ...{ x0: left[0], z0: left[1] },
     ...{ at: sec - behind, down: down + behind, since: sec, v },
     x: go ? (gx / go) * far : 0,
     z: go ? (gz / go) * far : 0,
@@ -503,12 +521,19 @@ export function fell(o, p, sec, dx, dz, ok = () => true) {
   }
 }
 const spots = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0, 0, 0]),
-  how = [0, 1, 2].map(() => ({ m: 0, still: 0, down: 0, drop: false }))
+  how = [0, 1, 2].map(() => ({ m: 0, still: 0, down: 0, drop: false, edge: 0, sets: -1 }))
 // Where somebody is at a time, in `out`. `near(x, z)` limits the work to those who are close enough, and it answers false for the others.
 export function at(o, sec, out, near = null) {
   const behind = late(o, sec),
     time = sec - behind + o.from - o.after
   return place(o, sec, Math.floor(time / o.lap), time - Math.floor(time / o.lap) * o.lap, rate(o, sec), out, near)
+}
+// How many seconds it is until somebody is down and stands still, and which lap that is. Less than 0 is how long ago it was.
+export function restsIn(o, sec, to) {
+  const time = sec - late(o, sec) + o.from - o.after
+  to.lap = Math.floor(time / o.lap)
+  to.left = o.done - (time - to.lap * o.lap)
+  return to
 }
 // The last place of a lap, where they stand until they set off on the next one.
 export const ends = (o, lap, sec, out) => place(o, sec, lap, o.lap - 0.001, 0, out, null)
@@ -524,12 +549,12 @@ function place(o, sec, lap, u, pace, out, near) {
   progress(o, Math.max(0, u - D), lap, a)
   progress(o, Math.min(o.lap, u + D), lap, c)
   for (const h of how) h.still = smooth(0, 1, h.still)
-  spot(o, a.m, a.still, a.drop, A)
-  spot(o, b.m, b.still, b.drop, B)
-  spot(o, c.m, c.still, c.drop, C)
+  spot(o, a.m, a.still, a.edge, A)
+  spot(o, b.m, b.still, b.edge, B)
+  spot(o, c.m, c.still, c.edge, C)
   // Somebody who does not move still faces some way: the one in which the run goes there.
-  spot(o, b.m - 0.05, b.still, b.drop, E)
-  spot(o, b.m + 0.05, b.still, b.drop, H)
+  spot(o, b.m - 0.05, b.still, b.edge, E)
+  spot(o, b.m + 0.05, b.still, b.edge, H)
   const tx = (H[0] - E[0]) * 0.4,
     tz = (H[1] - E[1]) * 0.4,
     y1 = Math.atan2(B[0] - A[0] + tx, B[1] - A[1] + tz),
@@ -557,22 +582,33 @@ function place(o, sec, lap, u, pace, out, near) {
   // Beginners go down in a snowplough, and push it out further where they turn and where it is steep. The others skid a little, the more
   // the harder they turn, and everybody comes to rest across the hill.
   out.plough = level.plough ? (0.5 + 0.45 * clamp(Math.abs(turn) * 1.1 + (v - 2.4) * 0.15, 0, 1)) * smooth(0.95, 0.4, still) : 0
-  out.skid = clamp(turn * pace * level.swing, -0.5, 0.5) * go + o.side * 1.25 * smooth(0.15, 0.85, still)
-  const ahead = y1 + wrap(y2 - y1) / 2
-  // On a board beginners slide down on the edge under their heels, with the board across the run, and drift to and fro as a leaf falls.
-  out.slip = o.kind === BOARD && level.plough ? 1 : 0
+  const ahead = y1 + wrap(y2 - y1) / 2,
+    // They swing their skis across the hill only as they come to a stop, and point them down it again before they are fast.
+    rest = wrap(Math.atan2(B[5], B[6]) + o.side * ACROSS - ahead) * smooth(0.55, 1, still)
+  out.skid = clamp(turn * pace * level.swing, -0.5, 0.5) * go + rest
+  // There is no snowplough on a board. Beginners brake with a little of a skid instead, and lean on the edge of each turn.
+  out.slip = o.kind === BOARD && level.plough ? smooth(0.95, 0.4, still) : 0
   if (out.slip) {
-    const run = Math.atan2(B[5], B[6])
     out.plough = 0
-    out.skid = wrap(run + o.side * 1.2 + 0.3 * wrap(ahead - run) - ahead)
-    out.pull = o.side * (0.3 + 0.2 * Math.min(1, Math.abs(turn))) * go
+    out.skid = rest + clamp(turn * 0.6, -0.3, 0.3) * go
+    out.pull = clamp(turn * 0.8, -0.35, 0.35) * go
   }
+  // A few pushes get them going.
+  const { sets } = b
+  out.push = sets < 0 || o.kind === SLEDGE ? 0 : smooth(0.4, 1, sets) * (1 - smooth(STARTS * 0.6, STARTS, sets)) * pace
+  out.stride = Math.max(0, sets) * 0.75
   out.brake = o.kind === SLEDGE ? smooth(0, 0.25, still) * smooth(1, 0.8, still) : 0
   out.yaw = ahead + out.skid
   // They sink into a turn and rise between two of them, which is when the weight goes from one ski to the other.
   out.crouch = (level.plough ? 0.16 + 0.12 * Math.abs(pull) : 0.2 + 0.45 * Math.abs(pull)) * go + 0.06
   if (hit) lies(hit, sec, out)
   return true
+}
+// How far from their own line a knock still has somebody.
+function drawn(hit, sec) {
+  const p = { x: 0, z: 0, off: 0, room: 1e9, across: [0, 0], yaw: 0, skid: 0, speed: 0 }
+  lies(hit, sec, p)
+  return [p.x, p.z]
 }
 // Moves `out` from where somebody would be to where a knock has thrown them, and says how far down they are.
 export function lies(hit, sec, out) {
@@ -581,9 +617,18 @@ export function lies(hit, sec, out) {
   if (t >= 0 && t < up) out.down = fallen(t, up)
   const back = clamp((hypot(hit.x, hit.z) * 1.5) / (0.4 * Math.max(2, hit.v)), 4, PEACE),
     k = t < 0 ? 0 : (t < hit.slide ? 1 - (1 - t / hit.slide) ** 2 : 1) * (1 - smooth(up, up + back, t))
-  out.x += hit.x * k
-  out.z += hit.z * k
-  out.off += (hit.x * out.across[0] + hit.z * out.across[1]) * k
+  // They may still have been on their way back from the last one.
+  const was = t < 0 ? 0 : 1 - smooth(up, up + back, t),
+    x = hit.x * k + (hit.x0 || 0) * was,
+    z = hit.z * k + (hit.z0 || 0) * was
+  out.x += x
+  out.z += z
+  out.off += x * out.across[0] + z * out.across[1]
+  if (t > up && was) {
+    const e = 0.05,
+      gone = (smooth(up, up + back, t + e) - smooth(up, up + back, t - e)) / (2 * e)
+    steer(out, -(hit.x + (hit.x0 || 0)) * gone, -(hit.z + (hit.z0 || 0)) * gone)
+  }
   // The run may be narrower where they ski on than it was where they lay.
   const over = out.off - clamp(out.off, -out.room, out.room)
   if (t >= up && over) {
@@ -593,11 +638,19 @@ export function lies(hit, sec, out) {
   }
 }
 
+// Whoever is moved to the side as well, by `vx` and `vz` metres a second, points their skis where they then go. Nobody slides sideways.
+export function steer(p, vx, vz) {
+  const way = p.yaw - p.skid,
+    u = Math.sin(way) * p.speed + vx,
+    v = Math.cos(way) * p.speed + vz
+  p.yaw += clamp(wrap(Math.atan2(u, v) - way), -0.7, 0.7) * smooth(0.4, 1.6, p.speed)
+}
+
 /* ---------- everybody ---------- */
 // Who is out today. `ways` are the lines through the trees, which only a few of the best skiers take, and `clear(x, z, r)` says whether a
-// place is free of buildings. `lines` are the queues that they ski past. Each course is worked out once for everybody who takes it, and
+// place is free of buildings. `lines` are the queues that they ski past, and `queues` those that they go to at the end, as { lanes }. Each course is worked out once for everybody who takes it, and
 // `breathe` is called between two of them.
-export async function populate(count, { runs, ways = [], height, clear, lines = [], breathe = () => {} }) {
+export async function populate(count, { runs, ways = [], height, clear, lines = [], queues = [], breathe = () => {} }) {
   const open = runs.filter((r) => r.name !== 'shelf' && r.pts.length > 60).map((run) => ({ run, metres: lane(run).length * 1.5 })),
     all = open.map(({ run }) => run),
     made = new Map(),
@@ -616,6 +669,21 @@ export async function populate(count, { runs, ways = [], height, clear, lines = 
       for (const b of list) b.upTo = sum += b.drawn
       return { list, sum }
     }),
+    mouths = queues.map((q) => ({ ...mouthOf(q, height), line: filled(q.lanes) })),
+    // A way as far as the lift that it comes to, and the course down it.
+    down = (long, short, far, level) => {
+      let goes = null
+      // Where the way parts, the other branch may come to one.
+      for (let k = 0; k < (mouths.length ? 3 : 0) && !goes; k++) goes = toLift(past(long(k), lines), mouths, far, { height, clear })
+      const way = course({ pts: goes?.pts || past(short(), lines) }, height, level, clear)
+      return goes ? Object.assign(way, { to: goes.to, trek: about(goes.pts, mouths[goes.to]) }) : way
+    },
+    // The same for a line through the trees, which is only cut short after it has come out of them.
+    wild = (path, level) => {
+      const goes = mouths.length ? toLift(path.pts, mouths, 1e9, { height, clear }) : null,
+        ends = goes && goes.pts.length > path.end + 6
+      return Object.assign(course(ends ? { ...path, pts: goes.pts } : path, height, level, clear), ends && { to: goes.to, trek: about(goes.pts, mouths[goes.to]) })
+    },
     folk = []
   // Every way down that is gentle enough for a sledge, all the way: over the runs that follow, or at least to the end of this one. Where only the
   // last part of a run is gentle they sledge there, and there are never more of them than there is room for.
@@ -647,13 +715,18 @@ export async function populate(count, { runs, ways = [], height, clear, lines = 
       level = LEVELS[l] || SLEDGERS,
       line = l === EXPERT && ways.length && chance(i, 61) < 0.14 ? ways[Math.floor(chance(i, 62) * ways.length)] : null,
       { list, sum } = begins[l],
-      where = chance(i, 63) * sum,
-      b = line ? null : list.find((b) => b.upTo > where) || list.at(-1),
-      way = line
-        ? once(line, () => course(through(line.path, all), height, { ...level, speed: [5, 9, 4.5, 8] }, clear))
-        : once(`${l} ${all.indexOf(b.run)} ${b.from}`, () =>
-            course({ pts: past((b.down || wayDown(b.run, b.from, level.far, level.joins, all, b.pick)).pts, lines) }, height, level, clear),
-          )
+      // Where the first choice leads to no lift, most of them know a better one.
+      choice = (k) => {
+        const where = chance(i, k) * sum,
+          b = list.find((b) => b.upTo > where) || list.at(-1),
+          from = (far, k) => (b.down || wayDown(b.run, b.from, far, level.joins, all, b.pick + k)).pts
+        return once(`${l} ${all.indexOf(b.run)} ${b.from}`, () => down((k) => from(level.far + FURTHER, k), () => from(level.far, 0), level.far, level))
+      }
+    let way = line ? once(line, () => wild(through(line.path, all), { ...level, speed: [5, 9, 4.5, 8] })) : choice(63)
+    if (!line && mouths.length && way.to === undefined) {
+      const other = choice(64)
+      if (other.to !== undefined) way = other
+    }
     await breathe()
     const lead = person(i, way, level),
       comes = 8 + 5 * Math.max(0, i / count - 0.08) ** 0.8
@@ -694,11 +767,16 @@ export function swerve(o, p, players, dt, line = []) {
       want = (fits(one) || !fits(other) ? one : other) * Math.min(1, soon * 2)
     }
   want = clamp(want, Math.min(0, -p.room - p.off), Math.max(0, p.room - p.off))
-  o.aside = was + (want - was) * (1 - Math.exp(-(want ? 2.2 : 0.7) * dt))
+  // Nobody goes to the side faster than their skis take them there.
+  const reach = Math.max(0.8, p.speed * 0.45) * dt
+  o.aside = was + clamp((want - was) * (1 - Math.exp(-(want ? 2.2 : 0.7) * dt)), -reach, reach)
   if (p.room - Math.abs(p.off) > -0.01) o.aside = clamp(o.aside, -p.room - p.off, p.room - p.off)
   p.x += rx * o.aside
   p.z += rz * o.aside
   p.off += o.aside
+  if (dt) o.drift = mix(o.drift || 0, clamp((o.aside - (o.sided ?? o.aside)) / dt, -6, 6), 1 - Math.exp(-5 * dt))
+  o.sided = o.aside
+  steer(p, rx * (o.drift || 0), rz * (o.drift || 0))
 }
 
 // Those who are near each other make room as well, so that nobody goes through anybody. It looks a moment ahead, and the faster one goes to
@@ -734,7 +812,7 @@ export function spread(near, dt) {
         // To the side of their own way that is away from the other one, and always the same side when they are right in line.
         const side = (mx * across[0] + mz * across[1]) * (o === a ? -1 : 1),
           to = Math.abs(side) > 0.05 ? Math.sign(side) : o === a ? -1 : 1
-        o.aside = clamp((o.aside || 0) + to * push * (o === fast ? 1.4 : 0.6), -4, 4)
+        o.aside = clamp((o.aside || 0) + to * Math.min(push * (o === fast ? 1.4 : 0.6), Math.max(1, o.p.speed * 0.4) * dt), -4, 4)
       }
     }
   }
@@ -751,7 +829,7 @@ export function attend(o, sec, open, p, { seen, near, anew, dt, tired = () => fa
   const behind = late(o, sec),
     time = sec - behind + o.from - o.after,
     lap = Math.floor(time / o.lap),
-    want = open(o, sec - (time - lap * o.lap)) ? lap : null
+    want = open(o, sec - (time - lap * o.lap)) && o.went !== lap ? lap : null
   if (anew) {
     o.on = want
     o.there = 1

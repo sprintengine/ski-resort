@@ -330,12 +330,13 @@ async function begin() {
     }
   farAt = coarse(far.map((m) => ({ ...m, H: m.H.slice() }))) // the page is given the other copy
   postMessage({ first }, buffers([first.lines, first.roads, far, pictures]))
+  load() // what was asked for in the meantime
 }
 
 // The page sends the pieces that it needs, the nearest first, and then the ones that it may need soon. A new list takes the
 // place of the last one.
 const packed = new Map(), // pieces as they came, by name, or the promise of one
-  AT_ONCE = 4,
+  AT_ONCE = 8,
   KEEP = 60
 let need = [],
   soon = [],
@@ -343,6 +344,7 @@ let need = [],
   busy = '',
   loading = 0
 function load() {
+  if (!farAt) return // nothing is known of the place yet
   for (const key of [...need, ...soon]) {
     if (loading >= AT_ONCE) return
     if (packed.has(key)) continue
@@ -387,6 +389,8 @@ async function work() {
 }
 onmessage = ({ data: m }) => {
   if (m.stands) return (stands = m.stands) // it comes before the first list
+  // Before there is a game, pieces are only fetched. They are worked out later, once the stands are known.
+  if (m.ahead) return (soon = m.ahead), load()
   soon = m.soon
   need = m.need.filter((k) => k !== busy)
   load()

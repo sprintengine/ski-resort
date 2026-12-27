@@ -1,8 +1,10 @@
 // The people who ski down to a lift and join its queue. queue.js knows when each of them comes to the end of it, so they set off just early
 // enough, some hundred metres up a run that ends there. Where no run does, they come along the street. All of it follows from the
-// clock, so friends see the same people.
+// clock, so friends see the same people. Whoever is at the end of their own way down comes here as well: they ask for a place in the queue with `claim` while
+// they are still skiing, and get that of somebody who has not set out yet. With `sets` they go there.
 import { chance, course, lane, late, LEVELS, lies, INTERMEDIATE, EXPERT, past, rate, read, STEP } from './crowd.js'
-import { coming, filled, SKI, spot } from './queue.js'
+import { LEAST, setOut } from './homing.js'
+import { comesIn, coming, filled, named, SKI, spot } from './queue.js'
 import { lit } from './night.js'
 import { newTrail } from './tracks.js'
 import { curve } from './ways.js'
@@ -15,7 +17,11 @@ const FAR = 480, // metres that they come down
   SMALL = 220, // metres from which nobody notices that somebody was not there before
   FADE = 1.5, // seconds
   CATCHES = 48, // and those that somebody who falls needs, to be back in time for the queue
-  D = 0.2
+  D = 0.2,
+  SURE = 0.7, // seconds before somebody is in the queue in which it is certain whether they have been seen on their way
+  AHEAD = 170, // seconds that somebody may know their place in a queue before they are there,
+  WAITS = 45, // and how long they would stand there and wait for one
+  WAY = 100 // seconds before they come to it from which on nobody else may be on their way to a place in the queue, because they could be seen
 const clamp = (v, a, b) => max(a, min(b, v)),
   wrap = (a) => atan2(sin(a), Math.cos(a))
 
@@ -103,9 +109,10 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
   const list = queues.map((q) => {
       const l = q.lanes[0],
         { x, z } = spot(l, l.far.at(-1))
-      return { ...q, x, z, ways: null }
+      return { ...q, who: q.who || new Map(), x, z, ways: null }
     }),
     on = new Map(),
+    own = new Set(), // those who have come from a way of their own
     A = [0, 0],
     B = [0, 0],
     C = [0, 0]
@@ -156,9 +163,132 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
     o.p.across[0] = -Z[1] / l
     o.p.across[1] = X[1] / l
   }
+  // How many seconds it is until it is somebody's turn to be at the end of the queue.
+  const until = (q, { p }) => comesIn(p, q.now())
+  // A place in the queue of a lift for somebody who can be there in `takes` seconds or later, or nothing. The place is taken from then on.
+  function claim(n, takes, outfit, waits = WAITS, only = null) {
+    const q = list[n]
+    let best = null
+    for (const l of only ? [only] : q.lanes)
+      for (const { p, left } of coming(q.now(), l.side, Math.min(AHEAD, takes + waits), q.hours)) {
+        if (left < takes || (best && left >= best.left)) continue
+        const name = named(p, l.side)
+        if (q.who.has(name) || (left < WAY && shown(n, l, p))) continue
+        best = { n, p, left, lane: l, side: l.side, name }
+      }
+    if (best) q.who.set(best.name, outfit)
+    return best
+  }
+  const shown = (n, l, p) => on.get(`${n} ${p.came} ${p.after} ${list[n].lanes.indexOf(l)}`)?.in
+  // They do not come after all, and nobody else takes their place.
+  const gives = (slot) => slot && list[slot.n].who.set(slot.name, null)
+  // Somebody who stands at `p` goes to the queue now, or as soon as it is time for the place that they have. `o` is dressed in `outfit`, and `slot` is what `claim` gave.
+  function sets(o, slot, n = slot.n) {
+    const { p } = o,
+      it = {
+        ...{ to: n, slot, path: null, outfit: o.outfit, side: o.side, level: o.level, trail: o.trail, there: o.there, in: o.there > 0, aside: 0 },
+        ...{ x: p.x, z: p.z, yaw: p.yaw, goes: null, step: {} },
+        p: { x: p.x, z: p.z, yaw: p.yaw, off: 0, room: 0, across: [Math.cos(p.yaw), -sin(p.yaw)], plough: 0, slip: 0, brake: 0, still: 1, down: 0, skid: 0, speed: 0, pull: 0, crouch: 0.06 },
+      }
+    own.add(it)
+    return it
+  }
+  // Somebody who is nearly there is about to fall. From then on they are one of those who find their own way, down what is left of theirs. Whoever is
+  // none of those who come here is given back as they are.
+  function falls(o) {
+    const key = o.key
+    if (!key || on.get(key) !== o) return o
+    const { p, way, g } = o,
+      path = []
+    for (let s = g; s < way.long; s += 0.12) {
+      read(way, s, 0, X)
+      read(way, s, 1, Z)
+      path.push([X[0], Z[0]])
+    }
+    if (path.length < 8) return o
+    on.delete(key)
+    list[o.to].who.set(o.name, null)
+    return Object.assign(sets(o, null, o.to), { path, only: o.lane, kind: o.kind, goofy: o.goofy, x: p.x, z: p.z, y: o.y, n: o.n })
+  }
+  function walks(o, eye, { seen, anew, dt }, show) {
+    const q = list[o.to],
+      far = hypot(o.x - eye.x, o.z - eye.z)
+    const lets = () => (own.delete(o), gives(o.slot))
+    if (far > NEAR + 300) return lets()
+    const { p, fall } = o
+    if (fall) {
+      // Whoever has been knocked over begins again from where they get up, and has lost their place.
+      if (o.slot) gives(o.slot)
+      Object.assign(o, { slot: null, goes: null, sets: false, asks: 0, lay: o.lay || { x: p.x, z: p.z, yaw: p.yaw } })
+      p.x = o.lay.x + fall.x
+      p.z = o.lay.z + fall.z
+      return show(Object.assign(p, { speed: 0, still: 0, push: 0, pace: 0, pull: 0 }) && o)
+    }
+    if (o.lay) Object.assign(o, { x: p.x, z: p.z, yaw: p.yaw, lay: null })
+    // Of the way that they were on they only go down what is left.
+    if (o.path) {
+      const from = o.path.reduce((best, [x, z], i) => (hypot(x - o.x, z - o.z) < hypot(o.path[best][0] - o.x, o.path[best][1] - o.z) ? i : best), 0),
+        rest = o.path.slice(from),
+        [dx, dz] = [o.x - rest[0][0], o.z - rest[0][1]]
+      if (dx || dz) o.path = rest.map(([x, z], i) => [x + dx * max(0, 1 - i / 16), z + dz * max(0, 1 - i / 16)])
+    }
+    o.goes ??= setOut(o, o.slot?.lane || q.lanes[0], clear, o.path)
+    let left = o.slot ? until(q, o.slot) : 1e9
+    if (o.slot && left < 0) return own.delete(o) // they are in the queue now
+    if (!o.slot || (left < o.goes.takes - 0.3 && !o.sets)) {
+      // There is no place for them, or they would come too late for the one that they have.
+      gives(o.slot)
+      o.slot = null
+      if ((o.asks = (o.asks || 0) - dt) <= 0) {
+        o.asks = 1
+        o.slot = claim(o.to, o.goes.takes + 1.5, o.outfit, AHEAD, o.only)
+        if (o.slot && !o.path) o.goes = setOut(o, o.slot.lane, clear)
+        left = o.slot ? until(q, o.slot) : 1e9
+      }
+    }
+    const t = o.slot ? o.goes.takes - left : -1
+    o.sets = t > 0
+    const s = o.goes.at(max(0, t), o.step),
+      was = p.yaw,
+      stood = 1 - clamp((t + 1.5) / 1.5, 0, 1)
+    p.x = s.x
+    p.z = s.z
+    p.yaw = s.yaw
+    p.speed = s.v
+    p.still = stood
+    p.down = 0
+    p.pace = s.turning
+    p.push = s.v ? s.push : 0
+    p.stride = s.stride
+    p.pull = clamp(Math.atan((s.v * wrap(s.yaw - was)) / max(dt, 1e-3) / 9.8), -0.5, 0.5) * 0.7 + p.pull * 0.3
+    p.crouch = 0.06 + 0.16 * min(1, s.v / SKI)
+    p.across[0] = -Math.cos(p.yaw)
+    p.across[1] = sin(p.yaw)
+    if (!o.in) {
+      const s = seen(p.x, p.z)
+      if (!anew && s > 0) return
+      o.in = true
+      o.there = anew || !s ? 1 : 0
+    }
+    // Whoever finds no place goes home when nobody looks.
+    if (!o.slot && seen(p.x, p.z) < 1) return own.delete(o)
+    o.there = min(1, o.there + dt / FADE)
+    o.aside = 0
+    show(o)
+  }
   return {
     list,
     find,
+    claim,
+    gives,
+    sets,
+    falls,
+    own,
+    // The clock has jumped, so nobody is on their way any more.
+    anew() {
+      own.clear()
+      for (const q of list) q.who.clear()
+    },
     // `sees` is what main.js knows about the picture: `seen(x, z)` as in crowd.js, `anew` and `dt`.
     step(eye, { seen, anew, dt }, show) {
       const still = new Set()
@@ -172,8 +302,15 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
           q.ways = find(q)
         }
         q.lanes.forEach((l, i) => {
+          // Whoever could not appear anywhere without being noticed does not turn up at the end of the queue either.
+          if (!anew)
+            for (const { p, left } of coming(q.now(), l.side, SURE, q.hours)) {
+              const name = named(p, l.side)
+              if (left > 0 && !q.who.has(name) && !on.get(`${n} ${p.came} ${p.after} ${i}`)?.in && seen(q.x, q.z) > 0) q.who.set(name, null)
+            }
           if (!q.ways[i].length) return
           for (const { p: c, left } of coming(q.now(), l.side, OFTEN, q.hours)) {
+            if (q.who.has(named(c, l.side))) continue // somebody else has their place
             const luck = (k) => chance(c.came * 2 + (l.side > 0 ? 1 : 0), 80 + k, c.after + n * 7),
               ways = c.late && q.ways[i].lit.length ? q.ways[i].lit : q.ways[i],
               way = ways[Math.floor(luck(0) * ways.length)][luck(1) < 0.35 ? 1 : 0],
@@ -186,12 +323,14 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
               const [thin, wide] = way.level.wide
               o = { way, level: way.level, outfit: c.outfit, ph: luck(2) * 6.28, sway: luck(3) * 2 - 1, wide: thin + (wide - thin) * luck(4), side: luck(5) - 0.3 }
               Object.assign(o, { trail: newTrail(), in: false, there: 0, aside: 0, p: { across: [0, 0], plough: 0, slip: 0, brake: 0, still: 0, down: 0 } })
+              Object.assign(o, { key, to: n, lane: l, name: named(c, l.side) })
               on.set(key, o)
             }
             still.add(key)
             place(o, max(0, g - D), A)
             place(o, min(way.long, g + D), C)
             place(o, g, B)
+            o.g = g
             const { p } = o,
               pace = rate(o, -left)
             // Their own clock, which is at 0 when they are in the queue, and whether a snowball can still knock them over.
@@ -224,6 +363,9 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
         })
       })
       for (const key of on.keys()) if (!still.has(key)) on.delete(key)
+      for (const o of own) walks(o, eye, { seen, anew, dt }, show)
+      // Those who are long up the mountain do not have to be remembered.
+      for (const q of list) if (q.who.size > 400) for (const name of [...q.who.keys()].slice(0, 100)) q.who.delete(name)
     },
   }
 }

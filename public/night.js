@@ -66,6 +66,10 @@ const here = () => LIT[area().id]
 // What to say at a lift that is shut, and where the skiing goes on.
 export const shutWords = (sec, hours) =>
   `The lift is shut until 8:00${here()?.name && hours !== TILL_LATE && liftOpen(sec, TILL_LATE) ? `. ${here().name} is open until 21:00` : ''}`
+// Where the skiing goes on after dark.
+export const eveningWords = () => `${here()?.name || 'The lift'} is open until 21:00`
+// What there is to know about the lifts for somebody who comes back from a break. By day that is nothing.
+export const backWords = (sec) => (liftOpen(sec) ? '' : `${liftOpen(sec, TILL_LATE) ? eveningWords() : 'The lifts are shut until 8:00'}. The map can still take you up`)
 // What everybody hears shortly before the last lift goes and just after it. Where a mountain has other lifts than the lit ones that
 // happens twice, and the first time there is still somewhere to go.
 export function lastCall(sec) {

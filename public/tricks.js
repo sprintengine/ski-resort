@@ -557,7 +557,7 @@ export function moves(pad, kind = 'ski') {
   return [
     {
       title: 'Flips and spins',
-      note: 'Hold the button to go on turning, and let go of it to open out',
+      note: 'Hold the button to go on turning, and let go of it to open out. Land across the way that you go, and you fall',
       moves: [
         turn('back-flip', 'Back flip', 'Heels over head', 'back', { flips: 1 }),
         turn('front-flip', 'Front flip', 'Head over heels', 'forward', { flips: -1 }),
@@ -565,6 +565,13 @@ export function moves(pad, kind = 'ski') {
         turn('spin-right', 'Right 180, 360, 540, 720', 'Flat round to the right, as far as there is air for', 'right', {
           halves: 2,
         }),
+        {
+          id: 'switch',
+          name: 'Turn to ski backwards',
+          what: 'Half round, with two quick pushes in the air. The same again brings you back to the front',
+          ...{ keys: ['W', 'W'], pad: ['stick up', 'stick up'], touch: ['stick up', 'stick up'] },
+          points: worth({ ...base, halves: 1 }),
+        },
         turn('cork', 'Cork 720, or rodeo 540', 'A back flip and a spin at once, on a slant', 'back and to the side', {
           flips: 1,
           halves: 2,
