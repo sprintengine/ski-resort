@@ -358,6 +358,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   and flies into it. An address that ends in `?area=wengen` skips all of it, and `&from=murren` says where to start. The game shows the
   same model as its map. `public/picker.js` has the words round it, and `public/facts.json` the numbers in them. Run
   `node tools/facts.js` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
+- `public/ahead.js` fetches the files of the game while you look at the globe, and the land of a mountain while you look at its model. It
+  names every file that the game starts with, and `test/ahead.test.js` says when one is missing. Nothing is worked out or sent to the
+  graphics card while the globe is on its way to a mountain, see `rest` in `public/globe.js`.
 - `public/credits.js` names whoever has to be named, and `public/company.js` is the page of the desktop game for skiing on one network.
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that

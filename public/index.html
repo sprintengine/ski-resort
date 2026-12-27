@@ -1049,5 +1049,25 @@
     <b>Turn your phone</b><small>Does it not turn? Then its rotation is locked. The lock is in the quick settings, or in the Control Centre.</small>
   </div>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <!-- What start.js needs, or the browser would only find out about one after the other. An older browser wants them after the map. -->
+  <link rel="modulepreload" href="start.js" />
+  <link rel="modulepreload" href="ahead.js" />
+  <link rel="modulepreload" href="areas.js" />
+  <link rel="modulepreload" href="glass.js" />
+  <link rel="modulepreload" href="glyphs.js" />
+  <link rel="modulepreload" href="pads.js" />
+  <link rel="modulepreload" href="input.js" />
+  <link rel="modulepreload" href="keys.js" />
+  <link rel="modulepreload" href="settings.js" />
+  <link rel="modulepreload" href="touch.js" />
+  <link rel="modulepreload" href="options.js" />
+  <link rel="modulepreload" href="lessons.js" />
+  <link rel="modulepreload" href="full.js" />
+  <link rel="modulepreload" href="loading.js" />
+  <link rel="modulepreload" href="sound.js" />
+  <link rel="modulepreload" href="music.js" />
+  <link rel="modulepreload" href="pubs.js" />
+  <link rel="modulepreload" href="mode.js" />
+  <link rel="modulepreload" href="progress.js" />
   <script type="module" src="start.js"></script>
 </html>

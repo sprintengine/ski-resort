@@ -18,7 +18,7 @@ export function musician(ctx, out) {
     me.gain.gain.value = 0
     me.gain.connect(out)
     try {
-      const r = await fetch(`music/${song}.mp3`)
+      const r = await fetch(`music/${song}.mp3`, { priority: 'low' })
       if (!r.ok) throw new Error(`${song} ${r.status}`)
       me.url = URL.createObjectURL(await r.blob())
       if (now !== me) return URL.revokeObjectURL(me.url)

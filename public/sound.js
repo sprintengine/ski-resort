@@ -75,7 +75,7 @@ export async function startSound() {
     music = musician(ctx, songs)
     await Promise.all(
       FILES.map(async (n) => {
-        const r = await fetch(`sounds/${n}.mp3`)
+        const r = await fetch(`sounds/${n}.mp3`, { priority: 'low' })
         if (!r.ok) throw new Error(`${n} ${r.status}`)
         buf[n] = await ctx.decodeAudioData(await r.arrayBuffer())
       }),
