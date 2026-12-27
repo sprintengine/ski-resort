@@ -1,7 +1,7 @@
 // The people who get off a lift. They go out the way that you do, and then ski on down a run that begins there, so that nobody who has just
 // got off in front of you is gone a moment later. queue.js knows who was on which chair, so all of it follows from the clock and friends see
 // the same people. At the end of their way they stand at the side, until nobody can see them any more.
-import { chance, course, EXPERT, INTERMEDIATE, lane, LEVELS, read, STEP, wayDown } from './crowd.js'
+import { chance, course, EXPERT, INTERMEDIATE, lane, LEVELS, past, read, STEP, wayDown } from './crowd.js'
 import { DAY, NIGHT } from './clock.js'
 import { lit } from './night.js'
 import { newTrail } from './tracks.js'
@@ -102,8 +102,9 @@ function timed(way, level, height, clear) {
 // `tops` are the places where people get off, as { off, v, from, got, afoot }: the way off, how fast they are when they come to the point `from` metres
 // along it, and `got(secs)`, which lists everybody who has come there in the last `secs` seconds as { key, pair, outfit, side, ago }.
 // Where they walk out first, `afoot(secs)` says how far along it they are and how much of what they ride is in their hands, as [metres, gear].
-// `step` calls `show` with everybody who is on their way, with where they are in `p`, as it is for the people of crowd.js.
-export function departures({ tops, runs, height, clear, sure = () => true }) {
+// `lines` are the queues that they ski past, as for the crowd. `step` calls `show` with everybody who is on their way, with where they are in `p`,
+// as it is for the people of crowd.js.
+export function departures({ tops, runs, height, clear, lines = [], sure = () => true }) {
   const open = runs.filter((r) => r.name !== 'shelf'),
     list = tops.map((q) => ({ ...q, x: q.off.pts.at(-1)[0], z: q.off.pts.at(-1)[1], ways: null })),
     on = new Map(),
@@ -112,8 +113,11 @@ export function departures({ tops, runs, height, clear, sure = () => true }) {
   function find(q) {
     const ways = waysFrom(q.off, open, { height, clear }).map(({ run, link, down }) => {
       const each = down.map(({ level, pts }) => {
-        const room = pts[0][2]
-        return timed([...link.slice(0, -1).map(([x, z], k) => [x, z, max(0.2, (room * k) / link.length)]), ...pts], level, height, clear)
+        const room = pts[0][2],
+          way = [...link.slice(0, -1).map(([x, z], k) => [x, z, max(0.2, (room * k) / link.length)]), ...pts],
+          round = past(way, lines)
+        // They begin where the lift lets them go, whatever is there.
+        return timed(round[0] === way[0] ? round : way, level, height, clear)
       })
       return Object.assign(each, { lit: lit(run) })
     })

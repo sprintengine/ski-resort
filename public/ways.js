@@ -120,68 +120,110 @@ export const say = (sides) =>
 
 /* ---------- where the queue lies ---------- */
 export const DIG = 1.5, // metres of snow that may be dug away or heaped up for a queue
+  DEEP = 2.5, // and where it would lie on a run otherwise
   CLEAR = 4.6, // metres from the middle of a queue to whatever stands beside it
   TIGHT = 2.4, // and where there is no better place
   COMES = 106 // metres. Strangers ski this far to a place in the queue before their chair is there, see queue.js.
 const LINE = [5.8, -3.6], // the place where you wait for the chair, to the right of the wheel and a little behind it
   SEAT = [2.9, 2.4],
   RAILS = [-2.6, 0, 2.6],
-  GRADES = [0, 0.04, -0.04, 0.08, -0.08, 0.12, -0.12]
+  GRADES = [0, 0.04, -0.04, 0.08, -0.08, 0.12, -0.12],
+  // How a queue is looked for: how many degrees there are between two ways to lay it, how far its gate may be from the line in front of the
+  // chair, how much it may bend, whether it is laid as flat as can be or with as little digging, and what it costs if all of it lies on a run.
+  ROUGH = { step: 10, gates: [5.3], bends: [0, -60, 60], flat: [false], busy: 4 },
+  FINE = { step: 5, gates: [5.3, 8], bends: [0, -30, 30, -60, 60, -90, 90], flat: [false, true], busy: 40, strict: true },
+  EVEN = 0.18, // metres up for each metre along, which is as steep as the snow in a queue may be,
+  BEFORE = 0.58 // and in front of its mouth
 const deg = PI / 180
 const slope = (height, x, z) => hypot(height(x + 2, z) - height(x - 2, z), height(x, z + 2) - height(x, z - 2)) / 4
 // `end` is the low end of a lift, with `put`, the frame that looks along its rope, and `foot`, its floor. `free(x, z, r)` says whether
 // nothing stands within `r` metres. The answer has the middle of the way in, from the seat outwards, which of its points is the mouth,
-// and the pads that make the snow even. It is null where there is no room at all.
-export const queueFor = (end, about) => search(end, about, CLEAR) || search(end, about, TIGHT)
-function search(end, { height, free, runs }, room) {
+// and the pads that make the snow even. It is null where there is no room at all. `made(pads)` may give the snow as it will be with those pads
+// and all of the others near by, because where two of them meet each gives way a little.
+// Nobody queues on a run while there is snow beside it. Where the first look finds only a queue that lies on one, a closer look goes for
+// whatever keeps off it, even if that has less room or takes more digging. Some stations stand on a run themselves, and then the
+// queue leaves it by the shortest way.
+export function queueFor(end, about) {
+  const first = search(end, about, CLEAR, DIG, ROUGH) || search(end, about, TIGHT, DIG, ROUGH)
+  if (first && !first.busy) return first
+  let best = null
+  for (const dig of [DIG, DEEP])
+    for (const room of [CLEAR, TIGHT]) {
+      const q = search(end, about, room, dig, FINE)
+      if (q && !q.busy) return q
+      if (q && !(best?.cost <= q.cost)) best = q
+    }
+  return best || first
+}
+function search(end, { height, free, runs, made = (pads) => (x, z) => level(pads, x, z, height(x, z)) }, room, dig, { step, gates, bends, flat, busy, strict }) {
   const { put, foot } = end
   let best = null
   for (const side of [1, -1])
     for (const long of [19.4, 14, 11])
-      for (let turn = side > 0 ? -20 : -120; turn <= (side > 0 ? 120 : -15); turn += 10)
-        for (const bend of long < 14 ? [0] : [0, -60, 60]) {
-          const a = turn * deg,
-            b = a + bend * deg,
-            gate = side > 0 ? [LINE[0] + 5.3 * sin(a), LINE[1] - 5.3 * cos(a)] : [4.5, -13.5],
-            half = bend ? long / 2 : long,
-            mid = [gate[0] + sin(a) * half, gate[1] - cos(a) * half],
-            legs = [[gate, mid, a, 0]]
-          if (bend) legs.push([mid, [mid[0] + (sin(b) * long) / 2, mid[1] - (cos(b) * long) / 2], b, half])
-          const o = lay(legs, long)
-          if (!o) continue
-          const cost =
-            1.2 * o.dug +
-            4 * abs(o.grade) +
-            o.far / 40 +
-            1.1 * o.turned +
-            4 * o.busy +
-            8 * max(0, o.steep - 0.35) +
-            (bend ? 0.3 : 0) +
-            (19.4 - long) / 20
-          if (!best || cost < best.cost) best = { ...o, cost, side, long, turn, bend, legs }
-        }
+      for (let turn = side > 0 ? -20 : -120; turn <= (side > 0 ? 120 : -15); turn += step)
+        for (const bend of long < 14 ? [0] : bends)
+          for (const out of side > 0 ? gates : [0]) {
+            const a = turn * deg,
+              b = a + bend * deg,
+              gate = side > 0 ? [LINE[0] + out * sin(a), LINE[1] - out * cos(a)] : [4.5, -13.5],
+              half = bend ? long / 2 : long,
+              mid = [gate[0] + sin(a) * half, gate[1] - cos(a) * half],
+              legs = [[gate, mid, a, 0]]
+            if (bend) legs.push([mid, [mid[0] + (sin(b) * long) / 2, mid[1] - (cos(b) * long) / 2], b, half])
+            for (const smooth of flat) {
+              const o = lay(legs, long, smooth, best?.cost)
+              if (!o) break
+              const cost =
+                1.2 * o.dug +
+                4 * abs(o.grade) +
+                o.far / 40 +
+                1.1 * o.turned +
+                busy * o.busy +
+                8 * max(0, o.steep - 0.35) +
+                abs(bend) / 200 +
+                (19.4 - long) / 20
+              if (best && cost >= best.cost) continue
+              const pads = strips(legs, o.grade)
+              if (!strict || even(legs, pads)) best = { ...o, cost, side, long, turn, bend, legs, pads }
+            }
+          }
   if (!best) return null
   const middle = [SEAT, LINE, best.legs[0][0], ...best.legs.map((l) => l[1])].map((p) => put(...p)),
     mouth = middle.length - 1,
-    pads = best.legs.map(([p, q, , from], i) => {
-      // Each straight is a level strip that is tilted along the lane. It goes on for a few metres beyond the mouth.
+    { pads } = best
+  const snow = (x, z) => level(pads, x, z, height(x, z))
+  return { ...best, mouth, pads, pts: [...middle, ...tail(middle, { height: snow, free, runs })] }
+
+  // Each straight is a level strip that is tilted along the lane. It goes on for a few metres beyond the mouth.
+  function strips(legs, grade) {
+    return legs.map(([p, q, , from], i) => {
       const [x0, z0] = put(...p),
         [x1, z1] = put(...q),
         l = hypot(x1 - x0, z1 - z0),
         [dx, dz] = [(x1 - x0) / l, (z1 - z0) / l],
-        d = l + (i === best.legs.length - 1 ? 7 : 1),
+        d = l + (i === legs.length - 1 ? 7 : 1),
         m = d / 2 - (i ? 1 : 0)
       return {
         ...{ x: x0 + dx * m, z: z0 + dz * m, a: atan2(dx, dz), w: 7, d, rim: 8 },
-        ...{ y: foot + best.grade * (from + m), gx: best.grade * dx, gz: best.grade * dz },
+        ...{ y: foot + grade * (from + m), gx: grade * dx, gz: grade * dz },
       }
     })
-  const snow = (x, z) => level(pads, x, z, height(x, z))
-  return { ...best, mouth, pads, pts: [...middle, ...tail(middle, { height: snow, free, runs })] }
-
-  function lay(legs, long) {
+  }
+  // Whether the snow is as good as level all over the queue once it has been made even, also where it bends, and whether nobody comes down a
+  // wall into its mouth.
+  function even(legs, pads) {
+    const snow = made(pads)
+    for (const [p, q, a] of legs)
+      for (let i = 0; i <= 8; i++)
+        for (const o of RAILS) if (slope(snow, ...put(mix(p[0], q[0], i / 8) + cos(a) * o, mix(p[1], q[1], i / 8) + sin(a) * o)) > EVEN) return false
+    const [, q, a] = legs.at(-1)
+    for (let d = 1; d <= 8; d++) if (slope(snow, ...put(q[0] + sin(a) * d, q[1] - cos(a) * d)) > BEFORE) return false
+    return true
+  }
+  // `least` is what the best one costs so far. Whatever cannot be better is not looked at any further.
+  function lay(legs, long, flat, least = 1e9) {
     const spots = []
-    let busy = 0,
+    let on = 0,
       many = 0
     for (const [p, q, a, from] of legs) {
       const l = hypot(q[0] - p[0], q[1] - p[1]),
@@ -202,15 +244,16 @@ function search(end, { height, free, runs }, room) {
     for (const g of GRADES) {
       const most = max(...up.map((y, i) => abs(y - g * spots[i][0])))
       if (most < dug - 0.05) [dug, grade] = [most, g]
+      if (flat && dug <= dig) break // the flat ones come first
     }
-    if (dug > DIG) return null
+    if (dug > dig) return null
     let through = 0
     for (const [, x, z] of spots) {
       many++
-      if (runs.on(x, z)) busy++
+      if (runs.on(x, z)) on++
       if (runs.on(x, z, PASSES)) through++
     }
-    if (through / many > 0.5) return null
+    if (through / many > 0.5 || 1.2 * dug + (busy * on) / many > least) return null
     // How somebody comes to it from the nearest run above, and how far they have to turn.
     const [p, q] = legs.at(-1),
       [x, z] = put(...q),
@@ -231,7 +274,7 @@ function search(end, { height, free, runs }, room) {
     }
     // The last metres before the mouth are for slowing down on.
     const steep = max(...[2, 5, 8].map((d) => slope(height, x - sin(into) * d, z - cos(into) * d)))
-    return { grade, dug, busy: busy / many, far, turned, steep }
+    return { grade, dug, busy: on / many, far, turned, steep }
   }
 }
 // The way that strangers come: up along the run that ends here, so that they ski down it. Where there is none they come straight.

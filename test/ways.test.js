@@ -40,7 +40,7 @@ test('every queue lies on snow that is as good as level, clear of everything, wi
       assert.ok(slope(x, z) <= 0.22, `${at}: a slope of ${slope(x, z)}`)
       assert.ok(abs(height(x, z) - l.low.foot) < 3, `${at}: ${height(x, z) - l.low.foot} m above the floor`)
       const before = level(stands, x, z, survey(x, z))
-      assert.ok(abs(height(x, z) - before) <= W.DIG + 0.1, `${at}: ${height(x, z) - before} m heaped up`)
+      assert.ok(abs(height(x, z) - before) <= W.DEEP + 0.1, `${at}: ${height(x, z) - before} m heaped up`)
       assert.equal(world.wall({ x, y: height(x, z), z }, 0.4), null, `${at}: something stands there`)
       assert.ok(!inHouse(x, z, 0.4), `${at}: a house`)
     }

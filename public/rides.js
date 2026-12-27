@@ -1250,6 +1250,7 @@ export function rides(
     lifts,
     trains,
     folk: [], // the people that main.js draws, because it has the bodies that move
+    waiting: [], // and those of them who stand in a queue
     get on() {
       return on
     },
@@ -1366,7 +1367,8 @@ export function rides(
       }
       for (const p of Object.values(near)) p.end()
       for (const f of Object.values(far)) f && f.end()
-      api.folk = [...line.values(), ...folk.slice(0, folks)]
+      api.waiting = [...line.values()]
+      api.folk = [...api.waiting, ...folk.slice(0, folks)]
       taken.clear()
       if (on?.mode === 'ride' && on.lift.loop) taken.add(`${on.lift.id} ${on.i} ${on.side > 0 ? 1 : 0}`)
       if (out) {

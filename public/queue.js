@@ -49,6 +49,16 @@ export function due(l, wait) {
 export const gateAt = (l) => l.far[2]
 // A queue that goes round a bend has one more point before its mouth than a straight one.
 export const mouthAt = (l) => l.far[l.mouth ?? 3]
+// Where people stand in the two lanes of a queue, down the middle of them, as [x, z] a metre apart. A long queue goes on past the mouth.
+export function filled([a, b]) {
+  const end = Math.max(mouthAt(a), place(a, LONGEST)) + 1,
+    out = []
+  for (let s = a.far[1]; s <= end; s++) {
+    const [p, q] = [spot(a, s), spot(b, s)]
+    out.push([(p.x + q.x) / 2, (p.z + q.z) / 2])
+  }
+  return out
+}
 export const MOUTH = { x: GATE[0], z: END }
 export const GATES = GATE
 
