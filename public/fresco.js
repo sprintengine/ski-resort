@@ -56,7 +56,7 @@ function dip(gl) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.minFilter = THREE.LinearMipmapLinearFilter
   t.magFilter = THREE.LinearFilter
-  t.anisotropy = RICH.fine ? 4 : 2 // more of it costs a tenth of the snow, and nobody could see it
+  t.anisotropy = RICH.many > 1 ? 8 : RICH.fine ? 4 : 2 // more of it costs a tenth of the snow, and nobody could see it
   look.dabs.value = t
   look.dots.value = tile()
   const scene = new THREE.Scene(),

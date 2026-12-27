@@ -9,7 +9,7 @@ settings
     id: 'graphics.quality',
     tab: 'Graphics',
     label: 'Quality',
-    hint: 'Automatic goes by your graphics card, or by how well your phone or tablet keeps up.',
+    hint: 'Automatic goes by your graphics card, or by how well your phone or tablet keeps up. Ultra is made for a strong one.',
     type: 'choice',
     // `auto` is not a quality, so whoever looks it up finds none and works one out.
     options: [
@@ -18,6 +18,7 @@ settings
       ['low', 'Low'],
       ['medium', 'Medium'],
       ['high', 'High'],
+      ['very', 'Very high'],
       ['ultra', 'Ultra'],
     ],
     default: 'auto',

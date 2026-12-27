@@ -92,10 +92,10 @@ const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze 
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 45, strokes: 200, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0 }
-export function rich({ grain, close, trees, strokes, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0 }) {
+export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0 }
+export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0 }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, strokes, near, far, spare, fine, houses, relief, rays, cast })
+  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -916,12 +916,14 @@ export function terrain(scene, world) {
   }
 }
 // One tree, a metre tall, made of boughs that each carry a pad of snow. `kind` is a slender fir, a broad one, a small
-// bowed one or a bare larch, and `level` is how much of it there is: 0 is close by, and 5 is far away. Every level has the same boughs
-// in the same places. The first four have strokes, and each has some of those of the one before it, see COATS.
-const COATS = [1, 0.6, 0.3, 0.16, 0, 0]
+// bowed one or a bare larch, and `level` is how much of it there is: 0 is close by, and 6 is far away. Every level has the same boughs
+// in the same places. The first five have strokes, and each has some of those of the one before it, see COATS. The first one has twice as
+// many as a tree needs, for the richest picture.
+const COATS = [2, 1, 0.6, 0.3, 0.16, 0, 0],
+  FORMS = [0, 0, 0, 1, 2, 2, 3] // how finely the surfaces of each level are divided
 function treeShape(kind, level) {
-  const form = [0, 0, 1, 2, 2, 3][level], // how finely its surfaces are divided
-    most = kind === 3 ? Math.max(COATS[3], COATS[level]) : COATS[level]
+  const form = FORMS[level],
+    most = kind === 3 ? Math.max(COATS[4], COATS[level]) : COATS[level]
   let seed = 31 + kind * 7
   const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     { sin, cos, max, sqrt, PI } = Math,
@@ -940,7 +942,8 @@ function treeShape(kind, level) {
     return p.set(p.x + 1.05 * t * t, p.y - 0.62 * t * t, p.z)
   }
   // `what` is 0 for needles, 1 for snow and 2 for wood, and `dim` is how deep inside the tree it is. `rank` is from 0 to 1 and says in
-  // which order strokes go as the tree gets further away, the highest first. Whatever always stays has -1.
+  // which order strokes go as the tree gets further away, the highest first, and from 1 to 2 for the ones that only the first level has.
+  // Whatever always stays has -1.
   const vert = (p, n, d, c, what, q, dim, rank = -1) => {
     at.push(p.x, p.y, p.z)
     nor.push(n.x, n.y, n.z)
@@ -1073,16 +1076,15 @@ function treeShape(kind, level) {
       )
       sheet(snow, [5, 3, 2][form], [6, 4, 2][form], 1, rim)
       // Needles hang from the edge of the bough, and paint lies along the snow.
-      const fringe = 22
-      for (let i = 0; i < fringe; i++) {
-        const v = ((i + dice()) / fringe) * 2 - 1,
-          t = 0.98 - 0.62 * v * v - 0.1 * dice(),
+      const fringe = 22,
+        marks = 28
+      const needle = (v, rank) => {
+        const t = 0.98 - 0.62 * v * v - 0.1 * dice(),
           p = on(t, v * 1.05, -0.006 - 0.012 * dice()),
           d = nose.clone().add(V3(-s * v * 0.8, -0.2 * dice(), c * v * 0.8))
-        stroke(p, d, up, (0.05 + 0.24 * L) * (0.8 + 0.5 * dice()), 0.006 + 0.03 * L, 0, 0.2 * dice(), turn(i) ** 1.5)
+        stroke(p, d, up, (0.05 + 0.24 * L) * (0.8 + 0.5 * dice()), 0.006 + 0.03 * L, 0, 0.2 * dice(), rank)
       }
-      const marks = 28
-      for (let i = 0; i < marks; i++) {
+      const dab = (rank) => {
         const u = 0.12 + 0.76 * dice(),
           v = 0.14 + 0.72 * dice(),
           p = snow(u, v),
@@ -1091,8 +1093,16 @@ function treeShape(kind, level) {
             .sub(snow(u, v - 0.03))
             .cross(d)
             .normalize()
-        stroke(p, d, n, L * 0.4 + 0.012, W * 0.16 + 0.002, 1, rim(u, v), turn(i))
+        stroke(p, d, n, L * 0.4 + 0.012, W * 0.16 + 0.002, 1, rim(u, v), rank)
       }
+      for (let i = 0; i < fringe; i++) needle(((i + dice()) / fringe) * 2 - 1, turn(i) ** 1.5)
+      for (let i = 0; i < marks; i++) dab(turn(i))
+      if (most <= 1) return
+      // The ones on top of that take no numbers away from the next bough.
+      const kept = seed
+      for (let i = 0; i < fringe; i++) needle(((i + dice()) / fringe) * 2 - 1, 1 + turn(i))
+      for (let i = 0; i < marks; i++) dab(1 + turn(i))
+      seed = kept
     }
     for (let i = 0; i < tiers && form < 3; i++) {
       const f = i / (tiers - 1),
@@ -1131,10 +1141,10 @@ export function forest(scene, trees, most = trees.length) {
   const SHRUNK = WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''
   const shape =
     LIGHT +
-    `attribute vec3 nor,dir;attribute vec4 cor,own,tree;attribute float sd;uniform vec4 who;uniform vec2 coat;varying vec2 u;varying vec4 c;void main(){float h=tree.w${SHRUNK};
+    `attribute vec3 nor,dir;attribute vec4 cor,own,tree;attribute float sd;uniform vec4 who;uniform vec3 coat;varying vec2 u;varying vec4 c;void main(){float h=tree.w${SHRUNK};
    // The further away a tree is, the fewer strokes it has, and the wider each of them is. One by one they get smaller until they are gone,
-   // so that nobody sees one go.
-   float full=1.,wider=1.;if(cor.z>0.&&own.w>=0.){float away=distance(tree.xyz,cameraPosition),q=clamp(pow(coat.x/away,1.5),.12,1.);full=clamp((q*1.3*(own.x>1.5?1.:1.-smoothstep(.7,.97,away/coat.y))-own.w)/(.3*q),0.,1.);if(full<.02){gl_Position=vec4(2.,2.,2.,1.);return;}wider=pow(q,own.x<.5?-.6:-.3);}
+   // so that nobody sees one go. Close by, the richest picture has up to coat.z times as many, and they are finer.
+   float full=1.,wider=1.;if(cor.z>0.&&own.w>=0.){float away=distance(tree.xyz,cameraPosition),q=clamp(pow(coat.x/away,1.5),.12,coat.z);full=clamp((q*1.3*(own.x>1.5?1.:1.-smoothstep(.7,.97,away/coat.y))-own.w)/(.3*q),0.,1.);if(full<.02){gl_Position=vec4(2.,2.,2.,1.);return;}wider=pow(own.x>1.5?min(q,1.):q,own.x<.5?-.6:-.3);}
    float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
    o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
    o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
@@ -1164,7 +1174,7 @@ export function forest(scene, trees, most = trees.length) {
     ),
   ]
   // Metres up to which a tree has all of its strokes, and at which the last ones are gone.
-  const coat = { value: new THREE.Vector2() },
+  const coat = { value: V3() },
     // Whether the edges in the picture are smooth. Then a tree can give way without a pattern of dots.
     soft = !!document.querySelector('canvas').getContext('webgl2')?.getContextAttributes()?.antialias
   // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
@@ -1196,47 +1206,47 @@ export function forest(scene, trees, most = trees.length) {
     g.setAttribute('larch', new THREE.Float32BufferAttribute(Array(6).fill(kind === 3 ? 1 : 0), 1))
     return g
   })
-  const PLAIN = 5, // the level without boughs, and the marks come after it
+  const PLAIN = 6, // the level without boughs, and the marks come after it
     MELT = 0.4, // seconds in which one shape goes over into the next
     list = (size) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(most * size), size)
       a.setUsage(THREE.DynamicDrawUsage)
       return a
     }
-  const kinds = [0, 1, 2, 3].map((kind) =>
-    [...COATS, null].map((_, level) => {
-      const { g: whole, solid } = level <= PLAIN ? treeShape(kind, level) : { g: marks[kind], solid: 0 },
-        paints = level > PLAIN ? mark : COATS[level] || kind === 3 ? rich : plain
-      // The second one is for the trees that are melting.
-      return paints.map((paint, i) => {
-        const g = i ? new THREE.InstancedBufferGeometry() : whole
-        if (i) {
-          g.setIndex(whole.index)
-          for (const k of Object.keys(whole.attributes)) if (k !== 'tree' && k !== 'sd') g.setAttribute(k, whole.attributes[k])
-        }
-        const a = list(4),
-          b = list(1),
-          c = i ? list(1) : null
-        g.setAttribute('tree', a)
-        g.setAttribute('sd', b)
-        if (c) g.setAttribute('melt', c)
-        g.instanceCount = 0
-        const o = [add(scene, g, paint, 0)]
-        // The surfaces of a tree hide much of what is behind them, and a card finds that out sooner if they are drawn without the paint
-        // of the strokes. The nearest level needs it, because it gives way before the camera.
-        if (level && solid && paints === rich) {
-          const flat = new THREE.InstancedBufferGeometry()
-          flat.setIndex(g.index)
-          for (const [k, v] of Object.entries(g.attributes)) flat.setAttribute(k, v)
-          flat.setDrawRange(0, solid)
-          g.setDrawRange(solid, Infinity)
-          o.unshift(add(scene, flat, plain[i], 0))
-        }
-        return { n: 0, a, b, c, o }
-      })
-    }),
-  )
-  const all = kinds.flat(2)
+  const make = (kind, level) => {
+    const { g: whole, solid } = level <= PLAIN ? treeShape(kind, level) : { g: marks[kind], solid: 0 },
+      paints = level > PLAIN ? mark : COATS[level] || kind === 3 ? rich : plain
+    // The second one is for the trees that are melting.
+    return paints.map((paint, i) => {
+      const g = i ? new THREE.InstancedBufferGeometry() : whole
+      if (i) {
+        g.setIndex(whole.index)
+        for (const k of Object.keys(whole.attributes)) if (k !== 'tree' && k !== 'sd') g.setAttribute(k, whole.attributes[k])
+      }
+      const a = list(4),
+        b = list(1),
+        c = i ? list(1) : null
+      g.setAttribute('tree', a)
+      g.setAttribute('sd', b)
+      if (c) g.setAttribute('melt', c)
+      g.instanceCount = 0
+      const o = [add(scene, g, paint, 0)]
+      // The surfaces of a tree hide much of what is behind them, and a card finds that out sooner if they are drawn without the paint
+      // of the strokes. The nearest levels need the paint, because they give way before the camera.
+      if (level > 1 && solid && paints === rich) {
+        const flat = new THREE.InstancedBufferGeometry()
+        flat.setIndex(g.index)
+        for (const [k, v] of Object.entries(g.attributes)) flat.setAttribute(k, v)
+        flat.setDrawRange(0, solid)
+        g.setDrawRange(solid, Infinity)
+        o.unshift(add(scene, flat, plain[i], 0))
+      }
+      return { n: 0, a, b, c, o }
+    })
+    },
+    // The first level is only made when somebody chooses a picture that has it.
+    kinds = [0, 1, 2, 3].map((kind) => [...COATS, null].map((_, level) => (level ? make(kind, level) : []))),
+    all = kinds.flat(2)
   const stand = (d, x, y, z, h, sd, melt) => {
     if (d.n === most) return
     const i = d.n++,
@@ -1281,8 +1291,15 @@ export function forest(scene, trees, most = trees.length) {
     const { x, y, z } = cam.position,
       now = performance.now() / 1000,
       // A level ends where the next one has all the strokes that are still to be seen, see `full` in the shader.
-      FAR = [...COATS.slice(1, 4).map((c) => Math.min(RICH.strokes, RICH.trees * (1.3 / c) ** (2 / 3))), RICH.strokes, RICH.strokes * 1.4]
-    coat.value.set(RICH.trees, RICH.strokes)
+      FAR = [...COATS.slice(1, 5).map((c) => Math.min(RICH.strokes, RICH.trees * (1.3 / c) ** (2 / 3))), RICH.strokes, RICH.strokes * 1.4]
+    FAR[2] = Math.max(FAR[2], RICH.finest)
+    if (RICH.many <= 1) FAR[0] = 0
+    else if (!kinds[0][0].length)
+      kinds.forEach((k, kind) => {
+        k[0] = make(kind, 0)
+        all.push(...k[0])
+      })
+    coat.value.set(RICH.trees, RICH.strokes, RICH.many)
     turn++
     seen.length = 0
     for (const grove of groves.values()) {
@@ -1294,7 +1311,7 @@ export function forest(scene, trees, most = trees.length) {
     seen.sort((a, b) => a.away - b.away)
     for (const grove of seen) {
       const { trees } = grove,
-        near = grove.away < FAR[0]
+        near = grove.away < FAR[1]
       // For each tree: its shape, the one it had before, when it changed, and the last picture that it was in.
       if (grove.state?.length !== (trees.length / 6) * 4) grove.state = new Float64Array((trees.length / 6) * 4).fill(-1)
       const { state } = grove
@@ -1321,6 +1338,8 @@ export function forest(scene, trees, most = trees.length) {
         if (level > state[i]) level = Math.max(state[i], at(far / 1.06))
         // One that was not in the last picture has the right shape at once. Nor does it begin to change while it still does.
         if (state[i + 3] !== turn - 1) state.set([level, level, -1e9], i)
+        // Two levels with the same surfaces look the same where one takes over from the other, so nothing has to melt.
+        else if (state[i] !== level && FORMS[level] === FORMS[state[i]] && level <= PLAIN) state.set([level, level, -1e9], i)
         else if (state[i] !== level && now - state[i + 2] >= MELT) state.set([level, state[i], now], i)
         state[i + 3] = turn
         const melt = (now - state[i + 2]) / MELT
@@ -1343,7 +1362,7 @@ export function forest(scene, trees, most = trees.length) {
       }
     }
   }
-  wood = { shapes: kinds.map((k) => k[3][0].o[0].geometry), groves }
+  wood = { shapes: kinds.map((k) => k[4][0].o[0].geometry), groves }
   // Where the ground follows you, no grove belongs to two pieces of it.
   return { plant, fell: (trees) => trees.forEach((t) => groves.delete(keyOf(t))) }
 }
