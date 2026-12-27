@@ -12,6 +12,11 @@ test('every key does what it says until it is moved, and no two actions start on
   assert.throws(() => action('another', 'KeyM', 'Another'), /same key/)
   assert.throws(() => settings.get('controls.another'), 'and nothing is left behind')
 })
+test('the keys point where to go on the screen, until the player chooses otherwise', () => {
+  assert.equal(settings.get('controls.steering'), 'camera')
+  assert.ok(settings.set('controls.steering', 'skier'))
+  assert.equal(settings.get('controls.steering'), 'skier')
+})
 test('a key that was free takes the action with it, and the old one does nothing', () => {
   assert.equal(give('forward', 'KeyZ'), '')
   assert.equal(code('KeyZ'), 'KeyW')
