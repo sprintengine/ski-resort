@@ -409,36 +409,53 @@
     .model { position: fixed; inset: 0; overflow: hidden; background: #3f3384; opacity: 0; transition: opacity 0.6s; user-select: none; -webkit-user-select: none; cursor: grab }
     .model:focus { outline: none !important }
     .model:active { cursor: grabbing }
-    .model.over:not(:active) { cursor: pointer }
+    .model .over:not(:active) { cursor: pointer }
+    .earth, .peak { position: absolute; inset: 0; overflow: hidden }
+    .model .peak { background: none; opacity: 1; transition: none }
+    :is(.earth, .peak)[hidden] { display: none }
+    .earth { touch-action: none }
+    /* The picture that gives way to the next one. */
+    .model .melt { position: absolute; inset: 0; pointer-events: none }
+    /* The places on the globe where you can ski have their names beside them, and the one that is pointed at has its numbers as well. */
+    .earth > button { position: absolute; left: 0; top: 0; translate: none }
+    .stop { padding: 5px 12px 6px; border-radius: 11px; --face: #12103ab8; --edge: #ffd25759; text-align: center; white-space: nowrap; line-height: 1.12; transition: opacity 0.3s, background 0.2s, box-shadow 0.2s }
+    .stop::before { content: none !important }
+    .stop b { display: block; max-width: 12.5em; font: 400 20px/1.12 var(--show); white-space: normal; text-wrap: balance }
+    .stop em { display: block; margin-top: 3px; font-style: normal; font-size: 14px; font-weight: 500 }
+    .stop small { display: flex; justify-content: center; gap: 0.85em; margin-top: 6px; font-size: 13px; font-weight: 500 }
+    .stop small span { display: flex; align-items: center; gap: 0.35em }
+    .stop small .glyph { width: 1.2em; height: 1.2em }
+    .stop .share { display: flex; gap: 3px; height: 4px; max-width: 200px; margin: 8px auto 3px }
+    .stop:is(.region, .alone) b { font-size: 24px }
+    .stop:not(.lit, .region) em, .stop:not(.lit) :is(small, .share) { display: none }
+    .stop.lit { z-index: 1; --face: #12103af2; --edge: var(--gold) }
+    .stop:is(.far, :disabled) { opacity: 0; pointer-events: none }
+    .stop:disabled { visibility: hidden }
+    .earth[inert] > * { opacity: 0 !important }
+    .country { position: absolute; left: 0; top: 0; font: 400 clamp(15px, 1.7vw, 27px) var(--show); letter-spacing: 0.24em; text-shadow: 0 1px 3px #1d1546, 0 0 12px #1d1546, 0 0 22px #1d1546; opacity: 0; transition: opacity 0.4s; pointer-events: none }
+    .near .country { opacity: 0.85 }
     .model canvas { width: 100%; height: 100%; object-fit: cover }
-    /* Each mountain has its name over it, with a few numbers, and the one that is pointed at stands out. The table is empty at the bottom, and
-       that is where the words are: what to do, then the card of the place to start, and then the bar while the game loads. */
+    /* The mountain that you have come down to has its name over it, with a few numbers. The table is empty at the bottom, and
+       that is where the words are: the card of the place to start, and then the bar while the game loads. */
     .model > button { position: absolute; left: 0; top: 0; white-space: nowrap; cursor: inherit; translate: none }
     .model > button::before { content: none }
-    .model > .mountain { padding: 6px 12px; background: none; box-shadow: none; border-radius: 12px; line-height: 1.1; opacity: 0.86; text-shadow: 0 1px 3px #1d1546cc, 0 2px 20px #1d1546, 0 0 8px #1d154699; transition: opacity 0.35s }
+    .model > .mountain { position: absolute; left: 0; top: 0; padding: 6px 12px; white-space: nowrap; font-weight: 600; text-align: center; line-height: 1.1; pointer-events: none; text-shadow: 0 1px 3px #1d1546cc, 0 2px 20px #1d1546, 0 0 8px #1d154699 }
     .mountain b { display: block; font-size: clamp(22px, 2.35vw, 40px) }
     .mountain em { display: block; font-style: normal; font-size: 17px; font-weight: 600; margin-top: 5px }
     .mountain small { display: flex; justify-content: center; gap: 0.85em; margin-top: 7px; font-size: 14px; font-weight: 500 }
     .mountain small span { display: flex; align-items: center; gap: 0.35em }
     .mountain small .glyph { width: 1.2em; height: 1.2em }
-    .mountain .share { display: flex; gap: 3px; height: 4px; max-width: 220px; margin: 11px auto 0; transition: scale 0.4s }
+    .mountain .share { display: flex; gap: 3px; height: 4px; max-width: 220px; margin: 11px auto 0 }
     .share i { flex: 1 1 0; border-radius: 2px; box-shadow: 0 0 0 1px #fff4dcb0, 0 1px 8px #1d1546 }
     i.blue { --run: #2f74f2 }
     i.red { --run: #e5342a }
     i.black { --run: #17122c }
     .share i { background: var(--run) }
-    .model > .mountain.lit, .model.close .mountain.mine { opacity: 1 }
-    .model > .mountain.away, .model.close .mountain:not(.mine) { opacity: 0; transition-duration: 0.2s }
-    .model > .mountain:disabled { pointer-events: none }
-    /* With many mountains there is only room for their names, and the one that is pointed at also has its numbers. */
-    .many:not(.close) > .mountain { padding: 3px 10px }
-    .many:not(.close) > .mountain b { font-size: clamp(18px, 1.75vw, 30px); width: max-content; max-width: 12.5em; margin: auto; white-space: normal; text-wrap: balance }
-    .many:not(.close) > .mountain:not(.lit) :is(em, small, .share) { display: none }
-    .many.over:not(.close) > .mountain:not(.lit) { opacity: 0.4 }
     .model > small { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 11px; opacity: 0.55; pointer-events: none }
+    .model > small { z-index: 1 }
     .model .hint { position: absolute; left: 50%; bottom: max(46px, env(safe-area-inset-bottom)); translate: -50% 0; margin: 0; width: max-content; max-width: 90vw; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; text-shadow: 0 1px 3px #1d1546 }
     .model .hint.on { opacity: 0.92 }
-    .model > .back { left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 20px 0 13px; border-radius: 24px; --face: var(--hud); cursor: pointer }
+    :is(.model, .earth) > .back { left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 20px 0 13px; border-radius: 24px; --face: var(--hud); cursor: pointer }
     .model .trip { cursor: default; animation: rise 0.5s 0.5s both }
     @keyframes rise { from { opacity: 0; transform: translateY(18px) } }
     .trip .last { padding: 0 7px; border-radius: 6px; background: #ffd257; color: #12103a; font-weight: 600 }
@@ -449,7 +466,7 @@
     /* The page may stand still while the game starts, but a browser goes on with this by itself. */
     .going .bar { height: 16px; margin-top: 14px; background: #0a0826e6; clip-path: polygon(1% 24%, 22% 8%, 60% 16%, 96% 0, 100% 30%, 97% 52%, 99.5% 78%, 71% 94%, 38% 84%, 4% 100%, 0 71%, 2.4% 50%); overflow: hidden }
     .going .bar i { display: block; height: 100%; background: linear-gradient(#ff8a4e, #ff5a2e 45%, #e8451f); transform-origin: 0 50%; scale: 0 1; transition: scale 2.6s cubic-bezier(0.15, 0.6, 0.3, 1) }
-    .model[inert] :is(.mountain, .node, .friend, .trip, .back, small, .hint) { opacity: 0 !important }
+    .model[inert] :is(.mountain, .node, .friend, .trip, .back, small, .hint, .stop, .country) { opacity: 0 !important }
     .model[inert] button { pointer-events: none }
     /* The places on the mountains where you can start. The dot is small, and the name of the one that is pointed at stands over it. When you have
        come close to a mountain, all of its places have their names. */
@@ -466,19 +483,20 @@
     .close .node.behind.chosen { opacity: 0.5 }
     @media (max-height: 500px) {
       .mountain b { font-size: 19px }
-      .many:not(.close) > .mountain { padding: 2px 3px }
-      .many:not(.close) > .mountain b { font-size: 15px }
-      .many:not(.close) > .node { width: 8px; height: 8px; margin: -4px; box-shadow: 0 0 0 2px #12103acc }
+      .stop { padding: 3px 8px 4px }
+      .stop b { font-size: 15px }
+      .stop:is(.region, .alone) b { font-size: 18px }
+      .stop em { font-size: 12.5px }
       .mountain em { font-size: 13.5px; margin-top: 2px }
       .mountain small { margin-top: 3px; font-size: 12.5px }
       .mountain .share { height: 5px; margin-top: 5px; max-width: 170px }
       .model .hint { bottom: max(26px, env(safe-area-inset-bottom)); font-size: 14px }
       .close .node span { font-size: 13.5px; padding: 2px 7px 3px }
-      .model.close > small { display: none }
-      .model > .back { top: max(12px, env(safe-area-inset-top)); justify-content: center; gap: 0; width: 48px; padding: 0; font-size: 0 }
+      .model:has(> .peak:not([hidden])) > small { display: none }
+      :is(.model, .earth) > .back { top: max(12px, env(safe-area-inset-top)); justify-content: center; gap: 0; width: 48px; padding: 0; font-size: 0 }
       .model .trip button { min-height: 44px }
     }
-    @media (max-aspect-ratio: 1), (max-height: 500px) { .mountain small span:last-child { display: none } }
+    @media (max-aspect-ratio: 1), (max-height: 500px) { :is(.mountain, .stop) small span:last-child { display: none } }
     #map { position: fixed; inset: 0; background: #3f3384; opacity: 0; transition: opacity 0.3s }
     /* The places on the map have a shape of their own for each kind: a triangle where a lift ends, a square for a station and a dot for the rest. */
     #map .node { width: 26px; height: 26px; margin: -13px; border-radius: 0; background: none; box-shadow: none; font-size: 14px; --shape: circle(50%) }

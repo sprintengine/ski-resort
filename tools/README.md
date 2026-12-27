@@ -31,6 +31,7 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
 9. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
    while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in `public/areas.js`.
+   Say where it is on the globe with `globe` in `public/areas.js`, as its longitude and latitude.
 10. **Choose the places to start**, and the timed runs and speed traps in `tools/courses.js`, which go by the place of a run in the list of
    `area.json`. Then run `node tools/courses.js` and `node tools/facts.js`.
 11. **Give it people and things to find**: `people.js`, `jobs.js`, `hidden.js`, `challenges.js` and `HERDS` in `wildlife.js`, all in `public`.
@@ -305,6 +306,14 @@ Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the 
   are bare: contains modified Copernicus Sentinel data 2022 and 2025.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
+
+## The globe
+
+`python3 -I tools/globe.py fetch <folder>` and then `make` in place of `fetch` write `public/globe.json`, the earth that you choose a mountain
+from. They need rasterio, and 600 MB of room in the folder. The file has the land and the heights of the whole world in cells of half a
+degree, about 1300 mountains as `[longitude, latitude, height]` in tenths of a degree and in 10 m, the Alps in cells of 2.3 km, and the frontiers
+there. A height is one byte: 0 is water, and otherwise it is `(byte / 255)² × 6000` metres. `public/earth.js` makes the mountains higher than they are.
+It only has to be made again if there is a new part of the world with real mountains in it, as the Alps have.
 
 ## Timed runs
 

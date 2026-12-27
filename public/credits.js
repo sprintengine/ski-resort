@@ -20,6 +20,7 @@ export const CREDITS = [
         'The land round the valley',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
+      ['The globe', 'Made with Natural Earth. The Alps from Copernicus GLO-90, as above, and the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles'],
     ],
     note: 'The game changes the land to make it better to ski on. Do not find your way on the real mountains with it.',
   },

@@ -2,9 +2,11 @@
 
 A mountain made of brush strokes, and a day to ski it with your friends.
 
-First you choose a mountain on a small model of them, which you can turn round. Press one and it comes close, with the names of the places
+First you choose a mountain on a painted globe, where gold shimmers over every place that you can ski. Press the Alps to come near to them, and
+then one of the places there. Drag to turn the globe, because Whistler is on the other side, and zoom with the wheel, two fingers or + and -.
+Fresh Paint Mountain is on no map, so it has an island in the Atlantic. Press a mountain and you come down to it, with the names of the places
 where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
-here**, to fly there. Escape goes back to all of the mountains, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
+here**, to fly there. Escape goes back up to the globe, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
 tight turns. India Ink drops down four pitches of more than 30 degrees, one of them full of bumps. Palette Knife is a short
 cut off Vermilion, along a narrow shelf over a cliff. Or leave them all behind and find your own way down. Take the lift back up as often as you like, but
 the last chair goes at 21:00. After that you have one run left.
@@ -99,7 +101,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
-| Move the camera, or turn the model | the right stick |
+| Move the camera, or turn the globe and the model | the right stick, and the triggers bring the globe nearer |
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
 | See yourself from near, from far or from a drone | the highest button (Y on many pads) |
 | Take out the camera | the button over the left trigger. The triggers zoom, the lowest button takes the photo and the right one puts it away |
@@ -341,10 +343,12 @@ gate moves, `VERSION` in that tool has to grow, and the times of all runs start 
 There is no filter over the picture. Every stroke belongs to something in the world: a patch of snow, a
 branch, a sleeve or a part of the sky. The paint therefore stays where it is as you ski past it.
 
-- `public/start.js` shows the title and then the model of the mountains, and loads the game once you have chosen one from
-  `public/areas.js`. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
-  and flies into it. An address that ends in `?area=wengen` skips the model, and `&from=murren` says where to start. The game shows the
-  same model as its map. `public/picker.js` has the words round the model, and `public/facts.json` the numbers in them. Run
+- `public/start.js` shows the title and then the globe, and loads the game once you have chosen a mountain from
+  `public/areas.js`. `public/earth.js` works out where the paint goes on the globe, with mountains that are many times too high, and
+  `public/globe.js` paints it and turns it. The earth is only painted afresh when it moves. While it stands still, only the gold is drawn over a
+  picture of it, 24 times a second. `public/globe.json` has the land and the heights, see `tools/globe.py`. Then comes the model of one mountain. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
+  and flies into it. An address that ends in `?area=wengen` skips all of it, and `&from=murren` says where to start. The game shows the
+  same model as its map. `public/picker.js` has the words round it, and `public/facts.json` the numbers in them. Run
   `node tools/facts.js` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
 - `public/credits.js` names whoever has to be named, and `public/company.js` is the page of the desktop game for skiing on one network.
 - `public/world.js` makes the mountain, the runs and the trees.
@@ -479,6 +483,8 @@ Mayrhofen is made in the same way from the same survey, and Davos from swissALTI
 the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)) and of
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
 `tools/relief.js` makes the small model of it from the same survey and map.
+The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the Alps, and ETOPO1 by NOAA and
+GMTED2010 by USGS for all the other mountains, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
 The letters are [Federo](https://fonts.google.com/specimen/Federo) by Cyreal and [Inter](https://rsms.me/inter) by the Inter Project Authors, both under the SIL Open
 Font License in `public/fonts`.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.

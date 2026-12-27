@@ -1,4 +1,4 @@
-// What happens before the game: the title, and then the model that you choose a mountain from. The game is only loaded after that.
+// What happens before the game: the title, and then the globe that you choose a mountain from. The game is only loaded after that.
 import { choose, exploring, linked, named, start } from './areas.js'
 import { glass } from './glass.js'
 import { drawn } from './glyphs.js'
@@ -66,7 +66,7 @@ if (globalThis.desktop) {
 }
 on('Credits', 'credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
 
-// An address that names a mountain goes there without the model.
+// An address that names a mountain goes there without the globe.
 const from = start().id,
   told = exploring() || (linked && named()) // and it may say how to ski, or name the spot, and then nothing has to be asked
 if (exploring()) settings.set('game.free', false)
@@ -116,9 +116,9 @@ let off = null // takes the model away from the pad
 
 // The title comes first, and the rest is fetched while it is being read.
 let coming = null
-const fetchModel = () => (coming ||= import('./model.js').then((m) => m.model(stage)))
+const fetchGlobe = () => (coming ||= import('./globe.js').then((m) => m.globe(stage)))
 const ahead = () => {
-  if (!linked) fetchModel().catch(() => (coming = null))
+  if (!linked) fetchGlobe().catch(() => (coming = null))
   const l = document.createElement('link')
   l.rel = 'modulepreload'
   l.href = 'main.js'
@@ -134,25 +134,25 @@ async function fade(o) {
   o.hidden = true
 }
 async function choice() {
-  const model = await fetchModel()
-  window.M = model // for the tests and for the browser's console
+  const globe = await fetchGlobe()
+  window.M = globe // for the tests and for the browser's console
   stage.inert = true // so that the second tap of a double tap on the title does not choose a mountain
   stage.hidden = false
-  model.show()
+  globe.show()
   off = pad.screen({
     on: shown(stage),
-    stops: () => buttonsOf(stage)().filter((b) => b.offsetParent), // the card and the way back come and go
+    stops: () => buttonsOf(stage)().filter((b) => b.offsetParent), // the places, the card and the way back come and go
     walk: true,
-    look: (x, y) => model.spin(-x, y),
-    back: () => model.back(),
+    look: (x, y, nearer) => globe.spin(-x, y, nearer),
+    back: () => globe.back(),
   })
   await next()
   await next()
   stage.style.opacity = 1
   await fade(title)
   stage.inert = false
-  stage.focus() // so that the next thing that the keyboard comes to is the first mountain, and Enter goes to the last one
-  const { id, from, explore, arrived, loaded } = await model.picked
+  stage.focus() // so that the next thing that the keyboard comes to is the first place, and Enter goes to the last one
+  const { id, from, explore, arrived, loaded } = await globe.picked
   choose(id, from, explore)
   onLoaded(loaded)
   await arrived
@@ -164,7 +164,7 @@ async function choice() {
       { scale: [1, 1.3] },
       { duration: 14e3, easing: 'cubic-bezier(0.3, 0.1, 0.6, 1)', fill: 'forwards' },
     )
-  return model
+  return globe
 }
 // Takes the picture of the model away with one broad stroke of a brush. The edge of the stroke is a picture with bristles, a third as
 // wide as the mask, and only the place of the mask moves.
