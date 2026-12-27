@@ -68,7 +68,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     }
     return best
   }
-  const lifted = (l) => (/lift|bahn|express/i.test(l.name) ? the(l.name) : `the ${l.name} lift`)
+  const lifted = (l) => (/lift|bahn|express|gondola/i.test(l.name) ? the(l.name) : `the ${l.name} lift`)
   // What is said of each thing that somebody can find.
   function say(e) {
     if (e.kind === 'place') {

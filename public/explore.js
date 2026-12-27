@@ -16,6 +16,17 @@ const COLS = 128, // of the sheet, and as many rows as that makes
   APART = 48, // metres, the size of the cells in which the runs are looked up
   EVERY = { run: 0.1, land: 0.5 } // seconds between two looks
 
+// Runs that have been given another name, with the one that they had. Maps that were kept before that still know them by it.
+const WERE = {
+  '42 Long Downhill': '42 Lauberhorn',
+  '45 Long Downhill': '45 Lauberhorn',
+  '47 Village Slalom': '47 Lauberhorn Slalom',
+  '5 Village Run': '5 Palace-Run',
+  '12 Birg Run': '12 Bond',
+  '78 Old Hut Run': '78 Ulmer Hütte',
+}
+const were = (name) => WERE[name] || name
+
 const far = (a, b) => hypot(a.x - b.x, a.z - b.z)
 const id = (kind, x, z) => `${kind}:${round(x / 10) * 10}:${round(z / 10) * 10}`
 const where = (id) => ((id = id.split(':')), { kind: id[0], x: +id[1], z: +id[2] })
@@ -106,7 +117,7 @@ export function survey(area, { runs, places, planned = { lifts: [], trains: { st
     area: area.id,
     grid,
     bits: bit,
-    hash: hash(pieces.map((p) => `${p.key} ${p.n}`).join()),
+    hash: hash(pieces.map((p) => `${were(p.name)}${p.key.slice(p.name.length)} ${p.n}`).join()),
     pieces,
     groups: [...groups.values()],
     cells,
@@ -364,7 +375,8 @@ export function load(kept, facts) {
     }
   part(() => (map.land = unpack(kept.land, map.land.length)))
   part(() => kept.hash === facts.hash && (map.runs = unpack(kept.runs, map.runs.length)))
-  for (const name of list('done')) if (facts.groups.some((g) => g.name === name)) map.done.add(name)
+  const done = list('done')
+  for (const { name } of facts.groups) if (done.includes(name) || done.includes(were(name))) map.done.add(name)
   for (const id of list('places')) {
     const at = where(id),
       p = facts.places.find((p) => p.of.includes(id)) || placeAt(map, at.x, at.z, 60)
