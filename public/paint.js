@@ -150,6 +150,10 @@ export const U = {
   trk: { value: null },
   trkH: { value: 8 },
   trkF: { value: 1 },
+  // The tracks of the day round you, in three pictures from wear.js: how bright they are, and how much of the snow they cover. Then where the middle of
+  // each picture is, and one part of its width.
+  ...Object.fromEntries([0, 1, 2].flatMap((n) => [['worn' + n, { value: null }], ['wornAt' + n, { value: new THREE.Vector4() }]])),
+  wornF: { value: 0 },
   ...Object.fromEntries(
     [0, 1].flatMap((n) => [
       ['fH' + n, { value: null }],
@@ -698,14 +702,14 @@ const COAT = {
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneMinusSrcAlphaFactor,
 }
-const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
+const CLOSE = `uniform sampler2D worn1;uniform vec4 wornAt1;uniform float wornF;varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
  // Beyond 50 m nobody can see the grain of the snow, but only stone, which is steep.
  vec2 st=${UV('p')};vec4 b=texture2D(bT,st);vec2 fall=(b.xy*255.-128.)/127.;if(d>50.&&dot(fall,fall)<.25){gl_FragColor=vec4(0.);return;}
  vec4 g=laid(p,b,mix(texture(shades,vec3(st,0.)).r,texture(shades,vec3(st,1.)).r,shMix),log2(max(.06,px)));float off=1.-g.w;
  vec2 m=(texture2D(nT,p/13.).xy-.5)*mix(.12,.75,off)+(texture2D(nT,p.yx/3.1+.37).xy-.5)*mix(.14,.6,off);
  // The ridges of the groomer, for as long as they are wider than a dot.
  if(g.w>.7){float at=textureLod(lane,st,0.).r,ph=at/.125,wide=fwidth(ph);if(wide<.55){vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
-  float K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))*(1.-.75*smoothstep(.3,.8,textureLod(trk,st,1.).g));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}}
+  float K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))${WRAPS ? '' : '*(1.-.75*smoothstep(.3,.8,textureLod(trk,st,1.).g))'}*(1.-.8*wornF*textureLod(worn1,(p-wornAt1.xy)*wornAt1.z+.5,1.).g*step(.001,wornAt1.z));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}}
  vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(50.,26.,d);
  float dark=clamp(-by*1.5,0.,.6),light=clamp(by*1.3,0.,.5)*(.35+.65*l);float f=lamplight(p);
 #ifdef RELIEF

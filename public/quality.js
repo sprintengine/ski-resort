@@ -4,7 +4,8 @@
 // `trees` is up to how many metres a tree has all of its strokes. Beyond that they get fewer and wider little by little, and the last ones
 // go at `strokes` metres. Beyond `far` metres a tree is only a mark, because its boughs would be smaller than a dot there. `fine` paints the snow and the sky from pictures that are twice as fine,
 // see fresco.js. `live` is how many of the other skiers hold themselves in
-// a way of their own, `tracks` is how many pieces of track all of them leave behind, and you as well, `near` stretches how far away
+// a way of their own, `tracks` is how many pieces of track all of them leave behind, and you as well, `worn` is how many dots wide the pictures of the
+// older tracks are, see wear.js, `near` stretches how far away
 // their bodies are finely made, and `folds` is whether clothes have any. `houses` is how many metres away the finest shape of a house
 // ends, or 0 where it is never drawn.
 // `phone` is for a device that is held in the hands, and for a computer that cannot do more. `dots` is the most of them in a picture, and
@@ -15,12 +16,12 @@ const FULL = { relief: 2, rays: 1, cast: 2048 }
 // throws beams through the haze, and `cast` is how many dots wide the picture is that gives the shadows of trees and houses a shape.
 // All three are in daylight.js, and cost nothing where they are not named.
 export const QUALITY = {
-  phone: { sharp: 1, least: 0.5, grain: 1.4, close: false, trees: 11, strokes: 100, live: 3, tracks: 400, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
-  hand: { sharp: 0.9, least: 0.5, grain: 1.3, close: false, trees: 15, strokes: 130, live: 5, tracks: 700, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
-  low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 20, strokes: 170, live: 10, tracks: 1200, near: 0.5, houses: 0, folds: false, far: 240 },
-  medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, near: 0.75, houses: 55, folds: true, far: 500 },
-  high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, near: 1, houses: 80, folds: true, far: 550 },
-  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, near: 1.5, houses: 120, folds: true, far: 650, fine: true, ...FULL },
+  phone: { sharp: 1, least: 0.5, grain: 1.4, close: false, trees: 11, strokes: 100, live: 3, tracks: 400, worn: 512, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
+  hand: { sharp: 0.9, least: 0.5, grain: 1.3, close: false, trees: 15, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
+  low: { sharp: 1, least: 0.55, grain: 1.25, close: false, trees: 20, strokes: 170, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
+  medium: { sharp: 1.25, least: 0.7, grain: 1.05, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500 },
+  high: { sharp: 1.5, least: 0.8, grain: 0.88, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, far: 550 },
+  ultra: { sharp: 2, least: 1, grain: 0.72, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, far: 650, fine: true, ...FULL },
 }
 // What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
 export const LIGHTS = {

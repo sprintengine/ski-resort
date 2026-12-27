@@ -217,6 +217,9 @@ export function fresco(gl, scene, wraps) {
       u = {
         ...look,
         ...{ s: { value: s }, mid: { value: V2() }, size: { value: 1 }, grow: { value: k ? 2 : 1 }, shift: { value: new THREE.Vector4() }, combs },
+        // The first rings look at the two finer pictures of the tracks, and the others at the two wider ones. The first ring of all only needs the
+        // finest one, which is 2 here, and those far away the widest one, which is 3.
+        ...{ wornA: U[k < 3 ? 'worn0' : 'worn1'], wornB: U[k < 3 ? 'worn1' : 'worn2'], inA: U[k < 3 ? 'wornAt0' : 'wornAt1'], inB: U[k < 3 ? 'wornAt1' : 'wornAt2'], tracked: { value: k ? (k < 5 ? 1 : k < 7 ? 3 : 0) : 2 } },
         ...{ pic: { value: null }, next: { value: null }, at: { value: new THREE.Vector4() }, then: { value: new THREE.Vector4() } },
       },
       o = new THREE.Mesh(
@@ -230,7 +233,7 @@ export function fresco(gl, scene, wraps) {
       vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
       float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)));}}
       way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs;varying highp vec4 tile,pick;varying vec4 haze,ray;varying highp vec4 way;
+          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick;varying vec4 haze,ray;varying highp vec4 way;
       // One stroke: its colour is that of the ground in its middle.
       vec3 stroke(vec4 b,highp vec2 spot,float n,highp float wide,float far){highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec3 c=texture2D(pic,q).rgb;if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy).rgb,far);
       c+=(b.z-.5)*.4+vec3(1.,.1,-.9)*(b.a-.5)*.03;
@@ -242,7 +245,12 @@ export function fresco(gl, scene, wraps) {
       // One by one, they melt into strokes that are twice as big, which the next ring begins with. None of them comes or goes at once.
       float keep=grow<1.5?1.:clamp((b.a-smoothstep(.4,.95,out_)*1.4)/.4+1.,0.,1.);vec3 c=vec3(0.);if(keep>0.)c=stroke(b,tile.xy,n,wide,far);
       if(keep<1.)c=mix(stroke(texture(dabs,vec3(tile.zw,n)),tile.zw,n,wide*grow,far),c,keep);
-      float K=length(way.xy)-.01;if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
+      // What everybody has left there since the morning.
+      float trod=0.;if(tracked*wornF>0.){highp vec2 p=way.zw+me.xz,a=(p-inA.xy)*inA.z,b=(p-inB.xy)*inB.z;
+       vec2 t=vec2(.5,0.);if(tracked!=2.)t+=(texture2D(wornB,b+.5).rg-t)*smoothstep(.49,.4,max(abs(b.x),abs(b.y)))*step(.0001,inB.z);
+       if(tracked<2.5)t=mix(t,texture2D(wornA,a+.5).rg,smoothstep(.49,.42,max(abs(a.x),abs(a.y)))*step(.0001,inA.z));t.x=(t.x-.5)*2.;t*=wornF;trod=t.y;
+       vec3 low=min(c*vec3(.78,.8,.98),mix(c_deep,c_shade,.8));c=mix(c,c*c_shade,.07*trod);c=mix(c,low,clamp(-t.x*1.15,0.,.8));c+=max(0.,t.x)*(.55*c*(1.02-c.g)+.07)*c_lit;}
+      float K=(length(way.xy)-.01)*(1.-.85*trod);if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
       highp float near=dot(way.zw,way.zw);if(near<20.){float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));}
       gl_FragColor=vec4(mix(c,haze.rgb,haze.a)*ray.a+ray.rgb,1.);}`,
           { u, p: { side: THREE.FrontSide } },
