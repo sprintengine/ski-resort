@@ -17,6 +17,7 @@ import {
   newSkier,
   press as pressFor,
   rocky,
+  stony,
   slant,
   SOON,
   step,
@@ -91,6 +92,7 @@ import { chatter, pubsOf } from './pubs.js'
 import * as night from './night.js'
 import { floodlights } from './floodlights.js'
 import { loaded } from './loading.js'
+import { stone } from './stone.js'
 
 const { U } = paint
 const $ = (s) => document.querySelector(s)
@@ -124,6 +126,7 @@ async function atHome() {
   const { lines, pictures, trodden, B, drawn } = await next()
   worker.terminate()
   paint.setup(Object.assign(world, { B }), pictures)
+  world.stone = stone(world, pictures.drifts, false)
   paint.setTracks(trodden)
   world.B = world.T = null // only the painter needs them, and it lets go of them as well
   drawOn(drawn)
@@ -140,6 +143,7 @@ async function elsewhere() {
   planned.stands.clear.push(...night.felled(masts))
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
+  world.stone = stone(world, place.pictures.drifts, true)
   drawOn(place.drawn)
   return { world, built: null, lines: [], planned, homes: place.village, beams, masts }
 }
@@ -772,6 +776,8 @@ function heard(what, how, cause) {
     doll.bumped = bumped
     doll.rock = cause === 'rock'
     doll.iced = cause === 'ice'
+    doll.railed = cause === 'track' || cause === 'train' ? cause : ''
+    if (cause === 'track') doll.over = { x: v.x, z: v.z }
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
     look.squash = clamp(how / 9, 0, 1)
@@ -978,6 +984,7 @@ function goOn() {
 }
 function standAt({ x, z, yaw = 0 }) {
   put(x, z, yaw, 2)
+  world.rails?.aside(me.p)
   world.wall(me.p, 0.8)
   me.p.y = world.height(me.p.x, me.p.z)
 }
@@ -1049,13 +1056,15 @@ function getUp() {
   let { x, z } = doll.hip
   clash.peace.rose(clash.t)
   // Whoever lies on rock gets up at the foot of it.
-  for (let i = 0; i < 60 && rocky(world, x, z); i++) {
+  for (let i = 0; i < 80 && stony(world, x, z); i++) {
     const n = world.normal(x, z),
       l = Math.hypot(n[0], n[2])
     x += (n[0] / l) * 1.5
     z += (n[2] / l) * 1.5
   }
-  me.p.set(x, 0, z)
+  me.p.set(x, world.height(x, z), z)
+  // Whoever fell on the railway gets up beside it, on the side that they were going to.
+  world.rails?.aside(me.p, doll.over)
   world.wall(me.p, 0.8)
   me.p.y = world.height(me.p.x, me.p.z)
   const n = world.normal(me.p.x, me.p.z)
@@ -1442,6 +1451,7 @@ function hint(sec) {
   if (dead) return ''
   if (doll?.iced) return 'Turn gently on the ice, or wait until you are over it'
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
+  if (doll?.railed && doll.age < 4) return doll.railed === 'train' ? 'Trains do not stop for skiers' : 'Keep off the railway, and cross it only where there are boards'
   if (doll?.words && doll.age < 2.6) return doll.words
   if (doll) return canRise() && !touch.on ? 'Press <b>space</b> to get up' : ''
   if (wait) return wait.hint

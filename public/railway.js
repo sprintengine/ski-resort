@@ -5,6 +5,7 @@ const { abs, floor, hypot, max, min } = Math
 export const STAND = 26 // seconds that a train stands at a station, at least
 export const SPEED = 15 // metres a second
 export const COME = 7 // seconds that a called train takes to roll in
+export const CAR = { l: 13.2, w: 2.7, floor: 0.95, h: 3.35, gap: 0.6 } // a carriage, in metres. Its floor and its top are over the rails
 const FROM = 85 // metres. A called train is first seen this far away.
 const AWAY = 240 // metres. It is taken out of the picture this far away.
 export const LONG = 27 // metres from one end of a train to the other

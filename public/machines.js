@@ -2,6 +2,8 @@
 import * as THREE from 'three'
 import { boarding, casement, masonry, pick, PLANK, snowCap } from './chalet.js'
 import { join, tint } from './paint.js'
+import { BED } from './rails.js'
+import { CAR } from './railway.js'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, pipe, sheet, spin } from './shapes.js'
 import { timber } from './trim.js'
 import { roller } from './village.js'
@@ -487,7 +489,7 @@ export function gates(rows) {
 }
 
 /* ---------- the train ---------- */
-export const CAR = { l: 13.2, w: 2.7, floor: 0.95, h: 3.35, gap: 0.6 }
+export { CAR }
 const TEAL = '2f6f7c'
 // One carriage. Its front, where the driver sits, is towards negative z, and the top of the rails is at the bottom of the shape.
 export function carriageOfTrain() {
@@ -560,7 +562,8 @@ export function carriageOfTrain() {
   parts.push(tint(box(1.5, 1.9, 0.6, 0, 1.85, l / 2 + 0.2), NIGHT, 0, [0, 1, 0])) // the way through to the next carriage
   return model(parts, 0.7, 0.09, 1.8)
 }
-// A piece of the track. `at(i)` gives a place on it and the way to the right of it, for each of `n` + 1 places.
+// A piece of the track. `at(i)` gives a place on it and the way to the right of it, for each of `n` + 1 places, how `low` the snow is there,
+// how much of a `road` there is and whether it is `open`, so that people may cross it.
 export function track(n, at) {
   const parts = [],
     roll = dice(n * 31 + 5),
@@ -583,8 +586,8 @@ export function track(n, at) {
             across.length - 1,
             (u, v) => {
               const [x, up] = across[Math.round(v * (across.length - 1))],
-                i = floor(u * n)
-              return [...on(u * n, x, up - sunk * max(P[i].road || 0, P[min(n, i + 1)].road || 0)), way]
+                i = Math.round(u * n)
+              return [...on(i, x, up - sunk * max(...[i - 1, i, i + 1].map((k) => P[k]?.road || +!!P[k]?.open))), way]
             },
             c,
           ),
@@ -619,20 +622,56 @@ export function track(n, at) {
       parts.push(brushed(beam(on(i, x, 0.22), on(i + 1, x, 0.22), 0.09, 0.14, '7d7aa8'), 1.6, 0.07, 2))
     parts.push(brushed(beam(on(i, 0, 0.2), on(i + 1, 0, 0.2), 0.12, 0.1, '4d4a78'), 0.5, 0.06, 2))
   }
-  // A bridge wherever the snow is well below the rails: a deck on two timber beams, and a stone pier where it meets the hill.
-  const high = P.map(({ p, low = p[1] }) => p[1] - low)
+  // Where people cross, boards lie between the rails and beside them, and a pole with a cross stands at each corner.
+  const high = P.map(({ p, low = p[1] }) => p[1] - low),
+    crossed = (i) => P[i]?.open && high[i] < 1
+  for (let i = 0; i < n; i++) {
+    if (!crossed(i) || !crossed(i + 1)) continue
+    for (const x of [-1.3, -1.0, -0.42, 0.42, 1.0, 1.3])
+      parts.push(brushed(beam(on(i, x, 0.25), on(i + 1, x, 0.25), abs(x) < 0.5 ? 0.5 : 0.28, 0.1, pick(['b98a5e', 'a87a54', 'c4976a'], roll)), 1.4, 0.1, 1.9))
+    const end = !crossed(i - 1) && i ? i : !crossed(i + 2) && i + 1 < n ? i + 1 : -1
+    if (end < 0) continue
+    for (const s of [-1, 1]) {
+      const [x, y, z] = on(end, s * 2.9, 0),
+        long = Math.hypot(way[0], way[2]) || 1,
+        [dx, dz] = [way[0] / long, way[2] / long]
+      parts.push(beam([x, y - 1, z], [x, y + 2.7, z], 0.12, 0.12, DARK))
+      for (const k of [-1, 1])
+        parts.push(brushed(beam([x - dz * 0.62, y + 2.4 - k * 0.32, z + dx * 0.62], [x + dz * 0.62, y + 2.4 + k * 0.32, z - dx * 0.62], 0.05, 0.2, k > 0 ? 'fdf4e8' : ORANGE), 0.5, 0.08, 2))
+    }
+  }
+  // A bridge where people go through below the rails, on two timber beams, with a stone pier at each end. Anywhere else that the snow is
+  // well below them the track lies on a wall.
   for (let i = 0; i < n; i++) {
     if (max(high[i], high[i + 1]) < 1) continue
     parts.push(brushed(beam(on(i, 0, -0.32), on(i + 1, 0, -0.32), 5.4, 0.3, 'd9cfe6'), 1.2, 0.2, 1.6))
-    for (const x of [-1.9, 1.9]) parts.push(brushed(beam(on(i, x, -0.9), on(i + 1, x, -0.9), 0.45, 0.9, BEAM), 1.2, 0.16, 1.7))
+    for (const x of [-1.9, 1.9]) if (P[i].open && P[i + 1].open) parts.push(brushed(beam(on(i, x, -0.9), on(i + 1, x, -0.9), 0.45, 0.9, BEAM), 1.2, 0.16, 1.7))
     for (const [k, other] of [
       [i, i - 1],
       [i + 1, i + 2],
     ])
-      if (high[k] >= 1 && high[other] < 1) {
+      if (high[k] >= 1 && P[k].open && !P[other]?.open && other >= 0 && other <= n) {
         const [x, y, z] = on(k, 0, -0.45)
         parts.push(brushed(beam([x, y, z], [x, y - high[k] - 1.2, z], 4.6, 1.8, '9a92b4', 0), 1.1, 0.3, 1.8))
       }
+    if (P[i].open && P[i + 1].open) continue
+    const big = min(3, max(1, max(high[i], high[i + 1]) / 5)) // a high wall has larger stones
+    for (const s of [-1, 1])
+      parts.push(
+        brushed(
+          sheet(
+            1,
+            1,
+            (u, v) => {
+              const p = on(i + u, s * BED, -0.4)
+              if (v !== (s > 0 ? 0 : 1)) p[1] = min(p[1], P[i + u].low - 1.2)
+              return [...p, way]
+            },
+            pick(['9a92b4', '8f87aa', 'a59dbd'], roll),
+          ),
+          ...[1.3 * big, 0.34 * big, 1.6],
+        ),
+      )
   }
   return model(parts, 0.7, 0.1, 1.6)
 }
