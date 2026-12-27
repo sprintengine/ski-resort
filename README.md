@@ -67,8 +67,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 
 The snow in the villages and round the stations is trodden down, so it is as firm as a run. Everywhere else beside the runs it is deep.
 
-The keys turn you to your own left and right. Set **Steering** to **Relative to the camera**, under Controls in the settings, to go
-where the camera looks instead, with left and right as they are on the screen.
+The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
+**Steering** to **Relative to the skier**, under Controls in the settings, to turn to your own left and right instead.
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
 where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.

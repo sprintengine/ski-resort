@@ -1517,7 +1517,8 @@ function towards({ x, y }) {
   if (view.now === 'drone') cam.getWorldDirection(gazes)
   return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, me.yaw)
 }
-// The same for the keys, for whoever has chosen it. In the air it gives nothing once they have moved, and they do what they always do.
+// The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
+// moved, and they do what they always do.
 const leant = { x: 0, y: 0 }
 let pressed = null // the keys that were down when they left the snow, until they change
 function byKeys(dt) {
@@ -1531,8 +1532,11 @@ function byKeys(dt) {
   pressed = { x, y }
   lean(leant, x, y, dt)
   if (key.KeyS && !x) return steer(0, 1)
-  const to = towards(leant)
-  return { ...to, turn: to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1), back: to.back || !!key.KeyS }
+  const to = towards(leant),
+    // As with their own left and right, a tap stays on the edges and only a key that is held ends in a skid.
+    most = key.KeyS ? 1 : Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt)),
+    turn = to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1)
+  return { ...to, turn: Math.max(-most, Math.min(most, turn)), back: to.back || !!key.KeyS }
 }
 function asked(dt = 0) {
   if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
