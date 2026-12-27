@@ -182,7 +182,7 @@ export function pitch(height, x, z) {
 }
 // Steeper than this, about 50 degrees, no snow stays on the ground, and skis do not hold on bare rock. No run is nearly as steep.
 export const ROCK = 1.2
-const HOLD = 0.3 // seconds on rock before the skis go
+const HOLD = 0.15 // seconds on rock before the skis go
 // Keeps somebody out of whatever stands in the way, and answers which way is out of it, or null. Their arms need more room beside a
 // house than beside a tree, and their skis are longer than they are wide.
 const REACH = 0.8,
@@ -205,6 +205,8 @@ function blocked({ p, yaw }, world) {
 }
 // Whether a place is bare rock. The snow at the foot of a wall is not, although the ground round it is steep.
 export const rocky = (world, x, z) => pitch(world.height, x, z) > ROCK && world.normal(x, z)[1] < 0.7
+// The same with all that is painted as rock, which begins on ground that is a little less steep. See stone.js.
+export const stony = (world, x, z) => !!world.stone?.(x, z) || rocky(world, x, z)
 // Whether a place is part of a wall. This also counts the grey snow that lies in the gullies of one, but never a run.
 export const isWall = (world, x, z) => pitch(world.height, x, z) > ROCK && world.piste(x, z) < 0.5
 // Whoever has come down more metres of wall than this does not get up again, on their skis or not. A ledge of rock on the way is not
@@ -590,9 +592,9 @@ export function step(me, input, world, dt, tell = () => {}) {
   const hard = (world.snow?.hard || 0) * me.piste * (1 - me.deep)
 
   // Someone who runs into the foot of a wall comes to a stop there, and only the way down throws them.
-  const bare = !me.air && me.piste < 0.5 && speed > 2.5 && v.y < 0 && rocky(world, p.x, p.z)
-  const scrapes = bare && Math.floor(me.bare * 10) !== Math.floor((me.bare + dt) * 10)
-  me.bare = bare ? me.bare + dt : 0
+  const bare = !me.air && me.piste < 0.5 && speed > 2.5 && v.y < 0 && stony(world, p.x, p.z)
+  const scrapes = bare && Math.floor(me.bare * 20) !== Math.floor((me.bare + dt) * 20)
+  me.bare = bare ? me.bare + dt : Math.max(0, me.bare - dt) // a gully with a little snow in it does not begin it again
   // The skis scrape for that moment and brake a little, so that one feels the mistake.
   if (bare) v.multiplyScalar(Math.max(0, 1 - (6 * dt) / speed))
   if (scrapes) emit('scrape', speed)
@@ -658,11 +660,14 @@ export function step(me, input, world, dt, tell = () => {}) {
   }
 
   // Whoever comes down on a roof slides off it, and is in the air again. Nobody falls through one.
-  const over = me.air && world.roof?.(p.x, p.z)
-  if (over && p.y < over[0] && was > over[0] - 0.35) {
+  const over = me.air && world.roof?.(p.x, p.z),
+    // At a crossing the snow comes up to the boards, so they are no deck to land on.
+    boards = over && over[1].deck && over[0] - world.height(p.x, p.z) < 1
+  if (over && !boards && p.y < over[0] && was > over[0] - 0.35) {
     const m = V(...world.facing(over[1], p.x, p.z)),
       hit = -v.dot(m)
     p.y = over[0]
+    if (over[1].track) return emit('crash', Math.max(hit, speed * 0.6), 'track')
     if (hit > 0) {
       if (hit > 12.5) return emit('crash', hit, 'fall')
       const made = me.trick && judge(me.trick, me.yaw, v, hit)
@@ -681,6 +686,12 @@ export function step(me, input, world, dt, tell = () => {}) {
   }
 
   const wall = blocked(me, world)
+  if (wall?.v) {
+    // A train does not stop for anybody. It takes them along.
+    const into = (wall.v.x - v.x) * wall.x + (wall.v.z - v.z) * wall.z
+    v.set(mix(v.x, wall.v.x, 0.8), Math.max(v.y, wall.v.y), mix(v.z, wall.v.z, 0.8))
+    return emit('crash', Math.max(into, 6), 'train')
+  }
   if (wall) {
     const into = -v.dot(wall)
     // Along the front of a house you scrape past, and into it you fall, unless you go no faster than people do in a street: there you
@@ -751,6 +762,8 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.airTime = me.high = 0
   } else p.y = y
   if (fallen(me, world, p, !me.air, dt)) return emit('crash', speed, 'drop')
+  // Skis catch on the rails, however slowly they come.
+  if (!me.air && world.rails?.on(p)) return emit('crash', speed, 'track')
   function landed(made) {
     const clean = made.landing === 'clean'
     if (!clean && me.turned) {

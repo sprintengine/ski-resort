@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import { blocks, firm, MOST, PLOT, shape, SHAPES } from '../public/blocks.js'
 import { calm, DEADLY, fallen, newSkier, pitch, ROCK, rocky, step, topple, tumbled } from '../public/ski.js'
 import { ragdoll } from '../public/skier.js'
+import { drifts } from '../public/maps.js'
+import { stone } from '../public/stone.js'
 import { unpack } from '../public/unpack.js'
 import { build } from '../public/world.js'
 import * as THREE from 'three'
@@ -283,4 +285,24 @@ test('whoever falls beats the air with their arms and legs until the ground come
   assert.ok(doll.flail && most - least > 0.4, `${most - least}`)
   for (let i = 0; i < 500; i++) doll.step(1 / 120)
   assert.ok(!doll.flail && doll.since > 0)
+})
+test('whoever skis onto ground that is painted as rock falls, and on the snow beside it they do not', () => {
+  const wind = drifts(),
+    painted = (degrees, piste = 0) => {
+      const world = ground((z) => -z * tan(degrees), piste)
+      return Object.assign(world, { stone: stone(world, wind, true) })
+    },
+    share = (degrees, piste) => {
+      const w = painted(degrees, piste)
+      let many = 0
+      for (let i = 0; i < 60; i++) for (let j = 0; j < 60; j++) many += w.stone(i * 7.3, j * 5.1)
+      return many / 3600
+    }
+  assert.equal(share(36), 0)
+  assert.ok(share(48) > 0.5 && share(60) > 0.7, `${share(48)} and ${share(60)}`)
+  assert.equal(share(60, 1), 0, 'a run is never rock')
+  // This is less steep than what skis slipped off before there was any paint to go by.
+  assert.ok(!rocky(painted(48), 0, 0))
+  assert.equal(ski(painted(48), {}, 4, 4).why, 'rock')
+  assert.equal(ski(painted(36), {}, 2, 4).why, undefined)
 })

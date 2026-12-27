@@ -164,6 +164,10 @@ you were going. When you are slow, you lean forward and swing the tails round. G
 runs are quick and quiet. Beside them the snow is deep: you sink in to your knees, float up as you go faster, and swing round in long soft
 turns, because there is nothing for an edge to hold on to. There are cliffs out there, and deer.
 
+Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
+rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
+over the boards between the crosses, or under a bridge.
+
 Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
 Your own stay longest.
 

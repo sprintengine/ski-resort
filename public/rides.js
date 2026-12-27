@@ -10,6 +10,7 @@ import { coatOnly, copies, fromRows, grooves, inShade, poster, tint } from './pa
 import { calm } from './ski.js'
 import * as queue from './queue.js'
 import { called, COME, needed, railway } from './railway.js'
+import { layRails } from './rails.js'
 import * as R from './ropeway.js'
 import { track } from './tow.js'
 import { beam, box, brushed, model, pillow, place } from './shapes.js'
@@ -24,7 +25,8 @@ const UP = V(0, 1, 0)
 // The names of the stations are painted half as wide for a small screen, where nobody can tell, because there are dozens of them.
 const BROAD = globalThis.matchMedia?.('(pointer: coarse)').matches ? 512 : 1024
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
-const SEEN = 4200, // metres. Nothing is drawn beyond this, because the haze hides it.
+const SOLID = 250, // metres. Nobody runs into a train that is further away.
+  SEEN = 4200, // metres. Nothing is drawn beyond this, because the haze hides it.
   RICH = 130, // chairs and cabins nearer than this have strokes
   TALL = 260 // and so have pylons nearer than this
 const SPOTS = [
@@ -349,11 +351,18 @@ export function rides(
   }
   const coarse = lifts.flatMap((l) => ropes(l, 16))
   if (coarse.length) scene.add(coatOnly(fromRows(coarse)))
-  // The track from far away is one thin dark line.
   const railY = (line, d) => {
     const [x, z, y] = trains.lines[line].spot(d)
     return (y === y ? y : world.height(x, z)) + 0.15 // the survey has the height of the rails, if anybody has
   }
+  // Whoever takes a lift or a train is led over the track, so that is a crossing as well.
+  if (trains.lines.length && !world.rails) {
+    const led = [...lifts.flatMap((l) => [...l.ends, ...(l.lanes || []).map((lane) => ({ lane }))]), ...trains.stations]
+        .flatMap((e) => [e.off, e.lane])
+        .flatMap((way) => (way?.pts ? [way.pts.map(([x, z]) => [x, z, 2])] : []))
+    layRails(world, trains.lines, railY, [...world.runs.map((r) => r.pts), ...(world.ways || []), ...led])
+  }
+  // The track from far away is one thin dark line.
   const lines = trains.lines.flatMap((l, i) => {
     const n = ceil(l.whole / 14),
       parts = [[]]
@@ -497,7 +506,7 @@ export function rides(
             const d = from + (long * j) / n,
               [a, b] = l.spot(d),
               [fx, fz] = l.ahead(d)
-            return { p: [a, railY(i, d), b], r: [-fz, fx], low: world.height(a, b), road: world.road?.(a, b) }
+            return { p: [a, railY(i, d), b], r: [-fz, fx], low: world.height(a, b), road: world.road?.(a, b), open: world.rails.opens(i, d) }
           }),
           22,
           25,
@@ -823,9 +832,15 @@ export function rides(
     }
   }
   // A train is two carriages, back to back, with their middle `d` metres along a line.
-  function drawTrain(i, d) {
+  // How far along its line each train is and was in the last picture, which says how fast it goes.
+  let went = new Map(),
+    stood = new Map()
+  function drawTrain(i, d, id, dt) {
     const l = trains.lines[i],
-      half = (M.CAR.l + M.CAR.gap) / 2
+      half = (M.CAR.l + M.CAR.gap) / 2,
+      was = stood.get(id),
+      speed = was !== undefined && dt > 0 && abs(d - was) < 30 * max(dt, 0.1) ? (d - was) / dt : 0
+    went.set(id, d)
     for (const s of [-1, 1]) {
       const mid = clamp(d + s * half, 5, l.whole - 5),
         [a, b] = [mid - 4.4, mid + 4.4].map((e) => {
@@ -840,19 +855,23 @@ export function rides(
         dir = b.sub(a).normalize().multiplyScalar(s)
       o.position.set(x, a.y + (dir.y * s * 8.8) / 2 + 0.28, z)
       o.rotation.set(Math.asin(dir.y), R.turnTo(dir.x, dir.z), 0)
+      if (away < SOLID) world.rails.car(x, o.position.y - 0.28, z, atan2(dir.x * s, dir.z * s), speed)
       o.visible = true
       if (away < hum.train) hum.train = away
     }
   }
   const hum = { train: 1e9, lift: 1e9 }
-  function drawTrains() {
+  function drawTrains(dt) {
     hum.train = 1e9
+    ;[went, stood] = [stood, went]
+    went.clear()
+    world.rails.cars.length = 0
     trains.sections.forEach((s, i) => {
       const t = trains.train(s, sec)
       let { d } = t
       // On the way out of the station your own train leaves at once, although the others see it wait a little longer.
       if (on?.mode === 'pull' && on.section === i) d += on.away * 0.75 * (sec - on.t1) ** 2
-      drawTrain(s.line, d)
+      drawTrain(s.line, d, i, dt)
     })
     // A called train leaves by itself when whoever called it has gone or takes too long.
     for (const c of calls) if (!c.t1 && (sec - c.t0 > 60 || (c.who !== 'me' && sec - c.seen > 2))) c.t1 = max(sec, c.t0 + COME)
@@ -860,7 +879,7 @@ export function rides(
     for (const c of calls) {
       const st = trains.stations[c.station],
         d = st && called({ ...c, from: trains.from(c.station) }, sec)
-      if (st && d !== null) drawTrain(st.line, st.d + d)
+      if (st && d !== null) drawTrain(st.line, st.d + d, c, dt)
       else if (c.t1) c.over = true
     }
     calls = calls.filter((c) => !c.over)
@@ -1363,7 +1382,7 @@ export function rides(
       putUp(eye)
       if (trains.lines.length) {
         lay(eye)
-        drawTrains()
+        drawTrains(dt)
       }
       for (const p of Object.values(near)) p.end()
       for (const f of Object.values(far)) f && f.end()
