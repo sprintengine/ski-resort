@@ -8,6 +8,7 @@ import { BANK, lay, paved, readRoads, traced } from './roads.js'
 import { byPiece, mark, readStreams } from './streams.js'
 import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
 import { cleared, level, trodden } from './ropeway.js'
+import { tread } from './tow.js'
 const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
   W = N + 2 * PAD,
@@ -69,7 +70,7 @@ let wet = new Map() // the streams, by the piece that they touch
 let lived = null // where the villages are
 let built = null // the houses of the whole valley, by the piece that they touch
 // Where the lifts and the stations stand: the snow that is level for them, what throws a shadow, and where no tree may be.
-let stands = { pads: [], boxes: [], clear: [] }
+let stands = { pads: [], boxes: [], clear: [], tows: [] }
 function piece(key, { H: heights, trees }) {
   const [c, r] = key.split('_').map(Number),
     x0 = west + c * LONG,
@@ -105,6 +106,8 @@ function piece(key, { H: heights, trees }) {
     for (let j = 0; j < N; j++)
       for (let i = 0; i < N; i++) lifted[j * N + i] = heights[(j + PAD) * W + i + PAD] - was[(j + PAD) * W + i + PAD]
   }
+  // The track of a drag lift is combed like a run.
+  const towed = tread(stands.tows, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL) || []
   if (pads.length)
     for (let i = 0; i < heights.length; i++)
       heights[i] = level(pads, x0 + ((i % W) - PAD) * CELL, z0 + (Math.floor(i / W) - PAD) * CELL, heights[i])
@@ -130,6 +133,15 @@ function piece(key, { H: heights, trees }) {
         lane[id] = half(across)
         M[id] = 255 * (1 - ss(wide - 1, wide + 2, best[id]))
       }
+  }
+  // Where it goes over a run, the ridges of the run stay.
+  for (const { id: k, across, firm } of towed) {
+    const i = (k % W) - PAD,
+      j = Math.floor(k / W) - PAD,
+      id = j * N + i
+    if (i < 0 || j < 0 || i >= N || j >= N || M[id] >= 255 * firm) continue
+    M[id] = 255 * firm
+    lane[id] = half(across)
   }
   // The snow of a road is as firm as that of a run. How far a place is from the middle of the road, and on which side, is written down in
   // the same picture, but only where no run is.

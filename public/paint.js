@@ -1422,13 +1422,14 @@ const DARKEN = {
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneFactor,
 }
-// Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances.
+// Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances. On firm snow it
+// comes further forward, so that it also lies on what `grooves` puts on top.
 const onSnowOf = (
   w,
   on,
   reach,
 ) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};vec2 g=w.xz-d*max(0.,w.y-hgt(w.xz));g=w.xz-d*max(0.,w.y-hgt(g));
-  float y=hgt(g),lit=ground(g,0.).z*${on}*smoothstep(9.,2.,w.y-y)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12);`
+  vec4 k=ground(g,0.);float y=hgt(g),lit=k.z*${on}*smoothstep(9.,2.,w.y-y)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12+.4*k.w);`
 // One body whose parts move, for you and your friends: `g` is a shape from body.js, and the plainer `plain` throws the shadow.
 export const CLOTHES = { cloth: { value: 1 } } // 0 leaves out the folds, for a machine that has enough to do
 export function figure(g, plain, bones, dyes) {
@@ -1787,6 +1788,81 @@ export function tracks(scene, max, order) {
         made.needsUpdate = true
       }
     },
+  }
+}
+
+// The grooves that everybody's skis have worn into the track of a drag lift, from `pts`, a list of numbers with two for each point of its
+// middle. Two people go up side by side, each `seat` metres from the middle. The snow between the grooves stands higher than the ground, and
+// their floor is the ground, so that whoever is pulled stands down in them. The answer has to be called with the place of the eye.
+const PIECES = 24 // points of the track in one mesh
+export function grooves(scene, pts, seat) {
+  const n = pts.length / 2,
+    shapes = [[], []],
+    all = []
+  // Close by there are enough lines along it for the shape of each groove. Further away it is flat.
+  const fine = [0, 0.16, 0.24, 0.31, 0.36, 0.4, 0.45, 0.52, 0.58, 0.65, 0.7, 0.74, 0.79, 0.86, 0.98, 1.15, 1.45, 2]
+  for (const [k, half] of [fine, [0, 0.7, 2]].entries()) {
+    const across = [...half.slice(1).map((q) => -q).reverse(), ...half],
+      at = across.flatMap((q) => [0, q, 0, 1, q, 0]),
+      ix = across.slice(1).flatMap((_, i) => [i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2])
+    shapes[k] = { at: new THREE.Float32BufferAttribute(at, 3), ix }
+  }
+  // Each point: where it is, and which way is across, to the right of whoever goes up.
+  const rows = Array.from({ length: n }, (_, i) => {
+      const [a, b] = [Math.max(0, i - 1), Math.min(n - 1, i + 1)],
+        [dx, dz] = [pts[b * 2] - pts[a * 2], pts[b * 2 + 1] - pts[a * 2 + 1]],
+        l = hypot(dx, dz) || 1
+      return [pts[i * 2], pts[i * 2 + 1], -dz / l, dx / l]
+    }),
+    // How far along it is, and how much of the grooves there is, which begin and end gently.
+    far = rows.map((_, i) => [i * 2, Math.min(1, Math.min(i, n - 1 - i) / 3)])
+  // How high the snow is `q` metres across. No edge is sharper than a dot of the screen, `px` metres wide.
+  const SHAPE = `float worn(float q,float px,float n){float a=abs(q),e=max(.026,px),g=abs(abs(a-${f1(seat)})-.17),w=.06+.03*n,bed=smoothstep(1.95,1.05,a)*(.075+.05*n)+.05*exp(-pow((a-1.12)/.2,2.))-.03*exp(-pow((a-${f1(seat)})/.3,2.));return bed*smoothstep(w-e,w+e,g);}`
+  const paint = mat(
+    `attribute vec4 a0,a1,run;varying vec2 w,r;varying float q,s,on,lit,vz;${SHAPE}
+   void main(){vec4 a=mix(a0,a1,position.x);w=a.xy;r=normalize(a.zw);q=position.y;s=mix(run.x,run.z,position.x);on=mix(run.y,run.w,position.x);vec4 g=ground(w,0.);float ny=sqrt(max(.02,1.-dot(g.xy,g.xy)));
+   lit=g.z*smoothstep(.1,.46,dot(vec3(g.x,ny,g.y),sun));w+=r*q;vec3 p=vec3(w.x,hgt(w),w.y);vz=max(1.,-(viewMatrix*vec4(p,1.)).z);
+   p.y+=.012+worn(q,0.,.5)*on*smoothstep(60.,35.,distance(p,cameraPosition));gl_Position=place(p,vec2(0.),.02+.003*vz);}`,
+    COMMON +
+      `varying vec2 w,r;varying float q,s,on,lit,vz;${SHAPE}
+   void main(){float px=length(vec2(dFdx(q),dFdy(q))),d=distance(vec3(w.x,cameraPosition.y,w.y),cameraPosition),there=on*smoothstep(420.,260.,d);if(there<.01)discard;
+   float close=smoothstep(50.,8.,d),n=mix(.5,vn(vec2(q*2.,s*.6))*.6+vn(w*7.)*.4,close),streak=mix(.5,vn(vec2(q*38.,s*.5))*.6+vn(vec2(q*90.,s*1.1))*.4,close);
+   float e=max(.012,px*.6),h=worn(q,px,n),dh=(worn(q+e,px,n)-worn(q-e,px,n))/(2.*e),to=dot(r,sun.xz),tilt=to*dh;
+   // The side of a groove that is towards the sun throws its shadow into it.
+   float steep=max(.12,sun.y)/max(.05,abs(to)),dark=0.;for(int i=1;i<5;i++){float t=.09*float(i);dark=max(dark,worn(q+sign(to)*t,px,n)-h-t*steep);}dark=smoothstep(0.,.05,dark)*lit;
+   float g=abs(abs(abs(q)-${f1(seat)})-.17),deep=1.-smoothstep(.05,.05+max(.05,px),g),polish=smoothstep(.62,.3,abs(abs(q)-${f1(seat)}))*(1.-deep),sun1=clamp(lit*(1.-dark),0.,1.);
+   vec3 blue=mix(c_deep,c_shade,.35+.4*n),low=mix(blue,c_lit,clamp(sun1*(.3-tilt*.7+(streak-.5)*.5),0.,1.)),up=mix(mix(c_deep,c_shade,.85),c_lit,clamp(sun1*(.86-tilt*1.1+(n-.5)*.3)-.16*polish*(.4+streak),0.,1.));low=mix(low,c_deep,dark*.4+.5*(1.-lit)*(1.-.5*streak));up=mix(up,c_warm,.14*sun1*n);
+   // Where no sun comes, the edges still catch the sky.
+   up=mix(up,c_lit,(1.-lit)*.22*smoothstep(.17,.08,g));
+   // Far away a groove is thinner than a dot of the screen, and only its tone is left.
+   float thin=smoothstep(.05,.16,px),a=max(deep*mix(.92,.75,smoothstep(40.,200.,d)),smoothstep(1.95,1.2,abs(q))*mix(.35,.8,clamp(abs(tilt)*1.4+polish*.5+.2,0.,1.)));
+   a=mix(a,.5*smoothstep(1.1,.7,abs(q)),thin);vec3 c=mix(mix(up,low,deep),mix(blue,c_lit,.35*lit),thin);a*=there;if(a<.01)discard;gl_FragColor=vec4(fogc(c,vec3(w.x,cameraPosition.y,w.y)),a);}`,
+    { p: { transparent: true } },
+  )
+  for (let from = 0; from < n - 1; from += PIECES) {
+    const many = Math.min(PIECES, n - 1 - from),
+      own = (rows, more) =>
+        new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: many }, (_, i) => [...rows[from + i + more], ...(rows === far ? rows[from + i + 1] : [])]).flat()), 4),
+      four = { a0: own(rows, 0), a1: own(rows, 1), run: own(far, 0) },
+      [mx, mz] = rows[from + (many >> 1)]
+    const meshes = shapes.map(({ at, ix }) => {
+      const g = new THREE.InstancedBufferGeometry()
+      g.setAttribute('position', at)
+      for (const k in four) g.setAttribute(k, four[k])
+      g.setIndex(ix)
+      g.instanceCount = many
+      const o = add(scene, g, paint, 21.4)
+      o.visible = false
+      return o
+    })
+    all.push({ mx, mz, meshes })
+  }
+  return ({ x, z }) => {
+    for (const { mx, mz, meshes } of all) {
+      const d = hypot(mx - x, mz - z) - PIECES
+      meshes[0].visible = d < 60
+      meshes[1].visible = d >= 60 && d < 420
+    }
   }
 }
 
