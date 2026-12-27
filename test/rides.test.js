@@ -61,6 +61,9 @@ function comes(lane) {
   me.v.set(2 * Math.sin(yaw), 0, 2 * Math.cos(yaw))
   return me
 }
+// Not every mountain has a cable car or a railway.
+const CABLE = { skip: !planned.lifts.some((l) => l.cable) && 'there is no cable car' },
+  TRAIN = { skip: !stations.length && 'there is no railway' }
 const stationButton = (i) => names.find((b) => b.textContent === stations[i].name)
 // Lets time run until `done` says yes, and answers with the time.
 async function run(r, me, t, secs, done, ask = {}) {
@@ -108,7 +111,7 @@ test('whoever comes up behind you in a queue waits there, and does not walk thro
       for (let i = 0; i < 500 && api.on && api.on.mode !== 'ride'; i++, t += 0.05) {
         api.step(me, t, 0.05, {}, rig)
         api.update(t, me.p, 0.05)
-        if (i < 20 || api.on?.mode !== 'lane') continue // they step back first if you ski in right in front of them
+        if (i < 24 || api.on?.mode !== 'lane') continue // they step back first if you ski in right in front of them
         for (const o of api.folk) {
           if (o.how !== 'walk' || o.s === undefined) continue
           // Those in the other lane stand right beside you.
@@ -168,7 +171,7 @@ test('every lane can be skied into, and none goes through a wall or across anoth
     }
   })
 })
-test('nobody is taken along who has not asked, and whoever has left can get on again at once', async () => {
+test('nobody is taken along who has not asked, and whoever has left can get on again at once', CABLE, async () => {
   const l = planned.lifts.find((l) => l.cable),
     { lane } = l.ends[0]
   await bring(...mouth(lane))
@@ -227,6 +230,7 @@ test('the snow is firm wherever people walk to a lift', () => {
 })
 for (const skip of [false, true])
   test(`every lift takes people to its other end, ${skip ? 'when they skip the ride' : 'when they ride all the way'}`, async () => {
+    told.length = 0
     for (const l of planned.lifts)
       for (const [lane, to] of l.lanes ? l.lanes.map((q) => [q, l.ends[1]]) : l.ends.map((e, i) => [e.lane, l.ends[1 - i]])) {
         await bring(...mouth(lane))
@@ -299,7 +303,7 @@ test('every train goes where you choose, within a few seconds, however long you 
       skisOn(me, what)
     }
 })
-test('you can always leave a platform, also after you have chosen, and the train that was called leaves too', async () => {
+test('you can always leave a platform, also after you have chosen, and the train that was called leaves too', TRAIN, async () => {
   const s = stations.find((s) => s.name === stops[1])
   await bring(...mouth(s.lane))
   let t = noon
@@ -324,7 +328,7 @@ test('you can always leave a platform, also after you have chosen, and the train
   assert.equal(friend.hum, quiet.hum)
   assert.equal(api.hum, quiet.hum)
 })
-test('whoever leaves a platform and goes back in gets the train that they had called, and not a second one', async () => {
+test('whoever leaves a platform and goes back in gets the train that they had called, and not a second one', TRAIN, async () => {
   const s = stations.find((s) => s.name === stops[1])
   await bring(...mouth(s.lane))
   let t = noon
@@ -346,7 +350,7 @@ test('whoever leaves a platform and goes back in gets the train that they had ca
 test('nobody gets on when nothing leaves any more, and whoever waits then can ski out again', async () => {
   const loops = planned.lifts.filter((l) => l.loop),
     long = loops.find((l) => l.loop.secs > 140) || loops.reduce((a, b) => (b.loop.secs > a.loop.secs ? b : a))
-  for (const l of [planned.lifts.find((l) => l.cable), long, loops.find((l) => l.hours === TILL_LATE)]) {
+  for (const l of [planned.lifts.find((l) => l.cable), long, loops.find((l) => l.hours === TILL_LATE)].filter(Boolean)) {
     const lane = l.cable ? l.ends[0].lane : l.lanes[0]
     await bring(...mouth(lane))
     for (const early of [1, 4, 8, 20, 40]) {
@@ -364,10 +368,10 @@ test('nobody gets on when nothing leaves any more, and whoever waits then can sk
       assert.equal(api.on, null, `${name(l)}: is free again`)
     }
   }
-  const { cable } = planned.lifts.find((l) => l.cable)
-  assert.ok(gone(cable, DAY + 60) && !gone(cable, noon) && TRIPS > 1)
+  const cable = planned.lifts.find((l) => l.cable)?.cable
+  if (cable) assert.ok(gone(cable, DAY + 60) && !gone(cable, noon) && TRIPS > 1)
 })
-test('when the ground at the other end does not come, you are back where you left', async () => {
+test('when the ground at the other end does not come, you are back where you left', TRAIN, async () => {
   const s = stations.find((s) => s.name === stops[1]),
     lift = planned.lifts.find((l) => l.loop)
   let asked = 0

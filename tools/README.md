@@ -58,6 +58,13 @@ The map was not made for a game, so every area has some of these. The settings a
 - **Groomed runs that are called ski routes.** They are often the only link between two parts of a resort, so look at them before you leave
   them out with `not_groomed`.
 - **Trees on roads and houses.** The satellite pictures may lie some metres off. Try which `canopy_off` puts the fewest trees there.
+- **A gondola with a stop half way**, which is two lifts that meet in one house. `tools/ways.js` lists the lifts whose queue has no room. `moved`
+  sets the end of one 40 to 60 m up its rope.
+- **A pylon in the middle of a run.** `no_pylon` takes it away, and a lift that crosses a whole valley may need taller ones with `tallest`.
+- **Runs that begin under the wheel of a lift**, where people get stuck. `begins` leaves out the first 20 m or so.
+- **Holes in the survey**, which `make` shows as a deep hollow in a run. `pits` fills them.
+- **Chutes that nobody grooms.** Whistler has a hundred. `wild` leaves them as open snow.
+- **Woods that never end.** `grove` thins them, so that the game can draw them.
 - **Tops without a house.** Add one to `lodges`, where the snow is level and clear of the runs and lifts.
 
 ## Checks before it goes live
@@ -75,7 +82,7 @@ The map was not made for a game, so every area has some of these. The settings a
 ## Another country
 
 The formulas and the survey of a country are in one class in `area.py`, and `grid` names it. `Swiss` is for Switzerland. `Utm` is for
-places near 9 degrees east, such as the Arlberg, and takes the heights from Mapterhorn, which has the surveys of many countries. Another one needs
+all others: `utm32` for places near 9 degrees east, such as the Arlberg and the French Alps, and `utm10` for the west of Canada. Another zone is one more line in `GRIDS`. It takes the heights from Mapterhorn, which has the surveys of many countries, also the Swiss one. Another survey needs
 the same four functions: `to` and `back` between latitude and longitude and metres east and north, `files` for where a square kilometre
 can be downloaded, and `tile` for reading it. `tile` has to answer with 500 x 500 heights that stand 2 m apart, on the odd metres of the
 grid. A survey with another distance between its points, or with bigger files, is brought to that in `tile`. Heights are of the bare
@@ -90,8 +97,10 @@ such an area says `wood: 1` in its `area.json`, so that the game draws all of th
 | --- | --- | --- |
 | Wengen | swissALTI3D, © swisstopo | from the woods on the map |
 | St. Anton | © BEV, by way of Mapterhorn, CC BY 4.0 | canopy height maps by Meta and WRI, CC BY 4.0, source imagery © 2016 Vantor |
+| Whistler | Natural Resources Canada, by way of Mapterhorn, Open Government Licence – Canada | the same |
+| The Three Valleys | LiDAR HD © IGN, by way of Mapterhorn, Licence Ouverte 2.0 | the same |
 
-The maps of both are © OpenStreetMap contributors, ODbL. All of these may be used in a game that is sold, as long as they are named.
+The maps of all of them are © OpenStreetMap contributors, ODbL. All of these may be used in a game that is sold, as long as they are named.
 
 ## Making an area again
 

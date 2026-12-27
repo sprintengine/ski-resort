@@ -70,6 +70,53 @@ export const AREAS = [
       { id: 'trittkopf', name: 'Trittkopf', x: -1588, z: -2407, yaw: 0.89 },
     ],
   },
+  // These two have their ground, but no people, jobs or hidden spots yet, so only an address that ends in ?area=whistler or ?area=valleys
+  // finds them.
+  {
+    ...{ id: 'whistler', name: 'Whistler', where: 'British Columbia, Canada', hidden: true, size: 2048, cell: 2, data: 'whistler/', west: -5120, north: -5120 },
+    stops: [],
+    model: { x: -5120, z: -5120, size: 10240, turned: true },
+    summit: 'blackcomb',
+    peaks: [
+      { name: 'Blackcomb Peak', x: 4345, z: -197 },
+      { name: 'The Spearhead', x: 4838, z: -747 },
+      { name: 'Whistler Mountain', x: -1816, z: 2281 },
+      { name: 'Oboe Summit', x: 2065, z: 4933 },
+    ],
+    starts: [
+      { id: 'peak', name: 'Whistler Peak', x: -1860, z: 2284, yaw: 0.08 },
+      { id: 'roundhouse', name: 'Roundhouse', x: -1123, z: 1106, yaw: -2.6 },
+      { id: 'symphony', name: 'Symphony', x: -570, z: 3737, yaw: 0.47 },
+      { id: 'blackcomb', name: '7th Heaven', x: 3388, z: -1349, yaw: -0.92 },
+      { id: 'rendezvous', name: 'Rendezvous', x: 2129, z: -1812, yaw: -1.44 },
+      { id: 'village', name: 'Whistler Village', x: -1588, z: -3678, yaw: -1.75 },
+      { id: 'creekside', name: 'Creekside', x: -4108, z: -1574, yaw: -0.27 },
+    ],
+  },
+  {
+    ...{ id: 'valleys', name: 'Courchevel, Méribel and Val Thorens', where: 'Savoie, France', hidden: true, size: 2048, cell: 2, data: 'valleys/', west: -6656, north: -11008 },
+    stops: [],
+    model: { x: -6656, z: -11008, size: 22016, wide: 13312 },
+    summit: 'caron',
+    peaks: [
+      { name: 'Aiguille de Péclet', x: 2599, z: 6346 },
+      { name: 'Aiguille du Fruit', x: 3363, z: -1936 },
+      { name: 'Pointe de la Masse', x: -6422, z: 4300 },
+      { name: 'Saulire', x: 1781, z: -4921 },
+    ],
+    starts: [
+      { id: 'saulire', name: 'Saulire', x: 1847, z: -5003, yaw: 1.31 },
+      { id: 'caron', name: 'Cime Caron', x: -2494, z: 8212, yaw: -3.03 },
+      { id: 'val-thorens', name: 'Val Thorens', x: -1139, z: 4642, yaw: -0.51 },
+      { id: 'masse', name: 'Pointe de la Masse', x: -6336, z: 4349, yaw: -3.07 },
+      { id: 'menuires', name: 'Les Menuires', x: -4290, z: 1919, yaw: 1.03 },
+      { id: 'saint-martin', name: 'Saint-Martin', x: -6440, z: -4559, yaw: -0.47 },
+      { id: 'mont-vallon', name: 'Mont Vallon', x: 1611, z: 1074, yaw: -2.42 },
+      { id: 'meribel', name: 'Méribel', x: -1508, z: -5964, yaw: 2.95 },
+      { id: 'courchevel', name: 'Courchevel', x: 3725, z: -8435, yaw: 2.92 },
+      { id: 'chanrossa', name: 'Chanrossa', x: 4541, z: -3611, yaw: -0.76 },
+    ],
+  },
 ]
 const find = (id) => AREAS.find((a) => a.id === id)
 // An address that ends in ?area=wengen has chosen already, so that friends can share it. It can add &from=murren.
