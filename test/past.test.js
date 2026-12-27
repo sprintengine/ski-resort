@@ -55,6 +55,12 @@ for (const { id, data, stops } of AREAS.filter((a) => a.data && !a.hidden))
       if (busy > all * 0.02) on.push(`${id} ${way.name} ${((busy / all) * 100).toFixed(0)}%`)
       assert.ok(busy <= all * 0.5, `${id} ${way.name}: ${busy} of ${all} places are on a run`)
     }
+    // Whoever comes to a queue does not ski through it, nor over the place where people sit down.
+    for (const { id, way, lanes } of loops) {
+      const [l] = lanes,
+        queue = Array.from({ length: floor(mouthAt(l)) + 1 }, (_, s) => [spot(l, s).x, spot(l, s).z])
+      for (let s = mouthAt(l) + 9; s < l.far.at(-1); s++) assert.ok(nearest(queue, spot(l, s).x, spot(l, s).z) > 3.5, `${id} ${way.name}: the way to the queue goes through it`)
+    }
     // Some stations stand on a run themselves, and their queue has to begin there.
     assert.ok(on.length <= loops.length * 0.15, `on a run: ${on}`)
     const things = obstacles()

@@ -296,8 +296,8 @@ function tail(middle, { height, free, runs }) {
         const [x, z] = [mix(from[0], to[0], i / n), mix(from[1], to[1], i / n)],
           y = height(x, z),
           steep = slope(height, x, z)
-        // It may not come back over the queue either.
-        const over = gone + (d * i) / n > 8 && middle.some((m, k) => k > 1 && hypot(m[0] - x, m[1] - z) < 6)
+        // It may not come back over the queue or the seat either.
+        const over = gone + (d * i) / n > 8 && middle.some((m, k) => k && beside(middle[k - 1], m, x, z) < 6)
         if (steep > 0.44 || !free(x, z, 1.6) || over || whole + gone + (d * i) / n > COMES || y !== y) {
           const f = (i - 1) / n
           if (i > 2) out.push([mix(from[0], to[0], f), mix(from[1], to[1], f)])
@@ -502,7 +502,7 @@ export function glideTo(me, lane, door, world) {
     return true
   }
 }
-// How far a place is from a straight piece of rope.
+// How far a place is from a straight piece of rope or way.
 function beside([ax, az], [bx, bz], x, z) {
   const [dx, dz] = [bx - ax, bz - az],
     t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1)

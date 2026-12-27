@@ -284,8 +284,8 @@ async function real(id) {
     return ['black', 'red', 'blue'].find((c) => own.includes(c))
   }
   return {
-    courses: COURSES[id].map((c) => course({ ...c, colour: hardest(c), pts: line(c) }, place)),
-    traps: TRAPS[id].map((t) => trap({ ...t, pts: line(t) }, place)),
+    courses: (COURSES[id] || []).map((c) => course({ ...c, colour: hardest(c), pts: line(c) }, place)),
+    traps: (TRAPS[id] || []).map((t) => trap({ ...t, pts: line(t) }, place)),
   }
 }
 // The shortest way down the runs from one place to another. Going up costs forty times as much as going down.

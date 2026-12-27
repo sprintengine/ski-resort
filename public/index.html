@@ -370,8 +370,10 @@
     @keyframes cry { from { opacity: 0; transform: translateY(20px) scale(0.4) rotate(-9deg) } 12% { opacity: 1; transform: translateY(-24px) scale(1.12) rotate(-5deg) } 22%, 75% { opacity: 1; transform: translateY(-30px) rotate(-4deg) } to { opacity: 0; transform: translateY(-56px) rotate(-4deg) } }
     @media (prefers-reduced-motion: reduce) { #lock svg, #lock svg g, #lock.sure svg { animation: none } }
     @media (max-height: 500px) { #lock i { font-size: 26px } }
-    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(8vh, var(--t)) var(--r) max(9vh, var(--b)) var(--l); background: url(landing.webp) 56% 100% / cover, linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee); transition: opacity 0.6s }
-    @media (max-aspect-ratio: 4/5) { #start { background-image: url(landing-tall.webp), linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee) } }
+    /* The pictures were taken in the game, above Grindelwald at 18:27: one for a wide window, one for a tall one, and one for a phone on its side,
+       where the skier stands beside the card. The shade behind the logo keeps the stars out of its letters. */
+    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(8vh, var(--t)) var(--r) max(9vh, var(--b)) var(--l); background: radial-gradient(ellipse 31vw 32vh at 50% 19vh, #12103ad9, #12103ab3 45%, #12103a00), url(landing.webp) 50% 100% / cover, linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee); transition: opacity 0.6s }
+    @media (max-aspect-ratio: 4/5) { #start { background-image: radial-gradient(ellipse 80vw 28vh at 50% 20vh, #12103ab3, #12103a80 45%, #12103a00), url(landing-tall.webp), linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee) } }
     #start h1 { margin: 0; width: min(38vw, 66vh) }
     #start h1 img { display: block; width: 100%; height: auto }
     @media (max-aspect-ratio: 4/5) { #start h1 { width: min(76vw, 60vh) } }
@@ -387,7 +389,7 @@
     #start .quiet { padding: 8px 14px 8px 10px; font-size: 15px; font-weight: 500; --face: #0000; --edge: #0000 }
     #start .quiet .glyph { width: 20px; height: 20px; opacity: 0.8 }
     @media (max-height: 500px) {
-      #start { padding-block: max(5vh, var(--t)) max(5vh, var(--b)) }
+      #start { padding-block: max(5vh, var(--t)) max(5vh, var(--b)); background-image: radial-gradient(ellipse 31vw 40vh at 50% 20vh, #12103ad9, #12103ab3 45%, #12103a00), url(landing-low.webp), linear-gradient(#1d1a5e, #5a4aa8 45%, #a58acb 75%, #cfc0ee) }
     }
     @media (pointer: coarse) { #start .quiet { min-height: 44px } }
     /* Explore, or pick a spot. */
@@ -991,7 +993,7 @@
     <button id="act" type="button"></button>
   </div>
     <div id="top" hidden><button id="invite" class="disc" type="button" aria-label="Ski together"></button><div id="icons"></div></div>
-  <div id="model" class="model" tabindex="-1" hidden><canvas></canvas><small>Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV and Copernicus</small></div>
+  <div id="model" class="model" tabindex="-1" hidden><canvas></canvas><small>Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV, IGN, Natural Resources Canada and Copernicus</small></div>
   <div id="start">
     <h1><img src="logo.svg" width="1916" height="798" alt="Fresh Paint" draggable="false" /></h1>
     <form>

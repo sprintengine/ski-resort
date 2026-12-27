@@ -5,7 +5,9 @@ export const CREDITS = [
     lines: [
       ['Heights of Wengen', 'swissALTI3D © swisstopo'],
       ['Heights of St. Anton', '© BEV, Bundesamt für Eich- und Vermessungswesen, from Mapterhorn, CC BY 4.0'],
-      ['Trees of St. Anton', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
+      ['Heights of Whistler', 'HRDEM by Natural Resources Canada, from Mapterhorn. Contains information licensed under the Open Government Licence – Canada'],
+      ['Heights of Courchevel, Méribel and Val Thorens', 'LiDAR HD and RGE ALTI © IGN, from Mapterhorn, Licence Ouverte 2.0'],
+      ['Trees of St. Anton, Whistler, Courchevel, Méribel and Val Thorens', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
       [
         'Runs, lifts, railways, roads, streams, woods, houses and names',
         '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright. Some of it from Overture Maps Foundation, overturemaps.org',
