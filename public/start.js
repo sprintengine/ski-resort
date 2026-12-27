@@ -143,7 +143,7 @@ async function choice() {
     on: shown(stage),
     stops: () => buttonsOf(stage)().filter((b) => b.offsetParent), // the card and the way back come and go
     walk: true,
-    look: (x, y) => model.spin(-x, y),
+    look: (x, y, nearer) => model.spin(-x, y, nearer),
     back: () => model.back(),
   })
   await next()

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { area, AREAS, choose } from '../public/areas.js'
 import { carve, hit, lay, LAYOUT } from '../public/carve.js'
-import { hand } from '../public/model.js'
+import { framing, hand } from '../public/model.js'
 
 const SHOWN = AREAS.filter((a) => !a.hidden),
   maps = SHOWN.map(({ id }) => JSON.parse(readFileSync(new URL(`../public/relief/${id}.json`, import.meta.url))))
@@ -88,4 +88,28 @@ test('every stroke of the model is a real place on it', () => {
         k,
       )
     }
+})
+test('turning the model leaves all of it on the screen, from a camera that does not move', () => {
+  const mid = { x: 0.3, z: -0.2 },
+    up = 0.52,
+    screen = { above: 0.17, below: 0.19, side: 0.4 },
+    [cu, su] = [Math.cos(up), Math.sin(up)]
+  const spots = [
+    [-1, 0, -1.2],
+    [1.6, 0.4, -1],
+    [0.3, 0.9, 0.1],
+    [1.5, 0, 0.8],
+    [-0.9, 0.2, 0.9],
+  ]
+  const { away, y } = framing(spots, mid, up, screen)
+  let least = Infinity // how near the edge any of them comes
+  for (let yaw = 0; yaw < 2 * Math.PI; yaw += 0.01)
+    for (const [px, high, pz] of spots) {
+      const [x, z, c, s] = [px - mid.x, pz - mid.z, Math.cos(yaw), Math.sin(yaw)],
+        out = x * s + z * c,
+        far = away - out * cu - high * su,
+        over = high * cu - out * su - y
+      least = Math.min(least, far * screen.side - Math.abs(x * c - z * s), far * screen.above - over, far * screen.below + over)
+    }
+  assert.ok(least > -1e-9 && least < 0.01, `${least}`)
 })

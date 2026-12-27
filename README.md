@@ -99,7 +99,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
-| Move the camera, or turn the model | the right stick |
+| Move the camera, or turn the model | the right stick. The triggers bring the model nearer |
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
 | See yourself from near, from far or from a drone | the highest button (Y on many pads) |
 | Take out the camera | the button over the left trigger. The triggers zoom, the lowest button takes the photo and the right one puts it away |
@@ -110,7 +110,8 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Go to the next page of the settings | the buttons over the triggers |
 
 On the map, a triangle is the top of a lift, a square is a station and a dot is a place to start. Click or tap one, or go from one to the
-next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Zoom with the wheel, two fingers or + and -.
+next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Drag to turn the map, and zoom with
+the wheel, two fingers or + and -. The table with all the mountains turns and zooms in the same way.
 The way back to the top of the last lift that you took is on the map and in the menu.
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:

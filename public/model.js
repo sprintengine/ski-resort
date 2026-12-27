@@ -20,19 +20,36 @@ const IDLE = 0.07, // how fast it turns by itself, in radians a second
   PAINTS = 2.2, // seconds for the paint that is new on a map
   COMING = 1.5, // seconds to come close to a mountain, or to go back from it
   NEAR = { mouse: 17, touch: 26 }, // how many pixels from a place to start still count as pointing at it
+  ZOOM = [0.45, 1.35], // how near the table can be brought and how far away, where 1 is as it stands by itself
   CLOSE = [1300, 2600], // metres round you that a map shows at the least, and when it is opened
   NAMES = 60, // pixels that are kept free for a name above a map and below it
   DOTS = globalThis.matchMedia?.('(pointer: coarse)').matches ? 1.2e6 : 2.4e6 // the most that it draws, so that it stays smooth and small on a big tablet
 
 const HINTS = {
-  mouse: 'Choose a mountain. Drag to turn the table.',
-  touch: 'Tap a mountain. Drag to turn the table.',
+  mouse: 'Choose a mountain. Drag to turn the table, and scroll to zoom.',
+  touch: 'Tap a mountain. Drag to turn the table, and use two fingers to zoom.',
   pad: 'Choose a mountain with the left stick, and turn the table with the right one.',
 }
 
-// How far the model turns and tips for a pixel, and how fast it may go on turning by itself. A mouse has a wide screen to cross, so with the
-// speed of a finger it would throw the model about.
-export const pull = (type) => (type === 'mouse' ? { turn: 0.0026, tip: 0.0018, most: 0.5 } : { turn: 0.0062, tip: 0.004, most: 5 })
+// How far the model turns for a pixel, in radians, and how fast it may go on turning by itself. A finger has a smaller screen to cross.
+export const pull = (type) => (type === 'mouse' ? { turn: 0.0026, most: 0.5 } : { turn: 0.004, most: 1.2 })
+
+// How far away a camera that looks down by `up` must stand from `mid`, and how much higher than it, to have all of `spots` on the screen
+// whichever way the model is turned. So turning it never brings it nearer, takes it away or moves it aside. `above`, `below` and `side` are
+// how far the screen reaches from its middle, for each metre away.
+export function framing(spots, mid, up, { above, below, side }) {
+  const [cu, su] = [Math.cos(up), Math.sin(up)]
+  let [wide, low, top] = [-9, -9, -9]
+  for (const [x, y, z] of spots) {
+    // The spot goes round in a circle, and these are the places on it where it is nearest to each edge.
+    const r = Math.hypot(x - mid.x, z - mid.z)
+    wide = Math.max(wide, r * Math.hypot(cu, 1 / side) + y * su)
+    low = Math.max(low, r * (cu * below + su) + y * (su * below - cu))
+    top = Math.max(top, r * Math.abs(cu * above - su) + y * (su * above + cu))
+  }
+  const away = Math.max(wide, (low + top) / (above + below))
+  return { away, y: (top - above * away + below * away - low) / 2 }
+}
 
 // Tells a press from a drag. A finger is less steady than a mouse, so it may move further.
 export function hand() {
@@ -144,7 +161,8 @@ export async function model(el, map) {
     cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 40),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     view = { yaw: 0, up: 0, spin: 0, tip: 0 },
-    fit = { away: 6, x: 0, y: 0 }, // how the camera stands so that the mountains fill the screen
+    fit = { away: 6, y: 0, px: 0, pz: 0 }, // how the camera stands so that the mountains fill the screen, and the middle that they turn round
+    zoomed = { by: 1, x: 0, z: 0 }, // how far the table was zoomed, and where to
     keys = new Set(),
     push = { x: 0, y: 0, in: 0 }, // the same from the stick and the triggers of a game pad, from -1 to 1
     finger = hand()
@@ -154,6 +172,7 @@ export async function model(el, map) {
     close = null, // the mountain that you have come close to
     coming = null, // the way there, while the camera is on it
     idle = !map, // until somebody touches it
+    owed = 0, // how far it has yet to turn to where it was dragged
     swing = 0, // how long it has swayed
     lit = null,
     node = null, // the place to start that is pointed at
@@ -235,7 +254,20 @@ export async function model(el, map) {
     spots = [all]
   }
   function zoom(by, to) {
-    if (!map || !open) return
+    if (!open || flight || coming) return
+    if (!map) {
+      const was = zoomed.by,
+        mid = middle()
+      idle = false
+      words?.hint()
+      zoomed.by = clamp(was * by, ...ZOOM)
+      // Coming nearer it moves towards what is pointed at, and going back it is in the middle again by the time that it stands as it did.
+      const now = zoomed.by,
+        at = now < was && to ? { x: to[0] - mid.x, z: to[2] - mid.z } : { x: 0, z: 0 },
+        k = now >= 1 ? 0 : now > was ? (1 - now) / (1 - was) : to ? now / was : 1
+      for (const c of ['x', 'z']) zoomed[c] = now >= 1 ? 0 : mix(at[c], zoomed[c], k)
+      return wake()
+    }
     const was = reach
     reach = clamp(reach * by, least, whole)
     // Coming nearer, it moves towards what is pointed at.
@@ -304,7 +336,8 @@ export async function model(el, map) {
   const closeUp = () => (made.tall ? 0.8 : 0.52),
     farUp = () => (made.tall ? 0.88 : many ? 0.64 : 0.45)
   function travel({ yaw, up }) {
-    view.spin = view.tip = 0
+    view.spin = view.tip = owed = 0
+    Object.assign(zoomed, { by: 1, x: 0, z: 0 })
     idle = false
     coming = { t: calm.matches ? 1 : 0, yaw: view.yaw, up: view.up, fit: { ...fit }, to: { yaw, up } }
     wake()
@@ -366,35 +399,28 @@ export async function model(el, map) {
       return all
     })
   }
-  // Works out how near the camera can stand, and which way it must move, for every spot to be on the screen with room for the names.
+  // What the model turns round: the mountain that is close, what a map shows, or the middle of the table.
+  const middle = () => close || (map && reach < whole ? centre : map ? blocks[0] : { x: 0, z: 0 })
+  // Where the camera has to stand for every spot to be on the screen, with room for the names.
   function best() {
     const high = Math.tan((FOV * Math.PI) / 360),
       { over, under } = room(),
       h = el.clientHeight || innerHeight,
-      above = high * (1 - (2 * over) / h),
-      below = high * (1 - (2 * under) / h),
-      tx = high * cam.aspect * (close ? 0.93 : 0.97),
-      [c, s, cu, su] = [Math.cos(view.yaw), Math.sin(view.yaw), Math.cos(view.up), Math.sin(view.up)]
-    let [left, right, low, top] = [-9, -9, -9, -9]
-    // From near by only the peaks of a mountain and its places have to be on the screen.
-    const seen = close
-      ? [
-          ...spots[blocks.indexOf(close)].filter((p) => p[1] > close.peak * 0.6),
-          ...nodes.filter((n) => n.id === close.id).map((n) => n.p),
-        ]
-      : spots.flat()
-    for (const [x, y, z] of seen) {
-      const across = x * c - z * s,
-        out = x * s + z * c,
-        up = y * cu - out * su,
-        near = out * cu + y * su
-      left = Math.max(left, near - across / tx)
-      right = Math.max(right, near + across / tx)
-      low = Math.max(low, near * below - up)
-      top = Math.max(top, near * above + up)
-    }
-    const away = Math.max((left + right) / 2, (low + top) / (above + below))
-    return { away, x: ((right - left) * tx) / 2, y: (top - above * away + below * away - low) / 2 }
+      mid = middle(),
+      // From near by only the peaks of a mountain and its places have to be on the screen.
+      seen = close
+        ? [
+            ...spots[blocks.indexOf(close)].filter((p) => p[1] > close.peak * 0.6),
+            ...nodes.filter((n) => n.id === close.id).map((n) => n.p),
+          ]
+        : spots.flat(),
+      { away, y } = framing(seen, mid, view.up, {
+        above: high * (1 - (2 * over) / h),
+        below: high * (1 - (2 * under) / h),
+        side: high * cam.aspect * (close ? 0.93 : 0.97),
+      })
+    // The margins for the names are seldom all needed at once on the table, so it may come a little nearer than that.
+    return { away: away * zoomed.by * (map || close ? 1 : 0.87), y, px: mid.x + zoomed.x, pz: mid.z + zoomed.z }
   }
   // The pixels that are kept free above and below the mountains, for the names and the card.
   function room() {
@@ -411,7 +437,7 @@ export async function model(el, map) {
       up = mix(view.up, 0.42, f),
       away = fit.away * (0.7 / fit.away) ** f,
       [c, s, cu, su] = [Math.cos(view.yaw), Math.sin(view.yaw), Math.cos(up), Math.sin(up)]
-    target.set(fit.x * c - fit.y * su * s, fit.y * cu, -fit.x * s - fit.y * su * c)
+    target.set(fit.px - fit.y * su * s, fit.y * cu, fit.pz - fit.y * su * c)
     // It turns towards the mountain sooner than it comes near, so that the mountain is in front all the way.
     if (flight) target.lerp(flight.to, 1 - (1 - f) ** 2.2)
     cam.position.set(target.x + s * cu * away, target.y + su * away, target.z + c * cu * away)
@@ -475,6 +501,8 @@ export async function model(el, map) {
       for (const [l, t, right, low] of many && !close ? taken : [])
         if (mid - half < right && mid + half > l && y < low && y + tall > t) y = label.below ? Math.min(low, h - tall - 4) : Math.max(4, t - tall)
       taken.push([mid - half, y, mid + half, y + tall])
+      // Zoomed in, a mountain can be off the screen, and its name goes with it.
+      o.style.visibility = close || seen[i].some(([a, c]) => a > 0 && a < w && c > 0 && c < h) ? '' : 'hidden'
       o.style.transform = `translate(${mid}px,${y}px) translate(-50%,0)`
     })
   }
@@ -626,10 +654,11 @@ export async function model(el, map) {
   }
   // Where a ray from the screen comes to the ground.
   function ground(x, y) {
-    if (!under(x, y)) return null
+    const b = under(x, y)
+    if (!b) return null
     const from = ray.ray.origin.toArray(),
       way = ray.ray.direction.toArray(),
-      t = hit(blocks[0], from, way)
+      t = hit(b, from, way)
     return from.map((v, i) => v + way[i] * t)
   }
   function light(b, n = null) {
@@ -686,11 +715,14 @@ export async function model(el, map) {
         view.yaw += view.spin * dt
         view.up = clamp(view.up + view.tip * dt, 0.25, 1.15)
       }
-      busy = !!(view.spin || view.tip || slow)
+      // The hand moves in jumps, and the model follows it smoothly.
+      const step = Math.abs(owed) < 0.0004 || calm.matches ? owed : owed * ease(18, dt)
+      view.yaw += step
+      owed -= step
+      busy = !!(view.spin || view.tip || slow || owed)
       const nearer = (keys.has('+') ? 1 : 0) - (keys.has('-') ? 1 : 0) + push.in
-      if (map && nearer) {
-        reach = clamp(reach * Math.exp(-1.6 * nearer * dt), least, whole)
-        round()
+      if (nearer) {
+        zoom(Math.exp(-1.6 * nearer * dt))
         busy = true
       }
     }
@@ -733,7 +765,7 @@ export async function model(el, map) {
     }
     gl.render(made.scene, cam)
     if (busy) {
-      if (view.spin && !flight) point()
+      if ((view.spin || owed) && !flight) point()
       wake()
     }
   }
@@ -765,7 +797,7 @@ export async function model(el, map) {
 
   const stop = new AbortController(),
     on = (to, what, f, more) => to.addEventListener(what, f, { signal: stop.signal, ...more })
-  // Two fingers bring a map nearer.
+  // Two fingers bring it nearer.
   const tips = new Map()
   let pinch = null
   const spread = () => {
@@ -775,13 +807,13 @@ export async function model(el, map) {
   const button = (e) => !!e.target.closest?.('.trip, .back')
   on(el, 'pointerdown', (e) => {
     if (button(e)) return
-    if (map && e.pointerType !== 'mouse') {
+    if (!flight && e.pointerType !== 'mouse') {
       tips.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (tips.size === 2) {
         pinch = spread()
         pinch.to = ground(pinch.x, pinch.y)
         aimed = pressed = null
-        view.spin = 0
+        view.spin = owed = 0
         el.setPointerCapture(e.pointerId)
         return
       }
@@ -790,7 +822,7 @@ export async function model(el, map) {
     el.setPointerCapture(e.pointerId)
     idle = dragged = false
     words?.hint()
-    view.spin = view.tip = 0
+    view.spin = view.tip = owed = 0
     pressed = blocks[buttons.findIndex((b) => b.o === e.target)]
     const touch = e.pointerType !== 'mouse'
     aimed = pressed
@@ -816,9 +848,7 @@ export async function model(el, map) {
     if (by) {
       if (e.pointerType !== 'mouse') light(null)
       coming = null
-      const { turn, tip } = pull(e.pointerType)
-      view.yaw -= by.dx * turn
-      view.up = clamp(view.up + by.dy * tip, 0.25, 1.15)
+      owed -= by.dx * pull(e.pointerType).turn
       wake()
     } else if (!finger.down) point()
   })
@@ -858,22 +888,21 @@ export async function model(el, map) {
     mouse = null
     if (e.pointerType === 'mouse' && !flight && !finger.down) light(null)
   })
-  if (map)
-    on(
-      el,
-      'wheel',
-      (e) => {
-        e.preventDefault()
-        const px = e.deltaY * (e.deltaMode ? 30 : 1)
-        zoom(Math.exp(clamp(px, -120, 120) * (e.ctrlKey ? 0.01 : 0.0022)), ground(e.clientX, e.clientY))
-      },
-      { passive: false },
-    )
+  on(
+    el,
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      const px = e.deltaY * (e.deltaMode ? 30 : 1)
+      if (px) zoom(Math.exp(clamp(px, -120, 120) * (e.ctrlKey ? 0.01 : 0.0022)), ground(e.clientX, e.clientY))
+    },
+    { passive: false },
+  )
   // Plus and minus are found by what is written on them, and the first of them may be on the key with the =.
   const NEARER = { '+': '+', '=': '+', '-': '-', _: '-' }
   on(window, 'keydown', (e) => {
-    const by = map && NEARER[e.key]
-    if (by && open && !e.metaKey && !e.ctrlKey) {
+    const by = NEARER[e.key]
+    if (by && open && !flight && !e.metaKey && !e.ctrlKey) {
       e.preventDefault()
       keys.add(by)
       return wake()
