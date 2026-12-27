@@ -76,8 +76,8 @@ export function company({ meet, together = () => false } = {}) {
       if (e.key === 'Enter' && !e.repeat) go()
     }
     const world = row(
-      'Everybody',
-      'The mountain that all players share.',
+      'Everyone online',
+      'Ski with players from all over the world.',
       press(hosting || guest || !(together() || !meet) ? 'Go there' : meet ? 'You are there' : 'Chosen', () =>
         doing('Going there…', async () => {
           if (hosting) await desktop.host.stop()
@@ -91,10 +91,10 @@ export function company({ meet, together = () => false } = {}) {
     )
     const mine = hosting
       ? row(
-          'This computer is open',
-          'The others type this address, and choose the same mountain as you.',
+          'Your game is open',
+          'Your friends type this address, and choose the same mountain as you.',
           make('b', { className: 'address', textContent: hosting.map((a) => a.replace(/^http:\/\//, '')).join('  or  ') }),
-          press('Close it', () =>
+          press('Stop', () =>
             doing('Closing…', async () => {
               await desktop.host.stop()
               now({})
@@ -105,9 +105,9 @@ export function company({ meet, together = () => false } = {}) {
           ),
         )
       : row(
-          'Open a mountain on this network',
-          'For people at the same place, also without the internet. Windows asks once whether to allow it.',
-          press('Open it', () =>
+          'Start a game for people near you',
+          'For computers on the same Wi-Fi or network. It works without the internet. Windows may ask you to allow it.',
+          press('Start', () =>
             doing('Opening…', async () => {
               const { addresses, why } = await desktop.host.start()
               if (why) return why
@@ -123,8 +123,8 @@ export function company({ meet, together = () => false } = {}) {
           ),
         )
     const join = row(
-      'Join a mountain on this network',
-      guest ? 'You are on this one now.' : 'Type the address that the other computer shows.',
+      'Join a game near you',
+      guest ? 'You are in this game now.' : 'Type the address you see on your friend’s computer.',
       input,
       press('Join', go),
     )

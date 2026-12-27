@@ -1176,7 +1176,7 @@ async function together(name) {
   const who = n ? `${n === 1 ? 'One other person is' : `${n} other people are`} on the mountain` : 'Nobody else is here yet',
     // They are told once that the others can see how they do.
     first = !why && book.shared() && settings.get('game.board') && !told()
-  tell(why || (first ? `${who}. Your best times and jumps go on the shared board, and the settings can stop that` : who))
+  tell(why || (first ? `${who}. Other players can see your best times and jumps. You can turn that off in Settings, under Game` : who))
   return why || who
 }
 // True from the second time on.
@@ -1397,8 +1397,8 @@ const looking = () =>
   pad.on
     ? `Look around with the <b>right stick</b>. <b>${input.name('view')}</b> changes the view, and <b>${input.name('photo')}</b> takes out a camera`
     : touch.on
-      ? 'Drag on the right to look around'
-      : `Look around with the <b>${settings.get('camera.mouse') ? 'mouse' : 'arrow keys'}</b>. <b>C</b> changes the view, and <b>P</b> takes out a camera`
+      ? 'Drag on the right to look around. The map and the camera are in the menu'
+      : `Look around with the <b>${settings.get('camera.mouse') ? 'mouse' : 'arrow keys'}</b>. <b>C</b> changes the view, <b>P</b> takes out a camera, and <b>Escape</b> has the map and the menu`
 let lessons = null
 const teach = async () => {
   if (!wanted()) return
@@ -1606,10 +1606,11 @@ function asked(dt = 0) {
 // Dragging looks round. The view goes back to the way ahead once you are moving.
 const canvas = $('#c')
 let hold = null
-const swing = { yaw: 1, up: 1 } // how fast the player likes the camera to turn, and which way up is
-settings.on(['camera.speed', 'camera.invert'], () => {
-  swing.yaw = settings.get('camera.speed') / 100
-  swing.up = settings.get('camera.invert') ? -swing.yaw : swing.yaw
+const swing = { yaw: 1, up: 1 } // how fast the player likes the camera to turn. Less than nothing is the other way round
+settings.on(['camera.speed', 'camera.invert', 'camera.mirror'], () => {
+  const fast = settings.get('camera.speed') / 100
+  swing.yaw = settings.get('camera.mirror') ? -fast : fast
+  swing.up = settings.get('camera.invert') ? -fast : fast
 })
 const turnView = (yaw, up) => view.turn(yaw) || drag(rig, yaw, up)
 // The mouse looks round by itself, unless something with buttons is in front of the game.
@@ -1755,6 +1756,7 @@ let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
 const waits = (starts = race.holds) => !!(map || pause.on || glass.on || input.waits || board.holds || errands.on || fate || starts)
+const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
 settings.on('camera.view', () => document.body.classList.toggle('drone', view.now === 'drone'))
 // What you sit in or stand on. From inside a cabin there is little to see but its walls, so there the camera of the ride keeps its place.
@@ -1896,26 +1898,46 @@ const openBook = () =>
 
 // Escape stops the world for someone who is alone, and there is nothing to draw then. Friends share one clock and one lift, so
 // together it all goes on, and you wait where you are.
+// What the day is like. It stands in the menu and nowhere else, so that nothing lies over the mountain while you ski.
+function outside() {
+  const hour = clock.hourAt(seconds()),
+    snow = wordFor(world.snow)
+  return [
+    glyph(hour > 7 && hour < 17.5 ? 'sun' : 'moon') + clock.face(hour),
+    `<i class="${snow}"></i>${WORDS[snow]}`,
+    ...(score.total ? [`${score.total.toLocaleString('en')} points today`] : []),
+  ]
+}
+// The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
+let joining = false
+const alone = () => !(net || joining || wait || ride || rides?.on)
+async function invite() {
+  joining = true
+  await together(myName)
+  joining = false
+}
 const pause = menu({
-  head: () => ({ title: net ? 'Menu' : 'Paused', note: net ? 'The others ski on.' : '' }),
+  head: () => ({ title: net ? 'Menu' : 'Paused', note: net ? 'The others ski on.' : '', now: outside() }),
   entries: () =>
     [
       { text: 'Back to skiing', place: 'big' },
       race.on && { text: 'Give up this run', place: 'big', does: () => race.end('gone') },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
-      { text: 'Map', place: 'big', does: toggleMap },
+      { text: 'Map', place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       { text: 'Settings', place: 'big', does: () => pause.open('last'), stays: true },
-      { text: 'Your rider', icon: 'rider', does: dressUp, stays: true },
+      canPhoto() && seat() !== 'queue' && { text: 'Take a photo', icon: 'camera', does: togglePhoto },
+      { text: 'Change view', icon: 'view', does: nextView },
+      { text: 'Character', icon: 'rider', does: dressUp, stays: true },
       { text: 'Sketchbook', icon: 'book', does: openBook, stays: true },
       { text: 'Tricks', icon: 'tricks', does: () => pause.show('Tricks', moves(pad.names, hero.kind)), stays: true },
       { text: 'Jobs', icon: 'jobs', does: () => pause.show('Jobs', errands.page()), stays: true },
-      { text: 'Explored', icon: 'explore', does: () => pause.page('Explored', trek.page(cleanSheet)), stays: true },
+      { text: 'Map progress', icon: 'explore', does: () => pause.page('Map progress', trek.page(cleanSheet)), stays: true },
       { text: 'Records', icon: 'records', does: () => board.open(true) },
       globalThis.desktop
-        ? { text: 'Ski together', icon: 'together', place: 'small', does: meet, stays: true }
-        : !$('#invite').hidden && !$('#invite').disabled && { text: 'Ski together', icon: 'together', place: 'small', does: () => $('#invite').click() },
+        ? { text: 'Ski together', icon: 'together', place: 'apart', does: meet, stays: true }
+        : alone() && { text: 'Ski together', icon: 'together', place: 'apart', does: invite },
       // The cross on their card needs the pointer, which the mouse look has taken.
-      lessons?.showing && { text: 'Put the lessons away', icon: 'lessons', place: 'small', does: () => (lessons?.dismiss(), pause.close()) },
+      lessons?.showing && { text: 'Skip the tutorial', icon: 'lessons', place: 'small', does: () => (lessons?.dismiss(), pause.close()) },
       { text: 'Choose another mountain', icon: 'mountain', place: 'small', does: () => location.assign(location.pathname) },
       {
         ...{ text: 'Credits', icon: 'credits', place: 'small', stays: true },
@@ -2048,15 +2070,7 @@ function begin(name) {
   startSound()
   $('#thumbs').hidden = false
   // Nobody is connected to anything until they want company.
-  const b = $('#invite')
   $('#top').hidden = false
-  b.replaceChildren(sketch('together'), caption('Ski together'))
-  b.onclick = async () => {
-    b.blur()
-    b.disabled = true
-    await together(name)
-    b.disabled = false
-  }
   pad.game = {
     press,
     release,
@@ -2353,7 +2367,7 @@ function heardOf(r) {
   const when = r.all === 1 ? 'the best ever' : r.day === 1 ? 'the best today' : ''
   if (!r.mine) news.news(`${r.name}, ${when}`, value(r.c, r.v), titles.get(r.c))
   else if (!r.c.startsWith('run:') && (r.all || r.day))
-    news.news('On the shared board', value(r.c, r.v), `${titles.get(r.c)}, ${r.all ? nth(r.all) : `${nth(r.day)} today`}`)
+    news.news('On the leaderboard', value(r.c, r.v), `${titles.get(r.c)}, ${r.all ? nth(r.all) : `${nth(r.day)} today`}`)
 }
 /* ---------- the people who are always there ---------- */
 const errands = await openErrands({
@@ -2477,7 +2491,7 @@ input.add('use', {
 input.add('sprint', {})
 input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
 input.add('view', { does: nextView })
-input.add('photo', { does: togglePhoto, when: () => seat() !== 'cabin' || !!rides?.riding })
+input.add('photo', { does: togglePhoto, when: canPhoto })
 input.add('records', { does: () => board.open() })
 input.during('photo', {
   when: () => !!photo,
@@ -2585,7 +2599,7 @@ function frame(now) {
       climb(headroom.look(room, { gap, dt: taken, limit: limit(), quiet: !!(ride || rides?.on || doll || waits()), cost: costs }))
       if (room.held !== held) note(true)
       if (room.hot && !hot && settings.get('graphics.fps') > 30)
-        tell('A frame limit of 30 runs more evenly here, and the battery lasts longer. It is in the settings')
+        tell('For a smoother game, set the maximum frames per second to 30 in Settings, under Graphics')
     } else {
       const before = sharp.at
       sharp = judge(sharp, gap, limit())
@@ -2792,12 +2806,7 @@ function frame(now) {
   news.show(now, race.told)
   if (!map?.covers) draw()
   if (!playing) return // a test can ask for frames before play begins
-  write('#speed', ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
-  write('#clock', glyph(hour > 7 && hour < 17.5 ? 'sun' : 'moon') + clock.face(hour))
-  const under = me.ice > 0.5 && !me.air && !doll && !wait && !ride && !rides?.on ? 'ice' : wordFor(world.snow)
-  write('#snow', `<i class="${under}"></i>${WORDS[under]}`)
-  // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
-  $('#invite').hidden = !!(net || wait || ride || rides?.on)
+  write('#speed', !settings.get('game.speed') || ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
   // A moment to say what has been discovered: on the snow and in nobody's way.
   trek.step(
     dt,

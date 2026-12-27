@@ -24,7 +24,7 @@ test('a key that was free takes the action with it, and the old one does nothing
   assert.equal(label('forward'), 'Z')
 })
 test('a key that is taken changes places', () => {
-  assert.equal(give('forward', 'KeyM'), 'Map')
+  assert.equal(give('forward', 'KeyM'), 'Open the map')
   assert.deepEqual([code('KeyM'), code('KeyW')], ['KeyW', 'KeyM'])
   give('forward', 'KeyW')
   assert.deepEqual([code('KeyM'), code('KeyW')], ['KeyM', 'KeyW'])

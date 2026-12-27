@@ -268,9 +268,9 @@ export function racing(area, courses, stage, game) {
           ? 'By the clock of the mountain it took longer, so this time is only kept here'
           : 'The mountain did not see all of it, so this time is only kept here'
         : r.all
-          ? `${nth(r.all)} on the shared board`
+          ? `${nth(r.all)} on the leaderboard`
           : r.day
-            ? `${nth(r.day)} today on the shared board`
+            ? `${nth(r.day)} today on the leaderboard`
             : ''
       write(card.lastElementChild, text)
     },

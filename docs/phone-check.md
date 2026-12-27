@@ -12,17 +12,17 @@ off silent.
 1. **The start.** Open the game upright. "Turn your phone" lies over everything. Turn it: the title is there, and nothing of it is cut off by the
    notch or the bar at the bottom.
 2. **The name.** Tap the name, write something, and close the keyboard. The page has not become bigger and has not moved up.
-3. **The title.** Open and leave Settings, Your rider and Credits. Move the slider of the music, and scroll the list of the graphics with a finger.
+3. **The title.** Open and leave Settings, Your character and Credits. Move the slider of the music, and scroll the list of the graphics with a finger.
 4. **The first half minute.** Choose Ski alone, a mountain, a place, and Ski from here. The picture begins plain and moves well from the first
    second. It gets sharper while you ski, and more so after a ride on a lift. Say how long it stuttered, if it did.
-5. **The zoom.** This is the one that went wrong before. Tap Crouch 20 times as fast as you can. Do it again with your other thumb resting on the
-   clock, then on the speed, then on the stick. Pinch with two fingers in the middle of the picture. It never gets bigger.
+5. **The zoom.** This is the one that went wrong before. Tap Crouch 20 times as fast as you can. Do it again with your other thumb resting in the
+   top left corner, then on the stick. Pinch with two fingers in the middle of the picture. It never gets bigger.
    If it does, a card says "The picture is zoomed in". Press "Put it right": you are back in the same place at the right size. Say which of
    the taps did it. Three fingers tapped twice are the zoom of the iPhone itself, which the game cannot see.
 6. **The thumbs.** Push the stick right up to its edge: you skate. Let go of Crouch over a jump, hold Trick with the stick down for a back flip,
    and then try Grab. Snowball picks one up, and Throw throws it when there is a ring round somebody. There are never more than three
    buttons, and your thumbs find them without looking.
-7. **The screens.** Open the map with its button, zoom it with two fingers, tap a place and Ski from here. Take a photo, and find it in the
+7. **The screens.** Open the map from the menu, zoom it with two fingers, tap a place and Ski from here. Take a photo, and find it in the
    menu under Sketchbook. Open Records and Tricks. Every one of them has a button that leads back.
 8. **Turned and put away.** Turn the phone upright in the middle of a run: the game waits. Turn it back: it goes on from there. Go to the home
    screen for ten seconds and come back: the menu is open, and you are where you were. The sound stopped, and comes back.
@@ -31,8 +31,8 @@ off silent.
 
 ## With the controller (3 minutes)
 
-10. **Picked up late.** Connect it in the middle of a run and press any button. The stick and the round buttons go, and the small ones at
-    the top get faint. Touch the snow: they come back. Press a button: they go again. The skier never goes on turning by himself.
+10. **Picked up late.** Connect it in the middle of a run and press any button. The stick and the round buttons go, and the small one in
+    the corner gets faint. Touch the snow: they come back. Press a button: they go again. The skier never goes on turning by himself.
 11. **All of it by hand.** Left stick steers, its click skates, A crouches, B grabs in the air and flicks the skis on the snow, X talks and
     starts races, Y changes the view, LB is the camera, RB the snowball, View the map and Menu the menu. The words on the screen
     name the buttons of your controller: Cross and Circle on one from PlayStation. On one from Switch the names go by the place of the button.

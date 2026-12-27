@@ -126,8 +126,12 @@ function land(points, made, name, best) {
   }
   later(() => bank(points, sum), 1150)
 }
+// The sum is only there for a moment after a trick. The menu has it at any time.
+let rest = 0
 function count(n) {
   $('#score').hidden = !n && !score.total
+  clearTimeout(rest)
+  rest = setTimeout(() => ($('#score').hidden = true), 3500)
   $('#score').firstChild.textContent = say(n)
 }
 // The points fly over to the rest of the day's.

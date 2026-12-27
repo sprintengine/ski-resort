@@ -31,7 +31,7 @@ test('everything can be done with a thumb and with the keys, and nearly everythi
 test('what nobody has added has no button anywhere', () => {
   for (const mode of STATES) for (const o of Object.values(offers({ mode, rise: true }))) assert.ok(!o || TABLE[o.name].own)
   for (const [button, mode] of [['x', 'snow'], ['rb', 'snow'], ['lb', 'snow'], ['y', 'air'], ['b', 'queue']]) assert.equal(input.button(button, mode), '')
-  assert.deepEqual(input.top('snow').map((o) => o.name), ['map', 'menu'])
+  assert.deepEqual(input.top('snow').map((o) => o.name), ['menu'])
 })
 test('the thumbs offer what makes sense in each state', () => {
   for (const name of slots) input.add(name, { does() {} })
