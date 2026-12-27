@@ -92,10 +92,10 @@ const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze 
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 1, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0 }
-export function rich({ grain, close, trees, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0 }) {
+export const RICH = { close: true, trees: 45, strokes: 200, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0 }
+export function rich({ grain, close, trees, strokes, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0 }) {
   U.grain.value = grain
-  Object.assign(RICH, { close, trees, near, far, spare, fine, houses, relief, rays, cast })
+  Object.assign(RICH, { close, trees, strokes, near, far, spare, fine, houses, relief, rays, cast })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -863,8 +863,12 @@ export function terrain(scene, world) {
   }
 }
 // One tree, a metre tall, made of boughs that each carry a pad of snow. `kind` is a slender fir, a broad one, a small
-// bowed one or a bare larch, and `level` is how much of it there is: 0 is close by, and 3 is far away.
+// bowed one or a bare larch, and `level` is how much of it there is: 0 is close by, and 5 is far away. Every level has the same boughs
+// in the same places. The first four have strokes, and each has some of those of the one before it, see COATS.
+const COATS = [1, 0.6, 0.3, 0.16, 0, 0]
 function treeShape(kind, level) {
+  const form = [0, 0, 1, 2, 2, 3][level], // how finely its surfaces are divided
+    most = kind === 3 ? Math.max(COATS[3], COATS[level]) : COATS[level]
   let seed = 31 + kind * 7
   const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     { sin, cos, max, sqrt, PI } = Math,
@@ -873,19 +877,23 @@ function treeShape(kind, level) {
     dir = [],
     cor = [],
     own = [],
-    ix = []
+    ix = [], // the triangles of the surfaces
+    over = [] // those of the strokes, which come after them
+  // Numbers from 0 to 1 that are spread evenly however many of them you take.
+  const turn = (i) => (i * 0.618034) % 1
   // A small tree bows over under the weight of its snow.
   const bow = (p) => {
     const t = kind === 2 ? max(0, p.y - 0.35) : 0
     return p.set(p.x + 1.05 * t * t, p.y - 0.62 * t * t, p.z)
   }
-  // `what` is 0 for needles, 1 for snow and 2 for wood, and `dim` is how deep inside the tree it is.
-  const vert = (p, n, d, c, what, q, dim) => {
+  // `what` is 0 for needles, 1 for snow and 2 for wood, and `dim` is how deep inside the tree it is. `rank` is from 0 to 1 and says in
+  // which order strokes go as the tree gets further away, the highest first. Whatever always stays has -1.
+  const vert = (p, n, d, c, what, q, dim, rank = -1) => {
     at.push(p.x, p.y, p.z)
     nor.push(n.x, n.y, n.z)
     dir.push(d.x, d.y, d.z)
     cor.push(...c)
-    own.push(what, q, dim)
+    own.push(what, q, dim, rank)
   }
   const sheet = (f, nu, nv, what, dim, up = 1) => {
     const from = at.length / 3,
@@ -913,9 +921,10 @@ function treeShape(kind, level) {
         }
       }
   }
-  const stroke = (p, d, n, len, wid, what, dim) => {
+  const stroke = (p, d, n, len, wid, what, dim, rank) => {
     const k = at.length / 3,
       q = dice()
+    if (rank >= most) return
     d = d.clone().normalize()
     for (const c of [
       [0, -1],
@@ -923,39 +932,39 @@ function treeShape(kind, level) {
       [1, 1],
       [0, 1],
     ])
-      vert(p, n, d, [...c, len, wid], what, q, dim)
-    ix.push(k, k + 1, k + 2, k, k + 2, k + 3)
+      vert(p, n, d, [...c, len, wid], what, q, dim, rank)
+    over.push(k, k + 1, k + 2, k, k + 2, k + 3)
   }
-  const twig = (a, b, wid, what = 2) => {
+  const twig = (a, b, wid, rank, what = 2) => {
     const d = b.clone().sub(a)
-    stroke(a.clone().addScaledVector(d, 0.5), d, V3(d.x, 0.4, d.z).normalize(), d.length() * 1.15, wid, what, 0)
+    stroke(a.clone().addScaledVector(d, 0.5), d, V3(d.x, 0.4, d.z).normalize(), d.length() * 1.15, wid, what, 0, rank)
   }
   if (kind === 3) {
-    for (let i = 0; i < 6; i++) twig(V3(0, i / 6 - 0.02, 0), V3(0.012 * sin(i * 2), (i + 1) / 6, 0), 0.034 * (1.06 - i / 6))
-    const n = [46, 26, 18, 12][level]
+    for (let i = 0; i < 6; i++) twig(V3(0, i / 6 - 0.02, 0), V3(0.012 * sin(i * 2), (i + 1) / 6, 0), 0.034 * (1.06 - i / 6), -1)
+    const n = 46
     for (let i = 0; i < n; i++) {
       const y = 0.16 + (0.78 * i) / n,
         a = i * 2.4,
+        rank = turn(i),
         L = (0.27 * (1 - y) + 0.03) * (0.75 + 0.5 * dice()),
         out = (s, u) => V3(cos(a) * L * s, y + u * L, sin(a) * L * s)
-      twig(out(0, 0), out(0.55, -0.16), 0.011)
-      twig(out(0.5, -0.16), out(1, 0.05), 0.008)
-      if (level) continue
+      twig(out(0, 0), out(0.55, -0.16), 0.011, rank ** 2)
+      twig(out(0.5, -0.16), out(1, 0.05), 0.008, rank ** 2)
       for (const s of [-1, 1])
-        twig(out(0.6, -0.14), out(0.85, 0.08).add(V3(-sin(a) * s, 0, cos(a) * s).multiplyScalar(L * 0.28)), 0.005)
-      if (i % 3 === 0) twig(out(0.1, -0.01), out(0.55, -0.12), 0.012, 1)
+        twig(out(0.6, -0.14), out(0.85, 0.08).add(V3(-sin(a) * s, 0, cos(a) * s).multiplyScalar(L * 0.28)), 0.005, 0.3 + 0.7 * rank)
+      if (i % 3 === 0) twig(out(0.1, -0.01), out(0.55, -0.12), 0.012, 0.3 + 0.7 * rank, 1)
     }
   } else {
     const [tiers, per, wide, low] = [
-        [[10, 10, 7][level], 4, 0.16, 0.13],
-        [[8, 8, 6][level], [6, 6, 5][level], 0.27, 0.15],
-        [[5, 5, 4][level], [5, 5, 4][level], 0.33, 0.2],
+        [10, 4, 0.16, 0.13],
+        [8, 6, 0.27, 0.15],
+        [5, 5, 0.33, 0.2],
       ][kind],
-      sides = [8, 6, 5, 4][level]
+      sides = [8, 6, 5, 4][form]
     // The dark middle, which shows wherever two boughs part.
     sheet(
       (u, v) => {
-        const r = 0.004 + wide * [0.42, 0.42, 0.5, 0.4][level] * (1 - u)
+        const r = 0.004 + wide * [0.42, 0.42, 0.42, 0.4][form] * (1 - u)
         return bow(V3(cos(v * 2 * PI) * r, 0.07 + 0.9 * u, sin(v * 2 * PI) * r))
       },
       kind === 2 ? 4 : 1,
@@ -964,7 +973,7 @@ function treeShape(kind, level) {
       1,
       -1,
     )
-    if (level === 3)
+    if (form === 3)
       // From far away a tree is a few skirts, each with snow on its shoulders and needles below.
       for (let i = 0; i < 4; i++) {
         const f = i / 4,
@@ -984,7 +993,7 @@ function treeShape(kind, level) {
           -1,
         )
       }
-    if (level < 2) sheet((u, v) => V3(cos(v * 2 * PI) * 0.022, u * 0.16, sin(v * 2 * PI) * 0.022), 1, 5, 2, 0.4, -1)
+    if (form < 3) sheet((u, v) => V3(cos(v * 2 * PI) * 0.022, u * 0.16, sin(v * 2 * PI) * 0.022), 1, 5, 2, 0.4, -1)
     const bough = (y, a, L, W, load) => {
       const c = cos(a),
         s = sin(a),
@@ -1003,23 +1012,23 @@ function treeShape(kind, level) {
         nose = V3(c, -0.75, s),
         up = V3(c * 0.6, 0.55, s * 0.6).normalize()
       sheet(
-        (u, v) => on(u * (level ? 1.03 : 0.93), (v * 2 - 1) * (level ? 1.1 : 0.92), -0.004),
-        [4, 2, 1][level],
-        [4, 2, 2][level],
+        (u, v) => on(u * [0.95, 0.98, 1.03][form], (v * 2 - 1) * [0.95, 1, 1.1][form], -0.004),
+        [4, 2, 1][form],
+        [4, 2, 2][form],
         0,
         0.45,
       )
-      sheet(snow, [5, 3, 2][level], [6, 4, 2][level], 1, rim)
+      sheet(snow, [5, 3, 2][form], [6, 4, 2][form], 1, rim)
       // Needles hang from the edge of the bough, and paint lies along the snow.
-      const fringe = [22, 6, 0][level]
+      const fringe = 22
       for (let i = 0; i < fringe; i++) {
         const v = ((i + dice()) / fringe) * 2 - 1,
           t = 0.98 - 0.62 * v * v - 0.1 * dice(),
           p = on(t, v * 1.05, -0.006 - 0.012 * dice()),
           d = nose.clone().add(V3(-s * v * 0.8, -0.2 * dice(), c * v * 0.8))
-        stroke(p, d, up, (0.05 + 0.24 * L) * (0.8 + 0.5 * dice()), (0.006 + 0.03 * L) * (level ? 2.4 : 1), 0, 0.2 * dice())
+        stroke(p, d, up, (0.05 + 0.24 * L) * (0.8 + 0.5 * dice()), 0.006 + 0.03 * L, 0, 0.2 * dice(), turn(i) ** 1.5)
       }
-      const marks = [28, 3, 0][level]
+      const marks = 28
       for (let i = 0; i < marks; i++) {
         const u = 0.12 + 0.76 * dice(),
           v = 0.14 + 0.72 * dice(),
@@ -1029,10 +1038,10 @@ function treeShape(kind, level) {
             .sub(snow(u, v - 0.03))
             .cross(d)
             .normalize()
-        stroke(p, d, n, L * 0.4 + 0.012, W * (level ? 0.3 : 0.16) + 0.002, 1, rim(u, v))
+        stroke(p, d, n, L * 0.4 + 0.012, W * 0.16 + 0.002, 1, rim(u, v), turn(i))
       }
     }
-    for (let i = 0; i < tiers && level < 3; i++) {
+    for (let i = 0; i < tiers && form < 3; i++) {
       const f = i / (tiers - 1),
         n = Math.round(per + (3 - per) * f * f)
       for (let j = 0; j < n; j++) {
@@ -1046,7 +1055,7 @@ function treeShape(kind, level) {
       const r = 0.026 * sqrt(max(0, 1 - u * u)) * (kind === 2 ? 1.6 : 1)
       return bow(V3(cos(v * 2 * PI) * r, 0.92 + 0.08 * u, sin(v * 2 * PI) * r))
     }
-    sheet(tip, level > 1 ? 1 : 3, level > 1 ? 3 : 6, 1, 0, -1)
+    sheet(tip, form > 1 ? 1 : 3, form > 1 ? 3 : 6, 1, 0, -1)
   }
   const g = new THREE.InstancedBufferGeometry()
   for (const [k, a, s] of [
@@ -1054,11 +1063,11 @@ function treeShape(kind, level) {
     ['nor', nor, 3],
     ['dir', dir, 3],
     ['cor', cor, 4],
-    ['own', own, 3],
+    ['own', own, 4],
   ])
     g.setAttribute(k, new THREE.Float32BufferAttribute(a, s))
-  g.setIndex(ix)
-  return g
+  g.setIndex([...ix, ...over])
+  return { g, solid: ix.length }
 }
 // A stroke that is nearly level with you would be drawn across the whole picture, so it is left out, and none is ever drawn much
 // longer than it is. A tree between the camera and `who` gives way, and so does one whose branches they are under, while its shadow stays.
@@ -1069,7 +1078,10 @@ export function forest(scene, trees, most = trees.length) {
   const SHRUNK = WRAPS ? `*nearby(tree.xz)*(1.-smoothstep(${TREES - 250}.,${TREES}.,length(tree.xz-cameraPosition.xz)))` : ''
   const shape =
     LIGHT +
-    `attribute vec3 nor,dir,own;attribute vec4 cor,tree;attribute float sd;uniform vec4 who;varying vec2 u;varying vec4 c;void main(){float h=tree.w${SHRUNK};
+    `attribute vec3 nor,dir;attribute vec4 cor,own,tree;attribute float sd;uniform vec4 who;uniform vec2 coat;varying vec2 u;varying vec4 c;void main(){float h=tree.w${SHRUNK};
+   // The further away a tree is, the fewer strokes it has, and the wider each of them is. One by one they get smaller until they are gone,
+   // so that nobody sees one go.
+   float full=1.,wider=1.;if(cor.z>0.&&own.w>=0.){float away=distance(tree.xyz,cameraPosition),q=clamp(pow(coat.x/away,1.5),.12,1.);full=clamp((q*1.3*(own.x>1.5?1.:1.-smoothstep(.7,.97,away/coat.y))-own.w)/(.3*q),0.,1.);if(full<.02){gl_Position=vec4(2.,2.,2.,1.);return;}wider=pow(q,own.x<.5?-.6:-.3);}
    float ca=cos(sd*40.),sa=sin(sd*40.);mat2 m=mat2(ca,sa,-sa,ca);vec3 o=position,n=nor,d=dir;
    o.xz*=(.86+.3*fract(sd*17.))*(1.+.17*sin(sd*90.+atan(o.z,o.x+.0001)*2.+o.y*9.));o.xz=m*o.xz;n.xz=m*n.xz;d.xz=m*d.xz;
    o.xz+=(vec2(fract(sd*23.),fract(sd*31.))-.5)*.16*o.y*o.y;o.x+=.006*sin(t*1.3+sd*30.)*o.y*o.y*2.;vec3 w=tree.xyz+o*h;float vz=max(.1,-(viewMatrix*vec4(w,1.)).z),px=foc/vz*h,q=own.y;
@@ -1083,7 +1095,7 @@ export function forest(scene, trees, most = trees.length) {
    if(here<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
    if(cor.z==0.){c=vec4(fogc(col,w),here);u=vec2(-9.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
    if(vz<max(.9,cor.z*h*1.1)){gl_Position=vec4(2.,2.,2.,1.);return;}col+=(q-.5)*.09;c=vec4(fogc(col,w),here);u=vec2(cor.x,cor.y*.5+.5);vec2 z=along(w,d*h*cor.z);float zl=min(length(z),cor.z*px*1.5);vec2 e=zl>.01?normalize(z):vec2(0.,-1.);
-   vec2 sz=vec2(max(zl,cor.w*px),max(cor.w*px,1.));gl_Position=place(w,e*(cor.x-.5)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5*(own.x==1.?1.:1.25-.85*cor.x),h*(own.x>1.5?0.:.012));}`
+   float wd=cor.w*wider*px;vec2 sz=vec2(max(zl,wd),max(wd,1.))*full;gl_Position=place(w,e*(cor.x-.5)*sz.x+vec2(-e.y,e.x)*cor.y*sz.y*.5*(own.x==1.?1.:1.25-.85*cor.x),h*(own.x>1.5?0.:.012));}`
   // While a tree goes over from one shape to the next, both of them are drawn. The one that comes takes the dots that the other one leaves,
   // so it never changes at once. `melt` is how much there is of the one that comes, and less than 0 for the one that goes. Leaving out dots
   // costs time, so all other trees are drawn without.
@@ -1098,14 +1110,18 @@ export function forest(scene, trees, most = trees.length) {
       o,
     ),
   ]
+  // Metres up to which a tree has all of its strokes, and at which the last ones are gone.
+  const coat = { value: new THREE.Vector2() },
+    // Whether the edges in the picture are smooth. Then a tree can give way without a pattern of dots.
+    soft = !!document.querySelector('canvas').getContext('webgl2')?.getContextAttributes()?.antialias
   // Trees close by have strokes with soft edges, and the ones far away are plain shapes, which cost much less.
   const rich = both(
     shape,
-    `uniform sampler2D brush;uniform vec3 c_lit,c_deep,c_shade;${RELIEF_IN}varying vec2 u;varying vec4 c;${RELIEF}void main(){vec4 b=laidOn(u,c.rgb);if(c.a<1.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>=c.a)discard;
-   if(u.x<-1.){gl_FragColor=vec4(c.rgb,1.);return;}float a=smoothstep(.4,.7,b.a);if(a<.1)discard;gl_FragColor=vec4(b.rgb,a);}`,
-    { p: { alphaToCoverage: true } },
+    `uniform sampler2D brush;uniform vec3 c_lit,c_deep,c_shade;${RELIEF_IN}varying vec2 u;varying vec4 c;${RELIEF}void main(){vec4 b=u.x<-1.?vec4(c.rgb,1.):laidOn(u,c.rgb);float a=u.x<-1.?1.:smoothstep(.4,.7,b.a);
+   if(c.a<1.){float dots=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))));a*=${soft}?clamp(c.a+(dots-.5)*.25,0.,1.):step(dots,c.a);}if(a<.1)discard;gl_FragColor=vec4(b.rgb,a);}`,
+    { u: { coat }, p: { alphaToCoverage: true } },
   )
-  const plain = both(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`)
+  const plain = both(shape, `varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,1.);}`, { u: { coat } })
   // Soft edges leave the picture a little see-through, and a pale page would shine round every stroke.
   document.querySelector('canvas').style.background = '#000'
   // Beyond that, where there is little to spare, a tree is two triangles that always face you: a side in the light and one out of it.
@@ -1127,7 +1143,7 @@ export function forest(scene, trees, most = trees.length) {
     g.setAttribute('larch', new THREE.Float32BufferAttribute(Array(6).fill(kind === 3 ? 1 : 0), 1))
     return g
   })
-  const STEPS = [45, 110, 260],
+  const PLAIN = 5, // the level without boughs, and the marks come after it
     MELT = 0.4, // seconds in which one shape goes over into the next
     list = (size) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(most * size), size)
@@ -1135,9 +1151,9 @@ export function forest(scene, trees, most = trees.length) {
       return a
     }
   const kinds = [0, 1, 2, 3].map((kind) =>
-    [0, 1, 2, 3, 4].map((level) => {
-      const whole = level < 4 ? treeShape(kind, level) : marks[kind],
-        paints = level === 4 ? mark : level < 2 || kind === 3 ? rich : plain
+    [...COATS, null].map((_, level) => {
+      const { g: whole, solid } = level <= PLAIN ? treeShape(kind, level) : { g: marks[kind], solid: 0 },
+        paints = level > PLAIN ? mark : COATS[level] || kind === 3 ? rich : plain
       // The second one is for the trees that are melting.
       return paints.map((paint, i) => {
         const g = i ? new THREE.InstancedBufferGeometry() : whole
@@ -1152,7 +1168,18 @@ export function forest(scene, trees, most = trees.length) {
         g.setAttribute('sd', b)
         if (c) g.setAttribute('melt', c)
         g.instanceCount = 0
-        return { n: 0, g, a, b, c, o: add(scene, g, paint, 0) }
+        const o = [add(scene, g, paint, 0)]
+        // The surfaces of a tree hide much of what is behind them, and a card finds that out sooner if they are drawn without the paint
+        // of the strokes. The nearest level needs it, because it gives way before the camera.
+        if (level && solid && paints === rich) {
+          const flat = new THREE.InstancedBufferGeometry()
+          flat.setIndex(g.index)
+          for (const [k, v] of Object.entries(g.attributes)) flat.setAttribute(k, v)
+          flat.setDrawRange(0, solid)
+          g.setDrawRange(solid, Infinity)
+          o.unshift(add(scene, flat, plain[i], 0))
+        }
+        return { n: 0, a, b, c, o }
       })
     }),
   )
@@ -1192,6 +1219,7 @@ export function forest(scene, trees, most = trees.length) {
     m = new THREE.Matrix4(),
     ball = new THREE.Sphere(),
     spot = V3()
+  const seen = []
   let turn = 0
   // Only the trees that are in the picture are drawn, so the ones close by can afford to be rich.
   scene.onBeforeRender = (_, __, cam) => {
@@ -1199,12 +1227,21 @@ export function forest(scene, trees, most = trees.length) {
     for (const d of all) d.n = 0
     const { x, y, z } = cam.position,
       now = performance.now() / 1000,
-      FAR = STEPS.map((d) => d * RICH.trees)
+      // A level ends where the next one has all the strokes that are still to be seen, see `full` in the shader.
+      FAR = [...COATS.slice(1, 4).map((c) => Math.min(RICH.strokes, RICH.trees * (1.3 / c) ** (2 / 3))), RICH.strokes, RICH.strokes * 1.4]
+    coat.value.set(RICH.trees, RICH.strokes)
     turn++
+    seen.length = 0
     for (const grove of groves.values()) {
-      const { mid, trees } = grove
-      if (!view.intersectsSphere(mid) || (WRAPS && mid.center.distanceTo(cam.position) - mid.radius > TREES)) continue
-      const near = mid.center.distanceTo(cam.position) - mid.radius < FAR[0]
+      if (!view.intersectsSphere(grove.mid)) continue
+      grove.away = grove.mid.center.distanceTo(cam.position) - grove.mid.radius
+      if (!WRAPS || grove.away <= TREES) seen.push(grove)
+    }
+    // The nearest come first, because whatever they hide costs next to nothing after them.
+    seen.sort((a, b) => a.away - b.away)
+    for (const grove of seen) {
+      const { trees } = grove,
+        near = grove.away < FAR[0]
       // For each tree: its shape, the one it had before, when it changed, and the last picture that it was in.
       if (grove.state?.length !== (trees.length / 6) * 4) grove.state = new Float64Array((trees.length / 6) * 4).fill(-1)
       const { state } = grove
@@ -1221,7 +1258,11 @@ export function forest(scene, trees, most = trees.length) {
         const end = RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)),
           shapes = kinds[trees[j + 5]],
           i = (j / 6) * 4,
-          at = (far) => (far > end ? 4 : far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3)
+          at = (far) => {
+            if (far > end) return PLAIN + 1
+            const k = FAR.findIndex((d) => far < d)
+            return k < 0 ? PLAIN : k
+          }
         // It gets plainer a little later than it would get finer, or one right on the line would go to and fro.
         let level = at(far)
         if (level > state[i]) level = Math.max(state[i], at(far / 1.06))
@@ -1237,9 +1278,11 @@ export function forest(scene, trees, most = trees.length) {
         }
       }
     }
-    for (const { n, g, a, b, c, o } of all) {
-      g.instanceCount = n
-      o.visible = n > 0
+    for (const { n, a, b, c, o } of all) {
+      for (const one of o) {
+        one.geometry.instanceCount = n
+        one.visible = n > 0
+      }
       for (const e of c ? [a, b, c] : [a, b]) {
         e.clearUpdateRanges()
         e.addUpdateRange(0, n * e.itemSize)
@@ -1247,7 +1290,7 @@ export function forest(scene, trees, most = trees.length) {
       }
     }
   }
-  wood = { shapes: kinds.map((k) => k[1][0].g), groves }
+  wood = { shapes: kinds.map((k) => k[3][0].o[0].geometry), groves }
   // Where the ground follows you, no grove belongs to two pieces of it.
   return { plant, fell: (trees) => trees.forEach((t) => groves.delete(keyOf(t))) }
 }
