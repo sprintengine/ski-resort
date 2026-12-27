@@ -70,8 +70,7 @@ export const AREAS = [
       { id: 'trittkopf', name: 'Trittkopf', x: -1588, z: -2407, yaw: 0.89 },
     ],
   },
-  // These two have their ground, but no people, jobs or hidden spots yet, so only an address that ends in ?area=whistler or ?area=valleys
-  // finds them.
+  // These have their ground, but no people, jobs or hidden spots yet, so only an address that ends in ?area=whistler finds them.
   {
     ...{ id: 'whistler', name: 'Whistler', where: 'British Columbia, Canada', hidden: true, size: 2048, cell: 2, data: 'whistler/', west: -5120, north: -5120 },
     stops: [],
@@ -115,6 +114,57 @@ export const AREAS = [
       { id: 'meribel', name: 'Méribel', x: -1508, z: -5964, yaw: 2.95 },
       { id: 'courchevel', name: 'Courchevel', x: 3725, z: -8435, yaw: 2.92 },
       { id: 'chanrossa', name: 'Chanrossa', x: 4541, z: -3611, yaw: -0.76 },
+    ],
+  },
+  {
+    ...{ id: 'mayrhofen', name: 'Mayrhofen', where: 'Penken, Ahorn and Lanersbach, Austria', hidden: true, size: 2048, cell: 2, data: 'mayrhofen/', west: -7168, north: -4608 },
+    stops: ['Mayrhofen', 'Ramsau'],
+    model: { x: -7168, z: -4608, size: 9216, wide: 14336 },
+    summit: 'horbergjoch',
+    peaks: [
+      { name: 'Rastkogel', x: -3336, z: -3430 },
+      { name: 'Spitzegg', x: -1341, z: 4566 },
+      { name: 'Wanglspitze', x: -1445, z: -1262 },
+      { name: 'Halslspitze', x: -4895, z: -3407 },
+      { name: 'Filzenkogel', x: 6924, z: 4220 },
+    ],
+    starts: [
+      { id: 'horbergjoch', name: 'Horbergjoch', x: -2299, z: -2287, yaw: 1.44 },
+      { id: 'penken', name: 'Penken', x: 566, z: 416, yaw: 2.89 },
+      { id: 'gschossberg', name: 'Gschößalm', x: 2706, z: -453, yaw: -1.07 },
+      { id: 'wangl', name: 'Wanglspitze', x: -1803, z: -1385, yaw: -2.97 },
+      { id: 'gerent', name: 'Gerent', x: -126, z: -2098, yaw: -1.5 },
+      { id: 'rastkogel', name: 'Rastkogel', x: -3664, z: -1054, yaw: -0.23 },
+      { id: 'ahorn', name: 'Ahorn', x: 6190, z: 3882, yaw: 0.73 },
+      { id: 'eggalm', name: 'Eggalm', x: -6077, z: 1285, yaw: 2.07 },
+      { id: 'mayrhofen', name: 'Mayrhofen', x: 5086, z: 1272, yaw: 2.83 },
+      { id: 'lanersbach', name: 'Lanersbach', x: -4894, z: 1824, yaw: 1.05 },
+    ],
+  },
+  {
+    ...{ id: 'davos', name: 'Davos', where: 'Klosters, Parsenn and Jakobshorn, Switzerland', hidden: true, size: 2048, cell: 2, data: 'davos/', west: -5120, north: -11264 },
+    stops: ['Davos Platz', 'Davos Dorf', 'Klosters', 'Weissfluhjoch', 'Schatzalp'],
+    model: { x: -5120, z: -11264, size: 22528, wide: 10240 },
+    summit: 'weissfluh',
+    peaks: [
+      { name: 'Weissfluh', x: -3553, z: -1129 },
+      { name: 'Schiahorn', x: -2827, z: 721 },
+      { name: 'Jakobshorn', x: 684, z: 5743 },
+      { name: 'Tällihorn', x: 2033, z: 9319 },
+      { name: 'Casanna', x: -1037, z: -3911 },
+      { name: 'Geisshorn', x: 503, z: -10195 },
+    ],
+    starts: [
+      { id: 'weissfluh', name: 'Weissfluh', x: -3460, z: -1109, yaw: 1.96 },
+      { id: 'weissfluhjoch', name: 'Weissfluhjoch', x: -2756, z: -828, yaw: 2.13 },
+      { id: 'jakobshorn', name: 'Jakobshorn', x: 627, z: 5772, yaw: 1.81 },
+      { id: 'rinerhorn', name: 'Rinerhorn', x: -1787, z: 10629, yaw: -2 },
+      { id: 'gotschna', name: 'Gotschnagrat', x: 447, z: -3853, yaw: 1.17 },
+      { id: 'strela', name: 'Strelapass', x: -3357, z: 1609, yaw: 2.16 },
+      { id: 'madrisa', name: 'Madrisa', x: 2247, z: -10402, yaw: -1.17 },
+      { id: 'platz', name: 'Davos Platz', x: -1321, z: 3757, yaw: -1.82 },
+      { id: 'dorf', name: 'Davos Dorf', x: -170, z: 1615, yaw: 1.77 },
+      { id: 'klosters', name: 'Klosters', x: 2805, z: -5104, yaw: 0.56 },
     ],
   },
 ]

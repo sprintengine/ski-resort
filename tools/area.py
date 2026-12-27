@@ -802,11 +802,27 @@ def find_stops():
     return stops
 
 
+def apart(links):
+    """Which piece of a net of tracks each place of it belongs to, as a number."""
+    of = {}
+    for first in links:
+        if first in of:
+            continue
+        of[first], todo = len(set(of.values())), [first]
+        while todo:
+            for v, *_ in links[todo.pop()]:
+                if v not in of:
+                    of[v] = of[first]
+                    todo.append(v)
+    return of
+
+
 def trace_rail(S):
     """The shortest way along the tracks between the stations, so that no siding or yard is taken for the line. Each point is x, z,
     and 1 in a tunnel or 2 on a bridge. A railway in the settings has a `name`, a `kind` (rail, rack or funicular), the stations that
     it goes `through` and the numbers that its tracks have on the map (`refs`). A funicular is the tracks with its name, from the lowest
-    place to the highest. If the map has no stations for it, `ends` names the lower and the upper one."""
+    place to the highest. If the map has no stations for it, `ends` names the lower and the upper one. One that people change on half
+    way is two railways with the same name, and `part` counts them from the lowest: 0 and 1."""
     import heapq
 
     tracks = [e for e in read('valley') if tag(e, 'railway') in ('rail', 'narrow_gauge', 'funicular') and e['type'] == 'way']
@@ -832,6 +848,11 @@ def trace_rail(S):
         keys, where = list(mine), np.array([spot[k] for k in mine])
         if kind == 'funicular':
             ys = at(S, *where.T)
+            if 'part' in line:
+                pieces = apart(links)
+                low = sorted(range(max(pieces.values()) + 1), key=lambda n: min(y for k, y in zip(keys, ys) if pieces[k] == n))[line['part']]
+                keep = [pieces[k] == low for k in keys]
+                keys, ys = [k for k, on in zip(keys, keep) if on], ys[keep]
             ends = [keys[int(ys.argmin())], keys[int(ys.argmax())]]
         else:
             ends = []

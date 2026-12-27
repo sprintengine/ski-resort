@@ -474,7 +474,7 @@ from Copernicus GLO-30. [`tools`](tools/README.md) says how it is made.
 The ground of St. Anton comes from the survey of Austria (© [BEV](https://www.bev.gv.at), CC BY 4.0) by way of
 [Mapterhorn](https://mapterhorn.com/attribution), its map from OpenStreetMap by way of [Overture Maps](https://overturemaps.org), and its trees
 from the [canopy height maps](https://registry.opendata.aws/dataforgood-fb-forests/) of Meta and WRI (CC BY 4.0, source imagery © 2016 Vantor).
-Whistler and the Three Valleys are made in the same way, with the heights of Natural Resources Canada (Contains information licensed under
+Mayrhofen is made in the same way from the same survey, and Davos from swissALTI3D (© swisstopo). So are Whistler and the Three Valleys, with the heights of Natural Resources Canada (Contains information licensed under
 the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)) and of
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
 `tools/relief.js` makes the small model of it from the same survey and map.

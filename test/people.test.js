@@ -98,8 +98,10 @@ test('Tim can be shown the whole way down the real run, by somebody who makes tu
   const job = JOBS[REAL].find((j) => j.guest),
     { x, z } = job.guest,
     away = (r) => Math.min(...r.points.map((p) => Math.hypot(p[0] - x, p[1] - z))),
-    nearest = about.runs.reduce((a, b) => (away(b) < away(a) ? b : a)).number,
-    run = about.runs.filter((r) => r.number === nearest).flatMap((r) => r.points),
+    // Not every resort gives its runs numbers.
+    known = (r) => r.number || r.name,
+    nearest = known(about.runs.reduce((a, b) => (away(b) < away(a) ? b : a))),
+    run = about.runs.filter((r) => known(r) === nearest).flatMap((r) => r.points),
     from = run.reduce((best, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(run[best][0] - x, run[best][1] - z) ? i : best), 0),
     g = newGuest(x, z),
     me = { x: run[from][0], z: run[from][1], on: true, ride: false },

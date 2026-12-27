@@ -40,6 +40,12 @@ export const COURSES = {
   valleys: [
 
   ],
+  mayrhofen: [
+
+  ],
+  davos: [
+
+  ],
 }
 // `a` and `b` are the two beams, 30 m apart, and `w` is half of how wide they are.
 // prettier-ignore
@@ -67,6 +73,12 @@ export const TRAPS = {
 
   ],
   valleys: [
+
+  ],
+  mayrhofen: [
+
+  ],
+  davos: [
 
   ],
 }
