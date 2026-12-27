@@ -221,9 +221,6 @@ export function enrich(name, strokes) {
   // Its dots are so small that it has to have more of them to be sharp, and that nobody can see how thick the paint is.
   if (hand) Object.assign(quality, { fine: false, relief: 0, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
   Object.assign(quality, tried)
-  // Most graphics cards let a shader look at sixteen pictures. In a real valley the ground needs nearly all of them, and one that needs
-  // more is not drawn at all, so the snow would be black.
-  if (WIDE && gl.capabilities.maxTextures < 24) quality.cast = 0
   paint.rich(quality)
   if (cast !== quality.cast) flat?.again()
   others?.limit(quality.tracks)
@@ -342,7 +339,9 @@ function moveQueue(now, dt) {
   if (!built) return
   lanes = [-1, 1].map((side) => queue.people(now, side, held, HOURS))
   lanes.forEach((all, i) => {
-    const l = queue.lane(i ? 1 : -1)
+    const l = queue.lane(i ? 1 : -1),
+      here = wait?.lane === l && wait.mode !== 'off',
+      line = queue.file(l, here && wait.mode !== 'quit' ? { s: wait.s, first: wait.behind.first } : null)
     for (const c of all) {
       if (c.ticket <= now) continue
       const want = queue.whereIs(l, c, now)
@@ -351,12 +350,16 @@ function moveQueue(now, dt) {
         o = PEOPLE.get(key) || { outfit: c.p.outfit, s: want, stride: 0, how: 'walk' }
       PEOPLE.set(key, o)
       seen.add(key)
-      const s = o.s + (want - o.s) * ease(5, dt),
+      const s = line.least(c, o.s + (want - o.s) * ease(5, dt)),
         gone = Math.abs(s - o.s)
       o.s = s
       o.push = clamp((gone / Math.max(dt, 0.001)) * 1.5, 0, 1)
       o.stride += gone / 1.6
-      const at = queue.spot(l, s)
+      line.stands(s)
+      const at = queue.spot(l, s),
+        aside = here && wait.mode === 'quit' ? l.side * queue.yields(s - wait.s) : 0
+      at.x -= Math.cos(at.yaw) * aside
+      at.z += Math.sin(at.yaw) * aside
       Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
       o.d = Math.hypot(o.x - cam.position.x, o.z - cam.position.z)
       if (Math.abs(s - queue.gateAt(l)) < 1 && o.push > 0.1) gates[i] = true
@@ -1519,7 +1522,8 @@ function towards({ x, y }) {
   if (view.now === 'drone') cam.getWorldDirection(gazes)
   return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, me.yaw)
 }
-// The same for the keys, for whoever has chosen it. In the air it gives nothing once they have moved, and they do what they always do.
+// The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
+// moved, and they do what they always do.
 const leant = { x: 0, y: 0 }
 let pressed = null // the keys that were down when they left the snow, until they change
 function byKeys(dt) {
@@ -1533,8 +1537,11 @@ function byKeys(dt) {
   pressed = { x, y }
   lean(leant, x, y, dt)
   if (key.KeyS && !x) return steer(0, 1)
-  const to = towards(leant)
-  return { ...to, turn: to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1), back: to.back || !!key.KeyS }
+  const to = towards(leant),
+    // As with their own left and right, a tap stays on the edges and only a key that is held ends in a skid.
+    most = key.KeyS ? 1 : Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt)),
+    turn = to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1)
+  return { ...to, turn: Math.max(-most, Math.min(most, turn)), back: to.back || !!key.KeyS }
 }
 function asked(dt = 0) {
   if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
@@ -2128,7 +2135,7 @@ function leaveQueue() {
 const chairNow = () => lift.count(clock.liftSeconds(seconds(), HOURS))
 function takeTicket(now) {
   wait.ticket = queue.ticketFor(wait.lane, wait.s, now, crowdIn(wait.lane), held)
-  held.add(wait.ticket * wait.lane.side)
+  wait.behind = queue.take(held, wait.lane, wait.s, now, crowdIn(wait.lane), wait.ticket)
 }
 // The answer is whether there was a way in.
 function enterQueue() {
@@ -2199,7 +2206,7 @@ function stepQueue(now, dt) {
   } else if (left <= 0) {
     // Too slow, so that chair goes without you.
     wait.ticket = queue.ticketFor(l, s, now, crowdIn(l), held, true)
-    held.add(wait.ticket * l.side)
+    wait.behind = queue.take(held, l, s, now, crowdIn(l), wait.ticket, wait.behind)
   }
 }
 // Off the chair, which is still beside you, or out of the dark after a skipped ride.
@@ -2875,7 +2882,7 @@ function aim(body, speed, dt) {
       seated = queues?.mode === 'lane' && queues.s < 6, // soon
       arm = seated
         ? { ...view.arm, room: 5, beside: 1 }
-        : { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
+        : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
     else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
   }

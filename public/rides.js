@@ -575,7 +575,7 @@ export function rides(
   // Everyone who has a ticket for a lift, in the left lane and the right one.
   function crowd(l) {
     const now = l.loop.count(ran(l)),
-      key = `${floor(now * 2)} ${held[l.id].size}`
+      key = `${floor(now * 2)} ${held[l.id].size} ${held[l.id].behind?.length}`
     if (l.key !== key) {
       l.key = key
       l.crowd = [-1, 1].map((side) => queue.people(now, side, held[l.id], l.hours))
@@ -777,7 +777,9 @@ export function rides(
       open = [false, false],
       foot = AFOOT.includes(l.kind)
     crowd(l).forEach((all, i) => {
-      const lane = l.lanes[i]
+      const lane = l.lanes[i],
+        here = on?.lane === lane && /glide|lane|quit/.test(on.mode),
+        file = queue.file(lane, here && on.mode !== 'quit' ? { s: on.s, first: on.behind.first } : null)
       for (const c of all) {
         if (c.ticket <= now) continue
         const want = queue.whereIs(lane, c, now)
@@ -790,12 +792,16 @@ export function rides(
         if (foot && o.s < queue.mouthAt(lane)) o.carry = min(1, o.carry + dt / W.GEAR)
         if (foot) o.how = o.carry ? 'haul' : 'walk'
         const busy = foot && o.carry > 0 && o.carry < 1,
-          s = busy ? o.s : max(o.s + (want - o.s) * ease(5, dt), foot && o.carry ? o.s - 1.4 * queue.WALK * dt : -1e9),
+          s = file.least(c, busy ? o.s : max(o.s + (want - o.s) * ease(5, dt), foot && o.carry ? o.s - 1.4 * queue.WALK * dt : -1e9)),
           gone = abs(s - o.s)
         o.s = s
         o.push = clamp((gone / max(dt, 0.001)) * 1.5, 0, 1)
         o.stride += gone / 1.6
-        const at = queue.spot(lane, s)
+        file.stands(s)
+        const at = queue.spot(lane, s),
+          aside = here && on.mode === 'quit' ? lane.side * queue.yields(s - on.s) : 0
+        at.x -= cos(at.yaw) * aside
+        at.z += sin(at.yaw) * aside
         Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
         if (abs(s - queue.gateAt(lane)) < 1 && o.push > 0.1) open[i] = true
       }
@@ -923,7 +929,11 @@ export function rides(
   const afoot = (l) => !l || AFOOT.includes(l.kind), // without a lift it is a train
     ticket = (l, lane, s, missed) =>
       queue.ticketFor(lane, s, l.loop.count(ran(l)), crowd(l)[lane.side > 0 ? 1 : 0], held[l.id], missed, afoot(l) && !missed ? W.GEAR : 0),
-    hold = (l, lane, n) => held[l.id].add(n * lane.side) && n
+    // Takes it, and whoever is behind you by now stays there.
+    hold = (l, lane, s, n, was) => {
+      on.behind = queue.take(held[l.id], lane, s, l.loop.count(ran(l)), crowd(l)[lane.side > 0 ? 1 : 0], n, was)
+      return n
+    }
   const NAMES = { chair: 'chairlift', drag: 'drag lift', gondola: 'gondola', cable: 'cable car', rail: 'train' },
     within = ({ door }) => (door.town ? W.JOIN.town : W.JOIN.near),
     opens = ({ lift: l }) => !l || (l.cable ? !R.gone(l.cable, sec) : R.open(l.loop.secs, sec, l.hours))
@@ -960,7 +970,7 @@ export function rides(
   // A place on one of the next chairs, or a train if none is coming.
   function waits() {
     const { lift: l, station: s } = on
-    if (l?.loop) on.ticket = hold(l, on.lane, ticket(l, on.lane, on.s))
+    if (l?.loop) on.ticket = hold(l, on.lane, on.s, ticket(l, on.lane, on.s))
     if (!s) return
     // The train that they called before is still here or on its way, so it waits for them after all.
     const mine = calls.find((c) => c.who === 'me' && c.station === s.i && !c.over && (!c.t1 || sec < c.t1))
@@ -1074,7 +1084,7 @@ export function rides(
         tells(l, l.low, true)
         on = { mode: 'ride', lift: l, i: loop.chairFor(on.ticket), side: lane.side, seat: lane.side * queue.SEAT }
         me.v.set(0, 0, 0)
-      } else if (left <= 0) on.ticket = hold(l, lane, ticket(l, lane, s, true)) // too slow, so that chair goes without you
+      } else if (left <= 0) on.ticket = hold(l, lane, s, ticket(l, lane, s, true), on.behind) // too slow, so that chair goes without you
     } else if (l) {
       if (s < 0.4 && R.canBoard(l.cable, sec, BOARDS))
         Object.assign(on, { mode: 'board', t: 0, spot: STRANGERS + floor(Math.random() * (SPOTS.length - STRANGERS)) })
@@ -1229,6 +1239,12 @@ export function rides(
       return on.lane
         ? queue.spot(on.lane, clamp(on.s ?? 0.5, 0.5, queue.mouthAt(on.lane))).yaw + (on.mode === 'quit' ? PI : 0)
         : 0
+    },
+    // How far behind you the view may be in the house of a cable car. It comes in through the door with you, and does not stay over it.
+    get room() {
+      if (!on?.end?.lane || !on.lift || !/lane|quit/.test(on.mode)) return Infinity
+      const far = on.s - LANE[2]
+      return far > 4 ? Infinity : far > 0 ? 2.4 + far * 1.2 : max(2.4, -far - 0.4)
     },
     // Where the runs go from the top, while you ski off a lift and for a moment after that. The view should stay on it until then,
     // and not turn to one of them.

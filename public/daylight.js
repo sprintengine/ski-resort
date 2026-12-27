@@ -12,7 +12,10 @@ import * as THREE from 'three'
 export const RELIEF_IN = 'uniform vec3 sun,c_sun;uniform float impasto;'
 export const RELIEF = `vec4 laidOn(vec2 u,vec3 c){vec4 b=texture2D(brush,u);
 #ifdef RELIEF
- vec2 l=(viewMatrix*vec4(sun,0.)).xy+vec2(0.,.2),X=dFdx(u),Y=dFdy(u);l/=max(.05,length(l));float wide=1./max(1e-4,length(vec2(X.y,Y.y))),big=smoothstep(2.5,8.,wide),e=clamp(wide*.09,1.,5.);vec2 to=(X*l.x+Y*l.y)*e;
+#ifndef SMALL
+#define SMALL 2.5,8.
+#endif
+ vec2 l=(viewMatrix*vec4(sun,0.)).xy+vec2(0.,.2),X=dFdx(u),Y=dFdy(u);l/=max(.05,length(l));float wide=1./max(1e-4,length(vec2(X.y,Y.y))),big=smoothstep(SMALL,wide),e=clamp(wide*.09,1.,5.);vec2 to=(X*l.x+Y*l.y)*e;
  vec4 near=texture2D(brush,u+to),far=texture2D(brush,u+to*2.6);
  float rise=((b.g-near.g)*.75+(b.g-far.g)*.6)*big*impasto,bright=dot(c,vec3(.3,.55,.15));
  c+=(b.r-.5)*mix(.085,.11,big);c=rise>0.?mix(c,mix(c,c_lit*1.06,.5)+c_sun*.09,min(1.,rise*1.5)*(.12+.88*bright*bright)):mix(c,c*mix(c_shade,vec3(.62),.3),min(.8,-rise*1.15));
@@ -45,10 +48,10 @@ float sunlit(vec3 w,float r){float l=max(.05,length(sun.xz));vec3 q=w+vec3(sun.x
 #endif
 #ifdef RAYS
 uniform sampler2D beams;uniform mat4 beamsM;uniform float misty;
-float beam(vec2 q,float k){return textureLod(beams,(clamp(q,.5/vec2(${ACROSS}.,${DOWN}.),1.-.5/vec2(${ACROSS}.,${DOWN}.))+vec2(mod(k,${ROW}.),floor(k/${ROW}.)))/vec2(${ROW}.,${SLICES / ROW}.),0.).r;}
+float hazeAt(vec2 q,float k){return textureLod(beams,(clamp(q,.5/vec2(${ACROSS}.,${DOWN}.),1.-.5/vec2(${ACROSS}.,${DOWN}.))+vec2(mod(k,${ROW}.),floor(k/${ROW}.)))/vec2(${ROW}.,${SLICES / ROW}.),0.).r;}
 // The haze on the way to a place, where the sun shines on it. It is brightest when you look towards the sun.
 vec3 shone(vec3 c,vec3 p,float more){vec3 v=p-cameraPosition;float d=length(v);if(d<14.||glow<=0.)return c;v/=d;vec4 q=beamsM*vec4(p,1.);if(q.w<.1)return c;q.xy=q.xy/q.w*.5+.5;
- float far=min(d,${reach}.),s=clamp(sqrt(far/${reach}.)*${SLICES}.-1.+(dither-.5)*.8,0.,${SLICES - 1}.),k=min(floor(s),${SLICES - 2}.),lit=mix(beam(q.xy,k),beam(q.xy,k+1.),s-k);
+ float far=min(d,${reach}.),s=clamp(sqrt(far/${reach}.)*${SLICES}.-1.+(dither-.5)*.8,0.,${SLICES - 1}.),k=min(floor(s),${SLICES - 2}.),lit=mix(hazeAt(q.xy,k),hazeAt(q.xy,k+1.),s-k);
  float a=max(0.,dot(v,sun)),toward=(.07+.34*a*a*a+.6*pow(a,9.))*misty*more,much=(1.-exp(-far/${thick}.*2.2))*glow;c*=1.-.2*much*max(0.,1.-lit*1.35)*(.35+a);
  return mix(c,mix(mix(c_low,c_warm,.4),c_sun,.25+.6*pow(a,6.))*mix(1.,.72,stars),min(.82,much*toward*lit*lit*1.8));}
 #endif
