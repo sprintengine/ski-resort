@@ -160,6 +160,56 @@ export const JOBS = {
       fell: 'There is a thumb in the sky. The children will say that it is a cloud.',
     },
   ],
+  valleys: [
+    {
+      ...{ id: 'oldcheese', name: 'Two years in a cellar', kind: 'carry', from: 'colette', to: { person: 'basile' }, item: 'parcel', par: 1500 },
+      ask: 'Basile is up on Mont Vallon, and lives on apples when he paints. Would you take him a proper piece of cheese?',
+      on: 'Basile is at the top of Mont Vallon. Its gondola begins at the far end of the valley, behind Mottaret.',
+      thanks: 'It has been longer in a cellar than I have been a painter. I am almost sorry to eat it. Almost.',
+      late: 'So it has seen the whole valley on the way. For a cheese from a cellar, that is a big day.',
+      fell: 'This kind of cheese has no holes. Now it has one. I shall paint it like that.',
+    },
+    {
+      ...{ id: 'dogradio', name: 'What the dog has buried', kind: 'tell', from: 'fernand', to: { person: 'etienne' }, hours: [15.2, 16.1], gives: 'hat' },
+      ask: 'Étienne’s dog has buried the radio again. The last cabin goes at half past four. Would you go up the Cime Caron and tell him?',
+      on: 'Étienne is at the top of the Cime Caron, and the last cabin goes at half past four.',
+      thanks: 'Half past four? The dog knew, and said nothing. Here, take this hat. He has only slept on it once.',
+      lost: 'The cabin has stopped. Étienne will see the lights go on, and the dog knows the way down',
+    },
+    {
+      ...{ id: 'thrown', name: 'The mitten that flew', kind: 'find', from: 'margaux', to: { person: 'margaux' }, item: 'glove', what: 'the mitten' },
+      spots: [[3706, -8670], [3788, -8648], [3755, -8874]], // prettier-ignore
+      ask: 'One of mine threw a snowball, and the mitten went with it. It must be beside the children’s slope, below here.',
+      on: 'It is very small. It must be beside the children’s slope in Courchevel, the Jardin d’Enfants.',
+      found: 'A very small mitten, with a snowball in it',
+      thanks: 'And the snowball is still inside! He will want to throw it again. This time I shall tie the mitten on.',
+    },
+    {
+      ...{ id: 'soloski', name: 'A ski with good balance', kind: 'find', from: 'etienne', to: { person: 'fernand' }, item: 'ski', what: 'the ski' },
+      spots: [[-2579, 7921], [-2034, 8040], [-1990, 8012]], // prettier-ignore
+      ask: 'A ski went past me on its own, in a very good tuck. Its owner is with Fernand in Val Thorens. It took the red run, the Cime.',
+      on: 'It must be beside the run called Cime, high up. Its owner is with Fernand, in Val Thorens.',
+      found: 'One ski, still pointing downhill',
+      thanks: 'He has been clearing snow for me with the other one. What a pity. He was just getting good at it.',
+    },
+    {
+      ...{ id: 'glasses', name: 'A pair of glasses', kind: 'guide', from: 'odile', to: { x: 263, z: -5572, r: 40, name: 'The foot of Biche' }, par: 240 },
+      ...{ guest: { name: 'Tim', x: 1147, z: -5202, yaw: 1.7 } },
+      ask: 'A young man has left his glasses in my soup. He is beside the blue run Biche now, asking a snow gun for the way.',
+      on: 'He is beside Biche, on the Méribel side, some way down. His name is Tim.',
+      met: 'Are you a person? The last three were not. May I ski behind you?',
+      thanks: 'You were a dark spot that knew the way. I could not have wished for a better one',
+      lost: 'Tim has followed another dark spot. It may have been a tree',
+    },
+    {
+      ...{ id: 'fortyhats', name: 'Forty red hats', kind: 'carry', from: 'basile', to: { person: 'margaux' }, item: 'parcel', par: 1300 },
+      ask: 'I have painted Margaux’s class: forty red hats on white. Would you take it to her in Courchevel? It is dry, I think.',
+      on: 'Margaux is beside the children’s slope in Courchevel. Ski to Mottaret, and go over the Saulire.',
+      thanks: 'All forty of them, and they are standing still! I have waited years to see that.',
+      late: 'They have all gone home, and here they are again. Thank you. I shall have to count them once more.',
+      fell: 'One of the hats has run. I know exactly which child that is.',
+    },
+  ],
   home: [
     {
       ...{ id: 'post', name: 'The post for the valley', kind: 'carry', from: 'ida', to: { person: 'karl' }, item: 'letters', par: 240 },

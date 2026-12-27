@@ -59,6 +59,18 @@ const COURSES = {
     { id: 'cloud-nine', name: 'Cloud Nine', runs: [22] },
     { id: 'jersey', name: 'Jersey Cream', runs: [34] },
   ],
+  valleys: [
+    { id: 'combe-saulire', name: 'Combe de la Saulire', runs: [101] },
+    { id: 'praz', name: 'Descente du Praz', runs: [149, 294] },
+    { id: 'folyeres', name: 'Folyères', runs: [93] },
+    { id: 'chanrossa', name: 'Chanrossa', runs: [154] },
+    { id: 'mauduit', name: 'Mauduit', runs: [53] },
+    { id: 'vallon', name: 'Combe du Vallon', runs: [58] },
+    { id: 'pramint', name: 'Pramint', runs: [38] },
+    { id: 'rocher-noir', name: 'Rocher Noir', runs: [29] },
+    { id: 'beranger', name: 'Béranger', runs: [82] },
+    { id: 'caron', name: 'Combe de Caron', runs: [144] },
+  ],
 }
 // Where the middle of the trap is, in metres down the run. `warn` puts a sign in front of one that comes as a surprise.
 const TRAPS = {
@@ -84,6 +96,14 @@ const TRAPS = {
     { id: 'cloud-nine', name: 'Cloud Nine', runs: [22], at: 636 },
     { id: 'glacier-drive', name: 'Glacier Drive', runs: [19], at: 988 },
     { id: 'jersey', name: 'Jersey Cream', runs: [34], at: 1328 },
+  ],
+  valleys: [
+    { id: 'caron', name: 'Combe de Caron', runs: [144], at: 600, warn: true },
+    { id: 'suisses', name: 'Suisses', runs: [141], at: 994 },
+    { id: 'vallon', name: 'Combe du Vallon', runs: [58], at: 1706 },
+    { id: 'rocher-noir', name: 'Rocher Noir', runs: [29], at: 500 },
+    { id: 'beranger', name: 'Béranger', runs: [82], at: 750 },
+    { id: 'face', name: 'Face', runs: [157], at: 790, warn: true },
   ],
 }
 const HOME = [

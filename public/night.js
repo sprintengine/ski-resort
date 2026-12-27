@@ -27,6 +27,15 @@ export const LIT = {
   },
   // The gentle slope above the Upper Village, which has a chair of its own.
   whistler: { name: 'The Magic Chair in the Upper Village', lifts: ['Magic Chair'], runs: [['Yellow Brick Road', -719, -3537]] },
+  // The real place has a floodlit toboggan run between the same two villages. This easy run goes the same way.
+  valleys: {
+    name: 'The Tovets chair in Courchevel',
+    lifts: ['Tovets'],
+    runs: [
+      ['Tovets', 3817.7, -8669.7],
+      ['Tovets', 4367.1, -9137.4],
+    ],
+  },
 }
 const NEAR = 8 // metres
 const entry = (run) => {

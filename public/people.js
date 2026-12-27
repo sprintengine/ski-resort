@@ -126,6 +126,45 @@ export const PEOPLE = {
       splat: 'That corner did need something.',
     },
   ],
+  valleys: [
+    {
+      ...{ id: 'odile', name: 'Odile', at: 'the Saulire', x: 1902, z: -4995, yaw: -0.6, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([19, 10, 11, 20, 1, 2, 25, 13], 2, { hat: true }),
+      hello: ['The soup is onion. The cook cries first, so that nobody else has to.', 'One window looks at Courchevel and one at Méribel. I wash them on the same day.'],
+      splat: 'It needs salt.',
+      hour: [15.9, 17.2, 'Now the snow goes the colour of rosé. Nobody may order anything until it is over.'],
+    },
+    {
+      ...{ id: 'etienne', name: 'Étienne', at: 'the Cime Caron', x: -2501, z: 8210, yaw: 2.2, stance: 'hips', prop: 'stretcher' },
+      look: dressed([16, 21, 16, 2, 21, 2, 21, 21], 0, { bag: true }),
+      hello: ['My dog can find anybody under two metres of snow. His own blanket he cannot find.', 'Up here the wind has the right of way.'],
+      splat: 'A very small avalanche. No action needed.',
+    },
+    {
+      ...{ id: 'fernand', name: 'Fernand', at: 'Val Thorens', x: -1120, z: 4676, yaw: -0.95, stance: 'leaning', prop: 'shovel' },
+      look: dressed([24, 22, 22, 20, 1, 2, 21, 25], 1, { hat: true }),
+      hello: ['People ask me where the village ends. It ends where I stop shovelling.', 'We live so high up that even the post arrives out of breath.'],
+      splat: 'Good. And now put it back where you found it.',
+    },
+    {
+      ...{ id: 'margaux', name: 'Margaux', at: 'Courchevel', x: 3740, z: -8614, yaw: 0.8, stance: 'wide', prop: 'cones' },
+      look: dressed([16, 9, 31, 16, 1, 2, 20, 31], 3),
+      hello: ['Forty children, and one whistle. We take turns.', 'The first word that they learn from me is “again”. The second one should be “stop”.'],
+      splat: 'I have a class of six-year-olds who aim better.',
+    },
+    {
+      ...{ id: 'colette', name: 'Colette', at: 'Saint-Martin', x: -6414, z: -4822, yaw: 2.7, stance: 'folded', prop: 'crate' },
+      look: dressed([6, 18, 4, 20, 1, 2, 25, 22], 0, { hat: true }),
+      hello: ['This cheese has been in my cellar for two years. It has never once complained.', 'My cows come up here in June. They walk, and they do not push in the queue.'],
+      splat: 'The cows do that with their tails. It is worse.',
+    },
+    {
+      ...{ id: 'basile', name: 'Basile', at: 'Mont Vallon', x: 1636, z: 1064, yaw: 0.2, stance: 'painting', prop: 'easel' },
+      look: dressed([5, 6, 1, 20, 1, 2, 10, 13], 1, { hat: true }),
+      hello: ['The mountains hold still for me. The clouds I have given up asking.', 'I thin my colours with melted snow. It seems only fair to the picture.'],
+      splat: 'At last, a cloud that comes when it is called.',
+    },
+  ],
   home: [
     {
       ...{ id: 'ida', name: 'Ida', at: 'the top', x: 33, z: -831, yaw: 0.2, stance: 'folded', prop: 'bench', stove: true },

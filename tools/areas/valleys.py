@@ -10,7 +10,15 @@ rim = 6400, 6400, 6400, 6400
 pits = 15
 # Two short ones for beginners, whose queues have no room between the bigger lifts.
 # The queue of the first goes right across a run, and the second begins in the house of the Cairn.
-moved = {'Deux Lacs': ((-1480.1, 4577.5), None), 'Caron': ((-2030, 4830.9), (-2209.9, 6208.3))}
+# The last four stand on a run where the map has them, and a few metres up their own rope their queues have snow beside it.
+moved = {
+    'Deux Lacs': ((-1480.1, 4577.5), None),
+    'Caron': ((-2030, 4830.9), (-2209.9, 6208.3)),
+    'Mont de la Chambre': ((-3050.2, 1887.4), None),
+    ('chair', 'Altiport'): ((-514.8, -7458.2), None),
+    'Dou des Lanches': ((1705.1, -8614.5), None),
+    'Loze A': ((3600.2, -8361.9), None),
+}
 # It is being renewed, and the map calls it shut until then.
 working = ('Cime Caron',)
 no_pylon = ((2090.3, -8053.7),)
