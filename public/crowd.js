@@ -109,7 +109,7 @@ function onward(run, runs) {
   return (run.onward = out)
 }
 // A way of about `far` metres that begins at point `from` of a run and goes on over the runs that follow it. `pick` chooses where the way parts.
-function wayDown(run, from, far, joins, runs, pick) {
+export function wayDown(run, from, far, joins, runs, pick) {
   const pts = [],
     been = new Set()
   let long = 0,

@@ -322,25 +322,6 @@ test('once you are clear of the roof you can turn left or right, and before that
     }
   }
 })
-test('strangers go out the way that you do, two abreast, and are gone soon after', () => {
-  for (const [who, end, loop] of offs) {
-    if (!loop) continue
-    let was = null
-    for (let t = 0; t < 12; t += 0.1) {
-      const at = W.leaving(end.off, 1, t)
-      if (!at) {
-        assert.ok(t > 4, `${who}: gone after ${t} s`)
-        was = null
-        break
-      }
-      if (was) assert.ok(hypot(at.x - was.x, at.z - was.z) < 0.9, `${who}: jumps after ${t} s`)
-      const other = W.leaving(end.off, -1, t)
-      assert.ok(hypot(at.x - other.x, at.z - other.z) > 1)
-      was = at
-    }
-    assert.equal(was, null, `${who}: they do not stay`)
-  }
-})
 test('the words say which way each run goes, and a listener who has had enough hears no more', () => {
   const run = (number, name, aim, long) => ({ run: { number, name, colour: 'red' }, aim, long })
   const said = W.say(

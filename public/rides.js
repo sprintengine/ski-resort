@@ -1,7 +1,7 @@
 // Getting on, riding and getting off: chairlifts, drag lifts, gondolas, cable cars and trains, for any mountain that has them.
 // main.js asks for a plan before the ground is painted, then makes the rides, and calls them on every frame.
 import * as THREE from 'three'
-import { liftRuns, liftSeconds } from './clock.js'
+import { liftRuns, liftSeconds, stoodFor } from './clock.js'
 import { chalet } from './chalet.js'
 import { apart } from './houses.js'
 import * as M from './machines.js'
@@ -37,6 +37,8 @@ const SPOTS = [
   [0.2, 0.6],
 ] // where people stand in the big cabin. The first five are strangers, and the players have the others.
 const STRANGERS = 5
+const OUT = 22, // metres that strangers walk out of a cabin, before they ski on as departures.js has it
+  WALKS = 3 // metres a second
 const LANE = [0, 6, 12.6, 24] // the way into a cable car: the place to wait, the hall, the door and the end of the ropes
 const DOCK = { along: 5.5, lane: [0, 3.4, 7, 19], home: { w: 13, d: 8, h: 6.6, r: 5 } } // the same at a railway station
 const YARD = 24 // metres from the end of the rope to the back of the snow that a station needs
@@ -576,7 +578,6 @@ export function rides(
       const c = loop.carrier(i, now),
         d = hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z)
       if (d > SEEN) continue
-      if (away < 300 && c.gone < 12 && !halted(l)) offWith(l, c)
       // The empty one that comes round behind you as you ski off is left out while it would fill the picture.
       if (on?.mode === 'off' && c.gone < 12 && hypot(c.x - cam.x, c.z - cam.z) < W.NEAR) continue
       const yaw = yaw0(c),
@@ -611,20 +612,6 @@ export function rides(
     }
     if (l.wheels && away < 400) for (const w of l.wheels) w.rotation.y = ((now * 2) / way.k.side) % (2 * PI)
   }
-  // The strangers who had the seats of a carrier that has just come to the top. They ski out as you do.
-  function offWith(l, c) {
-    for (const side of [0, 1]) {
-      const outfit = l.seats?.[side].get(c.ticket),
-        at = outfit !== undefined && W.leaving(l.ends[1].off, side ? 1 : -1, c.gone)
-      if (at)
-        Object.assign(person(), at, {
-          how: '',
-          outfit,
-          y: world.height(at.x, at.z),
-          n: world.normal(at.x, at.z),
-        })
-    }
-  }
   // Stands a body on the snow behind the bar that pulls it.
   function lean(o, bar, c, seat) {
     const x = bar.x - c.fz * seat,
@@ -635,6 +622,21 @@ export function rides(
     o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(n, f), n, f))
     o.position.set(x, world.height(x, z), z)
   }
+  // Those who have come out of a cabin at one end of its line in the last `secs` seconds, for departures.js.
+  function outOf(l, end, secs) {
+    const { cable } = l,
+      w = cable.when(sec),
+      out = []
+    for (let trip = w.trip, since = w.since; trip >= 0 && since < secs + 20; trip--, since += cable.ride + cable.wait)
+      for (let j = 0; j < STRANGERS; j++) {
+        const ago = since - 3.2 - j * 0.6 - 1.3 - (OUT - 0.8) / WALKS
+        // They walk to the left of the middle, and besideWay goes 0.8 times as far.
+        if (ago >= 0 && ago <= secs) out.push({ key: `${trip} ${j}`, pair: trip * STRANGERS + j, outfit: dressed(l, j, trip, 1 - end), side: (-0.75 / 0.8) * (j % 2 ? 0.6 : 1), ago })
+      }
+    return out
+  }
+  // The outfit of a stranger on one trip.
+  const dressed = (l, j, trip, from) => (j * 3 + trip * 5 + from * 2 + l.id + 40) % LOOKS
   // The two cabins, and the people who come and go with them.
   function drawCable(l, away) {
     const { way, cable, ends } = l,
@@ -660,7 +662,7 @@ export function rides(
     })
     if (away > 260 && !(on?.lift === l)) return
     const w = cable.when(sec),
-      who = (j, trip, from) => (j * 3 + trip * 5 + from * 2 + l.id + 40) % LOOKS // the outfit of a stranger on one trip
+      who = (...trip) => dressed(l, ...trip)
     ends.forEach((e, i) => {
       const c = [0, 1].find((c) => cable.rises(c, w.trip + 2) === (i === (w.moving ? 0 : 1))) ?? 0
       // `c` is the cabin that is at this end now, or that left it last.
@@ -692,8 +694,8 @@ export function rides(
   // Somebody who walks out of a cabin, or waits for it and walks in. `t` is how long ago the doors let them.
   const walkers = new Map() // how far each of them is in their stride
   function walks(e, o, j, t, dir, outfit) {
-    const s = dir > 0 ? 0.8 + max(0, t - 1.3) * 3 : 1.2 + j * 1.15 + max(0, -t - 22 + j * 2.5) * 3
-    if (s > LANE[3] + 1) return
+    const s = dir > 0 ? 0.8 + max(0, t - 1.3) * WALKS : 1.2 + j * 1.15 + max(0, -t - 22 + j * 2.5) * 3
+    if (s > (dir > 0 ? OUT : LANE[3] + 1)) return
     const at = queue.spot(e.lane, s),
       side = (dir > 0 ? -0.75 : 0.75) * (j % 2 ? 0.6 : 1)
     let x = at.x + cos(at.yaw) * side,
@@ -1191,6 +1193,15 @@ export function rides(
     },
     // The queues that people ski down to, for arrivals.js.
     queues: lifts.filter((l) => l.loop).map((l) => ({ lanes: l.lanes, hours: l.hours, now: () => l.loop.count(ran(l)) })),
+    // The places where strangers get off, for departures.js.
+    tops: lifts.flatMap((l) =>
+      l.loop
+        ? {
+            ...{ off: l.ends[1].off, v: 2, from: 0 },
+            got: (secs) => crowd(l).flatMap((all, i) => queue.arrived(all, l.loop.count(ran(l)), i ? 1 : -1, l.loop.rides, secs, stoodFor(sec, l.hours))),
+          }
+        : l.ends.map((e, i) => ({ off: e.off, v: WALKS, from: OUT, got: (secs) => outOf(l, i, secs) })),
+    ),
     // Whether the names of the stations are there to choose from.
     get asks() {
       return !names.hidden

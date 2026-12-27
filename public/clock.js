@@ -23,6 +23,8 @@ export const liftRuns = (sec, { empties } = BY_DAY) => sec % (DAY + NIGHT) < emp
 // How long the lift has been running since the clock began. The chairs stand still when it is shut.
 export const liftSeconds = (sec, { empties } = BY_DAY) =>
   Math.floor(sec / (DAY + NIGHT)) * empties + Math.min(sec % (DAY + NIGHT), empties)
+// And for how long it has been standing still.
+export const stoodFor = (sec, { empties } = BY_DAY) => Math.max(0, (sec % (DAY + NIGHT)) - empties)
 export const face = (hour) => {
   const m = Math.floor((hour * 60) / 5) * 5
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`

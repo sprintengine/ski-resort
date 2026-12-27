@@ -130,6 +130,18 @@ export function people(now, side, held, hours = BY_DAY) {
   }
   return out
 }
+// Those of `all`, the people of one lane, who got off at the top in the last `secs` seconds. `rides` is how long they sit, and `stood` for how
+// long the lift has been standing still since.
+export function arrived(all, now, side, rides, secs, stood = 0) {
+  const out = []
+  for (let i = all.length - 1; i >= 0; i--) {
+    const { p, ticket } = all[i],
+      ago = (now - ticket) / PACE - rides + stood
+    if (ago > secs) break
+    if (ago >= 0) out.push({ key: `${p.came} ${p.after} ${side}`, pair: ticket, outfit: p.outfit, side, ago })
+  }
+  return out
+}
 // How far back from the seat one of them is.
 export const whereIs = (l, { p, ticket }, now) =>
   Math.max(due(l, ticket - now), l.far.at(-1) + p.after * 2.5 - ((now - p.came) / PACE) * SKI)

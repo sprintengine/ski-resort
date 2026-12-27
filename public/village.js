@@ -546,5 +546,5 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
   }
   // The chair that takes a ticket.
   const chairFor = (ticket) => ((-ticket % CHAIRS) + CHAIRS) % CHAIRS
-  return { chairs, update, count, chairFor, gate }
+  return { chairs, update, count, chairFor, gate, rides: (offAt - loadAt) * loop }
 }
