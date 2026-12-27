@@ -3,12 +3,13 @@
 // moves. While it stands still there is one picture of it, and only the shimmer is drawn over that, so it does not warm a laptop.
 import * as THREE from 'three'
 import { AREAS } from './areas.js'
-import { compass, lonLat, PARTS, spot } from './earth.js'
+import { dabs, LONG } from './dabs.js'
+import { compass, lonLat, spot, squared, STEEP, TALL } from './earth.js'
 import { drawn } from './glyphs.js'
 import { beside, dots, hand, model } from './model.js'
 import { pad } from './pads.js'
 import { facts, lastTime, titles } from './picker.js'
-import { bristles, BRUSHED, THICK } from './relief.js'
+import { bristles, THICK } from './relief.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -22,6 +23,8 @@ const FOV = 26,
   CLOSE = { lon: 9.2, lat: 46.75, z: 1 }, // what you look at when you have come near to the Alps
   EUROPE = [3, 44], // and at first
   NEAR = 0.56, // from here on each mountain has its own name, and before that the Alps have one together
+  FAR_TALL = 0.044, // how far a mountain of 4000 metres stands out of the globe, as a part of its radius: 70 times as high as it is
+  NEAR_TALL = 0.0105, // and 17 times when you are near
   CLOSEST = 1.18,
   SPARKS = 44, // round each place
   SHIMMER = 1000 / 24, // milliseconds between two pictures while only the shimmer moves
@@ -44,40 +47,117 @@ const SHOWN = AREAS.filter((a) => !a.hidden),
   alpine = (a) => a.data && Math.hypot(a.globe[0] - ALPS[0], a.globe[1] - ALPS[1]) < 6
 
 /* ---------- the paint ---------- */
-const VIEW = `uniform vec3 sun,eye;uniform float near;uniform vec2 res;uniform float foc;attribute vec4 at,dir,size;attribute vec3 n,paint;
-// How much of the real Alps is there. What stands for them from far away gives way to it, and sinks into the ground.
-float there(){return dir.w*near;}
-float share(){return REAL==1?there():TALL==1?1.-near:1.-there();}
-vec3 stand(float up){return at.xyz*(1.+up*(REAL==1?.25+.75*near:1.-there()));}
-vec3 light(vec3 p,float r){
-  float ball=dot(at.xyz,sun),x=ball*.62+(dot(n,sun)-ball)*.62+(r-.5)*.13,l=smoothstep(.02,.4,x);
-  vec3 c=paint*mix(mix(vec3(.36,.32,.66),vec3(.68,.63,.98),smoothstep(-.45,.12,x)),vec3(1.16,1.07,.97),l);
-  c=mix(c,c*vec3(1.25,.9,.78),l*(1.-l)*1.7);
-  c+=(fract(r*11.)-.5)*.06;
-  // The air at the edge of the globe.
-  float rim=1.-dot(at.xyz,normalize(eye-at.xyz));
-  c=mix(c,vec3(.62,.50,.86),.6*smoothstep(.55,1.,rim)*smoothstep(-.5,.5,ball));
-  // Close to the Alps the rest of the globe lies in a haze.
-  return REAL==1?c:mix(c,vec3(.47,.42,.76),.86*near);}`
-const FLAT = `varying vec4 c;${VIEW}void main(){c=vec4(light(at.xyz,.5),REAL==1?smoothstep(.1,.75,there()):1.);
-  gl_Position=share()<.01?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(stand(at.w),1.);}`
-const COLOUR = `varying vec4 c;void main(){gl_FragColor=c;}`
-const STROKE = `varying vec4 c;varying vec2 u;varying float impasto;${VIEW}
+const WAYS = 8, // that strokes can lie in, half a turn in all
+  DOTS = 256, // along each side of the picture of the strokes
+  WIDE = 88, // dots of the screen that this picture covers, and somewhat more where they are small. A stroke is a quarter as long.
+  EDGE = 0.7, // degrees over which a finer map goes over into the map of the world
+  f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`)
+// Where things are on the ball, and what the maps say of a place. A finer map lies over that of the world, and has no edge that could be seen.
+const LAND = `
+uniform highp sampler2D worldH;uniform highp sampler2D worldA;uniform highp sampler2D partH;uniform highp sampler2D partA;uniform highp vec4 part;uniform highp vec2 cells;uniform float tall,rough;
+const float PI=3.14159265;
+vec3 ballAt(vec2 l){return vec3(cos(l.y)*sin(l.x),sin(l.y),cos(l.y)*cos(l.x));}
+vec2 lonLat(vec3 p){return vec2(atan(p.x,p.z),asin(clamp(p.y,-1.,1.)));}
+vec2 onWorld(vec2 l){return vec2(l.x/(2.*PI)+.5,.5-l.y/PI);}
+vec2 onPart(vec2 l){return vec2((l.x-part.x)/(part.y-part.x),(part.w-l.y)/(part.w-part.z));}
+float mine(vec2 l){vec2 a=min(l-part.xz,part.yw-l)/${f1(EDGE * rad)};return smoothstep(0.,1.,min(a.x,a.y));}
+// px is how much of the ball one dot covers.
+float high(vec2 l,float px){
+  float k=0.,h=0.;
+#ifdef PART
+  k=mine(l);if(k>0.)h=textureLod(partH,onPart(l),max(0.,log2(px*cells.y))).r;
+#endif
+  return k<1.?mix(textureLod(worldH,onWorld(l),max(0.,log2(px*cells.x))).r,h,k):h;}
+vec4 about(vec2 l,float px){
+  float k=0.;vec4 a=vec4(0.);
+#ifdef PART
+  k=mine(l);if(k>0.)a=textureLod(partA,onPart(l),max(0.,log2(px*cells.y)));
+#endif
+  return k<1.?mix(textureLod(worldA,onWorld(l),max(0.,log2(px*cells.x))),a,k):a;}
+// The mountains keep their shape, but a massif counts for more than the single needles on it.
+float raised(vec2 l,float px){return mix(high(l,px),high(l,max(px,.0011)),.5);}
+// How steep the ground is there, as it is shown.
+vec2 slope(vec4 a){vec2 s=a.xy*2.-1.;return s/max(vec2(.03),1.-abs(s))*${f1(STEEP)}*tall;}
+`
+const GROUND = `${LAND}uniform vec3 eye;uniform float foc;attribute vec4 tile;uniform float step_;varying highp vec3 p;varying vec3 flow;varying float far;
 void main(){
-  float r=size.z,part=share();vec3 p=stand(at.w),look=normalize(eye-p);
-  // Nothing is drawn on the far side of the globe.
-  if(part<.02||dot(at.xyz,look)<-.12){gl_Position=vec4(2.,2.,2.,1.);return;}
-  mat4 m=projectionMatrix*viewMatrix;vec4 v=viewMatrix*vec4(p,1.),k=m*vec4(p,1.),a=m*vec4(p-dir.xyz,1.),b=m*vec4(p+dir.xyz,1.);
-  vec2 d=(b.xy/max(b.w,.001)-a.xy/max(a.w,.001))*res*.25;float l=length(d),px=foc/max(k.w,.001);
-  float broad=max(size.y*px*mix(.45,1.,abs(dot(n,look))),1.1)*.5*sqrt(part);
-  broad*=smoothstep(-.12,.06,dot(n,look));
-  impasto=${THICK ? '1.35' : '.3'};
-  vec2 e=l>.01?d/l:vec2(1.,0.);l=max(l,broad);
-  c=vec4(light(p,r),size.w*smoothstep(0.,.5,part));u=position.xy*.5+.5;
-  // It lies on the ground, and must not go under it.
-  vec4 over=projectionMatrix*vec4(v.xyz+normalize(-v.xyz)*(size.x*.3+.0004),1.);k.z=over.z/over.w*k.w;
-  gl_Position=k;gl_Position.xy+=(e*position.x*l+vec2(-e.y,e.x)*position.y*broad)/res*2.*k.w;
-}`
+  vec2 l=(tile.xy+position.xy*tile.zw)*PI/180.;p=ballAt(l);
+  float up=raised(l,step_)*tall;vec3 at=p*(1.+up);far=distance(at,eye);
+  // Paint runs down the slopes. On the plains and over the water it lies in long soft curves.
+  float c=cos(l.y),px=max(step_,far/foc*14.);vec3 east=vec3(cos(l.x),0.,-sin(l.x)),north=cross(p,east);
+  vec2 s=slope(about(l,px));float a=.55*sin(l.x*3.1+1.7*sin(l.y*4.3))+.4*sin(l.y*9.+l.x*2.);
+  vec2 way=mix(vec2(cos(a),sin(a)),normalize(s+1e-5),smoothstep(.06,.3,length(s)));if(dot(way,vec2(.8,-.6))<0.)way=-way;
+  flow=east*way.x+north*way.y;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
+// Six sheets of canvas lie round the ball, as on a cube. Where two of them meet, one gives way to the other stroke by stroke. In the same
+// way the strokes become twice as big when you go away, so there are always as many of them on the screen, and none of them slides about.
+const EARTH = `precision highp float;${LAND}uniform mediump sampler2DArray dabs;uniform sampler2D colours;uniform vec3 sun,eye;uniform float foc,near,fine,coarse;uniform vec4 boxes[3];varying highp vec3 p;varying vec3 flow;varying float far;
+vec2 sheet(vec3 q,int f){vec3 v=f==0?q.yzx:f==1?q.zxy:q;return atan(v.xy/v.z);}
+vec3 ball(vec2 s,int f,float side){vec3 v=normalize(vec3(tan(s),1.))*side;return f==0?v.zxy:f==1?v.yzx:v;}
+const vec3 LIT=vec3(1.,.945,.88),WARM=vec3(1.,.70,.53),SHADE=vec3(.56,.55,.90),DEEP=vec3(.27,.25,.62);
+vec3 sea(vec2 l,float r){
+  float d=textureLod(colours,vec2(l.x/(2.*PI)+.5,.75-l.y/PI*.49),0.).r;
+  vec3 c=mix(vec3(.36,.56,.80),vec3(.20,.34,.68),smoothstep(.06,.34,d));c=mix(c,vec3(.115,.16,.47),smoothstep(.32,.74,d));c=mix(c,vec3(.085,.105,.37),smoothstep(.74,.95,d));
+  return c*(1.+(r-.5)*.2);}
+// What is painted at a place, and the light on it. Every look at a map says how fine it has to be, because the card would only see the leap
+// from one stroke to the next. r is a number of the stroke's own.
+vec3 paint(vec3 q,float r,float px){
+  vec2 l=lonLat(q);vec4 a=about(l,px*2.5);if(px*2.5<.0011)a=mix(a,about(l,.0011),.45);float h=high(l,px*2.5),wide=high(l,px*26.),m=sqrt(max(h,0.))*${f1(TALL)};
+  vec2 s=slope(a);float steep=length(s),ball=dot(q,sun);
+  vec3 east=normalize(vec3(q.z,0.,-q.x)),north=cross(q,east),n=normalize(q-(east*s.x+north*s.y)*rough);
+  float d=dot(n,sun),x=ball*.55+(d-ball)*.8+.03+.16*near*smoothstep(.9,.2,steep)+(r-.5)*.08,l_=smoothstep(-.02,.56,x);
+  // The ridges stand in the light, and the valleys between them are full of blue air.
+  float ridge=clamp((h-wide)*tall*${f1(1 / 0.004)}*rough,-1.,1.);
+  vec3 c;
+  if(a.z>.5){
+    vec3 raw=textureLod(colours,vec2(l.x/(2.*PI)+.5,.25-l.y/PI*.49),0.).rgb;float lum=dot(raw,vec3(.3,.55,.15)),dry=smoothstep(.02,.22,raw.r-raw.g*.93),white=smoothstep(.42,.72,min(raw.r,raw.b)),lat=abs(l.y)*180./PI;
+    c=mix(vec3(.32,.45,.42),vec3(.60,.63,.50),smoothstep(.12,.42,lum));c=mix(c,mix(vec3(.70,.52,.42),vec3(.96,.80,.60),smoothstep(.3,.72,lum)),dry*smoothstep(52.,38.,lat));
+    // Woods grow on the slopes, and above them there is snow, further down the further you are from the equator.
+    float line=mix(5000.,1500.,smoothstep(22.,46.,lat))-1400.*smoothstep(46.,64.,lat);
+    c=mix(c,vec3(.20,.33,.36),smoothstep(.25,.6,m/line)*smoothstep(24.,40.,lat)*.8);
+    float snow=max(white,smoothstep(-.16,.16,m/line-1.+(r-.5)*.16+ridge*.08));
+    vec3 rock=mix(vec3(.40,.31,.50),vec3(.68,.50,.52),r);c=mix(c,rock,smoothstep(.2,.7,m/line)*smoothstep(.5,1.4,steep*rough)*(1.-snow)*.6);
+    c=mix(c,vec3(1.,.965,.94),snow);c=mix(c,rock,snow*smoothstep(1.3,2.6,steep*rough+(r-.5)*.8)*.55);
+  }else{
+    c=sea(l,r);vec3 v=normalize(eye-q);float shine=pow(max(0.,dot(normalize(sun+v),q)),26.);c+=vec3(1.,.72,.62)*shine*.2*(.6+.8*r);l_=smoothstep(-.25,.5,ball+.2*near);x=ball;
+  }
+  c*=mix(mix(DEEP,SHADE,smoothstep(-.5,.16,x)),LIT*1.07,l_);
+  c=mix(c,c*vec3(1.22,.93,.82),l_*(1.-l_)*1.9);
+  if(a.z>.5)c=ridge>0.?mix(c,c*vec3(1.14,1.06,.98)+.02,ridge*l_):mix(c,c*vec3(.70,.70,.93),-ridge*.75);
+  // The air at the edge of the globe, and between you and what lies far behind the mountains.
+  vec3 v=eye-q;float away=length(v),rim=1.-dot(q,v/away);
+  c=mix(c,vec3(.64,.52,.86),.62*smoothstep(.55,1.,rim)*smoothstep(-.5,.5,ball));
+  return mix(c,vec3(.72,.60,.88),near*.8*smoothstep(1.25,2.6,away/max(.05,length(eye)-1.)));}
+// The stroke that lies over a spot: which sheet it is on, where, how big the picture is there that it comes from, and which way it runs.
+struct Stroke{vec4 b;vec2 st;float side,size,way,lod,own;int f;};
+Stroke over(vec3 q,int f,float px){
+  Stroke o;o.f=f;o.side=(f==0?q.x:f==1?q.y:q.z)<0.?-1.:1.;o.st=sheet(q,f);vec2 d=sheet(q+normalize(flow)*.002,f)-o.st;
+  o.way=mod(floor(atan(d.y,d.x)*${f1(WAYS / Math.PI)}+.5+${f1(WAYS * 2)}),${f1(WAYS)});float level=log2(px*fine/coarse),whole=floor(level);o.size=exp2(whole);
+  // Between two strokes the picture of them is blurred. The number of a stroke has to be its own up to its edge.
+  o.own=textureLod(dabs,vec3(o.st/o.size,o.way),0.).a;
+  if(o.own<(level-whole)*1.02){o.size*=2.;o.own=textureLod(dabs,vec3(o.st/o.size,o.way),0.).a;}
+  o.lod=log2(px*${f1(DOTS)}/o.size);o.b=textureLod(dabs,vec3(o.st/o.size,o.way),o.lod);return o;}
+void main(){
+  vec3 q=normalize(p);vec2 l=lonLat(q);
+#ifdef PART
+  if(mine(l)<=0.)discard;
+#else
+  // Here lies a finer map.
+  for(int i=0;i<3;i++){vec2 a=min(l-boxes[i].xz,boxes[i].yw-l);if(min(a.x,a.y)>${f1(EDGE * rad * 0.12)})discard;}
+#endif
+  float px=far/foc*coarse;vec3 a=abs(q);int f=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2,g=f==0?(a.y>a.z?1:2):f==1?(a.x>a.z?0:2):(a.x>a.y?0:1);
+  float most=max(a.x,max(a.y,a.z)),next=a.x+a.y+a.z-most-min(a.x,min(a.y,a.z)),t=smoothstep(.86,1.,next/most)*.5;
+  Stroke o=over(q,f,px);if(t>o.own)o=over(q,g,px);
+  vec3 c=paint(ball(o.st+(o.b.xy*2.-1.)*o.size*${LONG.toFixed(4)},o.f,o.side),o.b.a,px);c*=1.+(o.b.z-.5)*.5;c+=vec3(1.,.1,-.9)*(o.b.a-.5)*.028;
+#ifdef RELIEF
+  // Thick paint catches the light on the side of a stroke that faces it.
+  vec2 to=sheet(q+sun*.001,o.f)-o.st;float up=(o.b.z-textureLod(dabs,vec3(o.st/o.size+normalize(to+1e-7)*max(1.,exp2(o.lod))*1.8/${f1(DOTS)},o.way),o.lod+.6).z)*.95,crisp=smoothstep(2.2,.8,o.lod),light=dot(c,vec3(.3,.55,.15));
+  c=up>0.?c+(LIT*1.05-c*.9)*min(1.,up*3.)*light*light*.55*crisp:c*mix(vec3(1.),SHADE,min(.45,-up*2.6)*crisp);
+#endif
+#ifdef PART
+  // The frontiers are drawn with a thin brush.
+  float line=smoothstep(.45,.75,about(l,px).a);c=mix(c,vec3(.50,.22,.50),line*.55*near);
+#endif
+  gl_FragColor=vec4(c,1.);}`
 // The night round the globe is painted in circles about it, with a few stars. A warm light lies round its edge.
 const SKY = `uniform vec2 res;uniform vec3 globe;varying vec2 q;
 float h1(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -93,10 +173,10 @@ void main(){
   float dab=length(s*vec2(1.,1.+star));c=mix(c,vec3(1.,.88,.62),step(.72,star)*step(1.12,far)*(smoothstep(.055,.03,dab)+.28*smoothstep(.2,.05,dab)*(.4+broad)));
   c+=(fine-.5)*.05;gl_FragColor=vec4(c,1.);}`
 // Gold that glitters over the places where you can ski: a soft light for each of them, and dabs that come and go.
-const GOLD = `uniform float time,wide,lift,near,px;uniform vec3 eye;uniform vec2 res;uniform float lit[${SHOWN.length}];attribute vec4 at,seed;attribute float which;varying vec2 q;varying float a;varying float kind;
+const GOLD = `uniform float time,wide,tall,near,px;uniform vec3 eye;uniform vec2 res;uniform float lit[${SHOWN.length}];attribute vec4 at,seed;attribute float which;varying vec2 q;varying float a;varying float kind;
 void main(){
   float on=lit[int(which)],glow=step(1.5,seed.w);kind=glow;
-  vec3 up=at.xyz,east=normalize(vec3(up.z,0.,-up.x)),north=cross(up,east),p=up*(1.+mix(lift,at.w+.0008,near));
+  vec3 up=at.xyz,east=normalize(vec3(up.z,0.,-up.x)),north=cross(up,east),p=up*(1.+at.w*tall*.8+.0008);
   float r=sqrt(seed.y)*wide*(1.+.35*on),t=seed.x*6.2832;
   if(glow<.5)p+=east*cos(t)*r*1.25+north*sin(t)*r+up*wide*.25*seed.z;
   vec4 k=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -112,41 +192,70 @@ const GLITTER = `varying vec2 q;varying float a;varying float kind;void main(){
   gl_FragColor=vec4(mix(vec3(1.,.66,.16),vec3(1.,.97,.82),max(core,star)),max(max(core,star),halo)*a);}`
 
 const QUAD = () => new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)
-function geometry({ count, index, ...data }) {
-  const g = index ? new THREE.BufferGeometry() : new THREE.InstancedBufferGeometry(),
-    Kind = index ? THREE.BufferAttribute : THREE.InstancedBufferAttribute
-  for (const [k, n] of Object.entries(PARTS)) g.setAttribute(k, new Kind(data[k], n))
-  if (index) return g.setIndex(new THREE.BufferAttribute(index, 1))
-  g.setAttribute('position', QUAD())
-  g.setIndex([0, 1, 2, 0, 2, 3])
-  g.instanceCount = count
-  return g
+// The ground is made of square tiles, and how high each corner stands is in the maps. Only the tiles that can be seen are drawn.
+function tiles({ west, east, south, north }, size) {
+  const [cols, rows] = [Math.round((east - west) / size), Math.round((north - south) / size)],
+    [w, h] = [(east - west) / cols, (north - south) / rows]
+  return Array.from({ length: cols * rows }, (_, i) => {
+    const at = [west + (i % cols) * w, south + Math.floor(i / cols) * h, w, h],
+      mid = spot(at[0] + w / 2, at[1] + h / 2)
+    return { at, mid, half: Math.max(...[0, 1, 2, 3].map((k) => Math.acos(clamp(dot(mid, spot(at[0] + (k & 1) * w, at[1] + (k >> 1) * h)), -1, 1)))) }
+  })
 }
-function paint({ parts, places }) {
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+function mesh(n) {
+  const at = [],
+    index = []
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) at.push(i / n, j / n, 0)
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const k = j * (n + 1) + i
+      index.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1)
+    }
+  return { at: new THREE.Float32BufferAttribute(at, 3), index }
+}
+const picture = (levels, format, type) => {
+  const t = new THREE.DataTexture(levels[0].data, levels[0].width, levels[0].height, format, type)
+  t.mipmaps = levels
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = false
+  t.needsUpdate = true
+  return t
+}
+function paint(gl, { maps, places }, colours) {
   const scene = new THREE.Scene(),
     gold = new THREE.Scene(),
     brush = { value: bristles() },
-    base = { value: new THREE.DataTexture(parts.base.data, parts.base.cols, parts.base.rows) },
+    strokes = dabs(gl, { dots: DOTS, layers: WAYS, brush, anisotropy: 1 }),
+    maps_ = Object.entries(maps).map(([name, m]) => ({ ...m, name, H: picture(m.heights, THREE.RedFormat, THREE.HalfFloatType), A: picture(m.abouts, THREE.RGBAFormat, THREE.UnsignedByteType) })),
+    world = maps_.find((m) => m.name === 'world'),
+    parts = maps_.filter((m) => m !== world),
+    box = (m) => new THREE.Vector4(m.west * rad, m.east * rad, m.south * rad, m.north * rad),
     shared = {
-      ...{ brush, base },
+      dabs: { value: strokes.texture },
+      colours: { value: colours },
+      worldH: { value: world.H },
+      worldA: { value: world.A },
+      boxes: { value: parts.map(box) },
       sun: { value: new THREE.Vector3() },
       eye: { value: new THREE.Vector3() },
       near: { value: 0 },
+      tall: { value: 0.03 }, // how much of the radius of the globe one unit of height is
+      rough: { value: 1 }, // how much the light makes of the slopes
+      fine: { value: 100 }, // dots of the screen that the picture of the strokes covers
+      coarse: { value: 1 }, // how many dots of the screen one dot of the picture has to do for
       foc: { value: 1 },
       res: { value: new THREE.Vector2(1, 1) },
       globe: { value: new THREE.Vector3(0.5, 0.5, 0.4) }, // its middle and its radius on the screen
     },
     shimmer = {
-      ...{ eye: shared.eye, res: shared.res, near: shared.near, foc_: shared.foc },
+      ...{ eye: shared.eye, res: shared.res, near: shared.near, tall: shared.tall, foc_: shared.foc },
       time: { value: 2 },
       wide: { value: 0.02 },
-      lift: { value: 0.014 },
       px: { value: 1 },
       lit: { value: SHOWN.map(() => 0) },
     }
-  base.value.wrapS = THREE.RepeatWrapping
-  base.value.magFilter = base.value.minFilter = THREE.LinearFilter
-  base.value.needsUpdate = true
   const add = (to, g, vertexShader, fragmentShader, uniforms, order, more = {}) => {
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, ...more }))
     m.frustumCulled = false
@@ -156,35 +265,37 @@ function paint({ parts, places }) {
   }
   const flat = new THREE.PlaneGeometry(2, 2),
     still = { depthTest: false, depthWrite: false },
-    wet = { transparent: true, depthWrite: false, side: THREE.DoubleSide },
-    both = { side: THREE.DoubleSide },
-    far = { defines: { REAL: 0, TALL: 0 } },
-    tall = { defines: { REAL: 0, TALL: 1 } },
-    real = { defines: { REAL: 1, TALL: 0 } }
-  add(scene, flat, 'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}', SKY, shared, 0, still)
-  // Under the paint there is a plain ball, which hides whatever is behind it.
-  add(
-    scene,
-    new THREE.SphereGeometry(0.9992, 160, 90),
-    'varying float l;varying vec2 q;uniform vec3 sun;void main(){l=dot(normalize(position),sun);q=vec2(uv.x+.25,uv.y);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-    'varying float l;varying vec2 q;uniform sampler2D base;uniform float near;void main(){gl_FragColor=vec4(mix(texture2D(base,q).rgb*mix(vec3(.32,.28,.62),vec3(1.05,1.,1.),smoothstep(-.2,.5,l)),vec3(.47,.42,.76),.86*near),1.);}',
-    shared,
-    1,
-  )
-  add(scene, geometry(parts.strokes), STROKE, BRUSHED, shared, 2, { ...wet, ...far })
-  add(scene, geometry(parts.stones), FLAT, COLOUR, shared, 3, { ...both, ...tall })
-  add(scene, geometry(parts.peaks), STROKE, BRUSHED, shared, 4, { ...wet, ...tall })
-  const alps = [
-    add(scene, geometry(parts.land), FLAT, COLOUR, shared, 5, { ...both, ...real, transparent: true }),
-    add(scene, geometry({ ...parts.brush, count: Math.round(parts.brush.count * (THICK ? 1 : 0.72)) }), STROKE, BRUSHED, shared, 6, { ...wet, ...real }),
-    add(scene, geometry(parts.clouds), STROKE, BRUSHED, shared, 7, { ...wet, ...real }),
-  ]
+    wet = { transparent: true, depthWrite: false, side: THREE.DoubleSide }
+  add(scene, flat, 'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}', SKY, shared, 5, { depthWrite: false })
+  // The sky comes last, where nothing else is. Under the paint there is a plain ball, which hides whatever is behind it.
+  add(scene, new THREE.SphereGeometry(0.997, 160, 90), 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', 'void main(){gl_FragColor=vec4(.2,.19,.45,1.);}', shared, 4)
+  const grounds = maps_.map((m) => {
+    const part = m !== world,
+      all = tiles(m, part ? 1 : 15),
+      // The corners stand close together when you are near, and further apart when you are not.
+      sizes = (part ? [THICK ? 60 : 42, 12] : [THICK ? 48 : 34]).map((n) => {
+        const { at, index } = mesh(n),
+          g = new THREE.InstancedBufferGeometry(),
+          tile = new THREE.InstancedBufferAttribute(new Float32Array(all.length * 4), 4).setUsage(THREE.DynamicDrawUsage)
+        g.setAttribute('position', at)
+        g.setIndex(index)
+        g.setAttribute('tile', tile)
+        return { g, tile, step: ((m.east - m.west) / Math.round((m.east - m.west) / (part ? 1 : 15)) / n) * rad }
+      }),
+      uniforms = {
+        ...shared,
+        ...{ partH: { value: m.H }, partA: { value: m.A }, part: { value: box(m) }, step_: { value: 1 } },
+        cells: { value: new THREE.Vector2(world.rows / Math.PI, m.rows / ((m.north - m.south) * rad)) },
+      },
+      o = add(scene, sizes[0].g, GROUND, EARTH, uniforms, part ? 2 : 3, { defines: { ...(part && { PART: 1 }), ...(THICK && { RELIEF: 1 }) } })
+    return { o, all, sizes, part, uniforms }
+  })
   const g = new THREE.InstancedBufferGeometry(),
     at = [],
     seed = [],
     which = []
   SHOWN.forEach((a, i) => {
-    const { up } = places.find((p) => p.id === a.id)
+    const up = squared(places[a.id].high)
     for (let k = 0; k <= SPARKS; k++) {
       at.push(...spot(...a.globe), up)
       seed.push(...(k ? [Math.random(), Math.random(), Math.random(), Math.random()] : [0, 0, 0, 2]))
@@ -200,18 +311,42 @@ function paint({ parts, places }) {
   ])
     g.setAttribute(k, new THREE.InstancedBufferAttribute(Float32Array.from(l), n))
   g.instanceCount = which.length
-  const picture = { value: null }
-  add(gold, flat, 'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', 'uniform sampler2D picture;varying vec2 q;void main(){gl_FragColor=vec4(texture2D(picture,q).rgb,1.);}', { picture }, 0, still)
+  const canvas = { value: null }
+  add(gold, flat, 'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', 'uniform sampler2D picture;varying vec2 q;void main(){gl_FragColor=vec4(texture2D(picture,q).rgb,1.);}', { picture: canvas }, 0, still)
   add(gold, g, GOLD, GLITTER, shimmer, 1, { ...wet, depthTest: false })
   return {
-    ...{ scene, gold, shared, shimmer, picture, alps },
+    ...{ scene, gold, shared, shimmer, picture: canvas },
+    // Finds out which tiles can be seen from there.
+    look(cam) {
+      const far = cam.position.length(),
+        over = cam.position.toArray().map((v) => v / far),
+        edge = Math.acos(Math.min(1, 1 / far)) + Math.acos(1 / (1 + shared.tall.value * 2.7)), // where the highest mountains sink behind the horizon
+        ball = new THREE.Sphere(),
+        sight = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+      for (const { o, all, sizes, uniforms } of grounds) {
+        const { g, tile, step } = sizes[shared.near.value > 0 || sizes.length === 1 ? 0 : 1]
+        let n = 0
+        for (const { at, mid, half } of all) {
+          if (Math.acos(clamp(dot(mid, over), -1, 1)) - half > edge) continue
+          ball.center.fromArray(mid)
+          ball.radius = half + shared.tall.value * 2.7
+          if (sight.intersectsSphere(ball)) tile.array.set(at, 4 * n++)
+        }
+        tile.needsUpdate = true
+        o.geometry = g
+        o.visible = n > 0
+        g.instanceCount = n
+        uniforms.step_.value = step
+      }
+    },
     free() {
       for (const s of [scene, gold])
         s.traverse((o) => {
           o.geometry?.dispose()
           o.material?.dispose()
         })
-      for (const t of [brush, base]) t.value.dispose()
+      for (const { sizes } of grounds) for (const { g } of sizes) g.dispose()
+      for (const t of [strokes, colours, brush.value, ...maps_.flatMap((m) => [m.H, m.A])]) t.dispose()
     },
   }
 }
@@ -233,11 +368,11 @@ const make = (tag, className, ...inside) => {
 
 // `stage` holds the canvas. `picked` is a promise of where somebody wants to ski, see model.js.
 export async function globe(stage) {
-  const [shape, about] = await Promise.all([load(), facts()]),
-    made = paint(shape),
-    { shared, shimmer } = made,
+  const [shape, about, colours] = await Promise.all([load(), facts(), new THREE.TextureLoader().loadAsync('globe/colours.webp')]),
     canvas = stage.querySelector('canvas'),
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }),
+    made = paint(gl, shape, Object.assign(colours, { flipY: false })),
+    { shared, shimmer } = made,
     still = new THREE.WebGLRenderTarget(1, 1, { samples: 4 }), // the picture of the earth that the shimmer is drawn over
     cam = new THREE.PerspectiveCamera(FOV, 1, 0.01, 12),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
@@ -289,7 +424,7 @@ export async function globe(stage) {
       ...{ kind: 'region', globe: ALPS, ids: together.map((a) => a.id) },
       inside: [make('b', '', 'The Alps'), make('em', '', `${together.length} places in ${lands.slice(0, -1).join(', ')} and ${lands.at(-1)}`)],
     })
-  for (const a of SHOWN) stop({ kind: alpine(a) ? 'place' : 'place alone', globe: a.globe, ids: [a.id], id: a.id, near: alpine(a), up: shape.places.find((p) => p.id === a.id).up, inside: titles(a, about[a.id]) })
+  for (const a of SHOWN) stop({ kind: alpine(a) ? 'place' : 'place alone', globe: a.globe, ids: [a.id], id: a.id, near: alpine(a), up: squared(shape.places[a.id].high), inside: titles(a, about[a.id]) })
   const names = COUNTRIES.map(([name, ...at]) => ({ o: make('i', 'country', name), p: spot(...at) })),
     away = make('button', 'back', drawn('back'), 'Whole globe'),
     hint = make('p', 'hint')
@@ -313,7 +448,7 @@ export async function globe(stage) {
   // Only what can be seen from here can be come to. Whistler is on the other side at first, and the globe turns to it when it gets the focus.
   function reachable() {
     was = view.z > NEAR
-    for (const s of stops) s.o.disabled = s === alps ? was : !!s.near !== was
+    for (const s of stops) s.o.disabled = s === alps ? was : !!s.near && !was
     away.hidden = !was
     el.classList.toggle('near', was)
   }
@@ -442,7 +577,7 @@ export async function globe(stage) {
     gl.setPixelRatio(dots(w, h))
     gl.setSize(w, h, false)
     gl.getDrawingBufferSize(shared.res.value)
-    still.setSize(shared.res.value.x, shared.res.value.y)
+    sharpen(shared.coarse.value)
     cam.aspect = w / h
     // The whole globe fits on the screen, and a little less of it is there at first. The Alps go from one side to the other.
     range.far = Math.hypot(1, foc / (small * 0.43))
@@ -456,6 +591,27 @@ export async function globe(stage) {
     range.first = view.z
     view.z = z
     stale = true
+  }
+  function sharpen(coarse) {
+    shared.coarse.value = coarse
+    still.setSize(Math.round(shared.res.value.x / coarse), Math.round(shared.res.value.y / coarse))
+    stale = true
+  }
+  // A computer that cannot keep up paints fewer dots while the globe turns, and all of them again once it stands still.
+  let haste = 1,
+    pace = 0
+  function keepUp(took, moves) {
+    if (!moves) {
+      pace = 0
+      if (shared.coarse.value > 1) sharpen(1)
+      return
+    }
+    if (took < 200) pace = pace ? mix(pace, took, 0.12) : 16
+    if (pace > 27 && haste < 2) {
+      haste *= Math.SQRT2
+      pace = 16
+    }
+    if (shared.coarse.value !== haste) sharpen(haste)
   }
   const target = new THREE.Vector3(),
     out = new THREE.Vector3(),
@@ -480,20 +636,25 @@ export async function globe(stage) {
     cam.lookAt(target)
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    // The light comes from the left, over your shoulder, however the globe is turned.
+    shared.near.value = ss(0.42, 0.72, z)
+    // The light comes from the left, over your shoulder, however the globe is turned. When you are near, it comes low from the side, so that
+    // one half of each mountain lies in the shade.
     side.setFromMatrixColumn(cam.matrixWorld, 0)
     up.setFromMatrixColumn(cam.matrixWorld, 1)
-    shared.sun.value.copy(out).multiplyScalar(0.7).addScaledVector(side, -0.66).addScaledVector(up, 0.4).normalize()
+    shared.sun.value.copy(out).multiplyScalar(mix(0.7, 0.42, shared.near.value)).addScaledVector(side, mix(-0.66, -0.86, shared.near.value)).addScaledVector(up, mix(0.4, 0.3, shared.near.value)).normalize()
     shared.eye.value.copy(cam.position)
     shared.foc.value = shared.res.value.y / 2 / Math.tan((FOV * rad) / 2)
-    shared.near.value = ss(0.42, 0.72, z)
-    for (const m of made.alps) m.visible = shared.near.value > 0
+    // From far away the mountains are higher still, or nobody could see them.
+    shared.tall.value = mix(FAR_TALL, NEAR_TALL, ss(0.1, 0.85, z))
+    shared.rough.value = mix(0.4, 0.8, ss(0.1, 0.85, z))
+    shared.fine.value = WIDE * gl.getPixelRatio() ** 0.65
+    cam.updateMatrixWorld()
+    made.look(cam)
     const mid = target.set(0, 0, 0).project(cam)
     shared.globe.value.set(mid.x * 0.5 + 0.5, mid.y * 0.5 + 0.5, 0.5 / Math.tan((FOV * rad) / 2) / Math.sqrt(Math.max(0.0001, cam.position.lengthSq() - 1)))
     const each = Math.max(0.0001, cam.position.length() - 1) / (shared.foc.value / gl.getPixelRatio()) // the size of a pixel on the ground
     shimmer.px.value = gl.getPixelRatio()
     shimmer.wide.value = Math.max(0.0021, each * mix(17, 30, shared.near.value))
-    shimmer.lift.value = 0.028
     return each
   }
   let grain = 0.001
@@ -533,13 +694,15 @@ export async function globe(stage) {
         const [x, y] = put(c, 0.006),
           [a, b] = [o.offsetWidth / 2, o.offsetHeight / 2],
           near = clamp(x, Math.min(a + 10, x + 90), Math.max(w - a - 10, x - 90)) // one that has nearly left the screen comes back
+        o.hidden = dot(spot(view.lon, view.lat), alps.p) < 0.97 // nobody needs them in Canada
+        if (o.hidden) continue
         o.style.transform = `translate(${near - a}px,${y - b}px)`
         taken.push([near - a, y - b, near + a, y + b])
       }
     }
     const mine = []
     for (const s of stops) {
-      const [x, y, facing] = put(s, was ? s.up || 0 : 0.028)
+      const [x, y, facing] = put(s, (s.up || 1) * 0.8 * shared.tall.value)
       s.seen = !s.o.disabled && facing > 0.1 && x > 0 && x < w && y > 0 && y < h
       // What is on the other side waits at the edge of the screen that is nearer to it, so that a game pad finds it there.
       ;[s.x, s.y] = s.seen ? [x, y] : [turned(s.globe[0] - view.lon) < 0 ? 0 : w, h * 0.4]
@@ -578,10 +741,10 @@ export async function globe(stage) {
   }
 
   /* ---------- the clock ---------- */
-  // How near the camera may come. Only the Alps have been painted finely enough for a close look.
+  // How near the camera may come. The map is only fine enough for a close look where there is somewhere to ski.
   const most = () => {
     const p = spot(view.lon, view.lat)
-    return mix(CLOSEST, 0.52, ss(0.09, 0.2, Math.acos(clamp(p.reduce((sum, v, i) => sum + v * alps.p[i], 0), -1, 1))))
+    return mix(CLOSEST, 0.52, ss(0.09, 0.2, Math.min(...stops.map((s) => Math.acos(clamp(dot(p, s.p), -1, 1))))))
   }
   function frame(now) {
     going = 0
@@ -589,6 +752,7 @@ export async function globe(stage) {
     const moves = trip || finger.down || pinch || push.x || push.y || push.in || keys.size || spin.lon || spin.lat || stale
     // The shimmer is slow, so it does not need every picture that the screen could show.
     if (now - last < (moves ? SMOOTH : SHIMMER) - 2) return wake()
+    keepUp(now - last, moves)
     const dt = Math.min((now - last) / 1000, 0.05)
     last = now
     let busy = false
@@ -736,7 +900,7 @@ export async function globe(stage) {
       if (was.press) return void (aimed && choose(aimed))
       const first = trail[0],
         long = first && (e.timeStamp - first.t) / 1000,
-        most = e.pointerType === 'mouse' ? 60 : 160 // a mouse has a wide screen to cross, and would throw the globe about
+        most = e.pointerType === 'mouse' ? 40 : 70 // a mouse has a wide screen to cross, and would throw the globe about
       if (was.speed && long > 0.01 && !calm.matches) for (const k of ['lon', 'lat']) spin[k] = clamp(trail.reduce((sum, p) => sum + p[k], 0) / long, -most, most)
       trail = []
       wake()

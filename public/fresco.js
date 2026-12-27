@@ -4,12 +4,12 @@
 // own, which says for every spot where the middle of the stroke over it is. The whole stroke has the colour that the ground has there.
 // So there is one coat, with edges as sharp as the screen, and a dot of it costs a few looks at a picture.
 import * as THREE from 'three'
+import { dabs, LONG } from './dabs.js'
 import { COMMON, HAZE, mat, RICH, U, UV } from './paint.js'
 import { CELL, S } from './world.js'
 
 const LAYERS = 6, // the ways that strokes can lie, half a turn in all
   tile = () => (RICH.fine ? 512 : 256), // dots along each side of the picture of the strokes
-  LONG = 0.27, // how long a stroke is there, as a part of the picture
   wide = () => (RICH.fine ? 1024 : 512), // dots along each side of a picture of the ground
   N = 80, // cells along each side of a ring
   HALF = N, // how far a ring reaches, in its own metres. Each cell is two of them.
@@ -24,70 +24,15 @@ const LAYERS = 6, // the ways that strokes can lie, half a turn in all
 const f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 const V2 = (x = 0, y = 0) => new THREE.Vector2(x, y)
 
-// The strokes of one way each, as places for their middles. A picture of them can be laid beside itself without a seam.
-function strokes() {
-  const g = new THREE.InstancedBufferGeometry(),
-    all = [],
-    MANY = 900
-  let seed = 11
-  const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  for (let i = 0; i < MANY; i++) {
-    const [x, y, turn, tone] = [dice(), dice(), dice(), (i + dice()) / MANY]
-    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) all.push(x + dx, y + dy, turn, (tone * 61.8) % 1)
-  }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3))
-  g.setIndex([0, 1, 2, 0, 2, 3])
-  g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(all), 4))
-  g.instanceCount = all.length / 4
-  return g
-}
-const LOOKUP = {
-  // Where the middle of the stroke is, how bright its paint is there, and a number of its own.
-  vertex: `attribute vec4 at;uniform float way;varying vec2 u,off;varying float own,under;void main(){under=step(float(gl_InstanceID),2700.);float a=way+(at.z-.5)*.5,c=cos(a),s=sin(a);
-    vec2 z=${LONG.toFixed(4)}*vec2(1.,.2)*(.75+.5*fract(at.z*7.3))*vec2(1.,1.+under),o=vec2((position.x-.5)*z.x,position.y*z.y*.5);o=mat2(c,s,-s,c)*o;own=at.w;off=-o/${LONG.toFixed(4)};u=vec2(position.x,position.y*.5+.5);gl_Position=vec4((at.xy+o)*2.-1.,0.,1.);}`,
-  fragment: `uniform sampler2D brush;varying vec2 u,off;varying float own,under;void main(){vec4 b=texture2D(brush,u);if(b.a<.45&&under<.5)discard;float h=b.r-texture2D(brush,u+vec2(0.,.05)).r;
-    gl_FragColor=vec4(off*.5+.5,.5+2.5*((b.r-.5)*.085+h*.14+(own-.5)*.06),own);}`,
-}
 let palette = null // the picture of the strokes
 function dip(gl) {
   if (palette) return
-  palette = new THREE.WebGLArrayRenderTarget(tile(), tile(), LAYERS, { depthBuffer: false, generateMipmaps: true })
-  const t = palette.texture
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.minFilter = THREE.LinearMipmapLinearFilter
-  t.magFilter = THREE.LinearFilter
-  t.anisotropy = RICH.fine ? 4 : 2 // more of it costs a tenth of the snow, and nobody could see it
-  look.dabs.value = t
+  palette = dabs(gl, { dots: tile(), layers: LAYERS, brush: U.brush, anisotropy: RICH.fine ? 4 : 2 }) // more of that costs a tenth of the snow, and nobody could see it
+  look.dabs.value = palette.texture
   look.dots.value = tile()
-  const scene = new THREE.Scene(),
-    way = { value: 0 },
-    g = strokes(),
-    m = new THREE.ShaderMaterial({
-      uniforms: { brush: U.brush, way },
-      vertexShader: LOOKUP.vertex,
-      fragmentShader: LOOKUP.fragment,
-      depthTest: false,
-      side: THREE.DoubleSide,
-    }),
-    o = new THREE.Mesh(g, m)
-  o.frustumCulled = false
-  scene.add(o)
-  const { autoClear } = gl
-  gl.autoClear = false
-  for (let i = 0; i < LAYERS; i++) {
-    way.value = (i * Math.PI) / LAYERS
-    t.generateMipmaps = i === LAYERS - 1
-    gl.setRenderTarget(palette, i)
-    gl.render(scene, blank)
-  }
-  gl.setRenderTarget(null)
-  gl.autoClear = autoClear
-  g.dispose()
-  m.dispose()
 }
-const blank = new THREE.Camera(),
-  // `dots` is how wide the picture of the strokes is.
-  look = { dabs: { value: null }, dots: { value: 256 } }
+// `dots` is how wide the picture of the strokes is.
+const look = { dabs: { value: null }, dots: { value: 256 } }
 
 // Finds the stroke over a spot. `way` is twice the direction that it should lie in, as a vector, so that both of its ends are the same.
 const DAB = `uniform mediump sampler2DArray dabs;

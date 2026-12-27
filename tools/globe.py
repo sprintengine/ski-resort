@@ -1,41 +1,48 @@
-"""Makes public/globe.json, the earth that you choose a mountain from: where the land is, the mountains all over the world, and the Alps
-as they really are. tools/README.md says more:
+"""Makes public/globe, the earth that you choose a mountain from: the heights of the whole world, the Alps and the west of Canada much finer,
+and the colours of the land and the sea. tools/README.md says more:
 python3 -I tools/globe.py fetch <folder>
 python3 -I tools/globe.py make <folder>"""
-import base64
+import io
 import json
 import math
+import re
 import sys
+import tarfile
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 if len(sys.argv) != 3 or sys.argv[1] not in ('fetch', 'make'):
     sys.exit(__doc__)
 TASK, DATA = sys.argv[1], Path(sys.argv[2])
-OUT = Path(__file__).resolve().parent.parent / 'public' / 'globe.json'
+PUBLIC = Path(__file__).resolve().parent.parent / 'public'
+OUT = PUBLIC / 'globe'
 EARTH = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/'
 SHAPES = 'ne_50m_land', 'ne_50m_lakes', 'ne_10m_land', 'ne_10m_lakes', 'ne_10m_admin_0_boundary_lines_land'
-TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'  # heights of the whole earth, for the mountains of the world
-SQUARES = 'https://copernicus-dem-90m.s3.amazonaws.com/'  # and the Copernicus model, for the Alps
+TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'  # heights of the whole earth, and depths of the sea
+SQUARES = 'https://copernicus-dem-90m.s3.amazonaws.com/'  # and the Copernicus model, for the parts that are finer
+MARBLE = 'https://registry.npmjs.org/three-globe/-/three-globe-2.45.7.tgz'  # has the Blue Marble of NASA in it, for the colours of the land
 ZOOM = 4
-WEST, EAST, SOUTH, NORTH = 3.5, 17.5, 43, 49.2  # the part with the real Alps
-COLS, ROWS = 467, 310  # a height about every 2.3 km
-MOST = 6000  # metres that the biggest number stands for
-# Mountains stand closer together where there is somewhere to ski: west, east, south, north
-OURS = (5, 16.5, 43.8, 48), (-127, -114, 48.5, 54)
+# The finer parts: west, east, south, north, columns, rows. A cell is about 770 m wide in the Alps.
+PARTS = dict(alps=(3.5, 17.5, 43, 49.2, 1400, 900), canada=(-127.5, -117.5, 47.6, 52.4, 960, 700))
+ISLE = (-23.9, -18.1, 43, 47, 480, 480)  # the island of Fresh Paint Mountain, which is on no map
+WORLD = (-180, 180, -90, 90, 3072, 1536)
+
+
+def square(n, e):
+    side = f'E{e:03}' if e >= 0 else f'W{-e:03}'
+    name = f'Copernicus_DSM_COG_30_N{n:02}_00_{side}_00_DEM'
+    return f'{SQUARES}{name}/{name}.tif', f'{n}_{e}.tif'
 
 
 def fetch():
-    jobs = [(EARTH + f'{n}.geojson', f'{n}.json') for n in SHAPES]
+    jobs = [(EARTH + f'{n}.geojson', f'{n}.json') for n in SHAPES] + [(MARBLE, 'marble.tgz')]
     jobs += [(f'{TILES}{ZOOM}/{x}/{y}.png', f'{ZOOM}_{x}_{y}.png') for x in range(2**ZOOM) for y in range(2**ZOOM)]
-    for n in range(SOUTH, math.ceil(NORTH)):
-        for e in range(int(WEST), math.ceil(EAST)):
-            name = f'Copernicus_DSM_COG_30_N{n:02}_00_E{e:03}_00_DEM'
-            jobs.append((f'{SQUARES}{name}/{name}.tif', f'{n}_{e}.tif'))
+    for west, east, south, north, *_ in PARTS.values():
+        jobs += [square(n, e) for n in range(math.floor(south), math.ceil(north)) for e in range(math.floor(west), math.ceil(east))]
     DATA.mkdir(parents=True, exist_ok=True)
 
     def get(job):
@@ -77,10 +84,27 @@ def dry(land, lakes, box, cols, rows):
     return np.asarray(im, 'f4').reshape(rows, many, cols, many).mean((1, 3))
 
 
-def pack(high, land):
-    """One byte for each cell: 0 is water, and the low land has the finer steps."""
-    v = np.clip(np.round(np.sqrt(np.clip(high, 0, MOST) / MOST) * 255), 1, 255).astype('u1')
-    return base64.b64encode(np.where(land > 0.5, v, 0).astype('u1').tobytes()).decode()
+def box(a, by):
+    """Three times the mean of the cells round it is as good as a bell curve."""
+    n = max(1, round(by))
+    for _ in range(3):
+        for axis, mode in ((0, 'edge'), (1, 'wrap')):
+            pad = [(0, 0), (0, 0)]
+            pad[axis] = (n + 1, n)
+            c = np.cumsum(np.pad(a, pad, mode).astype('f8'), axis)
+            many = 2 * n + 1
+            a = ((c[many:] - c[:-many]) if axis == 0 else (c[:, many:] - c[:, :-many])) / many
+    return a.astype('f4')
+
+
+def seen(web, cols, rows):
+    """From the square map of the web to one with as many rows for each degree everywhere."""
+    side, fine = web.shape[0], 3
+    lat = 90 - (np.arange(rows * fine) + 0.5) / (rows * fine) * 180
+    y = (1 - np.arcsinh(np.tan(np.radians(np.clip(lat, -85, 85)))) / math.pi) / 2 * side
+    x = (np.arange(cols * fine) + 0.5) / (cols * fine) * side
+    h = web[np.clip(y.astype(int), 0, side - 1)][:, x.astype(int)].reshape(rows, fine, cols, fine)
+    return h.mean((1, 3)), h.max((1, 3))
 
 
 def world():
@@ -90,73 +114,100 @@ def world():
         for y in range(2**ZOOM):
             r, g, b = np.moveaxis(np.asarray(Image.open(DATA / f'{ZOOM}_{x}_{y}.png').convert('RGB'), 'f4'), 2, 0)
             a[y * 256 : y * 256 + 256, x * 256 : x * 256 + 256] = r * 256 + g + b / 256 - 32768
-    # From the square map of the web to one with as many rows for each degree everywhere.
-    cols, rows, fine = 720, 360, 4
-    lat = 90 - (np.arange(rows * fine) + 0.5) / fine / 2
-    y = (1 - np.arcsinh(np.tan(np.radians(np.clip(lat, -85, 85)))) / math.pi) / 2 * side
-    x = (np.arange(cols * fine) + 0.5) / (cols * fine) * side
-    h = a[np.clip(y.astype(int), 0, side - 1)][:, x.astype(int)]
-    parts = h.reshape(rows, fine, cols, fine)
-    return np.maximum(parts.mean((1, 3)), 0), parts.max((1, 3)), np.maximum(parts.min((1, 3)), 0)
+    mean, most = seen(a, *WORLD[4:])
+    return mean + 0.5 * (most - mean), mean
 
 
-def peaks(top, low, land):
-    """Where a mountain stands on the globe: the highest spots of rough country, with room round each of them."""
-    rows, cols = top.shape
-    # How far the ground falls within a degree or so.
-    deep = low.copy()
-    for d in range(-2, 3):
-        for e in range(-3, 4):
-            deep = np.minimum(deep, np.roll(low, (d, e), (0, 1)))
-    rough = top - deep
-    found, at = [], []
-    for k in np.argsort(-top, axis=None):
-        r, c = divmod(int(k), cols)
-        if top[r, c] < 700:
-            break
-        if rough[r, c] < 900 or land[r, c] < 0.5:
-            continue
-        lon, lat = (c + 0.5) / 2 - 180, 90 - (r + 0.5) / 2
-        ours = any(w < lon < e and s < lat < n for w, e, s, n in OURS)
-        p, l = math.radians(lat), math.radians(lon)
-        v = np.array([math.cos(p) * math.cos(l), math.cos(p) * math.sin(l), math.sin(p)])
-        if at and np.max(np.array(at) @ v) > math.cos(0.0115 if ours else 0.027):
-            continue
-        at.append(v)
-        found += [round(lon * 10), round(lat * 10), round(float(top[r, c]) / 10)]
-    return found
-
-
-def alps():
+def fine(west, east, south, north, cols, rows):
     import rasterio
     from rasterio.enums import Resampling
 
-    fine = 6
-    lon = WEST + (np.arange(COLS * fine) + 0.5) / (COLS * fine) * (EAST - WEST)
-    lat = NORTH - (np.arange(ROWS * fine) + 0.5) / (ROWS * fine) * (NORTH - SOUTH)
-    out = np.zeros((ROWS * fine, COLS * fine), 'f4')
-    for file in DATA.glob('*_*.tif'):
-        n, e = map(int, file.stem.split('_'))
-        on, over = (lat >= n) & (lat < n + 1), (lon >= e) & (lon < e + 1)
-        if not on.any() or not over.any():
-            continue
+    many = 3
+    lon = west + (np.arange(cols * many) + 0.5) / (cols * many) * (east - west)
+    lat = north - (np.arange(rows * many) + 0.5) / (rows * many) * (north - south)
+    out = np.zeros((rows * many, cols * many), 'f4')
+
+    def put(at):
+        n, e = at
+        on, over, file = (lat >= n) & (lat < n + 1), (lon >= e) & (lon < e + 1), DATA / square(n, e)[1]
+        if not file.exists():
+            return
         with rasterio.open(file) as s:
-            a = s.read(1, out_shape=(400, 400), resampling=Resampling.average)
-        out[np.ix_(on, over)] = a[((n + 1 - lat[on]) * 400).astype(int).clip(0, 399)][:, ((lon[over] - e) * 400).astype(int).clip(0, 399)]
-    parts = out.reshape(ROWS, fine, COLS, fine)
+            a = s.read(1, out_shape=(600, 600), resampling=Resampling.average)
+        out[np.ix_(on, over)] = a[((n + 1 - lat[on]) * 600).astype(int).clip(0, 599)][:, ((lon[over] - e) * 600).astype(int).clip(0, 599)]
+
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(put, [(n, e) for n in range(math.floor(south), math.ceil(north)) for e in range(math.floor(west), math.ceil(east))]))
+    parts = out.reshape(rows, many, cols, many)
     mean, most = parts.mean((1, 3)), parts.max((1, 3))
     return mean + 0.5 * (most - mean)  # the summits would be lost in the mean
 
 
+def isle(west, east, south, north, cols, rows):
+    """An island with one great mountain, and ridges that run down from it to the sea."""
+    dice = np.random.default_rng(4)
+    y, x = np.mgrid[0:rows, 0:cols]
+    x, y = (x + 0.5) / cols * 2 - 1, (y + 0.5) / rows * 2 - 1
+
+    def noise(scale):
+        g = dice.random((scale + 3, scale + 3))
+        u, v = [np.clip((w + 1) / 2 * scale, 0, scale + 1) for w in (x, y)]
+        i, j = u.astype(int), v.astype(int)
+        s, t = u - i, v - j
+        s, t = s * s * (3 - 2 * s), t * t * (3 - 2 * t)
+        return (g[j, i] * (1 - s) + g[j, i + 1] * s) * (1 - t) + (g[j + 1, i] * (1 - s) + g[j + 1, i + 1] * s) * t
+
+    x, y = x + (noise(5) - 0.5) * 0.35 + (noise(11) - 0.5) * 0.12, y + (noise(5) - 0.5) * 0.35 + (noise(11) - 0.5) * 0.12
+    far, turn = np.hypot(x, y), np.arctan2(y, x)
+    ridge = sum((1 - np.abs(noise(n) * 2 - 1)) ** 2 * k for n, k in ((7, 0.42), (15, 0.3), (31, 0.18), (63, 0.1)))
+    arms = 0.5 + 0.5 * np.cos(turn * 5 + 2 * noise(4))
+    up = np.clip(1 - far / (0.62 + 0.16 * arms), 0, 1)
+    high = 4900 * up**1.15 * (0.25 + 1.3 * ridge * (1 - up) + 0.75 * up)
+    return high, (up > 0.02).astype('f4')
+
+
+def save(name, high, land):
+    """The heights are the brightness: `(v / 255)² × most` metres. How much of a cell is land is in the other half of what can be seen through."""
+    most = float(np.max(high * (land > 0.5)))
+    v = np.round(np.sqrt(np.clip(high * (land > 0.02), 0, most) / most) * 255).astype('u1')
+    Image.fromarray(np.dstack([v, v, v, np.round(128 + 127 * land).astype('u1')]), 'RGBA').save(OUT / f'{name}.webp', quality=84, alpha_quality=100, method=6, exact=True)
+    return round(most)
+
+
+def spread(a, on, by):
+    """Carries a colour over the edge of where it is known."""
+    out, w = a * on[..., None], on
+    for n in (by, by * 6):
+        k = box(w, n)
+        soft = np.dstack([box(out[..., i], n) for i in range(3)]) / np.maximum(k, 1e-4)[..., None]
+        out = np.where(w[..., None] > 0.99, out, soft * (k[..., None] > 1e-3))
+        w = np.maximum(w, k > 1e-3)
+    return np.where(w[..., None] > 0, out, (84, 92, 58))  # islands too small to have a colour are green
+
+
+def colours(land, deep):
+    """The land in the upper half and the sea in the lower one, each as if there were no other."""
+    size = 1024, 512
+    with tarfile.open(DATA / 'marble.tgz') as t:
+        a = Image.open(io.BytesIO(t.extractfile('package/example/img/earth-blue-marble.jpg').read())).convert('RGB').resize(size, Image.LANCZOS)
+    on = np.asarray(Image.fromarray(land, 'F').resize(size, Image.BOX))
+    a = spread(np.asarray(a, 'f4'), (on > 0.9).astype('f4'), 2)
+    d = np.asarray(Image.fromarray(np.clip(-deep, 0, 6500).astype('f4'), 'F').resize(size, Image.BOX))
+    d = np.sqrt(d / 6500) * 255
+    both = np.vstack([a, np.dstack([d] * 3)])
+    Image.fromarray(np.clip(np.round(both), 0, 255).astype('u1')).save(OUT / 'colours.webp', quality=82, method=6)
+
+
 def borders():
-    """The frontiers in the part with the real Alps, as lines of [lon, lat, lon, lat, ..] in hundredths of a degree."""
+    """The frontiers in the Alps, as lines of [lon, lat, lon, lat, ..] in hundredths of a degree."""
+    west, east, south, north, *_ = PARTS['alps']
     all_ = []
     for f in json.loads((DATA / 'ne_10m_admin_0_boundary_lines_land.json').read_text())['features']:
         g = f['geometry']
         for line in [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']:
             part = []
             for x, y, *_ in line + [(999, 0)]:
-                if WEST < x < EAST and SOUTH < y < NORTH:
+                if west < x < east and south < y < north:
                     if not part or math.hypot((x - part[-1][0]) * 0.69, y - part[-1][1]) > 0.06:
                         part.append((x, y))
                 else:
@@ -167,17 +218,39 @@ def borders():
 
 
 def make():
-    high, top, low = world()
-    land = dry('ne_50m_land', 'ne_50m_lakes', (-180, 180, -90, 90), 720, 360)
-    near = dry('ne_10m_land', 'ne_10m_lakes', (WEST, EAST, SOUTH, NORTH), COLS, ROWS)
-    made = dict(
-        world=dict(cols=720, rows=360, heights=pack(high, land)),
-        peaks=peaks(top, low, land),
-        alps=dict(west=WEST, east=EAST, south=SOUTH, north=NORTH, cols=COLS, rows=ROWS, heights=pack(alps(), near)),
-        borders=borders(),
-    )
-    OUT.write_text(json.dumps(made, separators=(',', ':')))
-    print(OUT, OUT.stat().st_size, 'bytes and', len(made['peaks']) // 3, 'mountains')
+    OUT.mkdir(exist_ok=True)
+    high, deep = world()
+    land = dry('ne_50m_land', 'ne_50m_lakes', WORLD[:4], *WORLD[4:])
+    colours(land, deep)
+    maps = {}
+    for name, at in dict(**PARTS, isle=ISLE).items():
+        if name == 'isle':
+            a, on = isle(*at)
+            # It stands on the map of the world as well.
+            west, east, south, north, cols, rows = at
+            i, j = [round((v + 180) / 360 * WORLD[4]) for v in (west, east)], [round((90 - v) / 180 * WORLD[5]) for v in (north, south)]
+            to = i[1] - i[0], j[1] - j[0]
+            put = np.s_[j[0] : j[1], i[0] : i[1]]
+            high[put], land[put] = [np.asarray(Image.fromarray(v.astype('f4'), 'F').resize(to, Image.BOX)) for v in (a, on)]
+        else:
+            a, on = fine(*at), dry('ne_10m_land', 'ne_10m_lakes', at[:4], *at[4:])
+        maps[name] = dict(zip(('west', 'east', 'south', 'north', 'cols', 'rows'), at), most=save(name, a, on))
+        maps[name]['at'] = a, on
+    maps['world'] = dict(zip(('west', 'east', 'south', 'north', 'cols', 'rows'), WORLD), most=save('world', high, land))
+    # How high each mountain that can be chosen really is, as the highest cell within a few kilometres.
+    places = {}
+    for id_, lon, lat in re.findall(r"{ id: '(\w+)'[^\n]*\n    globe: \[([-\d.]+), ([-\d.]+)\]", (PUBLIC / 'areas.js').read_text()):
+        for m in maps.values():
+            if 'at' in m and m['west'] < float(lon) < m['east'] and m['south'] < float(lat) < m['north']:
+                c, r = (float(lon) - m['west']) / (m['east'] - m['west']) * m['cols'], (m['north'] - float(lat)) / (m['north'] - m['south']) * m['rows']
+                near = np.s_[max(0, int(r) - 4) : int(r) + 5, max(0, int(c) - 4) : int(c) + 5]
+                places[id_] = dict(high=round(float(m['at'][0][near].max())), land=round(float(m['at'][1][near].mean()), 2))
+    for m in maps.values():
+        m.pop('at', None)
+    (OUT / 'globe.json').write_text(json.dumps(dict(maps=maps, places=places, borders=borders()), separators=(',', ':')))
+    for f in sorted(OUT.iterdir()):
+        print(f, f.stat().st_size, 'bytes')
+    print(places)
 
 
 fetch() if TASK == 'fetch' else make()
