@@ -47,6 +47,27 @@ export const CHALLENGES = {
     { id: 'lights', text: 'St. Anton with its lights on', need: { ...see('village', { id: 'st-anton' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
     { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
   ],
+  whistler: [
+    { id: 'blackcomb', text: 'Blackcomb Peak', need: { peak: 'Blackcomb Peak' }, hint: 'The Roundhouse and Symphony both look straight at it.', draw: 'eiger' },
+    { id: 'blackcomb-evening', text: 'Blackcomb Peak in the last sun', need: { peak: 'Blackcomb Peak', hour: EVENING }, draw: 'eiger dusk' },
+    { id: 'whistler', text: 'Whistler Mountain, from the Rendezvous', need: { peak: 'Whistler Mountain', from: { x: 2129, z: -1812, r: 900 } }, hint: 'Look back across the valley, along the rope of the Summit Link.', draw: 'schilthorn' },
+    { id: 'spearhead', text: 'The Spearhead, from the Roundhouse', need: { peak: 'The Spearhead', from: { x: -1123, z: 1106, r: 900 } }, hint: 'To the left of Blackcomb Peak, and a little further off. Zoom in.', draw: 'wetterhorn' },
+    { id: 'horstman', text: 'Horstman Peak, from Symphony', need: { peak: 'Horstman Peak', from: { x: -570, z: 3737, r: 900 } }, draw: 'tschuggen' },
+    { id: 'wedge', text: 'Wedge Mountain, far off', need: { peak: 'Wedge Mountain' }, hint: 'In the north-east, and higher than everything round it. Zoom in.', draw: 'silver' },
+    { id: 'pair', text: 'Blackcomb Peak and the Spearhead', need: { peak: ['Blackcomb Peak', 'The Spearhead'] }, draw: 'three' },
+    { id: 'deer', text: 'A deer', need: see('animal', { id: ['deer', 'stag'] }), hint: 'They live beside Franz’s, Northern Lights, Gear Jammer and Rock N’Roll. Zoom in, because they do not let you come near.', draw: 'deer' },
+    { id: 'stag', text: 'The stag, with his antlers', need: see('animal', { id: 'stag' }), hint: 'There is one in every herd.', draw: 'stag' },
+    { id: 'deer-dawn', text: 'A deer at dawn', need: { ...see('animal', { id: ['deer', 'stag'] }), hour: DAWN }, hint: 'Before a quarter past nine, beside Franz’s, Northern Lights, Gear Jammer or Rock N’Roll.', draw: 'deer sun' },
+    { id: 'lastchair', text: 'The last chairs of the day', need: { ...see('chair', { moving: true }), hour: [16.25, 17.1] }, hint: 'The lifts shut at half past four.', draw: 'chair dusk' },
+    { id: 'cabin', text: 'A gondola cabin in the air', need: see('cabin', { moving: true }), hint: 'The Summit Link goes from one mountain to the other, high over the valley.', draw: 'cable' },
+    { id: 'two', text: 'A chair with two people on it', need: see('chair', { taken: 2 }), draw: 'chair two' },
+    { id: 'close', text: 'Somebody going past, close enough to feel', need: see(['skier', 'friend'], { near: 9, speed: 6 }), draw: 'skier' },
+    { id: 'six', text: 'Six people in one picture', need: see(['skier', 'friend', 'person'], { n: 6 }), draw: 'six' },
+    { id: 'joyce', text: 'Joyce, who keeps the hut', need: see('person', { id: 'joyce' }), hint: 'She is at the Roundhouse, beside a pole with an orange pennant.', draw: 'person bench' },
+    { id: 'luc', text: 'Luc, with his shovel', need: see('person', { id: 'luc' }), hint: 'He is at the top of 7th Heaven.', draw: 'person shovel' },
+    { id: 'lights', text: 'The village with its lights on', need: { ...see('village', { id: 'whistler' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
+    { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
+  ],
   home: [
     { id: 'range', text: 'The mountains down the valley', need: { range: true }, draw: 'three' },
     { id: 'range-dawn', text: 'The mountains at dawn', need: { range: true, hour: DAWN }, draw: 'three sun' },
@@ -75,6 +96,7 @@ export const CHALLENGES = {
 export const SPOTS = {
   wengen: [{ kind: 'village', id: 'wengen', name: 'Wengen', x: -3489, z: -3678, y: 14, tall: 25, wide: 80, most: 3500 }],
   stanton: [{ kind: 'village', id: 'st-anton', name: 'St. Anton', x: 4640, z: 1080, y: 14, tall: 25, wide: 90, most: 3500 }],
+  whistler: [{ kind: 'village', id: 'whistler', name: 'Whistler Village', x: -1700, z: -3800, y: 14, tall: 25, wide: 90, most: 3500 }],
   home: [
     { kind: 'spot', id: 'sign', name: 'The signpost', x: 21, z: -781, y: 2.4, tall: 3.4 },
     { kind: 'spot', id: 'hut', name: 'The hut', x: 42, z: -838, y: 4, tall: 9, most: 400 },
@@ -104,6 +126,15 @@ export const PEAKS = [
   { id: 'Omeshorn', name: 'The Omeshorn', tall: 500 },
   { id: 'Patteriol', name: 'The Patteriol', tall: 1000, x: -1216, z: 10752, area: 'stanton' },
   { id: 'Hoher Riffler', name: 'The Hoher Riffler', tall: 1000, x: 12544, z: 2496, area: 'stanton' },
+  { id: 'Blackcomb Peak', name: 'Blackcomb Peak', tall: 500 },
+  { id: 'The Spearhead', name: 'The Spearhead', tall: 500 },
+  { id: 'Whistler Mountain', name: 'Whistler Mountain', tall: 500 },
+  { id: 'Horstman Peak', name: 'Horstman Peak', tall: 400 },
+  { id: 'Little Whistler', name: 'Little Whistler', tall: 250 },
+  { id: 'Piccolo Summit', name: 'Piccolo Summit', tall: 250 },
+  { id: 'Flute Summit', name: 'Flute Summit', tall: 300 },
+  { id: 'Oboe Summit', name: 'Oboe Summit', tall: 300 },
+  { id: 'Wedge Mountain', name: 'Wedge Mountain', tall: 1100, x: 9852, z: -5952, area: 'whistler' },
 ]
 // Every page that has to be filled for the book to be full. One that needs somebody else does not hold it back.
 export const pagesOf = (area) => CHALLENGES[area] || []

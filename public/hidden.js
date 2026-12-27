@@ -57,4 +57,22 @@ export const HIDDEN = {
     ],
     without: [],
   },
+  whistler: {
+    spots: [
+      { id: 'summit', name: 'The summit of Whistler Mountain', x: -1815, z: 2281 },
+      { id: 'little', name: 'Little Whistler', x: -1132, z: 2521 },
+      { id: 'saddle', name: 'The edge above Glacier Bowl', x: -1335, z: 2614 },
+      { id: 'piccolo', name: 'Piccolo Summit', x: -660, z: 3670 },
+      { id: 'flute', name: 'Flute Summit', x: 433, z: 4417 },
+      { id: 'horstman', name: 'Horstman Peak', x: 3807, z: -1093 },
+      { id: 'glacier', name: 'The lake at the foot of the glacier', x: 4488, z: -1791 },
+      { id: 'lakeside', name: 'The lake under Lakeside Bowl', x: 3639, z: -126 },
+      { id: 'pond', name: 'The quiet pond on Blackcomb', x: 2679, z: -1131 },
+      { id: 'frozen-lake', name: 'The frozen lake below the Roundhouse', x: -1511, z: 1186 },
+      { id: 'wood', name: 'The tall wood above the villages', x: -300, z: -3300 },
+      { id: 'knoll', name: 'The knoll over the Upper Village', x: -676, z: -3748 },
+      { id: 'between', name: 'The rise between the two villages', x: -1292, z: -3642 },
+    ],
+    without: [],
+  },
 }

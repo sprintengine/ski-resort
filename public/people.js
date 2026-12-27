@@ -87,6 +87,45 @@ export const PEOPLE = {
       splat: 'It stays in the picture.',
     },
   ],
+  whistler: [
+    {
+      ...{ id: 'joyce', name: 'Joyce', at: 'the Roundhouse', x: -1111, z: 1118, yaw: -2.3, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([4, 10, 11, 20, 1, 2, 25, 13], 1, { hat: true }),
+      hello: ['The soup is split pea. It has been split pea since the first of December.', 'Two mountains, and one gondola between them. People come in here to argue about which.'],
+      splat: 'This coat was going in the wash on Sunday anyway.',
+      hour: [15.9, 17.2, 'The lifts have gone quiet, and nobody is in line for soup. Sit down a minute.'],
+    },
+    {
+      ...{ id: 'gord', name: 'Gord', at: 'Whistler Peak', x: -1843, z: 2280, yaw: -1.3, stance: 'hips', prop: 'stretcher' },
+      look: dressed([16, 21, 16, 2, 21, 2, 21, 21], 0, { bag: true }),
+      hello: ['It is raining in the village. It is always raining in the village, until you go and look.', 'Nobody grooms the bowls. If you are not sure about one, have a think first.'],
+      splat: 'Sorry. I was standing right where you threw it.',
+    },
+    {
+      ...{ id: 'priya', name: 'Priya', at: 'the Upper Village', x: -1173, z: -3902, yaw: 0.6, stance: 'wide', prop: 'cones' },
+      look: dressed([31, 9, 16, 16, 1, 2, 20, 31], 4),
+      hello: ['Pizza to stop, and chips to go. That is most of skiing.', 'The small ones fall over and laugh. The big ones fall over and look round first.'],
+      splat: 'Lovely throw. Now the same thing, in a snowplough.',
+    },
+    {
+      ...{ id: 'luc', name: 'Luc', at: '7th Heaven', x: 3410, z: -1345, yaw: -1.6, stance: 'leaning', prop: 'shovel' },
+      look: dressed([6, 22, 24, 20, 1, 2, 21, 25], 2, { hat: true }),
+      hello: ['I came out from Québec for one winter. That was nineteen winters ago.', 'It faces south up here. The sun comes to me first, and then to everybody else.'],
+      splat: 'At home we pack them harder.',
+    },
+    {
+      ...{ id: 'doug', name: 'Doug', at: 'Creekside', x: -4058, z: -1556, yaw: 1.3, stance: 'folded', prop: 'crate' },
+      look: dressed([24, 18, 4, 20, 1, 2, 25, 22], 0, { hat: true }),
+      hello: ['The first lifts were down here. The village came later, and it got the shops.', 'It is fifteen hundred metres down from the peak to this box. I have walked it once.'],
+      splat: 'And that was the dry hat.',
+    },
+    {
+      ...{ id: 'louise', name: 'Louise', at: 'Symphony', x: -587, z: 3731, yaw: 0.6, stance: 'painting', prop: 'easel' },
+      look: dressed([5, 6, 1, 20, 1, 2, 10, 13], 3, { hat: true }),
+      hello: ['Everybody hurries through this bowl to get to the next one. So I have it to myself.', 'All of my blue has gone on the shadows. Tomorrow will have to be a grey day.'],
+      splat: 'That corner did need something.',
+    },
+  ],
   home: [
     {
       ...{ id: 'ida', name: 'Ida', at: 'the top', x: 33, z: -831, yaw: 0.2, stance: 'folded', prop: 'bench', stove: true },

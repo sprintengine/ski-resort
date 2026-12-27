@@ -110,6 +110,56 @@ export const JOBS = {
       fell: 'The red has got into the white. I have always wanted to try that.',
     },
   ],
+  whistler: [
+    {
+      ...{ id: 'bananabread', name: 'Banana bread for Luc', kind: 'carry', from: 'joyce', to: { person: 'luc' }, item: 'bread', par: 660 },
+      ask: 'Luc has been shovelling since six, and he never stops for lunch. Would you take him this, over on the other mountain?',
+      on: 'Luc is at the top of 7th Heaven. Take the gondola across, ski down Expressway, and ride the chair up.',
+      thanks: 'Banana bread, and it is warm! Do not tell Joyce, but I did have a sandwich.',
+      late: 'It has seen more of Blackcomb than most people do in a day. Thank you.',
+      fell: 'It is more of a banana pancake now. I have nothing against pancakes.',
+    },
+    {
+      ...{ id: 'forgotten', name: 'The radio on the counter', kind: 'tell', from: 'joyce', to: { person: 'gord' }, hours: [15.2, 16.1], gives: 'hat' },
+      ask: 'Gord has left his radio on my counter again. The lifts stop at half past four. Would you go up to the peak and tell him?',
+      on: 'Gord is at the top of the Peak Express, and the lifts stop at half past four.',
+      thanks: 'Half past four? I had better make a start, then. Here, have a toque. That is a hat, if you are not from here.',
+      lost: 'The lifts have stopped. Gord will work it out when it gets dark',
+    },
+    {
+      ...{ id: 'moose', name: 'The moose mitten', kind: 'find', from: 'priya', to: { person: 'priya' }, item: 'glove', what: 'the mitten' },
+      spots: [[-1119, -3884], [-1150, -3883], [-1157, -3913]], // prettier-ignore
+      ask: 'One of the children has come in with one mitten. The other one has a moose on it. It must be beside the practice slope.',
+      on: 'It is very small, and there is a moose on it. It must be beside the practice slope in the Upper Village.',
+      found: 'A very small mitten with a moose on it',
+      thanks: 'There is the moose! She was much more worried about him than about her hand.',
+    },
+    {
+      ...{ id: 'hopping', name: 'The ski that kept going', kind: 'find', from: 'gord', to: { person: 'doug' }, item: 'ski', what: 'the ski' },
+      spots: [[-2602, 2387], [-2811, 2310], [-2939, 2209]], // prettier-ignore
+      ask: 'Somebody stopped on Peak to Creek, and one of the skis did not. They have hopped the whole way down to Doug, in Creekside.',
+      on: 'It must be beside Peak to Creek, high up. Its owner is with Doug, in Creekside.',
+      found: 'One ski, with nobody on it',
+      thanks: 'Five kilometres on one leg, and not one word of complaint. I will pass on the good news.',
+    },
+    {
+      ...{ id: 'othermountain', name: 'The other mountain', kind: 'guide', from: 'luc', to: { x: 2603, z: 152, r: 40, name: 'The foot of Cloud Nine' }, par: 330 },
+      ...{ guest: { name: 'Tim', x: 3487, z: -525, yaw: -2.2 } },
+      ask: 'A young man is meeting his friends on Whistler. This is Blackcomb. He is beside Cloud Nine, waiting very patiently.',
+      on: 'He is beside Cloud Nine, about a third of the way down. His name is Tim.',
+      met: 'So that one over there is Whistler? That does explain it. May I ski behind you?',
+      thanks: 'They say that they will wait. I have told them to have lunch first. Thank you',
+      lost: 'Tim has joined a ski class. They were glad to have him',
+    },
+    {
+      ...{ id: 'wall', name: 'A picture for the ski school', kind: 'carry', from: 'louise', to: { person: 'priya' }, item: 'parcel', par: 1500 },
+      ask: 'This is for the wall of the ski school, and it is nearly dry. Would you take it to Priya, all the way down in the Upper Village?',
+      on: 'Take Burnt Stew Trail, the Harmony chair and the gondola across, and ski down. Priya is in the Upper Village.',
+      thanks: 'Is that the bowl behind Whistler? It looks so quiet. We will hang it where it is loudest.',
+      late: 'The wall has been bare since October. It did not mind another hour. Thank you.',
+      fell: 'There is a thumb in the sky. The children will say that it is a cloud.',
+    },
+  ],
   home: [
     {
       ...{ id: 'post', name: 'The post for the valley', kind: 'carry', from: 'ida', to: { person: 'karl' }, item: 'letters', par: 240 },

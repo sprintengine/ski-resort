@@ -88,8 +88,9 @@ export const AREAS = [
       { id: 'symphony', name: 'Symphony', x: -570, z: 3737, yaw: 0.47 },
       { id: 'blackcomb', name: '7th Heaven', x: 3388, z: -1349, yaw: -0.92 },
       { id: 'rendezvous', name: 'Rendezvous', x: 2129, z: -1812, yaw: -1.44 },
-      { id: 'village', name: 'Whistler Village', x: -1588, z: -3678, yaw: -1.75 },
-      { id: 'creekside', name: 'Creekside', x: -4108, z: -1574, yaw: -0.27 },
+      { id: 'village', name: 'Whistler Village', x: -1576, z: -3556, yaw: -3.04 },
+      { id: 'upper', name: 'Upper Village', x: -1048, z: -3862, yaw: -2.32 },
+      { id: 'creekside', name: 'Creekside', x: -3988, z: -1545, yaw: -1.86 },
     ],
   },
   {

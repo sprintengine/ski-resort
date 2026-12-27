@@ -11,6 +11,8 @@ tree_line, ice = 1900, 2050
 tallest = {'Peak 2 Peak Gondola': 90}
 # Both halves of the gondola stop in one house. The game builds two, so the upper one begins a little further up.
 moved = {'Blackcomb Gondola Upper': ((591.2, -3017.3), None)}
+# This one begins in the middle station of the Excalibur Gondola and goes round it, right through the queue of the upper half.
+begins = {(-875, -3492.5): 48}
 no_pylon = (1322.7, -3055.9), (-937.7, 906.8)
 # The woods of the coast are the thickest of all the areas.
 grove = 3
