@@ -481,9 +481,13 @@ vec4 skyc(vec3 d){float e=d.y,turn=atan(d.x,d.z)/6.2831853+.5;vec2 round=vec2(9.
   if(g.w>.5)way=clamp(mod(atan(-dot(m,m)*1.3,dot(m,vec2(away.y,-away.x))*n.y),3.14159),.3,2.85);}
  return vec4(c,way/3.14159);}
 `
-// The sky is worked out once into a flat picture, and again while the light changes.
-const skyRT = new THREE.WebGLRenderTarget(2048, 700, { depthBuffer: false, wrapS: THREE.RepeatWrapping })
+// The sky is worked out into flat pictures, one after the other. Two of them are shown, and the first goes over into the second while the
+// third is painted out of sight. So the clouds drift and the light changes without a jump.
+const skyRT = new THREE.WebGLArrayRenderTarget(2048, 700, 3, { depthBuffer: false })
+skyRT.texture.wrapS = THREE.RepeatWrapping
+skyRT.texture.minFilter = skyRT.texture.magFilter = THREE.LinearFilter
 U.skyT = { value: skyRT.texture }
+U.skyAt = { value: V3(0, 1, 0) } // which two they are, and how much there is of the second
 // Draws a shader over a whole picture, a strip at a time, so that no single frame pays for it all.
 function plate(fragment, extra = {}) {
   const scene = new THREE.Scene()
@@ -602,14 +606,53 @@ function prepare() {
     U.shades.value = shadeRT.texture
   }
 }
-// Paints one strip of the shadows and of the sky.
+// Paints one strip of the shadows.
 function draw(gl, k) {
   // The small copies of the picture are only needed once it is finished.
   shadeRT.texture.generateMipmaps = k === STRIPS - 1
   castShadow(gl, shadeRT, k / STRIPS, (k + 1) / STRIPS, behind)
   castFar?.(gl, k / STRIPS, (k + 1) / STRIPS)
-  paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS)
   if (RICH.rays || RICH.cast) paintAir(gl, airRT, k / STRIPS, (k + 1) / STRIPS)
+}
+// How long one picture of the sky takes to go over into the next, in milliseconds. A phone paints them less often. It is quick after
+// somebody has put the clock forward.
+const DRIFT = globalThis.matchMedia?.('(pointer: coarse)').matches ? 8000 : 4000,
+  QUICK = 900,
+  skySun = V3() // where the sun was when the newest one was begun
+let skyFrom = 0, // when the two that are shown began to blend
+  skyLasts = DRIFT,
+  hurry = false, // whether the one that is being painted has to be seen soon
+  skyDone = 0 // how much of the third one is painted, in strips
+function drift(gl, now) {
+  const { value: at } = U.skyAt
+  if (skyDone === STRIPS && now - skyFrom >= skyLasts) {
+    at.set(at.y, 3 - at.x - at.y, 0)
+    skyFrom = now
+    skyDone = 0
+    skyLasts = hurry ? QUICK : DRIFT
+    hurry = false
+  }
+  if (skyDone === 0) skySun.copy(U.sun.value)
+  else if (skySun.angleTo(U.sun.value) > 0.1) {
+    // What has been painted of it is of another hour.
+    skyDone = 0
+    skySun.copy(U.sun.value)
+    skyLasts = Math.min(DRIFT, now - skyFrom + QUICK)
+    hurry = true
+  }
+  at.z = Math.max(at.z, Math.min(1, (now - skyFrom) / skyLasts))
+  // All of it is there a little before it is needed.
+  const due = Math.min(STRIPS, Math.max(skyDone + 1, Math.ceil(((now - skyFrom) / skyLasts) * 1.1 * STRIPS)), skyDone + 8)
+  if (skyDone < due) paintSky(gl, skyRT, skyDone / STRIPS, due / STRIPS, 3 - at.x - at.y)
+  skyDone = due
+}
+// The first two are both painted as the sky is now.
+function cleared(now) {
+  U.skyAt.value.set(0, 1, 0)
+  skyFrom = now
+  skyLasts = DRIFT
+  hurry = false
+  skyDone = 0
 }
 // Both pictures of the shadows are painted, so there is nothing left to blend.
 function settled(now) {
@@ -626,10 +669,12 @@ export async function develop(gl, breathe) {
   for (let n = 0; n < 2; n++) {
     for (let k = 0; k < STRIPS; k++) {
       draw(gl, k)
+      paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS, n)
       if (k % 4 === 3) await breathe()
     }
     behind = 1 - behind
   }
+  cleared(performance.now())
   settled(performance.now())
 }
 let airy = false // whether the picture of the shadows in the air has been painted since somebody wanted it
@@ -643,10 +688,13 @@ export function follow(gl, now, all) {
     castSun.value.copy(U.sun.value)
     for (let n = 0; n < 2; n++) {
       for (let k = 0; k < STRIPS; k++) draw(gl, k)
+      paintSky(gl, skyRT, 0, 1, n)
       behind = 1 - behind
     }
+    cleared(now)
     return settled(now)
   }
+  drift(gl, now)
   const come = Math.min(1, (now - moved) / 900) // how far the newest one has been faded in
   U.shMix.value = behind ? 1 - come : come
   if (come < 1) return
