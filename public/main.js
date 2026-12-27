@@ -2452,7 +2452,7 @@ async function takeBreak(hour) {
   resting = false
   if (!done) return
   leave()
-  put(me.p.x, me.p.z, me.yaw)
+  put(me.p.x, me.p.z, leads(me))
   errands.rested(sec)
   const words = night.backWords(seconds())
   tell(`It is ${clock.face(clock.hourAt(seconds()))}${words && `. ${words}`}`)
