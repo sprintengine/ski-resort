@@ -136,8 +136,7 @@ export const U = {
   lamps: { value: null }, // where the floodlights shine, seen from above, see `floodlit`
   lampsAt: { value: new THREE.Vector4() },
   power: { value: 0 },
-  shA: { value: null },
-  shB: { value: null },
+  shades: { value: null },
   shMix: { value: 0 },
   air: { value: null }, // how high up the shadows reach, see daylight.js
   beams: { value: null }, // how much sun is in the haze, for this picture
@@ -155,10 +154,10 @@ export const U = {
     [0, 1].flatMap((n) => [
       ['fH' + n, { value: null }],
       ['fN' + n, { value: null }],
-      ['fS' + n, { value: null }],
       ['fAt' + n, { value: new THREE.Vector4() }],
     ]),
   ),
+  fS: { value: null },
   corner: { value: null },
   square: { value: new THREE.Vector2() }, // the first height of the ground that is kept ready
 }
@@ -229,11 +228,11 @@ const coarse = (
 ) => `float far${n}(vec2 p){vec2 m=vec2(textureSize(fH${n},0)),q=clamp((p-fAt${n}.xy)*fAt${n}.z,vec2(0.),m-1.01);ivec2 i=ivec2(q);vec2 f=fract(q);return mix(mix(texelFetch(fH${n},i,0).r,texelFetch(fH${n},i+ivec2(1,0),0).r,f.x),mix(texelFetch(fH${n},i+ivec2(0,1),0).r,texelFetch(fH${n},i+ivec2(1,1),0).r,f.x),f.y);}
 vec2 st${n}(vec2 p){return ((p-fAt${n}.xy)*fAt${n}.z+.5)/vec2(textureSize(fH${n},0));}
 `
-const DISTANT = `uniform highp sampler2D fH0,fH1;uniform sampler2D fN0,fN1,fS0,fS1,corner;uniform vec4 fAt0,fAt1;vec4 away=vec4(0.);
+const DISTANT = `uniform highp sampler2D fH0,fH1;uniform sampler2D fN0,fN1,corner;uniform mediump sampler2DArray fS;uniform vec4 fAt0,fAt1;vec4 away=vec4(0.);
 uniform vec2 square;float nearby(vec2 p){vec2 k=(p-vec2(${AREA.west}.,${AREA.north}.)-square*${CELL}.)/${256 * CELL}.;if(min(k.x,k.y)<0.||max(k.x,k.y)>${S / 256}.)return 0.;return textureLod(corner,((p-vec2(${AREA.west}.,${AREA.north}.))/${256 * CELL}.+.5)/${S / 256}.,0.).r;}
 ${coarse(0)}${coarse(1)}float valley(vec2 p){vec2 a=p-fAt0.xy,b=fAt0.xy+(vec2(textureSize(fH0,0))-1.)/fAt0.z-p;return clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.);}
 float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1(p):mix(far1(p),far0(p),k);}
-vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS0,st0(p),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS1,st1(p),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
+vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS,vec3(st0(p),0.),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS,vec3(st1(p),1.),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
 `
 // The snow of a road is trodden and a little dirty, with two ruts along the middle and a bright bank on either side.
 const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*4.2,bank=road*(1.-road)*4.;
@@ -258,7 +257,7 @@ vec3 flooded(vec3 c,vec2 p){float f=lamplight(p);if(f<=0.)return c;if(snowy<.5)r
  float v=dot(c,vec3(.35,.5,.15))/dot(c_lit,vec3(.35,.5,.15)),far=smoothstep(300.,1300.,distance(p,cameraPosition.xz));return mix(c,mix(vec3(.6,.5,.61),mix(vec3(1.,.95,.83),vec3(1.,.87,.58),far),smoothstep(.15,.85,v*.75+.4*f+.3*far)),min(1.,f*(1.+far)));}
 `
 export const COMMON = `precision highp float;precision highp int;
-uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,shA,shB,trk,nT;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
+uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,trk,nT;uniform mediump sampler2DArray shades;uniform float trkH,trkF,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
 uniform sampler2D lamps;uniform vec4 lampsAt;uniform float power;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -273,7 +272,7 @@ ${AIR({
 })}${CAST}float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
 ${WRAPS ? WALLS : ''}vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
 ${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=shaped(p,mix(away.w,s,k));b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);s=shaped(p,s);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
-vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shA,st,l${LESS}).r,textureLod(shB,st,l${LESS}).r,shMix),l);}
+vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shades,vec3(st,0.),l${LESS}).r,textureLod(shades,vec3(st,1.),l${LESS}).r,shMix),l);}
 // How much of a slope is rock, from the way that it faces. Then what the rock there looks like, and how much snow lies on it.
 float bare(vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
 vec4 face(vec2 p,vec2 g){${WRAPS ? 'float up=wall(g);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g),up);k.z-=.13*up;' : ''}return k;}
@@ -492,12 +491,13 @@ function plate(fragment, extra = {}) {
     }),
     0,
   )
-  return (gl, target, from, to) => {
+  // `layer` is which picture of a pile of them it is.
+  return (gl, target, from, to, layer = 0) => {
     const y = Math.floor(from * target.height),
       h = Math.ceil(to * target.height) - y
     target.scissorTest = true
     target.scissor.set(0, y, target.width, h)
-    gl.setRenderTarget(target)
+    gl.setRenderTarget(target, layer)
     gl.render(scene, blank)
     gl.setRenderTarget(null)
   }
@@ -505,18 +505,22 @@ function plate(fragment, extra = {}) {
 const blank = new THREE.Camera() // it stands where the real one does, for the plates that ask
 // A phone has them half as wide, because every dot looks a long way towards the sun.
 const SHADE = globalThis.matchMedia?.('(pointer: coarse)').matches ? S / 2 : S
+// Two pictures in a pile count as one. A graphics card may let a shader look at no more than sixteen, and does not run one that wants more.
+const pile = (w, h, more) => {
+  const target = new THREE.WebGLArrayRenderTarget(w, h, 2, { depthBuffer: false })
+  Object.assign(target.texture, { format: THREE.RedFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...more })
+  return target
+}
 const shade = () =>
-  new THREE.WebGLRenderTarget(SHADE, SHADE, {
+  pile(SHADE, SHADE, {
     ...(WRAPS && { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }),
-    depthBuffer: false,
-    generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
-    format: THREE.RedFormat,
   })
 // Which pictures of the shadows have been begun and which are being shown, and whether somebody waits for the next one.
 const shadows = { begun: 0, done: 0, wanted: false }
 export const move = ([c, r]) => U.square.value.set(c * 256, r * 256)
-let paintSky, castShadow, castFar, front, behind, paintAir, airRT
+let paintSky, castShadow, castFar, shadeRT, paintAir, airRT
+let behind = 0 // which of the two pictures of the shadows is out of sight
 const STRIPS = 96
 let strip = 0,
   moved = 0
@@ -539,16 +543,16 @@ function wideShadows() {
   )
   // The coarse maps have shadows of their own, which are worked out a strip at a time in the picture that is being shown. The
   // sun moves so little between two of them that nobody sees the strips.
+  const [w, h] = ['width', 'height'].map((k) => Math.max(U.fH0.value.image[k], U.fH1.value.image[k])),
+    target = pile(w, h)
+  U.fS.value = target.texture
   const own = [0, 1].map((n) => {
-    const { width, height } = U['fH' + n].value.image,
-      target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: false, format: THREE.RedFormat }),
-      draw = plate(
+    const draw = plate(
         FARRAY +
           `uniform vec3 from;varying vec2 v;void main(){vec2 p=fAt${n}.xy+(v*vec2(textureSize(fH${n},0))-.5)/fAt${n}.z;float l=max(length(from.xz),.001);gl_FragColor=vec4(farray(vec3(p.x,farhgt(p)+4.,p.y),from.xz/l,max(from.y,.05)/l,${n ? 90 : 40}.),0.,0.,1.);}`,
-        { from: castSun, ['fS' + n]: { value: null } },
+        { from: castSun, fS: { value: null } },
       )
-    U['fS' + n].value = target.texture
-    return (gl, from, to) => draw(gl, target, from, to)
+    return (gl, from, to) => draw(gl, target, from, to, n)
   })
   castFar = (gl, from, to) => own.forEach((draw) => draw(gl, from, to))
 }
@@ -589,24 +593,22 @@ function prepare() {
       lit=min(lit,clamp((y+s*up-h)/(.25+s*.03)+.4,0.,1.));if(lit<=0.)break;s+=max(.9,s*.055);}gl_FragColor=vec4(lit,0.,0.,1.);}`,
         { from: castSun, tall: U.tall },
       )
-    front = shade()
-    behind = shade()
+    shadeRT = shade()
+    U.shades.value = shadeRT.texture
   }
 }
 // Paints one strip of the shadows and of the sky.
 function draw(gl, k) {
   // The small copies of the picture are only needed once it is finished.
-  behind.texture.generateMipmaps = k === STRIPS - 1
-  castShadow(gl, behind, k / STRIPS, (k + 1) / STRIPS)
+  shadeRT.texture.generateMipmaps = k === STRIPS - 1
+  castShadow(gl, shadeRT, k / STRIPS, (k + 1) / STRIPS, behind)
   castFar?.(gl, k / STRIPS, (k + 1) / STRIPS)
   paintSky(gl, skyRT, k / STRIPS, (k + 1) / STRIPS)
   if (RICH.rays || RICH.cast) paintAir(gl, airRT, k / STRIPS, (k + 1) / STRIPS)
 }
 // Both pictures of the shadows are painted, so there is nothing left to blend.
 function settled(now) {
-  U.shA.value = behind.texture
-  U.shB.value = front.texture
-  U.shMix.value = 1
+  U.shMix.value = 1 - behind
   strip = 0
   moved = now
   shadows.done = ++shadows.begun
@@ -621,7 +623,7 @@ export async function develop(gl, breathe) {
       draw(gl, k)
       if (k % 4 === 3) await breathe()
     }
-    ;[front, behind] = [behind, front]
+    behind = 1 - behind
   }
   settled(performance.now())
 }
@@ -636,12 +638,13 @@ export function follow(gl, now, all) {
     castSun.value.copy(U.sun.value)
     for (let n = 0; n < 2; n++) {
       for (let k = 0; k < STRIPS; k++) draw(gl, k)
-      ;[front, behind] = [behind, front]
+      behind = 1 - behind
     }
     return settled(now)
   }
-  U.shMix.value = Math.min(1, (now - moved) / 900)
-  if (U.shMix.value < 1) return
+  const come = Math.min(1, (now - moved) / 900) // how far the newest one has been faded in
+  U.shMix.value = behind ? 1 - come : come
+  if (come < 1) return
   if (strip === 0) shadows.done = shadows.begun
   // Nothing is worked out again until the sun has moved far enough to see.
   if (strip === 0 && !shadows.wanted && castSun.value.angleTo(U.sun.value) < 0.008) return
@@ -653,10 +656,8 @@ export function follow(gl, now, all) {
   if (strip === STRIPS) {
     strip = 0
     moved = now
-    U.shA.value = front.texture
-    U.shB.value = behind.texture
-    U.shMix.value = 0
-    ;[front, behind] = [behind, front]
+    behind = 1 - behind
+    U.shMix.value = behind
   }
 }
 // How far the picture opens to each side for each metre ahead, as seen from above. `f` is the way that the camera looks. Someone who
@@ -698,7 +699,7 @@ const COAT = {
   blendDst: THREE.OneMinusSrcAlphaFactor,
 }
 const CLOSE = `varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.)discard;float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
- vec2 st=${UV('p')};vec4 g=laid(p,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),log2(max(.06,px)));float off=1.-g.w;vec4 trod=textureLod(trk,st,1.);
+ vec2 st=${UV('p')};vec4 g=laid(p,texture2D(bT,st),mix(texture(shades,vec3(st,0.)).r,texture(shades,vec3(st,1.)).r,shMix),log2(max(.06,px)));float off=1.-g.w;vec4 trod=textureLod(trk,st,1.);
  vec2 m=(texture2D(nT,p/13.).xy-.5)*mix(.12,.75,off)+(texture2D(nT,p.yx/3.1+.37).xy-.5)*mix(.14,.6,off);
  if(g.w>.6){float at=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
   float ph=at/.125,wide=fwidth(ph),K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))*(1.-.75*smoothstep(.3,.8,trod.g));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}
@@ -1819,7 +1820,7 @@ export function combed(scene, strips, wide) {
    // How high the ridges stand, and how steep they are, for a dot of the screen that is px metres wide.
    vec2 ridges(float px){float m=max(0.,log2(px/.045)),f=smoothstep(.2,.8,fract(m)),p=.2*exp2(floor(m)),a=6.2832*q/p,b=a*.5;return mix(vec2(cos(a),sin(a)),vec2(cos(b),sin(b)),f)*smoothstep(3.4,1.6,m);}
    void main(){if(h.y>gone)discard;float d=distance(w,cameraPosition),side=${(wide / 2).toFixed(2)}-abs(q),px=fwidth(q),there=fresh*smoothstep(1.,6.,h.x+4.*vn(vec2(q*3.,h.x*.5)))*smoothstep(0.,max(.22,px),side)*smoothstep(900.,600.,d);if(there<.01)discard;
-   vec2 st=${UV('w.xz')};float l=log2(max(.06,length(fwidth(w.xz))));${WRAPS ? 'faint=l;above=w.y;' : ''}vec4 gd=laid(w.xz,texture2D(bT,st),mix(texture2D(shA,st).r,texture2D(shB,st).r,shMix),l);
+   vec2 st=${UV('w.xz')};float l=log2(max(.06,length(fwidth(w.xz))));${WRAPS ? 'faint=l;above=w.y;' : ''}vec4 gd=laid(w.xz,texture2D(bT,st),mix(texture(shades,vec3(st,0.)).r,texture(shades,vec3(st,1.)).r,shMix),l);
    vec3 c=snow(w.xz,gd);vec2 r=ridges(px);float n=vn(vec2(h.x*.7,q*7.)),lit=gd.z,tilt=dot(vec2(cos(h.z),-sin(h.z)),normalize(sun.xz))*r.y;
    c=mix(c,mix(c_deep,c_shade,.45+.4*lit),clamp(-r.x*.75-tilt*.5,0.,1.)*(.3+.3*n));c=mix(c,c_lit,clamp(r.x*.6+tilt*.6,0.,1.)*(.1+.25*lit)*(.5+n));
    // The snow lies the way that the machine went, so one strip looks brighter than the next.
