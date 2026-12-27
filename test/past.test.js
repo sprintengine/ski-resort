@@ -61,8 +61,8 @@ for (const { id, data, stops } of AREAS.filter((a) => a.data && !a.hidden))
         queue = Array.from({ length: floor(mouthAt(l)) + 1 }, (_, s) => [spot(l, s).x, spot(l, s).z])
       for (let s = mouthAt(l) + 9; s < l.far.at(-1); s++) assert.ok(nearest(queue, spot(l, s).x, spot(l, s).z) > 3.5, `${id} ${way.name}: the way to the queue goes through it`)
     }
-    // Some stations stand on a run themselves, and their queue has to begin there.
-    assert.ok(on.length <= loops.length * 0.15, `on a run: ${on}`)
+    // Some stations stand on a run themselves, and their queue has to begin there. In the largest places every fourth or fifth one does.
+    assert.ok(on.length <= loops.length * 0.25, `on a run: ${on}`)
     const things = obstacles()
     things.build((await readVillage(file('village.bin'))).houses.flatMap(solids))
     const queues = loops.map((l) => ({ name: l.way.name, line: filled(l.lanes) })),

@@ -61,6 +61,11 @@ export function known(runs = []) {
   made.set(runs, out)
   return out
 }
+// A large place has some hundred thousand of those points, so they are let go of once everything has its place. Whoever wants to know more
+// about one spot only asks for the runs that come `within` some metres of it.
+export const forget = (runs) => made.delete(runs)
+export const around = (runs, x, z, within = 130) =>
+  known(runs.filter((r) => (r.points || r.pts).some((p) => abs(p[0] - x) < within && abs(p[1] - z) < within)))
 // Where `p` leads, `d` metres further down its run.
 const further = ({ list }, p, d) => {
   let k = p.k

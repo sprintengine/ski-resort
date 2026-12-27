@@ -11,7 +11,8 @@ the last chair goes at 21:00. After that you have one run left.
 
 You can ski at night too. A few runs have floodlights, which come on at dusk, and their lifts go on until 21:00. All the other lifts
 shut at 16:30. On Fresh Paint Mountain it is Watercolour. In Wengen it is Bodmi, a short slope with a drag lift above Grindelwald. In St. Anton the
-Nassereinbahn stays open, and nearly four kilometres of easy runs are lit from its top down to Nasserein.
+Nassereinbahn stays open, and nearly four kilometres of easy runs are lit from its top down to Nasserein. Whistler, Courchevel,
+Mayrhofen and Davos have a lit slope each as well.
 
 At night the piste machines come out as well and comb the runs, and you can see their lamps from across the valley. They stop for
 whoever stands in front of them.

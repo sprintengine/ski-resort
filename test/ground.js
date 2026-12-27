@@ -25,6 +25,7 @@ export async function bring(x, z) {
   for (let r = at(z - 150, north); r <= at(z + 150, north); r++)
     for (let c = at(x - 150, west); c <= at(x + 150, west); c++) {
       const key = `${c}_${r}`
+      if (c < about.first || c >= about.columns || r < 0 || r >= about.rows) continue // nothing lies beyond the edge of the map
       const had = pieces.get(key)
       if (had) {
         // The ones that were used last are kept.

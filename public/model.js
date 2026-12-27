@@ -1,7 +1,7 @@
 // Turning the model round, pointing at its mountains, and flying into the one that is chosen. Nothing is drawn while nothing moves.
 import * as THREE from 'three'
 import { AREAS, summit } from './areas.js'
-import { hit, onBlock } from './carve.js'
+import { crowded, hit, onBlock } from './carve.js'
 import { pad } from './pads.js'
 import { picker, lastTime, remember } from './picker.js'
 import { towards } from './places.js'
@@ -14,6 +14,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
   ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 const IDLE = 0.07, // how fast it turns by itself, in radians a second
+  SWAY = 0.28, // rows of mountains only sway, because from the side they would cover each other. This is how fast that goes to and fro
   FLIGHT = 2.2, // seconds
   FOV = 26,
   PAINTS = 2.2, // seconds for the paint that is new on a map
@@ -136,6 +137,8 @@ export async function model(el, map) {
   }
   cover()
   for (const b of blocks) b.light.blank.value = blank(b.id) ? 1 : 0
+  const many = crowded(blocks)
+  el.classList.toggle('many', many) // the names are short then, and only the one that is pointed at has its numbers
   const canvas = el.querySelector('canvas'),
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }),
     cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 40),
@@ -151,6 +154,7 @@ export async function model(el, map) {
     close = null, // the mountain that you have come close to
     coming = null, // the way there, while the camera is on it
     idle = !map, // until somebody touches it
+    swing = 0, // how long it has swayed
     lit = null,
     node = null, // the place to start that is pointed at
     pressed = null, // the mountain whose name the finger went down on
@@ -278,14 +282,11 @@ export async function model(el, map) {
         [cu, su] = [Math.cos(up), Math.sin(up)],
         [c, s] = [Math.cos(yaw), Math.sin(yaw)],
         way = [s * cu, su, c * cu],
-        seen = all.filter(
-          (n) =>
-            hit(
-              b,
-              n.p.map((v, i) => v + way[i] * 6),
-              way.map((v) => -v),
-            ) > 5.97,
-        ),
+        seen = all.filter((n) => {
+          const from = n.p.map((v, i) => v + way[i] * 6),
+            to = way.map((v) => -v)
+          return !blocks.some((o) => hit(o, from, to) <= 5.97)
+        }),
         flat = seen.map(({ p: [x, y, z] }) => [x * c - z * s, y * cu - (x * s + z * c) * su])
       let apart = 0.2
       flat.forEach((p, i) => flat.slice(i + 1).forEach((q) => (apart = Math.min(apart, Math.hypot(p[0] - q[0], p[1] - q[1])))))
@@ -301,7 +302,7 @@ export async function model(el, map) {
     return best
   }
   const closeUp = () => (made.tall ? 0.8 : 0.52),
-    farUp = () => (made.tall ? 0.88 : 0.45)
+    farUp = () => (made.tall ? 0.88 : many ? 0.64 : 0.45)
   function travel({ yaw, up }) {
     view.spin = view.tip = 0
     idle = false
@@ -400,6 +401,7 @@ export async function model(el, map) {
     if (map) return { over: NAMES, under: NAMES }
     const short = (el.clientHeight || innerHeight) <= 500
     if (close) return short ? { over: 72, under: 94 } : { over: 112, under: 122 }
+    if (many) return short ? { over: 40, under: 84 } : { over: 84, under: 128 }
     return short ? { over: 72, under: 44 } : { over: 108, under: 74 }
   }
   const target = new THREE.Vector3()
@@ -438,6 +440,7 @@ export async function model(el, map) {
           return [(spot.x * 0.5 + 0.5) * w, (0.5 - spot.y * 0.5) * h]
         }),
       )
+    const taken = [] // the names that have their place already, as [left, top, right, bottom]
     blocks.forEach((b, i) => {
       if (close && b !== close) return
       const label = buttons[i],
@@ -467,7 +470,12 @@ export async function model(el, map) {
           open ? 250 : 0,
         )
       }
-      o.style.transform = `translate(${mid}px,${at(label.below)}px) translate(-50%,0)`
+      // In rows a name can come to stand on another one, and then it moves on, away from its mountain.
+      let y = at(label.below)
+      for (const [l, t, right, low] of many && !close ? taken : [])
+        if (mid - half < right && mid + half > l && y < low && y + tall > t) y = label.below ? Math.min(low, h - tall - 4) : Math.max(4, t - tall)
+      taken.push([mid - half, y, mid + half, y + tall])
+      o.style.transform = `translate(${mid}px,${y}px) translate(-50%,0)`
     })
   }
   const put = (p) => {
@@ -640,7 +648,7 @@ export async function model(el, map) {
   const point = () => {
     if (!mouse || finger.dragging || flight) return
     const n = near(mouse.x, mouse.y, NEAR.mouse)
-    const b = n ? blockOf(n) : under(mouse.x, mouse.y)
+    const b = n ? blockOf(n) : (!close && mouse.on) || under(mouse.x, mouse.y)
     light(b, n)
     if (close) el.classList.toggle('over', !!n || (!!b && b !== close))
   }
@@ -669,16 +677,16 @@ export async function model(el, map) {
     } else {
       const turn = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0) + push.x,
         tip = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0) + push.y,
-        slow = idle && !calm.matches ? IDLE : 0
+        slow = !idle || calm.matches ? 0 : many ? IDLE * Math.cos((swing += dt) * SWAY) : IDLE
       if (!finger.down) {
         view.spin += ((turn ? turn * 0.8 : slow) - view.spin) * ease(turn ? 9 : 3.2, dt)
         view.tip += (tip * 0.5 - view.tip) * ease(9, dt)
-        if (!turn && !slow && Math.abs(view.spin) < 0.004) view.spin = 0
+        if (!turn && !(idle && !calm.matches) && Math.abs(view.spin) < 0.004) view.spin = 0
         if (!tip && Math.abs(view.tip) < 0.004) view.tip = 0
         view.yaw += view.spin * dt
         view.up = clamp(view.up + view.tip * dt, 0.25, 1.15)
       }
-      busy = !!(view.spin || view.tip)
+      busy = !!(view.spin || view.tip || slow)
       const nearer = (keys.has('+') ? 1 : 0) - (keys.has('-') ? 1 : 0) + push.in
       if (map && nearer) {
         reach = clamp(reach * Math.exp(-1.6 * nearer * dt), least, whole)
@@ -796,7 +804,7 @@ export async function model(el, map) {
   })
   on(el, 'pointermove', (e) => {
     if (flight) return
-    if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }
+    if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY, on: blocks[buttons.findIndex((b) => b.o.contains(e.target))] }
     if (tips.has(e.pointerId)) tips.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pinch) {
       const now = spread()

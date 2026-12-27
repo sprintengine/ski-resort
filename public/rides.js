@@ -1065,7 +1065,7 @@ export function rides(
     if (!choice || (on?.mode !== 'off' && (sec > choice.until || sec < choice.until - TELLS))) return (choice = null) || ''
     if (!choice.text) {
       const { to, gaze } = choice.from,
-        go = W.begins(W.known(world.runs), ...to, world.height(...to), world.height)
+        go = W.begins(W.around(world.runs, ...to), ...to, world.height(...to), world.height)
       choice.text = W.say(W.choices(go, gaze))
     }
     return choice.text

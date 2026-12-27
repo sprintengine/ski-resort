@@ -357,6 +357,47 @@ export const HERDS = {
     { kind: 'chamois', x: 4088, z: 2540 },
     { kind: 'chamois', x: -4275, z: -1824 },
   ],
+  // There are no ibex or chamois in Canada, so all of them are deer.
+  whistler: [
+    { kind: 'deer', x: -3340, z: -810 },
+    { kind: 'deer', x: -1990, z: -290 },
+    { kind: 'deer', x: -860, z: -370 },
+    { kind: 'deer', x: -1520, z: -2770 },
+    { kind: 'deer', x: -70, z: -2914 },
+    { kind: 'deer', x: 1082, z: -3142 },
+    { kind: 'deer', x: 2226, z: -3586 },
+    { kind: 'deer', x: 2466, z: -410 },
+  ],
+  valleys: [
+    { kind: 'ibex', x: 552, z: 570 },
+    { kind: 'ibex', x: 1956, z: -4064 },
+    { kind: 'ibex', x: 1616, z: 4612 },
+    { kind: 'ibex', x: -3006, z: 7360 },
+    { kind: 'chamois', x: 3912, z: -3824 },
+    { kind: 'chamois', x: -6274, z: 3504 },
+    { kind: 'chamois', x: -1658, z: -2574 },
+    { kind: 'chamois', x: 1056, z: -7954 },
+  ],
+  mayrhofen: [
+    { kind: 'ibex', x: -2687, z: -2279 },
+    { kind: 'ibex', x: -1958, z: -1743 },
+    { kind: 'ibex', x: -3825, z: -1368 },
+    { kind: 'chamois', x: 265, z: -1685 },
+    { kind: 'chamois', x: -1159, z: -761 },
+    { kind: 'chamois', x: -6575, z: 1014 },
+    { kind: 'deer', x: 4779, z: 2663 },
+    { kind: 'deer', x: 1541, z: -1240 },
+  ],
+  davos: [
+    { kind: 'ibex', x: -3080, z: -260 },
+    { kind: 'ibex', x: -3440, z: 1510 },
+    { kind: 'ibex', x: 610, z: 5180 },
+    { kind: 'ibex', x: 2055, z: -10335 },
+    { kind: 'chamois', x: 320, z: -3105 },
+    { kind: 'chamois', x: -2325, z: -4455 },
+    { kind: 'chamois', x: -2655, z: 9375 },
+    { kind: 'chamois', x: 3685, z: -9625 },
+  ],
 }
 // `herds` is a list of { kind, x, z }, each of them a place where `many` live. Without it they are deer, and find places for themselves:
 // that has to use up as many numbers of the mountain's own sequence as it always has, or friends would no longer see the same trees.

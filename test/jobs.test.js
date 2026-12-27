@@ -79,8 +79,9 @@ test('the best time stays, and the stamps come one after the other', () => {
   book = jobs.finish(book, of('bread'), { took: 400, star: false })
   assert.deepEqual(book.done.bread, { n: 2, best: 220, star: true })
   const has = () => jobs.stamps(list, book).filter((s) => s.has).map((s) => s.id) // prettier-ignore
-  assert.deepEqual(has(), [])
   book = jobs.finish(book, of('wet'), { took: 1, star: false })
+  assert.deepEqual(has(), [], 'not before everything is carried')
+  book = jobs.finish(book, of('postcards'), { took: 1, star: false })
   assert.deepEqual(has(), ['carry'])
   book = jobs.finish(book, of('radio'), { took: 1, star: false })
   assert.deepEqual(has(), ['carry', 'hat'])

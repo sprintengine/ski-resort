@@ -430,6 +430,11 @@
     .model > .mountain.lit, .model.close .mountain.mine { opacity: 1 }
     .model > .mountain.away, .model.close .mountain:not(.mine) { opacity: 0; transition-duration: 0.2s }
     .model > .mountain:disabled { pointer-events: none }
+    /* With many mountains there is only room for their names, and the one that is pointed at also has its numbers. */
+    .many:not(.close) > .mountain { padding: 3px 10px }
+    .many:not(.close) > .mountain b { font-size: clamp(18px, 1.75vw, 30px); width: max-content; max-width: 12.5em; margin: auto; white-space: normal; text-wrap: balance }
+    .many:not(.close) > .mountain:not(.lit) :is(em, small, .share) { display: none }
+    .many.over:not(.close) > .mountain:not(.lit) { opacity: 0.4 }
     .model > small { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 11px; opacity: 0.55; pointer-events: none }
     .model .hint { position: absolute; left: 50%; bottom: max(46px, env(safe-area-inset-bottom)); translate: -50% 0; margin: 0; width: max-content; max-width: 90vw; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; text-shadow: 0 1px 3px #1d1546 }
     .model .hint.on { opacity: 0.92 }
@@ -461,6 +466,9 @@
     .close .node.behind.chosen { opacity: 0.5 }
     @media (max-height: 500px) {
       .mountain b { font-size: 19px }
+      .many:not(.close) > .mountain { padding: 2px 3px }
+      .many:not(.close) > .mountain b { font-size: 15px }
+      .many:not(.close) > .node { width: 8px; height: 8px; margin: -4px; box-shadow: 0 0 0 2px #12103acc }
       .mountain em { font-size: 13.5px; margin-top: 2px }
       .mountain small { margin-top: 3px; font-size: 12.5px }
       .mountain .share { height: 5px; margin-top: 5px; max-width: 170px }

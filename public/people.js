@@ -47,6 +47,12 @@ export const PEOPLE = {
       hello: ['White is never white. Look.', 'The shadows are blue until noon.'],
       splat: 'Good. A little more white, there.',
     },
+    {
+      ...{ id: 'kathi', name: 'Käthi', at: 'the Schilthorn', x: -10072, z: 1691, yaw: 1.08, stance: 'folded', prop: 'crate' },
+      look: dressed([31, 10, 24, 20, 1, 2, 25, 11], 2, { hat: true }),
+      hello: ['Two hundred tops, if you count them. I have counted them.', 'The first bit is the steepest. After that it is only steep.'],
+      splat: 'It has come all this way up for that.',
+    },
   ],
   stanton: [
     {
@@ -87,6 +93,123 @@ export const PEOPLE = {
       splat: 'It stays in the picture.',
     },
   ],
+  whistler: [
+    {
+      ...{ id: 'joyce', name: 'Joyce', at: 'the Roundhouse', x: -1111, z: 1118, yaw: -2.3, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([4, 10, 11, 20, 1, 2, 25, 13], 1, { hat: true }),
+      hello: ['The soup is split pea. It has been split pea since the first of December.', 'Two mountains, and one gondola between them. People come in here to argue about which.'],
+      splat: 'This coat was going in the wash on Sunday anyway.',
+      hour: [15.9, 17.2, 'The lifts have gone quiet, and nobody is in line for soup. Sit down a minute.'],
+    },
+    {
+      ...{ id: 'gord', name: 'Gord', at: 'Whistler Peak', x: -1843, z: 2280, yaw: -1.3, stance: 'hips', prop: 'stretcher' },
+      look: dressed([16, 21, 16, 2, 21, 2, 21, 21], 0, { bag: true }),
+      hello: ['It is raining in the village. It is always raining in the village, until you go and look.', 'Nobody grooms the bowls. If you are not sure about one, have a think first.'],
+      splat: 'Sorry. I was standing right where you threw it.',
+    },
+    {
+      ...{ id: 'priya', name: 'Priya', at: 'the Upper Village', x: -1173, z: -3902, yaw: 0.6, stance: 'wide', prop: 'cones' },
+      look: dressed([31, 9, 16, 16, 1, 2, 20, 31], 4),
+      hello: ['Pizza to stop, and chips to go. That is most of skiing.', 'The small ones fall over and laugh. The big ones fall over and look round first.'],
+      splat: 'Lovely throw. Now the same thing, in a snowplough.',
+    },
+    {
+      ...{ id: 'luc', name: 'Luc', at: '7th Heaven', x: 3410, z: -1345, yaw: -1.6, stance: 'leaning', prop: 'shovel' },
+      look: dressed([6, 22, 24, 20, 1, 2, 21, 25], 2, { hat: true }),
+      hello: ['I came out from Québec for one winter. That was nineteen winters ago.', 'It faces south up here. The sun comes to me first, and then to everybody else.'],
+      splat: 'At home we pack them harder.',
+    },
+    {
+      ...{ id: 'doug', name: 'Doug', at: 'Creekside', x: -4058, z: -1556, yaw: 1.3, stance: 'folded', prop: 'crate' },
+      look: dressed([24, 18, 4, 20, 1, 2, 25, 22], 0, { hat: true }),
+      hello: ['The first lifts were down here. The village came later, and it got the shops.', 'It is fifteen hundred metres down from the peak to this box. I have walked it once.'],
+      splat: 'And that was the dry hat.',
+    },
+    {
+      ...{ id: 'louise', name: 'Louise', at: 'Symphony', x: -587, z: 3731, yaw: 0.6, stance: 'painting', prop: 'easel' },
+      look: dressed([5, 6, 1, 20, 1, 2, 10, 13], 3, { hat: true }),
+      hello: ['Everybody hurries through this bowl to get to the next one. So I have it to myself.', 'All of my blue has gone on the shadows. Tomorrow will have to be a grey day.'],
+      splat: 'That corner did need something.',
+    },
+  ],
+  valleys: [
+    {
+      ...{ id: 'odile', name: 'Odile', at: 'the Saulire', x: 1902, z: -4995, yaw: -0.6, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([19, 10, 11, 20, 1, 2, 25, 13], 2, { hat: true }),
+      hello: ['The soup is onion. The cook cries first, so that nobody else has to.', 'One window looks at Courchevel and one at Méribel. I wash them on the same day.'],
+      splat: 'It needs salt.',
+      hour: [15.9, 17.2, 'Now the snow goes the colour of rosé. Nobody may order anything until it is over.'],
+    },
+    {
+      ...{ id: 'etienne', name: 'Étienne', at: 'the Cime Caron', x: -2501, z: 8210, yaw: 2.2, stance: 'hips', prop: 'stretcher' },
+      look: dressed([16, 21, 16, 2, 21, 2, 21, 21], 0, { bag: true }),
+      hello: ['My dog can find anybody under two metres of snow. His own blanket he cannot find.', 'Up here the wind has the right of way.'],
+      splat: 'A very small avalanche. No action needed.',
+    },
+    {
+      ...{ id: 'fernand', name: 'Fernand', at: 'Val Thorens', x: -1120, z: 4676, yaw: -0.95, stance: 'leaning', prop: 'shovel' },
+      look: dressed([24, 22, 22, 20, 1, 2, 21, 25], 1, { hat: true }),
+      hello: ['People ask me where the village ends. It ends where I stop shovelling.', 'We live so high up that even the post arrives out of breath.'],
+      splat: 'Good. And now put it back where you found it.',
+    },
+    {
+      ...{ id: 'margaux', name: 'Margaux', at: 'Courchevel', x: 3740, z: -8614, yaw: 0.8, stance: 'wide', prop: 'cones' },
+      look: dressed([16, 9, 31, 16, 1, 2, 20, 31], 3),
+      hello: ['Forty children, and one whistle. We take turns.', 'The first word that they learn from me is “again”. The second one should be “stop”.'],
+      splat: 'I have a class of six-year-olds who aim better.',
+    },
+    {
+      ...{ id: 'colette', name: 'Colette', at: 'Saint-Martin', x: -6414, z: -4822, yaw: 2.7, stance: 'folded', prop: 'crate' },
+      look: dressed([6, 18, 4, 20, 1, 2, 25, 22], 0, { hat: true }),
+      hello: ['This cheese has been in my cellar for two years. It has never once complained.', 'My cows come up here in June. They walk, and they do not push in the queue.'],
+      splat: 'The cows do that with their tails. It is worse.',
+    },
+    {
+      ...{ id: 'basile', name: 'Basile', at: 'Mont Vallon', x: 1636, z: 1064, yaw: 0.2, stance: 'painting', prop: 'easel' },
+      look: dressed([5, 6, 1, 20, 1, 2, 10, 13], 1, { hat: true }),
+      hello: ['The mountains hold still for me. The clouds I have given up asking.', 'I thin my colours with melted snow. It seems only fair to the picture.'],
+      splat: 'At last, a cloud that comes when it is called.',
+    },
+  ],
+  davos: [
+    {
+      ...{ id: 'ursina', name: 'Ursina', at: 'the Parsennhütte', x: -1321, z: -2834, yaw: 0.84, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([24, 10, 14, 20, 1, 2, 25, 13], 2, { hat: true }),
+      hello: ['A slice of nut cake weighs as much as a ski boot. I cut small ones.', 'There is room by the stove, if you do not mind the socks.'],
+      splat: 'That will be a puddle by the stove in a minute.',
+      hour: [15.9, 17.2, 'They have all gone down. The hills turn pink now, and my coffee stays hot until I have drunk it.'],
+    },
+    {
+      ...{ id: 'reto', name: 'Reto', at: 'the Weissfluh', x: -3490, z: -1112, yaw: -2.81, stance: 'hips', prop: 'crate' },
+      look: dressed([17, 12, 28, 2, 21, 2, 21, 21], 0, { bag: true }),
+      hello: ['I measure the snow every morning. It has never once said thank you.', 'No two snowflakes are the same. I am up to four thousand, and so far it is true.'],
+      splat: 'Wet, coarse and well aimed. I shall note all three.',
+    },
+    {
+      ...{ id: 'menga', name: 'Menga', at: 'Davos Platz', x: -1316, z: 3791, yaw: -2.22, stance: 'leaning', prop: 'shovel' },
+      look: dressed([28, 9, 11, 20, 1, 2, 20, 31], 1, { hat: true }),
+      hello: ['I look after the ice in Davos. It needs cold nights and no advice.', 'Skaters go round in circles. You people only ever go down.'],
+      splat: 'On my ice that would have been a penalty.',
+    },
+    {
+      ...{ id: 'balz', name: 'Balz', at: 'the Schatzalp', x: -1953, z: 2554, yaw: -1.99, stance: 'folded', prop: 'crate' },
+      look: dressed([7, 25, 24, 20, 1, 2, 25, 19], 0, { hat: true }),
+      hello: ['I am the gardener. There are five thousand plants under here, and I know where each one sleeps.', 'Come back in June. I shall be in the same place, and you will not know it.'],
+      splat: 'Not there, please. Those are the primroses.',
+    },
+    {
+      ...{ id: 'flurina', name: 'Flurina', at: 'the Madrisa', x: 1669, z: -8689, yaw: 2.59, stance: 'wide', prop: 'cones' },
+      look: dressed([16, 21, 8, 2, 1, 2, 21, 0], 3, { hat: true }),
+      hello: ['I comb the snow all night. At nine you all come, and by ten nobody would know.', 'From my cab I have seen more sunrises than any cockerel in Klosters.'],
+      splat: 'My machine throws further than that.',
+    },
+    {
+      ...{ id: 'lieni', name: 'Lieni', at: 'the Rinerhorn', x: -1843, z: 10564, yaw: -0.48, stance: 'hips', prop: 'bench' },
+      look: dressed([29, 22, 30, 20, 1, 2, 25, 25], 1, { hat: true }),
+      hello: ['I practise the alphorn up here. It was the neighbours’ idea.', 'Four notes today. The fifth is still somewhere over Sertig.'],
+      splat: 'Lucky. In the horn it would have come out as a low F.',
+    },
+  ],
   home: [
     {
       ...{ id: 'ida', name: 'Ida', at: 'the top', x: 33, z: -831, yaw: 0.2, stance: 'folded', prop: 'bench', stove: true },
@@ -100,6 +223,45 @@ export const PEOPLE = {
       look: dressed([0, 22, 22, 20, 1, 2, 21, 25], 0, { hat: true }),
       hello: ['One chair every few seconds, all day.', 'I have never been up. Somebody has to be down here.'],
       splat: 'One every few seconds, please. Not two.',
+    },
+  ],
+  mayrhofen: [
+    {
+      ...{ id: 'zenzi', name: 'Zenzi', at: 'the Penken', x: 555, z: 321, yaw: 0, stance: 'folded', prop: 'bench', stove: true },
+      look: dressed([12, 31, 14, 20, 1, 2, 25, 6], 1, { hat: true }),
+      hello: ['The cheese is grey because it ought to be. Try it first, and ask me after that.', 'There is bread with cheese, and there is cheese with bread.'],
+      splat: 'Keep it. I have a whole cellar full of cold things.',
+      hour: [15.9, 17.2, 'The cows had this view all summer, and never said a word about it.'],
+    },
+    {
+      ...{ id: 'wastl', name: 'Wastl', at: 'the Horberg', x: 1238, z: -1346, yaw: -0.75, stance: 'hips', prop: 'cones' },
+      look: dressed([16, 27, 28, 2, 1, 2, 21, 27], 2, { hat: true }),
+      hello: ['I comb the snow all night, and by noon you have it in curls again.', 'On the Plumb Line my machine hangs on a rope. You do not.'],
+      splat: 'I will roll that one flat tonight.',
+    },
+    {
+      ...{ id: 'rosina', name: 'Rosina', at: 'the Horbergjoch', x: -2286, z: -2267, yaw: 1.4, stance: 'leaning', prop: 'shovel' },
+      look: dressed([29, 24, 11, 16, 1, 2, 25, 30], 3, { hat: true }),
+      hello: ['Everybody comes up here for the view. I come for the stones.', 'There are garnets in this rock, as red as jam. You only have to look down.'],
+      splat: 'No stone in it. What a pity.',
+    },
+    {
+      ...{ id: 'nandl', name: 'Nandl', at: 'Lanersbach', x: -4872, z: 1929, yaw: 2.36, stance: 'wide', prop: 'crate' },
+      look: dressed([2, 9, 9, 20, 1, 2, 21, 2], 0, { hat: true }),
+      hello: ['Half the valley has the same surname. I go by the dogs.', 'Up with the letters and down with the empty bag. There are worse rounds.'],
+      splat: 'That one needs a stamp.',
+    },
+    {
+      ...{ id: 'hias', name: 'Hias', at: 'the station', x: 5228, z: 103, yaw: -0.75, stance: 'folded', prop: 'crate' },
+      look: dressed([18, 20, 0, 20, 1, 2, 21, 27], 1, { hat: true }),
+      hello: ['The rails are narrow, and so is the train. Only the tall ones have complained.', 'This is where the line ends. From here on it is all uphill.'],
+      splat: 'Not on the platform. I have only just swept it.',
+    },
+    {
+      ...{ id: 'luis', name: 'Luis', at: 'the Ahorn', x: 6208, z: 3865, yaw: -2.1, stance: 'wide', prop: 'bench' },
+      look: dressed([24, 25, 19, 20, 1, 2, 25, 19], 2, { hat: true }),
+      hello: ['My eagle is out. He never says when he will be back.', 'He can see a mouse two kilometres away. Me he has never noticed.'],
+      splat: 'The eagle would have caught it.',
     },
   ],
 }

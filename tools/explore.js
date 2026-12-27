@@ -25,6 +25,16 @@ function goes(height, a, b, most) {
   }
   return true
 }
+// Whether somebody pushes themselves along a road, given as its points: one that hardly climbs, or by no more than 2 m in a hundred.
+const easy = (height, way) => {
+  let up = 0,
+    long = 0
+  way.slice(1).forEach((p, i) => {
+    up += Math.max(0, height(...p) - height(...way[i]))
+    long += hypot(p[0] - way[i][0], p[1] - way[i][1])
+  })
+  return up < Math.max(UP, 0.02 * long)
+}
 // The spots among `dots` from which somebody gets to `to`, by whatever way there is over the snow. It is looked for backwards, from square
 // to square on the fine ground.
 export function approaches(height, to, dots, step = 10) {
@@ -44,8 +54,10 @@ export function approaches(height, to, dots, step = 10) {
   return dots.filter((d) => been.has(`${Math.round((d.x - to.x) / step)} ${Math.round((d.z - to.z) / step)}`))
 }
 // `facts` is a survey from explore.js, and the day begins at `start`. The answer has the runs, lifts, places and spots that were come to,
-// and `how`, which tells the way in words. `from(spot)` lists the dots of the runs from which there is a way to a spot.
-export function search(facts, trains, height, start, from) {
+// and `how`, which tells the way in words. `from(spot)` lists the dots of the runs from which there is a way to a spot. `routes` are those of
+// roads.bin, for a mountain where somebody has to follow the signs through a village to get to the next lift. `walks` are longer ways that are
+// known to go, such as the streets of a village, each as a list of [x, z] in the direction that somebody takes it.
+export function search(facts, trains, height, start, from, routes = [], walks = []) {
   const best = facts.pieces.map(() => Infinity), // how far up each run they have been
     got = { pieces: new Set(), lifts: new Set(), places: new Set(), spots: new Set() },
     how = [],
@@ -83,6 +95,11 @@ export function search(facts, trains, height, start, from) {
         stand(at, at.by)
       }
     })
+    for (const { to, points } of routes)
+      for (const way of [points, points.toReversed()]) {
+        const [a, b] = [way[0], way.at(-1)].map(([x, z]) => ({ x, z }))
+        if (easy(height, way) && near(a, 30)) stand(b, `the way to ${to}`)
+      }
     for (const l of facts.lifts)
       if (!got.lifts.has(l.key))
         l.feet.forEach((f, i) => {
@@ -105,6 +122,10 @@ export function search(facts, trains, height, start, from) {
       got.pieces.add(piece.key)
       for (let j = k; j < end; j += 4) stand(dots[j], name || 'a run')
       stand(dots.at(-1), name || 'a run')
+    }
+    for (const w of walks) {
+      const [[x, z], end] = [w[0], w.at(-1)]
+      if (near({ x, z })) stand({ x: end[0], z: end[1] }, `a walk from ${at.by}`)
     }
   }
   for (const s of facts.spots) {

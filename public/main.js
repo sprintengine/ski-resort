@@ -132,6 +132,7 @@ async function elsewhere() {
   const place = await stream.fetchPlace(),
     world = stream.open(place),
     planned = riding.plan({ ...place.about, stops: area().stops, edge: world.edge }, world.height) // from the coarse map, which is all that there is yet
+  W.forget(place.about.runs)
   riding.stand(planned, world)
   const beams = night.litParts(world.runs),
     masts = night.masts(beams, world.runs, night.room({ ...place, pubs: pubsOf(area().id) }, planned.stands, beams))

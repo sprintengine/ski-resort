@@ -6,7 +6,9 @@ import { AREAS } from './areas.js'
 const GAP = 0.13 // between two blocks
 const FOOT = 0.05 // how much of a block is under its lowest ground
 const ROUND = 0.09 // the radius of the corners of a block
-export const TABLE = 1.62
+const TABLE = 1.62 // the radius of the table, unless the mountains need more room than that
+const AISLE = 0.42 // between two rows of blocks, so that the one behind can be seen over the one in front
+const DEEP = 1.5 // the most that a block measures from front to back when there are rows
 const THICK = 0.07
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -81,6 +83,10 @@ export function onBlock(b, { x, z }) {
     Z = b.z + (m.turned ? b.deep - v : v - b.deep)
   return [X, b.height(X, Z), Z]
 }
+// With more than four mountains the names have no room beside each other any more, so they stand in rows.
+export const crowded = (blocks) => blocks.length > 4
+export const tableOf = (blocks) =>
+  crowded(blocks) ? Math.max(...blocks.map((b) => Math.hypot(Math.abs(b.x) + b.half, Math.abs(b.z) + b.deep))) + 0.12 : TABLE
 // How far a spot is outside a block, or less than nothing when it is inside.
 const outside = (b, x, z) => {
   const u = Math.abs(x - b.x) - b.half + ROUND,
@@ -427,22 +433,24 @@ function table(blocks) {
     index = [],
     R = 36,
     A = 150,
+    wide = tableOf(blocks),
+    more = wide / TABLE, // strokes for a bigger table
     turn = (i) => [Math.cos((i / A) * 2 * Math.PI), Math.sin((i / A) * 2 * Math.PI)]
   for (let r = 0; r <= R; r++)
     for (let i = 0; i <= A; i++) {
       const [c, s] = turn(i),
-        k = under.add([(c * TABLE * r) / R, 0, (s * TABLE * r) / R], { paint: [...WOOD[1], 1] })
+        k = under.add([(c * wide * r) / R, 0, (s * wide * r) / R], { paint: [...WOOD[1], 1] })
       if (r && i < A) index.push(k - A - 1, k - A, k, k, k - A, k + 1)
     }
   for (let i = 0; i <= A; i++) {
     const [c, s] = turn(i)
     let k
-    for (const y of [0, -THICK]) k = under.add([c * TABLE, y, s * TABLE], { n: [c, 0, s], paint: [...WOOD[y ? 3 : 1], 1] })
+    for (const y of [0, -THICK]) k = under.add([c * wide, y, s * wide], { n: [c, 0, s], paint: [...WOOD[y ? 3 : 1], 1] })
     if (i < A) index.push(k - 1, k + 1, k, k, k + 1, k + 2)
   }
   // It was painted while it was turning, so the strokes run round it.
-  for (let k = 0; k < 3000; k++) {
-    const r = TABLE * Math.sqrt(rnd()) * 0.985,
+  for (let k = 0; k < 3000 * more * more; k++) {
+    const r = wide * Math.sqrt(rnd()) * 0.985,
       a = rnd() * 2 * Math.PI,
       [c, s] = [Math.cos(a), Math.sin(a)],
       size = 0.1 + 0.1 * rnd()
@@ -453,11 +461,11 @@ function table(blocks) {
       paint: [...WOOD[(rnd() * 4) | 0], 1],
     })
   }
-  for (let k = 0; k < 900; k++) {
+  for (let k = 0; k < 900 * more; k++) {
     const a = rnd() * 2 * Math.PI,
       [c, s] = [Math.cos(a), Math.sin(a)],
-      lip = k > 600
-    over.add([c * TABLE, lip ? -0.002 : -THICK * rnd(), s * TABLE], {
+      lip = k > 600 * more
+    over.add([c * wide, lip ? -0.002 : -THICK * rnd(), s * wide], {
       n: lip ? [c * 0.6, 0.8, s * 0.6] : [c, 0, s],
       dir: along([-s, 0, c], 0.12),
       size: [0.12, lip ? 0.008 : 0.014 + 0.012 * rnd(), rnd(), 0.9],
@@ -467,11 +475,36 @@ function table(blocks) {
   return { surface: under.done(index), strokes: over.done() }
 }
 
-// Stands the mountains side by side with their front edges in line, or on a tall screen one behind the other.
+// Shares out the mountains over `n` rows, in the order that they have, so that the longest row is as short as it can be.
+function share(maps, n, long) {
+  if (n === 1) return [maps]
+  let best = null
+  for (let k = 1; k <= maps.length - n + 1; k++) {
+    const all = [maps.slice(0, k), ...share(maps.slice(k), n - 1, long)],
+      most = Math.max(...all.map((row) => row.reduce((s, m) => s + long(m) + GAP, -GAP)))
+    if (!best || most < best.most) best = { all, most }
+  }
+  return best.all
+}
+// Stands the mountains side by side with their front edges in line, or on a tall screen one behind the other. When there are many of them
+// they stand in rows, and the first row is at the back, because its mountains are the highest.
 export function lay(maps, tall) {
+  if (crowded(maps)) {
+    const small = maps.map((m) => ({ ...m, span: Math.min(m.span, DEEP) })),
+      rows = share(small, tall ? Math.ceil(maps.length / 2) : 2, (m) => m.wide * m.span),
+      deep = rows.map((row) => Math.max(...row.map((m) => m.span)))
+    let front = -(deep.reduce((s, d) => s + d + AISLE, -AISLE) / 2) - AISLE
+    return rows.flatMap((row, i) => {
+      front += AISLE + deep[i]
+      return line(row, false, front)
+    })
+  }
+  return line(maps, tall, Math.max(...maps.map((m) => m.span)) / 2)
+}
+// One row, with its front edges at `front`.
+function line(maps, tall, front) {
   const long = (m) => (tall ? m.span : m.wide * m.span),
-    all = maps.reduce((s, m) => s + long(m) + GAP, -GAP),
-    front = Math.max(...maps.map((m) => m.span)) / 2
+    all = maps.reduce((s, m) => s + long(m) + GAP, -GAP)
   let from = -all / 2
   return maps.map((m) => {
     const mid = from + long(m) / 2

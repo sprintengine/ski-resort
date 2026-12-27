@@ -44,7 +44,7 @@ export const runOf = (r, flat) => {
     colour: r.colour,
     c: COLOUR[r.colour],
     pts,
-    line: pts.map(([x, z]) => [x, z]),
+    line: pts, // the crowd skis down the middle
     wide,
     w,
   }
