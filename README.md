@@ -52,7 +52,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Skate off fast when you are slow | hold shift |
 | Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
-| Speed up on the far side of a bump, or hop | let go of space |
+| Jump, wherever you are, and speed up as well on the far side of a bump | let go of space |
+| Turn round in the air to ski backwards, or to the front again | tap W twice |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the mouse, or the arrow keys. Escape gives you the pointer back |
 | See yourself from near, from far or from a drone | C |
@@ -103,6 +104,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
+| Turn round in the air to ski backwards, or to the front again | push the left stick up twice |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the globe and the model | the right stick, and the triggers bring them nearer |
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
@@ -274,10 +276,16 @@ Crouch, let go two to four metres before the lip of a jump, and press again in t
 | forward and to the side | Misty 540 or 720 | Truck driver | Daffy |
 
 A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again if there is air
-for it. If you let go early you still come round, but more slowly, so begin early. While you hold a
+for it. If you let go of a flip early you still come round, but more slowly, so begin early. A spin that you let go of may stop half way. While you hold a
 grab, the turn that you are in goes on until it is round. Every flip, a spin, and each different grab or shape in one jump counts as
 a trick, and two of them make the jump worth twice as much, three of them three times, up to five times. The points are yours once
-you have landed. If you come down crooked you only keep half of them, and if you fall they are all gone.
+you have landed. If you come down a little crooked you only keep half of them. More than about 40 degrees off, or with your skis across the way
+that you fly, you catch an edge and fall, and they are all gone.
+
+If you land backwards, you ski on backwards. You steer as you always do, and look over your shoulder. Push forward twice in the air, without the
+trick button, to turn round to the front again, or from the front to the back. You cannot push yourself along backwards, and when you get slow
+you come round to the front by yourself.
+
 The menu has the whole list, with the keys that you have chosen. A board and a sledge have grabs and shapes of their own, on the same
 keys, and the menu shows those of what you ride.
 
