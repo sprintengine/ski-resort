@@ -56,7 +56,7 @@ function dip(gl) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.minFilter = THREE.LinearMipmapLinearFilter
   t.magFilter = THREE.LinearFilter
-  t.anisotropy = RICH.fine ? 4 : 2 // more of it costs a tenth of the snow, and nobody could see it
+  t.anisotropy = RICH.many > 1 ? 8 : RICH.fine ? 4 : 2 // more of it costs a tenth of the snow, and nobody could see it
   look.dabs.value = t
   look.dots.value = tile()
   const scene = new THREE.Scene(),
@@ -145,8 +145,8 @@ function heaven(scene) {
     new THREE.PlaneGeometry(2, 2, 48, 27),
     mat(
       `${BEAMED}uniform mat4 inv;varying vec3 d;varying vec4 ray;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=p.xyz/p.w-cameraPosition;ray=beamed(cameraPosition+normalize(d)*4000.,.7);gl_Position=vec4(position.xy,.99999,1.);}`,
-      `precision mediump float;uniform highp vec3 sun,c_lit,c_shade;${DAB}uniform sampler2D skyT;uniform highp float foc;varying highp vec3 d;varying vec4 ray;
-      vec4 heaven(highp vec2 at){return textureLod(skyT,vec2(at.x*.1591549+.5,(at.y+.4)/1.4),0.);}
+      `precision mediump float;uniform highp vec3 sun,c_lit,c_shade;${DAB}uniform mediump sampler2DArray skyT;uniform vec3 skyAt;uniform highp float foc;varying highp vec3 d;varying vec4 ray;
+      vec4 heaven(highp vec2 at){highp vec2 p=vec2(at.x*.1591549+.5,(at.y+.4)/1.4);return mix(textureLod(skyT,vec3(p,skyAt.x),0.),textureLod(skyT,vec3(p,skyAt.y),0.),skyAt.z);}
       void main(){highp vec3 v=normalize(d);highp vec2 at=vec2(atan(v.x,v.z),v.y);float open=smoothstep(.12,.26,v.y),lod=log2(float(textureSize(dabs,0).x)/(foc*.17453));
       // Round the sun they lie in rings.
       float n=heaven(at).a*3.14159,a=acos(clamp(dot(v,sun),-1.,1.));vec3 e=normalize(vec3(v.z,0.,-v.x)),ring=cross(sun,v);vec2 r=vec2(dot(ring,e),dot(ring,cross(v,e)));vec2 f=vec2(cos(n),sin(n));r/=max(.001,length(r));

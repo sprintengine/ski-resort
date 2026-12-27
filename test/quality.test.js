@@ -23,6 +23,11 @@ test('each step up costs more, and shows more', () => {
   }
   assert.equal(QUALITY.low.close, false)
 })
+test('only the strongest cards draw more dots than the screen has', () => {
+  for (const [k, q] of Object.entries(QUALITY)) assert.equal(q.over > 1, k === 'ultra', k)
+  assert.ok(QUALITY.very.steady && QUALITY.ultra.steady && !QUALITY.high.steady)
+  assert.ok(QUALITY.ultra.least <= 1, 'and a plain screen is never made to have more')
+})
 test('the size of the strokes comes on top of the quality', () => {
   assert.equal(choice('high', 'normal').grain, QUALITY.high.grain)
   assert.ok(choice('high', 'fine').grain < choice('high').grain && choice('high').grain < choice('high', 'coarse').grain)
@@ -34,6 +39,7 @@ test('the size of the strokes comes on top of the quality', () => {
 test('light and paint come with the quality, unless somebody says otherwise', () => {
   const { relief, rays, cast } = QUALITY.ultra
   assert.ok(relief && rays && cast)
+  assert.ok(QUALITY.very.relief)
   for (const k of ['phone', 'hand', 'low', 'medium', 'high']) assert.ok(!QUALITY[k].relief && !QUALITY[k].rays && !QUALITY[k].cast, k)
   assert.equal(choice('ultra', 'normal', 'plain').relief, 0)
   assert.equal(choice('medium', 'normal', 'full').cast, cast)

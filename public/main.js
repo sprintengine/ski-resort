@@ -5,6 +5,7 @@ import * as paint from './paint.js'
 import { fresco } from './fresco.js'
 import { wear as wearing } from './wear.js'
 import { worn as wornBy } from './worn.js'
+import { steady as tripodFor } from './steady.js'
 import { choice, guess, judge, LOOK, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
@@ -202,6 +203,7 @@ const card = () => {
   return c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)
 }
 const wish = new URLSearchParams(location.search)
+let tripod = null // what keeps the picture from glittering, see steady.js
 let tried = {} // what the sandbox changes about the quality
 const DENSE = 1.8 // how many times as many dots there are to a point on a device in the hand
 let quality, sharp, old, mine, others // the last two are your own tracks and those of everybody else
@@ -228,12 +230,13 @@ export function enrich(name, strokes) {
   Object.assign(quality, tried)
   paint.rich(quality)
   if (cast !== quality.cast) flat?.again()
+  if (!quality.steady) tripod?.drop()
   others?.limit(quality.tracks)
   mine?.limit(quality.tracks)
   old?.size(quality.worn)
   sharp = climbing
     ? sharpness(Math.min(devicePixelRatio, step.sharp), step.sharp)
-    : sharpness(Math.min(devicePixelRatio, quality.sharp), quality.least)
+    : sharpness(Math.min(devicePixelRatio * (quality.over ?? 1), quality.sharp), quality.least)
   size()
 }
 // What the address names counts until something is chosen in the menu.
@@ -1829,7 +1832,7 @@ function takePhoto() {
     ),
   )
   gl.setSize(innerWidth, innerHeight, false)
-  draw()
+  draw(true)
   // A graphics card that has just gone away draws nothing, and nobody wants a black photo.
   const black = gl.getContext().isContextLost(),
     blob = new Promise((done) => (black ? done(null) : canvas.toBlob(done, 'image/jpeg', 0.93)))
@@ -2995,7 +2998,8 @@ function aim(body, speed, dt) {
   cam.updateProjectionMatrix()
   cam.updateMatrixWorld()
 }
-function draw() {
+// `still` is for a single picture, which has none before it to be mixed with.
+function draw(still) {
   U.foc.value = page.high / 2 / Math.tan((cam.fov * Math.PI) / 360)
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
@@ -3005,7 +3009,8 @@ function draw() {
   paths.lifts(inflow?.list, outflow?.list)
   old.draw(cam, snowTime)
   flat.draw(cam) // it paints those shadows
-  gl.render(scene, cam)
+  if (quality.steady && !still) (tripod ||= tripodFor(gl)).draw(scene, cam, U.who.value)
+  else gl.render(scene, cam)
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
 // It takes as long as it must, unless a `limit` in seconds is given, and then it fails when that has passed.

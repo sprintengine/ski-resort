@@ -380,6 +380,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
   where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in
   `quality.js` makes the paint thick, so that it catches the sun.
+- `public/steady.js` keeps thin strokes far away from glittering on Very high and Ultra: every picture is drawn a part of a dot to the
+  side of the last one, and mixed with those before it. A photo is drawn without it.
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
   chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
   `public/headroom.js` finds out while you ski what it can do. `public/blocks.js` knows where loose rocks lie.
