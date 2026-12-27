@@ -87,14 +87,14 @@ void main(){
     }
   }
   // Thick paint takes a broad brush, or nobody could see that it is thick. Bare paper keeps its thin lines.
-  ${THICK ? 'impasto=.3;if(dir.x!=0.&&paint.a<=.5&&!thin&&dry>=1.){if(fract(r*23.)<.45)broad=0.;broad*=1.9+1.3*smoothstep(.6,1.,fract(r*13.));l*=1.5;impasto=1.5;}' : ''}
+  ${THICK ? 'impasto=.3;if(dir.x!=0.&&paint.a<=.5&&!thin&&dry>=1.){if(fract(r*23.)<.2)broad=0.;broad*=1.15+.5*smoothstep(.6,1.,fract(r*13.));l*=1.35;impasto=1.7;}' : ''}
   vec2 e=l>.01?d/l:vec2(1.,0.);l=max(l,thin?0.:broad);
   c=vec4(hue,cover);u=vec2(position.x*.5+.5,position.y*.5+.5);if(thin)u=vec2(-1.);
   vec4 near=projectionMatrix*vec4(v.xyz+normalize(-v.xyz)*(isRun()?.014:.004+size.y*.5),1.);
   k.z=near.z/near.w*k.w;
   gl_Position=k;gl_Position.xy+=(e*position.x*l+vec2(-e.y,e.x)*position.y*broad)/res*2.*k.w;
 }`
-const BRUSHED = `${THICK ? '#define RELIEF 2\n#define SMALL 2.,7.' : ''}
+const BRUSHED = `${THICK ? '#define RELIEF 2\n#define SMALL 1.5,5.' : ''}
 uniform sampler2D brush;uniform vec3 sun;varying vec4 c;varying vec2 u;varying float impasto;
 const vec3 c_sun=vec3(1.,.83,.56),c_lit=vec3(1.,.94,.885),c_shade=vec3(.585,.56,.90),c_deep=vec3(.36,.33,.72);
 ${RELIEF}void main(){
