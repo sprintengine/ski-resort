@@ -33,7 +33,9 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy),most=textureSize(now,0)-1;vec3 c=texe
  // Whoever the camera goes along with moves over the snow, and so does their shadow. There the newest picture counts for more.
  vec4 w=here*vec4(vec3(v,z)*2.-1.,1.);float near=who.w*smoothstep(6.,3.,distance(w.xyz/w.w,who.xyz));
  gl_FragColor=vec4(mix(whole(old),c,mix(fresh,.55,near)),1.);}`
-const SHOW = `precision highp float;uniform sampler2D now;void main(){gl_FragColor=vec4(texelFetch(now,ivec2(gl_FragCoord.xy),0).rgb,1.);}`
+// Mixing makes the picture a little soft, and this takes that away again. No dot gets brighter or darker than those round it.
+const SHOW = `precision highp float;uniform sampler2D now;vec3 dot_(int x,int y){return texelFetch(now,clamp(ivec2(gl_FragCoord.xy)+ivec2(x,y),ivec2(0),textureSize(now,0)-1),0).rgb;}
+void main(){vec3 c=dot_(0,0),a=dot_(1,0),b=dot_(-1,0),d=dot_(0,1),e=dot_(0,-1);gl_FragColor=vec4(clamp(c+(c*4.-a-b-d-e)*.14,min(c,min(min(a,b),min(d,e))),max(c,max(max(a,b),max(d,e)))),1.);}`
 
 export function steady(gl) {
   const eye = new THREE.Camera(),
