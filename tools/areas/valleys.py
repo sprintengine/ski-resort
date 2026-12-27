@@ -38,6 +38,9 @@ renamed = {
     'Skicross Jean-Fred Chapuis': 'Skicross',
     'Goitschel': 'Grande Pente',
     'Boulevard Goitschel': 'Boulevard de la Pente',
+    'Rossignol': 'Nightingale',
+    'Jantzen': 'Grand Mélèze',
+    'Jean Pachod': 'Petit Mélèze',
 }
 relief = dict(
     top=(45.2639, 6.5603),
