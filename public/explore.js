@@ -13,6 +13,7 @@ export const BIT = 50, // metres of a run for each bit that is kept
   HINT = 300 // and from a spot at which the map has a cross for it
 const COLS = 128, // of the sheet, and as many rows as that makes
   LAST = 40, // metres before the end of a run that count as the end
+  NEXT = 4, // metres between two dots of a run
   APART = 48, // metres, the size of the cells in which the runs are looked up
   EVERY = { run: 0.1, land: 0.5 } // seconds between two looks
 
@@ -55,9 +56,11 @@ export function survey(area, { runs, places, planned = { lifts: [], trains: { st
       const q = pts[i - 1] || p,
         d = hypot(p[0] - q[0], p[1] - q[1]),
         n = max(1, ceil(d / 12))
-      for (let k = 1; k <= n; k++)
-        dots.push({ x: q[0] + ((p[0] - q[0]) * k) / n, z: q[1] + ((p[1] - q[1]) * k) / n, s: long + (d * k) / n, w: p[2] ?? r.w ?? 15 })
       long += d
+      // The points of a real run lie closer together than anybody needs to know, and there are hundreds of thousands of them.
+      if (i && i < pts.length - 1 && long - dots.at(-1).s < NEXT) return
+      for (let k = 1; k <= n; k++)
+        dots.push({ x: q[0] + ((p[0] - q[0]) * k) / n, z: q[1] + ((p[1] - q[1]) * k) / n, s: long - d + (d * k) / n, w: p[2] ?? r.w ?? 15 })
     })
     const n = max(1, ceil(long / BIT)),
       piece = { i: pieces.length, name, long, n, from: bit, dots, colour: r.c, counts: true }

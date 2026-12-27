@@ -540,17 +540,28 @@ export function obstacles() {
   const solids = [],
     built = solidity(),
     hash = new Map(),
-    key = (t) => (t[0] >> 3) + ',' + (t[2] >> 3),
+    square = (a, b) => a * 8192 + b, // the number of a square. It is asked for so often that putting a text together would take too long
+    key = (t) => square(t[0] >> 3, t[2] >> 3),
     blocks = new Map() // the same as solids, by squares of 16 m
+  const lay = (s) => {
+    for (let a = (s.x - s.reach) >> 4; a <= (s.x + s.reach) >> 4; a++)
+      for (let b = (s.z - s.reach) >> 4; b <= (s.z + s.reach) >> 4; b++) {
+        const k = square(a, b)
+        blocks.has(k) ? blocks.get(k).push(s) : blocks.set(k, [s])
+      }
+  }
   // Whether `hit` says yes to any building near a spot.
   const hits = (x, z, r, hit) => {
     for (let a = (x - r) >> 4; a <= (x + r) >> 4; a++)
-      for (let b = (z - r) >> 4; b <= (z + r) >> 4; b++) for (const s of blocks.get(a + ',' + b) || []) if (hit(s)) return s
+      for (let b = (z - r) >> 4; b <= (z + r) >> 4; b++) for (const s of blocks.get(square(a, b)) || []) if (hit(s)) return s
   }
   // Whatever has been put into `solids` since the last time.
   let known = 0
   const walls = () => {
-    for (; known < solids.length; known++) built.add(solids[known].parts || [solids[known]])
+    for (; known < solids.length; known++) {
+      built.add(solids[known].parts || [solids[known]])
+      lay(solids[known])
+    }
     return built
   }
   return {
@@ -564,12 +575,7 @@ export function obstacles() {
     // Adds buildings to a place that has thousands of them. They are like those in `solids`, but only the near ones are looked at.
     build(list) {
       built.add(list.flatMap((s) => s.parts || [s]))
-      for (const s of list)
-        for (let a = (s.x - s.reach) >> 4; a <= (s.x + s.reach) >> 4; a++)
-          for (let b = (s.z - s.reach) >> 4; b <= (s.z + s.reach) >> 4; b++) {
-            const k = a + ',' + b
-            blocks.has(k) ? blocks.get(k).push(s) : blocks.set(k, [s])
-          }
+      list.forEach(lay)
     },
     plant(trees) {
       for (const t of trees) (hash.get(key(t)) || hash.set(key(t), []).get(key(t))).push(t)
@@ -582,10 +588,10 @@ export function obstacles() {
     clear(x, z, r) {
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++)
-          for (const t of hash.get((x >> 3) + a + ',' + ((z >> 3) + b)) || [])
+          for (const t of hash.get(square((x >> 3) + a, (z >> 3) + b)) || [])
             if (Math.hypot(x - t[0], z - t[2]) < r) return false
-      const close = (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r
-      return !solids.some(close) && !hits(x, z, r, close)
+      walls()
+      return !hits(x, z, r, (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r)
     },
     // Whether a point in the air is inside a building or within `r` of one, or in the crown of a tree if the `trees` count.
     within(x, y, z, r = 1, trees = true) {
@@ -593,7 +599,7 @@ export function obstacles() {
       if (!trees) return false
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++)
-          for (const t of hash.get((x >> 3) + a + ',' + ((z >> 3) + b)) || [])
+          for (const t of hash.get(square((x >> 3) + a, (z >> 3) + b)) || [])
             if (y < t[1] + t[3] && Math.hypot(x - t[0], z - t[2]) < 0.27 * (t[3] - Math.max(0, y - t[1])) + r) return true
       return false
     },
@@ -603,7 +609,7 @@ export function obstacles() {
       if (out) return out
       for (let a = -1; a < 2; a++)
         for (let b = -1; b < 2; b++)
-          for (const t of hash.get((p.x >> 3) + a + ',' + ((p.z >> 3) + b)) || []) {
+          for (const t of hash.get(square((p.x >> 3) + a, (p.z >> 3) + b)) || []) {
             const dx = p.x - t[0],
               dz = p.z - t[2],
               d = Math.hypot(dx, dz) || 0.01,

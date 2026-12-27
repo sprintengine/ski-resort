@@ -82,6 +82,8 @@ export function lane(run) {
   return (run.lane ??= run.line.map((p, i) => {
     const wide = run.wide?.[i] ?? run.w,
       off = run.pts[i] ? hypot(p[0] - run.pts[i][0], p[1] - run.pts[i][1]) : 0
+    // The third number of a line of its own is a share of the width, but in the points of the run it is the width itself.
+    if (p === run.pts[i]) return [p[0], p[1], Math.max(0, wide - EDGE)]
     return [p[0], p[1], Math.max(0, Math.min(wide * (p[2] ?? 1), wide - off) - EDGE)]
   }))
 }
