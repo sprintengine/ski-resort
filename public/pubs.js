@@ -20,6 +20,9 @@ export const PUBS = {
     { name: 'The Melted Fondue', x: 5333.9, y: -165.8, z: -5712.6, yaw: -1.91 },
     { name: 'The Singing Kettle', x: 5522.0, y: -162.9, z: -5731.3, yaw: -1.34 },
     { name: 'The Cosy Fox', x: -3312.4, y: 78.2, z: -2368.7, yaw: -2.65 },
+    { name: 'The Upside-Down Goggles', x: -8447.3, y: 1464.6, z: 1173.5, yaw: -2.80 },
+    { name: 'The Sleepy Chough', x: -6560.9, y: 636.0, z: 1025.6, yaw: -2.03 },
+    { name: 'The Yawning Cuckoo', x: -5498.1, y: 431.5, z: 1415.4, yaw: 2.36 },
   ],
   stanton: [
     { name: 'The Dancing Boots', x: 3915.9, y: 209.1, z: 1282.6, yaw: -0.94 },

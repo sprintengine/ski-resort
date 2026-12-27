@@ -47,6 +47,12 @@ export const PEOPLE = {
       hello: ['White is never white. Look.', 'The shadows are blue until noon.'],
       splat: 'Good. A little more white, there.',
     },
+    {
+      ...{ id: 'kathi', name: 'Käthi', at: 'the Schilthorn', x: -10072, z: 1691, yaw: 1.08, stance: 'folded', prop: 'crate' },
+      look: dressed([31, 10, 24, 20, 1, 2, 25, 11], 2, { hat: true }),
+      hello: ['Two hundred tops, if you count them. I have counted them.', 'The first bit is the steepest. After that it is only steep.'],
+      splat: 'It has come all this way up for that.',
+    },
   ],
   stanton: [
     {

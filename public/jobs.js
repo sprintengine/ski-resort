@@ -59,6 +59,15 @@ export const JOBS = {
       late: 'It is dry now, and I like it. Thank you',
       fell: 'Smudged. It looks more like snow now. Leave it like that',
     },
+    {
+      ...{ id: 'postcards', name: 'Post from the top', kind: 'carry', from: 'kathi', to: { x: -5870, z: 1641, r: 7, yaw: 1.6, name: 'The bench' }, item: 'letters', par: 900 },
+      ask: 'Everybody writes a postcard up here, and nobody takes them down. Would you leave them on the bench in Mürren?',
+      on: 'The bench is in Mürren, close to the cable car. The way there begins with the black run from the top.',
+      note: 'A note lies on the bench',
+      thanks: 'All twenty. The post goes at five. Thank you',
+      late: 'They will go tomorrow. Nobody is in a hurry with a postcard. Thank you',
+      fell: 'The ink has run a little. They will say that it snowed. Thank you',
+    },
   ],
   stanton: [
     {
