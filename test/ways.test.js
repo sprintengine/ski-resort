@@ -287,7 +287,7 @@ test('everybody who gets off comes to a place that is clear, with the snow falli
       q = W.setsOff(off, { side: loop ? 1 : 0 }),
       on = { floor: (s, x, z) => height(x, z), normal: (s, x, z) => world.normal(x, z) }
     for (let t = 0, done = false; !done; t += 1 / 60) {
-      assert.ok(t < 14, `${who}: is still not free`)
+      assert.ok(t < (off.foot ? 20 : 14), `${who}: is still not free`) // on foot out of a cabin, and with a stop to put the skis on
       done = W.moveOff(q, me, 1 / 60, REST, on)
       // Out of a house or off a platform the way goes through the door, which is shut to everybody else.
       if (q.d > (loop ? 1.5 : end.lane.far[2] + 1.5)) assert.equal(world.wall(me.p.clone(), 0.4), null, `${who}: goes through something after ${q.d} m`)

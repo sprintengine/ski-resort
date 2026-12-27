@@ -291,8 +291,8 @@ const LEANS = 33,
   BRAKES = LEANS,
   FALLS = LEANS * 2,
   STILL = FALLS + FALL * 2,
-  // On a chair, behind a bar, waiting on foot, with their things beside them in a cabin, and at rest beside a run.
-  STILLS = { sit: { sit: 1 }, stand: { crouch: 0.07 }, walk: { crouch: 0.07, walk: 1 }, carry: { crouch: 0.05, carry: 1 }, rest: { crouch: 0.07, rest: 1 } },
+  // On a chair, behind a bar, waiting on foot, with their things beside them in a cabin, walking with them, and at rest beside a run.
+  STILLS = { sit: { sit: 1 }, stand: { crouch: 0.07 }, walk: { crouch: 0.07, walk: 1 }, carry: { crouch: 0.05, carry: 1 }, haul: { carry: 1, pole: 1, stride: 0.05 }, rest: { crouch: 0.07, rest: 1 } },
   ROW = Object.fromEntries(Object.keys(STILLS).map((how, i) => [how, STILL + i])),
   BLOCK = STILL + Object.keys(STILLS).length,
   // Beginners on skis are in a snowplough, those on a board slide down across the hill, and on a sledge both heels are in the snow.
@@ -406,7 +406,7 @@ function show(o) {
   const what = pack.sees(o.x, o.y, o.z)
   if (!what) return
   o.d = hypot(o.x - cam.position.x, o.y + 1 - cam.position.y, o.z - cam.position.z)
-  if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01))) close.push(o)
+  if (what === 2 && o.d < 80 && (!o.how || (o.how === 'walk' && o.push > 0.01) || (o.how === 'haul' && (o.push > 0.01 || o.carry < 1)))) close.push(o)
   else paintOne(o, (o.own = false))
 }
 // A place in a strip of poses, from 0 to 1, lies between two of its rows.
@@ -424,8 +424,11 @@ function paintOne(o, own) {
     s = Object.assign(shown_, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, n: o.n, look: o.outfit, kind, roll: 0, next: 0, blend: 0 })
   s.there = (o.there ?? 1) * clamp((d - 1.6) / 1.4, 0, 1) * clamp((1450 - d) / 200, 0, 1) // a helmet right at the eye would fill the picture
   if (how) {
-    s.row = block + ROW[how]
-    if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: o.push, stride: o.stride, walk: 1 }, kind)
+    // Whoever has it in their hands stands with it as in a cabin when they wait, and is on it again when they have put it on.
+    const { carry = 1, push } = o,
+      hauls = how === 'haul'
+    s.row = block + ROW[!hauls ? how : carry < 0.5 ? 'stand' : push > 0.3 ? how : 'carry']
+    if (own) pose((s.row = FIRST + live++), { goofy, crouch: 0.08, pole: push, stride: o.stride, ...(hauls ? { carry } : { walk: 1 }) }, kind)
   } else {
     const { p } = o
     if (o.doll && own) {
@@ -540,7 +543,7 @@ function moveCrowd(sec, taken) {
       all.push(o)
     } else if (Math.abs(o.aside) > 0.01) swerve(o, p, players, sees.dt) // or they would jump back
     o.goofy = o.side < 0
-    if (d < reach) follows(o, p, snowTime, d < 25, d)
+    if (d < reach && !o.how) follows(o, p, snowTime, d < 25, d)
     else if (o.trail.last) o.trail = newTrail()
     show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw }))
   }
@@ -1222,13 +1225,14 @@ function report(now) {
 }
 // A friend in a queue does not say how far they are in their stride, so that comes from how far they get. Nobody walks that fast on the way
 // in and on the way off, where they glide.
-function onFoot(f, p, last, dt) {
+// `gear` is how much of what they ride is in their hands.
+function onFoot(f, p, last, dt, gear = 0) {
   const gone = Math.min(0.3, Math.hypot(p.x - last.x, p.z - last.z)),
     glides = gone > 3.9 * dt && gone < 9 * dt
   f.steps += gone / 1.6
   f.push = mix(f.push || 0, gone > 0.004 && !glides ? 1 : 0, 0.12)
   f.foot = mix(f.foot ?? 1, glides ? 0 : 1, 0.12)
-  return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps }
+  return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps, carry: gear }
 }
 // How fast a friend goes who has come this far since the last picture. Whoever was put elsewhere, or whose reports were held up for a
 // moment, has not skied there, and must not run into anybody with that speed.
@@ -1249,7 +1253,7 @@ function showFriends(now, dt) {
     if (seat) p.copy(f.o.position)
     else if (flags & ELSEWHERE) {
       stand(f.o, p, V(0, 1, 0), yaw)
-      f.o.pose(onFoot(f, p, last, dt))
+      f.o.pose(onFoot(f, p, last, dt, rides?.gearOf(f.reports.at(-1).s.slice(4, 9))))
     } else if (flags & FALLEN) {
       if (!f.doll) f.doll = ragdoll(f.o, (f.v || V()).clone().clampLength(0, 30), world, false, 0, flags & HIT ? 0.4 : 0)
       f.doll.hip.lerp(p, ease(1.2, dt))
@@ -2695,6 +2699,7 @@ function frame(now) {
       brake: look.brake,
       sprint: me.sprint * me.poling, // whoever is as fast as they can be sits down on their sledge
       walk: look.walk,
+      carry: queues && !wait ? queues.gear || 0 : 0,
       roll: look.roll,
       skid: look.skid,
       pole: me.poling,
@@ -2872,7 +2877,7 @@ function aim(body, speed, dt) {
       seated = queues?.mode === 'lane' && queues.s < 6, // soon
       arm = seated
         ? { ...view.arm, room: 5, beside: 1 }
-        : { ...view.arm, room, over: (wait || rides?.on) && !off ? 1.9 : 0 }
+        : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
     else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
   }

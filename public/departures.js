@@ -99,8 +99,9 @@ function timed(way, level, height, clear) {
   return { T: Float32Array.from([...first, ...T]), count: count + 1, long: (count - 4) * STEP, level, slow: min(1, (SLIDE * STEP) / hypot(T[4] - T[0], T[5] - T[1])) }
 }
 
-// `tops` are the places where people get off, as { off, v, from, got }: the way off, how fast they are when they come to the point `from` metres
+// `tops` are the places where people get off, as { off, v, from, got, afoot }: the way off, how fast they are when they come to the point `from` metres
 // along it, and `got(secs)`, which lists everybody who has come there in the last `secs` seconds as { key, pair, outfit, side, ago }.
+// Where they walk out first, `afoot(secs)` says how far along it they are and how much of what they ride is in their hands, as [metres, gear].
 // `step` calls `show` with everybody who is on their way, with where they are in `p`, as it is for the people of crowd.js.
 export function departures({ tops, runs, height, clear, sure = () => true }) {
   const open = runs.filter((r) => r.name !== 'shelf'),
@@ -134,10 +135,12 @@ export function departures({ tops, runs, height, clear, sure = () => true }) {
   }
   // Where somebody is `t` seconds after they got off, and which way it goes there: [x, z, dx, dz].
   function place(o, t, to) {
-    const { off, v, from } = o.top,
-      d = from + slid(max(0, t), v),
+    const { off, v, from, afoot } = o.top,
+      [d, gear] = afoot ? afoot(max(0, t)) : [from + slid(max(0, t), v), 0],
       { p, way } = o
     p.still = 0
+    p.gear = gear
+    p.d = d
     if (d <= off.long) {
       const at = besideWay(off, d, o.seat)
       to[0] = at.x
@@ -216,7 +219,7 @@ export function departures({ tops, runs, height, clear, sure = () => true }) {
           { p } = o
         place(o, t, B)
         const [x, z, dx, dz] = B,
-          { still, off, room } = p,
+          { still, off, room, gear } = p,
           d = hypot(x - eye.x, z - eye.z)
         if (still < 1) o.rest = t
         const over = t - (o.rest ??= t - o.stays) >= o.stays // they have stood there for as long as they meant to
@@ -243,6 +246,7 @@ export function departures({ tops, runs, height, clear, sure = () => true }) {
           o.trail = newTrail()
           continue
         }
+        Object.assign(o, { how: gear ? 'haul' : '', carry: gear, push: gear === 1 ? 1 : 0, stride: p.d / 1.6 })
         place(o, t - D, A)
         place(o, t + D, C)
         // Somebody who does not move still faces some way.

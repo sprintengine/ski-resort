@@ -181,8 +181,9 @@ export const yields = (d) => 0.75 * smooth((3 - Math.abs(d)) / 1.8)
 export const WALK = 3.4 // how fast a player moves up, in metres a second
 // The first chair that a player who stands `s` metres back can have, behind everyone who is ahead of them. Someone
 // who has missed a chair keeps their place, so whoever stands beside them by now has to step back.
-export function ticketFor(l, s, now, crowd, held, missed = false) {
-  let t = Math.ceil(now + 0.4 + (s / (WALK - 0.6)) * PACE)
+// `late` is how many seconds they need for something else on the way, such as taking their skis off.
+export function ticketFor(l, s, now, crowd, held, missed = false, late = 0) {
+  let t = Math.ceil(now + 0.4 + (s / (WALK - 0.6) + late) * PACE)
   for (const c of crowd) if (c.ticket > now && whereIs(l, c, now) < s + (missed ? -0.8 : 0.5)) t = Math.max(t, c.ticket + 1)
   while (held.has(t * l.side)) t++
   return t
