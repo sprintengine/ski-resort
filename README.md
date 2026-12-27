@@ -114,7 +114,7 @@ The way back to the top of the last lift that you took is on the map and in the 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
 The frame limit goes as high as your screen does, because a browser draws no more often than that.
-It begins at 60, because more than that makes a laptop hot.
+It begins at 60, because more than that is a lot more work and hardly anybody sees it.
 
 A browser holds the sound back until you click or press a key once.
 

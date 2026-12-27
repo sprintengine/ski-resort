@@ -2521,7 +2521,7 @@ function frame(now) {
       climb(headroom.look(room, { gap, dt: taken, limit: limit(), quiet: !!(ride || rides?.on || doll || waits()), cost: costs }))
       if (room.held !== held) note(true)
       if (room.hot && !hot && settings.get('graphics.fps') > 30)
-        tell('Is it getting warm? A frame limit of 30 keeps it cooler, and the battery lasts longer. It is in the settings')
+        tell('A frame limit of 30 runs more evenly here, and the battery lasts longer. It is in the settings')
     } else {
       const before = sharp.at
       sharp = judge(sharp, gap, limit())
