@@ -52,6 +52,7 @@ const RING = `<svg viewBox="0 0 100 100"><g>${[0.1, 2.2, 4.3].map((a) => stroke(
 //   always(x, z)   those whom nothing knocks over, and `says(who)` is for what one of them has to say about it
 //   beside         everybody else who is close by and has no number: on the way to a lift or from it, and in a queue
 //   guests(x, z)   and those in front of a pub
+//   floor(o, v, close)   knocks over somebody who only stands there
 //   splash(p, v)   a ball that bursts on somebody
 export function snowballs(scene, world, game) {
   const { me, friends, nearby, beside, cam, page, clash } = game,
@@ -98,8 +99,8 @@ export function snowballs(scene, world, game) {
     list.length = 0
     for (const o of nearby) if (o.there > 0.5) list.push({ who: o, numbered: true, lies: !!o.p.down, ...chest(o) })
     for (const o of beside) if ((o.there ?? 1) > 0.5) list.push({ who: o, lies: !!o.p?.down, ...chest(o) })
-    for (const o of game.guests(me.p.x, me.p.z)) list.push({ who: o, ...chest(o) })
-    for (const o of game.always(me.p.x, me.p.z)) list.push({ who: o, ...chest(o) })
+    for (const o of game.guests(me.p.x, me.p.z)) list.push({ who: o, lies: !!o.p?.down, ...chest(o) })
+    for (const o of game.always(me.p.x, me.p.z)) list.push({ who: o, lies: !!o.p.down, ...chest(o) })
     if (clash.shared())
       for (const f of friends.values())
         if (f.p && f.flags & OPENBALL && !(f.flags & (FALLEN | ELSEWHERE))) list.push({ who: f, friend: true, ...chest(f.p) })
@@ -205,14 +206,15 @@ export function snowballs(scene, world, game) {
       waiting = { who, left: WAITS, at }
       return
     }
+    if (who.p?.down) return shout('Already down!', at, false, who)
     if (who.rock) {
-      who.rock(0.7)
+      // Somebody with a name, who has something to say about it.
+      if (!game.floor(who.as || who, v, 7)) who.rock(0.7)
       shout('Splat!', at, false, who)
       return game.says(who)
     }
-    if (who.p?.down) return shout('Already down!', at, false, who)
     const numbered = game.crowd[who.i] === who,
-      falls = numbered ? clash.fells(who, sec, v.x, v.z, 7) : !!who.p && clash.trips(who, v.x, v.z, 7)
+      falls = numbered ? clash.fells(who, sec, v.x, v.z, 7) : clash.trips(who, v.x, v.z, 7)
     if (!falls) who.shaken = 1
     if (!falls && who.hit) return shout('Off the shoulder', at, false, who) // so soon after the last one
     count()

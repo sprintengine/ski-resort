@@ -2,6 +2,7 @@
 // back, and what lies somewhere and has to be found. Each thing is drawn once and shared.
 import * as THREE from 'three'
 import { TORSO } from './body.js'
+import { strays } from './dolls.js'
 import { beam, brushed, model, pillow, pipe, place, sheet, spin } from './shapes.js'
 import { skier } from './skier.js'
 
@@ -190,7 +191,7 @@ export async function folk(scene, world, people, { benches = [], breathe = async
         ...{ who, body, yaw, wave: 0, waves: 0, shaken: 0, gaze: 0, met: false, time: x * 0.37 },
         beside: still([place(once(prop, () => [...pennant(), ...PROPS[prop]()], 0.35, 0.06, 2.2), 18)], x, z, yaw),
       }
-    if (HELD[prop]) body.add(place(once(`${prop} in the hand`, HELD[prop], 0.25, 0.04, 2), 10))
+    if (HELD[prop]) body.add((o.held = place(once(`${prop} in the hand`, HELD[prop], 0.25, 0.04, 2), 10)))
     body.visible = false
     scene.add(body)
     solid(x, z, 0.7, 0.7, 1.8)
@@ -218,7 +219,8 @@ export async function folk(scene, world, people, { benches = [], breathe = async
   const here = new THREE.Matrix4()
   const api = {
     // `eye` is where the picture is seen from, `you` the skier, and `talks` the one who has something to say now.
-    step(you, eye, dt, talks) {
+    // `falls` draws whoever lies in the snow, as `draws` in dolls.js does.
+    step(you, eye, dt, talks, falls = null) {
       bumped += dt
       const settle = bumped > 0.5 // the ground gets finer as you come near
       if (settle) bumped = 0
@@ -254,6 +256,21 @@ export async function folk(scene, world, people, { benches = [], breathe = async
         o.wave += ((o.waves > 0 && talks !== who.id ? 1 : 0) - o.wave) * ease(7, dt)
         body.position.set(who.x, world.height(who.x, who.z), who.z)
         body.quaternion.setFromAxisAngle(UP, o.yaw)
+        // `as` is how the snowballs know them.
+        const { as } = o
+        if (as) {
+          const at = { x: who.x, z: who.z, yaw: o.yaw }
+          strays(as, at)
+          Object.assign(as, { x: at.x, z: at.z, y: world.height(at.x, at.z), yaw: at.yaw, n: world.normal(at.x, at.z), body })
+          if (o.held) o.held.visible = !as.fall
+          if (as.fall) {
+            body.fine(far < FINE)
+            o.posed = false
+            if (falls?.(as, body, at.yaw)) continue
+            body.position.set(at.x, as.y, at.z)
+            body.quaternion.setFromAxisAngle(UP, at.yaw)
+          }
+        }
         // Whoever is run into rocks on their feet for a moment, and that is all.
         if (o.shaken > 0) {
           o.shaken = Math.max(0, o.shaken - dt / 0.9)

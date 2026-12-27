@@ -86,8 +86,8 @@ const EVENTS = {
   },
   down(me, [bot, at, dx, dz, version], group, t) {
     if (!whole(bot, 4095) || !whole(version, 1e6) || !small(40, dx, dz)) return false
-    if (!Number.isFinite(at) || Math.abs(at - (t - group.began / 1000)) > 3 || t - (group.fell.get(bot) ?? -1e9) < 20) return false
-    return again(me.did, 'down', t, 1) && again(group.fell, bot, t, 20)
+    if (!Number.isFinite(at) || Math.abs(at - (t - group.began / 1000)) > 3 || t - (group.fell.get(bot) ?? -1e9) < 5) return false
+    return again(me.did, 'down', t, 1) && again(group.fell, bot, t, 5)
   },
 }
 const LENGTHS = { hit: 5, throw: 9, ball: 4, down: 6 } // with the name in front
