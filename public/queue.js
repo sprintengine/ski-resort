@@ -116,23 +116,68 @@ export function coming(now, side, secs, hours = BY_DAY) {
   }
   return out
 }
+// In which order people come to a lane.
+const order = (p) => p.came + p.after / 10
+// Takes a ticket for a player, who is `s` metres back. Nobody who is behind them by now gets a chair before them, and `held.behind` says who that
+// is, for good: whoever had to wait would otherwise be gone with a chair that has left. `was` is what this gave them before, for whoever
+// has missed a chair and keeps their place.
+export function take(held, l, s, now, crowd, ticket, was = null) {
+  const first = was?.first ?? Math.min(now, ...crowd.filter((c) => c.ticket > now && whereIs(l, c, now) >= s + 0.5).map((c) => order(c.p))),
+    mine = { side: l.side, ticket, first }
+  held.add(ticket * l.side)
+  ;(held.behind ??= []).push(mine)
+  return mine
+}
+// Keeps the people of a lane from walking through a player in it, and through each other. `me` is the player, as { s, first }, or null. It is asked
+// about one after the other, from the front backwards: `least` is how far back somebody has to stay, and `stands` is told where they are.
+export function file(l, me) {
+  let last = -1e9,
+    gap = 0
+  return {
+    least(c, want) {
+      if (me && order(c.p) >= me.first) {
+        if (me.s + GAP > last + gap) [last, gap] = [me.s, GAP]
+        me = null
+      }
+      // Nobody is sent back up the slope, where they would be out of the queue.
+      return Math.max(want, Math.min(last + gap, l.far.at(-1)))
+    },
+    stands: (s) => ([last, gap] = [s, 1.2]),
+  }
+}
 // The people in one lane around chair `now`, each with a chair. `held` has the tickets that players hold, and anyone
-// who would have had one of those takes a later chair.
+// who would have had one of those takes a later chair, as does whoever is behind a player.
 export function people(now, side, held, hours = BY_DAY) {
-  const out = []
+  const out = [],
+    after = (held.behind || []).filter((m) => m.side === side)
   let last = -1e9
   for (const p of comers(Math.floor(now / chairsOf(hours)), side, hours)) {
     if (p.came > now) break
     let ticket = Math.max(p.chair, last + 1)
+    for (const m of after) if (order(p) >= m.first) ticket = Math.max(ticket, m.ticket + 1)
     while (held.has(ticket * side)) ticket++
     last = ticket
     out.push({ p, ticket })
   }
   return out
 }
+// Those of `all`, the people of one lane, who got off at the top in the last `secs` seconds. `rides` is how long they sit, and `stood` for how
+// long the lift has been standing still since.
+export function arrived(all, now, side, rides, secs, stood = 0) {
+  const out = []
+  for (let i = all.length - 1; i >= 0; i--) {
+    const { p, ticket } = all[i],
+      ago = (now - ticket) / PACE - rides + stood
+    if (ago > secs) break
+    if (ago >= 0) out.push({ key: `${p.came} ${p.after} ${side}`, pair: ticket, outfit: p.outfit, side, ago })
+  }
+  return out
+}
 // How far back from the seat one of them is.
 export const whereIs = (l, { p, ticket }, now) =>
   Math.max(due(l, ticket - now), l.far.at(-1) + p.after * 2.5 - ((now - p.came) / PACE) * SKI)
+// How far somebody in the lane steps aside, away from the other lane, for a player who comes back out past them. `d` is how far apart they are.
+export const yields = (d) => 0.75 * smooth((3 - Math.abs(d)) / 1.8)
 export const WALK = 3.4 // how fast a player moves up, in metres a second
 // The first chair that a player who stands `s` metres back can have, behind everyone who is ahead of them. Someone
 // who has missed a chair keeps their place, so whoever stands beside them by now has to step back.

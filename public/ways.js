@@ -703,27 +703,17 @@ export const setsOff = (way, { side = 0, sits = false, at = null, t = 0 } = {}) 
 })
 export const PAST = 1.8
 export const RISE = 0.5 // how many seconds it takes to get up from the seat
-// How far somebody has come on their way off after so many seconds, and how fast they are.
-const GAIN = 1.2,
-  HELD = (SLIDE - 2) / GAIN
-export const slid = (t) => (t < HELD ? 2 * t + (GAIN / 2) * t * t : ((2 + SLIDE) / 2) * HELD + SLIDE * (t - HELD))
+// How far somebody has come on their way off after so many seconds, if they begin it `v` metres a second fast.
+const GAIN = 1.2
+export const slid = (t, v = 2) => {
+  const gains = (SLIDE - v) / GAIN
+  return t < gains ? v * t + (GAIN / 2) * t * t : ((v + SLIDE) / 2) * gains + SLIDE * (t - gains)
+}
 // Two who come together keep apart: this is how far beside the way each of them goes.
 export function besideWay(way, d, side) {
   const { x, z, yaw } = way.spot(d),
     o = side * mix(0.55, 0.8, clamp(d / 6, 0, 1))
   return { x: x - cos(yaw) * o, z: z + sin(yaw) * o, yaw }
-}
-// Where a stranger is who got off so many seconds ago, or nothing once they are away. They go the same way as you do, and on.
-export function leaving(way, side, secs) {
-  const d = slid(secs),
-    on = d - way.long
-  if (on > 14) return null
-  const p = besideWay(way, d, side)
-  if (on > 0) {
-    p.x += sin(p.yaw) * on
-    p.z += cos(p.yaw) * on
-  }
-  return p
 }
 // Which way to look while on it.
 export const looks = ({ way, d }) => (d < way.look ? way.spot(d + 3).yaw : way.gaze)

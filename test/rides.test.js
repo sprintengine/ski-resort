@@ -36,7 +36,8 @@ const { area } = await import('../public/areas.js'),
   { needed } = await import('../public/railway.js'),
   { air, gone, TRIPS, trodden } = await import('../public/ropeway.js'),
   { newSkier, step } = await import('../public/ski.js'),
-  { onLift, tops } = await import('../public/ways.js')
+  { onLift, tops } = await import('../public/ways.js'),
+  { spot } = await import('../public/queue.js')
 const { id, stops } = area(),
   WENGEN = id === 'wengen'
 const told = []
@@ -94,6 +95,37 @@ function skisOn(me, what) {
 }
 const name = (l) => `${l.id} ${l.way.name}`
 
+test('whoever comes up behind you in a queue waits there, and does not walk through you', async () => {
+  let many = 0
+  for (const l of planned.lifts.filter((l) => l.loop).slice(0, 12))
+    for (const from of [700, 797, 894, 991]) {
+      await bring(l.low.x, l.low.z)
+      const me = comes(l.lanes[from % 2])
+      let t = from
+      assert.ok(api.enter(me, t), name(l))
+      const behind = new Set(),
+        { lane } = api.on // which may be the other one, where it is shorter
+      for (let i = 0; i < 500 && api.on && api.on.mode !== 'ride'; i++, t += 0.05) {
+        api.step(me, t, 0.05, {}, rig)
+        api.update(t, me.p, 0.05)
+        if (i < 20 || api.on?.mode !== 'lane') continue // they step back first if you ski in right in front of them
+        for (const o of api.folk) {
+          if (o.how !== 'walk' || o.s === undefined) continue
+          // Those in the other lane stand right beside you.
+          const at = spot(lane, o.s)
+          if (Math.hypot(o.x - at.x, o.z - at.z) > 0.1) continue
+          if (o.s > api.on.s) behind.add(o)
+          if (!behind.has(o)) continue // you may ski up close to whoever is ahead
+          const d = Math.hypot(o.x - me.p.x, o.z - me.p.z)
+          many++
+          assert.ok(o.s > api.on.s, `${name(l)}: somebody has gone past after ${i / 20} s`)
+          assert.ok(d > 0.9, `${name(l)}: ${d} m from somebody after ${i / 20} s`)
+        }
+      }
+      api.drop()
+    }
+  assert.ok(many > 1000, `${many}`)
+})
 test('nothing on the map is too near its edge, and a lift that stands twice in the survey is there once', () => {
   assert.deepEqual(planned.without, [])
   if (!WENGEN) return

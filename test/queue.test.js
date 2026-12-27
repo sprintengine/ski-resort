@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAY, EMPTIES, liftOpen, liftSeconds, NIGHT, untilLast } from '../public/clock.js'
-import { due, gateAt, lane, mouthAt, PACE, people, spot, ticketFor, WALK, whereIs } from '../public/queue.js'
+import { due, file, gateAt, lane, mouthAt, PACE, people, spot, take, ticketFor, WALK, whereIs } from '../public/queue.js'
 
 const none = new Set()
 const chairAt = (sec) => liftSeconds(sec) * PACE
@@ -33,6 +33,46 @@ test('a player waits behind those ahead, and whoever comes later waits behind th
   const after = people(now + 3, -1, new Set([-mine]))
   assert.ok(!after.some((c) => c.ticket === mine))
   assert.ok(mine - now < 14, `${mine - now} chairs is too long to wait`)
+})
+test('nobody behind a player goes past them, however slowly they come, and nobody vanishes for it', () => {
+  for (const side of [-1, 1])
+    for (let from = 60; from < 1500; from += 47)
+      for (const pace of [WALK, 1.6]) {
+        const l = lane(side),
+          held = new Set(),
+          drawn = new Map(),
+          dt = 1 / 20
+        let s = mouthAt(l) + 30,
+          sec = from,
+          ticket = ticketFor(l, s, chairAt(sec), people(chairAt(sec), side, held), held),
+          mine = take(held, l, s, chairAt(sec), people(chairAt(sec), side, held), ticket)
+        const behind = new Set()
+        for (; sec < from + 150; sec += dt) {
+          const now = chairAt(sec)
+          s = Math.max(Math.min(s, due(l, ticket - now)), s - pace * dt)
+          if (ticket <= now) {
+            if (s < 1) break
+            const all = people(now, side, held)
+            mine = take(held, l, s, now, all, (ticket = ticketFor(l, s, now, all, held, true)), mine)
+          }
+          const line = file(l, { s, first: mine.first }),
+            there = new Set()
+          for (const c of people(now, side, held)) {
+            if (c.ticket <= now || whereIs(l, c, now) > l.far.at(-1)) continue
+            const key = `${c.p.came} ${c.p.after}`,
+              want = whereIs(l, c, now),
+              was = drawn.get(key) ?? want,
+              at = line.least(c, was + (want - was) * (1 - Math.exp(-5 * dt)))
+            line.stands(at)
+            drawn.set(key, at)
+            there.add(key)
+            if (c.p.came + c.p.after / 10 >= mine.first) behind.add(key)
+            if (behind.has(key)) assert.ok(at > s + 1, `${key} is ${at - s} m behind, ${sec - from} s after ${from}`)
+          }
+          for (const key of behind) assert.ok(there.has(key), `${key} has gone, ${sec - from} s after ${from}`)
+        }
+        assert.ok(sec < from + 149, `still in the queue ${from}`)
+      }
 })
 test('the queue goes up through the gate and then off to the left', () => {
   const l = lane(-1),
