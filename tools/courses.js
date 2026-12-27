@@ -24,8 +24,8 @@ const IN = 6,
 // that are left out at its ends, where something stands in the way.
 const COURSES = {
   wengen: [
-    { id: 'lauberhorn', name: 'Lauberhorn', runs: [101] },
-    { id: 'slalom', name: 'Lauberhorn Slalom', runs: [104] },
+    { id: 'lauberhorn', name: 'Long Downhill', runs: [101] },
+    { id: 'slalom', name: 'Village Slalom', runs: [104] },
     { id: 'stocki', name: 'Stöckipiste', runs: [93] },
     { id: 'blackrock', name: 'Black Rock', runs: [83] },
     { id: 'punchball', name: 'Punchball', runs: [75] },
@@ -37,7 +37,7 @@ const COURSES = {
   ],
   stanton: [
     { id: 'kandahar', name: 'Kandahar', runs: [42, 41] },
-    { id: 'ulmer', name: 'Ulmer Hütte to St. Anton', runs: [80, 60, 49] },
+    { id: 'ulmer', name: 'Old Hut to St. Anton', runs: [80, 60, 49] },
     { id: 'galzig', name: 'Kandahar-Galzig', runs: [54] },
     { id: 'steissbachtal', name: 'Steißbachtal', runs: [60] },
     { id: 'rendl', name: 'Rendl Talabfahrt', runs: [0] },
@@ -51,7 +51,7 @@ const COURSES = {
 // Where the middle of the trap is, in metres down the run. `warn` puts a sign in front of one that comes as a surprise.
 const TRAPS = {
   wengen: [
-    { id: 'lauberhorn', name: 'Lauberhorn', runs: [101], at: 3102 },
+    { id: 'lauberhorn', name: 'Long Downhill', runs: [101], at: 3102 },
     { id: 'direttissima', name: 'Direttissima', runs: [34], at: 190, warn: true },
     { id: 'gimmelwald', name: 'Gimmelwald', runs: [80], at: 1022 },
     { id: 'blackrock', name: 'Black Rock', runs: [83], at: 704 },

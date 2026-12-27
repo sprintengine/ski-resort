@@ -10,7 +10,7 @@ export const PUBS = {
     { name: 'The Wobbly Cow', x: -4613.9, y: -390.8, z: -2276.7, yaw: -1.59 },
     { name: 'The Thirsty Ibex', x: -4465.3, y: -406.7, z: -1867.7, yaw: 1.93 },
     { name: 'The Lost Glove', x: -4567.0, y: -390.5, z: -2407.2, yaw: 0 },
-    { name: 'The Foggy Goggle', x: -5556.6, y: 451.0, z: 1274.6, yaw: -2.15 },
+    { name: 'The Misty Mitten', x: -5556.6, y: 451.0, z: 1274.6, yaw: -2.15 },
     { name: 'The Wet Sock', x: -2975.3, y: 506.6, z: -858.1, yaw: -0.25 },
     { name: 'The Snoring Bear', x: -495.5, y: 861.4, z: -1457.6, yaw: 2.12 },
     { name: 'The Hot Toddy', x: 301.9, y: 680.6, z: -2093.8, yaw: -0.57 },

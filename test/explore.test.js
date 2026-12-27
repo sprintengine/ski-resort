@@ -146,6 +146,17 @@ test('a map survives another survey, and a broken one', () => {
   for (const bad of ['x', 7, [], { land: '%%%', runs: 'AAAA', done: 'no', places: [3], last: { x: 'a' }, told: {} }])
     assert.doesNotThrow(() => E.share(E.load(bad, facts)))
 })
+test('a run that was given another name is still skied on a map from before that', () => {
+  const old = about.runs.map((r) => (r.name === 'Birg Run' ? { ...r, name: 'Bond' } : r)),
+    before = E.newMap(valley({ runs: old }))
+  before.done.add('12 Bond')
+  before.runs[0] = 5
+  const after = E.load({ ...E.save(before), hash: facts.hash }, facts)
+  assert.deepEqual([...after.done], ['12 Birg Run'])
+  assert.equal(after.runs[0], 5)
+  // What the survey of Wengen came to before any run got another name.
+  assert.equal(facts.hash, 'hg2pag')
+})
 test('two windows with the same map keep what both have found', () => {
   const [a, b] = [E.newMap(facts), E.newMap(facts)],
     [one, two] = facts.pieces.filter((p) => p.group && p.group.pieces.length === 1)
