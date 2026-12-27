@@ -183,7 +183,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         { className: 'explored' },
         make('b', { textContent: `${E.percent(s.all)} % explored` }),
         make('span', { textContent: `${s.lifts.have} of ${s.lifts.of} lifts, ${s.runs.have} of ${s.runs.of} runs, ${s.spots.have} of ${s.spots.of} hidden spots` }),
-        make('small', { textContent: 'To go anywhere, switch it on in Settings, under Game' }),
+        make('small', { textContent: 'To start anywhere, turn on “Unlock the whole map” in Settings, under Game' }),
       )
     },
     // A page of the menu, see `page` in menu.js. `again` is called when somebody begins with a blank map again.
@@ -195,15 +195,15 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
           return make('div', { className: 'row part move', tabIndex: 0 }, make('div', { className: 'what' }, make('span', { textContent: title }), make('small', { textContent: words })), make('div', { className: 'bar' }, full))
         },
         list = (title, names, none) => [make('h3', { textContent: title }), make('p', { className: 'names', textContent: names.length ? names.join(', ') : none })],
-        reset = make('button', { type: 'button', className: 'press', textContent: 'Begin with a blank map' })
+        reset = make('button', { type: 'button', className: 'press', textContent: 'Erase my map and start again' })
       let sure = false
       reset.onclick = () => {
         if (!sure) {
           sure = true
-          reset.textContent = 'Press again to lose this map'
+          reset.textContent = 'Press again to erase it'
           setTimeout(() => {
             sure = false
-            reset.textContent = 'Begin with a blank map'
+            reset.textContent = 'Erase my map and start again'
           }, 4000)
           return
         }
@@ -219,14 +219,14 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       }
       return [
         make('h3', { className: 'total', textContent: `${E.percent(s.all)} % explored` }),
-        bar('Runs', { have: s.metres.have, of: s.metres.of }, `${s.runs.have} of ${s.runs.of} whole, ${km(s.metres.have)} of ${km(s.metres.of)}`),
+        bar('Runs', { have: s.metres.have, of: s.metres.of }, `${s.runs.have} of ${s.runs.of} finished, ${km(s.metres.have)} of ${km(s.metres.of)}`),
         bar('Lifts', s.lifts),
         bar('Places to start', s.places),
-        bar('Spots that no map shows', s.spots),
-        bar('The land round the runs', s.land, `${Math.floor((100 * s.land.have) / s.land.of)} %`),
-        ...list('Places that you know', facts.places.filter((p) => E.knows(map, p)).map((p) => p.name), ''),
-        ...list('Whole runs', facts.groups.filter((g) => map.done.has(g.name)).map((g) => g.name), 'Ski a run from its top to its end, and it is painted here and on the map.'),
-        ...list('Hidden spots', facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), 'An easel stands at each of them. The map has a pencil cross where you have been near one.'),
+        bar('Hidden spots', s.spots),
+        bar('Land explored', s.land, `${Math.floor((100 * s.land.have) / s.land.of)} %`),
+        ...list('Places you have found', facts.places.filter((p) => E.knows(map, p)).map((p) => p.name), ''),
+        ...list('Finished runs', facts.groups.filter((g) => map.done.has(g.name)).map((g) => g.name), 'Ski a run from top to bottom to finish it.'),
+        ...list('Hidden spots', facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), 'Look for a painter’s easel. A pencil cross on your map means that you have been near one.'),
         reset,
       ]
     },

@@ -108,7 +108,7 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
       goesOn = side === 'right' && sheets[k - 1].title === sheet.title,
       head = make('header', {}, make('h2', { textContent: goesOn ? '' : sheet.title }))
     if (sheet.cells?.[0]?.page && !goesOn) head.append(make('p', { textContent: `${n} of ${of} filled` }))
-    else if (goesOn && k === 1 && !n) head.append(make('p', { textContent: `${input.how === 'touch' ? 'The camera at the top' : input.words('<b>P</b>').replace(/<[^>]+>/g, '') + ' takes out the camera, which'} finds these by itself` }))
+    else if (goesOn && k === 1 && !n) head.append(make('p', { textContent: `${input.how === 'touch' ? 'The camera in the menu' : input.words('<b>P</b>').replace(/<[^>]+>/g, '') + ' takes out the camera, which'} finds these by itself` }))
     o.append(head)
     if (sheet.cells) o.append(make('div', { className: sheet.stamps ? 'cells few' : 'cells' }, ...sheet.cells.map((c, i) => print(c, i + k * 5))))
     if (sheet.stamps)
@@ -179,7 +179,7 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
       )
     add('Back', leaveIt, 'first')
     if (photo) {
-      add(input.how === 'touch' && navigator.canShare ? 'Share' : 'Save to disc', async (b) => {
+      add(input.how === 'touch' && navigator.canShare ? 'Share' : 'Save to this device', async (b) => {
         const said = await save(photo.blob, nameFor(journal.area, photo.hour), input.how === 'touch').catch(() => 'That did not work')
         if (said) b.textContent = said
       })
@@ -192,11 +192,11 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
           leaveIt()
         })
       if (!page || isFree(photo.id) || photo.id.endsWith(`/${page.id}`))
-        add('Take it out', async (b) => {
+        add('Delete photo', async (b) => {
           if (!b.sure) {
             b.sure = true
-            b.textContent = 'Press again to take it out'
-            return void setTimeout(() => ((b.sure = false), (b.textContent = 'Take it out')), 4000)
+            b.textContent = 'Press again to delete it'
+            return void setTimeout(() => ((b.sure = false), (b.textContent = 'Delete photo')), 4000)
           }
           await journal.photos.drop(photo.id)
           await again()

@@ -46,7 +46,7 @@ const quiet = form.querySelector('.quiets'),
       f(await sheet)
     }
   }
-const dress = small('Your rider', 'rider')
+const dress = small('Your character', 'rider')
 dress.onclick = async () => {
   dress.disabled = true // it only opens once, however often it is pressed while it loads
   try {
@@ -62,7 +62,7 @@ dress.onclick = async () => {
 on('Settings', 'settings', (menu) => menu.open())
 if (globalThis.desktop) {
   let page = null
-  on('Whom to ski with', 'together', async (menu) => menu.page('Ski together', (page ||= (await import('./company.js')).company())))
+  on('Who to ski with', 'together', async (menu) => menu.page('Ski together', (page ||= (await import('./company.js')).company())))
 }
 on('Credits', 'credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
 
@@ -90,8 +90,8 @@ const how = () =>
         return b
       },
       ways = [
-        ['explore', 'Explore', 'Start at the top, and find out what is there', false],
-        ['pin', 'Pick a spot', 'See every run, and start where you like', true],
+        ['explore', 'Explore', 'Start at the top with a blank map, and fill it in', false],
+        ['pin', 'Pick a spot', 'See the whole map, and start anywhere', true],
       ]
     el.className = 'how'
     for (const [icon, text, small, free] of ways)

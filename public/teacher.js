@@ -438,7 +438,7 @@ export function teacher(end) {
     } else now.o.classList.add('new')
     const off = document.createElement('button')
     off.className = 'off'
-    off.ariaLabel = 'Put the lessons away'
+    off.ariaLabel = 'Skip the tutorial'
     off.innerHTML = `${by === 'pad' ? '<svg viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg>' : ''}<svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`
     // Picking up the mouse after a game pad draws the card again, so a click would come too late. The keyboard still clicks.
     off.onpointerdown = off.onclick = close

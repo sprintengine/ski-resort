@@ -10,13 +10,13 @@ settings.add({
   id: 'game.snow',
   tab: 'Game',
   label: 'Snow conditions',
-  hint: 'They change with the day and the hour. A timed run is always on good snow, so that all times are fair.',
+  hint: 'Timed runs always have good snow, so that every time is fair.',
   type: 'choice',
   options: [
-    ['auto', 'As they come'],
-    ['good', 'Good'],
+    ['auto', 'Changes by itself'],
+    ['good', 'Good snow'],
     ['fresh', 'Fresh snow'],
-    ['icy', 'Icy'],
+    ['icy', 'Icy snow'],
   ],
   default: 'auto',
 })
