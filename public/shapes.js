@@ -1,6 +1,6 @@
 // Shapes for the things that people built and the animals, and the strokes that are laid over them piece by piece.
 import * as THREE from 'three'
-import { fromRows, join, thing, tint } from './paint.js'
+import { fromRows, join, thing, tint, U } from './paint.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const UP = V(0, 1, 0)
 export const mix = (a, b, t) => a + (b - a) * t
@@ -200,13 +200,23 @@ export function model(pieces, len, wid, cover) {
   coat.all = coat.instanceCount
   return { g, coat }
 }
-// Puts a model in the world. It is skipped when it is out of the picture, and the paint gets thinner beyond `near`
-// metres, where the same few strokes already cover it.
+// Puts a model in the world. It is skipped when it is out of the picture, and when nobody could make it out: a mountain with many lifts has
+// a thousand of these, and most of them are far away. The paint gets thinner beyond `near` metres, where the same few strokes already
+// cover it.
+const LEAST = 1.6, // points of the page. What is smaller than this is left out.
+  HAZE = 4200 // metres. The haze hides whatever is further away.
 export function place({ g, coat }, near = 1e9, order = 30) {
-  const o = thing(g, coat),
+  const o = new THREE.LOD().add(...thing(g, coat).children),
     [shape, paint] = o.children,
     mid = V()
   shape.frustumCulled = paint.frustumCulled = true
+  // three calls this for each picture, before it looks at what is in it.
+  o.update = (cam) => {
+    if (!shape.frustumCulled) return // everything is drawn once before the game begins
+    const { center, radius } = g.boundingSphere,
+      far = mid.copy(center).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - radius
+    shape.visible = paint.visible = far < HAZE && 2 * radius * U.foc.value > LEAST * far
+  }
   shape.matrixAutoUpdate = paint.matrixAutoUpdate = false // only the whole of it is ever moved
   paint.renderOrder = order
   paint.onBeforeRender = (_, __, cam) => {
