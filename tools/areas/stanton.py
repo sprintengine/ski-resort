@@ -23,6 +23,8 @@ begins = {(1229, -1229): 130, (1232, -1132): 320, (4791, 3804): 24}
 # One route goes to Zug, which is not on it either.
 not_groomed = 'Schüttboden', 'Monzabonsee', 'Madloch - Zug', 'Madloch-Zug'
 forget = 'Skiroute - ', 'Piste ', 'Multifunktionsweg ', 'Aufschließungsweg ', ' Zufahrt', ' zufahrt'
+# A hut that is somebody's business.
+renamed = {'Ulmer Hütte': 'Old Hut Run'}
 relief = dict(
     top=(47.1576, 10.2127),
     trees=1900,

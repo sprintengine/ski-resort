@@ -23,6 +23,14 @@ lodges = [('lookout', -10138, 1696), ('chalet', -8462, 1201)]
 not_groomed = ('stillgelegt',)
 forget = 'Weltcup-Abfahrt', 'Weltcup ', 'Variante Inferno', 'Fis'
 nameless = ('Speedcheck',)
+# The Lauberhorn stays a mountain and a lift, but the race on it has an owner. The others are called after a business or a film.
+renamed = {
+    'Lauberhorn Slalom': 'Village Slalom',
+    'Palace-Run': 'Village Run',
+    'Bond': 'Birg Run',
+    'Eiger Express': 'Eigergletscher Gondola',
+}
+renamed_runs = {'Lauberhorn': 'Long Downhill'}
 widths = {'36': 5.5, '37': 5.5}
 # Only Mürren and Gimmelwald. The villages on the other side of the valley keep the houses that they have.
 wings = -1e9, -4900

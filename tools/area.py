@@ -47,6 +47,8 @@ SETTINGS = dict(
     lodges=[],  # houses that the game makes up, because every summit wants one: 'lookout' or 'chalet', x and z
     not_groomed=(),  # words in the names of runs that are closed for good or that nobody grooms
     forget=(),  # words to take out of the names of runs, such as races and sponsors
+    renamed={},  # other names for runs and lifts that are called after a business, a race or a brand, by the one on the map
+    renamed_runs={},  # the same for runs alone, where a lift keeps the name
     nameless=(),  # how the names begin that are none, such as those of timed stretches
     widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
     left_out=(),  # names of lifts to leave out
@@ -476,6 +478,7 @@ def find_runs(S, tracks):
             name = name[len(number) :].strip()
         if name.startswith(tuple(A.nameless)) or name.isdigit():
             name = ''
+        name = {**A.renamed, **A.renamed_runs}.get(name, name)
         ways.append(
             dict(
                 number=number,
@@ -706,7 +709,7 @@ def find_lifts(H):
             added += 1
         h = h[:-1]
         print(kind, tag(e, 'name'), len(q), 'pylons and stations,', added, 'of them added, the tallest', round(h.max()), 'm')
-        lift = dict(kind=kind, name=tag(e, 'name'), points=[[one(x), one(g), one(z), one(t)] for (x, z), g, t in zip(q, y, h)])
+        lift = dict(kind=kind, name=A.renamed.get(tag(e, 'name'), tag(e, 'name')), points=[[one(x), one(g), one(z), one(t)] for (x, z), g, t in zip(q, y, h)])
         for key, name in (('seats', 'aerialway:occupancy'), ('minutes', 'aerialway:duration')):
             try:
                 lift[key] = float(tag(e, name))
