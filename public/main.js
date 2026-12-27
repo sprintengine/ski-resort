@@ -1196,6 +1196,13 @@ const goodbye = (id) => {
     clash.forget(id)
   }
 }
+// The clock has been put to another hour, so nobody keeps the place in a queue that they had at the old one.
+function jumped() {
+  frames = 0
+  clash.anew()
+  inflow?.anew()
+  for (const o of crowd) Object.assign(o, { slot: null, went: undefined, asks: 0 })
+}
 // Goes to the mountain that everyone shares. The answer is empty when it worked, and otherwise says why it did not.
 const FULL = 'The shared mountain is full, so you are skiing alone'
 const join = (name) =>
@@ -1211,10 +1218,7 @@ const join = (name) =>
           if (Math.abs(s + 40 - seconds()) < 1.5) return
           base = s + 40
           baseAt = performance.now()
-          frames = 0
-          clash.anew()
-          inflow?.anew()
-          for (const o of crowd) Object.assign(o, { slot: null, went: undefined, asks: 0 })
+          jumped()
         },
         refused: (why) => done(why === 1013 ? FULL : 'The others could not be reached, so you are skiing alone'),
         all: (l) => l.forEach(welcome),
@@ -2519,7 +2523,10 @@ async function later(sec) {
   dark.style.transition = 'opacity 0.9s'
   dark.style.opacity = 1
   await new Promise((r) => setTimeout(r, 1300))
-  if (!net) base += sec
+  if (!net) {
+    base += sec
+    jumped()
+  }
   frames = 0
   leaving = false
   dark.style.opacity = 0
@@ -3266,7 +3273,7 @@ window.G = {
   setClock: (s) => {
     base = s
     baseAt = performance.now()
-    frames = 0
+    jumped()
   },
   setShot: (s) => {
     shot = s
