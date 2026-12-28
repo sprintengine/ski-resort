@@ -472,6 +472,7 @@ export function teacher(end) {
       if (any) close()
       return any
     },
+    close,
     // Called on every frame. `by` is what the player is using: 'keys', 'touch' or 'pad'.
     step(me, dt, away, by, names) {
       if (over) return

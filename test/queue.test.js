@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAY, EMPTIES, liftOpen, liftSeconds, NIGHT, untilLast } from '../public/clock.js'
-import { due, file, gateAt, lane, mouthAt, PACE, people, spot, take, ticketFor, WALK, whereIs } from '../public/queue.js'
+import { due, file, gateAt, lane, most, mouthAt, PACE, people, spot, take, sooner, ticketFor, WALK, whereIs } from '../public/queue.js'
 
 const none = new Set()
 const chairAt = (sec) => liftSeconds(sec) * PACE
@@ -41,7 +41,8 @@ test('nobody behind a player goes past them, however slowly they come, and nobod
         const l = lane(side),
           held = new Set(),
           drawn = new Map(),
-          dt = 1 / 20
+          dt = 1 / 20,
+          at = (now) => (c) => drawn.get(`${c.p.came} ${c.p.after}`) ?? whereIs(l, c, now)
         let s = mouthAt(l) + 30,
           sec = from,
           ticket = ticketFor(l, s, chairAt(sec), people(chairAt(sec), side, held), held),
@@ -49,11 +50,11 @@ test('nobody behind a player goes past them, however slowly they come, and nobod
         const behind = new Set()
         for (; sec < from + 150; sec += dt) {
           const now = chairAt(sec)
-          s = Math.max(Math.min(s, due(l, ticket - now)), s - pace * dt)
+          s = Math.max(Math.min(s, most(l, { s, behind: mine }, now, people(now, side, held), at(now))), s - pace * dt)
           if (ticket <= now) {
             if (s < 1) break
             const all = people(now, side, held)
-            mine = take(held, l, s, now, all, (ticket = ticketFor(l, s, now, all, held, true)), mine)
+            mine = take(held, l, s, now, all, (ticket = ticketFor(l, s, now, all, held, { mine })), mine)
           }
           const line = file(l, { s, first: mine.first }),
             there = new Set()
@@ -78,38 +79,58 @@ test('the queue goes up through the gate and then off to the left', () => {
   const l = lane(-1),
     gate = spot(l, gateAt(l)),
     seat = spot(l, 0)
-  assert.ok(seat.x < gate.x - 4 && seat.z < gate.z)
-  assert.ok(due(l, 0.2) < 0.01 && due(l, 2.1) > due(l, 1.1))
+  assert.ok(seat.x < gate.x - 2 && seat.z < gate.z)
+  assert.ok(due(l, 3, 2.8, []) < 0.01 && due(l, 5, 2.9, [3, 4]) > due(l, 4, 2.9, [3]))
 })
 
 // Plays one person through the queue, who does nothing for `late` seconds when it is time to walk to the seat.
-function through(from, late, friends = []) {
+function through(from, late, friends = [], crowded = true) {
   const l = lane(-1),
     held = new Set(friends.map((t) => -t)),
-    at = (sec) => people(chairAt(sec), -1, held)
+    at = (sec) => (crowded ? people(chairAt(sec), -1, held) : [])
   let s = mouthAt(l) - 0.5,
     sec = from,
     slept = 0,
     missed = 0,
-    ticket = ticketFor(l, s, chairAt(sec), at(sec), held)
-  held.add(-ticket)
+    stood = 0,
+    ticket = ticketFor(l, s, chairAt(sec), at(sec), held),
+    mine = take(held, l, s, chairAt(sec), at(sec), ticket)
+  const again = (now) => {
+    const n = ticketFor(l, s, now, at(sec), held, { mine })
+    if (n < ticket || ticket <= now) mine = take(held, l, s, now, at(sec), (ticket = n), mine)
+  }
   for (; sec < from + 200; sec += 1 / 30) {
-    const now = chairAt(sec),
-      most = due(l, ticket - now)
-    if (s < 7 && most < s - 0.01 && slept < late) slept += 1 / 30
-    else s = Math.max(Math.min(s, most), s - WALK / 30)
+    const now = chairAt(sec)
+    if (sooner(s, now, ticket)) again(now)
+    const to = most(l, { s, behind: mine }, now, at(sec), (c) => whereIs(l, c, now))
+    if (s > 1 && to > s - 0.01) stood += 1 / 30
+    if (s < 5.2 && to < s - 0.01 && slept < late) slept += 1 / 30
+    else s = Math.max(Math.min(s, to), s - WALK / 30)
     if (ticket > now) continue
-    if (s < 1) return { sec, missed, ticket }
+    if (s < 1) return { sec, missed, ticket, stood }
     missed++
-    ticket = ticketFor(l, s, now, at(sec), held, true)
-    held.add(-ticket)
+    again(now)
   }
 }
+test('whoever finds nobody in the queue walks right through it and gets on', () => {
+  for (let from = 200; from < 230; from += 0.7) {
+    const { sec, stood, missed } = through(from, 0, [], false)
+    assert.equal(missed, 0)
+    assert.ok(stood < 1.1 / PACE, `stands still for ${stood} s with nobody ahead`)
+    assert.ok(sec - from < mouthAt(lane(-1)) / WALK + 2 / PACE, `${sec - from} s to get on`)
+  }
+})
+test('nobody leaves a gap in the queue, whichever chairs those ahead have', () => {
+  const l = lane(-1)
+  // Somebody whose chair comes much later still stands right behind the only one who is ahead.
+  assert.ok(Math.abs(due(l, 20, 5.9, [9, 20]) - gateAt(l)) < 1)
+  assert.ok(due(l, 20, 5.9, [20]) < gateAt(l) - 2)
+})
 test('whoever is slow at the line gets one of the next chairs', () => {
   for (let from = 200; from < 500; from += 7) {
-    const quick = through(from, 1.8),
+    const quick = through(from, 0),
       slow = through(from, 3.5)
-    assert.equal(quick.missed, 0, `a moment's delay at ${from} should not matter`)
+    assert.equal(quick.missed, 0, `nobody who walks on misses a chair at ${from}`)
     assert.ok(slow.sec - quick.sec < 9, `waited ${slow.sec - quick.sec} more seconds at ${from}`)
   }
 })

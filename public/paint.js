@@ -92,11 +92,11 @@ const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze 
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0 }
-export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0 }) {
+export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0, deep: false, aniso: 2 }
+export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0, deep = false, aniso = 2 }) {
   U.grain.value = grain
   U.impasto.value = thick
-  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds })
+  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds, deep, aniso })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -112,6 +112,7 @@ const all = new Set(),
     ...((RICH.rays || RICH.cast) && { AIRY: 1 }),
     ...(RICH.rays && { RAYS: 1 }),
     ...(RICH.cast && { CAST: 1 }),
+    ...(RICH.deep && { DEEP: 1 }),
     ...(RICH.close && { TWO: 1 }), // two lots of strokes on the snow, see fresco.js
   })
 let chosen = {}
@@ -288,7 +289,16 @@ vec4 face(vec2 p,vec2 g){${WRAPS ? 'float up=wall(g);' : ''}vec4 k=textureLod(nT
 float lying(vec4 k,float more){return smoothstep(.55,.6,k.z+more);}
 float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,${WRAPS ? 'max(0.,faint+.2)' : '0.'});
  float d=dot(up3(g.xy+(nz.xy-.5)*mix(.12,${RIPPLES},off)),sun),b=dot(up3(big),sun),x=min(b,.4+.1*b)+(d-b)*1.5+dip*1.3+(wide.z-.5)*.5+touch*.22;
- float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));vec3 c=mix(s,c_lit,l);c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
+ float l=smoothstep(.02,.36,x)*g.z;vec3 s=mix(c_deep,c_shade,smoothstep(-.42,.36,x-.26*(1.-g.z)));
+#ifdef DEEP
+ // Snow is not solid. Light that falls on it comes out again a little further on, so the shade next to it glows in a clear blue.
+ s=mix(s,min(vec3(1.),c_shade*vec3(.95,1.16,1.08)+.03),glow*(.32+.55*g.z)*smoothstep(-.75,.2,x));
+#endif
+ vec3 c=mix(s,c_lit,l);
+#ifdef DEEP
+ c+=vec3(-.05,.035,.06)*l*(1.-l)*4.*glow;
+#endif
+ c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
  float r=bare(g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
  ${WRAPS ? STREAMS + FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.gba*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.3,.7,k.a+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.a);'}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.72,.97,1.06);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
@@ -1754,6 +1764,20 @@ export function poster(canvas, w, h, sign = false) {
   )
   const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m)
   o.renderOrder = sign ? 32 : 31
+  return o
+}
+// The windows of a cabin. They let through whoever stands behind them, and show more of the sky the flatter they are seen, with a pale streak or two
+// where they catch the light.
+let clear = null
+export function glass(g) {
+  clear ??= mat(
+    `varying vec3 n,w,l;void main(){vec4 p=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;w=p.xyz;l=position;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    COMMON +
+      `varying vec3 n,w,l;void main(){vec3 v=normalize(w-cameraPosition),m=normalize(n);float a=1.-abs(dot(v,m));vec3 r=reflect(v,m);vec3 sky=mix(c_low,c_mid,smoothstep(0.,.6,abs(r.y)));float k=fract((l.x+l.z+l.y*.55)*.62);float s=smoothstep(.1,.14,k)*smoothstep(.26,.22,k)+.6*smoothstep(.3,.32,k)*smoothstep(.37,.35,k);gl_FragColor=vec4(fogc(mix(sky,c_lit,.35*s),w),.17+.5*a*a*a+.25*s);}`,
+    { p: wet },
+  )
+  const o = new THREE.Mesh(g, clear)
+  o.renderOrder = 31
   return o
 }
 export function coatOnly(g) {

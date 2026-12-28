@@ -130,6 +130,7 @@
     #menu .big { display: grid; justify-items: start; gap: 2px; margin-left: -22px }
     /* Nothing of the game can be pressed now, and the edge of the stroke looks better without it. */
     body:has(#menu.first) :is(#top, #thumbs, #lesson, #say) { visibility: hidden }
+    body:has(#primer) :is(#top, #thumbs, #lesson, #say, #tags, #speed, #race, #news, #found) { visibility: hidden }
     /* What is chosen lies in fresh paint. */
     #menu .big button { padding: 7px 34px 9px 22px; background: none; box-shadow: none; font: 34px/1.15 var(--show); letter-spacing: 0.01em; text-align: left; isolation: isolate; outline: 0 !important }
     #menu .big button::after { content: ''; position: absolute; inset: 0 -8px; z-index: -1; background: linear-gradient(94deg, #ff6d3f, var(--red) 40%, #f24d22); clip-path: var(--dab); scale: 0 1; transform-origin: 0 50%; transition: scale 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) }
@@ -926,41 +927,41 @@
     /* The first lessons, which teacher.js draws. Everything in one is measured in em, so a small screen only needs smaller letters. */
     #lesson { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; width: max-content; pointer-events: none; font-size: 16px }
     #lesson .card { position: relative }
-    #lesson .panel { position: absolute; inset: -0.2em -1em; background: linear-gradient(100deg, #1b1850eb, #12103ae6 45%, #17144aeb) }
-    #lesson .all { position: relative; display: flex; align-items: center; gap: 1.3em; padding: 0.7em 1.5em 0.8em 1.4em }
-    #lesson p { margin: 0; width: 10.6em; font-size: max(1.06em, 14px); line-height: 1.35; text-wrap: balance }
-    #lesson p b { font-weight: 600; color: #ffb27a }
-    #lesson svg { display: block }
-    #lesson .hand { display: flex; justify-content: center; gap: 0.6em; min-width: 6.6em }
-    #lesson .key { position: relative; width: 3em; height: 3.4em; font-style: normal }
-    #lesson .key u, #lesson .key s { position: absolute; inset: 0 0 0.4em; border-radius: 0.75em; text-decoration: none }
-    #lesson .key > u { inset: 0.6em 0 0; background: #0a0826 }
-    #lesson .key > .lit { background: #a52c16 }
-    #lesson .key s { background: #5a56a0; box-shadow: inset 0 2px 0 #fff4dc40 }
-    #lesson .key s .lit { inset: 0; background: #ff5a2e; box-shadow: inset 0 2px 0 #fff4dc66 }
-    #lesson .key em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 600; font-size: 1.35em }
-    #lesson .bar { width: 7.2em }
-    #lesson .bar em { font-size: 1.05em }
-    #lesson .round { width: 5em; height: 5.4em }
-    #lesson .round :is(u, s) { border-radius: 50% }
-    #lesson .round em { font-size: 1.05em }
-    #lesson .pad .round em { font-size: 1.25em }
-    #lesson .stick { position: relative; width: 5.6em; height: 5.6em; border-radius: 50%; background: #2b2769; box-shadow: inset 0 0.3em 0.7em #0c0a2caa, inset 0 -2px 0 #fff4dc33, 0 0.3em 0 #0a0826 }
-    #lesson .stick s { position: absolute; left: 1.45em; top: 1.3em; width: 2.7em; height: 2.7em; border-radius: 50%; background: #fff4dc; box-shadow: 0 0.25em 0.8em #0c0a2c88 }
-    #lesson .dab { position: absolute; left: 0.45em; top: -1.25em; width: 0.85em; height: 0.8em; border-radius: 48% 52% 55% 45% / 55% 45% 55% 45%; background: #ffd257 }
-    #lesson .dab.second { left: 1.65em }
-    #lesson .stick .dab { left: 0.1em; top: -0.75em }
-    #lesson .stick .dab.second { left: 1.3em }
-    #lesson .stick .dab.right { left: 3.5em }
-    #lesson .stick .dab.right.second { left: 4.7em }
-    #lesson .snow { position: relative; flex: none; width: 9em; height: 7em; background: #fbeee0; overflow: hidden }
-    #lesson .snow > * { position: absolute; left: 0; top: 0 }
-    #lesson .snow .behind { top: 2.95em; right: 0; bottom: 0; overflow: hidden }
-    #lesson .snow :is(.ski, .shade) { left: 4.1em; top: 1.4em }
-    #lesson .snow :is(.board, .sledge):not(.shade) { left: 3.85em; top: 1.3em }
-    #lesson .snow .shade:is(.board, .sledge) svg { scale: 1.6 1 }
-    #lesson .snow .pole { left: 4.2em; top: 2em }
-    #lesson .snow .puff { left: 2.3em; top: 1.7em }
+    :is(#lesson, #primer) .panel { position: absolute; inset: -0.2em -1em; background: linear-gradient(100deg, #1b1850eb, #12103ae6 45%, #17144aeb) }
+    :is(#lesson, #primer) .all { position: relative; display: flex; align-items: center; gap: 1.3em; padding: 0.7em 1.5em 0.8em 1.4em }
+    :is(#lesson, #primer) p { margin: 0; width: 10.6em; font-size: max(1.06em, 14px); line-height: 1.35; text-wrap: balance }
+    :is(#lesson, #primer) p b { font-weight: 600; color: #ffb27a }
+    :is(#lesson, #primer) svg { display: block }
+    :is(#lesson, #primer) .hand { display: flex; justify-content: center; gap: 0.6em; min-width: 6.6em }
+    :is(#lesson, #primer) .key { position: relative; width: 3em; height: 3.4em; font-style: normal }
+    :is(#lesson, #primer) .key u, :is(#lesson, #primer) .key s { position: absolute; inset: 0 0 0.4em; border-radius: 0.75em; text-decoration: none }
+    :is(#lesson, #primer) .key > u { inset: 0.6em 0 0; background: #0a0826 }
+    :is(#lesson, #primer) .key > .lit { background: #a52c16 }
+    :is(#lesson, #primer) .key s { background: #5a56a0; box-shadow: inset 0 2px 0 #fff4dc40 }
+    :is(#lesson, #primer) .key s .lit { inset: 0; background: #ff5a2e; box-shadow: inset 0 2px 0 #fff4dc66 }
+    :is(#lesson, #primer) .key em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 600; font-size: 1.35em }
+    :is(#lesson, #primer) .bar { width: 7.2em }
+    :is(#lesson, #primer) .bar em { font-size: 1.05em }
+    :is(#lesson, #primer) .round { width: 5em; height: 5.4em }
+    :is(#lesson, #primer) .round :is(u, s) { border-radius: 50% }
+    :is(#lesson, #primer) .round em { font-size: 1.05em }
+    :is(#lesson, #primer) .pad .round em { font-size: 1.25em }
+    :is(#lesson, #primer) .stick { position: relative; width: 5.6em; height: 5.6em; border-radius: 50%; background: #2b2769; box-shadow: inset 0 0.3em 0.7em #0c0a2caa, inset 0 -2px 0 #fff4dc33, 0 0.3em 0 #0a0826 }
+    :is(#lesson, #primer) .stick s { position: absolute; left: 1.45em; top: 1.3em; width: 2.7em; height: 2.7em; border-radius: 50%; background: #fff4dc; box-shadow: 0 0.25em 0.8em #0c0a2c88 }
+    :is(#lesson, #primer) .dab { position: absolute; left: 0.45em; top: -1.25em; width: 0.85em; height: 0.8em; border-radius: 48% 52% 55% 45% / 55% 45% 55% 45%; background: #ffd257 }
+    :is(#lesson, #primer) .dab.second { left: 1.65em }
+    :is(#lesson, #primer) .stick .dab { left: 0.1em; top: -0.75em }
+    :is(#lesson, #primer) .stick .dab.second { left: 1.3em }
+    :is(#lesson, #primer) .stick .dab.right { left: 3.5em }
+    :is(#lesson, #primer) .stick .dab.right.second { left: 4.7em }
+    :is(#lesson, #primer) .snow { position: relative; flex: none; width: 9em; height: 7em; background: #fbeee0; overflow: hidden }
+    :is(#lesson, #primer) .snow > * { position: absolute; left: 0; top: 0 }
+    :is(#lesson, #primer) .snow .behind { top: 2.95em; right: 0; bottom: 0; overflow: hidden }
+    :is(#lesson, #primer) .snow :is(.ski, .shade) { left: 4.1em; top: 1.4em }
+    :is(#lesson, #primer) .snow :is(.board, .sledge):not(.shade) { left: 3.85em; top: 1.3em }
+    :is(#lesson, #primer) .snow .shade:is(.board, .sledge) svg { scale: 1.6 1 }
+    :is(#lesson, #primer) .snow .pole { left: 4.2em; top: 2em }
+    :is(#lesson, #primer) .snow .puff { left: 2.3em; top: 1.7em }
     /* It is quiet, but a thumb can still find it. */
     #lesson .off { position: absolute; right: 0; top: 0.15em; display: flex; gap: 2px; padding: 4px; background: none; box-shadow: none; opacity: 0.45; pointer-events: auto }
     #lesson .off:hover { opacity: 1 }
@@ -994,6 +995,37 @@
       #lesson .cheer svg { animation: pop 0.42s 0.22s cubic-bezier(0.3, 1.6, 0.5, 1) both, fade 0.15s 1.05s reverse forwards }
       #lesson .cheer i { animation: fly 0.75s 0.28s cubic-bezier(0.1, 0.7, 0.4, 1) both }
     }
+    /* The controls, before the first run. The mountain waits behind them. */
+    #primer { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: var(--t) var(--r) var(--b) var(--l); background: #0c0a2c80; opacity: 0; transition: opacity 0.3s; font-size: 16px }
+    #primer .inner { position: relative; display: flex; flex-direction: column; width: min(1010px, 100%); max-height: 100%; padding: 2.4em 3.2em 2.1em }
+    #primer .wash { position: absolute; inset: 0; background: linear-gradient(100deg, #1b1850f7, #12103af5 45%, #17144af7) }
+    #primer .inner > :not(.wash) { position: relative }
+    #primer header { display: flex; align-items: center; justify-content: space-between; gap: 1em }
+    #primer h2 { margin: 0; font: 2.4em/1.1 var(--show) }
+    #primer .dots { display: flex; gap: 0.5em; width: auto }
+    #primer .dots i { width: 0.65em; height: 0.6em; border-radius: 48% 52% 55% 45% / 55% 45% 55% 45%; background: #fff4dc40 }
+    #primer .dots .here { background: var(--gold) }
+    #primer .page { flex: 1; min-height: 0; overflow-y: auto; display: grid; margin: 1.7em 0 1.9em }
+    #primer .moves { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2em }
+    #primer .card .panel { display: none }
+    #primer .all { display: grid; grid-template-rows: auto 6.2em auto; justify-items: center; gap: 0.9em; padding: 0 }
+    #primer .hand { grid-row: 2; align-items: center }
+    #primer .snow { grid-row: 1; font-size: 1.25em }
+    #primer .card p { width: 100%; max-width: 15em; text-align: center }
+    #primer .around { grid-template-columns: 1fr 1fr; gap: 0 2.6em; min-height: 19.5em; align-content: center }
+    #primer .thing { display: grid; grid-template-columns: 2.4em 1fr; align-items: center; column-gap: 1em; padding: 0.85em 0; border-bottom: 1px solid #fff4dc17 }
+    #primer .thing .glyph { grid-row: span 2; width: 2.2em; height: 2.2em; color: #ffb27a }
+    #primer .thing b { font-size: 1.2em; font-weight: 600 }
+    #primer .thing span { font-size: max(0.95em, 13px); opacity: 0.8 }
+    #primer footer { display: flex; align-items: center; gap: 0.7em }
+    #primer button { position: relative; min-height: 48px; padding: 0.6em 1.5em; border-radius: 12px; font-size: max(1.06em, 15px) }
+    #primer .skip { margin-right: auto; margin-left: -1.1em; padding-inline: 1.1em; --face: #0000; --edge: #0000; opacity: 0.8 }
+    #primer .skip:disabled { visibility: hidden }
+    #primer .next { min-width: 8.6em; --face: var(--red); --on: var(--ink); --edge: #0000 }
+    @media (max-height: 760px) { #primer { font-size: 14px } }
+    @media (max-height: 640px) { #primer { font-size: 12px } }
+    @media (max-height: 500px) { #primer { font-size: 9.6px } #primer .inner { padding: 1.4em 3em 1.2em } #primer .page { margin: 0.7em 0 0.6em } #primer button { min-height: 44px } #primer .around { min-height: 0 } #primer .all { grid-template: auto auto / auto auto; justify-content: center; gap: 0.9em 1.2em } #primer .snow { grid-area: 1 / 1 } #primer .hand { grid-area: 1 / 2; min-width: 0 } #primer .card p { grid-area: 2 / 1 / 3 / 3; max-width: 20em } }
+    @media (max-width: 640px) and (min-height: 501px) { #primer .moves { grid-auto-flow: row; gap: 1.6em } #primer .all { grid-template: auto auto / auto 1fr; justify-items: start; gap: 0.7em 1.4em } #primer .snow { grid-area: 1 / 1 / 3 / 2; font-size: 1em } #primer .hand { grid-area: 1 / 2 } #primer .card p { grid-area: 2 / 2; text-align: left } #primer .around { grid-template-columns: 1fr } #primer .inner { padding-inline: 1.9em } }
     @keyframes come { from { opacity: 0; transform: translateX(3.5em) } }
     @keyframes sweep { from { transform: scaleX(0) } }
     @keyframes fade { from { opacity: 0 } }

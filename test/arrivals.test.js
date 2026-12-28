@@ -62,17 +62,20 @@ test('they come to the queue at home in time, without a jump, and nobody pops up
 })
 test('whoever leaves the slope is in the queue at that moment', () => {
   for (const side of [-1, 1]) {
+    let came = 0
     const l = queue.lane(side),
       far = l.far.at(-1),
       c0 = queue.PACE * liftSeconds(260)
-    for (const { p, left } of queue.coming(c0, side, 60)) {
+    for (const { p, left } of queue.coming(c0, l, 60)) {
       const at = (dt) => {
         const c = c0 + (left + dt) * queue.PACE
-        return far + p.after * 2.5 - ((c - p.came) / queue.PACE) * 4.5
+        return far + p.after * 2.5 - ((c - p.came) / queue.PACE - l.lag) * queue.SKI
       }
+      came++
       assert.ok(at(-0.1) > far && at(0.1) < far)
       assert.ok(queue.people(c0 + (left + 0.1) * queue.PACE, side, new Set()).some((o) => o.p.came === p.came && o.p.after === p.after))
     }
+    assert.ok(came > 3, `${came} came`)
   }
 })
 test('most lifts have a way down to their queue, clear of houses and trees', async () => {

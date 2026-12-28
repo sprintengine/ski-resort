@@ -12,7 +12,7 @@ export const GLOBE = ['globe.js', 'dabs.js', 'earth.js', 'model.js', 'carve.js',
 export const GAME = ['main.js', 'world.js', 'frost.js', 'glaze.js', 'solids.js', 'paint.js', 'body.js', 'loadout.js', 'cloth.js',
   'lines.js', 'facade.js', 'maps.js', 'night.js', 'clock.js', 'queue.js', 'ropeway.js', 'sums.js', 'blocks.js',
   'ski.js', 'skis.js', 'along.js', 'tricks.js', 'fresco.js', 'wear.js', 'worn.js', 'crowd.js', 'ways.js', 'houses.js',
-  'steady.js', 'headroom.js', 'conditions.js', 'riders.js', 'arrivals.js', 'tracks.js', 'departures.js',
+  'steady.js', 'film.js', 'headroom.js', 'conditions.js', 'riders.js', 'arrivals.js', 'tracks.js', 'departures.js',
   'clash.js', 'flags.js', 'contact.js', 'dolls.js', 'skier.js', 'snowballs.js', 'ball.js', 'score.js', 'village.js',
   'signs.js', 'boards.js', 'homes.js', 'shapes.js', 'trim.js', 'chalet.js', 'net.js', 'wildlife.js', 'mouse.js',
   'menu.js', 'strokes.js', 'pace.js', 'camera.js', 'drone.js', 'views.js', 'photo.js', 'stream.js', 'unpack.js',
@@ -20,7 +20,8 @@ export const GAME = ['main.js', 'world.js', 'frost.js', 'glaze.js', 'solids.js',
   'courses.js', 'course.js', 'gates.js', 'race.js', 'ghost.js', 'feats.js', 'ledger.js', 'book.js', 'records.js',
   'journey.js', 'journal.js', 'album.js', 'challenges.js', 'subjects.js', 'errands.js', 'folk.js', 'guest.js',
   'jobs.js', 'people.js', 'talk.js', 'explorer.js', 'easel.js', 'found.js', 'hidden.js', 'bars.js', 'floodlights.js',
-  'teacher.js', 'hamlet.js', 'ropes.js', 'boarding.js', 'break.js', 'homing.js', 'rails.js', 'stone.js']
+  'teacher.js', 'primer.js', 'hamlet.js', 'ropes.js', 'boarding.js', 'break.js', 'homing.js', 'rails.js', 'stone.js',
+  'carriers.js', 'liftie.js']
 
 const saving = () => !!globalThis.navigator?.connection?.saveData // somebody pays for every bit of it
 const named = new Set()

@@ -228,7 +228,8 @@ export function menu({ entries, head, opened, closed } = {}) {
       list = make(
         'div',
         { className: 'list scrolls', role: 'tabpanel', id: 'settings-list', 'aria-label': tab },
-        ...rows.map((r) => r.o),
+        // A long list has headings, over the first row of each group.
+        ...rows.flatMap((r, i) => (r.s.group && r.s.group !== rows[i - 1]?.s.group ? [make('h3', { textContent: r.s.group }), r.o] : [r.o])),
       ),
       { top } = heading('Settings'),
       bar = make(
