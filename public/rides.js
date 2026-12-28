@@ -16,6 +16,7 @@ import { layRails } from './rails.js'
 import { climbs, lookUp } from './camera.js'
 import * as R from './ropeway.js'
 import { track } from './tow.js'
+import { HALF, yards } from './yards.js'
 import { beam, box, brushed, model, pillow, place } from './shapes.js'
 import { hypot } from './sums.js'
 import { STRANGERS as LOOKS } from './loadout.js'
@@ -225,8 +226,11 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
     .map(({ way, ends: [low] }) => ({ pts: track(way), ramps: (known && known.tows?.[W.named('drag', low)]) || [] }))
   for (const { pts, ramps } of tows)
     for (const [from, ...ys] of ramps) path([0, ys.length - 1].map((k) => pts.slice((from + k) * 2, (from + k) * 2 + 2)), 11)
+  // Nor on the ways between the lifts, which are combed.
+  const links = Object.values((known && known.links) || {})
+  for (const p of links) for (let i = 2; i < p.length; i += 2) clear.push(R.strip([p[i - 2], p[i - 1]], [p[i], p[i + 1]], HALF + 1))
   const flat = boxes.map(({ x, z, w, d, a, top }) => ({ x, z, w, d, a, top }))
-  return { lifts: all, trains, lodges, boxes, pads, without, stands: { pads, boxes: flat, clear, tows } }
+  return { lifts: all, trains, lodges, boxes, pads, without, stands: { pads, boxes: flat, clear, tows, ways: links, yards: yards({ lifts: all, trains, lodges }) } }
 }
 // Puts the buildings and the pylons in the way of skiers and of the sun. It has to happen before the ground is painted. Where the
 // ground comes in pieces, a worker makes the shadows, from `stands`.
