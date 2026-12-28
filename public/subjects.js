@@ -9,7 +9,7 @@ const { cos, hypot, max, min, PI, sin, tan } = Math
 const clamp = (v, a, b) => max(a, min(b, v))
 
 // How much of the height of the picture something has to fill before it counts.
-const LEAST = { peak: 0.085, animal: 0.04, friend: 0.05, skier: 0.045, person: 0.07, chair: 0.05, cabin: 0.05, cable: 0.05, drag: 0.05, train: 0.05, spot: 0.05, village: 0 }
+const LEAST = { peak: 0.085, animal: 0.04, helicopter: 0.05, friend: 0.05, skier: 0.045, person: 0.07, chair: 0.05, cabin: 0.05, cable: 0.05, drag: 0.05, train: 0.05, spot: 0.05, village: 0 }
 const EDGE = 0.92 // of the picture. What is cut off by its edge is not in it
 export const DAWN = [6.6, 9.3],
   EVENING = [15.9, 17.7],

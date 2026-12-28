@@ -11,6 +11,7 @@ import { plan } from '../public/village.js'
 
 const PER = 4000 // places are whole numbers, so many to the longer side of a mountain
 const [id, folder] = process.argv.slice(2)
+const COLOURS = ['blue', 'red', 'black']
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 let seed = 5
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -110,7 +111,7 @@ function tidy(lines, { apart, least, soft }) {
   }
   return out
 }
-function pack(id, { span, raise }, { h, cols, rows, wide, deep }, { runs, lifts, rails, trees, houses, top }) {
+function pack(id, { span, raise, sea }, { h, cols, rows, wide, deep }, { runs, lifts, rails, trees, houses, top }) {
   const low = h.reduce((a, b) => Math.min(a, b)),
     high = h.reduce((a, b) => Math.max(a, b)),
     heights = Uint16Array.from(h, (v) => Math.round(((v - low) / (high - low)) * 65535))
@@ -143,6 +144,8 @@ function pack(id, { span, raise }, { h, cols, rows, wide, deep }, { runs, lifts,
     trees: trees.flat().map(Math.round),
     houses: houses.flat().map(Math.round),
     top: top.map(Math.round),
+    // How high the sea stands, as a part of all the height that there is.
+    ...(sea && { sea: +((-1 - low) / (high - low)).toFixed(5) }),
   }
 }
 
@@ -165,7 +168,8 @@ function home() {
 }
 
 function real() {
-  const { model } = AREAS.find((a) => a.id === id && a.data),
+  const { model, data, sea } = AREAS.find((a) => a.id === id && a.data),
+    read = (name) => JSON.parse(readFileSync(new URL(`../public/${data}${name}`, import.meta.url))),
     about = JSON.parse(readFileSync(join(folder, 'work', 'lines.json'))),
     raw = readFileSync(join(folder, 'work', 'heights.npy')),
     start = 10 + raw.readUInt16LE(8),
@@ -205,6 +209,11 @@ function real() {
       ),
       { apart: 52 * fine, least: 190 * fine, soft: 5 },
     ),
+    // A wild mountain has only the ways down that tools/area.py has found.
+    downs = tidy(
+      read('area.json').downs?.flatMap((r) => inside(r.points.map(to), 12 * fine, EAST).map((p) => [COLOURS.indexOf(r.colour), ...p])) || [],
+      { apart: 30 * fine, least: 90 * fine, soft: 2 },
+    ),
     plain = (l, how) =>
       tidy(
         l.map((p) => [0, ...p]),
@@ -224,7 +233,7 @@ function real() {
   const cell = 60,
     box = (x, z) => `${(x / 22 / fine) | 0} ${(z / 22 / fine) | 0}`,
     taken = new Set()
-  for (const r of runs) for (let i = 1; i < r.length; i += 2) taken.add(box(r[i], r[i + 1]))
+  for (const r of [...runs, ...downs]) for (let i = 1; i < r.length; i += 2) taken.add(box(r[i], r[i + 1]))
   const trees = (about.seen || []).map(to).filter(([x, z]) => !taken.has(box(x, z)))
   const [e0, n0] = about.middle // so that the patches of trees do not depend on where the game has its zero
   const many = (wide * deep) / (17408 * 13824)
@@ -248,8 +257,8 @@ function real() {
     }),
   )
   // Like most models of high mountains this one is taller than it should be, or it would look flat from above.
-  return pack(id, { span: 1.3 / fine, raise: 1.7 }, grid(ground, x0, z0, wide, deep, Math.ceil(wide / 46) + 1), {
-    runs,
+  return pack(id, { span: 1.3 / fine, raise: 1.7, sea }, grid(ground, x0, z0, wide, deep, Math.ceil(wide / 46) + 1), {
+    runs: runs.length ? runs : downs,
     lifts,
     rails,
     trees,

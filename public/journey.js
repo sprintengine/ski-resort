@@ -13,7 +13,7 @@ const css = (c) => (c ? `rgb(${c.map((v) => Math.round(v * 255)).join()})` : '#8
 export function tripCard({ facts, go }) {
   const name = make('b'),
     more = make('span'),
-    button = make('button', { type: 'button' }, drawn('ski'), 'Ski from here'),
+    button = make('button', { type: 'button' }),
     el = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), button)
   el.setAttribute('role', 'status')
   let place = null
@@ -26,6 +26,7 @@ export function tripCard({ facts, go }) {
       if (!p) return
       const { height, runs = [] } = facts(p)
       name.textContent = p.name
+      button.replaceChildren(...(p.kind === 'heli' ? [drawn('heli'), 'Fly there'] : [drawn('ski'), 'Ski from here']))
       more.replaceChildren(
         ...(height ? [make('em', { textContent: `${Math.round(height).toLocaleString('en')} m` })] : []),
         ...runs.map((r) => {

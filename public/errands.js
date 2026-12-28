@@ -333,6 +333,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
         of = (id) => people.find((p) => p.id === id),
         isDone = list.filter((j) => jobs.isDone(book, j.id)),
         rest = people.filter((p) => list.some((j) => j.from === p.id && !jobs.isDone(book, j.id) && j !== job))
+      if (!people.length) return [{ title: 'Nobody has anything to do here', note: 'There are no huts and no lifts on this mountain. The people with jobs are on the others.', moves: [] }]
       return [
         job && { title: 'Now', note: '', moves: [row(job.name, now.stage === 'go' || job.kind !== 'find' ? job.on : `${job.found}. Take it to ${jobs.goal(job, now, people).name}.`, '', { text: 'Leave it for today', does: drop })] },
         rest.length && { title: job ? 'Afterwards' : 'Somebody to talk to', note: 'Stop beside them. They stand by a pole with an orange pennant.', moves: rest.map((p) => row(p.name, `${p.at[0].toUpperCase()}${p.at.slice(1)}`)) },

@@ -103,8 +103,26 @@ such an area says `wood: 1` in its `area.json`, so that the game draws all of th
 | Davos | swissALTI3D, © swisstopo, by way of Mapterhorn | the same |
 | Whistler | Natural Resources Canada, by way of Mapterhorn, Open Government Licence – Canada | the same |
 | The Three Valleys | LiDAR HD © IGN, by way of Mapterhorn, Licence Ouverte 2.0 | the same |
+| Slieve Donard | Copernicus GLO-30, one height every 30 m | the same |
 
 The maps of all of them are © OpenStreetMap contributors, ODbL. All of these may be used in a game that is sold, as long as they are named.
+
+## A mountain without lifts
+
+`wild: true` in `public/areas.js` says that only the helicopter goes up. The places to start are where it lands. Such an area has no runs, and
+its settings name some ways down instead, in `downs`: how hard each is and which places it goes by. `area.py` looks for the easiest line
+between them, and says how steep it is and how far it climbs. The map and the model show them, and nothing on the snow does.
+
+These settings are for a place like the Mourne Mountains:
+
+- `sea = True` makes everything at or below 0 m the sea, on the map and round it. `sea` in `public/areas.js` is what the game calls it.
+- `rough = True` adds small knolls and crags to a survey that is too coarse to have them. They are made up.
+- `summits` puts the height of a summit right where a coarse survey has cut it off.
+- `streams = True` writes `water.bin` without `scenery.py`.
+
+`node tools/drops.js` finds where the helicopter lands on all the other mountains, and writes `public/drops.js`. It takes level snow near a
+named top or pass, away from the lifts and the runs, and only if there is a way down from there beside the runs that is not too steep.
+Run it again after the map of a place has changed.
 
 ## Making an area again
 
@@ -209,6 +227,8 @@ those of a chunk but without any edge.
   drag lifts had no pylons on the map, and these have been added.
 - `rail`: `stations` (`name`, `x`, `y`, `z`) and `lines` (`name`, `kind`, and `points`, each [x, y, z, t], where t is 1 in a tunnel).
 - `lodges`: the houses on the tops that the game draws itself, a `lookout` or a `chalet`, with `x`, `y` and `z`.
+- `downs`: ways down that nobody grooms, in the shape of `runs`. Only an area without lifts has them, and
+  `sea` is how high the sea is, above `base`, where a part of the map lies under it.
 - `places`: villages, hamlets, peaks, passes and churches, with `name`, `kind`, `x`, `y` and `z`.
 
 ## `ways.json`
@@ -311,7 +331,7 @@ Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the 
 
 `python3 -I tools/globe.py fetch <folder>` and then `make` in place of `fetch` write `public/globe`, the earth that you choose a mountain
 from. They need rasterio, and 900 MB of room in the folder. There are heights of the whole world in cells of 13 km, of the Alps in cells of
-770 m, of the west of Canada in cells of 750 m, and of the island of Fresh Paint Mountain, which the tool makes up. They are pictures: a cell is
+770 m, of the west of Canada in cells of 750 m, of Ireland, and of the island of Fresh Paint Mountain, which the tool makes up. They are pictures: a cell is
 `(brightness / 255)² × most` metres high, and the upper half of its alpha says how much of it is land. `colours.webp` has the colours of the land
 above and the depth of the sea below. `globe.json` says where each map lies, how high the mountains are that can be chosen, and where the
 frontiers run in the Alps. `public/earth.js` squares the heights, and `FAR_TALL` and `NEAR_TALL` in `public/globe.js` say how high they stand.

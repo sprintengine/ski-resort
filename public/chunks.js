@@ -334,13 +334,14 @@ async function begin() {
       about,
       village,
       lines: lines.map((l) => l.slice()),
+      downs: (about.downs || []).map((r) => trace(r.points)),
       roads: roads.map((r) => r.slice()),
       far,
       pictures,
       drawn: drawn(),
     }
   farAt = coarse(far.map((m) => ({ ...m, H: m.H.slice() }))) // the page is given the other copy
-  postMessage({ first }, buffers([first.lines, first.roads, far, pictures]))
+  postMessage({ first }, buffers([first.lines, first.downs, first.roads, far, pictures]))
   load() // what was asked for in the meantime
 }
 

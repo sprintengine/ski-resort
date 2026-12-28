@@ -60,6 +60,27 @@ function engine() {
   }
   return b
 }
+// The rotor of the helicopter: the slap of each blade as it goes by, the low air under it, and the thin whine of the turbine.
+function rotor() {
+  const long = 4,
+    b = ctx.createBuffer(1, long * ctx.sampleRate, ctx.sampleRate),
+    d = b.getChannelData(0),
+    tone = (hertz, t, ph = 0) => Math.sin(2 * Math.PI * hertz * t + ph)
+  let dull = 0,
+    soft = 0
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ctx.sampleRate,
+      since = (t * 12.5) % 1, // of the time between two blades
+      slap = Math.exp(-since * 7) * Math.min(1, since * 40)
+    dull += (Math.random() * 2 - 1 - dull) * 0.2
+    soft += (dull - soft) * 0.05
+    let v = dull * (0.22 + 1.6 * slap) + 1.5 * soft
+    v += slap * (tone(62.5, t) + 0.6 * tone(100, t, 1)) * 0.8
+    v += 0.035 * tone(1840, t, tone(0.5, t)) + 0.02 * tone(2760, t)
+    d[i] = Math.tanh(v) * 0.55
+  }
+  return b
+}
 export async function startSound() {
   if (ctx) return
   try {
@@ -86,6 +107,8 @@ export async function startSound() {
     }
     buf.engine = engine()
     loop('engine', 300)
+    buf.rotor = rotor()
+    loop('rotor', 300)
   } catch (e) {
     console.warn('The game is playing without sound:', e.message)
   }
@@ -99,7 +122,7 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice = 0, lost = 0, hard = 0, side, edge, liftNear, pubNear = 0, machineNear = 0, riding }) {
+export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice = 0, lost = 0, hard = 0, side, edge, liftNear, pubNear = 0, machineNear = 0, heliNear = 0, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
@@ -122,6 +145,8 @@ export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, s
   set('wind', (0.06 + s * s * 0.4) * (1 + 0.2 * deep) + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
   set('lift', liftNear * 0.7)
   set('engine', machineNear ** 2 * 0.45, 160 + 900 * machineNear ** 2)
+  // Far away only its low beat is left.
+  set('rotor', heliNear ** 2.2 * 0.75, 180 + 6500 * heliNear ** 3)
   set('pub', pubNear * 0.9, 700 + 9000 * pubNear) // from far away it is only a murmur
 }
 function play(name, volume, at, length) {

@@ -153,6 +153,26 @@ export const CHALLENGES = {
     { id: 'lights', text: 'Mayrhofen with its lights on', need: { ...see('village', { id: 'mayrhofen' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
     { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
   ],
+  // Nobody else skis here, so what is wanted are the mountains, the sea and the helicopter.
+  donard: [
+    { id: 'donard', text: 'Slieve Donard', need: { peak: 'Slieve Donard' }, hint: 'From any of the other tops. Zoom in.', draw: 'schilthorn' },
+    { id: 'donard-dawn', text: 'Slieve Donard at dawn', need: { peak: 'Slieve Donard', hour: DAWN }, draw: 'schilthorn sun' },
+    { id: 'donard-evening', text: 'Slieve Donard in the last sun', need: { peak: 'Slieve Donard', hour: EVENING }, draw: 'schilthorn dusk' },
+    { id: 'commedagh', text: 'Slieve Commedagh, from Slieve Donard', need: { peak: 'Slieve Commedagh', from: { x: 1405, z: -706, r: 500 } }, hint: 'The next one along the ridge, in the north-west.', draw: 'silver' },
+    { id: 'bearnagh', text: 'Slieve Bearnagh and its tors', need: { peak: 'Slieve Bearnagh' }, hint: 'In the west, above Hare’s Gap. It has rocks on its back.', draw: 'tschuggen' },
+    { id: 'binnian', text: 'Slieve Binnian, far off', need: { peak: 'Slieve Binnian' }, hint: 'The long one in the south-west. Zoom in.', draw: 'wetterhorn' },
+    { id: 'lamagan', text: 'Slievelamagan, over the valley', need: { peak: 'Slievelamagan' }, hint: 'On the far side of the Annalong Valley, from Slieve Donard or Chimney Rock.', draw: 'schilthorn' },
+    { id: 'sea-dawn', text: 'The first sun of the day', need: { sun: true, hour: DAWN }, hint: 'It comes up over the Irish Sea.', draw: 'three sun' },
+    { id: 'both', text: 'Donard and Commedagh in one picture', need: { peak: ['Slieve Donard', 'Slieve Commedagh'] }, hint: 'From Slievelamagan, or from the valley under them.', draw: 'three' },
+    { id: 'heli', text: 'The helicopter, on its way', need: see('helicopter'), hint: 'Be quick with the camera when it has set you down.', draw: 'heli' },
+    { id: 'heli-donard', text: 'The helicopter in the last sun', need: { ...see('helicopter'), hour: EVENING }, draw: 'heli dusk' },
+    { id: 'deer', text: 'A deer', need: see('animal', { id: ['deer', 'stag'] }), hint: 'They live low down, beside the Glen River and the Bloody Bridge River. Zoom in, because they do not let you come near.', draw: 'deer' },
+    { id: 'deer-3', text: 'Three deer together', need: see('animal', { id: ['deer', 'stag'], n: 3 }), draw: 'deer three' },
+    { id: 'stag', text: 'The stag, with his antlers', need: see('animal', { id: 'stag' }), draw: 'stag' },
+    { id: 'lights', text: 'Newcastle with its lights on', need: { ...see('village', { id: 'newcastle' }), hour: [17.3, 6] }, hint: 'The lamps come on when the sun has gone.', draw: 'lights' },
+    { id: 'moon', text: 'The moon', need: { moon: true }, draw: 'moon' },
+    { id: 'friend', text: 'A friend in the air', need: see('friend', { air: true }), draw: 'jump', together: true },
+  ],
 }
 // The places that a page is about. `y` is how high over the ground the middle of it is, and `most` how near you have to be, in metres. A village is
 // `wide` metres to either side of its middle.
@@ -169,6 +189,7 @@ export const SPOTS = {
     { kind: 'village', id: 'houses', name: 'The houses', x: 85, z: 850, y: 5, tall: 10, wide: 30, most: 1500 },
   ],
   mayrhofen: [{ kind: 'village', id: 'mayrhofen', name: 'Mayrhofen', x: 5396, z: 393, y: 14, tall: 25, wide: 90, most: 3500 }],
+  donard: [{ kind: 'village', id: 'newcastle', name: 'Newcastle', x: 3567, z: -4145, y: 14, tall: 25, wide: 90, most: 4500 }],
 }
 // The mountains that have a name in a photo, how much of each one you know it by in metres, and where the survey does not say it, where
 // it is and which area has it.
@@ -226,6 +247,11 @@ export const PEAKS = [
   { id: 'Wuosthorn', name: 'The Wuosthorn', tall: 500 },
   { id: 'Pischahorn', name: 'The Pischahorn', tall: 900, x: 8130, z: 1086, area: 'davos' },
   { id: 'Flüela Schwarzhorn', name: 'The Flüela Schwarzhorn', tall: 1000, x: 7810, z: 9790, area: 'davos' },
+  { id: 'Slieve Donard', name: 'Slieve Donard', tall: 350 },
+  { id: 'Slieve Commedagh', name: 'Slieve Commedagh', tall: 300 },
+  { id: 'Slieve Bearnagh', name: 'Slieve Bearnagh', tall: 300 },
+  { id: 'Slieve Binnian', name: 'Slieve Binnian', tall: 300 },
+  { id: 'Slievelamagan', name: 'Slievelamagan', tall: 250 },
   { id: 'Madrisahorn', name: 'The Madrisahorn', tall: 700, x: 2242, z: -11906, area: 'davos' },
 ]
 // Every page that has to be filled for the book to be full. One that needs somebody else does not hold it back.
