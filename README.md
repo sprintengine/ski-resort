@@ -443,7 +443,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
   where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in
   `quality.js` makes the paint thick, so that it catches the sun.
-- `public/steady.js` keeps thin strokes far away from glittering on Very high and Ultra: every picture is drawn a part of a dot to the
+- `public/steady.js` keeps thin strokes far away from glittering from High up: every picture is drawn a part of a dot to the
   side of the last one, and mixed with those before it. A photo is drawn without it.
 - `public/ice.js` makes ice clear, from Medium up: the ground shows through it, with cracks that go down into it, and the sky and the sun lie on top.
   `fresco.js` keeps how icy each place is in the last number of its pictures.
