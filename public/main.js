@@ -2222,10 +2222,10 @@ const pause = menu({
       { text: 'Map progress', icon: 'explore', does: () => pause.page('Map progress', trek.page(cleanSheet)), stays: true },
       { text: 'Records', icon: 'records', does: () => board.open(true) },
       globalThis.desktop
-        ? { text: 'Ski together', icon: 'together', place: 'apart', does: meet, stays: true }
-        : alone() && { text: 'Ski together', icon: 'together', place: 'apart', does: invite },
+        ? { text: 'Ski together', icon: 'together', does: meet, stays: true }
+        : alone() && { text: 'Ski together', icon: 'together', does: invite },
       {
-        ...{ text: 'Take a break', icon: 'rest', place: 'apart', stays: true },
+        ...{ text: 'Take a break', icon: 'rest', stays: true },
         does: () => pause.page('Take a break', breaks({ seconds, not: noBreak, take: (hour) => (pause.close(), takeBreak(hour)) })),
       },
       // The cross on their card needs the pointer, which the mouse look has taken.

@@ -8,7 +8,8 @@ import { pad } from './pads.js'
 import { settings } from './settings.js'
 import { edge, stroke } from './strokes.js'
 
-const { document } = globalThis
+const { document } = globalThis,
+  DAB = stroke(3, 0.022, 0.09) // the paint under what is chosen
 
 // What a control goes to when it is moved one step back (-1) or on (1). It stops at both ends.
 export function stepped({ type, options, min, max, step }, value, by) {
@@ -31,10 +32,13 @@ const make = (tag, props = {}, ...inside) => {
 }
 
 /* ---------- the controls ---------- */
+// Two or three short words fit side by side on one rail. A setting that is `broad` has the whole width, and room for more.
+export const onRail = (options) => options.length < 4 && options.every(([, text]) => text.length <= 36 / options.length)
 // Each one gives the thing to put in the row, and `show`, which is told the value whenever it changes. `adjust` on an element is what
 // the left and the right of a keyboard or a pad do there.
 const CONTROLS = {
   choice(s, name) {
+    if (!s.broad && !onRail(listed(s.options))) return stepper(s, name)
     const box = make('div', { className: 'choice', role: 'radiogroup', 'aria-labelledby': name }),
       all = listed(s.options).map(([value, text]) => {
         const b = make('button', { type: 'button', role: 'radio', textContent: text })
@@ -68,7 +72,7 @@ const CONTROLS = {
       show(v) {
         input.value = v
         input.style.setProperty('--full', `${((v - min) / (max - min)) * 100}%`)
-        out.textContent = `${v}${unit && ` ${unit}`}`
+        out.textContent = `${v}${unit && (unit === '°' ? unit : ` ${unit}`)}`
         input.setAttribute('aria-valuetext', out.textContent)
       },
     }
@@ -114,15 +118,46 @@ const CONTROLS = {
   },
 }
 
+// More than fit on a rail: only the one that is chosen can be read, with an arrow to each side. All of it is one stop for the keyboard and
+// the pad, and pressing it goes on to the next one, and from the last to the first.
+function stepper(s, name) {
+  const all = listed(s.options),
+    go = (by) => settings.set(s.id, stepped(s, settings.get(s.id), by)),
+    arrow = (icon, by) => make('button', { type: 'button', tabIndex: -1, 'aria-hidden': true, onclick: (e) => (e.stopPropagation(), go(by)) }, drawn(icon)),
+    less = arrow('less', -1),
+    more = arrow('more', 1),
+    text = make('b'),
+    marks = all.map(() => make('i')),
+    box = make('div', { className: 'stepper', role: 'slider', tabIndex: 0, 'aria-labelledby': name, 'aria-valuemin': 1, 'aria-valuemax': all.length }, less, text, more, make('span', {}, ...marks))
+  box.adjust = go
+  box.onclick = () => {
+    const i = all.findIndex(([v]) => v === settings.get(s.id))
+    settings.set(s.id, all[(i + 1) % all.length][0])
+  }
+  return {
+    box,
+    show(v) {
+      const i = all.findIndex(([value]) => value === v)
+      text.textContent = all[i]?.[1] ?? ''
+      box.setAttribute('aria-valuenow', i + 1)
+      box.setAttribute('aria-valuetext', text.textContent)
+      marks.forEach((o, k) => o.classList.toggle('on', k === i))
+      less.disabled = i <= 0
+      more.disabled = i === all.length - 1
+    },
+  }
+}
+
 /* ---------- the menu ---------- */
 // `entries()` lists the buttons of the first page: the `text` on each, what it `does`, and whether the menu `stays` open for that. Its
-// `place` is `big` for what most people come for, `apart` for what has a row to itself, `small` for what is seldom needed, and otherwise
-// a tile with an `icon` from glyphs.js. A dab of paint is on what is `fresh`. Without `entries` there are only the settings. `head()`
+// `place` is `big` for what most people come for, `small` for what is seldom needed, and otherwise it is a line in two columns with an
+// `icon` from glyphs.js. The big ones have none. A dab of paint is on what is `fresh`. Without `entries` there are only the settings. `head()`
 // gives the title of that page, a line under it, and as `now` a few things to know at the moment. `opened` and `closed` are called when
 // it comes and goes.
 export function menu({ entries, head, opened, closed } = {}) {
   let el = null,
     inner = null,
+    wash = null, // the ink that it is written on
     behind = [], // what was made to wait for the menu, and gets its turn back
     focused = null,
     tab = 'Graphics',
@@ -142,10 +177,12 @@ export function menu({ entries, head, opened, closed } = {}) {
     waiting = null
     f(physical)
   }
-  // The first page lies along one side, and the others are a card in the middle.
+  // `first`, `sheet`, or `sheet tabbed` for one with names down the side. The ink grows or shrinks to fit. Its edge has the bristles of the
+  // brush, which are as long on every page.
   function look(page) {
     el.className = page
     inner.className = `panel ${page}${page === 'first' ? ' scrolls' : ''}`
+    wash.style.setProperty('--stroke', edge(5, { first: 0.1, sheet: 0.08 }[page] || 0.06))
   }
   // What stands at the top of every other page: the way out of it, and its name.
   function heading(title) {
@@ -162,8 +199,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     clear()
     page = 'first'
     const { title, note, now } = head?.() || {},
-      places = { big: make('div', { className: 'big' }), tile: make('div', { className: 'tiles' }), apart: make('div', { className: 'apart' }), small: make('div', { className: 'small' }) },
-      wash = make('div', { className: 'wash' }),
+      places = { big: make('div', { className: 'big' }), tile: make('div', { className: 'tiles' }), small: make('div', { className: 'small' }) },
       all = entries().map(({ text, icon, place = 'tile', does, stays, fresh }) => {
         const b = make(
           'button',
@@ -175,16 +211,14 @@ export function menu({ entries, head, opened, closed } = {}) {
               does?.()
             },
           },
-          ...(icon ? [drawn(icon)] : []),
+          ...(icon && place !== 'big' ? [drawn(icon)] : []),
           text,
         )
         places[place].append(b)
         return b
       })
     look('first')
-    // The edge of the ink has the bristles of the brush, and so has the paint under what is chosen.
-    wash.style.setProperty('--stroke', edge(5))
-    places.big.style.setProperty('--dab', stroke(3, 0.022, 0.09))
+    places.big.style.setProperty('--dab', DAB)
     const about = make('div', { className: 'now' })
     about.append(
       ...(now || []).map((html) => {
@@ -194,7 +228,6 @@ export function menu({ entries, head, opened, closed } = {}) {
       }),
     )
     inner.replaceChildren(
-      wash,
       make('header', {}, make('h2', { textContent: title || 'Menu' }), about, ...(note ? [make('p', { textContent: note })] : [])),
       ...Object.values(places),
     )
@@ -208,7 +241,7 @@ export function menu({ entries, head, opened, closed } = {}) {
       { box, show } = CONTROLS[s.type](s, name, { listen, say })
     say()
     stops.push(settings.on(s.id, show))
-    const o = make('div', { className: `row ${s.type}-row` })
+    const o = make('div', { className: `row ${s.type}-row${s.broad ? ' broad' : ''}` })
     o.dataset.id = s.id
     if (s.type !== 'button') o.append(make('div', { className: 'what' }, make('span', { id: name, textContent: s.label }), hint))
     else if (s.hint) o.append(hint)
@@ -229,12 +262,15 @@ export function menu({ entries, head, opened, closed } = {}) {
         'div',
         { className: 'list scrolls', role: 'tabpanel', id: 'settings-list', 'aria-label': tab },
         // A long list has headings, over the first row of each group.
-        ...rows.flatMap((r, i) => (r.s.group && r.s.group !== rows[i - 1]?.s.group ? [make('h3', { textContent: r.s.group }), r.o] : [r.o])),
+        ...rows
+          .filter((r) => !/key|button/.test(r.s.type))
+          .flatMap((r, i, all) => (r.s.group && r.s.group !== all[i - 1]?.s.group ? [make('h3', { textContent: r.s.group }), r.o] : [r.o])),
       ),
+      keys = rows.filter((r) => r.s.type === 'key'),
       { top } = heading('Settings'),
       bar = make(
         'div',
-        { className: 'tabs', role: 'tablist' },
+        { className: 'tabs big', role: 'tablist' },
         ...tabs.map((t) => {
           const b = make('button', {
             type: 'button',
@@ -246,10 +282,15 @@ export function menu({ entries, head, opened, closed } = {}) {
           })
           if (NAMES.includes(t.toLowerCase())) b.append(drawn(t.toLowerCase()))
           b.append(t)
-          b.adjust = turn
+          // The names stand below each other, so up and down goes from one to the next, and to the right is what they are about.
+          b.adjust = (by) => (across() ? turn(by) : by > 0 && show(controls()[0]))
+          b.onfocus = () => t !== tab && go(t)
           return b
         }),
       )
+    bar.style.setProperty('--dab', DAB)
+    if (keys.length) list.append(make('div', { className: 'keys' }, ...keys.map((r) => r.o)))
+    list.append(...rows.filter((r) => r.s.type === 'button').map((r) => r.o))
     // Some rows are only there for one choice of another one. The list stays where it is, and so does whoever chose.
     const there = () => settings.list(tab).filter((s) => s.when()).map((s) => s.id).join(),
       begun = there()
@@ -262,7 +303,7 @@ export function menu({ entries, head, opened, closed } = {}) {
           chosen()
           const now = inner.querySelector('.list')
           now.scrollTop = scrollTop
-          now.querySelector(`[data-id="${id}"] [aria-checked="true"]`)?.focus({ preventScroll: true })
+          now.querySelector(`[data-id="${id}"] :is([aria-checked="true"], .stepper)`)?.focus({ preventScroll: true })
         },
         false,
       ),
@@ -290,7 +331,9 @@ export function menu({ entries, head, opened, closed } = {}) {
           onclick: () => settings.reset(tab),
         }),
       )
-    look('settings')
+    // What does not change to the side goes back to the names there.
+    for (const b of list.querySelectorAll('button')) b.adjust ||= (by) => by < 0 && !across() && show(bar.querySelector('[aria-selected="true"]'))
+    look('sheet tabbed')
     inner.replaceChildren(top, bar, list)
     if (focus) bar.querySelector('[tabindex="0"]').focus({ preventScroll: true })
   }
@@ -336,7 +379,7 @@ export function menu({ entries, head, opened, closed } = {}) {
       }
     }
     const { out, top } = heading(title)
-    look('settings')
+    look('sheet')
     inner.replaceChildren(top, list)
     out.focus({ preventScroll: true })
   }
@@ -353,7 +396,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         list.replaceChildren(...fill(draw))
         if (had) out.focus({ preventScroll: true })
       }
-    look('settings')
+    look('sheet')
     inner.replaceChildren(top, list)
     draw()
     out.focus({ preventScroll: true })
@@ -380,7 +423,18 @@ export function menu({ entries, head, opened, closed } = {}) {
     const tabs = settings.tabs()
     go(tabs[(tabs.indexOf(tab) + by + tabs.length) % tabs.length])
   }
-  const reachable = () => [...inner.querySelectorAll('button:not(:disabled, [tabindex="-1"]), input, .move:not([tabindex="-1"])')]
+  const STOPS = 'button:not(:disabled, [tabindex="-1"]), input, .stepper, .move:not([tabindex="-1"])',
+    controls = () => [...inner.querySelector('.list').querySelectorAll(STOPS)],
+    // Whether the names of the settings stand beside each other over the page, as they do in a narrow window.
+    across = () => getComputedStyle(inner.querySelector('.tabs')).display === 'flex'
+  // Where up and down goes. Beside the settings that is either from name to name, or through what belongs to the one that is chosen.
+  function reachable() {
+    if (page !== 'settings' || across()) return [...inner.querySelectorAll(STOPS)]
+    const names = [...inner.querySelectorAll('.tabs button')]
+    return names.includes(document.activeElement) || !inner.querySelector('.list').contains(document.activeElement)
+      ? [...names, inner.querySelector('.leave')]
+      : [names.find((b) => b.getAttribute('aria-selected') === 'true'), ...controls()]
+  }
 
   function onKey(e) {
     if (el.inert) return // something else lies over the menu
@@ -425,7 +479,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     shut()
     for (const o of behind) o.inert = false
     behind = []
-    el = inner = null
+    el = inner = wash = null
     old.inert = true
     old.style.opacity = 0
     setTimeout(() => old.remove(), 200)
@@ -443,7 +497,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         for (const o of behind) o.inert = true
         inner = make('div')
         inner.addEventListener('focusin', seen)
-        el = make('div', { id: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu' }, inner)
+        el = make('div', { id: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu' }, (wash = make('div', { className: 'wash' })), inner)
         document.body.append(el)
         addEventListener('keydown', onKey, true)
         shut = pad.screen({

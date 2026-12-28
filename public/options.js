@@ -25,6 +25,7 @@ settings
       ['custom', 'Custom'],
     ],
     default: 'auto',
+    broad: true,
     here: true,
   })
   .add({
