@@ -11,7 +11,7 @@ import { choice, EASED, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, shar
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
 import { breaks } from './break.js'
-import { freeze, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
+import { freeze, gives, hourOf, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
 import {
   calm,
   cliffAhead,
@@ -731,7 +731,7 @@ function follows(o, p, when, live, d) {
 function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece = PIECE) {
   const deep = deepAt(world, x, z)
   const { last } = trail
-  imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+  imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep, firm: gives(world.snow) }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
   if ((trail.luck ??= Math.floor(Math.random() * SOME)) === 0) imprinted(trail, last)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
@@ -1055,7 +1055,7 @@ function trails(dt) {
   }
   // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
   const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
-    spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep })
+    spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep, firm: gives(world.snow) })
   const { last } = path
   imprint(path, spot, Math.max(0.4, speed * 0.06), mine.put, snowTime, mix(MINE.piste, MINE.powder, deep), true)
   imprinted(path, last, true)
@@ -3052,20 +3052,27 @@ const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
 const herd = WIDE ? wildlife(scene, world, HERDS[area().id] || [], hand ? 2 : 3) : wildlife(scene, world)
 // The page only has to lay itself out again when a number has changed.
 // The snow of this hour. It changes slowly, and at once only for whoever is carried to another hour or to the start of a timed run.
-world.snow = { ...SNOW.good }
+world.snow = { ...SNOW.groomed }
 const today = Math.floor(Date.now() / 864e5)
 let snowed = { sec: -1e9, asked: '' }
 function weather(sec, dt) {
   const set = settings.get('game.snow'),
     asked = race.on ? 'race' : set,
     now = Math.abs(sec - snowed.sec) > 20 || (asked !== snowed.asked && snowed.asked !== 'race')
-  settleTo(world.snow, race.on ? SNOW.good : SNOW[set] || snowAt(sec, net ? 0 : today), dt, now)
+  settleTo(world.snow, race.on ? SNOW.groomed : { ...snowAt(sec, net ? 0 : today), ...SNOW[set] }, dt, now)
   snowed = { sec, asked }
   world.freeze = freeze(world.snow)
   // What has frozen is painted with the ground, which has to be painted again if that is not what it shows.
   if (Math.abs(U.freeze.value - world.freeze) > 0.05) flat.again()
   U.freeze.value = world.freeze
-  flat.snow.combed = 1 - 0.75 * world.snow.fresh
+  U.combed.value = flat.snow.combed = 1 - 0.9 * world.snow.fresh
+}
+// Whoever has chosen how much the runs have been skied sees the tracks of that, and not those of the hour.
+function trodden() {
+  const { skied } = SNOW[settings.get('game.snow')] || {}
+  if (skied === undefined || race.on) return
+  U.trkH.value = hourOf(skied)
+  U.trkF.value = 1
 }
 const written = {}
 const write = (where, text) => {
@@ -3086,6 +3093,7 @@ function frame(now) {
   weather(sec, dt)
   peopled()
   paint.light(hour)
+  trodden()
   // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
   if (frames === 1 || shadowNow(now, hand ? 30 : 60)) paint.follow(gl, now, frames === 1)
   if (map?.covers && (rides?.riding || ride || (friends.size && palsNow(now, 10)))) map.model?.wake()
