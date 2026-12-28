@@ -3,18 +3,19 @@
 import * as clock from './clock.js'
 import { drawn } from './glyphs.js'
 import { eveningWords } from './night.js'
+import { BREAK, fill } from './text.js'
 
 const ROUND = clock.DAY + clock.NIGHT,
   HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 0, 3, 6],
   SOON = 20 // seconds. What is almost there already is not worth sitting down for.
-const partOf = (hour) => (hour < 8 || hour >= clock.LATE ? 'Tonight' : hour >= 17 ? 'This evening' : 'Today')
+const partOf = (hour) => (hour < 8 || hour >= clock.LATE ? BREAK.tonight : hour >= 17 ? BREAK.evening : BREAK.today)
 // The hours to choose from at `sec`, in the order in which they come, as [{ title, hours }].
 export function choices(sec) {
   const parts = new Map(),
     all = HOURS.map((hour) => ({ hour, wait: clock.until(sec, hour) })).sort((a, b) => a.wait - b.wait)
   for (const { hour, wait } of all) {
     if (wait < SOON) continue
-    const title = Math.floor((sec + wait) / ROUND) > Math.floor(sec / ROUND) ? 'The next day' : partOf(hour)
+    const title = Math.floor((sec + wait) / ROUND) > Math.floor(sec / ROUND) ? BREAK.tomorrow : partOf(hour)
     if (!parts.has(title)) parts.set(title, [])
     parts.get(title).push(hour)
   }
@@ -33,8 +34,8 @@ export const breaks =
     const no = not()
     if (no) return [make('p', { textContent: no })]
     const notes = {
-        'This evening': `The floodlights are on. ${eveningWords()}.`,
-        Tonight: 'The moon is out, and the lifts are shut until 8:00.',
+        [BREAK.evening]: fill(BREAK.eveningNote, { open: eveningWords() }),
+        [BREAK.tonight]: BREAK.tonightNote,
       },
       all = [],
       page = choices(seconds()).flatMap(({ title, hours }) => [
@@ -51,5 +52,5 @@ export const breaks =
           }),
         ),
       ])
-    return [make('p', { textContent: `It is ${clock.face(clock.hourAt(seconds()))}. Rest until the time you choose, and ski on from here.` }), ...page]
+    return [make('p', { textContent: fill(BREAK.now, { time: clock.face(clock.hourAt(seconds())) }) }), ...page]
   }
