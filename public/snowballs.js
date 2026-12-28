@@ -8,6 +8,7 @@ import { input } from './input.js'
 import { copies, tint } from './paint.js'
 import { load, save } from './progress.js'
 import { click, thud, tread, whoosh } from './sound.js'
+import { fill, SNOWBALLS } from './text.js'
 
 const STEP = 1 / 120,
   MOST = 24, // that can be seen at once
@@ -20,8 +21,7 @@ const STEP = 1 / 120,
 export const PUSH = 6 // metres a second that one gives to whoever it hits
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
-const CRIES = ['Splat!', 'Got them!', 'Bullseye!', 'Smack!', 'Right on the helmet!', 'Down they go!'],
-  STAYS = 4 // of these are also true for somebody who stays on their feet
+const { hits: STANDS, falls: FALLS } = SNOWBALLS // what is shouted for somebody who stays on their feet, and for somebody who does not as well
 
 // Three loose strokes of a brush. They turn while the aim is not sure yet, and close up when it is.
 const stroke = (from, to, wide) => {
@@ -84,7 +84,7 @@ export function snowballs(scene, world, game) {
   function shout(text, at, good = true, who = null) {
     cry.innerHTML = ''
     cry.append(text)
-    if (good) cry.append(Object.assign(document.createElement('small'), { textContent: hits === 1 ? 'Your first hit' : `${hits} hits` }))
+    if (good) cry.append(Object.assign(document.createElement('small'), { textContent: hits === 1 ? SNOWBALLS.first : fill(SNOWBALLS.count, { n: hits }) }))
     spot.copy(at)
     about = who
     shows = 1.5
@@ -206,19 +206,20 @@ export function snowballs(scene, world, game) {
       waiting = { who, left: WAITS, at }
       return
     }
-    if (who.p?.down) return shout('Already down!', at, false, who)
+    if (who.p?.down) return shout(SNOWBALLS.down, at, false, who)
     if (who.rock) {
       // Somebody with a name, who has something to say about it.
       if (!game.floor(who.as || who, v, 7)) who.rock(0.7)
-      shout('Splat!', at, false, who)
+      shout(SNOWBALLS.person, at, false, who)
       return game.says(who)
     }
     const numbered = game.crowd[who.i] === who,
       falls = numbered ? clash.fells(who, sec, v.x, v.z, 7) : clash.trips(who, v.x, v.z, 7)
     if (!falls) who.shaken = 1
-    if (!falls && who.hit) return shout('Off the shoulder', at, false, who) // so soon after the last one
+    if (!falls && who.hit) return shout(SNOWBALLS.again, at, false, who) // so soon after the last one
     count()
-    shout(CRIES[Math.floor(Math.random() * (falls ? CRIES.length : STAYS))], at, true, who)
+    const cries = falls ? [...STANDS, ...FALLS] : STANDS
+    shout(cries[Math.floor(Math.random() * cries.length)], at, true, who)
   }
   function advance(dt, sec) {
     for (let i = flying.length - 1; i >= 0; i--) {
@@ -315,7 +316,7 @@ export function snowballs(scene, world, game) {
     arm: () => mine.arm(),
     // For the button and the key.
     ready: () => game.can() && (!!mine.how || !game.ice()),
-    text: () => (mine.how === 'hold' || mine.how === 'scoop' ? 'Throw' : 'Snowball'),
+    text: () => (mine.how === 'hold' || mine.how === 'scoop' ? SNOWBALLS.throw : SNOWBALLS.button),
     go: () => mine.go(),
     drop: () => {
       mine.empty()
@@ -353,10 +354,10 @@ export function snowballs(scene, world, game) {
         waiting.left -= dt
         if (friends.has(who.id) && who.flags & (FALLEN | HURT)) {
           count()
-          shout(`Got ${who.name}!`, waiting.at, true, who.p)
+          shout(fill(SNOWBALLS.got, { name: who.name }), waiting.at, true, who.p)
           waiting = null
         } else if (waiting.left < 0) {
-          shout(`${who.name} brushed it off`, waiting.at, false, who.p)
+          shout(fill(SNOWBALLS.stood, { name: who.name }), waiting.at, false, who.p)
           waiting = null
         }
       }

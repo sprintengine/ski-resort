@@ -1,5 +1,5 @@
 // The places where you can ski. One is loaded for each time that the page is, so it is chosen before main.js is. The servers read
-// this list too, so it knows nothing about the page and loads nothing.
+// this list too, so it knows nothing about the page and loads nothing but text.js.
 // `size` is how many heights lie along each side of the ground that is kept ready, and `cell` is how many metres lie between
 // two of them. A place with `data` is bigger than that. Its ground is fetched from there in pieces, as you come near them, and
 // column 0 and row 0 of them begin at `west` and `north`. Trains go to its `stops` from every station.
@@ -10,6 +10,8 @@
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
 // Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
+import { MAP } from './text.js'
+
 export const AREAS = [
   {
     ...{ id: 'home', name: 'Fresh Paint Mountain', size: 2048, cell: 1 },
@@ -18,8 +20,8 @@ export const AREAS = [
     summit: 'top',
     peaks: [{ yaw: 0 }, { yaw: 1.9 }, { yaw: -1.9 }],
     starts: [
-      { id: 'top', name: 'The top', x: 10, z: -792 },
-      { id: 'lift', name: 'The lift', x: -28, z: 796 },
+      { id: 'top', name: MAP.top, x: 10, z: -792 },
+      { id: 'lift', name: MAP.lift, x: -28, z: 796 },
     ],
   },
   {

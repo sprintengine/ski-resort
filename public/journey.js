@@ -2,7 +2,7 @@
 // choice that you have after a cliff. main.js says what each of them does.
 import { drawn } from './glyphs.js'
 import { pad } from './pads.js'
-import { HELICOPTER } from './text.js'
+import { HELICOPTER, MOUNTAIN } from './text.js'
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
   o.append(...inside.filter(Boolean))
@@ -30,7 +30,7 @@ export function tripCard({ facts, go, fly }) {
       if (!p) return
       const { height, runs = [], note } = facts(p)
       name.textContent = p.name
-      button.replaceChildren(...(p.kind === 'heli' ? [drawn('heli'), p.free ? HELICOPTER.drop : 'Fly there'] : [drawn('ski'), 'Ski from here']))
+      button.replaceChildren(...(p.kind === 'heli' ? [drawn('heli'), p.free ? HELICOPTER.drop : MOUNTAIN.fly] : [drawn('ski'), MOUNTAIN.go]))
       more.replaceChildren(
         ...(height ? [make('em', { textContent: `${Math.round(height).toLocaleString('en')} m` })] : []),
         ...runs.map((r) => {

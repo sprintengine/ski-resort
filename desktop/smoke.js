@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DESKTOP, MENU, TITLE, TOGETHER } from '../public/text.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url)),
   built = process.argv[2] && resolve(process.argv[2]),
@@ -131,17 +132,17 @@ try {
   check('and closes again', (await g.run('desktop.server()')) === 'wss://freshpaint.gamedog.dev')
   // The same with the buttons that a player has.
   const press = (text) => `[...document.querySelectorAll('button')].find((b) => b.textContent === '${text}')?.click()`
-  await g.run(press('Whom to ski with'))
+  await g.run(press(TITLE.friends))
   await g.until(`!!document.querySelector('#menu .row')`, 10)
-  await g.run(press('Open it'))
+  await g.run(press(TOGETHER.start))
   check(
     'the page for the network opens it too, or says that there is none',
-    await g.until(there ? `/^[0-9.]+:/.test(document.querySelector('#menu .address')?.textContent)` : `/not on a network/.test(document.querySelector('#menu .told')?.textContent)`, 10),
+    await g.until(there ? `/^[0-9.]+:/.test(document.querySelector('#menu .address')?.textContent)` : `document.querySelector('#menu .told')?.textContent.includes(${JSON.stringify(TOGETHER.noNetwork)})`, 10),
   )
   await g.shot('network')
-  if (there) await g.run(press('Close it'))
+  if (there) await g.run(press(TOGETHER.stop))
   check('and closes it', await g.until(`desktop.server() === 'wss://freshpaint.gamedog.dev'`, 10))
-  await g.run(press('Done'))
+  await g.run(press(MENU.done))
   // The game's server, run by this script, stands for another computer.
   if (there) {
     const { start } = await import('../server.js'),
@@ -151,7 +152,7 @@ try {
     check('somebody else’s mountain can be joined', why === '' && String(answer).includes('"clock"'), `${why} ${answer}`)
     await g.run(`desktop.join('')`)
     other.close()
-    check('an address where nobody is says so', /Nobody/.test(await g.run(`desktop.join('${new URL(there).hostname}:9')`)))
+    check('an address where nobody is says so', (await g.run(`desktop.join('${new URL(there).hostname}:9')`)) === DESKTOP.noGame)
   } else console.log('       (this computer is on no private network, so joining was not tried)')
 
   for (const [area, from] of [['home', 'top'], ['wengen', 'lauberhorn'], ['stanton', 'galzig']]) {

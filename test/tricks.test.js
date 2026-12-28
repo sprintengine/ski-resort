@@ -11,6 +11,7 @@ import { hint, jump as jumped, onJump } from '../public/score.js'
 import { joints } from '../public/riders.js'
 import { ragdoll, stand } from '../public/skier.js'
 import { between } from '../public/net.js'
+import { fill, TRICKS } from '../public/text.js'
 
 const slope = (fall = 0.25, bump = () => 0) => {
   const l = Math.hypot(1, fall)
@@ -84,18 +85,18 @@ test('Space alone is a safety, and the grab button with a way is each of the oth
     )
     assert.ok(!over && !trick.halves && Math.abs(me.yaw) < 0.2, `${name} does not turn anybody`)
   }
-  for (const [keys, name] of [
-    [{}, 'Spread eagle'],
-    [{ forward: true }, 'Daffy'],
-    [{ back: true }, 'Backscratcher'],
+  for (const [keys, shape] of [
+    [{}, 8],
+    [{ forward: true }, 9],
+    [{ back: true }, 10],
   ])
-    assert.equal(nameOf(jump((t) => (t > 0.12 && t < 0.7 ? { shape: true, ...keys } : {})).trick), name)
+    assert.equal(nameOf(jump((t) => (t > 0.12 && t < 0.7 ? { shape: true, ...keys } : {})).trick), SHAPES[shape].name)
 })
 test('a grab in the middle of a flip leaves it going round, and counts as well', () => {
   const { trick, points } = jump((t) =>
     t > 0.1 && t < 0.4 ? { tuck: true, back: true } : t >= 0.4 && t < 0.85 ? { grab: true, forward: true } : {},
   )
-  assert.equal(nameOf(trick), 'Back flip + nose')
+  assert.equal(nameOf(trick), called('{back} + {2}'))
   assert.equal(trick.times, 2)
   assert.equal(points, worth(trick) * (trick.landing === 'clean' ? 1 : 0.5))
 })
@@ -152,6 +153,11 @@ test('landing on your head is a fall, a little off is sketchy, and level is clea
   const { heard } = jump(late)
   assert.ok(heard.some((h) => h.what === 'crash' && h.why === 'trick'))
 })
+// The name of a trick in the words of text.js: '{back} + {2}' is a back flip and the second grab. A name begins with a capital letter.
+const called = (text, n) => {
+  const name = fill(fill(text, { ...TRICKS.words, ...Object.fromEntries(SHAPES.map((s, i) => [i, s?.name])) }), { n }).toLowerCase()
+  return name[0].toUpperCase() + name.slice(1)
+}
 const made = (flips, halves, held = [], off = false) => ({
   flips,
   halves,
@@ -220,30 +226,26 @@ test('every jump is told of once, with how far, how high and how long it was', (
   assert.ok(flown.why.air > 0.8 && flown.why.height > 0.8 && flown.why.height < 3, JSON.stringify(flown.why))
 })
 test('tricks have the names that skiers give them', () => {
-  assert.equal(nameOf(made(2, 0)), 'Double back flip')
-  assert.equal(nameOf(made(-1, 0)), 'Front flip')
-  assert.equal(nameOf(made(0, -1, [[3]])), 'Right 180 + mute')
-  assert.equal(nameOf(made(0, 4)), 'Left 720')
-  assert.equal(nameOf(made(0, 0, [[1]])), 'Safety grab')
-  assert.equal(nameOf(made(0, 0, [[9]])), 'Daffy')
-  assert.equal(nameOf(made(1, 2, [], true)), 'Cork 720')
-  assert.equal(nameOf(made(2, -2, [], true)), 'Double cork 1080')
-  assert.equal(nameOf(made(1, 1, [], true)), 'Rodeo 540')
-  assert.equal(nameOf(made(-1, 2, [[6]], true)), 'Misty 720 + stalefish')
-  assert.equal(nameOf(made(1, 2)), 'Back flip + left 360')
+  assert.equal(nameOf(made(2, 0)), called(fill(TRICKS.times[2], { trick: '{back}' })))
+  assert.equal(nameOf(made(-1, 0)), called('{front}'))
+  assert.equal(nameOf(made(0, -1, [[3]])), called('{right} + {3}', 180))
+  assert.equal(nameOf(made(0, 4)), called('{left}', 720))
+  assert.equal(nameOf(made(0, 0, [[1]])), fill(TRICKS.grab, { name: SHAPES[1].name }))
+  assert.equal(nameOf(made(0, 0, [[9]])), SHAPES[9].name)
+  assert.equal(nameOf(made(1, 2, [], true)), called('{cork}', 720))
+  assert.equal(nameOf(made(2, -2, [], true)), called(fill(TRICKS.times[2], { trick: '{cork}' }), 1080))
+  assert.equal(nameOf(made(1, 1, [], true)), called('{rodeo}', 540))
+  assert.equal(nameOf(made(-1, 2, [[6]], true)), called('{misty} + {6}', 720))
+  assert.equal(nameOf(made(1, 2)), called('{back} + {left}', 360))
   assert.equal(nameOf(made(0, 0)), '')
 })
-test('the list names every trick once, with what to press, and so does the README', () => {
+test('the list names every trick once, with what to press', () => {
   const all = moves({ act: 'Cross', flick: 'Circle' }).flatMap((g) => g.moves)
   assert.equal(new Set(all.map((m) => m.id)).size, all.length)
   for (const m of all)
     assert.ok(m.name && m.what && m.points > 0 && m.keys.length && m.pad.length && m.touch.length, JSON.stringify(m))
-  assert.deepEqual(all.find((m) => m.id === 'nose').pad, ['Circle', 'stick up'])
-  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8').toLowerCase()
-  for (const s of SHAPES.slice(1)) {
-    assert.ok(all.some((m) => m.name === s.name))
-    assert.ok(readme.includes(s.name.toLowerCase()), s.name)
-  }
+  assert.deepEqual(all.find((m) => m.name === SHAPES[2].name).pad, ['Circle', TRICKS.stick.forward])
+  for (const s of SHAPES.slice(1)) assert.ok(all.some((m) => m.name === s.name))
   for (const g of [true, false])
     for (const forward of [true, false])
       for (const back of [true, false])

@@ -4,6 +4,7 @@ import { KIND_NAMES, KINDS, PALETTE, PRESETS, save, SLOTS, surprise, TONES } fro
 import { mirror } from './mirror.js'
 import { pad } from './pads.js'
 import { SKIS } from './skis.js'
+import { CHARACTER, fill } from './text.js'
 
 const make = (tag, props = {}, ...inside) => {
   const o = document.createElement(tag)
@@ -14,19 +15,18 @@ const make = (tag, props = {}, ...inside) => {
   return o
 }
 const colour = (i) => `#${PALETTE[i][0]}`
-const Name = (s) => s[0].toUpperCase() + s.slice(1)
-const GEAR = ['Skis', 'Board', 'Sledge']
+const colourName = (i) => CHARACTER.colours[PALETTE[i][1]]
 // What each thing is called for somebody who rides `kind`.
-export const nameOf = (slot, kind) => (slot === 'gear' ? GEAR[kind] : Name(slot))
+export const nameOf = (slot, kind) => (slot === 'gear' ? CHARACTER.gear[kind] : CHARACTER.parts[slot])
 // What the mirror looks at while something is being chosen, by the names of its views.
 const LOOKS_AT = { helmet: 'head', goggles: 'head', coat: 'coat', trousers: 'legs', boots: 'feet', gear: 'gear', gloves: 'hands', bag: 'back' }
 
 // What a pair of skis is like, as [name, how it is written, how much of it there is from 0 to 1]. The numbers are the ones that it is skied with.
 export const traits = ({ width, float, ride: { arc = 13, ice = 1 } }) => [
-  ['Width', `${width} mm`, (width - 50) / 70],
-  ['Turn radius', `${arc} m`, arc / 22],
-  ['Ice grip', '', ice / 1.8],
-  ['Float', '', (float - 0.5) / 0.9],
+  [CHARACTER.width, `${width} mm`, (width - 50) / 70],
+  [CHARACTER.radius, `${arc} m`, arc / 22],
+  [CHARACTER.ice, '', ice / 1.8],
+  [CHARACTER.float, '', (float - 0.5) / 0.9],
 ]
 
 /* ---------- small pictures ---------- */
@@ -94,7 +94,7 @@ export function wardrobe(look, done, gifts = {}) {
     room = make('div', { className: 'mirror' }, canvas),
     button = (className, press, props = {}) => make('button', { type: 'button', className, onclick: press, ...props }),
     kinds = KINDS.map((_, kind) => button('kind', () => put({ kind }), { textContent: KIND_NAMES[kind] })),
-    finish = button('done', close, { textContent: 'Done' }),
+    finish = button('done', close, { textContent: CHARACTER.done }),
     tabs = ['look', ...SLOTS].map((slot) => button('tab', () => show(slot))),
     title = make('b'),
     detail = make('span'),
@@ -105,39 +105,39 @@ export function wardrobe(look, done, gifts = {}) {
     pairs = SKIS.map(({ name }, skis) => button('pair', () => put({ skis }), { textContent: name })),
     like = make('dl', { className: 'traits' }),
     says = make('p'),
-    rackful = make('div', { className: 'skis' }, make('div', { className: 'pairs', role: 'group', 'aria-label': 'Which skis' }, ...pairs), says, like),
+    rackful = make('div', { className: 'skis' }, make('div', { className: 'pairs', role: 'group', 'aria-label': CHARACTER.skis }, ...pairs), says, like),
     skins = TONES.map((hex, skin) => {
-      const b = button('dab', () => put({ skin }), { 'aria-label': `Skin ${skin + 1}` })
+      const b = button('dab', () => put({ skin }), { 'aria-label': fill(CHARACTER.skinN, { n: skin + 1 }) })
       b.style.setProperty('--dab', `#${hex}`)
       b.dataset.dark = skin > 1
       return b
     }),
-    skin = make('div', { className: 'skins', role: 'group', 'aria-label': 'Skin' }, ...skins),
-    dabs = PALETTE.map(([hex, name], i) => {
+    skin = make('div', { className: 'skins', role: 'group', 'aria-label': CHARACTER.skin }, ...skins),
+    dabs = PALETTE.map(([hex], i) => {
       const b = button('dab', () => paint(i))
       b.style.setProperty('--dab', `#${hex}`)
       b.dataset.dark = parseInt(hex.slice(0, 2), 16) + parseInt(hex.slice(2, 4), 16) * 2 < 330
-      b.onpointerenter = b.onfocus = () => say(name)
+      b.onpointerenter = b.onfocus = () => say(colourName(i))
       b.onpointerleave = b.onblur = () => say()
       return b
     }),
     presets = PRESETS.map((p, i) => {
-      const b = button('preset', () => put({ colours: [...p.colours] }), { 'aria-label': `Look ${i + 1}` })
+      const b = button('preset', () => put({ colours: [...p.colours] }), { 'aria-label': fill(CHARACTER.lookN, { n: i + 1 }) })
       b.innerHTML = whole(p)
       return b
     }),
     palette = make('div', { className: 'palette', role: 'group' }, ...dabs),
-    looks = make('div', { className: 'looks', role: 'group', 'aria-label': 'Looks to begin with' }, ...presets),
-    chance = button('chance', () => put({ colours: surprise(look.colours) }), { textContent: 'Surprise me' }),
+    looks = make('div', { className: 'looks', role: 'group', 'aria-label': CHARACTER.looks }, ...presets),
+    chance = button('chance', () => put({ colours: surprise(look.colours) }), { textContent: CHARACTER.random }),
     el = make(
       'div',
-      { id: 'wardrobe', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Your character' },
+      { id: 'wardrobe', role: 'dialog', 'aria-modal': 'true', 'aria-label': CHARACTER.title },
       make('div', { className: 'stage' }, room, chance),
       make(
         'div',
         { className: 'rack' },
-        make('header', {}, make('div', { className: 'kinds', role: 'group', 'aria-label': 'What you ride' }, ...kinds), finish),
-        make('div', { className: 'tabs', role: 'group', 'aria-label': 'What you wear' }, ...tabs),
+        make('header', {}, make('div', { className: 'kinds', role: 'group', 'aria-label': CHARACTER.which }, ...kinds), finish),
+        make('div', { className: 'tabs', role: 'group', 'aria-label': CHARACTER.wear }, ...tabs),
         make('div', { className: 'about' }, caption, bag, foot, hat, skin),
         rackful,
         palette,
@@ -151,7 +151,7 @@ export function wardrobe(look, done, gifts = {}) {
 
   // The name of a colour that is being pointed at, or of the one that is worn.
   function say(name) {
-    detail.textContent = tab === 'look' ? 'to begin with' : Name(name || PALETTE[look.colours[SLOTS.indexOf(tab)]][1])
+    detail.textContent = tab === 'look' ? CHARACTER.looksNote : name || colourName(look.colours[SLOTS.indexOf(tab)])
   }
   function draw() {
     const { kind } = look
@@ -159,27 +159,27 @@ export function wardrobe(look, done, gifts = {}) {
     tabs.forEach((b, i) => {
       const slot = i ? SLOTS[i - 1] : 'look'
       b.innerHTML = i ? picture(slot, look) : whole(look)
-      b.append(make('span', { textContent: i ? nameOf(slot, kind) : 'Look' }))
+      b.append(make('span', { textContent: i ? nameOf(slot, kind) : CHARACTER.look }))
       b.setAttribute('aria-pressed', slot === tab)
-      if (i) b.setAttribute('aria-label', `${nameOf(slot, kind)}, ${PALETTE[look.colours[i - 1]][1]}`)
+      if (i) b.setAttribute('aria-label', `${nameOf(slot, kind)}, ${colourName(look.colours[i - 1])}`)
     })
     palette.hidden = tab === 'look'
     looks.hidden = skin.hidden = tab !== 'look'
     skins.forEach((b, i) => b.setAttribute('aria-pressed', i === look.skin))
-    title.textContent = tab === 'look' ? 'Looks' : nameOf(tab, kind)
+    title.textContent = tab === 'look' ? CHARACTER.looks : nameOf(tab, kind)
     say()
     if (tab !== 'look') {
       const worn = look.colours[SLOTS.indexOf(tab)]
       palette.setAttribute('aria-label', nameOf(tab, kind))
       dabs.forEach((b, i) => {
         b.setAttribute('aria-pressed', i === worn)
-        b.setAttribute('aria-label', `${nameOf(tab, kind)}, ${PALETTE[i][1]}`)
+        b.setAttribute('aria-label', `${nameOf(tab, kind)}, ${colourName(i)}`)
       })
     } else presets.forEach((b, i) => b.setAttribute('aria-pressed', String(PRESETS[i].colours) === String(look.colours)))
     bag.hidden = tab !== 'bag'
-    bag.textContent = look.bag ? 'Take it off' : 'Put it on'
+    bag.textContent = look.bag ? CHARACTER.bagOff : CHARACTER.bagOn
     foot.hidden = tab !== 'gear' || kind !== 1
-    foot.textContent = look.goofy ? 'Right foot in front' : 'Left foot in front'
+    foot.textContent = look.goofy ? CHARACTER.right : CHARACTER.left
     rackful.hidden = tab !== 'gear' || kind !== 0
     pairs.forEach((b, i) => b.setAttribute('aria-pressed', i === look.skis))
     says.textContent = SKIS[look.skis].says
@@ -187,11 +187,11 @@ export function wardrobe(look, done, gifts = {}) {
       ...traits(SKIS[look.skis]).map(([name, value, much]) => {
         const bar = make('i')
         bar.style.setProperty('--much', much)
-        return make('div', {}, make('dt', { textContent: name }), make('dd', value ? {} : { 'aria-label': `${Math.round(much * 10)} of 10` }, value, bar))
+        return make('div', {}, make('dt', { textContent: name }), make('dd', value ? {} : { 'aria-label': fill(CHARACTER.outOf, { n: Math.round(much * 10) }) }, value, bar))
       }),
     )
     hat.hidden = tab !== 'helmet' || !gifts.hat
-    hat.textContent = look.hat ? 'Wear the helmet' : 'Wear the woolly hat'
+    hat.textContent = look.hat ? CHARACTER.helmet : CHARACTER.hat
     glass.wear(look)
   }
   function put(change) {

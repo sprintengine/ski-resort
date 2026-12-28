@@ -62,7 +62,7 @@ import './options.js'
 import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
-import { BREAK, fill, HELICOPTER, MENU } from './text.js'
+import { ACTIONS, BREAK, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, RECORDS } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
@@ -200,7 +200,7 @@ Promise.all([
       tread(1)
       if (performance.now() < roped) return
       roped = performance.now() + 20e3
-      tell('Closed. There is a cliff below')
+      tell(HINTS.cliffRope)
     })
   })
   .catch((e) => console.warn('There are no ropes at the cliffs:', e.message))
@@ -785,7 +785,7 @@ async function layOver(open) {
     await open()
   } catch (e) {
     console.error(e)
-    tell('That did not load. Try again in a while')
+    tell(HINTS.failed)
   }
   coming = false
 }
@@ -892,7 +892,7 @@ function heard(what, how, cause) {
     doll.bumped = bumped
     doll.rock = cause === 'rock'
     doll.iced = cause === 'ice'
-    if (cause === 'edge') tell('You caught an edge. Land with your skis along the way that you go')
+    if (cause === 'edge') tell(HINTS.edge)
     doll.railed = cause === 'track' || cause === 'train' ? cause : ''
     if (cause === 'track') doll.over = { x: v.x, z: v.z }
   } else if (what === 'land') {
@@ -1172,7 +1172,7 @@ async function carry(x, z, set) {
     if (wait) giveUp() // or the place in the queue stays empty
     set()
   } else {
-    tell('The ground there did not load. Try again in a while')
+    tell(HINTS.groundFailed)
     if (dead && doll) {
       me.below = 0
       getUp()
@@ -1275,11 +1275,10 @@ const flownTo = () => (lonely || /^heli:/.test(lastTop().id) ? lastTop() : null)
 function callIn() {
   letGo()
   me.v.set(0, 0, 0)
-  if (!heli.fetch({ x: me.p.x, z: me.p.z, yaw: me.yaw }, () => takeOver()))
-    tell('There is no room for the helicopter to land here. Go on to somewhere open')
+  if (!heli.fetch({ x: me.p.x, z: me.p.z, yaw: me.yaw }, () => takeOver())) tell(HINTS.noLanding)
 }
 use.offer('helicopter', {
-  ...{ fast: 1, rank: -1, when: canCall, words: 'call the helicopter', label: 'Helicopter' },
+  ...{ fast: 1, rank: -1, when: canCall, words: ACTIONS.helicopter, label: ACTIONS.helicopterButton },
   act: callIn,
 })
 // A run that is being timed ends when the skier is taken away.
@@ -1296,10 +1295,10 @@ function swim() {
   puff(me.p, V(0, 3.5, 0), 90, 6, 1.5)
   thud(0.6)
   fate = after(
-    `That was ${area().sea}`,
+    fill(HINTS.sea, { sea: area().sea }),
     [
       [toLastTop(), () => goTo(lastTop())],
-      ['Choose on the map', toggleMap],
+      [HINTS.mapInstead, toggleMap],
     ],
     { close: () => pause.open(), also: { view: toggleMap } },
   )
@@ -1416,7 +1415,6 @@ function peopled() {
   sight.x = 1e9 // so that everybody is put where they belong
 }
 // Goes to the mountain that everyone shares. The answer is empty when it worked, and otherwise says why it did not.
-const FULL = 'The shared mountain is full, so you are skiing alone'
 const join = (name) =>
   new Promise((done) => {
     const line = connect(
@@ -1432,9 +1430,9 @@ const join = (name) =>
           baseAt = performance.now()
           jumped()
         },
-        refused: (why) => done(why === 1013 ? FULL : 'The others could not be reached, so you are skiing alone'),
+        refused: (why) => done(why === 1013 ? HINTS.full : HINTS.notReached),
         all: (l) => l.forEach(welcome),
-        full: () => tell(FULL),
+        full: () => tell(HINTS.full),
         join: welcome,
         leave: goodbye,
         lost: () => {
@@ -1444,7 +1442,7 @@ const join = (name) =>
         ...book.on,
         idle: () => {
           net = null
-          tell('You stood still for a long time, so you are skiing alone now')
+          tell(HINTS.idle)
           notice.until = Infinity // nobody is looking, so it stays until they are back
         },
         e: (e) => {
@@ -1460,7 +1458,7 @@ const join = (name) =>
             clash.peace.fell(clash.t)
             me.v.x += dx
             me.v.z += dz
-            tipOver(7, 'ball', `${by.name} got you with a snowball`)
+            tipOver(7, 'ball', fill(CLASH.ball, { name: by.name }))
           }
         },
         move: ([id, s]) => {
@@ -1476,10 +1474,10 @@ const join = (name) =>
 async function together(name) {
   const why = await join(name),
     n = friends.size
-  const who = n ? `${n === 1 ? 'One other person is' : `${n} other people are`} on the mountain` : 'Nobody else is here yet',
+  const who = n ? fill(n === 1 ? HINTS.oneOther : HINTS.others, { n }) : HINTS.onlyYou,
     // They are told once that the others can see how they do.
     first = !why && book.shared() && settings.get('game.board') && !told()
-  tell(why || (first ? `${who}. Other players can see your best times and jumps. You can turn that off in Settings, under Game` : who))
+  tell(why || (first ? `${who}. ${HINTS.shared}` : who))
   return why || who
 }
 // True from the second time on.
@@ -1703,10 +1701,10 @@ const marked = new Map() // the names that hang over what a job is about
 // The lessons show how to move. How to look round is only said, once they are over.
 const looking = () =>
   pad.on
-    ? `Look around with the <b>right stick</b>. <b>${input.name('view')}</b> changes the view, and <b>${input.name('photo')}</b> takes out a camera`
+    ? fill(HINTS.lookPad, { view: input.name('view'), photo: input.name('photo') })
     : touch.on
-      ? 'Drag on the right to look around. The map and the camera are in the menu'
-      : `Look around with the <b>${settings.get('camera.mouse') ? 'mouse' : 'arrow keys'}</b>. <b>C</b> changes the view, <b>P</b> takes out a camera, and <b>Escape</b> has the map and the menu`
+      ? HINTS.lookTouch
+      : fill(HINTS.lookKeys, { how: settings.get('camera.mouse') ? HINTS.mouse : HINTS.arrows })
 let lessons = null,
   primer = null // the pages with the controls, before the first run
 // Shows the controls while the skier waits. The lessons come after it, but not for whoever skips it.
@@ -1763,27 +1761,27 @@ function hint(sec) {
       : pad.on
         ? fill(HELICOPTER.pad, { up: pad.names.rt, down: pad.names.lt, land: pad.names.a })
         : HELICOPTER.keys
-  if (heli.on) return performance.now() < notice.until ? notice.text : touch.on ? '' : 'Press <b>E</b> to skip the flight'
+  if (heli.on) return performance.now() < notice.until ? notice.text : touch.on ? '' : HINTS.skipFlight
   if (rides?.on) return touch.on && rides.riding ? '' : other
-  if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
+  if (ride) return touch.on ? '' : HINTS.skipLift
   if (dead) return ''
-  if (doll?.iced) return 'Lean over less on the ice, or wait until you are over it'
-  if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
-  if (doll?.railed && doll.age < 4) return doll.railed === 'train' ? 'Trains do not stop for skiers' : 'Keep off the railway, and cross it only where there are boards'
+  if (doll?.iced) return HINTS.ice
+  if (doll?.rock && doll.age < 4) return HINTS.rock
+  if (doll?.railed && doll.age < 4) return doll.railed === 'train' ? HINTS.train : HINTS.rails
   if (doll?.words && doll.age < 2.6) return doll.words
-  if (doll) return canRise() && !touch.on ? 'Press <b>space</b> to get up' : ''
+  if (doll) return canRise() && !touch.on ? HINTS.getUp : ''
   if (wait) return wait.hint
-  if (performance.now() < ahead) return '<b>Cliff ahead</b>'
-  if (performance.now() - late < 1500) return 'The mountain ahead is still loading'
+  if (performance.now() < ahead) return `<b>${HINTS.cliffAhead}</b>`
+  if (performance.now() - late < 1500) return HINTS.loading
   const o = offered(),
-    press = o ? `Press <b>E</b> to ${o.words}` : ''
-  if (race.holds) return touch.on ? '' : 'Press <b>E</b> to go at once'
-  if (performance.now() < notice.until) return o?.rank && !touch.on ? `${notice.text}. ${press}` : notice.text
+    press = o ? fill(HINTS.press, { what: o.words }) : ''
+  if (race.holds) return touch.on ? '' : HINTS.start
+  if (performance.now() < notice.until) return o?.rank && !touch.on ? `${notice.text}${/[.!?]$/.test(notice.text) ? '' : '.'} ${press}` : notice.text
   if (race.on || (race.told && touch.on)) return '' // the card with the time is where the words would be
   if (o && !touch.on) return press
   if (atLift() && !clock.liftOpen(sec, HOURS)) return night.shutWords(sec, HOURS)
   if (other) return other
-  if (pad.on && silent() && performance.now() < intro) return hand ? 'Touch the screen once to hear the game' : 'Click once, or press any key, to hear the game'
+  if (pad.on && silent() && performance.now() < intro) return hand ? HINTS.soundTouch : HINTS.soundClick
   return night.lastCall(sec)
 }
 const inField = (e) => e.target.tagName === 'INPUT'
@@ -1865,7 +1863,7 @@ input.heard(() => {
 let shrunk = false // whether the game itself has left the full screen
 pad.gone(() => {
   if (!playing) return
-  tell(hand ? 'The controller has gone. Touch the screen to go on' : 'The controller has gone. The keys work as well')
+  tell(hand ? HINTS.padGoneTouch : HINTS.padGone)
   if (!net && !waits(false)) pause.open()
 })
 // What the keys, and the thumbs or a game pad, ask for between them.
@@ -2047,17 +2045,17 @@ function toggleMap() {
     }),
   })
   for (const [icon, text, f] of [
-    ['back', dead ? 'Back' : 'Back to skiing', toggleMap],
+    ['back', dead ? MAP.backFallen : MAP.back, toggleMap],
     ['top', toLastTop(), () => goTo(lastTop())],
     [
       'records',
-      'Records',
+      MAP.records,
       () => {
         toggleMap()
         board.open(true)
       },
     ],
-    ['mountain', 'Another mountain', () => location.assign(location.pathname)],
+    ['mountain', MAP.mountain, () => location.assign(location.pathname)],
   ]) {
     if (drop && /top|records/.test(icon)) continue
 
@@ -2120,7 +2118,7 @@ function toggleMap() {
     .catch((e) => {
       console.error(e)
       if (map === mine) toggleMap()
-      tell('The map did not load. Try again in a while')
+      tell(HINTS.mapFailed)
     })
 }
 /* ---------- the camera in your hand ---------- */
@@ -2153,12 +2151,11 @@ function togglePhoto() {
   if (hold) canvas.onpointerup({ pointerId: hold.id })
   const to = cam.getWorldDirection(V()),
     l = lens.newLens(Math.atan2(to.x, to.z)),
-    b = (name) => `<b>${name}</b>`,
     hint = pad.on
-      ? `${b(pad.names.a)} takes the photo, ${b(pad.names.rt)} and ${b(pad.names.lt)} zoom, and ${b(pad.names.b)} puts the camera away`
+      ? fill(CAMERA.pad, { take: pad.names.a, closer: pad.names.rt, wider: pad.names.lt, close: pad.names.b })
       : touch.on
-        ? 'Drag to look around, and use two fingers to zoom'
-        : keys.words(`${b('Space')} takes the photo, ${b('+')} and ${b('−')} zoom, and ${b('P')} puts the camera away`)
+        ? CAMERA.touch
+        : keys.words(CAMERA.keys)
   photo = { lens: l, seat: seat(), busy: false, glass: lens.finder(l, { take: takePhoto, close: closePhoto, hint }) }
 }
 function closePhoto() {
@@ -2212,13 +2209,13 @@ function takePhoto() {
       if (!b) throw new Error('the picture was empty')
       const { page, more, stamp, kept } = found,
         { n, of } = journal.count
-      glass.show(b, page && { head: `In your sketchbook, ${n} of ${of}`, text: page.text + (more > 0 ? `, and ${more} more` : '') })
+      glass.show(b, page && { head: fill(CAMERA.filled, { n, of }), text: more > 0 ? fill(CAMERA.more, { photo: page.text, n: more }) : page.text })
       if (page) banked(stamp ? 5 : 2)
       deeds.deed('photo')
       const room = await kept
-      if (stamp) glass.say(`A new stamp in the sketchbook: ${stamp.name}`, 5000)
-      else if (!room) glass.say('There is no room for this photo in the sketchbook', 4000)
-      else if (!page) glass.say('In your sketchbook')
+      if (stamp) glass.say(fill(CAMERA.stamp, { name: stamp.name }), 5000)
+      else if (!room) glass.say(CAMERA.full, 4000)
+      else if (!page) glass.say(CAMERA.kept)
       if (stamp?.lens) lens.lengthen(stamp.lens)
       if (!settings.get('game.photos')) return
       const where = await lens.save(b, lens.nameFor(area().id, hour), touch.on)
@@ -2226,7 +2223,7 @@ function takePhoto() {
     })
     .catch((e) => {
       console.error(e)
-      glass.say('The photo did not come out')
+      glass.say(CAMERA.failed)
     })
     .finally(() => (mine.busy = false))
 }
@@ -2245,19 +2242,19 @@ function about() {
     flies = heli.where,
     { x, y, z } = cam.position,
     somebody = (kind, id, name, o, more) => Math.hypot(o.x - x, o.z - z) < 150 && all.push({ kind, id, name, p: [o.x, o.y + 0.9, o.z], tall: 1.75, ...more })
-  if (flies) all.push({ kind: 'helicopter', id: 'helicopter', name: 'The helicopter', p: [flies.x, flies.y + 1.7, flies.z], tall: 3.6 })
-  for (const [i, o] of crowd.entries()) if (o.out) somebody('skier', i, 'A skier', o, { speed: o.p.down || o.p.still > 0.7 ? 0 : o.p.speed })
-  for (const o of PEOPLE.values()) somebody('skier', '', 'A skier', o)
-  for (const o of rides?.folk || []) somebody('skier', '', 'A skier', o)
-  for (const o of outflow?.people || []) somebody('skier', '', 'A skier', o, { speed: o.p.speed })
+  if (flies) all.push({ kind: 'helicopter', id: 'helicopter', name: CAMERA.things.helicopter, p: [flies.x, flies.y + 1.7, flies.z], tall: 3.6 })
+  for (const [i, o] of crowd.entries()) if (o.out) somebody('skier', i, CAMERA.things.skier, o, { speed: o.p.down || o.p.still > 0.7 ? 0 : o.p.speed })
+  for (const o of PEOPLE.values()) somebody('skier', '', CAMERA.things.skier, o)
+  for (const o of rides?.folk || []) somebody('skier', '', CAMERA.things.skier, o)
+  for (const o of outflow?.people || []) somebody('skier', '', CAMERA.things.skier, o, { speed: o.p.speed })
   for (const f of friends.values()) if (f.p && f.o.visible) somebody('friend', f.id, f.name, f.p, { air: f.air, speed: f.v?.length() || 0 })
-  for (const o of rides?.shown([x, y, z]) || []) all.push({ name: { chair: 'A chair', drag: 'A ski lift', cabin: 'A cabin', cable: 'A cable car', train: 'A train' }[o.kind], ...o })
+  for (const o of rides?.shown([x, y, z]) || []) all.push({ name: CAMERA.things[o.kind], ...o })
   const moving = clock.liftRuns(seconds(), HOURS)
   for (const [i, c] of lift.chairs.entries()) {
     const p = c.o.position
     if (p.distanceTo(cam.position) > 220) continue
     const taken = c.up ? lanes.filter((l) => l.some((o) => o.ticket === c.ticket)).length : 0
-    all.push({ kind: 'chair', id: i, name: 'A chair', p: [p.x, p.y - 2.4, p.z], tall: 3, moving, taken })
+    all.push({ kind: 'chair', id: i, name: CAMERA.things.chair, p: [p.x, p.y - 2.4, p.z], tall: 3, moving, taken })
   }
   return all
 }
@@ -2473,7 +2470,7 @@ async function begin(name) {
   playing = true
   myName = name
   deeds.again()
-  deeds.presence(`Skiing at ${area().name}`)
+  deeds.presence(fill(DESKTOP.skiing, { mountain: area().name }))
   if (resume) goOn()
   else {
     standAt(first)
@@ -2482,7 +2479,7 @@ async function begin(name) {
   }
   glass.awake(true)
   intro = performance.now() + 8e3
-  const hello = lonely ? 'There are no lifts here, so the helicopter brings you up. When you stop further down, you can call it and fly it yourself' : !free() && trek.welcome(first)
+  const hello = lonely ? HINTS.offPiste : !free() && trek.welcome(first)
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()
@@ -2580,7 +2577,7 @@ const toSeat = () => {
 let steady = null // where the view stays for a moment after you have got off, and until when
 const tellHome = (end, on) => {
   const [x, z] = end ? home.off.to : [queue.MOUTH.x, queue.MOUTH.z]
-  W.tellLift({ id: 'home', name: 'The lift', end, on, x, z, yaw: end ? home.off.gaze : 0 })
+  W.tellLift({ id: 'home', name: MAP.lift, end, on, x, z, yaw: end ? home.off.gaze : 0 })
 }
 const crowdIn = (l) => lanes[l.i]
 const giveUp = () => {
@@ -2680,16 +2677,16 @@ function stepQueue(now, dt) {
     wait = null
     return
   }
-  if (wait.mode === 'quit') return void (wait.hint = 'Press <b>E</b> to go back in')
+  if (wait.mode === 'quit') return void (wait.hint = HINTS.backQueue)
   const { s } = wait
   wait.hint =
     wait.mode === 'glide'
-      ? 'Gliding to the lift. Press <b>E</b> to ski on'
+      ? HINTS.joining
       : s < 0.5
-        ? 'Here it comes'
+        ? HINTS.chairNow
         : s < l.far[1] + 0.5
-          ? 'Your chair is next'
-          : 'Press <b>E</b> to leave the queue'
+          ? HINTS.chairNext
+          : HINTS.leaveQueue
   if (left <= 0 && s < 1) {
     const [x, z] = l.pts[0],
       { seat } = l
@@ -2725,10 +2722,10 @@ function getOff(skipped) {
 // Every lift and every train is taken with the key for whatever is there, and by nobody who has not pressed it.
 const offerLift = (id, { x, z, r }, what, when, enter) =>
   use.offer(`lift ${id}`, {
-    ...{ x, z, r, when, fast: W.JOIN.fast, words: `take the ${what}`, label: 'Get on' },
-    act: () => enter() || tell('There is no way to the ropes from here. Go round to the front of them'),
+    ...{ x, z, r, when, fast: W.JOIN.fast, words: fill(ACTIONS.lift, { lift: what }), label: ACTIONS.liftButton },
+    act: () => enter() || tell(HINTS.blocked),
   })
-if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, 'chairlift', () => clock.liftOpen(seconds(), HOURS), enterQueue)
+if (built) offerLift('home', { ...home.door, r: W.JOIN.near }, ACTIONS.lifts.chair, () => clock.liftOpen(seconds(), HOURS), enterQueue)
 
 /* ---------- the lifts and trains of other mountains ---------- */
 // `data` has the lifts and the railway of an area, in the shape of area.json. `ready(x, z)` gives a promise for the ground at a place.
@@ -2747,7 +2744,7 @@ if (planned)
     world.about,
     (x, z, limit = 15) =>
       travel(x, z, limit).catch((e) => {
-        tell('The ground there did not load. Try again in a while')
+        tell(HINTS.groundFailed)
         throw e
       }),
     planned,
@@ -2820,10 +2817,9 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
 function heardOf(r) {
   if (r.mine || r.no) race.place(r)
   if (r.no) return
-  const when = r.all === 1 ? 'the best ever' : r.day === 1 ? 'the best today' : ''
-  if (!r.mine) news.news(`${r.name}, ${when}`, value(r.c, r.v), titles.get(r.c))
+  if (!r.mine) news.news(r.all === 1 || r.day === 1 ? fill(r.all === 1 ? RECORDS.bestEver : RECORDS.bestToday, r) : r.name, value(r.c, r.v), titles.get(r.c))
   else if (!r.c.startsWith('run:') && (r.all || r.day))
-    news.news('On the leaderboard', value(r.c, r.v), `${titles.get(r.c)}, ${r.all ? nth(r.all) : `${nth(r.day)} today`}`)
+    news.news(RECORDS.onBoard, value(r.c, r.v), fill(r.all ? RECORDS.rankEver : RECORDS.rankToday, { what: titles.get(r.c), rank: nth(r.all || r.day) }))
 }
 /* ---------- the people who are always there ---------- */
 const errands = await openErrands({
@@ -2877,7 +2873,7 @@ async function takeBreak(hour) {
   put(me.p.x, me.p.z, leads(me))
   errands.rested(sec)
   const words = night.backWords(seconds())
-  tell(`It is ${clock.face(clock.hourAt(seconds()))}${words && `. ${words}`}`)
+  tell(`${fill(HINTS.time, { time: clock.face(clock.hourAt(seconds())) })}${words && `. ${words}`}`)
 }
 // What happens in one step of the skier, or of whoever has fallen, on the way from one place to the next.
 let missing = 0 // for how long there has been no ground in front of them
@@ -2963,12 +2959,12 @@ machines = await nightshift(scene, world, { planned, ends: QUIET, lit: night.lit
 input.add('leave', {
   does: () => wait && leaveQueue(),
   when: () => (wait ? W.leaves(wait) || W.returns(wait) : !!rides?.leaves),
-  text: () => (wait?.mode === 'quit' || rides?.quits ? 'Go back in' : 'Leave'),
+  text: () => (wait?.mode === 'quit' || rides?.quits ? ACTIONS.backToLift : ACTIONS.leaveLift),
 })
 input.add('use', {
   does: () => use.press(me.p, me.v.length()),
   when: () => !!offered(),
-  text: () => offered()?.label || 'Use',
+  text: () => offered()?.label || ACTIONS.use,
 })
 input.add('sprint', {})
 input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
@@ -3107,7 +3103,7 @@ function frame(now) {
       climb(headroom.look(room, { gap, dt: taken, limit: limit(), quiet: !!(ride || rides?.on || doll || waits()), cost: costs }))
       if (room.held !== held) note(true)
       if (room.hot && !hot && settings.get('graphics.fps') > 30)
-        tell('For a smoother game, set the maximum frames per second to 30 in Settings, under Graphics')
+        tell(HINTS.slow)
     } else {
       const before = sharp.at
       sharp = judge(sharp, gap, limit())
@@ -3116,7 +3112,7 @@ function frame(now) {
       else if (heavy(sharp, gap, limit()) && quality.over) {
         Object.assign(quality, EASED)
         paint.rich(quality)
-        tell(tierNow === 'custom' ? 'These graphics settings are too much for this computer, so some of the detail far away is left out' : 'Ultra is too much for this computer, so some of the detail far away is left out. Very high will run better')
+        tell(tierNow === 'custom' ? HINTS.tooMuch : HINTS.ultraTooMuch)
       }
     }
     taken = drawn = 0
@@ -3153,9 +3149,9 @@ function frame(now) {
       const wet = area().sea && doll.hip.y < 0.5
       // It waits for the map and the menu, or it would lie on top of them.
       if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
-        fate = after(wet ? `That was ${area().sea}` : 'That was a cliff', [
+        fate = after(wet ? fill(HINTS.sea, { sea: area().sea }) : HINTS.cliff, [
           [toLastTop(), () => goTo(lastTop())],
-          ['Choose on the map', toggleMap],
+          [HINTS.mapInstead, toggleMap],
         ], { close: () => pause.open(), also: { view: toggleMap } })
     } else if (onRock()) {
       // Nobody can stand up there. Whoever is still on it after a while has to be fetched.

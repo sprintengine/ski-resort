@@ -2,6 +2,7 @@
 // start.js, and everything about the map itself is in explore.js.
 import { load, save } from './progress.js'
 import { settings } from './settings.js'
+import { EXPLORE, fill } from './text.js'
 
 const PART = 'explore'
 const all = () => load(PART)
@@ -21,6 +22,6 @@ export function about(id) {
   const map = kept(id),
     part = Number.isFinite(map?.all) ? map.all : 0
   return typeof map?.last?.name === 'string'
-    ? { part, title: `${part} % explored`, note: `You go on from ${map.last.name.replace(/^The /, 'the ')}`, go: 'Go on exploring' }
-    : { part: 0, title: 'A blank map', note: 'Start at the very top, and paint it in as you go', go: 'Start exploring' }
+    ? { part, title: fill(EXPLORE.explored, { percent: part }), note: fill(EXPLORE.goOnFrom, { place: map.last.name.replace(/^The /, 'the ') }), go: EXPLORE.goOn }
+    : { part: 0, title: EXPLORE.blank, note: EXPLORE.blankNote, go: EXPLORE.start }
 }

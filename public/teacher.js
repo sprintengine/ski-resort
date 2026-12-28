@@ -4,6 +4,7 @@
 import { label, safe, stamp } from './keys.js'
 import { begin, finished, follow, lessonFor, LESSONS, words } from './lessons.js'
 import { stroke } from './strokes.js'
+import { BUTTONS, MENU } from './text.js'
 
 const mix = (a, b, t) => a + (b - a) * t
 const smooth = (a, b, v) => ((v = Math.max(0, Math.min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v))
@@ -284,7 +285,7 @@ function control(by, press, names) {
         return key(to, safe(text), text.length > 2 ? 'bar' : '')
       })
       .join('')
-  if (used.has('act')) return key('act', by === 'pad' ? names.act : 'Crouch', 'round')
+  if (used.has('act')) return key('act', by === 'pad' ? names.act : BUTTONS.crouch, 'round')
   if (used.has('flick')) return key('flick', names.flick, 'round')
   if (used.has('dash')) return key('dash', names.sprint, 'round')
   return '<i class="stick"><s></s></i>'
@@ -438,7 +439,7 @@ export function teacher(end) {
     } else now.o.classList.add('new')
     const off = document.createElement('button')
     off.className = 'off'
-    off.ariaLabel = 'Skip the tutorial'
+    off.ariaLabel = MENU.skipTutorial
     off.innerHTML = `${by === 'pad' ? '<svg viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg>' : ''}<svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`
     // Picking up the mouse after a game pad draws the card again, so a click would come too late. The keyboard still clicks.
     off.onpointerdown = off.onclick = close

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
 import { finer, nameFor, newLens, onPhoto, point, power, save, settle, steady, turn, zoom } from '../public/photo.js'
+import { PHOTO } from '../public/text.js'
 
 test('the lens goes from wide to long and no further, and turns slowly when it is long', () => {
   const l = newLens(1)
@@ -68,7 +69,7 @@ test('a phone shares it. Changing your mind is not a failure, and where sharing 
   }
   let shared = ''
   const good = page(async ({ files }) => (shared = files[0].name))
-  assert.equal(await save(blob, 'a.png', true, good), 'Shared')
+  assert.equal(await save(blob, 'a.png', true, good), PHOTO.shared)
   assert.deepEqual([shared, good.loads], ['a.png', []])
   const off = page(no('AbortError'))
   assert.equal(await save(blob, 'a.png', true, off), '')

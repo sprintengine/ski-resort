@@ -4,6 +4,7 @@ import { AGAIN, fell, knock, stands, VERSION } from './crowd.js'
 import { FALLEN, OPEN, pageOf, QUEUE, RIDING, ELSEWHERE } from './flags.js'
 import { atMost, FALL, judge, meet, peace, queued, SOON, TALL } from './contact.js'
 import { settings } from './settings.js'
+import { CLASH, fill } from './text.js'
 
 const ALIKE = 2, // the version of the server that passes such things on, see ABLE in group.js
   LATE = 0.2, // seconds. A friend is drawn a little behind where they really are, so they are carried on by this much
@@ -155,7 +156,7 @@ export function clashes(game) {
         mine.met(t, f.id)
         mine.fell(t)
         if (f.flags & OPEN) shared().tell({ e: ['hit', f.id, ROUND(hit.b[0]), ROUND(hit.b[1]), ROUND(Math.min(60, hit.close))] })
-        return over(hit, b.x, b.z, f.p.y, 'body', lies ? `You fell over ${f.name}` : `You ran into ${f.name}`)
+        return over(hit, b.x, b.z, f.p.y, 'body', fill(lies ? CLASH.over : CLASH.into, { name: f.name }))
       }
       // Two who have just fallen over each other can pass. And nobody is shoved away by a hit that they may not be knocked over by.
       if (!again) push(hit, mine.still || hit.close > FALL ? 0 : 1)
@@ -206,7 +207,7 @@ export function clashes(game) {
       me.v.x += dx
       me.v.z += dz
       game.burst({ x: me.p.x, y: me.p.y + 0.5, z: me.p.z }, { x: dx, z: dz }, close, [0, 1])
-      game.fall(close, 'body', `${f.name} ran into you`)
+      game.fall(close, 'body', fill(CLASH.hit, { name: f.name }))
     },
     down([, , bot, at, dx, dz, version]) {
       const o = game.crowd[bot]

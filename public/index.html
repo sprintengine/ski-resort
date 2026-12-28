@@ -1134,7 +1134,7 @@
   <div id="dark"></div>
   <div id="speed"></div>
   <div id="rate"></div>
-  <div id="score" hidden><span></span><small>points</small></div>
+  <div id="score" hidden><span></span><small data-text="TRICKS.points"></small></div>
   <div id="race" hidden><b></b><time></time><small></small></div>
   <div id="news" role="status"><span></span><b></b><small></small></div>
   <div id="trick" aria-hidden="true"><b></b><span></span><small></small></div>
@@ -1150,14 +1150,14 @@
     <button id="act" type="button"></button>
   </div>
     <div id="top" hidden><div id="icons"></div></div>
-  <div id="model" class="model" tabindex="-1" hidden><canvas></canvas><small>Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV, IGN, Natural Resources Canada and Copernicus</small></div>
+  <div id="model" class="model" tabindex="-1" hidden><canvas></canvas><small data-text="TITLE.mapData"></small></div>
   <div id="start">
     <h1><img src="logo.svg" width="1916" height="798" alt="Fresh Paint" draggable="false" /></h1>
     <form>
       <div>
-        <input name="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" />
-        <button value="alone" disabled>Ski alone</button>
-        <button value="together" disabled>Ski together</button>
+        <input name="name" maxlength="16" data-text="TITLE.name" autocomplete="off" />
+        <button value="alone" disabled data-text="TITLE.alone"></button>
+        <button value="together" disabled data-text="TITLE.together"></button>
       </div>
       <div class="quiets"></div>
     </form>
@@ -1168,10 +1168,12 @@
       <path d="M58 -40l21 13 9 -23" stroke="#ff5a2e" stroke-width="11" />
       <g class="phone"><rect x="-29" y="-52" width="58" height="104" rx="11" fill="#241a38" stroke="#fff0da" stroke-width="6" /><path d="M-7 41h14" stroke="#fff0da" stroke-width="4" /></g>
     </svg>
-    <b>Turn your phone</b><small>Does it not turn? Then its rotation is locked. The lock is in the quick settings, or in the Control Centre.</small>
+    <b data-text="SCREEN.turnPhone"></b><small data-text="SCREEN.locked"></small>
   </div>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
   <!-- What start.js needs, or the browser would only find out about one after the other. An older browser wants them after the map. -->
+  <link rel="modulepreload" href="text.js" />
+  <link rel="modulepreload" href="words.js" />
   <link rel="modulepreload" href="start.js" />
   <link rel="modulepreload" href="ahead.js" />
   <link rel="modulepreload" href="areas.js" />
@@ -1181,7 +1183,6 @@
   <link rel="modulepreload" href="input.js" />
   <link rel="modulepreload" href="keys.js" />
   <link rel="modulepreload" href="settings.js" />
-  <link rel="modulepreload" href="text.js" />
   <link rel="modulepreload" href="touch.js" />
   <link rel="modulepreload" href="options.js" />
   <link rel="modulepreload" href="lessons.js" />
@@ -1194,5 +1195,6 @@
   <link rel="modulepreload" href="throng.js" />
   <link rel="modulepreload" href="mode.js" />
   <link rel="modulepreload" href="progress.js" />
+  <script type="module" src="words.js"></script>
   <script type="module" src="start.js"></script>
 </html>

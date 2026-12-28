@@ -8,7 +8,7 @@ import './options.js'
 import './full.js'
 import { onLoaded } from './loading.js'
 import { settings } from './settings.js'
-import { MENU } from './text.js'
+import { MENU, TITLE } from './text.js'
 import { level, startSound } from './sound.js'
 import * as mode from './mode.js'
 
@@ -48,7 +48,7 @@ const quiet = form.querySelector('.quiets'),
       f(await sheet)
     }
   }
-const dress = small('Your character', 'rider')
+const dress = small(TITLE.character, 'rider')
 dress.onclick = async () => {
   dress.disabled = true // it only opens once, however often it is pressed while it loads
   try {
@@ -64,7 +64,7 @@ dress.onclick = async () => {
 on(MENU.settings, 'settings', (menu) => menu.open())
 if (globalThis.desktop) {
   let page = null
-  on('Who to ski with', 'together', async (menu) => menu.page(MENU.together, (page ||= (await import('./company.js')).company())))
+  on(TITLE.friends, 'together', async (menu) => menu.page(MENU.together, (page ||= (await import('./company.js')).company())))
 }
 on(MENU.credits, 'credits', async (menu) => menu.page(MENU.credits, (await import('./credits.js')).CREDITS))
 
@@ -92,13 +92,13 @@ const how = () =>
         return b
       },
       ways = [
-        ['explore', 'Explore', 'Start at the top with a blank map, and fill it in', false],
-        ['pin', 'Pick a spot', 'See the whole map, and start anywhere', true],
+        ['explore', TITLE.explore, TITLE.exploreHint, false],
+        ['pin', TITLE.anywhere, TITLE.anywhereHint, true],
       ]
     el.className = 'how'
     for (const [icon, text, small, free] of ways)
       button(icon, text, () => (settings.set('game.free', free), answer(true)), small)
-    button('back', 'Back', (back = () => answer(false))).className = 'quiet'
+    button('back', MENU.back, (back = () => answer(false))).className = 'quiet'
     form.classList.add('asks')
     form.append(el)
     // The second tap of a double tap lands where the answers are now.
@@ -188,7 +188,7 @@ async function wipe(o) {
 }
 form.onsubmit = async (e) => {
   e.preventDefault()
-  const name = form.elements.name.value.trim() || 'Skier',
+  const name = form.elements.name.value.trim() || TITLE.noName,
     together = e.submitter?.value === 'together'
   try {
     localStorage.setItem('name', name)

@@ -5,6 +5,7 @@ import { VERSION } from './courses.js'
 import * as ghosts from './ghost.js'
 import { settings } from './settings.js'
 import { ticked } from './sound.js'
+import { ACTIONS, fill, RACE } from './text.js'
 import { use } from './use.js'
 
 const BACK = 3, // metres before the first gate, where you wait
@@ -12,13 +13,8 @@ const BACK = 3, // metres before the first gate, where you wait
   COUNT = 3,
   AGAIN = 9, // seconds for which you can start over
   AWAY = 60 // metres from the start, after which nobody is starting any more
-const WHY = {
-  gate: 'You missed a gate',
-  lost: 'You left the run',
-  still: 'You stood still for too long',
-  slow: 'The time is up',
-  gone: 'The run is over',
-}
+// Why a run ended before the finish, by the words of course.js.
+const WHY = ['gate', 'lost', 'still', 'slow', 'gone']
 const $ = (q) => document.querySelector(q)
 const smooth = (t) => t * t * (3 - 2 * t)
 // The page only has to lay itself out again when a word has changed.
@@ -52,8 +48,8 @@ export function racing(area, courses, stage, game) {
 
   for (const course of courses) {
     const offer = {
-      label: 'Race',
-      words: `race ${course.name.includes(' to ') ? 'from' : 'the'} ${course.name}`,
+      label: ACTIONS.raceButton,
+      words: fill(course.name.includes(' to ') ? ACTIONS.raceFrom : ACTIONS.race, { run: course.name }),
       when: () => !run && !going && !(last && until > performance.now()),
       act: () => ready(course),
     }
@@ -63,7 +59,7 @@ export function racing(area, courses, stage, game) {
     use.offer(`start ${course.id}`, { ...offer, x, z, r: 9, fast: 2 })
   }
   use.offer('course again', {
-    ...{ r: Infinity, fast: Infinity, rank: 5, label: 'Again', words: 'start again' },
+    ...{ r: Infinity, fast: Infinity, rank: 5, label: ACTIONS.againButton, words: ACTIONS.again },
     when: () => !run && !going && !!last && until > performance.now(),
     act: () => last && ready(last),
   })
@@ -103,7 +99,7 @@ export function racing(area, courses, stage, game) {
     bar.className = course.colour
     write(time, '0.0')
     note.className = ''
-    write(note, before ? `Best ${clockOf(before.v)}` : 'No best time yet')
+    write(note, before ? fill(RACE.best, { time: clockOf(before.v) }) : RACE.noBest)
     bar.hidden = false
     count()
   }
@@ -114,7 +110,7 @@ export function racing(area, courses, stage, game) {
     if (n === counted) return
     counted = n
     write(name, run.course.name)
-    write(number, n ? String(n) : 'Go!')
+    write(number, n ? String(n) : RACE.go)
     grand.className = n ? `on n${n}` : 'on go'
     ticked(n)
     if (!n) setTimeout(() => !counted && (grand.className = 'go'), 900) // the name stays away while this fades
@@ -151,10 +147,10 @@ export function racing(area, courses, stage, game) {
     grand.className = ''
     bar.hidden = true
     stage.flags(null)
-    if (!WHY[why] || !next) return
+    if (!WHY.includes(why) || !next) return
     last = course
     until = performance.now() + AGAIN * 1000
-    game.told(WHY[why])
+    game.told(RACE[why])
   }
   function split(i, t) {
     const old = before?.m?.splits?.[i]
@@ -183,7 +179,7 @@ export function racing(area, courses, stage, game) {
     write(name, course.name)
     write(big, clockOf(t))
     line.className = best ? 'ahead' : 'behind'
-    write(line, was === undefined ? 'Your first time' : best ? `Your best yet, by ${clockOf(was - t)}` : `${gap(t - was)} on your best`)
+    write(line, was === undefined ? RACE.first : fill(best ? RACE.newBest : RACE.behind, { time: clockOf(Math.abs(was - t)) }))
     list.replaceChildren(
       ...splits.map((s, i) => {
         const li = document.createElement('li'),

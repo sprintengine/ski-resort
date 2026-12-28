@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { poster } from './paint.js'
 import { beam, brushed, model, pillow, place } from './shapes.js'
+import { fill, RACE } from './text.js'
 
 const WOOD = 'b0663c',
   PLANK = 'b86e40',
@@ -67,7 +68,7 @@ function writeStart(o, course, best) {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   // Two small flags and what this is.
-  fit(g, 'TIMED RUN', 384, 58, 420, 44)
+  fit(g, RACE.sign, 384, 58, 420, 44)
   for (const s of [-1, 1]) {
     g.fillStyle = s < 0 ? '#ff6b3d' : '#7db4ff'
     g.beginPath()
@@ -82,10 +83,10 @@ function writeStart(o, course, best) {
     fit(g, course.name.slice(0, cut + 3), 384, 140, 690, 82)
     fit(g, course.name.slice(cut + 4), 384, 224, 690, 82)
   } else fit(g, course.name, 384, 182, 690, 128)
-  fit(g, `${KM(course.long)}, ${course.drop} m down`, 384, best ? 296 : 316, 690, 48, 600)
+  fit(g, fill(RACE.signLong, { long: KM(course.long), drop: course.drop }), 384, best ? 296 : 316, 690, 48, 600)
   if (best) {
     g.fillStyle = '#ffd257'
-    fit(g, `Your best ${best}`, 384, 350, 690, 48, 700)
+    fit(g, fill(RACE.signBest, { time: best }), 384, 350, 690, 48, 700)
   }
   fresh(o)
 }
@@ -103,7 +104,7 @@ function writeFinish(o, name, span) {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.setTransform(1 / k, 0, 0, 1, c.width / 2, 0)
-  fit(g, `FINISH   ${name}`, 0, 66, (c.width - 120) * k, 84)
+  fit(g, fill(RACE.finish, { run: name }), 0, 66, (c.width - 120) * k, 84)
   g.setTransform(1, 0, 0, 1, 0, 0)
   fresh(o)
 }
@@ -117,11 +118,11 @@ function writeTrap(o, speed, best) {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.fillStyle = PALE
-  fit(g, 'YOUR SPEED', 256, 44, 460, 46)
+  fit(g, RACE.trap, 256, 44, 460, 46)
   g.fillStyle = '#ffb52e'
   fit(g, speed ? `${kmh(speed)}` : '- - -', 256, 158, 460, 190)
   g.fillStyle = PALE
-  fit(g, best ? `km/h     best today ${kmh(best)}` : 'km/h', 256, 276, 470, 40, 600)
+  fit(g, best ? fill(RACE.trapBest, { speed: kmh(best) }) : RACE.trapUnit, 256, 276, 470, 40, 600)
   fresh(o)
 }
 
@@ -182,9 +183,9 @@ export async function gates(scene, world, { courses, traps }, bestOf, breathe) {
         g.fillStyle = PALE
         g.textAlign = 'center'
         g.textBaseline = 'middle'
-        fit(g, 'SPEED TRAP', 256, 105, 440, 90)
+        fit(g, RACE.trapAhead, 256, 105, 440, 90)
         g.fillStyle = '#ffb52e'
-        fit(g, 'ahead, it is steep', 256, 215, 440, 60)
+        fit(g, RACE.trapNote, 256, 215, 440, 60)
         solid(put(stand(world, [place(frame, 30), early], ...t.warn)), 2.6, 3.6)
       }
     }

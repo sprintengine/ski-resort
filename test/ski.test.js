@@ -356,10 +356,10 @@ test('nothing swings from side to side on ice by itself', () => {
   }
 })
 test('sharper edges hold a harder turn on ice', () => {
-  const pair = (name) => SKIS.findIndex((s) => s.name === name),
+  const pair = (name) => SKIS.findIndex((s) => s.id === name),
     slips = (name, turn) => over(icy(-9, 500), { turn }, 4, 12, pair(name)).slipped
-  assert.deepEqual(['Powder', 'All-mountain', 'Racing'].map((name) => slips(name, 0.45)), [true, true, false])
-  assert.ok(slips('Racing', 1), 'but no edge holds a hard skid')
+  assert.deepEqual(['powder', 'all', 'racing'].map((name) => slips(name, 0.45)), [true, true, false])
+  assert.ok(slips('racing', 1), 'but no edge holds a hard skid')
 })
 test('straightening up in time saves you, and the skis run straight again', () => {
   const ice = icy(0.1, 500)
@@ -454,8 +454,8 @@ test('of all the skis there are, the wider ones come further round in deep snow'
 })
 test('racing skis are the fastest on a run and the slowest in deep snow', () => {
   const tops = (piste) => SKIS.map((_, i) => ski(slope(0.35, piste), {}, 25, 14, [], i).v.length()),
-    racing = SKIS.findIndex((s) => s.name === 'Racing'),
-    wide = SKIS.findIndex((s) => s.name === 'Powder'),
+    racing = SKIS.findIndex((s) => s.id === 'racing'),
+    wide = SKIS.findIndex((s) => s.id === 'powder'),
     [run, deep] = [tops(1), tops(0)]
   assert.equal(Math.max(...run), run[racing])
   assert.equal(Math.min(...deep), deep[racing])

@@ -7,6 +7,7 @@ import { pad, toward } from './pads.js'
 import { drawing } from './pencil.js'
 import { nameFor, save } from './photo.js'
 import { stroke } from './strokes.js'
+import { fill, SKETCHBOOK } from './text.js'
 
 const make = (tag, props = {}, ...inside) => {
   const o = document.createElement(tag)
@@ -61,19 +62,19 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
     const stamps = [...journal.stamps(), ...more]
     // They go under the last things if there is room.
     if (each > 4 && sheets.at(-1).cells.length < 3) sheets.at(-1).stamps = stamps
-    else sheets.push({ title: 'Stamps', stamps })
+    else sheets.push({ title: SKETCHBOOK.stamps, stamps })
     if (sheets.length % 2) sheets.push({ title: '', blank: true })
-    if (free.length) sheets.push(...chunk(free.map((photo) => ({ photo }))).map((cells) => ({ title: 'Your other photos', cells })))
-    else sheets.push({ title: 'Your other photos', note: 'Whatever else you take a photo of comes here. The newest 24 stay in the book.' })
+    if (free.length) sheets.push(...chunk(free.map((photo) => ({ photo }))).map((cells) => ({ title: SKETCHBOOK.others, cells })))
+    else sheets.push({ title: SKETCHBOOK.others, note: SKETCHBOOK.othersNote })
     if (sheets.length % 2) sheets.push({ title: '', blank: true })
   }
   const spread = make('div', { className: 'spread' }),
     button = (className, label, html, press) => make('button', { type: 'button', className, 'aria-label': label, innerHTML: html, onclick: press }),
-    before = button('turn before', 'The page before', ARROW, () => turn(-1)),
-    after = button('turn after', 'The next page', ARROW, () => turn(1)),
-    shutIt = button('away', 'Close the sketchbook', CROSS, () => close()),
+    before = button('turn before', SKETCHBOOK.before, ARROW, () => turn(-1)),
+    after = button('turn after', SKETCHBOOK.after, ARROW, () => turn(1)),
+    shutIt = button('away', SKETCHBOOK.close, CROSS, () => close()),
     // The buttons come after the pages, or the first thing that a pad or the Tab key finds would be the way out.
-    el = make('div', { id: 'book', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Sketchbook of ${name}` }, make('div', { className: 'cover' }, spread, before, after, shutIt)),
+    el = make('div', { id: 'book', role: 'dialog', 'aria-modal': 'true', 'aria-label': fill(SKETCHBOOK.title, { mountain: name }) }, make('div', { className: 'cover' }, spread, before, after, shutIt)),
     behind = [...document.body.children].filter((o) => !o.inert && !/^(SCRIPT|CANVAS)$/.test(o.tagName))
   for (const o of behind) o.inert = true
   document.body.append(el)
@@ -93,13 +94,13 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
     b.append(
       frame,
       make('b', { textContent: text }),
-      make('small', { textContent: photo ? `${photo.place}, ${face(photo.hour)}` : page.together ? 'When you ski together' : '' }),
+      make('small', { textContent: photo ? `${photo.place}, ${face(photo.hour)}` : page.together ? SKETCHBOOK.together : '' }),
     )
     b.onclick = () => closer({ page, photo })
     return b
   }
   function leaf(sheet, side, k) {
-    const o = make('section', { className: `leaf ${side}`, 'aria-label': sheet?.title || 'An empty page' }),
+    const o = make('section', { className: `leaf ${side}`, 'aria-label': sheet?.title || SKETCHBOOK.empty }),
       paper = make('div', { className: 'paper' })
     paper.style.clipPath = stroke(k + 3, 0.007, 0.011)
     o.append(paper)
@@ -107,8 +108,8 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
     const { n, of } = journal.count,
       goesOn = side === 'right' && sheets[k - 1].title === sheet.title,
       head = make('header', {}, make('h2', { textContent: goesOn ? '' : sheet.title }))
-    if (sheet.cells?.[0]?.page && !goesOn) head.append(make('p', { textContent: `${n} of ${of} filled` }))
-    else if (goesOn && k === 1 && !n) head.append(make('p', { textContent: `${input.how === 'touch' ? 'The camera in the menu' : input.words('<b>P</b>').replace(/<[^>]+>/g, '') + ' takes out the camera, which'} finds these by itself` }))
+    if (sheet.cells?.[0]?.page && !goesOn) head.append(make('p', { textContent: fill(SKETCHBOOK.filled, { n, of }) }))
+    else if (goesOn && k === 1 && !n) head.append(make('p', { textContent: input.how === 'touch' ? SKETCHBOOK.howTouch : fill(SKETCHBOOK.how, { key: input.words('<b>P</b>').replace(/<[^>]+>/g, '') }) }))
     o.append(head)
     if (sheet.cells) o.append(make('div', { className: sheet.stamps ? 'cells few' : 'cells' }, ...sheet.cells.map((c, i) => print(c, i + k * 5))))
     if (sheet.stamps)
@@ -168,35 +169,35 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
     words.append(make('h2', { textContent: page?.text || photo.seen.slice(0, 3).join(', ') || photo.place }))
     if (photo) {
       const date = new Date(photo.at).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })
-      words.append(make('p', { textContent: `${photo.place}, ${face(photo.hour)}. Taken on ${date}` }))
+      words.append(make('p', { textContent: fill(SKETCHBOOK.taken, { place: photo.place, time: face(photo.hour), date }) }))
     } else
       words.append(
         make('p', {
           textContent: journal.filled(page.id)
-            ? 'You have done this one, but its photo is not on this machine.'
-            : page.hint || 'Take out the camera, and it will tell you when this is in the picture.',
+            ? SKETCHBOOK.notHere
+            : page.hint || SKETCHBOOK.hint,
         }),
       )
-    add('Back', leaveIt, 'first')
+    add(SKETCHBOOK.back, leaveIt, 'first')
     if (photo) {
-      add(input.how === 'touch' && navigator.canShare ? 'Share' : 'Save to this device', async (b) => {
-        const said = await save(photo.blob, nameFor(journal.area, photo.hour), input.how === 'touch').catch(() => 'That did not work')
+      add(input.how === 'touch' && navigator.canShare ? SKETCHBOOK.share : SKETCHBOOK.save, async (b) => {
+        const said = await save(photo.blob, nameFor(journal.area, photo.hour), input.how === 'touch').catch(() => SKETCHBOOK.failed)
         if (said) b.textContent = said
       })
       // A photo of something that has its page already can take the place of the one that is there.
       const fits = isFree(photo.id) && journal.pages.find((c) => photo.fits?.includes(c.id))
       if (fits)
-        add(`Use it for “${fits.text}”`, async (b) => {
+        add(fill(SKETCHBOOK.use, { photo: fits.text }), async (b) => {
           b.disabled = true
           if (await journal.place(photo, fits.id)) await again()
           leaveIt()
         })
       if (!page || isFree(photo.id) || photo.id.endsWith(`/${page.id}`))
-        add('Delete photo', async (b) => {
+        add(SKETCHBOOK.delete, async (b) => {
           if (!b.sure) {
             b.sure = true
-            b.textContent = 'Press again to delete it'
-            return void setTimeout(() => ((b.sure = false), (b.textContent = 'Delete photo')), 4000)
+            b.textContent = SKETCHBOOK.deleteSure
+            return void setTimeout(() => ((b.sure = false), (b.textContent = SKETCHBOOK.delete)), 4000)
           }
           await journal.photos.drop(photo.id)
           await again()
@@ -205,7 +206,7 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
     }
     const sheet = make('div', { className: photo ? 'sheet' : 'sheet drawn' }),
       o = make('div', { className: 'big' }, sheet)
-    if (photo) sheet.append(make('img', { src: urlOf(photo), alt: `A photo of ${photo.seen.join(', ') || photo.place}` }))
+    if (photo) sheet.append(make('img', { src: urlOf(photo), alt: fill(SKETCHBOOK.alt, { what: photo.seen.join(', ') || photo.place }) }))
     else sheet.insertAdjacentHTML('beforeend', drawing(page.draw))
     sheet.append(words, row)
     big.o = o

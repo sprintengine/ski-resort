@@ -14,7 +14,7 @@ const read = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url
     for (const [, from] of text.matchAll(/^(?:import|export)\b[^'"`;]*?(?:from\s*)?'\.\/([\w-]+\.js)'/gm)) needs(from, all)
     return all
   },
-  start = needs('start.js'),
+  start = needs('start.js', needs('words.js')),
   globe = [...needs('globe.js')].filter((n) => !start.has(n)),
   game = new Set(['main.js', 'hamlet.js', 'ropes.js'].flatMap((n) => [...needs(n)]).filter((n) => !start.has(n) && !globe.includes(n))),
   sorted = (l) => [...l].sort()

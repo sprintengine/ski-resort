@@ -2,7 +2,7 @@
 // saving photos, keeping what the player has done in a file, and letting others on the same network in.
 import { existsSync, promises as fs, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, protocol, screen, session, shell, utilityProcess } from 'electron'
 import { HOME, locate, OFFICIAL, ours, outside, policy, typeOf } from './files.js'
 import { address, mine, relay } from './lan.js'
@@ -57,6 +57,8 @@ const first = app.requestSingleInstanceLock(),
     sdk: join(app.isPackaged ? process.resourcesPath : HERE, 'steamworks_sdk'),
     log: (...a) => console.log(...a),
   })
+// All that a player reads is in one file of the game. Where that is depends on whether the program is packed.
+const { DESKTOP, fill } = await import(pathToFileURL(join(PUBLIC, 'text.js')))
 let win = null
 if (!first || (app.isPackaged && (await valve.elsewhere()))) app.exit(0)
 // Waiting for this up here would never end, because the browser waits for this file first.
@@ -169,8 +171,8 @@ function openWindow() {
   web.on('render-process-gone', async (_, { reason }) => {
     if (reason === 'clean-exit' || !win) return
     const { response } = await dialog.showMessageBox(win, {
-      ...{ type: 'error', message: 'The game has stopped', detail: `What the computer says: ${reason}`, noLink: true },
-      buttons: ['Start again', 'Leave'],
+      ...{ type: 'error', message: DESKTOP.crashed, detail: fill(DESKTOP.crashedWhy, { reason }), noLink: true },
+      buttons: [DESKTOP.restart, DESKTOP.quit],
     })
     response ? app.quit() : web.reload()
   })
@@ -188,11 +190,11 @@ async function checkCard() {
   if (/^enabled/.test(app.getGPUFeatureStatus().webgl)) return
   const tried = flags.anyCard,
     { response } = await dialog.showMessageBox(win, {
-      ...{ type: 'warning', message: 'Your graphics card is not being used, so the game will be slow', noLink: true },
+      ...{ type: 'warning', message: DESKTOP.slow, noLink: true },
       detail: tried
-        ? 'A new driver from the maker of your graphics card most likely helps.'
-        : 'Fresh Paint can start again and try your graphics card although its driver is old. A new driver is better.',
-      buttons: tried ? ['Carry on'] : ['Start again', 'Carry on'],
+        ? DESKTOP.slowDriver
+        : DESKTOP.slowRetry,
+      buttons: tried ? [DESKTOP.goOn] : [DESKTOP.restart, DESKTOP.goOn],
     })
   if (tried || response) return
   setFlags({ anyCard: true })
@@ -219,7 +221,7 @@ async function host() {
   const child = utilityProcess.fork(join(HERE, 'host.js'), [join(GAME, 'server.js'), join(app.getPath('userData'), 'records.json')], { serviceName: 'Fresh Paint host' }),
     { port, why } = await new Promise((done) => {
       child.once('message', done)
-      child.once('exit', () => done({ why: 'The mountain could not be opened' }))
+      child.once('exit', () => done({ why: DESKTOP.hostFailed }))
     })
   if (why) {
     child.kill()
@@ -236,7 +238,7 @@ async function visit(text) {
     return { server, why: '' }
   }
   const at = address(text)
-  if (!at) return { server, why: 'An address looks like 192.168.1.5:8080' }
+  if (!at) return { server, why: DESKTOP.badAddress }
   try {
     const way = await relay(at)
     letGo()
@@ -244,7 +246,7 @@ async function visit(text) {
     server = `ws://127.0.0.1:${way.port}`
     return { server, why: '' }
   } catch {
-    return { server, why: 'Nobody has a mountain open at that address' }
+    return { server, why: DESKTOP.noGame }
   }
 }
 function answers() {

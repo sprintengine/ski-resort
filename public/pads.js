@@ -33,9 +33,9 @@ export function labels(id = '') {
   const [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] = /playstation|dualshock|dualsense|054c/i.test(id)
     ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
     : /nintendo|joy-con|pro controller|057e/i.test(id)
-      ? ['B', 'A', 'Y', 'X', 'L', 'R', 'the left stick', 'the right stick', '−', '+', 'ZL', 'ZR']
-      : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'the left stick', 'the right stick', 'View', 'Menu', 'LT', 'RT']
-  return { a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, act: a, flick: b, sprint: l3.replace('the left stick', b === 'A' ? 'L stick' : 'LS') }
+      ? ['B', 'A', 'Y', 'X', 'L', 'R', KEYS.leftStick, KEYS.rightStick, '−', '+', 'ZL', 'ZR']
+      : ['A', 'B', 'X', 'Y', 'LB', 'RB', KEYS.leftStick, KEYS.rightStick, 'View', 'Menu', 'LT', 'RT']
+  return { a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, act: a, flick: b, sprint: l3 !== KEYS.leftStick ? l3 : b === 'A' ? 'L stick' : 'LS' }
 }
 // Which way a menu is moved: back for up and left, and on for down and right.
 export function way({ x, y, held }) {

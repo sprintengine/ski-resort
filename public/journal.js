@@ -5,14 +5,16 @@ import { needed, pagesOf, PEAKS, SPOTS } from './challenges.js'
 import { runName } from './places.js'
 import { load, save } from './progress.js'
 import { meets, names, range, seen } from './subjects.js'
+import { PHOTO as CAMERA, SKETCHBOOK } from './text.js'
 
 const LOOK = 250 // milliseconds between two looks through the camera
 const PHOTO = [960, 640]
 // What a player gets for the pages that they have filled. A `lens` is how long the camera's is from then on, in degrees.
+const stamp = ([name, text]) => ({ name, text })
 export const STAMPS = [
-  { id: 'eye', at: 5, name: 'A good eye', text: 'Five pages filled' },
-  { id: 'lens', at: 10, name: 'The long lens', text: 'Ten pages. The camera zooms further now', lens: 8 },
-  { id: 'signed', at: Infinity, name: 'Signed', text: 'The whole book is full' },
+  { id: 'eye', at: 5, ...stamp(SKETCHBOOK.five) },
+  { id: 'lens', at: 10, ...stamp(SKETCHBOOK.ten), lens: 8 },
+  { id: 'signed', at: Infinity, ...stamp(SKETCHBOOK.all) },
 ]
 export const stampsOf = (area, filled) => {
   const all = needed(area),
@@ -39,7 +41,7 @@ export function newJournal({ area, world, about, places = () => '', survey = [],
     ])
   function recognise(camera) {
     const subjects = seen(camera, [...fixed(), ...about()], world)
-    if (yaw !== undefined && range(camera, yaw, world.height)) subjects.unshift({ kind: 'range', id: 'range', name: 'The mountains', size: 1, far: 1e9 })
+    if (yaw !== undefined && range(camera, yaw, world.height)) subjects.unshift({ kind: 'range', id: 'range', name: CAMERA.things.range, size: 1, far: 1e9 })
     const photo = { subjects, hour: camera.hour, eye: camera.eye }
     return { ...photo, fits: pages.filter((c) => meets(c.need, photo)) }
   }
@@ -54,7 +56,7 @@ export function newJournal({ area, world, about, places = () => '', survey = [],
         const d = Math.hypot(r.pts[i][0] - x, r.pts[i][1] - z)
         if (d < least) [best, least] = [runName(r), d]
       }
-    return best || 'Off the map'
+    return best || SKETCHBOOK.offMap
   }
   let due = 0
   const api = {

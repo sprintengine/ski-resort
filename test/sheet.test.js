@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { AREAS } from '../public/areas.js'
+import { EXPLORE, fill } from '../public/text.js'
 
 const kept = new Map()
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, `${v}`) }
@@ -78,10 +79,10 @@ test('what is new is painted from where you are outwards, and a whole run comes 
 })
 test('everybody can go anywhere until they choose to explore, and neither loses anything', () => {
   assert.equal(mode.free(), true)
-  assert.equal(mode.about('wengen').title, 'A blank map')
+  assert.equal(mode.about('wengen').title, EXPLORE.blank)
   mode.keep('wengen', { all: 12, last: { name: 'The top' } })
-  assert.equal(mode.about('wengen').title, '12 % explored')
-  assert.equal(mode.about('wengen').note, 'You go on from the top')
+  assert.equal(mode.about('wengen').title, fill(EXPLORE.explored, { percent: 12 }))
+  assert.equal(mode.about('wengen').note, fill(EXPLORE.goOnFrom, { place: 'the top' }))
   settings.set('game.free', false)
   assert.equal(mode.free(), false)
   assert.equal(mode.kept('wengen').all, 12)
@@ -91,7 +92,7 @@ test('everybody can go anywhere until they choose to explore, and neither loses 
 test('whatever is broken in what was kept does not stop anybody from choosing a mountain', () => {
   for (const map of ['x', 7, [], { last: {} }, { last: { name: 5 }, all: 'much' }, { last: 'here' }]) {
     kept.set('progress.explore', JSON.stringify({ v: 1, maps: { wengen: map } }))
-    assert.equal(mode.about('wengen').title, 'A blank map')
+    assert.equal(mode.about('wengen').title, EXPLORE.blank)
   }
   kept.set('progress.explore', '{"maps":{"weng')
   assert.equal(mode.keep('wengen', { all: 1 }), true)
