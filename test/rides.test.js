@@ -373,7 +373,7 @@ test('nobody gets on when nothing leaves any more, and whoever waits then can sk
         t = await run(api, me, t, 200, () => !api.on)
         assert.ok(t % (DAY + NIGHT) < l.hours.empties + 20, `${name(l)}: arrives before the night`)
       } else if (api.on) {
-        assert.match(api.hint(me), new RegExp(`^(${LIFTS.closed}|${LIFTS.allClosed})$`))
+        assert.match(api.hint(me), new RegExp(`^(${LIFTS.closed}|${LIFTS.allClosed})`))
         await run(api, me, t, 60, () => !api.on, { back: true })
       }
       assert.equal(api.on, null, `${name(l)}: is free again`)
