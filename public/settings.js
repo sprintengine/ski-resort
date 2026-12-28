@@ -1,5 +1,7 @@
 // Everything that a player can choose, in one place. Whoever has something to choose adds it here, the menu shows what has been
-// added, and whoever acts on it listens. Nothing here touches the page or knows the game, so it can be tested by itself.
+// added, and whoever acts on it listens. What a player reads about it is in text.js, under its id. Nothing here touches the page or knows the game, so it can be tested by itself.
+import { SETTINGS } from './text.js'
+
 export const TABS = ['Graphics', 'Sound', 'Camera', 'Controls', 'Game', 'Voice']
 const TYPES = ['choice', 'range', 'switch', 'key', 'button']
 const KEY = 'settings'
@@ -13,6 +15,15 @@ function clean({ type, options, min, max }, v) {
   // A list that is only known when the menu opens may lack something for now, such as a microphone that is not plugged in.
   if (typeof options === 'function') return /^(string|number)$/.test(typeof v) ? v : undefined
   return options.some(([o]) => o === v) ? v : undefined
+}
+
+// Puts in the words from text.js. An option may come without its name, and one that has none there is shown as it is.
+function worded(spec) {
+  const { options: names = {}, ...words } = SETTINGS.items[spec.id] || {},
+    all = { ...words, ...spec }
+  if (Array.isArray(spec.options))
+    all.options = spec.options.map((o) => (Array.isArray(o) ? o : [o, names[o] ?? SETTINGS.levels[o] ?? String(o)]))
+  return all
 }
 
 // `store` keeps what follows the player to another computer, and `here` what belongs to this one. Both have getItem and setItem, as
@@ -73,7 +84,7 @@ export function make(store, here = store, where = {}) {
       if (specs.has(id)) throw new Error(`The setting ${id} is there already`)
       if (!TABS.includes(tab) || !TYPES.includes(type))
         throw new Error(`The setting ${id} has a tab or a type that does not exist`)
-      const s = { hint: '', when: () => true, ...spec }
+      const s = { hint: '', when: () => true, ...worded(spec) }
       if (typeof s.default === 'function') s.default = s.default(where)
       if (type !== 'button' && clean(s, s.default) === undefined) throw new Error(`The default of ${id} does not fit`)
       specs.set(id, s)

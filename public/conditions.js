@@ -2,6 +2,7 @@
 // or makes a sound. `fresh` is how much new snow lies on everything, `hard` how far it has frozen, and `soft` how far the sun has melted it, all from 0 to 1.
 import { DAY, hourAt, NIGHT } from './clock.js'
 import { settings } from './settings.js'
+import { SNOW as WORDS } from './text.js'
 export { freeze } from './frost.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
@@ -9,16 +10,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
 settings.add({
   id: 'game.snow',
   tab: 'Game',
-  label: 'Snow conditions',
-  hint: 'Timed runs always have good snow, so that every time is fair.',
   type: 'choice',
-  options: [
-    ['auto', 'Changes by itself'],
-    ['good', 'Good snow'],
-    ['fresh', 'Fresh snow'],
-    ['soft', 'Soft snow'],
-    ['icy', 'Icy snow'],
-  ],
+  options: ['auto', 'good', 'fresh', 'soft', 'icy'],
   default: 'auto',
 })
 export const SNOW = { good: { fresh: 0, hard: 0, soft: 0 }, fresh: { fresh: 1, hard: 0, soft: 0 }, soft: { fresh: 0, hard: 0, soft: 1 }, icy: { fresh: 0, hard: 1, soft: 0 } }
@@ -44,7 +37,7 @@ export function snowAt(sec, day = 0) {
   }
 }
 export const wordFor = ({ fresh, hard, soft }) => (hard > 0.5 ? 'icy' : fresh > 0.5 ? 'fresh' : soft > 0.5 ? 'soft' : 'good')
-export const WORDS = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy', ice: 'On ice' }
+export { WORDS }
 
 // The snow goes from what it was to what it is so slowly that nobody sees it, unless `now` says that they come from somewhere else.
 const SLOW = 1 / 90 // of the way in a second
