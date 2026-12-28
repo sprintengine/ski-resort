@@ -1,17 +1,18 @@
 // Lays out the timed runs and the speed traps: where their gates, their signs and their beams stand. It reads the runs of every
-// mountain and writes public/courses.js, which the game, the server and the tests all use:
+// mountain and writes a file for each into public/courses, which the game, the server and the tests all use:
 //   node tools/courses.js
+// It takes the names of mountains, to do no more than those. When a gate moves, VERSION in public/courses.js has to grow.
 import fs from 'node:fs'
 import { AREAS } from '../public/areas.js'
+import { newRun, track } from '../public/course.js'
 import { apart, atlas, dots, readVillage } from '../public/houses.js'
 import { nearest, SIZE } from '../public/unpack.js'
 import { build } from '../public/world.js'
 import { plan } from '../public/signs.js'
 import { chunks, openArea } from './open.js'
+import { about as small } from './resorts.js'
 import { rooms } from './rooms.js'
 
-// A new number starts every list of times afresh. It has to grow when a gate moves.
-const VERSION = 1
 // The first and the last gate stand this far inside a run, in metres. No line between two gates is longer than MOST, and the run is
 // never further than ASIDE from it, so that there is nothing to gain by leaving the run.
 const IN = 6,
@@ -21,7 +22,8 @@ const IN = 6,
   STEP = 4,
   BEAMS = 30 // metres between the two beams of a trap
 // `runs` are places in the list of area.json. A course that goes down many of them only names its two ends. `skip` and `out` are metres
-// that are left out at its ends, where something stands in the way.
+// that are left out at its ends, where something stands in the way. A resort with a small file in tools/areas has these two lists there, and
+// if it has none, `found` chooses for it.
 const COURSES = {
   wengen: [
     { id: 'lauberhorn', name: 'Long Downhill', runs: [101] },
@@ -363,10 +365,129 @@ async function real(id) {
     const own = o.runs ? o.runs.map((i) => runs[i].colour) : ['blue']
     return ['black', 'red', 'blue'].find((c) => own.includes(c))
   }
-  return {
-    courses: (COURSES[id] || []).map((c) => course({ ...c, colour: hardest(c), pts: line(c) }, place)),
-    traps: (TRAPS[id] || []).map((t) => trap({ ...t, pts: line(t) }, place)),
+  const own = small(id) || { courses: COURSES[id] || [], traps: TRAPS[id] || [] },
+    made = own.courses
+      ? own.courses.map((c) => course({ ...c, colour: hardest(c), pts: line(c) }, place))
+      : found(runs, place, (gates) => ![...houses, ...list].some((b) => apart(b, ...gates.at(-1)) < 12) && !signs.some((s) => aside(gates, s) < 5))
+  return { courses: made, traps: own.traps ? own.traps.map((t) => trap({ ...t, pts: line(t) }, place)) : quick(runs, made, place) }
+}
+// How far something is from the first 60 m of a course, where everybody goes straight on.
+function aside([[x, z], [X, Z]], o) {
+  const l = hypot(X - x, Z - z),
+    s = Math.max(-3, Math.min(60, l, ((o.x - x) * (X - x) + (o.z - z) * (Z - z)) / l))
+  return hypot(x + ((X - x) * s) / l - o.x, z + ((Z - z) * s) / l - o.z)
+}
+
+/* ---------- what nobody has chosen ---------- */
+// Goes through the points at one speed, and answers with everything that happened to the run.
+export function ride(c, pts, v = 20, run = newRun(c)) {
+  const got = []
+  let at = pts[0]
+  for (let i = 1; i < pts.length; i++) {
+    const [x, z] = pts[i - 1],
+      [X, Z] = pts[i],
+      n = Math.max(1, Math.ceil((hypot(X - x, Z - z) / v) * 120))
+    for (let k = 0; k < n; k++) {
+      const to = [x + ((X - x) * (k + 1)) / n, z + ((Z - z) * (k + 1)) / n],
+        e = track(run, 1 / 120, at, to)
+      at = to
+      if (e) got.push(e)
+      if (e?.finish || e?.over) return { got, run }
+    }
   }
+  return { got, run }
+}
+const past = (g, m) => [g[0] + Math.sin(g[2]) * m, g[1] + Math.cos(g[2]) * m]
+// The ways down that have to go through every gate: straight from one to the next, and if it is all on one run, along its bends in the
+// middle and near both edges. `lines` are the runs, with a point every few metres.
+export function ways(c, lines) {
+  const { gates } = c,
+    all = [[past(gates[0], -10), ...gates, past(gates.at(-1), 10)]],
+    single = lines.find((l) => gates.every((g) => l.some((p) => hypot(p[0] - g[0], p[1] - g[1]) < 3)))
+  if (!single) return all
+  const near = (g) => single.reduce((a, p, i) => (hypot(p[0] - g[0], p[1] - g[1]) < hypot(single[a][0] - g[0], single[a][1] - g[1]) ? i : a), 0),
+    [a, b] = [near(gates[0]), near(gates.at(-1))]
+  for (const f of [-0.6, 0, 0.6])
+    all.push(
+      single.slice(Math.max(1, a - 3), b + 3).map((p, i, l) => {
+        const [u, v] = [l[Math.max(0, i - 2)], l[Math.min(l.length - 1, i + 2)]],
+          d = hypot(v[0] - u[0], v[1] - u[1])
+        return [p[0] + ((v[1] - u[1]) / d) * p[2] * f, p[1] - ((v[0] - u[0]) / d) * p[2] * f]
+      }),
+    )
+  return all
+}
+const MANY = 8, // timed runs on a mountain, and
+  FAST = 4, // speed traps
+  SIZES = { least: 700, most: 6500, drop: 140, apart: 250 } // metres
+const named = (r) => r.name || (r.number && `Run ${r.number}`),
+  idOf = (name) =>
+    name
+      .replace(/ß/g, 'ss')
+      .normalize('NFD')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+// The best runs for a race: those that go down the furthest, black, red and blue in turn. `open(gates)` says whether nothing stands in
+// the way of one. Whatever would not pass the tests is passed over.
+function found(runs, place, open) {
+  const down = ({ points: q }) => place.height(...q[0]) - place.height(...q.at(-1)),
+    // Everybody has to be able to say which one they mean, so a name counts for more than a number.
+    fit = (r) => named(r) && idOf(named(r)) && long(r.points) > SIZES.least && long(r.points) < SIZES.most && down(r) > SIZES.drop,
+    worth = (r) => down(r) + (r.name ? 400 : 0) - Math.max(0, long(r.points) - 3500) * 0.1,
+    lines = runs.map((r) => resample(r.points, 4)),
+    left = Object.fromEntries(['black', 'red', 'blue'].map((c) => [c, runs.filter((r) => r.colour === c && fit(r)).sort((a, b) => worth(b) - worth(a))])),
+    out = []
+  for (let turn = 0; out.length < MANY && Object.values(left).some((l) => l.length); turn++) {
+    const list = Object.values(left)[turn % 3]
+    while (list.length) {
+      const r = list.shift(),
+        name = named(r),
+        id = idOf(name),
+        stood = place.stood.length
+      if (out.some((c) => c.id === id || hypot(c.gates[0][0] - r.points[0][0], c.gates[0][1] - r.points[0][1]) < SIZES.apart)) continue
+      let c = null
+      try {
+        c = course({ id, name, colour: r.colour, pts: r.points }, place)
+      } catch {} // there is no room for its sign
+      if (
+        c &&
+        c.drop > 100 &&
+        c.floor > 10 &&
+        long(c.gates) / c.long > 0.91 &&
+        hypot(c.sign[0] - c.gates[0][0], c.sign[1] - c.gates[0][1]) < 39 &&
+        open(c.gates) &&
+        ways(c, lines).every((w) => (({ got }) => got.at(-1)?.finish && got.length === c.gates.length)(ride(c, w)))
+      ) {
+        out.push(c)
+        break
+      }
+      place.stood.length = stood
+    }
+  }
+  return out
+}
+// A trap stands where one of those runs has been steep for a while and goes straight on.
+function quick(runs, courses, place) {
+  const out = []
+  for (const { id, name } of courses) {
+    if (out.length === FAST) break
+    // A run may be in several pieces, and the longest of them is the course.
+    const r = runs.filter((r) => named(r) === name).sort((a, b) => long(b.points) - long(a.points))[0],
+      q = resample(r.points, 2),
+      spots = []
+    for (let i = 100; i < q.length - 70; i += 5) {
+      const turn = Math.abs(wrap(yawAt(q, i + 12) - yawAt(q, i - 12))),
+        falls = (place.height(...q[i - 60]) - place.height(...q[i])) / 120
+      if (turn < 0.25 && falls > 0.15) spots.push([falls - turn, i])
+    }
+    for (const [, i] of spots.sort((a, b) => b[0] - a[0]).slice(0, 20))
+      try {
+        out.push(trap({ id, name, pts: r.points, at: i * 2 }, place))
+        break
+      } catch {} // there is no room for its board
+  }
+  return out
 }
 // The shortest way down the runs from one place to another. Going up costs forty times as much as going down.
 function route(runs, height, from, to) {
@@ -426,31 +547,27 @@ function route(runs, height, from, to) {
   return out
 }
 
-/* ---------- the file ---------- */
-export async function text() {
-  const all = { home: atHome() }
-  for (const { id, data } of AREAS) if (data) all[id] = await real(id)
-  const lit = (v) =>
-      typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(lit).join(', ')}]` : typeof v === 'object' ? obj(v) : String(v),
+/* ---------- the files ---------- */
+// What stands in the file of one mountain.
+export async function text(id) {
+  const { courses, traps } = id === 'home' ? atHome() : await real(id),
+    lit = (v) =>
+      typeof v === 'string' ? (v.includes("'") ? JSON.stringify(v) : `'${v}'`) : Array.isArray(v) ? `[${v.map(lit).join(', ')}]` : typeof v === 'object' ? obj(v) : String(v),
     obj = (o) =>
       `{ ${Object.entries(o)
         .map(([k, v]) => `${k}: ${lit(v)}`)
-        .join(', ')} }`
-  const block = (name, key) =>
-    `export const ${name} = {\n${Object.entries(all)
-      .map(([area, o]) => `  ${area}: [\n${o[key].map((c) => `    ${obj(c)},`).join('\n')}\n  ],`)
-      .join('\n')}\n}\n`
-  return (
-    `// The timed runs and the speed traps of every mountain. tools/courses.js makes this file, so change it there.\n` +
-    `// A gate is [x, z, which way it faces, half its width], in metres. \`floor\` is the least time that a run can take, in seconds, and\n` +
-    `// \`splits\` are the gates where a time is shown. A sign is [x, z, which way people look at it].\n` +
-    `// prettier-ignore\n` +
-    `export const VERSION = ${VERSION}\n// prettier-ignore\n${block('COURSES', 'courses')}` +
-    `// \`a\` and \`b\` are the two beams, ${BEAMS} m apart, and \`w\` is half of how wide they are.\n// prettier-ignore\n${block('TRAPS', 'traps')}`
-  )
+        .join(', ')} }`,
+    list = (name, all) => `// prettier-ignore\nexport const ${name} = [${all.map((c) => `\n  ${obj(c)},`).join('')}${all.length ? '\n' : ''}]\n`
+  return `// The timed runs and the speed traps of one mountain. tools/courses.js makes this file, so change it there.\n${list('courses', courses)}${list('traps', traps)}`
 }
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const out = await text()
-  fs.writeFileSync(new URL('../public/courses.js', import.meta.url), out)
-  console.log(`${out.length} bytes`)
+  const asked = process.argv.slice(2),
+    wrong = asked.filter((id) => !AREAS.some((a) => a.id === id))
+  if (wrong.length) throw new Error(`public/areas.js has no ${wrong.join(' and no ')}`)
+  for (const { id } of AREAS) {
+    if (asked.length && !asked.includes(id)) continue
+    const out = await text(id)
+    fs.writeFileSync(new URL(`../public/courses/${id}.js`, import.meta.url), out)
+    console.log(`${id}: ${out.length} bytes`)
+  }
 }

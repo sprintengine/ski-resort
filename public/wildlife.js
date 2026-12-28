@@ -406,6 +406,8 @@ export const HERDS = {
     { kind: 'deer', x: 860, z: 1660 },
   ],
 }
+// What the file of a mountain says about its own, see local.js.
+export const enter = (id, { herds }) => herds && (HERDS[id] = herds)
 // `herds` is a list of { kind, x, z }, each of them a place where `many` live. Without it they are deer, and find places for themselves:
 // that has to use up as many numbers of the mountain's own sequence as it always has, or friends would no longer see the same trees.
 export function wildlife(scene, world, herds, many = 3) {

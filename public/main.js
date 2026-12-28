@@ -50,7 +50,7 @@ import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { AIR, BALL, ELSEWHERE, FALLEN, HIT, kindBits, kindOf, LEFT, OPEN, OPENBALL, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
-import { HERDS, wildlife } from './wildlife.js'
+import { enter as herdsOf, HERDS, wildlife } from './wildlife.js'
 import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
@@ -82,7 +82,7 @@ import { frame as frameAt } from './ropeway.js'
 import * as W from './ways.js'
 import * as deeds from './deeds.js'
 import { use } from './use.js'
-import { COURSES, TRAPS } from './courses.js'
+import { COURSES, enter as coursesOf, TRAPS } from './courses.js'
 import { clockOf } from './course.js'
 import { gates } from './gates.js'
 import { nth, racing } from './race.js'
@@ -105,7 +105,9 @@ import { floodlights } from './floodlights.js'
 import { helicopter } from './heli.js'
 import { alight, called, steep } from './land.js'
 import { BESIDE, wants } from './flight.js'
-import { DROPS } from './drops.js'
+import { local } from './local.js'
+import { enter as hiddenOf } from './hidden.js'
+import { enter as pagesFor } from './challenges.js'
 import { loaded } from './loading.js'
 import { stone } from './stone.js'
 
@@ -117,6 +119,13 @@ const mix = (a, b, t) => a + (b - a) * t
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 // Lets the page draw and listen between two pieces of work, once they have taken long enough to be noticed.
 loaded(0.12) // all of its files have come
+// What only this mountain needs. It has been on its way since somebody looked at the model, and goes on coming beside the ground.
+const brought = local(area().id).then(({ course, drops, extra }) => {
+  coursesOf(area().id, course)
+  for (const f of [herdsOf, hiddenOf, pagesFor]) f(area().id, extra)
+  return { drops }
+})
+brought.catch(() => {}) // whoever waits for it hears of it
 const rest = () => new Promise((r) => setTimeout(r))
 let rested = performance.now()
 const breathe = async () => {
@@ -175,7 +184,8 @@ const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
 scene.matrixAutoUpdate = false // or everything in it would be placed again for every picture, whether it had moved or not
-const { world, built, lines, planned, homes, beams, masts } = await (WIDE ? elsewhere() : atHome())
+const { world, built, lines, planned, homes, beams, masts } = await (WIDE ? elsewhere() : atHome()),
+  { drops: DROPS } = await brought
 loaded(0.4)
 await breathe()
 await breathe()
@@ -1065,7 +1075,7 @@ function trails(dt) {
 // Everywhere that the map can take you.
 const spots = places(area(), world.about, planned),
   // The helicopter also lands where no lift goes. Nobody has to find those places first, and they do not count as found.
-  beyond = (DROPS[area().id] || []).map((d) => ({ ...d, id: `heli:${d.x}:${d.z}`, kind: 'heli', of: [] })),
+  beyond = DROPS.map((d) => ({ ...d, id: `heli:${d.x}:${d.z}`, kind: 'heli', of: [] })),
   lonely = !!area().wild,
   // On the map of the helicopter they are the first, and all other summits come after them.
   tops = (lonely ? spots : beyond).map((p) => ({ ...p, kind: 'heli' }))

@@ -2,6 +2,7 @@
 // you choose where on it to begin. So most of it is there by the time that you want to ski. It is only for speed, and the game
 // fetches whatever is missing by itself.
 import { AREAS } from './areas.js'
+import { local } from './local.js'
 
 // Every file that globe.js needs to start, and then main.js. A browser only finds out about them one after the other, as it reads the ones
 // before, so they are named here. test/ahead.test.js says what has to be on these lists.
@@ -14,7 +15,7 @@ export const GAME = ['main.js', 'world.js', 'frost.js', 'glaze.js', 'solids.js',
   'ski.js', 'skis.js', 'along.js', 'tricks.js', 'fresco.js', 'wear.js', 'worn.js', 'crowd.js', 'ways.js', 'houses.js',
   'steady.js', 'film.js', 'ice.js', 'headroom.js', 'conditions.js', 'riders.js', 'arrivals.js', 'tracks.js', 'departures.js',
   'clash.js', 'flags.js', 'contact.js', 'dolls.js', 'skier.js', 'snowballs.js', 'ball.js', 'score.js', 'village.js',
-  'heli.js', 'land.js', 'flight.js', 'drops.js', 'signs.js', 'boards.js', 'homes.js', 'shapes.js', 'trim.js', 'chalet.js', 'net.js', 'wildlife.js', 'mouse.js',
+  'heli.js', 'land.js', 'flight.js', 'signs.js', 'boards.js', 'homes.js', 'shapes.js', 'trim.js', 'chalet.js', 'net.js', 'wildlife.js', 'mouse.js',
   'menu.js', 'strokes.js', 'pace.js', 'camera.js', 'cuts.js', 'drone.js', 'views.js', 'photo.js', 'stream.js', 'unpack.js',
   'rides.js', 'machines.js', 'railway.js', 'tow.js', 'yards.js', 'nightshift.js', 'groomers.js', 'deeds.js', 'use.js',
   'courses.js', 'course.js', 'gates.js', 'race.js', 'ghost.js', 'feats.js', 'ledger.js', 'book.js', 'records.js',
@@ -59,7 +60,9 @@ export function round({ west, north }, { x, z }, far = 2) {
 export function near(id, start) {
   const area = AREAS.find((a) => a.id === id)
   if (place && place.id !== id) leave()
-  if (!area?.data || saving()) return // the first mountain is not fetched, but made
+  if (saving()) return
+  local(id).catch(() => {})
+  if (!area?.data) return // the first mountain is not fetched, but made
   place ||= begin(id)
   place.worker.postMessage({ ahead: round(area, start) })
 }

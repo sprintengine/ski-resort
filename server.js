@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { AREAS, roomOf } from './public/areas.js'
+import './courses.js'
 import { Book } from './public/book.js'
 import { beganAt, broom, FULL, Group, KEEP, MOST, welcome } from './group.js'
 
