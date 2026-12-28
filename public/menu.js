@@ -7,6 +7,7 @@ import { input } from './input.js'
 import { pad } from './pads.js'
 import { settings } from './settings.js'
 import { edge, stroke } from './strokes.js'
+import { fill, MENU, SETTINGS } from './text.js'
 
 const { document } = globalThis,
   DAB = stroke(3, 0.022, 0.09) // the paint under what is chosen
@@ -88,19 +89,19 @@ const CONTROLS = {
       text = make('span', { id: `${name}-key` }),
       box = make('button', { type: 'button', className: 'cap', 'aria-labelledby': `${name} ${name}-key` }, text),
       show = () => {
-        text.textContent = printed(keyOf(action)) || 'None'
+        text.textContent = printed(keyOf(action)) || SETTINGS.noKey
         box.classList.remove('waiting')
       }
     box.onclick = () => {
-      text.textContent = 'Press a key'
+      text.textContent = SETTINGS.pressKey
       box.classList.add('waiting')
-      say('Press a new key, or Escape to cancel.')
+      say(SETTINGS.newKey)
       listen((physical) => {
         if (!physical) say()
-        else if (!free(physical)) say('You can’t use that key.')
+        else if (!free(physical)) say(SETTINGS.badKey)
         else {
           const other = give(action, physical)
-          say(other === false ? 'You can’t use that key.' : other && `Swapped with “${other}”.`)
+          say(other === false ? SETTINGS.badKey : other && fill(SETTINGS.swapped, { other }))
         }
         show()
       })
@@ -111,7 +112,7 @@ const CONTROLS = {
     const box = make('button', { type: 'button', className: 'press', textContent: s.label })
     box.onclick = () => {
       settings.press(s.id)
-      box.textContent = 'Done'
+      box.textContent = SETTINGS.pressed
       setTimeout(() => (box.textContent = s.label), 1500)
     }
     return { box, show() {} }
@@ -162,7 +163,7 @@ export function menu({ entries, head, opened, closed } = {}) {
     focused = null,
     tab = 'Graphics',
     page = '', // 'first', 'settings' or 'list'
-    from = 'Settings', // the button of the first page that led here
+    from = SETTINGS.title, // the button of the first page that led here
     stops = [], // the listeners of the rows that can be seen
     shut = null, // takes it away from the game pad
     waiting = null // who wants the next key
@@ -186,7 +187,7 @@ export function menu({ entries, head, opened, closed } = {}) {
   }
   // What stands at the top of every other page: the way out of it, and its name.
   function heading(title) {
-    const words = entries ? 'Back' : 'Done',
+    const words = entries ? MENU.back : MENU.done,
       out = make('button', { type: 'button', className: 'leave disc', title: words, 'aria-label': words, onclick: api.back }, drawn(entries ? 'back' : 'close'))
     return { out, top: make('header', {}, out, make('h2', { textContent: title })) }
   }
@@ -228,7 +229,7 @@ export function menu({ entries, head, opened, closed } = {}) {
       }),
     )
     inner.replaceChildren(
-      make('header', {}, make('h2', { textContent: title || 'Menu' }), about, ...(note ? [make('p', { textContent: note })] : [])),
+      make('header', {}, make('h2', { textContent: title || MENU.title }), about, ...(note ? [make('p', { textContent: note })] : [])),
       ...Object.values(places),
     )
     all[then]?.focus({ preventScroll: true })
@@ -236,7 +237,7 @@ export function menu({ entries, head, opened, closed } = {}) {
   function row(s, i) {
     const name = `setting-${i}`,
       hint = make('small', { textContent: s.hint }),
-      restart = () => (s.restart ? ' Takes effect when you start the game again.' : ''),
+      restart = () => (s.restart ? ` ${SETTINGS.restart}` : ''),
       say = (text) => (hint.textContent = (text || s.hint) + restart()),
       { box, show } = CONTROLS[s.type](s, name, { listen, say })
     say()
@@ -251,7 +252,7 @@ export function menu({ entries, head, opened, closed } = {}) {
   function chosen(focus) {
     clear()
     page = 'settings'
-    from = 'Settings'
+    from = SETTINGS.title
     const tabs = settings.tabs()
     if (!tabs.includes(tab)) tab = tabs[0]
     const rows = settings
@@ -260,14 +261,14 @@ export function menu({ entries, head, opened, closed } = {}) {
         .map(row),
       list = make(
         'div',
-        { className: 'list scrolls', role: 'tabpanel', id: 'settings-list', 'aria-label': tab },
+        { className: 'list scrolls', role: 'tabpanel', id: 'settings-list', 'aria-label': SETTINGS.tabs[tab] },
         // A long list has headings, over the first row of each group.
         ...rows
           .filter((r) => !/key|button/.test(r.s.type))
-          .flatMap((r, i, all) => (r.s.group && r.s.group !== all[i - 1]?.s.group ? [make('h3', { textContent: r.s.group }), r.o] : [r.o])),
+          .flatMap((r, i, all) => (r.s.group && r.s.group !== all[i - 1]?.s.group ? [make('h3', { textContent: SETTINGS.groups[r.s.group] }), r.o] : [r.o])),
       ),
       keys = rows.filter((r) => r.s.type === 'key'),
-      { top } = heading('Settings'),
+      { top } = heading(SETTINGS.title),
       bar = make(
         'div',
         { className: 'tabs big', role: 'tablist' },
@@ -281,7 +282,7 @@ export function menu({ entries, head, opened, closed } = {}) {
             onclick: () => go(t),
           })
           if (NAMES.includes(t.toLowerCase())) b.append(drawn(t.toLowerCase()))
-          b.append(t)
+          b.append(SETTINGS.tabs[t])
           // The names stand below each other, so up and down goes from one to the next, and to the right is what they are about.
           b.adjust = (by) => (across() ? turn(by) : by > 0 && show(controls()[0]))
           b.onfocus = () => t !== tab && go(t)
@@ -327,8 +328,18 @@ export function menu({ entries, head, opened, closed } = {}) {
         make('button', {
           type: 'button',
           className: 'reset',
-          textContent: 'Reset these settings',
-          onclick: () => settings.reset(tab),
+          textContent: SETTINGS.reset,
+          // It cannot be undone, so it asks once more.
+          onclick({ target }) {
+            if (target.dataset.sure) settings.reset(tab)
+            target.dataset.sure = target.dataset.sure ? '' : 'yes'
+            target.textContent = target.dataset.sure ? SETTINGS.resetSure : SETTINGS.reset
+            if (target.dataset.sure)
+              setTimeout(() => {
+                target.dataset.sure = ''
+                target.textContent = SETTINGS.reset
+              }, 4000)
+          },
         }),
       )
     // What does not change to the side goes back to the names there.
@@ -497,7 +508,7 @@ export function menu({ entries, head, opened, closed } = {}) {
         for (const o of behind) o.inert = true
         inner = make('div')
         inner.addEventListener('focusin', seen)
-        el = make('div', { id: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu' }, (wash = make('div', { className: 'wash' })), inner)
+        el = make('div', { id: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': MENU.title }, (wash = make('div', { className: 'wash' })), inner)
         document.body.append(el)
         addEventListener('keydown', onKey, true)
         shut = pad.screen({

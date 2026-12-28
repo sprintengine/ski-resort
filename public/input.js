@@ -10,7 +10,7 @@
 //
 // `does()` is called when it is pressed, by whatever means. `when()` says whether it is on offer now, which is on top of the states of
 // the skier in TABLE, and without it there it always is. `text` is what a thumb reads on the button, as words or as a function, and
-// `icon` names a picture in glyphs.js for a button. TABLE has a good one of both already. `up()` is for something that is let go of. The key
+// `icon` names a picture in glyphs.js for a button. BUTTONS in text.js has good words already, and TABLE a picture. `up()` is for something that is let go of. The key
 // is added to the settings by itself, so do not call `action()` in keys.js as well. What nobody has added has no button, no key and no
 // place on a pad. `use` has one owner, who knows everything that E can be about.
 //
@@ -25,6 +25,7 @@
 // Something that lies in front of the game and has buttons calls `pad.screen()`, see pads.js, and has the class `scrolls` where it scrolls.
 import { glyph } from './glyphs.js'
 import * as keys from './keys.js'
+import { BUTTONS, KEYS } from './text.js'
 
 // `code` is what the game listens for, and the key of a new player. `sends` is what a button says instead, where the key means more than
 // that: E also chooses a station from a list. `touch` is the place of its button: `big`, `second` and `third` are
@@ -34,36 +35,31 @@ import * as keys from './keys.js'
 const ALL = 'snow air queue ride fallen countdown'.split(' ')
 const all = (button) => Object.fromEntries(ALL.map((s) => [s, button]))
 export const TABLE = {
-  crouch: { own: true, code: 'Space', touch: 'big', text: 'Crouch', icon: 'crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
+  crouch: { own: true, code: 'Space', touch: 'big', icon: 'crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
   flick: { own: true, pad: { snow: 'b' } }, // a key or a thumb does it by pushing twice
-  grab: { own: true, code: 'ShiftLeft', touch: 'second', text: 'Grab', icon: 'grab', pad: { air: 'b' } },
-  shape: { own: true, code: 'KeyQ', touch: 'second', text: 'Grab, tapped twice', pad: { air: 'lb rb' } },
-  skip: { own: true, code: 'KeyE', touch: 'big', text: 'Skip', icon: 'skip', pad: { ride: 'a x', countdown: 'a x' } },
-  leave: { code: 'KeyE', sends: 'Leave', touch: 'big', text: 'Leave', icon: 'leave', pad: { queue: 'b' }, label: 'Leave the lift queue' },
-  use: { code: 'KeyE', touch: 'third', text: 'Use', pad: { snow: 'x' }, label: 'Talk, use something or skip a lift ride' },
-  ball: { code: 'KeyF', touch: 'second', text: 'Snowball', icon: 'ball', pad: { snow: 'rb' }, label: 'Pick up and throw a snowball' },
-  sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3' }, label: 'Sprint' },
+  grab: { own: true, code: 'ShiftLeft', touch: 'second', icon: 'grab', pad: { air: 'b' } },
+  shape: { own: true, code: 'KeyQ', touch: 'second', pad: { air: 'lb rb' } },
+  skip: { own: true, code: 'KeyE', touch: 'big', icon: 'skip', pad: { ride: 'a x', countdown: 'a x' } },
+  leave: { code: 'KeyE', sends: 'Leave', touch: 'big', icon: 'leave', pad: { queue: 'b' } },
+  use: { code: 'KeyE', touch: 'third', pad: { snow: 'x' } },
+  ball: { code: 'KeyF', touch: 'second', icon: 'ball', pad: { snow: 'rb' } },
+  sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3' } },
   view: {
     code: 'KeyC',
     touch: 'menu',
-    text: 'View',
     pad: all('y'),
-    label: 'Change the camera view',
     icon: 'view',
   },
   photo: {
     code: 'KeyP',
     touch: 'menu',
-    text: 'Camera',
     pad: { snow: 'lb', ride: 'lb', photo: 'lb' },
-    label: 'Take a photo',
     icon: 'camera',
   },
   map: {
     own: true,
     code: 'KeyM',
     touch: 'menu',
-    text: 'Map',
     pad: all('view'),
     icon: 'map',
   },
@@ -71,15 +67,14 @@ export const TABLE = {
     own: true,
     code: 'Escape',
     touch: 'top',
-    text: 'Menu',
     pad: { ...all('menu'), dead: 'menu' },
     icon: 'menu',
   },
-  records: { code: 'Tab', touch: 'menu', text: 'Records', pad: {}, label: 'Records' }, // the browser owns Tab, so nobody can move it
-  take: { own: true, code: 'Space', touch: 'big', text: 'Take it', pad: { photo: 'a' } },
-  close: { own: true, code: 'Escape', touch: 'third', text: 'Back', pad: { photo: 'b menu' } },
-  mute: { own: true, code: 'KeyN', touch: 'menu', text: 'Sound', pad: {} },
-  voice: { code: 'KeyV', touch: 'top', text: 'Talk', pad: all('r3'), label: 'Talk to nearby players', icon: 'voice' },
+  records: { code: 'Tab', touch: 'menu', pad: {} }, // the browser owns Tab, so nobody can move it
+  take: { own: true, code: 'Space', touch: 'big', pad: { photo: 'a' } },
+  close: { own: true, code: 'Escape', touch: 'third', pad: { photo: 'b menu' } },
+  mute: { own: true, code: 'KeyN', touch: 'menu', pad: {} },
+  voice: { code: 'KeyV', touch: 'top', pad: all('r3'), icon: 'voice' },
 }
 // What a button of it says to the game.
 export const sent = (name) => TABLE[name].sends || TABLE[name].code
@@ -106,10 +101,9 @@ export const input = {
   heard: (f) => void heard.push(f),
   add(name, { does, up, when, text, icon } = {}) {
     if (!Object.hasOwn(TABLE, name)) throw new Error(`There is no place for ${name} in the table of input.js`)
-    const { code, label, touch } = TABLE[name]
+    const { code, touch } = TABLE[name]
     added.set(name, { does, up, when, text, icon })
-    if (keys.free(code) && !keys.taken(code)) keys.action(name, code, label)
-    if (name === 'sprint') keys.rename(code, 'Sprint, and grab your ski in the air')
+    if (keys.free(code) && !keys.taken(code)) keys.action(name, code)
     if (touch === 'top') for (const f of topped) f()
   },
   has: there,
@@ -143,7 +137,7 @@ export const input = {
   },
   // What is written on the thumb button of something.
   text(name) {
-    const { text = TABLE[name].text } = added.get(name) || {}
+    const { text = BUTTONS[name] } = added.get(name) || {}
     return typeof text === 'function' ? text() : text
   },
   icon: (name) => glyph(added.get(name)?.icon || TABLE[name].icon),
@@ -156,7 +150,7 @@ export const input = {
   name(name, how = input.how, mode = input.now().mode) {
     const { pad } = TABLE[name]
     if (how === 'touch') return input.text(name)
-    if (how === 'keys') return name in KEYS ? KEYS[name] : keys.label(keyFor(name))
+    if (how === 'keys') return name in FIXED ? FIXED[name] : keys.label(keyFor(name))
     return input.names[(pad[mode] || Object.values(pad)[0] || '').split(' ')[0]] || input.text(name)
   },
   // Puts the right names into a hint that was written for the keys, see above.
@@ -169,7 +163,7 @@ export const input = {
     })
   },
 }
-const KEYS = { menu: 'Escape', close: 'Escape', records: 'Tab' }
+const FIXED = { menu: KEYS.escape, close: KEYS.escape, records: KEYS.tab }
 const keyFor = (name) => keys.actionOf(TABLE[name].code) || name
 const topped = []
 input.topped = (f) => void topped.push(f)
@@ -184,10 +178,10 @@ export function offers({ mode, rise = false, kept = false }) {
     put('take')
     put('close')
   } else if (mode === 'countdown' || mode === 'ride') put('skip')
-  else if (mode === 'fallen') rise && put('crouch', 'Get up', 'jump')
+  else if (mode === 'fallen') rise && put('crouch', BUTTONS.up, 'jump')
   else if (mode === 'queue') maybe('leave')
   else if (mode === 'air') {
-    put('crouch', ...(kept ? [] : ['Trick', 'tricks']))
+    put('crouch', ...(kept ? [] : [BUTTONS.trick, 'tricks']))
     put('grab')
   } else if (mode === 'snow') {
     put('crouch')

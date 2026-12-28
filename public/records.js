@@ -13,16 +13,12 @@ settings
   .add({
     id: 'game.board',
     tab: 'Game',
-    label: 'Share my records online',
-    hint: 'When you ski together, everyone can see your name, best times and longest jumps.',
     type: 'switch',
     default: true,
   })
   .add({
     id: 'game.ghost',
     tab: 'Game',
-    label: 'Race against yourself',
-    hint: 'On timed runs, a pale skier shows your best run so far.',
     type: 'switch',
     default: true,
   })
