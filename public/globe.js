@@ -92,7 +92,7 @@ void main(){
   flow=east*way.x+north*way.y;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
 // Six sheets of canvas lie round the ball, as on a cube. Where two of them meet, one gives way to the other stroke by stroke. In the same
 // way the strokes become twice as big when you go away, so there are always as many of them on the screen, and none of them slides about.
-const EARTH = `precision highp float;${LAND}uniform mediump sampler2DArray dabs;uniform sampler2D colours;uniform vec3 sun,eye;uniform float foc,near,fine,coarse;uniform vec4 boxes[3];varying highp vec3 p;varying vec3 flow;varying float far;
+const EARTH = `precision highp float;${LAND}uniform mediump sampler2DArray dabs;uniform sampler2D colours;uniform vec3 sun,eye;uniform float foc,near,fine,coarse;uniform vec4 boxes[4];varying highp vec3 p;varying vec3 flow;varying float far;
 vec2 sheet(vec3 q,int f){vec3 v=f==0?q.yzx:f==1?q.zxy:q;return atan(v.xy/v.z);}
 vec3 ball(vec2 s,int f,float side){vec3 v=normalize(vec3(tan(s),1.))*side;return f==0?v.zxy:f==1?v.yzx:v;}
 const vec3 LIT=vec3(1.,.945,.88),WARM=vec3(1.,.70,.53),SHADE=vec3(.56,.55,.90),DEEP=vec3(.27,.25,.62);
@@ -144,7 +144,7 @@ void main(){
   if(mine(l)<=0.)discard;
 #else
   // Here lies a finer map.
-  for(int i=0;i<3;i++){vec2 a=min(l-boxes[i].xz,boxes[i].yw-l);if(min(a.x,a.y)>${f1(EDGE * rad * 0.12)})discard;}
+  for(int i=0;i<4;i++){vec2 a=min(l-boxes[i].xz,boxes[i].yw-l);if(min(a.x,a.y)>${f1(EDGE * rad * 0.12)})discard;}
 #endif
   float px=far/foc*coarse;vec3 a=abs(q);int f=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2,g=f==0?(a.y>a.z?1:2):f==1?(a.x>a.z?0:2):(a.x>a.y?0:1);
   float most=max(a.x,max(a.y,a.z)),next=a.x+a.y+a.z-most-min(a.x,min(a.y,a.z)),t=smoothstep(.86,1.,next/most)*.5;

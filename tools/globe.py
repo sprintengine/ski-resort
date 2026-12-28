@@ -1,4 +1,4 @@
-"""Makes public/globe, the earth that you choose a mountain from: the heights of the whole world, the Alps and the west of Canada much finer,
+"""Makes public/globe, the earth that you choose a mountain from: the heights of the whole world, the Alps, the west of Canada and Ireland much finer,
 and the colours of the land and the sea. tools/README.md says more:
 python3 -I tools/globe.py fetch <folder>
 python3 -I tools/globe.py make <folder>"""
@@ -27,7 +27,8 @@ SQUARES = 'https://copernicus-dem-90m.s3.amazonaws.com/'  # and the Copernicus m
 MARBLE = 'https://registry.npmjs.org/three-globe/-/three-globe-2.45.7.tgz'  # has the Blue Marble of NASA in it, for the colours of the land
 ZOOM = 4
 # The finer parts: west, east, south, north, columns, rows. A cell is about 770 m wide in the Alps.
-PARTS = dict(alps=(3.5, 17.5, 43, 49.2, 1400, 900), canada=(-127.5, -117.5, 47.6, 52.4, 960, 700))
+PARTS = dict(alps=(3.5, 17.5, 43, 49.2, 1400, 900), canada=(-127.5, -117.5, 47.6, 52.4, 960, 700), ireland=(-10.8, -3.6, 51.2, 55.8, 580, 640))
+TALLER = dict(ireland=2.6)  # the hills there would hardly show between the Alps and the Rockies, so they stand higher than they are
 ISLE = (-23.9, -18.1, 43, 47, 480, 480)  # the island of Fresh Paint Mountain, which is on no map
 WORLD = (-180, 180, -90, 90, 3072, 1536)
 
@@ -233,7 +234,7 @@ def make():
             put = np.s_[j[0] : j[1], i[0] : i[1]]
             high[put], land[put] = [np.asarray(Image.fromarray(v.astype('f4'), 'F').resize(to, Image.BOX)) for v in (a, on)]
         else:
-            a, on = fine(*at), dry('ne_10m_land', 'ne_10m_lakes', at[:4], *at[4:])
+            a, on = fine(*at) * TALLER.get(name, 1), dry('ne_10m_land', 'ne_10m_lakes', at[:4], *at[4:])
         maps[name] = dict(zip(('west', 'east', 'south', 'north', 'cols', 'rows'), at), most=save(name, a, on))
         maps[name]['at'] = a, on
     maps['world'] = dict(zip(('west', 'east', 'south', 'north', 'cols', 'rows'), WORLD), most=save('world', high, land))

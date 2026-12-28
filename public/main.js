@@ -295,8 +295,8 @@ let worn = lastLook(), // what you wear and what you ride
   hero = skier(worn)
 scene.add(hero)
 // The other skiers follow the shared clock, so that friends see the same people in the same places.
-// A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts.
-const CROWD = WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
+// A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts. Nobody is out where there are no runs.
+const CROWD = !world.runs.length ? 0 : WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
   people = Array.from({ length: LOOKS }, (_, i) => stranger(i)), // the ways of being dressed that there are among them
   GHOST = LOOKS, // and two more, for the pale skier who shows your best run and for whoever follows you down
   GUEST = LOOKS + 1,

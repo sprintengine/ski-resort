@@ -86,7 +86,8 @@ const AREA = area(),
 // How deep the ripples look that the wind makes in untouched snow. The real sun of noon shines straight across them, and they lie on
 // every open slope there, so they are less deep, or the slopes would look striped. Below the tree line the woods and the houses keep the
 // wind off, and it leaves hardly any: they were blue bands right across the meadows of the villages. `above` is how high the place is.
-const RIPPLES = WRAPS ? 'mix(.12,.5,smoothstep(350.,750.,above))' : '1.25'
+// The hills by the sea are low, and the wind has all of them.
+const RIPPLES = WRAPS ? `mix(.12,.5,smoothstep(${AREA.sea ? '120.,380.' : '350.,750.'},above))` : '1.25'
 export { HAZE, UV }
 const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze as far as this.
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
@@ -264,6 +265,14 @@ const FLOOD = `float lamplight(vec2 p){if(power<=0.)return 0.;vec2 q=(p-lampsAt.
 vec3 flooded(vec3 c,vec2 p){float f=lamplight(p);if(f<=0.)return c;if(snowy<.5)return c*mix(vec3(1.),vec3(1.9,1.75,1.15),f);
  float v=dot(c,vec3(.35,.5,.15))/dot(c_lit,vec3(.35,.5,.15)),far=smoothstep(300.,1300.,distance(p,cameraPosition.xz));return mix(c,mix(vec3(.6,.5,.61),mix(vec3(1.,.95,.83),vec3(1.,.87,.58),far),smoothstep(.15,.85,v*.75+.4*f+.3*far)),min(1.,f*(1.+far)));}
 `
+// Where the land ends in the sea: long swells in the blue of the sky, with the light of the sun on them, and a line of white where they
+// break. It is painted with the ground, so it stands as still as the rest of the picture.
+const SEA = AREA.sea
+  ? `float salt=smoothstep(-.25,-1.6,above);if(salt>0.){float l=max(0.,faint+1.5);vec4 a=textureLod(nT,vec2(p.x*.9+p.y*.35,p.y*.28-p.x*.12)/90.,l),b=textureLod(nT,vec2(p.y,p.x)/520.,max(0.,faint-1.)),f=textureLod(nT,vec2(p.x*2.1,p.y*.7)/90.,l);
+  float swell=(a.x-.5)*.9+(b.z-.5)*.8+touch*.3,out_=smoothstep(200.,5200.,p.x-me.x);vec3 water=mix(mix(c_deep,c_top,.55)*.8,mix(c_top,c_mid,.5),clamp(.34+swell*1.1,0.,1.));water=mix(water,c_haze,.25*out_);
+  water=mix(water,mix(c_lit,c_sun,.4),glow*.55*smoothstep(.62,.8,f.x+(b.w-.5)*.35+.18*dot(normalize(sun.xz),normalize(p-me.xz+.01))));
+  float surf=(1.-smoothstep(.35,1.,salt))*smoothstep(.38,.56,f.z+touch*.2);c=mix(c,mix(water,c_lit*mix(.75,1.,g.z),max(surf,.7*smoothstep(.7,.78,f.w)*smoothstep(1.,.96,salt))),smoothstep(0.,.35,salt));}`
+  : ''
 export const COMMON = `precision highp float;precision highp int;
 uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,trk,nT;uniform mediump sampler2DArray shades;uniform float trkH,trkF,freeze,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
 uniform sampler2D lamps;uniform vec4 lampsAt;uniform float power;
@@ -292,7 +301,7 @@ float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2
  float r=bare(g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
  ${WRAPS ? STREAMS + FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.gba*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.3,.7,k.a+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.a);'}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z,streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.72,.97,1.06);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
- vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
+ ${SEA}vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  snowy=1.;return c;}
 ${FLOOD}vec3 fogc(vec3 c,vec3 p){c=flooded(c,p.xz);vec3 v=p-cameraPosition;float d=length(v);float a=max(0.,dot(v/d,sun));c=mix(c,mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/${HAZE}.,1.35)));
 #ifdef RAYS
@@ -488,6 +497,7 @@ export function setup(world, pictures) {
 }
 // The colour of the sky from the ground up, and in the last number the way that brush strokes run there.
 // Its noise goes round the horizon and meets itself, so that there is no seam.
+// There are painted mountains along it, but not by the sea.
 const HEAVEN = `uniform sampler2D mT;
 float pv(vec2 p,vec2 n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 x=vec4(i,i+1.),k=floor(x.xzxz/n.x);vec4 X=x.xzxz-k*n.x,Y=x.yyww-k*n.y;return mix(mix(h1(vec2(X.x,Y.x)),h1(vec2(X.y,Y.y)),f.x),mix(h1(vec2(X.z,Y.z)),h1(vec2(X.w,Y.w)),f.x),f.y);}
 float pf(vec2 p,vec2 n){return pv(p,n)*.53+pv(p*2.,n*2.)*.27+pv(p*4.,n*4.)*.13+pv(p*8.,n*8.)*.07;}
@@ -498,7 +508,7 @@ vec4 skyc(vec3 d){float e=d.y,turn=atan(d.x,d.z)/6.2831853+.5;vec2 round=vec2(9.
  vec2 many=vec2(18.,21.),q=vec2(turn*18.+t*.004,e*11.+turn*21.);float puff=pf(q,many),over=pf(q+vec2(.12,.42),many);
  float k=smoothstep(.565,.625,puff)*smoothstep(.1,.19,e)*(1.-smoothstep(.6,.85,e));c=mix(c,mix(c_cloudA,c_cloudB,smoothstep(-.02,.13,over-puff+.05)*.85),k*.95);
  c=mix(c,c_sun,(1.-smoothstep(.043,.047,a))*disc);
- vec4 g=texture2D(mT,vec2(turn,(e${WRAPS ? '*2.4' : ''}+.4)/.75));if(e<.34){vec2 m=g.xy*2.-1.;vec3 n=vec3(m.x,sqrt(max(.02,1.-dot(m,m))),m.y);vec2 away=normalize(d.xz);float far=g.z,high=1.5+e*mix(3.5,16.,far),f=pf(vec2(turn*160.,e*46.),vec2(160.,0.));
+ vec4 g=texture2D(mT,vec2(turn,(e${WRAPS ? '*2.4' : ''}+.4)/.75));${AREA.sea ? 'g.w=0.;' : ''}if(e<.34){vec2 m=g.xy*2.-1.;vec3 n=vec3(m.x,sqrt(max(.02,1.-dot(m,m))),m.y);vec2 away=normalize(d.xz);float far=g.z,high=1.5+e*mix(3.5,16.,far),f=pf(vec2(turn*160.,e*46.),vec2(160.,0.));
   float li=smoothstep(-.12,.04,dot(n-vec3(0.,1.,0.),normalize(sun+vec3(clamp(sun.x*4.,-1.,1.)*1.2,0.,-.3)))+.05+(f-.5)*.1);vec3 mc=mix(mix(c_deep,c_shade,.45),mix(c_lit,c_warm,.3),li*max(glow,.3));
   mc=mix(mc,mix(c_rockB,c_rockA,li*.8),smoothstep(.25,.33,1.-n.y+(pf(vec2(turn*400.,e*22.),vec2(400.,0.))-.5)*.5)*.8);mc=mix(mc,mix(c_treeB,c_deep,.45+.25*li),smoothstep(.62,.3,high+(f-.5)*.7)*.55);
   mc=mix(mc,c_haze,clamp(.1+far*.5+smoothstep(.03,-.12,e)*.4,0.,.92));c=mix(c,mc,smoothstep(.35,.65,g.w));

@@ -15,8 +15,8 @@ const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 export function sums({ km, lifts, starts }) {
   const all = km.reduce((a, b) => a + b)
   return [
-    `${Math.round(all)} km of runs`,
-    count(lifts, 'lift'),
+    `${Math.round(all)} km of ${lifts ? 'runs' : 'ways down'}`,
+    lifts ? count(lifts, 'lift') : 'Helicopter',
     count(Object.keys(starts).length, 'place to start', 'places to start'),
   ]
 }
@@ -38,6 +38,7 @@ export const facts = () =>
   )
 // Everything that is said of a mountain under its name.
 export function titles(a, f) {
+  const kinds = ['runs', a.wild ? 'heli' : 'lift', 'pin']
   const head = [make('b', { textContent: a.name }), ...(a.where ? [make('em', { textContent: a.where })] : [])]
   if (!f) return head
   const bar = make(
@@ -45,7 +46,7 @@ export function titles(a, f) {
     { className: 'share' },
     ...COLOURS.map((c, i) => Object.assign(make('i', { className: c }), { style: `flex-grow:${f.km[i]}` })),
   )
-  return [...head, make('small', {}, ...sums(f).map((t, i) => make('span', {}, drawn(['runs', 'lift', 'pin'][i]), t))), bar]
+  return [...head, make('small', {}, ...sums(f).map((t, i) => make('span', {}, drawn(kinds[i]), t))), bar]
 }
 
 // `back` and `go` are what the buttons do.

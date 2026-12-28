@@ -20,6 +20,7 @@ from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy.interpolate import RectBivariateSpline
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, gaussian_filter1d, grey_closing, label, map_coordinates, median_filter, minimum_filter1d
 from scipy.optimize import linprog
 from scipy.spatial import cKDTree
@@ -71,6 +72,11 @@ SETTINGS = dict(
     begins={},  # metres to leave out at the top of a run that no lift goes to any more, by where it begins on the map
     relief={},  # what tools/relief.js needs: see for_the_model
     pictures=None,  # what tools/scenery.py tells the leafy trees by
+    sea=False,  # whether a part of the map is the sea, which is wherever the survey is no higher than that
+    rough=False,  # whether the survey is so coarse that small bumps and crags have to be made up between its heights
+    summits={},  # metres above the sea of the summits that the survey has too low, by their latitude and longitude
+    streams=False,  # whether to write the rivers and the streams as well, which tools/scenery.py does better where it can
+    downs={},  # ways down a mountain that nobody grooms: the name of each, how hard it is (blue, red or black) and the places that it goes by, as latitude and longitude
     start=None,  # the name of a place to begin, and the number of the run that goes from there
 )
 A = runpy.run_path(str(HERE / 'areas' / f'{NAME}.py'))
@@ -204,8 +210,40 @@ class Utm:
         return np.asarray(Image.open(folder / f'{e}-{n}.tif'), 'f4')
 
 
+@lru_cache(None)
+def whole_model():
+    """The squares of the Copernicus model that the survey needs, in one piece, so that there is no seam between them: the latitude of its
+    north edge, the longitude of its west edge, how many heights there are to a degree each way, and the heights."""
+    lat, lon = GRID.back(*np.meshgrid(np.array([X0, X0 + W * CELL]) + MIDDLE[0], MIDDLE[1] - np.array([Z0, Z0 + H_ * CELL])))
+    n, e = [range(int(np.floor(v.min() - 0.01)), int(np.floor(v.max() + 0.01)) + 1) for v in (lat, lon)]
+    all_ = np.vstack([np.hstack([np.asarray(Image.open(DATA / 'rim' / f'{square(b, a)}.tif'), 'f4') for a in e if (b, a) in squares(lat, lon)]) for b in n[::-1] if any((b, a) in squares(lat, lon) for a in e)])
+    top, left = max(b for b, _ in squares(lat, lon)) + 1, min(a for _, a in squares(lat, lon))
+    down, right = all_.shape[0] // len({b for b, _ in squares(lat, lon)}), all_.shape[1] // len({a for _, a in squares(lat, lon)})
+    return top, left, down, right, all_
+
+
+def from_space(e, n, to):
+    """A square kilometre of the Copernicus model of the earth, for a country whose own survey cannot be had. It has a height every 30 m
+    and shows the tops of the woods, which are taken off again as well as they are known. What lies between its heights is a smooth
+    curve, so it has the shape of a mountain, but none of its crags."""
+    x, y = e * 1000 + 1 + np.arange(-30, 530) * 2.0, n * 1000 + 999 - np.arange(-30, 530) * 2.0
+    lat, lon = GRID.back(*np.meshgrid(x, y))
+    top, left, down, right, all_ = whole_model()
+    u, v = (lon - left) * right - 0.5, (top - lat) * down - 0.5
+    box = [max(int(u.min()) - 12, 0), max(int(v.min()) - 12, 0), min(int(u.max()) + 13, all_.shape[1]), min(int(v.max()) + 13, all_.shape[0])]
+    # The model has steps and specks of a metre or so, which would be bumps on the snow.
+    a = gaussian_filter(all_[box[1] : box[3], box[0] : box[2]].astype('f8'), 0.6)
+    h = map_coordinates(a, [v - box[1], u - box[0]], order=3, mode='nearest')
+    if A.canopy:
+        seen = np.load(DATA / 'canopy.npy', mmap_mode='r')
+        i, j = np.clip(np.round(MIDDLE[1] - y - Z0).astype(int), 0, len(seen) - 1), np.clip(np.round(x - MIDDLE[0] - X0).astype(int), 0, seen.shape[1] - 1)
+        h -= 0.8 * gaussian_filter(seen[np.ix_(i, j)].astype('f8'), 8)
+    Image.fromarray(gaussian_filter(h, 4)[30:530, 30:530].astype('f4')).save(to)
+
+
 # The class for each grid, and what is different about it there. The heights of Canada stand 2 m apart, so its pictures end one size earlier.
-GRIDS = dict(swiss=(Swiss, {}), utm32=(Utm, {}), utm10=(Utm, dict(zone=10, zoom=15)))
+# Nobody has given Mapterhorn the survey of Northern Ireland.
+GRIDS = dict(swiss=(Swiss, {}), utm32=(Utm, {}), utm10=(Utm, dict(zone=10, zoom=15)), utm30=(Utm, dict(zone=30, fetch=from_space)))
 GRID, special = GRIDS[A.grid]
 for key, value in special.items():
     setattr(GRID, key, value)
@@ -235,12 +273,59 @@ def survey():
         for i in range(TILES):
             for j in range(DOWN):
                 a = GRID.tile(DATA / 'tiles', E0 + i, N0 - j)
-                assert a.min() > 0, 'a tile has holes'
+                assert a.min() > (-50 if A.sea else 0), 'a tile has holes'
                 out[j * 500 : j * 500 + 500, i * 500 : i * 500 + 500] = a - BASE
         if A.pits:
             fill_pits(out)
+        if A.rough:
+            roughen(out)
+        for (lat, lon), high in A.summits.items():
+            raise_summit(out, *place(lat, lon), high - BASE)
+        if A.sea:
+            find_sea(out)
         out.flush()
     return np.memmap(f, 'f4', 'r', shape=(H_, W))
+
+
+def roughen(S):
+    """Heights 30 m apart leave a slope as smooth as an egg. This puts back what a mountain has between them: knolls and hollows of a metre
+    or two, and ribs of rock where it is steep. None of that is real. It is always the same for the same place, and it keeps off the
+    valley floors, where the roads and the houses are."""
+    dice = np.random.default_rng(850)
+    g = gaussian_filter(np.array(S[::4, ::4]), 4)
+    slope = np.hypot(*np.gradient(g, 4 * CELL))
+    grow = lambda a: np.kron(a, np.ones((4, 4), 'f4'))[: S.shape[0], : S.shape[1]]
+    much = gaussian_filter(grow((smooth(0.08, 0.3, slope) * smooth(90, 260, g + BASE)).astype('f4')), 3)
+    crag = gaussian_filter(grow(smooth(0.55, 0.8, slope).astype('f4')), 3)
+    for metres in (110, 52, 25, 12):
+        k = metres / CELL
+        spots = [np.arange(-1, int(v / k) + 3) * k for v in S.shape]
+        n = RectBivariateSpline(*spots, dice.random([len(v) for v in spots]))(*map(np.arange, S.shape)).astype('f4')
+        S[:] += metres * much * (0.045 * (n - 0.5) + 0.11 * crag * (np.abs(2 * n - 1) - 0.5))
+
+
+def raise_summit(S, x, z, high):
+    """A survey with few heights cuts the tops off. The ground round the summit rises to the height that the map says, and less and less
+    of that further down."""
+    i, j, n = round((z - Z0) / CELL), round((x - X0) / CELL), 100
+    part = S[i - n : i + n + 1, j - n : j + n + 1]
+    near = part[n - 40 : n + 41, n - 40 : n + 41]
+    a, b = np.unravel_index(near.argmax(), near.shape)
+    d = np.hypot(*np.mgrid[-n - a + 40 : n + 1 - a + 40, -n - b + 40 : n + 1 - b + 40]) * CELL
+    more = high - float(near.max())
+    print('a summit rises by', round(more, 1), 'm to', high + BASE)
+    part += (more * np.exp(-((d / 45) ** 2)) * (1 - smooth(90, 110, d))).astype('f4')
+
+
+def find_sea(S):
+    """The sea is the lowest piece of the map that lies in one. It goes down to 3 m below the shore, and everything else stays above it."""
+    h = np.array(S) + BASE
+    pieces, _ = label(h < 0.4)
+    big = np.bincount(pieces.ravel())[1:].argmax() + 1
+    sea = pieces == big
+    out = distance_transform_edt(sea) * CELL
+    S[:] = np.where(sea, -np.minimum(out * 0.15, 3), np.maximum(h, 0.4 + np.minimum(distance_transform_edt(~sea) * CELL * 0.08, 0.6))) - BASE
+    print('the sea has', round(sea.mean() * 100), '% of the map')
 
 
 def fill_pits(S):
@@ -623,6 +708,8 @@ def find_runs(S, tracks):
             print('begins', round(top * STEP), 'm later, at its crest:', run['number'], run['name'], run['colour'])
             for key in ('p', 'y', 'dig', 'wide'):
                 run[key] = run[key][top:]
+    if not kept:
+        return kept
     meet_railways(S, kept, tracks)
     # Two runs that lie side by side at different heights leave room between them for the bank.
     spots, high = (np.concatenate([o[key][::2] for o in kept]) for key in ('p', 'y'))
@@ -692,6 +779,52 @@ def groom(S, runs):
     H.flush()
     off_.flush()
     return H, off_
+
+
+# ---------- ways down that nobody grooms ----------
+def find_downs(H):
+    """The way that somebody would ski between the places that a way down goes by: down the slope wherever there is one, seldom up, and
+    round whatever is too steep. They change nothing about the ground. The map shows them, and that is all."""
+    from scipy.sparse import coo_array
+    from scipy.sparse.csgraph import dijkstra
+
+    k = 6  # 12 m from one place to the next
+    h = gaussian_filter(np.array(H), 2)[::k, ::k].astype('f8')
+    n, m = h.shape
+    at_ = np.arange(n * m).reshape(n, m)
+    gz, gx = np.gradient(h, k * CELL)
+    steep = np.degrees(np.arctan(np.hypot(gx, gz)))
+    a, b, cost = [], [], []
+    for i, j in ((0, 1), (1, 0), (1, 1), (1, -1), (1, 2), (2, 1), (1, -2), (2, -1)):
+        u = np.s_[: n - i, max(0, -j) : m - max(0, j)]
+        v = np.s_[i:, max(0, j) : m + min(0, j)]
+        far, drop = math.hypot(i, j) * k * CELL, h[u] - h[v]
+        bad = np.maximum(steep[u], steep[v])
+        for p, q, d in ((u, v, drop), (v, u, -drop)):
+            slope = np.degrees(np.arctan(d / far))
+            a.append(at_[p].ravel())
+            b.append(at_[q].ravel())
+            cost.append((far * (1 + np.maximum(0, 9 - slope) * 0.25 + np.maximum(0, -slope) * 3 + np.maximum(0, bad - 30) ** 2 * 0.3)).ravel())
+    net = coo_array((np.concatenate(cost), (np.concatenate(a), np.concatenate(b))), shape=(n * m, n * m)).tocsr()
+    out = []
+    for name, (colour, *by) in A.downs.items():
+        spots = [(round((z - Z0) / CELL / k), round((x - X0) / CELL / k)) for x, z in (place(*p) for p in by)]
+        way = []
+        for u, v in zip(spots, spots[1:]):
+            goal, before = at_[v], dijkstra(net, indices=at_[u], return_predecessors=True)[1]
+            leg = [goal]
+            while leg[-1] != at_[u]:
+                leg.append(before[leg[-1]])
+            way += leg[::-1][bool(way) :]
+        q = np.array([(X0 + (i % m) * k * CELL, Z0 + (i // m) * k * CELL) for i in way], 'f8')
+        q = resample(q, STEP)
+        q = np.column_stack([gaussian_filter1d(q[:, i], 16, mode='nearest') for i in (0, 1)])
+        y = at(H, *q.T)
+        slopes = np.degrees(np.arctan((y[:-27] - y[27:]) / (27 * STEP)))
+        print(f'{name} ({colour}): {length(q):.0f} m, from {y[0] + BASE:.0f} to {y[-1] + BASE:.0f} m, the steepest 40 m have {slopes.max():.0f} degrees, and it climbs {np.maximum(0, np.diff(y)).sum():.0f} m')
+        every = round(10 / STEP)
+        out.append(dict(number='', name=name, colour=colour, points=[[one(x), one(z), 12] for x, z in q[:: every]]))
+    return out
 
 
 # ---------- lifts and railways ----------
@@ -950,7 +1083,7 @@ def find_ropes(lifts):
             t = np.linspace(0, 1, max(2, int(span / 2)))
             y = (a[1] + a[3]) * (1 - t) + (b[1] + b[3]) * t - 0.015 * span * 4 * t * (1 - t)
             out.append(np.column_stack([a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t, y]))
-    return np.vstack(out)
+    return np.vstack(out or [[[1e9, 1e9, 1e9]]])
 
 
 def wings(box, q):
@@ -970,9 +1103,9 @@ def wings(box, q):
 def find_houses(S, runs, lifts):
     houses, gone, low = [], 0, 0
     # A house on a run would block it, and the game builds its own stations where lifts begin and end.
-    middle = np.vstack([r['p'] for r in runs])
+    middle = np.vstack([r['p'] for r in runs] or [[[1e9, 1e9]]])
     ropes = find_ropes(lifts)
-    ends = np.array([[p[0], p[2]] for l in lifts for p in (l['points'][0], l['points'][-1])])
+    ends = np.array([[p[0], p[2]] for l in lifts for p in (l['points'][0], l['points'][-1])] or [[1e9, 1e9]])
     for e in read('build'):
         for outers, _ in shapes([e]):
             for q in outers:
@@ -1271,6 +1404,9 @@ def rim_grid(near, near_cover):
     away = np.hypot(ii - i - ci, jj - j - cj) * cell
     out += gap[ci, cj] * (1 - smooth(0, 900, away))
     out[i : i + a.shape[0], j : j + a.shape[1]] = a
+    if A.sea:
+        wet = (out + BASE < 0.6) & (away > 0)
+        out[wet], cover[wet] = -3 - BASE, WATER
     cover[i : i + a.shape[0], j : j + a.shape[1]] = c
     return out, cover
 
@@ -1286,8 +1422,27 @@ def write_far(near, near_cover, rim, rim_cover):
     print('far.bin', len(data))
 
 
+def write_streams():
+    """The rivers and the streams, for a map that tools/scenery.py does not go over."""
+    out = []
+    for e in read('land'):
+        kind = tag(e, 'waterway')
+        if kind not in ('river', 'stream', 'canal') or tag(e, 'intermittent') == 'yes' or tag(e, 'tunnel') or not e.get('geometry'):
+            continue
+        p = np.array(line_of(e['geometry']))
+        on = inside(p, 20)
+        for part in np.split(p, np.flatnonzero(np.diff(on.astype(int))) + 1):
+            if len(part) > 1 and inside(part[:1], 20)[0]:
+                x, z = np.round(resample(part, 6).T * 8).astype(int)
+                out.append([30 if kind == 'river' else 14, *(np.diff(v, prepend=0).tolist() for v in (x, z))])
+    (OUT / 'water.bin').write_bytes(zlib.compress(json.dumps(dict(streams=out), separators=(',', ':')).encode(), 9))
+    print(len(out), 'rivers and streams')
+
+
 # ---------- how steep the runs are, against the survey ----------
 def report(S, H, runs):
+    if not runs:
+        return
     n = round(40 / STEP)
     lines = ['| Run | Colour | Length, m | Drop, m | Mean, survey | Mean, shipped | Steepest 40 m, survey | Steepest 40 m, shipped | 95 of 100 places differ by less than |', '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
     every, bad = [], []
@@ -1355,6 +1510,8 @@ def make():
     for_the_model(S, np.vstack(list(planted.values())) if A.canopy else None)
     near, near_cover = far_grid(S, H, cover, peaks)
     write_far(near, near_cover, *rim_grid(near, near_cover))
+    if A.streams:
+        write_streams()
     by = {}
     for b in houses:
         by.setdefault((math.floor((b[0] - WEST) / SIZE), math.floor((b[1] - NORTH) / SIZE)), []).append(b)
@@ -1384,6 +1541,8 @@ def make():
         ],
         lifts=lifts,
         rail=rail,
+        **({'downs': find_downs(H)} if A.downs else {}),
+        **({'sea': -BASE} if A.sea else {}),
         lodges=[dict(kind=k, x=x, y=one(at(H, x, z)), z=z) for k, x, z in A.lodges],
         places=places,
     )
@@ -1474,6 +1633,13 @@ def fetch():
     for part in ('tiles', 'rim', 'osm'):
         (DATA / part).mkdir(parents=True, exist_ok=True)
     missing = []
+    for north, east in squares(*rim_places()):
+        name = 'Copernicus_DSM_COG_10_{}_00_{}_00_DEM'.format(*square(north, east).split('_'))
+        if not load(f'https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif', DATA / 'rim' / f'{square(north, east)}.tif'):
+            missing.append(name)
+    if A.canopy:
+        fetch_canopy()
+
     def square_kilometre(at):
         to = DATA / 'tiles' / f'{at[0]}-{at[1]}.tif'
         if hasattr(GRID, 'fetch'):
@@ -1485,14 +1651,8 @@ def fetch():
 
     with ThreadPoolExecutor(8 if hasattr(GRID, 'fetch') else 1) as pool:
         list(pool.map(square_kilometre, [(e, n) for e in range(E0, E0 + TILES) for n in range(N0, N0 - DOWN, -1)]))
-    for north, east in squares(*rim_places()):
-        name = 'Copernicus_DSM_COG_10_{}_00_{}_00_DEM'.format(*square(north, east).split('_'))
-        if not load(f'https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif', DATA / 'rim' / f'{square(north, east)}.tif'):
-            missing.append(name)
     lat, lon = GRID.back(np.array([LEFT, LEFT, -WEST, -WEST]) + MIDDLE[0], MIDDLE[1] - np.array([NORTH, -NORTH] * 2))
     around = lat.min(), lon.min(), lat.max(), lon.max()
-    if A.canopy:
-        fetch_canopy()
     if A.source == 'overture':
         import overture
 

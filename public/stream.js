@@ -44,7 +44,7 @@ export const runOf = (r, flat) => {
   }
 }
 
-export function open({ about, lines, roads = [], far, worker }) {
+export function open({ about, lines, downs = [], roads = [], far, worker }) {
   const H = new Float32Array(S * S),
     M = new Uint8Array(S * S),
     R = new Uint8Array(S * S), // where the roads are
@@ -120,6 +120,8 @@ export function open({ about, lines, roads = [], far, worker }) {
     corners,
     origin,
     runs: about.runs.map((r, i) => runOf(r, lines[i])).filter((r) => r.pts.length > 8),
+    // The ways down a wild mountain. They have a name and a line on the map, but the snow does not know them.
+    downs: downs.map((l, i) => runOf(about.downs[i], l)),
     // The roads, each one as points of [x, z, half its width]. They are no runs, and nobody else is sent down them.
     ways: roads.map((p) => Array.from({ length: Math.ceil(p.length / 12) }, (_, i) => [p[i * 12], p[i * 12 + 2], p[i * 12 + 3]])),
     height,
@@ -175,6 +177,8 @@ export function open({ about, lines, roads = [], far, worker }) {
     },
     attach: (p) => (painter = p),
   }
+  // Whatever has a name on the map.
+  world.named = world.runs.length ? world.runs : world.downs
   const m = 40
   world.edge = [west + about.first * LONG + m, west + about.columns * LONG - m, north + m, north + about.rows * LONG - m]
   // The place on the map that is nearest to another one. The map is a rectangle with a corner missing in the south-west.
