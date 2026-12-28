@@ -28,11 +28,13 @@ const LAYERS = 6, // the ways that strokes can lie, half a turn in all
 const f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 const V2 = (x = 0, y = 0) => new THREE.Vector2(x, y)
 
-let palette = null // the picture of the strokes
+let palette = null, // the picture of the strokes
+  tilted = 0 // how many looks the card takes at one that lies flat
 function dip(gl) {
-  if (palette) return
+  if (palette && tilted === RICH.aniso) return
+  palette?.dispose()
   // More of the last one costs a tenth of the snow, and nobody could see it.
-  palette = dabs(gl, { dots: tile(), layers: LAYERS, brush: U.brush, anisotropy: RICH.many > 1 ? 8 : RICH.fine ? 4 : 2 })
+  palette = dabs(gl, { dots: tile(), layers: LAYERS, brush: U.brush, anisotropy: (tilted = RICH.aniso) })
   look.dabs.value = palette.texture
   look.dots.value = tile()
 }
