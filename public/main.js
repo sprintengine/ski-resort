@@ -5,6 +5,7 @@ import * as paint from './paint.js'
 import { fresco } from './fresco.js'
 import { wear as wearing } from './wear.js'
 import { worn as wornBy } from './worn.js'
+import { film as filmFor, needed } from './film.js'
 import { steady as tripodFor } from './steady.js'
 import { choice, EASED, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, sharpness } from './quality.js'
 import * as headroom from './headroom.js'
@@ -214,7 +215,9 @@ const card = () => {
   return c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)
 }
 const wish = new URLSearchParams(location.search)
-let tripod = null // what keeps the picture from glittering, see steady.js
+let tripod = null, // what keeps the picture from glittering, see steady.js
+  film = null, // and what a camera does to it, see film.js
+  shownAt = 0 // when the last picture was drawn
 let tried = {} // what the sandbox changes about the quality
 const DENSE = 1.8 // how many times as many dots there are to a point on a device in the hand
 let quality, sharp, old, mine, others // the last two are your own tracks and those of everybody else
@@ -238,15 +241,16 @@ let tierNow = '' // the name of the quality that is drawn
 export function enrich(name, strokes) {
   climbing = hand && (!name || name === 'auto')
   const step = headroom.LADDER[room?.at],
-    cast = quality?.cast
+    { cast, deep } = quality || {}
   tierNow = climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand)
   quality = choice(tierNow, strokes, settings.get('graphics.light'), picks())
   // Its dots are so small that it has to have more of them to be sharp, and that nobody can see how thick the paint is.
   if (hand) Object.assign(quality, { fine: false, relief: 0, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
   Object.assign(quality, tried)
   paint.rich(quality)
-  if (cast !== quality.cast) flat?.again()
+  if (cast !== quality.cast || deep !== quality.deep) flat?.again()
   if (!quality.steady) tripod?.drop()
+  film?.drop(quality)
   others?.limit(quality.tracks)
   mine?.limit(quality.tracks)
   old?.size(quality.worn)
@@ -3149,7 +3153,7 @@ function aim(body, speed, dt) {
     else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
   }
   loose &&= chased
-  fov += (60 + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
+  fov += (settings.get('camera.wide') + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
   let {
     eye,
     at,
@@ -3194,8 +3198,24 @@ function draw(still) {
   paths.lifts(inflow?.list, outflow?.list)
   old.draw(cam, snowTime)
   flat.draw(cam) // it paints those shadows
-  if (quality.steady && !still) (tripod ||= tripodFor(gl)).draw(scene, cam, U.who.value)
-  else gl.render(scene, cam)
+  if (!needed(quality)) {
+    gl.render(scene, cam)
+    if (quality.vignette) (film ||= filmFor(gl)).corners(cam)
+    return
+  }
+  film ||= filmFor(gl)
+  const shade = quality.ao && ((seen) => film.shade(seen, cam)),
+    now = performance.now(),
+    dt = still ? 0 : clamp((now - shownAt) / 1000, 0.004, 0.1)
+  shownAt = now
+  let seen
+  if (quality.steady && !still) seen = (tripod ||= tripodFor(gl)).draw(scene, cam, U.who.value, shade)
+  else {
+    seen = film.take(scene, cam)
+    if (shade) seen.texture = shade(seen)
+  }
+  film.show(seen, cam, still ? { ...quality, steady: false } : quality, { me: U.who.value, sun: U.sun.value, disc: U.disc.value, night: U.stars.value, dt })
+  if (still) film.drop(quality) // a photo is so big that nobody wants to keep its pictures
 }
 // Brings the ground round a far away place, and the light on it. Whoever goes there must not see the picture until it is done.
 // It takes as long as it must, unless a `limit` in seconds is given, and then it fails when that has passed.

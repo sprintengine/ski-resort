@@ -130,6 +130,8 @@ how the picture is drawn, how loud everything is, how the camera turns, and whic
 **Invert vertical** and **Invert horizontal**, under Camera, turn the camera the other way round, for the mouse, the arrow keys, a thumb and a game pad.
 **Maximum frames per second** goes as high as your screen does, because a browser draws no more often than that.
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
+**Custom**, under Graphics, lists every effect by its usual name, from anti-aliasing to vignette, and each can be switched on or off.
+**Field of view** is under Camera.
 **Show frames per second**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
 
 A browser holds the sound back until you click or press a key once.
@@ -411,6 +413,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `quality.js` makes the paint thick, so that it catches the sun.
 - `public/steady.js` keeps thin strokes far away from glittering on Very high and Ultra: every picture is drawn a part of a dot to the
   side of the last one, and mixed with those before it. A photo is drawn without it.
+- `public/film.js` is what a camera and its film do to the finished picture: vignette, bloom, depth of field, motion blur, lens flare,
+  chromatic aberration, colour grading, film grain and sharpening. It also has the ambient occlusion. `quality.js` says which quality has
+  which, and whatever is off is left out of the shaders.
 - `public/quality.js` lists how rich the picture can be, and decides when it gets less sharp because frames come late. The menu
   chooses one, and an address with `&quality=ultra` or `&strokes=coarse` does so for one visit. On a phone or a tablet
   `public/headroom.js` finds out while you ski what it can do. `public/blocks.js` knows where loose rocks lie.

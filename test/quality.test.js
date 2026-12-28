@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { GRADES, needed } from '../public/film.js'
 import { choice, custom, EASED, GRAIN, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, sharpness, STROKES } from '../public/quality.js'
 
 // Looks at a card that needs `cost(at)` seconds for a frame, on a screen that shows `screen` frames in a second.
@@ -46,6 +47,15 @@ test('each part can be chosen by itself, beginning with any of the qualities', (
   assert.equal(custom(picks).houses, 0)
   assert.equal(custom({}).far, QUALITY.medium.far, 'whatever is missing is in the middle')
   assert.deepEqual(Object.keys(picksOf('phone')), Object.keys(PARTS))
+})
+test('the effects of a camera that not everybody likes are only for whoever chooses them', () => {
+  for (const q of Object.values(QUALITY)) for (const k of ['dof', 'motion', 'fringe', 'film', 'crisp', 'flare', 'grade']) assert.ok(!q[k], k)
+  assert.ok(QUALITY.medium.vignette && QUALITY.high.vignette && !needed(QUALITY.high), 'and dark corners alone need no picture of their own')
+  assert.ok(needed(QUALITY.very) && needed({ grade: 'warm' }) && !needed({}))
+  const made = custom({ ...picksOf('high'), aniso: 16, grade: 'mono', motion: true, vignette: false })
+  assert.deepEqual([made.aniso, made.grade, made.motion, made.vignette], [16, 'mono', true, undefined])
+  assert.equal(custom({ grade: 'pink', aniso: 3 }).grade, undefined, 'and a name that nobody knows is none')
+  assert.deepEqual(PARTS.grade.from, GRADES)
 })
 test('light and paint come with the quality, unless somebody says otherwise', () => {
   const { relief, rays, cast } = QUALITY.ultra

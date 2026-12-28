@@ -10,10 +10,16 @@
 // older tracks are, see wear.js, `near` stretches how far away
 // their bodies are finely made, and `folds` is whether clothes have any. `houses` is how many metres away the finest shape of a house
 // ends, or 0 where it is never drawn.
+// `wilds` is how many grids of simple trees stand on the far slopes: one ends 2.4 km away, two at 4.8 km, and three at almost 10 km.
 // `phone` is for a device that is held in the hands, and for a computer that cannot do more. `dots` is the most of them in a picture, and
 // `spare` thins out the houses.
 // Nobody gets it by the graphics card. headroom.js does that, and climbs to `hand` where there is room.
 const FULL = { relief: 2, rays: 1, cast: 2048, span: 150 }
+// What film.js does to the finished picture. `vignette` is its dark corners, and costs next to nothing. `ao` is the shade where things meet, and `bloom` the light that
+// spills over from what is bright. Some more are only for whoever chooses them, because not everybody likes them: `dof` is sharp at one distance only,
+// `motion` smears what goes past, `fringe` bends the colours apart, `film` has a grain, `crisp` makes every edge clearer, `flare` is the sun in the glass of the
+// lens, and `grade` is one of GRADES there. `deep` lets light seep through the snow, see paint.js, and `aniso` is how many looks the card takes at a stroke that lies flat.
+const LOOKS = { vignette: true, ao: true, bloom: true, deep: true }
 // `relief` is how much depth the paint has: 1 lights its ridges, and 2 lets it throw shadows as well. `rays` is whether the sun
 // throws beams through the haze, and `cast` is how many dots wide the picture is that gives the shadows of trees and houses a shape.
 // `span` is how many metres of the ground that picture covers, with you in the middle, and `thick` is how high the ridges of the paint are.
@@ -23,14 +29,14 @@ export const QUALITY = {
   phone: { sharp: 1, least: 0.5, close: false, trees: 11, strokes: 100, live: 3, tracks: 400, worn: 512, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
   hand: { sharp: 0.9, least: 0.5, close: false, trees: 15, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
   low: { sharp: 1, least: 0.55, close: false, trees: 20, strokes: 170, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
-  medium: { sharp: 1.25, least: 0.7, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500 },
-  high: { sharp: 1.5, least: 0.8, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, far: 550, flow: true },
-  very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, far: 650, fine: true, steady: true, flow: true, ...FULL },
-  ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, far: 1000, fine: true, steady: true, flow: true, ...FULL, cast: 4096, span: 320, thick: 1.5 },
+  medium: { sharp: 1.25, least: 0.7, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500, vignette: true },
+  high: { sharp: 1.5, least: 0.8, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, wilds: 1, far: 550, flow: true, vignette: true },
+  very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, wilds: 2, far: 650, fine: true, steady: true, flow: true, aniso: 4, ...LOOKS, ...FULL },
+  ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, wilds: 3, far: 1000, fine: true, steady: true, flow: true, aniso: 8, ...LOOKS, ...FULL, cast: 4096, span: 320, thick: 1.5 },
 }
 // What Ultra goes back to on a card that cannot draw it, even with the fewest dots.
-const { trees, strokes, near, houses, far } = QUALITY.very
-export const EASED = { trees, strokes, near, houses, far, many: 1, finest: 0, over: undefined, cast: FULL.cast, span: FULL.span }
+const { trees, strokes, near, houses, far, wilds } = QUALITY.very
+export const EASED = { trees, strokes, near, houses, far, wilds, many: 1, finest: 0, over: undefined, cast: FULL.cast, span: FULL.span }
 // What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
 export const LIGHTS = {
   auto: {},
@@ -53,11 +59,11 @@ export const guess = (card = '', touch = false) =>
         ? 'high'
         : 'medium'
 // The parts of a quality that a player can choose one by one. Some have the same steps as the qualities, and take what it says there.
-// The others are on or off, and `on` is what they add. options.js has the words for them.
+// Others are one value `of` a quality, and `from` lists what it can be. The rest are on or off, and `on` is what they add. options.js has the words for them.
 export const STEPS = ['low', 'medium', 'high', 'very', 'ultra']
 export const PARTS = {
   trees: { keys: ['trees', 'strokes', 'many', 'finest'] },
-  far: { keys: ['far'] },
+  far: { keys: ['far', 'wilds'] },
   houses: { keys: ['houses'] },
   people: { keys: ['near', 'live'] },
   tracks: { keys: ['tracks', 'worn'] },
@@ -65,18 +71,31 @@ export const PARTS = {
   snow: { on: { close: true } },
   folds: { on: { folds: true } },
   fine: { on: { fine: true } },
+  aniso: { of: 'aniso', from: [2, 4, 8, 16] },
   paint: { on: { relief: 2, thick: 1.5 } },
+  deep: { on: { deep: true } },
+  ao: { on: { ao: true } },
   rays: { on: { rays: 1 } },
   flow: { on: { flow: true } },
   steady: { on: { steady: true } },
   over: { on: { over: 2, sharp: 2.5 } },
+  vignette: { on: { vignette: true } },
+  bloom: { on: { bloom: true } },
+  grade: { of: 'grade', from: ['none', 'warm', 'cool', 'vivid', 'soft', 'mono'] },
+  dof: { on: { dof: true } },
+  motion: { on: { motion: true } },
+  flare: { on: { flare: true } },
+  fringe: { on: { fringe: true } },
+  film: { on: { film: true } },
+  crisp: { on: { crisp: true } },
 }
 const PLAIN = { sharp: 2, least: 0.8, close: false, folds: false }
 export function custom(picks) {
   const all = { ...PLAIN }
-  for (const [part, { keys, on }] of Object.entries(PARTS)) {
+  for (const [part, { keys, on, of, from: list }] of Object.entries(PARTS)) {
     const pick = picks[part]
     if (on) pick && Object.assign(all, on)
+    else if (of) list.indexOf(pick) > 0 && (all[of] = pick) // the first one is what there is without it
     else {
       const from = QUALITY[Object.hasOwn(QUALITY, pick) ? pick : 'medium']
       for (const k of keys) if (k in from) all[k] = from[k]
@@ -89,9 +108,9 @@ export function picksOf(quality) {
   const name = quality === 'phone' || quality === 'hand' ? 'low' : Object.hasOwn(QUALITY, quality) ? quality : 'medium',
     tier = QUALITY[name]
   return Object.fromEntries(
-    Object.entries(PARTS).map(([part, { on, steps = STEPS }]) => [
+    Object.entries(PARTS).map(([part, { on, of, from, steps = STEPS }]) => [
       part,
-      on ? !!tier[Object.keys(on)[0]] : steps.findLast((s) => STEPS.indexOf(s) <= STEPS.indexOf(name)),
+      of ? (tier[of] ?? from[0]) : on ? !!tier[Object.keys(on)[0]] : steps.findLast((s) => STEPS.indexOf(s) <= STEPS.indexOf(name)),
     ]),
   )
 }
