@@ -1782,6 +1782,20 @@ export function poster(canvas, w, h, sign = false) {
   o.renderOrder = sign ? 32 : 31
   return o
 }
+// The windows of a cabin. They let through whoever stands behind them, and show more of the sky the flatter they are seen, with a pale streak or two
+// where they catch the light.
+let clear = null
+export function glass(g) {
+  clear ??= mat(
+    `varying vec3 n,w,l;void main(){vec4 p=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;w=p.xyz;l=position;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    COMMON +
+      `varying vec3 n,w,l;void main(){vec3 v=normalize(w-cameraPosition),m=normalize(n);float a=1.-abs(dot(v,m));vec3 r=reflect(v,m);vec3 sky=mix(c_low,c_mid,smoothstep(0.,.6,abs(r.y)));float k=fract((l.x+l.z+l.y*.55)*.62);float s=smoothstep(.1,.14,k)*smoothstep(.26,.22,k)+.6*smoothstep(.3,.32,k)*smoothstep(.37,.35,k);gl_FragColor=vec4(fogc(mix(sky,c_lit,.35*s),w),.17+.5*a*a*a+.25*s);}`,
+    { p: wet },
+  )
+  const o = new THREE.Mesh(g, clear)
+  o.renderOrder = 31
+  return o
+}
 export function coatOnly(g) {
   const b = new THREE.Mesh(g, coat)
   b.frustumCulled = false

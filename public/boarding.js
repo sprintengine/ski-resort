@@ -1,10 +1,10 @@
 // Getting on a chair: how it is timed, and the gate in front of it. People go through the gate when the chair before theirs has left, stand
 // where the next one comes round to them with their backs to it, and sit down as it touches the back of their legs.
 import * as THREE from 'three'
-import { gateAt, SEAT, STANDS } from './queue.js'
+import { gateAt, mouthAt, SEAT, spot, STANDS } from './queue.js'
 import { poster, tint } from './paint.js'
 import { beam, box, brushed, dye, blend, model, pillow, pipe, place } from './shapes.js'
-const { atan2, cos, exp, hypot, max, min, sin } = Math
+const { abs, atan2, cos, exp, hypot, max, min, sin } = Math
 const STEEL = '4d4a8a',
   DARK = '3d3a72',
   ORANGE = 'e2552f',
@@ -49,14 +49,83 @@ export const LIFTED = 1.45 // radians
 const FLAP = 0.56,
   HALF = 0.12, // from the middle of a post to where its flap turns
   OPEN = 1.42
-// Whether somebody who is `s` metres back in a lane, with `left` chairs to go before theirs, needs the gate to be open.
-export const passes = (lane, s, left, moves) => {
+// Whether somebody who is `s` metres back in a lane needs the gate to be open: they go through it, or are about to.
+export const passes = (lane, s, moves) => {
   const past = s - gateAt(lane)
-  return past > -0.9 && past < 1.4 && (moves || (left > 2.2 && left < 3.1))
+  return moves && past > -0.9 && past < 1.4
 }
 const turnTo = (x, z) => atan2(-z, x) // how far to turn something that reaches out to positive x
 const wrap = (a) => atan2(sin(a), cos(a))
 const snowy = (g) => dye(g, (_, __, ___, n) => blend(SNOW, BLUE, max(0, 0.5 - n)))
+
+/* ---------- the ropes ---------- */
+const WIDE = 1.5, // metres from the middle of the queue to the ropes at its sides
+  APART = 2.2 // between two posts
+// Where the ropes of a queue go, as rows of [x, z]. There are three from the gate to the mouth, and each goes round a corner in one even curve.
+// From the gate the outer two go on: the left one to the line, and the right one to where people get on.
+export function corral([a, b]) {
+  const pts = a.pts.map((p, i) => p.map((v, k) => (v + b.pts[i][k]) / 2)),
+    far = [0]
+  pts.forEach((p, i) => i && far.push(far[i - 1] + hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1])))
+  const middle = { ...a, pts, far },
+    gate = gateAt(middle),
+    mouth = mouthAt(middle),
+    line = Array.from({ length: Math.ceil(mouth / 0.25) + 1 }, (_, k) => spot(middle, min(mouth, k * 0.25))),
+    row = (from, to, wide) => {
+      const out = []
+      for (let s = from; s < to + 0.2; s += 0.2) {
+        const { x, z, yaw } = spot(middle, min(s, to)),
+          p = [x - cos(yaw) * wide, z + sin(yaw) * wide]
+        // On the inside of a tight corner the row would cross itself, so what comes too near to the middle is left out.
+        if (line.every((q) => hypot(q.x - p[0], q.z - p[1]) > abs(wide) - 0.04)) out.push(p)
+      }
+      return even(out)
+    }
+  return {
+    middle,
+    rows: [-WIDE, 0, WIDE].map((w) => row(gate + 0.55, mouth - 0.55, w)),
+    // Nobody may be in the way of the chairs, which come round on the left.
+    ahead: [row(far[1] + 0.2, gate - 0.6, -WIDE), row(1, gate - 0.6, WIDE)],
+  }
+}
+// The same way with its points as far apart as posts are.
+function even(pts) {
+  const far = [0]
+  for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+  const n = max(1, Math.round(far.at(-1) / APART))
+  let i = 1
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const d = (far.at(-1) * k) / n
+    while (i < pts.length - 1 && far[i] < d) i++
+    const t = (d - far[i - 1]) / (far[i] - far[i - 1] || 1)
+    return [mix(pts[i - 1][0], pts[i][0], t), mix(pts[i - 1][1], pts[i][1], t)]
+  })
+}
+// The posts of one row and what hangs between them.
+export function rope(row, height) {
+  const parts = [],
+    at = row.map(([x, z]) => [x, height(x, z), z])
+  for (const [x, y, z] of at)
+    parts.push(
+      tint(new THREE.CylinderGeometry(0.038, 0.045, 1.35, 8).translate(x, y + 0.42, z), DARK, 0, [0, 1, 0]),
+      brushed(tint(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 10).translate(x, y + 0.88, z), ORANGE, 0, [0, 1, 0]), 0.16, 0.05, 2),
+      tint(new THREE.SphereGeometry(0.062, 8, 6).translate(x, y + 1.1, z), CREAM),
+      snowy(pillow(0.5, 0.2, 0.5, SNOW, 0.9).translate(x, y - 0.02, z)),
+    )
+  // Two bands, each a little slack between its posts.
+  for (const [up, thick, c, slack] of [
+    [0.97, 0.034, ORANGE, 0.05],
+    [0.56, 0.026, CREAM, 0.07],
+  ]) {
+    const pts = []
+    at.forEach((q, i) => {
+      if (i) for (const t of [0.25, 0.5, 0.75]) pts.push([0, 1, 2].map((k) => mix(at[i - 1][k], q[k], t) + (k === 1 ? up - 4 * slack * t * (1 - t) : 0)))
+      pts.push([q[0], q[1] + up, q[2]])
+    })
+    parts.push(pipe(pts, thick, c, { sides: 6, steps: (pts.length - 1) * 2 }))
+  }
+  return parts
+}
 
 // A post of the gate, which looks towards negative z as people do who go through it. `lamp` is 1 or -1 for a post that has the light of a lane.
 function post(lamp) {

@@ -2,19 +2,17 @@
 import * as THREE from 'three'
 import { LIFT } from './world.js'
 import * as signs from './signs.js'
-import { gateway, HINGE, LIFTED, raised } from './boarding.js'
-import { CHAIRS, GATES, lane, LOAD, MOUTH, PACE, SEAT } from './queue.js'
+import { bar, bigWheel, chair, HUT, hut, LOW, named, station, WHEEL } from './carriers.js'
+import { corral, gateway, HINGE, LIFTED, raised, rope } from './boarding.js'
+import { CHAIRS, lane, LOAD, PACE } from './queue.js'
 import { coatOnly, fromRows, tint } from './paint.js'
 import { chalet, smokeAt, solidOf } from './chalet.js'
-import { beam, box, brushed, dice, dye, blend, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
+import { beam, brushed, dye, blend, mix, model, pillow, place } from './shapes.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const SPANS = 16
-const WHEEL = 2.9 // how far the cable is from the middle, on each side
-const LOW = 3.2 // how high a chair hangs where people get on and off
 const STEEL = '4d4a8a',
   DARK = '3d3a72',
-  ORANGE = 'e2552f',
   SNOW = 'fdf4e8',
   BLUE = 'b3b4ea'
 // A small grey wheel that the cable runs over.
@@ -116,37 +114,19 @@ export function plan(world) {
     homes.push(all)
     solid(x, z, w, d, y + h + r * 0.6, a, solidOf(all))
   }
+  solid(LIFT.x + HUT.at[0], LIFT.z0 - HUT.at[1], HUT.d, HUT.w, world.height(LIFT.x + HUT.at[0], LIFT.z0 - HUT.at[1]) + HUT.h)
   // The ropes of the queue. The gate itself is in boarding.js.
-  const from = GATES[1] + 1,
-    long = MOUTH.z - from
-  for (const x of [-1.5, 0, 1.5]) {
-    const X = GATES[0] + x
-    let was = null
-    for (let i = 0; i <= 6; i++) {
-      const z = from + (long * i) / 6,
-        y = world.height(X, z)
-      thin.push(
-        tint(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 7).translate(X, y + 0.45, z), STEEL),
-        pillow(0.2, 0.12, 0.2, SNOW, 0.8).translate(X, y + 1.13, z),
-      )
-      if (was)
-        thin.push(
-          beam([X, was[1] + 0.95, was[0]], [X, y + 0.95, z], 0.07, 0.07, ORANGE),
-          beam([X, was[1] + 0.5, was[0]], [X, y + 0.5, z], 0.05, 0.05, ORANGE),
-        )
-      was = [z, y]
-    }
-    world.solids.push({
-      x: X,
-      z: (GATES[1] + MOUTH.z) / 2,
-      w: 0.1,
-      d: long + 1.5,
-      low: world.height(X, from) + 0.4, // skis go under the ropes
-      top: world.height(X, from) + 1.2,
-      a: 0,
-      reach: long,
+  const { rows, ahead } = corral([lane(-1), lane(1)])
+  for (const row of [...rows, ...ahead]) thin.push(...rope(row, world.height))
+  for (const row of rows)
+    row.forEach(([x, z], i) => {
+      if (!i) return
+      const [a, b] = row[i - 1],
+        d = Math.hypot(x - a, z - b),
+        y = world.height(x, z)
+      // Skis go under them.
+      world.solids.push({ x: (x + a) / 2, z: (z + b) / 2, w: 0.1, d: d + 0.1, low: y + 0.4, top: y + 1.2, a: Math.atan2(x - a, z - b), reach: d })
     })
-  }
   home(85, 850, 15, 12, 8, 0.25)
   home(118, 822, 11, 9, 6.5, -0.5)
   home(-105, 862, 13, 11, 7, -0.3)
@@ -158,181 +138,6 @@ export function plan(world) {
   return { posts, pylons, ends, homes, thin, signs: signs.plan(world) }
 }
 
-// The end of the lift: a wheel under a snowy orange roof, on a base that narrows towards the top. The wheel is at the
-// middle, and `s` is the way from it to the base.
-export function station({ y, low, s }) {
-  const g = low - y,
-    parts = [
-      tint(
-        new THREE.CylinderGeometry(1.75, 2.1, 2.2, 4, 1).rotateY(Math.PI / 4).translate(0, g - 0.2, s * 7.5),
-        '9a93a8',
-        0,
-        [1, 0, 0],
-      ),
-      brushed(
-        tint(
-          new THREE.CylinderGeometry(1.35, 2.0, 5 - g, 4, 1).rotateY(Math.PI / 4).translate(0, (g + 5.6) / 2 + 0.2, s * 7.5),
-          STEEL,
-        ),
-        1.3,
-        0.2,
-        2,
-      ),
-      brushed(tint(new THREE.CylinderGeometry(0.3, 0.42, 6.4, 10).translate(0, 2.4, 0), STEEL), 1, 0.13, 2),
-      beam([0, 5.3, -s * 3.2], [0, 5.3, s * 8.4], 0.7, 0.5, DARK),
-      beam([0, 3.1, s * 6.4], [0, 5.1, s * 3.6], 0.36, 0.4, STEEL),
-    ]
-  for (const z of [-2.6, 0, 2.6, 5.6]) parts.push(beam([-3.6, 5.35, s * z], [3.6, 5.35, s * z], 0.24, 0.34, STEEL))
-  // The cable runs in and out under a row of rollers on each side.
-  for (const x of [-WHEEL, WHEEL]) {
-    parts.push(beam([x, LOW + 0.5, -s * 0.4], [x, LOW + 0.5, -s * 3.6], 0.16, 0.3, DARK))
-    for (const z of [0.8, 3]) parts.push(beam([x, LOW + 0.5, -s * z], [x, 5.3, -s * z], 0.16, 0.16, STEEL))
-    for (const z of [0.7, 1.4, 2.1, 2.8, 3.5]) parts.push(...roller(x, LOW + 0.34, -s * z, 0.27))
-  }
-  // The outline of the roof is a box with very round corners.
-  const rim = (a, out) => {
-    const c = Math.cos(a),
-      q = Math.sin(a),
-      k = (Math.abs(c) ** 3.6 + Math.abs(q) ** 3.6) ** (-1 / 3.6)
-    return [c * k * (4.3 + out), s * 2.7 + q * k * (6.5 + out)]
-  }
-  const SIDES = 40,
-    ring = (levels, c) =>
-      sheet(
-        SIDES,
-        levels.length - 1,
-        (u, v) => {
-          const a = u * 2 * Math.PI,
-            [out, up, wavy = 0] = levels[Math.round(v * (levels.length - 1))],
-            [x, z] = rim(a, out)
-          return [x, up + wavy * (Math.sin(a * 7) + 0.7 * Math.sin(a * 17 + 1)), z, [(s * 2.7 - z) / 6.5, 0, x / 4.3]]
-        },
-        c,
-      )
-  // The orange edge is made of flat panels, each a little different.
-  const pane = dice(5)
-  for (let i = 0; i < SIDES; i++) {
-    const c = blend(ORANGE, pane() < 0.5 ? 'f0703c' : 'c8431f', pane() * 0.7),
-      [a, b] = [i, i + 1].map((k) => (k / SIDES) * 2 * Math.PI)
-    for (const [[o0, y0], [o1, y1]] of [
-      [
-        [-0.5, 5.5],
-        [0, 5.72],
-      ],
-      [
-        [0, 5.72],
-        [0.08, 6.95],
-      ],
-    ]) {
-      const edge = (u, v) => {
-        const [x, z] = rim(u ? b : a, v ? o1 : o0)
-        return [x, v ? y1 : y0, z]
-      }
-      parts.push(brushed(sheet(1, 1, edge, c), 0.8, 0.14, 2.2))
-    }
-  }
-  const under = ring(
-      [
-        [-4.2, 5.52],
-        [-0.5, 5.52],
-      ],
-      '8e3a34',
-    ),
-    snow = dye(
-      ring(
-        [
-          [0.05, 6.62, 0.12],
-          [0.3, 6.7, 0.1],
-          [0.36, 6.98, 0.03],
-          [0.12, 7.32],
-          [-0.6, 7.6],
-          [-2, 7.82],
-          [-4.29, 7.9],
-        ],
-        SNOW,
-      ),
-      (_, __, ___, n) => blend(SNOW, BLUE, Math.max(0, 0.6 - n)),
-    )
-  parts.push(brushed(under, 1, 0.25, 1), brushed(snow, 1.2, 0.28, 2))
-  parts.push(
-    dye(pillow(6.5, 1.3, 5.5, SNOW, 0.95, [1, 0, 0], 18).translate(0, g - 0.1, s * 7.7), (_, __, ___, n) =>
-      blend(SNOW, BLUE, Math.max(0, 0.5 - n)),
-    ),
-  )
-  return model(parts, 0.9, 0.12, 1.8)
-}
-export function bigWheel() {
-  const turn = (r, y) =>
-      Array.from({ length: 25 }, (_, i) => [r * Math.cos((i * Math.PI) / 12), y, r * Math.sin((i * Math.PI) / 12)]),
-    parts = [
-      pipe(turn(WHEEL - 0.12, 0.12), 0.15, '6a67a6', { steps: 48 }),
-      pipe(turn(WHEEL - 0.12, -0.14), 0.1, STEEL, { steps: 48 }),
-      tint(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 14), '6a67a6', 0, [1, 0, 0]),
-    ]
-  for (let i = 0; i < 8; i++) parts.push(spin(beam([0.5, 0.02, 0], [WHEEL - 0.2, 0.02, 0], 0.2, 0.18, STEEL), (i * Math.PI) / 4))
-  return model(parts, 0.6, 0.09, 1.8)
-}
-// Two padded seats in a bent frame. The cable is at the middle, and people sit facing the other way from the backrest.
-// Without `barred` its bar is left out, because it moves: `bar` has it.
-export function chair(barred = true) {
-  const R = 0.055,
-    parts = [
-      ...roller(0, 0.02, -0.17, 0.13),
-      ...roller(0, 0.02, 0.17, 0.13),
-      pipe(
-        [
-          [0, 0.02, 0],
-          [0, -0.35, 0],
-          [0, -0.8, 0.12],
-          [0, -1.15, 0.42],
-          [0, -1.45, 0.52],
-        ],
-        0.065,
-        DARK,
-        { sides: 8 },
-      ),
-      pipe(
-        [
-          [0, -1.46, 0.52],
-          [0.9, -1.46, 0.52],
-          [1.17, -1.55, 0.52],
-          [1.24, -1.85, 0.52],
-          [1.24, -2.6, 0.48],
-          [1.24, -2.86, 0.3],
-          [1.24, -2.9, -0.2],
-        ],
-        R,
-        DARK,
-        { sides: 7 },
-      ),
-      beam([-1.24, -2.86, 0.2], [1.24, -2.86, 0.2], 0.08, 0.08, DARK),
-      beam([-1.24, -2.88, -0.16], [1.24, -2.88, -0.16], 0.08, 0.08, DARK),
-    ]
-  parts.push(spin(parts[5].clone(), 0).scale(-1, 1, 1))
-  if (barred) parts.push(safety())
-  for (const x of [-SEAT, SEAT])
-    parts.push(
-      brushed(pillow(1.06, 0.2, 0.64, ORANGE, 0.35).translate(x, -2.73, 0.02), 0.34, 0.08, 2),
-      brushed(pillow(1.06, 0.82, 0.17, 'ea6236', 0.35).rotateX(0.1).translate(x, -2.27, 0.4), 0.34, 0.08, 2),
-    )
-  return model(parts, 0.3, 0.045, 1.8)
-}
-const safety = () =>
-  pipe(
-    [
-      [-1.24, -2.12, 0.5],
-      [-1.24, -2.16, 0],
-      [-1.16, -2.2, -0.34],
-      [0, -2.2, -0.38],
-      [1.16, -2.2, -0.34],
-      [1.24, -2.16, 0],
-      [1.24, -2.12, 0.5],
-    ],
-    0.042,
-    STEEL,
-  )
-// The bar by itself, about the place where it turns.
-export const bar = () => model([safety().translate(0, -HINGE[0], -HINGE[1])], 0.3, 0.045, 1.8)
 // Smoke from the chimneys: a few soft strokes that rise, drift and thin out.
 function smoke(scene, homes) {
   const PUFFS = 16,
@@ -383,8 +188,14 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
   }
   const spokes = bigWheel(),
     wheels = []
+  const [hx, hz] = [LIFT.x + HUT.at[0], LIFT.z0 - HUT.at[1]],
+    house = place(hut(), 45, 26)
+  house.position.set(hx, world.height(hx, hz), hz)
+  house.rotation.y = Math.PI / 2
+  scene.add(house)
+  await breathe()
   for (const e of ends) {
-    const o = place(station(e), 45, 26),
+    const o = place(station(e), 45, 26).add(...named('Fresh Paint', e.s)),
       w = place(spokes, 45, 26)
     o.position.set(LIFT.x, e.y, e.z)
     w.position.set(LIFT.x, e.y + LOW, e.z)

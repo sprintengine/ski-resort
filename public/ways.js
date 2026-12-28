@@ -560,7 +560,7 @@ export function moveIn(q, me, dt, ask, most, { floor, normal }) {
     q.gear = clamp(q.gear + (wants ? dt : -dt) / GEAR, 0, 1)
   }
   const busy = q.gear > 0 && q.gear < 1,
-    go = busy ? 0 : q.mode === 'quit' ? -4 : WALK
+    go = busy ? 0 : q.mode === 'quit' ? (q.foot ? -HAULS : -4) : q.foot ? HAULS : WALK
   q.v += (go - q.v) * (1 - Math.exp(-5 * dt))
   const s = max(q.mode === 'quit' ? 0 : min(q.s, most), q.s - q.v * dt)
   q.v = dt ? (q.s - s) / dt : 0
@@ -766,8 +766,9 @@ export const slid = (t, v = 2) => {
   const gains = (SLIDE - v) / GAIN
   return t < gains ? v * t + (GAIN / 2) * t * t : ((v + SLIDE) / 2) * gains + SLIDE * (t - gains)
 }
-export const GEAR = 1.2, // how many seconds it takes to put on what you ride, or to take it off
-  WALKS = 3 // metres a second, for whoever walks out of a cabin with it
+export const GEAR = 2.6, // how many seconds it takes to put on what you ride, or to take it off
+  WALKS = 2.4, // metres a second, for whoever walks out of a cabin with it
+  HAULS = 2.7 // and for whoever walks up a queue with it
 // The same for whoever comes out of a cabin. They walk the first `foot` metres, stand still to put their skis on, and go from there.
 export function walked(t, foot) {
   const on = max(0, t - foot / WALKS - GEAR)
