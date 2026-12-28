@@ -162,8 +162,9 @@ you carry, nor Tim.
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
-runs are quick and quiet. Beside them the snow is deep: you sink in to your knees, float up as you go faster, and swing round in long soft
-turns, because there is nothing for an edge to hold on to. There are cliffs out there, and deer.
+runs are quick and quiet. Beside them the snow is deep. Stand still and you sink in to your thighs. As you pick up speed you come up and glide
+on top, and every turn presses you down into the snow and throws you up out of it again, so swing from side to side and let it carry you. Hold the key for a
+rounder turn, which does not skid there. A jump goes highest on the way up. It is slower than a run, and the snow flies. There are cliffs out there, and deer.
 
 Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
