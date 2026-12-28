@@ -17,7 +17,7 @@ const tops = planned.lifts.flatMap((l) =>
     l.loop
       ? {
           ...{ name: `${l.way.name} ${l.id}`, off: l.ends[1].off, v: 2, from: 0 },
-          got: (secs) => [-1, 1].flatMap((side) => queue.arrived(queue.people(l.loop.count(sec), side, new Set()), l.loop.count(sec), side, l.loop.rides, secs)),
+          got: (secs) => l.lanes.flatMap((lane) => queue.arrived(queue.people(l.loop.count(sec), lane.side, new Set()), l.loop.count(sec), lane, l.loop.rides, secs)),
         }
       : l.ends.map((e, i) => ({
           ...{ name: `${l.way.name} ${l.id} end ${i}`, off: e.off, v: 3, from: 22, cable: true },
@@ -71,7 +71,7 @@ test('nobody who has got off is gone while somebody looks, and nobody jumps', as
     assert.ok(old.size || went > before, `${top.name}: nobody`)
   }
   console.log(`# ${REAL}: at most ${most} from one lift, ${went} went`)
-  assert.ok(most < 130)
+  assert.ok(most < 200, `${most} at once`)
 })
 test('whoever stands at the end goes once nobody looks, and does not come back', async () => {
   const top = people.list.find((q) => !q.cable)

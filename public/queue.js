@@ -1,4 +1,5 @@
-// The queue at the bottom of the lift. There are two lanes, and one person from each gets on every chair. Everybody
+// The queue at the bottom of the lift. It is one crowd between two ropes. At its front there is a gate for every seat, and whoever goes through
+// one of them gets the seat that belongs to it, so to this file each seat has a lane of its own. Nothing on the snow shows those. Everybody
 // holds a ticket, which is the number of the chair that they will take. The people in it follow the shared clock.
 import { STRANGERS } from './loadout.js'
 import { LIFT } from './world.js'
@@ -8,7 +9,11 @@ export const PACE = CHAIRS * 0.0055 // chairs in a second
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
 const smooth = (t) => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t))
-export const SEAT = 0.55 // how far each seat is from the middle of the chair
+// How wide things are at a lift for four and at one for two. A lane has a `side`, which is -3, -1, 1 or 3 on a chair for four and -1 or 1 on
+// anything for two, and less than zero to the left. These are metres for each one of that: from the middle to a seat, and to a lane at the gate.
+// `rope` is how far the two ropes are from the middle.
+export const FOUR = { sides: [-3, -1, 1, 3], seat: 0.33, lane: 0.5, rope: 2.15 },
+  TWO = { sides: [-1, 1], seat: 0.55, lane: 0.75, rope: 1.5 }
 export const LOAD = 2.4 // how far past the end of the cable people get on
 export const STANDS = 0.45 // how far in front of the middle of the chair they stand then, so that its seat only just touches their legs
 const CORNER = [LIFT.x + 9.3, LIFT.z0 + 7.6],
@@ -16,7 +21,8 @@ const CORNER = [LIFT.x + 9.3, LIFT.z0 + 7.6],
   GAP = 1.9 // between one person and the next
 // The place where you wait for the next chair, seen along the rope from the middle of the wheel: right beside where the chairs come round.
 // For a cabin it is a little further out, because that is wider.
-export const LINE = [5.5, -1.4],
+export const LINE = [6, -1.4],
+  PAIR = [5.5, -1.4], // for two, which is not as wide
   ASIDE = [6.2, -1.2]
 // The gate is just behind that, on the way from the last corner of the queue, so that the ropes go right up to it.
 export const gateFrom = (line, [x, z]) => {
@@ -25,9 +31,8 @@ export const gateFrom = (line, [x, z]) => {
 }
 const GATE = gateFrom([LIFT.x + LINE[0], LIFT.z0 - LINE[1]], CORNER)
 
-// One of two lanes whose middle goes through `middle`. They stay as far apart round a bend as they are before it. The right one is on the
-// right of whoever comes in.
-export function sides(middle, side) {
+// The lane that is `out` metres to the right of `middle` for whoever comes in. They all stay as far apart round a bend as they are before it.
+export function sides(middle, out) {
   const dir = (a, b) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
     return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
@@ -39,7 +44,7 @@ export function sides(middle, side) {
       [bx, bz] = two || one,
       l = Math.hypot(ax + bx, az + bz) || 1,
       [dx, dz] = [(ax + bx) / l, (az + bz) / l],
-      wide = (0.75 * side) / Math.max(0.5, Math.abs(dx * ax + dz * az))
+      wide = out / Math.max(0.5, Math.abs(dx * ax + dz * az))
     return [q[0] + dz * wide, q[1] - dx * wide]
   })
 }
@@ -47,23 +52,32 @@ export function sides(middle, side) {
 // that they do not stand at the front while empty chairs go by.
 export const lagOf = (far) => Math.max(0, (100 - far.at(-1)) / SKI)
 
-// Each lane, from the place where you sit down back to where people ski in. `side` is -1 for the left.
+// What every lane has. `back` is how many metres later than the others its people stand, so that nobody is right beside somebody else. `off` is
+// how far beside the middle of the way off they go at the top, where 1 is what two who come together have.
+export const slot = (size, i) => {
+  const side = size.sides[i],
+    seat = side * size.seat
+  return { side, i, size, seat, off: seat / TWO.seat, back: size === FOUR ? [0.6, 0, 0.95, 0.35][i] : [0, 0.95][i] }
+}
+// Each lane, from the place where you sit down back to where people ski in.
 export const SKI = 4.5 // metres a second, on the way in
-const LANES = [-1, 1].map((side) => {
-  const pts = [
-      [LIFT.x + 2.9 + SEAT * side, LIFT.z0 - LOAD - STANDS],
-      [LIFT.x + LINE[0] + SEAT * side, LIFT.z0 - LINE[1]],
-      ...sides([GATE, CORNER, [CORNER[0], END]], side).slice(0, 2),
-      [CORNER[0] + 0.75 * side, END],
-      [LIFT.x + 18 + side, END + 7],
-      [LIFT.x + 44 + side, END + 1],
-      [LIFT.x + 58 + side, LIFT.z0 - 7],
+export const LANES = FOUR.sides.map((side, i) => {
+  const its = slot(FOUR, i),
+    out = side * FOUR.lane,
+    pts = [
+      [LIFT.x + 2.9 + its.seat, LIFT.z0 - LOAD - STANDS],
+      [LIFT.x + LINE[0] + its.seat, LIFT.z0 - LINE[1]],
+      ...sides([GATE, CORNER, [CORNER[0], END]], out).slice(0, 2),
+      [CORNER[0] + out, END],
+      [LIFT.x + 18 + out, END + 7],
+      [LIFT.x + 44 + out, END + 1],
+      [LIFT.x + 58 + out, LIFT.z0 - 7],
     ],
     far = [0]
   for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
-  return { side, pts, far, mouth: 4, ahead: [0, -1], lag: lagOf(far) }
+  return { ...its, pts, far, mouth: 4, ahead: [0, -1], lag: lagOf(far) }
 })
-export const lane = (seat) => LANES[seat > 0 ? 1 : 0]
+export const lane = (side) => LANES.find((l) => l.side === side)
 // A place `s` metres back from the seat, and the way that someone there is facing.
 export function spot(l, s) {
   s = clamp(s, 0, l.far.at(-1))
@@ -145,7 +159,7 @@ function curve(a, yawA, b, yawB) {
 }
 const BEHIND = 0.75 // how far in front of the closed gate the first one waits
 // The places in a queue, from the front: at the seat, at the line, at the gate, and one behind the other after that.
-const place = (l, k) => (k < 2 ? l.far[k] : l.far[2] + BEHIND + GAP * (k - 2))
+const place = (l, k) => (k < 2 ? l.far[k] : l.far[2] + BEHIND + GAP * (k - 2) + (k > 2 ? l.back || 0 : 0))
 // Which of them somebody with `ticket` has while chair `n` is the last one that has gone. Only whoever takes the very next chair stands at the
 // seat. Everybody else moves up as far as the people before them leave room, however many chairs go by until theirs. `all` are the tickets of
 // everybody in the lane.
@@ -176,9 +190,17 @@ export function most(l, { s, behind: { ticket, first } }, now, crowd, at) {
 export const gateAt = (l) => l.far[2]
 // A queue that goes round a bend has one more point before its mouth than a straight one.
 export const mouthAt = (l) => l.far[l.mouth ?? 3]
-// Where people stand in the two lanes of a queue behind its gate, down the middle of them, as [x, z] a metre apart. A long queue goes on past the mouth.
-export function filled([a, b]) {
-  const end = Math.max(mouthAt(a), place(a, LONGEST)) + 1,
+// How far to their left somebody goes who is `s` metres back. A crowd does not stand in rows: each of them has a place of their own in it, and
+// only at the gates do they come in line.
+export function strolls(l, p, s) {
+  const gate = l.far[2],
+    much = smooth((s - gate - 1.2) / 2.5) * (1 - smooth((s - mouthAt(l) - 1) / 4))
+  return much && much * (l.size.lane - 0.26) * (2 * chance(p.came, l.side, 40 + p.after) - 1)
+}
+// Where people stand in a queue behind its gates, down the middle of it, as [x, z] a metre apart. A long queue goes on past the mouth.
+export function filled(lanes) {
+  const a = lanes[0],
+    b = lanes.at(-1), end = Math.max(mouthAt(a), place(a, LONGEST)) + 1,
     out = []
   for (let s = a.far[2]; s <= end; s++) {
     const [p, q] = [spot(a, s), spot(b, s)]
@@ -255,6 +277,9 @@ export function coming(now, l, secs, hours = BY_DAY) {
 }
 // In which order people come to a lane.
 const order = (p) => p.came + p.after / 10
+// The tickets that players have are kept together, as one number for each: which chair it is and which seat on it.
+export const pass = (ticket, side) => ticket * 10 + side
+const sideOf = (key) => key - Math.round(key / 10) * 10
 // Takes a ticket for a player, who is `s` metres back. Nobody who is behind them by now gets a chair before them, and `held.behind` says who that
 // is, for good: whoever had to wait would otherwise be gone with a chair that has left. `was` is what this gave them before, for whoever
 // has missed a chair, or can have an earlier one, and keeps their place. `at` says how far back somebody is.
@@ -262,16 +287,24 @@ export function take(held, l, s, now, crowd, ticket, was = null, at = (c) => whe
   const first = was?.first ?? Math.min(now, ...crowd.filter((c) => c.ticket > now && at(c) >= s).map((c) => order(c.p))),
     mine = { side: l.side, ticket, first }
   held.behind = (held.behind || []).filter((m) => m !== was)
-  if (was?.ticket > now) held.delete(was.ticket * l.side)
-  held.add(ticket * l.side)
+  if (was?.ticket > now) held.delete(pass(was.ticket, l.side))
+  held.add(pass(ticket, l.side))
   held.behind.push(mine)
   held.turn = (held.turn || 0) + 1
   return mine
 }
+// Somebody goes over to another lane, so nobody waits behind them in the one that they were in. `was` is what `take` gave them there.
+export function leaves(held, was) {
+  held.behind = (held.behind || []).filter((m) => m !== was)
+  held.delete(pass(was.ticket, was.side))
+  held.turn = (held.turn || 0) + 1
+}
+// Whether there is room for somebody beside them in another lane, `s` metres back.
+export const room = (l, s, now, crowd, at) => s > l.far[2] + 1.5 && s < mouthAt(l) && !crowd.some((c) => c.ticket > now && Math.abs(at(c) - s) < 1.25)
 // Lets a chair go without somebody who lies in the snow and cannot take it. Nobody waits behind a ticket like that.
 export function lets(held, ticket, side) {
-  held.add(ticket * side)
-  ;(held.lost ??= new Set()).add(ticket * side)
+  held.add(pass(ticket, side))
+  ;(held.lost ??= new Set()).add(pass(ticket, side))
 }
 // Keeps the people of a lane from walking through a player in it, and through each other. `me` is the player, as { s, first }, or null. It is asked
 // about one after the other, from the front backwards: `least` is how far back somebody has to stay, and `stands` is told where they are.
@@ -299,13 +332,13 @@ export function people(now, side, held, hours = BY_DAY, who = null) {
   const out = [],
     after = (held.behind || []).filter((m) => m.side === side),
     // The tickets of everybody who still waits, players too.
-    all = [...held].filter((t) => t * side > now - 1 && !held.lost?.has(t)).map(Math.abs)
+    all = [...held].filter((k) => sideOf(k) === side && k / 10 > now - 1 && !held.lost?.has(k)).map((k) => Math.round(k / 10))
   let last = -1e9
   for (const p of comers(Math.floor(now / chairsOf(hours)), side, hours)) {
     if (p.came > now) break
     let ticket = Math.max(p.chair, last + 1)
     for (const m of after) if (order(p) >= m.first) ticket = Math.max(ticket, m.ticket + 1)
-    while (held.has(ticket * side)) ticket++
+    while (held.has(pass(ticket, side))) ticket++
     last = ticket
     const is = who?.get(named(p, side))
     if (is === null) continue
@@ -316,13 +349,13 @@ export function people(now, side, held, hours = BY_DAY, who = null) {
 }
 // Those of `all`, the people of one lane, who got off at the top in the last `secs` seconds. `rides` is how long they sit, and `stood` for how
 // long the lift has been standing still since.
-export function arrived(all, now, side, rides, secs, stood = 0) {
+export function arrived(all, now, l, rides, secs, stood = 0) {
   const out = []
   for (let i = all.length - 1; i >= 0; i--) {
     const { p, ticket } = all[i],
       ago = (now - ticket) / PACE - rides + stood
     if (ago > secs) break
-    if (ago >= 0) out.push({ key: `${p.came} ${p.after} ${side}`, pair: ticket, outfit: p.outfit, side, ago })
+    if (ago >= 0) out.push({ key: named(p, l.side), pair: ticket, outfit: p.outfit, side: l.off, ago })
   }
   return out
 }
@@ -332,8 +365,8 @@ export const whereIs = (l, { p, ticket, all }, now) =>
 // Whether somebody who has been knocked over in the queue gets to their chair too late, when `left` more have to go before it.
 export const misses = ({ fall, s }, left) => !!fall && !fall.up && left < (fall.long - fall.age + 2 + s / HURRY) * PACE
 export const HURRY = 6 // how fast somebody who has fallen behind goes after the others, in metres a second
-// How far somebody in the lane steps aside, away from the other lane, for a player who comes back out past them. `d` is how far apart they are.
-export const yields = (d) => 0.75 * smooth((3 - Math.abs(d)) / 1.8)
+// How far somebody in the lane steps aside, towards the nearer rope, for a player who comes back out past them. `d` is how far apart they are.
+export const yields = (l, d) => Math.sign(l.side) * (l.size === FOUR ? 0.55 : 0.75) * smooth((3 - Math.abs(d)) / 1.8)
 export const WALK = 3.4 // how fast a player moves up, in metres a second
 // The first chair that a player who stands `s` metres back can have, behind everyone who is ahead of them. `mine` is the ticket that they have, for
 // whoever has missed a chair or can have an earlier one: they keep their place. `late` is how many seconds they need for something else on the
@@ -341,7 +374,7 @@ export const WALK = 3.4 // how fast a player moves up, in metres a second
 export function ticketFor(l, s, now, crowd, held, { mine = null, late = 0, at = (c) => whereIs(l, c, now) } = {}) {
   let t = soonest(s, now, late)
   for (const c of crowd) if (c.ticket > now && (mine ? order(c.p) < mine.first : at(c) < s)) t = Math.max(t, c.ticket + 1)
-  while (held.has(t * l.side) && t !== mine?.ticket) t++
+  while (held.has(pass(t, l.side)) && t !== mine?.ticket) t++
   return t
 }
 const soonest = (s, now, late) => Math.ceil(now + 0.12 + ((s + 0.7) / (WALK - 0.15) + late) * PACE)

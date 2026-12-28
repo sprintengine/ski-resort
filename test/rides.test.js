@@ -407,7 +407,7 @@ test('a day that begins at the top of a chairlift begins on the chair, and nowhe
     const off = await run(r, me, START, 30, () => r.on?.mode !== 'ride')
     assert.ok(off - START > 8 && off - START < 14, `${at.name}: off after ${off - START} s`)
     const beside = r.tops.find((t) => t.off === lift.ends[1].off).got(2)
-    assert.ok(beside.length < 2, `${at.name}: whoever had that seat does not get off as well`)
+    assert.ok(beside.length < 4 && !beside.some((o) => o.side === r.on.side), `${at.name}: whoever had that seat does not get off as well`)
     await run(r, me, off, 60, () => !r.on)
     skisOn(me, at.name)
     assert.ok(Math.hypot(me.p.x - at.x, me.p.z - at.z) < 150, `${at.name}: not far from there`)

@@ -6,7 +6,8 @@ import { AREAS } from '../public/areas.js'
 import { at, BEGINNER, course, EXPERT, LEVELS, past, person, populate, swerve } from '../public/crowd.js'
 import { readVillage, solids } from '../public/houses.js'
 import { coarse } from '../public/maps.js'
-import { filled, lane, mouthAt, spot } from '../public/queue.js'
+import { corral } from '../public/boarding.js'
+import { filled, LANES, mouthAt, spot } from '../public/queue.js'
 import { plan } from '../public/rides.js'
 import { runOf } from '../public/stream.js'
 import { trace, unpackFar } from '../public/unpack.js'
@@ -43,15 +44,15 @@ for (const { id, data, stops } of AREAS.filter((a) => a.data && !a.hidden))
       snow = known(about.runs),
       on = []
     for (const { id, way, lanes } of loops) {
-      const [a, b] = lanes
+      const { middle } = corral(lanes)
       let all = 0,
         busy = 0
       // The first few metres go right up to the station, wherever that stands.
-      for (let s = a.far[3]; s <= mouthAt(a); s++)
+      for (let s = middle.far[3]; s <= mouthAt(middle); s++)
         for (const o of [-2.2, 0, 2.2]) {
-          const [p, q] = [spot(a, s), spot(b, s)]
+          const p = spot(middle, s)
           all++
-          if (snow.on((p.x + q.x) / 2 + cos(p.yaw) * o, (p.z + q.z) / 2 - sin(p.yaw) * o)) busy++
+          if (snow.on(p.x + cos(p.yaw) * o, p.z - sin(p.yaw) * o)) busy++
         }
       if (busy > all * 0.02) on.push(`${id} ${way.name} ${((busy / all) * 100).toFixed(0)}%`)
       // One queue in Wengen lies half on a run, give or take one of the places that are looked at.
@@ -76,7 +77,7 @@ for (const { id, data, stops } of AREAS.filter((a) => a.data && !a.hidden))
   })
 test('at home nobody of the crowd skis through the queue', async () => {
   const world = build(),
-    line = filled([lane(-1), lane(1)]),
+    line = filled(LANES),
     folk = await populate(800, { runs: world.runs, height: world.height, clear: world.clear, lines: [line] })
   assert.deepEqual(through(folk, [{ name: 'home', line }]), [])
 })

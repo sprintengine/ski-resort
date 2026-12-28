@@ -15,7 +15,7 @@ const REAL = here().data ? here().id : 'wengen',
   near = (list, x, z) => list.reduce((best, [a, b]) => Math.min(best, Math.hypot(a - x, b - z)), Infinity),
   lanes = {
     [REAL]: [...Object.values(about.ways.queues).flatMap((q) => q.pts), ...planned.lifts.flatMap((l) => l.ends.map((e) => [e.x, e.z]))],
-    home: [-1, 1].flatMap((side) => Q.lane(side).pts.map((p) => [p[0], p[1]])),
+    home: Q.LANES.flatMap((l) => l.pts.map((p) => [p[0], p[1]])),
   }
 // How steep it is, which is the drop over 4 m.
 const slope = (high, x, z) => Math.max(Math.abs(high(x + 2, z) - high(x - 2, z)), Math.abs(high(x, z + 2) - high(x, z - 2))) / 4

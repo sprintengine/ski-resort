@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAY, EMPTIES, liftSeconds, NIGHT, untilLast } from '../public/clock.js'
-import { lane, PACE } from '../public/queue.js'
+import { LANES, PACE } from '../public/queue.js'
 import { build, LIFT } from '../public/world.js'
 import * as rope from '../public/ropeway.js'
 
@@ -41,7 +41,7 @@ test('a lift that is made like the one at home goes round like the one at home',
   assert.ok(Math.abs(p.x - LIFT.x - 2.9) < 0.1 && p.z < LIFT.z0 + 0.1)
   rope.lanes(way).forEach((l, i) =>
     l.pts.forEach((q, j) => {
-      const h = lane(i ? 1 : -1).pts[j]
+      const h = LANES[i].pts[j]
       assert.ok(Math.hypot(q[0] - h[0], q[1] - h[1]) < 1e-6)
     }),
   )
