@@ -3313,9 +3313,12 @@ function frame(now) {
 const pan = { yaw: 0, up: 0 },
   cuts = newCuts(),
   blink = $('#blink'),
+  edges = $('#calm'),
   head = V(),
   inHand = { eye: V(), at: V(), fov: 0 } // where the camera in your hand is
-let blinked = 0 // how dark the page is for that now
+let blinked = 0, // how dark the page is for that now
+  shade = 0, // how dark its edges are to be, and how dark they are
+  shaded = 0
 function aim(body, speed, dt) {
   // The arrow keys move the camera round you and up and down, and it starts and stops gently.
   const want = {
@@ -3396,7 +3399,10 @@ function aim(body, speed, dt) {
     else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
   }
   loose &&= chased
-  fov += (settings.get('camera.wide') + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
+  const calm = settings.get('camera.calm')
+  fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * ease(3, dt)
+  shade += ((calm && !photo && !ride && !rides?.riding ? THREE.MathUtils.smoothstep(speed, 6, 20) : 0) - shade) * ease(1.5, dt)
+  if (Math.abs(shade - shaded) > 0.01 || (!calm && shaded)) edges.style.opacity = shaded = calm ? shade : 0
   const seen = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased),
     { eye, at } = seen
   if (photo) {

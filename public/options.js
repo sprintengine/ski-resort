@@ -116,6 +116,13 @@ settings
     default: 60,
   })
   .add({
+    id: 'camera.calm',
+    tab: 'Camera',
+    type: 'switch',
+    // Whoever has asked their computer or phone for less movement wants that here too.
+    default: () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  })
+  .add({
     id: 'camera.speed',
     tab: 'Camera',
     type: 'range',
