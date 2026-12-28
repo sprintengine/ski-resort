@@ -1,6 +1,7 @@
 // Rides every lift and every train of a real place, from the queue to skiing away at the other end.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { LIFTS } from '../public/text.js'
 // Only one place can be loaded at a time, so each of the others has a file of its own that names it and then loads this one.
 globalThis.location ??= new URL('http://x/?area=wengen')
 // Just enough of a page for the names of the stations.
@@ -372,7 +373,7 @@ test('nobody gets on when nothing leaves any more, and whoever waits then can sk
         t = await run(api, me, t, 200, () => !api.on)
         assert.ok(t % (DAY + NIGHT) < l.hours.empties + 20, `${name(l)}: arrives before the night`)
       } else if (api.on) {
-        assert.match(api.hint(me), /closed/)
+        assert.match(api.hint(me), new RegExp(`^(${LIFTS.closed}|${LIFTS.allClosed})$`))
         await run(api, me, t, 60, () => !api.on, { back: true })
       }
       assert.equal(api.on, null, `${name(l)}: is free again`)

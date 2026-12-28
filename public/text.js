@@ -131,6 +131,11 @@ export const SETTINGS = {
     'controls.voice': { label: 'Talk to nearby players' },
 
     // Game
+    'game.people': {
+      label: 'Other skiers',
+      hint: 'How many people are on the runs and at the lifts. When you ski together, the lifts are equally busy for everyone.',
+      options: { none: 'None', few: 'A few', some: 'Some', many: 'Crowded' },
+    },
     'game.free': { label: 'Unlock the whole map', hint: 'When this is off, the map starts blank and fills in as you explore.' },
     'game.photos': { label: 'Save photos to this device', hint: 'Your photos are always in your sketchbook. This also saves each one as a file.' },
     'game.speed': { label: 'Show your speed', hint: 'Shows your speed in the corner of the screen while you ski.' },
@@ -152,6 +157,7 @@ export const SETTINGS = {
   title: 'Settings',
   restart: 'Restart the game to apply this.',
   reset: 'Reset these settings',
+  resetSure: 'Press again to reset',
   pressed: 'Done', // on a button for a moment after it was pressed
   noKey: 'None', // on a control that has no key
   pressKey: 'Press a key',

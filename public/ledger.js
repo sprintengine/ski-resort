@@ -4,6 +4,7 @@ import { categories, low } from './book.js'
 import { clockOf } from './course.js'
 import { drawn } from './glyphs.js'
 import { pad } from './pads.js'
+import { edge } from './strokes.js'
 import { fill, RECORDS } from './text.js'
 
 const HOLD = 400 // milliseconds. Whoever holds the key for longer than this wants it to go when they let go
@@ -133,13 +134,17 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
         for (const o of el.querySelectorAll('nav small')) o.textContent = ''
         fill()
       }
+      // The same ink as under the menu, see menu.js.
+      const wash = make('div', { className: 'wash' })
+      wash.style.setProperty('--stroke', edge(5, 0.06))
       el = make(
         'div',
         { id: 'ledger', role: 'dialog', ariaLabel: RECORDS.title, className: halts ? 'halts' : '' },
+        wash,
         make(
           'div',
           { className: 'panel' },
-          make('header', {}, make('h2', { textContent: RECORDS.title }), close),
+          make('header', {}, close, make('h2', { textContent: RECORDS.title })),
           make(
             'div',
             { className: 'both' },

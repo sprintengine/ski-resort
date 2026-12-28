@@ -739,6 +739,8 @@ export async function populate(count, { runs, ways = [], height, clear, lines = 
   }
   return folk
 }
+// Whether somebody of the crowd is out at such a share of it. Friends come together or not at all.
+export const among = (o, share) => chance((o.lead || o).i, 90) < share
 // A line through the trees has no room of its own. The runs that it leaves and joins have theirs, and it is made of their points.
 const through = ({ pts, off, end }, runs) => {
   const room = new Map(runs.flatMap((r) => lane(r).map((l, i) => [r.line[i], l[2]])))

@@ -239,6 +239,14 @@ const busy = (h) => {
   if (i <= 0) return BUSY.at(i ? -1 : 0)[1]
   return mix(BUSY[i - 1][1], BUSY[i][1], (h - BUSY[i - 1][0]) / (BUSY[i][0] - BUSY[i - 1][0]))
 }
+// How many of them really come, from 0 for nobody to 1 for all, see throng.js. Whoever still comes at a smaller share is somebody who comes at a
+// bigger one too.
+export let share = 1
+export function crowded(much) {
+  if (much === share) return
+  share = much
+  days.clear()
+}
 const COMING = 6 // chairs that go by while someone skis in
 const LONGEST = 11
 const days = new Map()
@@ -254,7 +262,7 @@ function comers(day, side, hours) {
     const sec = day * (DAY + NIGHT) + (n - day * DAYS) / PACE
     if (!liftOpen(sec, hours)) break
     const late = sec % (DAY + NIGHT) > DAY // in the dark, when only the lit runs are open
-    const many = Math.floor(busy(hourAt(sec)) + chance(n, side, 1))
+    const many = Math.floor(busy(hourAt(sec)) * share + chance(n, side, 1))
     for (let k = 0; k < many; k++) {
       const chair = Math.max(n + COMING, last + 1)
       if (chair - n > LONGEST) break

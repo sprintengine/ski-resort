@@ -119,32 +119,39 @@
     #menu button { position: relative; border-radius: 10px; padding: 10px 16px }
     #menu h2 { margin: 0; font-size: 34px; line-height: 1.1 }
     #menu .panel { max-width: 100%; max-height: 100%; min-height: 0 }
-    /* The first page is one broad stroke of ink down the left side, and the mountain waits beside it. */
-    #menu.first { place-items: stretch start; padding: 0; background: linear-gradient(90deg, #0c0a2c99, #0c0a2c40 75%) }
-    #menu .first { position: relative; display: flex; flex-direction: column; justify-content: center; width: 600px; padding: max(28px, var(--t)) 92px max(24px, var(--b)) max(60px, var(--l)); overflow-y: auto; scrollbar-width: none }
-    #menu .wash { position: absolute; left: -60px; top: -3vh; width: 672px; height: 106vh; background: linear-gradient(90deg, #12103a 55%, #1b1850); clip-path: var(--stroke) }
-    #menu .first > :not(.wash) { position: relative }
-    #menu .first header { display: block; padding: 0 0 18px; border: 0 }
-    #menu .first h2 { font-size: 20px; color: #ffb27a }
+    /* Every page of it is one broad stroke of ink down the left side, as wide as the page needs, and the mountain waits beside it. So whoever
+       changes how the game looks sees it at once. */
+    #menu { --wide: 612px; --in: max(60px, var(--l)); --out: 84px; --peach: #ffb27a; place-items: stretch start; padding: 0; background: linear-gradient(90deg, #0c0a2c99, #0c0a2c1a 85%) }
+    #menu.sheet { --wide: 800px }
+    #menu.tabbed { --wide: 1040px }
+    #menu .wash { position: absolute; left: 0; top: -3vh; width: min(var(--wide), 100vw + 60px); height: 106vh; background: linear-gradient(90deg, #12103a 55%, #1b1850); clip-path: var(--stroke) }
+    @media (prefers-reduced-motion: no-preference) {
+      #menu .wash { transition: width 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) }
+      #menu .list { animation: page 0.24s cubic-bezier(0.2, 0.8, 0.3, 1) }
+      @keyframes page { from { opacity: 0; transform: translateX(-10px) } }
+    }
+    #menu .panel { position: relative; width: min(var(--wide), 100vw) }
+    #menu .first { display: flex; flex-direction: column; justify-content: safe center; padding: max(28px, var(--t)) var(--out) max(24px, var(--b)) var(--in); overflow-y: auto; scrollbar-width: none }
+    #menu .first header { padding: 0 0 18px }
+    #menu h2 { font-size: 20px; color: var(--peach) }
     #menu .first p { margin: 5px 0 0; font-size: 15px; opacity: 0.75 }
     #menu .big { display: grid; justify-items: start; gap: 2px; margin-left: -22px }
     /* Nothing of the game can be pressed now, and the edge of the stroke looks better without it. */
-    body:has(#menu.first) :is(#top, #thumbs, #lesson, #say) { visibility: hidden }
+    body:has(#menu) :is(#top, #thumbs, #lesson, #say) { visibility: hidden }
+    #start > * { transition: opacity 0.2s }
+    body:has(#menu) #start > * { opacity: 0 }
     body:has(#primer) :is(#top, #thumbs, #lesson, #say, #tags, #speed, #race, #news, #found) { visibility: hidden }
     /* What is chosen lies in fresh paint. */
     #menu .big button { padding: 7px 34px 9px 22px; background: none; box-shadow: none; font: 34px/1.15 var(--show); letter-spacing: 0.01em; text-align: left; isolation: isolate; outline: 0 !important }
     #menu .big button::after { content: ''; position: absolute; inset: 0 -8px; z-index: -1; background: linear-gradient(94deg, #ff6d3f, var(--red) 40%, #f24d22); clip-path: var(--dab); scale: 0 1; transform-origin: 0 50%; transition: scale 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) }
-    #menu .big button:focus { color: var(--ink) }
-    #menu .big button:focus::after { scale: 1 1 }
-    @media (hover: hover) { #menu .big button:hover:not(:focus) { background: none; color: #ffb27a } }
-    #menu .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 24px }
-    #menu .tiles button { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 88px; padding: 10px 2px; border-radius: 12px; font-size: 14px }
-    #menu .tiles .glyph { width: 28px; height: 28px; color: #ffb27a }
-    /* Company and a break are something else than a page to look at, so they have a row to themselves. */
-    #menu .apart:empty { display: none }
-    #menu .apart { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px }
-    #menu .apart button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 12px; font-size: 16px }
-    #menu .apart .glyph { color: #ffb27a }
+    #menu .big button:is(:focus, [aria-selected=true]) { color: var(--ink) }
+    #menu .big button:is(:focus, [aria-selected=true])::after { scale: 1 1 }
+    @media (hover: hover) { #menu .big button:hover:not(:focus, [aria-selected=true]) { background: none; color: var(--peach) } }
+    /* The rest of what can be done stands in two quiet columns, each line with its picture. */
+    #menu .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin: 22px 0 0 -12px; padding-top: 14px; position: relative }
+    #menu .tiles::before, #menu .small::before { content: ''; position: absolute; left: 12px; right: 0; top: 0; height: 1px; background: var(--line) }
+    #menu .tiles button { display: flex; align-items: center; gap: 13px; min-height: 46px; padding: 8px 12px; font-size: 16px; text-align: left; --face: #0000; --edge: #0000 }
+    #menu .tiles .glyph { color: var(--peach) }
     #menu .now { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 15px; font-weight: 500 }
     #menu .now:empty { display: none }
     #menu .now span { display: flex; align-items: center; gap: 7px }
@@ -153,53 +160,78 @@
     #menu .now i.fresh { background: #fff }
     #menu .now i.soft { background: #f6b04a }
     #menu .now i.icy { background: #7fd4f5 }
-    #menu .small { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 18px 0 0 -12px }
+    #menu .small { position: relative; display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 14px 0 0 -12px; padding-top: 12px }
     #menu .small button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 7px 12px; font-size: 15px; font-weight: 500; --face: #0000; --edge: #0000 }
     #menu .small .glyph { width: 20px; height: 20px; opacity: 0.75 }
-    /* The other pages: the settings, and whatever there is to read. */
-    #menu .settings { display: flex; flex-direction: column; width: 880px; height: min(100%, 680px); border-radius: 16px; overflow: hidden; background: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 24px 70px #0c0a2ccc }
-    #menu header { display: flex; align-items: center; gap: 14px; padding: 18px 24px 16px; border-bottom: 1px solid var(--line) }
-    #menu .leave { margin-left: -6px; width: 44px; height: 44px; padding: 0; border-radius: 50%; --face: #fff4dc14 }
-    #menu .tabs { display: flex; gap: 6px; padding: 0 18px; border-bottom: 1px solid var(--line) }
-    #menu header:has(+ .tabs) { border: 0; padding-bottom: 6px }
-    #menu .tabs button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 14px 10px; border-radius: 8px 8px 0 0; font-size: 15px; --face: #0000; --edge: #0000; opacity: 0.7 }
-    #menu .tabs .glyph { width: 21px; height: 21px }
-    #menu .tabs [aria-selected=true] { opacity: 1; box-shadow: inset 0 -3px 0 var(--red) }
-    #menu .tabs [aria-selected=true] .glyph { color: var(--red) }
-    #menu .list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 28px 24px; scrollbar-color: #5a56a0 #0000 }
-    #menu .row { display: flex; align-items: center; justify-content: space-between; gap: 10px 28px; min-height: 66px; padding: 13px 0; border-bottom: 1px solid #fff4dc17 }
+    /* The other pages: the settings with their names down the side, and whatever there is to read. */
+    #menu .sheet { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); padding: max(36px, 8vh, var(--t)) var(--out) 0 var(--in) }
+    #menu .sheet header { display: flex; align-items: center; gap: 14px; padding: 0 0 14px; margin-left: -10px }
+    #menu .leave { width: 44px; height: 44px; padding: 0; border-radius: 50%; --face: #fff4dc14 }
+    #menu .sheet:not(.tabbed) h2 { font-size: 34px; color: var(--cream); text-transform: none; letter-spacing: 0.01em }
+    #menu .tabbed { grid-template: auto minmax(0, 1fr) / 206px minmax(0, 1fr); column-gap: 34px }
+    #menu .tabbed .list { grid-area: 1 / 2 / 3 / 3 }
+    #menu .tabs { align-content: start; padding-top: 8px }
+    #menu .tabs button { font-size: 28px; padding: 6px 28px 8px 22px }
+    #menu .tabs .glyph { display: none }
+    #menu .list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px max(36px, var(--b)) 12px; margin-inline: -12px -14px; scrollbar-width: thin; scrollbar-color: #5a56a0 #0000; mask: linear-gradient(#000 calc(100% - 34px), #0000) }
+    #menu .row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px 28px; min-height: 68px; padding: 13px 0; border-bottom: 1px solid #fff4dc14 }
+    /* The line that is being changed lies in a little light. */
+    #menu .row::before { content: ''; position: absolute; inset: 0 -12px; border-radius: 10px; background: #fff4dc; opacity: 0; pointer-events: none; transition: opacity 0.16s }
+    #menu .row:has(:focus-visible)::before, .pad #menu .row:focus-within::before { opacity: 0.06 }
+    @media (hover: hover) { #menu .row:not(.move):hover::before { opacity: 0.04 } }
     #menu .what { flex: 1 1 200px; line-height: 1.35 }
     #menu .what span { display: block; font-weight: 600 }
     #menu small { font-size: 14px; opacity: 0.7 }
+    #menu .what small { display: block; margin-top: 2px; text-wrap: pretty }
     #menu small:empty { display: none }
-    /* One of several, side by side on one rail. */
-    #menu .choice { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; flex: 0 1 auto; max-width: 560px; padding: 3px; border-radius: 11px; background: #fff4dc12 }
-    #menu .choice button { padding: 7px 13px; border-radius: 8px; font-size: 15px; font-weight: 500; --face: #0000; --edge: #0000 }
+    /* One of several, side by side on one rail. Every control is as wide as the next, so that their edges stand in line. */
+    #menu .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; width: var(--control); padding: 3px; border-radius: 12px; background: #fff4dc12 }
+    #menu .list { --control: 316px }
+    #menu .choice button { min-height: 38px; padding: 5px 4px; border-radius: 9px; font-size: 15px; font-weight: 500; line-height: 1.2; --face: #0000; --edge: #0000 }
     #menu .choice [aria-checked=true] { --face: var(--cream); --on: var(--ink); font-weight: 600 }
-    #menu .range { display: flex; align-items: center; gap: 14px }
-    #menu output { min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums }
-    #menu input[type=range] { appearance: none; -webkit-appearance: none; width: 230px; height: 44px; margin: 0; background: none; cursor: pointer; --bar: linear-gradient(90deg, var(--red) var(--full), #fff4dc2b 0) }
-    #menu input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--bar) }
-    #menu input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--bar) }
-    #menu input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border: 0; border-radius: 50%; background: var(--cream); box-shadow: 0 2px 8px #0c0a2c }
-    #menu input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--cream); box-shadow: 0 2px 8px #0c0a2c }
-    #menu .switch { width: 54px; height: 32px; padding: 0; border-radius: 16px; --face: #fff4dc2b; --edge: #0000 }
+    /* What matters most has the whole width to itself. */
+    #menu .broad { flex-direction: column; align-items: stretch; padding: 4px 0 20px }
+    #menu .broad .what { flex: none }
+    #menu .broad .choice { width: auto; margin-top: 6px }
+    /* Many to choose from: the one that counts, an arrow to each side of it, and a mark for each of them below. */
+    #menu .stepper { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; flex: none; width: var(--control); height: 44px; border-radius: 12px; background: #fff4dc12; cursor: pointer }
+    #menu .stepper button { height: 100%; min-height: 0; padding: 0; display: grid; place-items: center; --face: #0000; --edge: #0000 }
+    #menu .stepper button .glyph { width: 20px; height: 20px }
+    #menu .stepper button:disabled { opacity: 0.25 }
+    #menu .stepper b { font-weight: 600; font-size: 15px; text-align: center; translate: 0 -3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    #menu .stepper span { position: absolute; left: 0; right: 0; bottom: 7px; display: flex; justify-content: center; gap: 4px; pointer-events: none }
+    #menu .stepper i { width: 12px; height: 3px; border-radius: 2px; background: #fff4dc33; transition: background 0.16s }
+    #menu .stepper i.on { background: var(--red) }
+    #menu .range { display: flex; align-items: center; gap: 14px; flex: none; width: var(--control) }
+    #menu output { min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600 }
+    #menu input[type=range] { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 44px; margin: 0; background: none; cursor: pointer; --bar: linear-gradient(90deg, var(--red) var(--full), #fff4dc2b 0) }
+    #menu input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--bar) }
+    #menu input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--bar) }
+    #menu input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border: 0; border-radius: 50%; background: var(--cream); box-shadow: 0 2px 8px #0c0a2c }
+    #menu input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--cream); box-shadow: 0 2px 8px #0c0a2c }
+    #menu .switch { flex: none; width: 56px; height: 32px; padding: 0; border-radius: 16px; --face: #fff4dc2b; --edge: #0000 }
     #menu .switch[aria-checked=true] { --face: var(--red) }
-    #menu .switch i { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--cream); transition: translate 0.16s }
-    #menu .switch[aria-checked=true] i { translate: 22px 0 }
+    #menu .switch i { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--cream); box-shadow: 0 1px 4px #0c0a2c80; transition: translate 0.18s cubic-bezier(0.3, 1.4, 0.5, 1) }
+    #menu .switch[aria-checked=true] i { translate: 24px 0 }
     /* A finger needs more room than it looks. */
     #menu .switch::after { content: ''; position: absolute; inset: -8px }
-    #menu .cap { min-width: 92px }
+    /* The keys stand in two columns, and look like keys. */
+    #menu .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px }
+    #menu .keys .row { min-height: 60px; padding: 8px 0; gap: 12px }
+    #menu .keys .what { flex-basis: 0; font-size: 15px }
+    #menu .cap { flex: none; min-width: 52px; min-height: 40px; padding: 6px 12px; border-radius: 9px; --face: #3a3678; --edge: #fff4dc26; box-shadow: inset 0 0 0 1px var(--edge), 0 3px 0 #0a0828 }
+    #menu .cap:active { translate: 0 2px; box-shadow: inset 0 0 0 1px var(--edge), 0 1px 0 #0a0828 }
     #menu .waiting { --face: var(--red); --on: var(--ink); --edge: #0000 }
-    #menu h3 { margin: 26px 0 0; font-size: 23px }
-    #menu .list p { margin: 4px 0 4px; font-size: 15px; line-height: 1.45; opacity: 0.8 }
-    #menu .hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 12px }
-    #menu .hours button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; font-variant-numeric: tabular-nums }
+    #menu h3 { margin: 30px 0 4px; font-size: 24px; color: var(--peach) }
+    #menu .list > h3:first-child { margin-top: 6px }
+    #menu .list p { margin: 4px 0 4px; font-size: 15px; line-height: 1.45; opacity: 0.8; text-wrap: pretty }
+    #menu .hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px }
+    #menu .hours button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; font-size: 17px; font-variant-numeric: tabular-nums }
     #menu .hours .glyph { width: 20px; height: 20px; color: var(--gold) }
     #menu .how { flex: 0 1 auto; text-align: right }
-    #menu .how b { display: inline-block; font-weight: 600; color: #ffb27a }
+    #menu .how b { display: inline-block; font-weight: 600; color: var(--peach) }
     #menu .how b::first-letter { text-transform: uppercase }
-    #menu .move output { min-width: 2.6em; color: var(--gold); font-weight: 600 }
+    #menu .move output { min-width: 2.6em; color: var(--gold) }
     #menu .line { padding: 9px 0 11px; min-height: 0 }
     #menu .line small { line-height: 1.4 }
     #menu .told { min-height: 1.4em; margin: 10px 0 0; color: var(--gold); opacity: 1 }
@@ -209,44 +241,58 @@
     #menu .digits button { padding: 8px 0 }
     #menu .row:has(.digits) { flex-wrap: wrap }
     #menu .row > button { white-space: nowrap }
-    #menu .reset { margin-top: 20px; font-size: 15px }
-    #menu .button-row { justify-content: flex-start }
-    @media (pointer: coarse) { #menu :is(.settings button:not(.switch), .choice button) { min-height: 44px } }
-    @media (max-width: 640px) {
-      #menu { padding-inline: 10px }
-      #menu .settings { height: 100% }
-      #menu header { padding: 14px 16px 12px }
-      #menu h2 { font-size: 28px }
-      #menu .tabs { padding: 0 8px; gap: 0 }
-      #menu .tabs button { flex: 1; flex-direction: column; gap: 3px; min-width: 0; padding-inline: 2px; font-size: 12px }
-      #menu .list { padding-inline: 16px }
+    #menu .reset { margin-top: 24px; font-size: 15px }
+    #menu .button-row { justify-content: flex-start; border: 0; padding-bottom: 0 }
+    #menu .button-row + .reset { margin-top: 10px }
+    @media (pointer: coarse) { #menu :is(.sheet button:not(.switch, .stepper *), .choice button) { min-height: 44px } }
+    /* A window that is not so wide has less room beside the names. */
+    @media (max-width: 1000px) {
+      #menu { --in: max(30px, var(--l)); --out: max(52px, var(--r)) }
+      #menu .tabbed { grid-template-columns: 150px minmax(0, 1fr); column-gap: 24px }
+      #menu .tabs button { font-size: 23px; padding: 5px 20px 7px 16px }
+      #menu .list { --control: 270px }
+      #menu .choice button { font-size: 14px }
+      #menu .stepper { grid-template-columns: 40px minmax(0, 1fr) 40px }
+    }
+    /* A tall and narrow one has the names over the page. */
+    @media (max-width: 700px) {
+      #menu { --in: max(18px, var(--l)); --out: max(18px, var(--r)) }
+      #menu .wash { width: calc(100vw + 90px) }
+      #menu .first { padding-right: 40px }
+      #menu .tabbed { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) }
+      #menu .tabbed .list { grid-area: 3 / 1 / 4 / 2 }
+      #menu .tabs { display: flex; gap: 0; margin: 0 0 14px; padding: 0 }
+      #menu .tabs button { flex: 1; display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 6px 2px 8px; font: 600 12px Inter, system-ui, sans-serif }
+      #menu .tabs .glyph { display: block; width: 21px; height: 21px }
       #menu .row { flex-wrap: wrap }
       #menu :is(.choice-row, .range-row) .what { flex-basis: 100% }
-      #menu .choice { max-width: none; justify-content: flex-start }
-      #menu .range, #menu .range input { flex: 1 }
+      #menu .list { --control: 100% }
+      #menu .keys { grid-template-columns: 1fr }
       #menu :is(.key-row, .switch-row) .what { flex-basis: 0 }
+      #menu .broad .choice { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr) }
     }
     /* All of the first page has to be seen at once, or nobody knows that there is more of it. */
-    @media (max-height: 760px) { #menu .big button { font-size: 29px; padding-block: 5px 7px } #menu .tiles button { min-height: 72px; gap: 5px } #menu .tiles { margin-top: 16px } #menu .small { margin-top: 12px } #menu .first header { padding-bottom: 10px } }
+    @media (max-height: 820px) { #menu .big button { font-size: 29px; padding-block: 5px 7px } #menu .tiles { margin-top: 14px; padding-top: 10px } #menu .tiles button { min-height: 42px } #menu .small { margin-top: 8px; padding-top: 8px } #menu .first header { padding-bottom: 10px } #menu .tabs button { font-size: 25px } }
     @media (max-height: 560px) {
-      #menu .first { display: grid; grid-template: auto auto auto / minmax(0, 0.8fr) minmax(0, 1fr); align-content: center; column-gap: 26px; width: min(100vw, 840px); padding: max(12px, env(safe-area-inset-top)) 60px max(10px, env(safe-area-inset-bottom)) max(34px, env(safe-area-inset-left)) }
-      #menu .wash { width: calc(min(100vw, 840px) + 60px) }
-      #menu .first header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; padding: 0 0 6px }
-      #menu .first p { margin: 0 }
-      #menu .big { align-content: center; gap: 0; margin-left: -14px }
-      #menu .big button { min-height: 44px; padding: 5px 24px 7px 14px; font-size: 25px }
-      #menu .tiles { align-self: center; gap: 8px; margin: 0 }
-      #menu .tiles button { min-height: 74px; font-size: 13px; gap: 4px }
-      #menu .fresh::before { right: 4px }
-      #menu .apart { grid-column: 1 / -1; margin-top: 8px }
-      #menu .apart button { min-height: 44px; font-size: 14px }
-      #menu .small { grid-column: 1 / -1; gap: 0 2px; margin: 6px 0 0 -10px }
+      #menu.first { --wide: 840px }
+      #menu .first { display: grid; grid-template: auto auto auto / minmax(0, 0.8fr) minmax(0, 1fr); align-content: safe center; column-gap: 26px; padding-block: max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)) }
+      #menu .first header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; padding: 0 0 6px }
+      #menu .first p, #menu .now { margin: 0 }
+      #menu .big { align-content: start; gap: 0; margin-left: -14px }
+      #menu .first .big button { min-height: 44px; padding: 5px 24px 7px 14px; font-size: 25px }
+      #menu .tiles { align-self: start; margin: 0; padding: 0 }
+      #menu .tiles::before { content: none }
+      #menu .tiles button { min-height: 44px; font-size: 15px }
+      #menu .small { grid-column: 1 / -1; gap: 0 2px; margin: 4px 0 0 -10px; padding-top: 4px }
       #menu .small button { min-height: 44px; padding: 5px 10px; font-size: 14px }
-      #menu:not(.first) { padding-block: max(8px, env(safe-area-inset-top)) }
-      #menu .settings header { padding-block: 6px }
-      #menu .settings h2 { font-size: 25px }
-      #menu .settings .tabs button { min-height: 44px }
+      #menu .sheet { padding-top: max(10px, env(safe-area-inset-top)) }
+      #menu .sheet header { padding-bottom: 6px }
+      #menu .sheet:not(.tabbed) h2 { font-size: 26px }
+      #menu .tabs { gap: 0; padding: 0 }
+      #menu .tabs button { font-size: 22px }
+      #menu .row { min-height: 58px; padding: 9px 0 }
     }
+    @media (max-height: 560px) and (max-width: 1000px) { #menu.sheet { --wide: 100vw } #menu .wash { width: calc(min(var(--wide), 100vw) + 40px) } #menu.first .wash { width: min(var(--wide), 100vw + 60px) } #menu .sheet { padding-right: max(24px, var(--r)) } }
     #wardrobe { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 660px); background: radial-gradient(circle at 28% 42%, #8b93e4, #4b48a8 42%, #1b1850 100%); opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
     #wardrobe button { position: relative; border-radius: 12px; padding: 8px 14px; min-height: 44px }
     #wardrobe [aria-pressed=true]:not(.dab) { --face: var(--cream); --on: var(--ink); --edge: #0000 }
@@ -591,10 +637,10 @@
     
     @media (max-height: 500px) { #map .explored { top: 12px } #map .explored b { font-size: 21px } #map .explored span { font-size: 12px; max-width: 190px } }
     /* Something new is on it. */
-    #icons.new .disc::before, #menu .fresh::before { content: ''; position: absolute; right: -5px; top: -5px; width: 15px; height: 13px; border-radius: 58% 42% 55% 45%; background: #ff5a2e; box-shadow: 0 0 0 2px #fff4dc }
-    #menu .fresh::before { right: 14px; top: 6px }
-    #menu .total { font-size: 26px; letter-spacing: -0.02em }
-    #menu .part .bar { flex: none; width: min(38%, 260px); height: 10px; border-radius: 5px; background: #0c0a2ca0; overflow: hidden }
+    #icons.new .disc::before, #menu button.fresh::before { content: ''; position: absolute; right: -5px; top: -5px; width: 15px; height: 13px; border-radius: 58% 42% 55% 45%; background: #ff5a2e; box-shadow: 0 0 0 2px #fff4dc }
+    #menu button.fresh::before { right: 14px; top: 6px }
+    #menu .total { font-size: 32px; color: var(--cream); letter-spacing: -0.02em }
+    #menu .part .bar { flex: none; width: min(38%, 260px); height: 8px; border-radius: 4px; background: #fff4dc26; overflow: hidden }
     #menu .part .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ff5a2e, #ffb65a) }
     #menu .names { margin-top: 4px; opacity: 0.85 }
     #menu .flights { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px }
@@ -841,14 +887,15 @@
     :is(#news, #trick).on ~ #result { opacity: 0 }
     #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none }
     /* The board of records. The game can be seen behind it, because it goes on. */
-    #ledger { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #12103a40; opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
-    #ledger.halts { background: #12103acc }
-    #ledger .panel { display: flex; flex-direction: column; width: 900px; max-width: 100%; height: min(100%, 640px); border-radius: 16px; overflow: hidden; background: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 24px 70px #0c0a2ccc }
-    #ledger header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 14px 26px; border-bottom: 1px solid var(--line) }
+    #ledger { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: stretch start; opacity: 0; transition: opacity 0.18s; user-select: none; -webkit-user-select: none }
+    #ledger.halts { background: linear-gradient(90deg, #0c0a2c99, #0c0a2c1a 85%) }
+    #ledger .wash { position: absolute; left: 0; top: -3vh; width: min(1040px, 100vw + 60px); height: 106vh; background: linear-gradient(90deg, #12103a 55%, #1b1850); clip-path: var(--stroke) }
+    #ledger .panel { position: relative; display: flex; flex-direction: column; min-height: 0; width: min(1040px, 100vw); padding: max(36px, 8vh, env(safe-area-inset-top)) max(84px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(50px, env(safe-area-inset-left)) }
+    #ledger header { display: flex; align-items: center; gap: 14px; padding: 0 0 14px }
     #ledger :is(h2, h3, h4, p) { margin: 0 }
-    #ledger h2 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em }
-    #ledger h3 { font-size: 23px; font-weight: 600 }
-    #ledger h4 { padding: 14px 12px 6px; font-size: 14px; font-weight: 600; opacity: 0.7 }
+    #ledger h2 { font-size: 34px }
+    #ledger h3 { font-size: 28px }
+    #ledger h4 { padding: 18px 12px 6px; font-size: 14px; font-weight: 600; color: #ffb27a }
     #ledger button { position: relative; border-radius: 10px; padding: 9px 16px }
     #ledger .disc { width: 44px; height: 44px; padding: 0; border-radius: 50%; --face: #fff4dc14 }
     #ledger .both { flex: 1; min-height: 0; display: grid; grid-template-columns: 310px minmax(0, 1fr) }
@@ -876,8 +923,7 @@
     #ledger .forget { flex: none; font-size: 14px }
     @media (pointer: coarse) { #ledger button { min-height: 44px } }
     @media (max-width: 700px) {
-      #ledger { padding: 10px }
-      #ledger .panel { height: 100% }
+      #ledger .panel { padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right)) }
       #ledger :is(td, th):last-child { display: none }
       #ledger section { padding-inline: 14px }
     }
@@ -886,8 +932,8 @@
       #ledger nav { border: 0; border-bottom: 1px solid var(--line) }
     }
     @media (max-height: 500px) {
-      #ledger { padding-block: 8px }
-      #ledger header { padding-block: 6px 8px }
+      #ledger .panel { padding-left: max(30px, env(safe-area-inset-left)); padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); padding-right: max(24px, env(safe-area-inset-right)) }
+      #ledger header { padding-block: 0 6px }
       #ledger h2 { font-size: 23px }
       #ledger .both { grid-template-columns: 270px minmax(0, 1fr) }
       #ledger section { padding-block: 10px }
@@ -1051,7 +1097,7 @@
     /* It has one weight, which is a little lighter than the logo, so it gets a thin coat more. Names stand in capitals, as the logo does. */
     :is(#turn, .mountain, .trip, .going, #found, #trick, #grand, #result, #map .explored) b, :is(#menu, #ledger, #talk, #book, #after) h2, #menu .big button, #start .how button:not(.quiet), #speed { -webkit-text-stroke: 0.014em }
     #speed small, #start .how small { -webkit-text-stroke: 0 }
-    :is(.mountain, .trip, .going) b, #menu .first h2 { text-transform: uppercase; letter-spacing: 0.035em }
+    :is(.mountain, .trip, .going) b, #menu :is(.first, .tabbed) h2 { text-transform: uppercase; letter-spacing: 0.035em }
     :focus-visible { outline: 2px solid #ffd257 !important; outline-offset: 2px }
     button:focus-visible { outline-offset: 2px }
     .pad button:focus { outline: 3px solid #ffd257 !important; outline-offset: 2px }
@@ -1124,6 +1170,7 @@
   <link rel="modulepreload" href="music.js" />
   <link rel="modulepreload" href="pubs.js" />
   <link rel="modulepreload" href="quality.js" />
+  <link rel="modulepreload" href="throng.js" />
   <link rel="modulepreload" href="mode.js" />
   <link rel="modulepreload" href="progress.js" />
   <script type="module" src="words.js"></script>

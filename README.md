@@ -133,6 +133,8 @@ how the picture is drawn, how loud everything is, how the camera turns, and whic
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
 **Custom**, under Graphics, lists every effect by its usual name, from anti-aliasing to vignette, and each can be switched on or off.
 **Field of view** is under Camera.
+**Other skiers**, under Game, says how many people are on the runs and at the lifts: none, a few, some or a crowd. When you ski together, the
+lifts are equally busy for everybody, and only the runs follow your own choice.
 **Show frames per second**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
 
 A browser holds the sound back until you click or press a key once.
@@ -478,6 +480,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   each of them is follows from the shared clock alone, so friends see the same people without a word about them. Nobody comes or goes
   while you look. `knock` puts one of them down for some seconds, and they catch up afterwards. A change that puts anybody
   elsewhere needs a new `VERSION`.
+- `public/throng.js` says how much of that crowd is there for each choice of **Other skiers**. Whoever sees fewer people sees some of those that the others see.
 - `public/contact.js` knows when two people touch, how hard, and when somebody has to be left in peace. `public/clash.js` lets that happen to
   you, the crowd and your friends. Everybody decides for themselves whether they fall, and says so with `OPEN` in `public/flags.js`, so
   nothing happens with an older version of the game or of the server. `public/dolls.js` throws everybody else about, also those who only stand there.

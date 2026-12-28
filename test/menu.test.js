@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { stepped } from '../public/menu.js'
+import { onRail, stepped } from '../public/menu.js'
 import { read, repeater, sideways, updown } from '../public/pads.js'
 
 const at = (x, y, down = []) =>
@@ -40,4 +40,11 @@ test('what is held counts once, and after a moment again and again', () => {
   assert.equal(n, 1 + 7)
   assert.equal(nudge(0, 1000), 0)
   assert.equal(nudge(-1, 1010), -1)
+})
+test('a few short words stand side by side, and anything longer or more has arrows', () => {
+  const all = (...texts) => texts.map((t, i) => [i, t])
+  assert.ok(onRail(all('Left on my screen', 'The skier’s left')))
+  assert.ok(onRail(all('Close', 'Far', 'Drone')))
+  assert.ok(!onRail(all('Everyone', 'Only computer skiers', 'No one')))
+  assert.ok(!onRail(all('30', '60', '120', '144')))
 })

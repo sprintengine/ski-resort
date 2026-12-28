@@ -2,6 +2,7 @@
 import { again } from './lessons.js'
 import { PARTS, picksOf, STEPS } from './quality.js'
 import { settings } from './settings.js'
+import { USUAL } from './throng.js'
 import './keys.js'
 
 const { desktop, document } = globalThis,
@@ -14,6 +15,7 @@ settings
     // `auto` is not a quality, so whoever looks it up finds none and works one out.
     options: ['auto', 'phone', 'low', 'medium', 'high', 'very', 'ultra', 'custom'],
     default: 'auto',
+    broad: true,
     here: true,
   })
   .add({
@@ -132,6 +134,13 @@ settings
   })
   .add({ id: 'camera.invert', tab: 'Camera', type: 'switch', default: false })
   .add({ id: 'camera.mirror', tab: 'Camera', type: 'switch', default: false })
+  .add({
+    id: 'game.people',
+    tab: 'Game',
+    type: 'choice',
+    options: ['none', 'few', 'some', 'many'],
+    default: USUAL,
+  })
   .add({
     id: 'game.free',
     tab: 'Game',
