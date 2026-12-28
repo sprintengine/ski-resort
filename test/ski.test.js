@@ -452,6 +452,16 @@ test('of all the skis there are, the wider ones come further round in deep snow'
   assert.ok(round.at(-1).way > round[0].way * 1.12, JSON.stringify(round))
   assert.ok(round[3].way > round[2].way && round[4].way > round[3].way, JSON.stringify(round))
 })
+test('racing skis are the fastest on a run and the slowest in deep snow', () => {
+  const tops = (piste) => SKIS.map((_, i) => ski(slope(0.35, piste), {}, 25, 14, [], i).v.length()),
+    racing = SKIS.findIndex((s) => s.name === 'Racing'),
+    wide = SKIS.findIndex((s) => s.name === 'Powder'),
+    [run, deep] = [tops(1), tops(0)]
+  assert.equal(Math.max(...run), run[racing])
+  assert.equal(Math.min(...deep), deep[racing])
+  assert.equal(Math.max(...deep), deep[wide])
+  assert.ok(deep[wide] > deep[racing] * 1.1 && deep[wide] < Math.min(...run) * 0.9, `${run} and ${deep}`)
+})
 test('a run, a road and bare rock are not deep', () => {
   const deep = (world) => ski(world, {}, 1, 10).deep
   assert.equal(deep(slope(0.3, 1)), 0)
