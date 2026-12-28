@@ -48,6 +48,18 @@ test('it stays over the ground, lands where it said, and goes away again', () =>
         if (!call) assert.ok(hypot(was.x, was.z) > 200)
       }
 })
+test('whoever it brings looks the way that they are going to ski all along, so nothing swings round', () => {
+  for (const world of [flat, hill])
+    for (const yaw of ways) {
+      const f = flight(world, { x: 0, z: 0, yaw })
+      for (let t = 0; t < f.out; t += 0.1) assert.ok(off(f.at(t).yaw, yaw) < 0.8, `it looks elsewhere at ${t}`)
+      // It leaves without crossing in front of them.
+      for (let t = f.out; t < f.gone; t += 0.1) {
+        const h = f.at(t)
+        assert.ok((h.x * cos(yaw) - h.z * sin(yaw)) * f.pad.side < 0, `it is on their other side at ${t}`)
+      }
+    }
+})
 test('somebody gets out once it has landed, and gets in before it leaves', () => {
   const to = flight(flat, { x: 0, z: 0 }),
     away = flight(flat, { x: 0, z: 0 }, { call: true })
