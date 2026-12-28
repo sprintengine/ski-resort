@@ -147,23 +147,26 @@ export function follow(l, me, dt, away, by) {
 }
 
 // They are shown until they have been finished once, or put away. An address that ends in ?lessons shows them again.
+// The pages before them, see primer.js, are remembered on their own, so that whoever finished the lessons long ago sees those once as well.
 const KEY = 'lessons'
-export function wanted(search = globalThis.location?.search, store) {
+export const PRIMER = 'primer'
+export function wanted(search = globalThis.location?.search, store, key = KEY) {
   if (new URLSearchParams(search).has('lessons')) return true
   try {
-    return (store || localStorage).getItem(KEY) !== 'done'
+    return (store || localStorage).getItem(key) !== 'done'
   } catch {
     return true
   }
 }
-export function finished(store) {
+export function finished(store, key = KEY) {
   try {
-    ;(store || localStorage).setItem(KEY, 'done')
+    ;(store || localStorage).setItem(key, 'done')
   } catch {} // a private window may not remember anything
 }
-// Forgets that they are over.
+// Forgets that all of them are over.
 export function again(store) {
   try {
     ;(store || localStorage).setItem(KEY, '')
+    ;(store || localStorage).setItem(PRIMER, '')
   } catch {}
 }

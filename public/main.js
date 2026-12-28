@@ -54,7 +54,7 @@ import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
 import { lean, row, stays, steer, thumbs, thumbTo, tip as caption } from './touch.js'
 import { inUse, pad } from './pads.js'
-import { wanted } from './lessons.js'
+import { finished, PRIMER, wanted } from './lessons.js'
 import './options.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
@@ -267,14 +267,16 @@ function climb(next) {
 let thrownOut = known?.at // when the browser last threw the page out, which is remembered for a while
 const note = (running) => room && headroom.save(remembered, room, running, thrownOut)
 // How many seconds one picture takes, all of it. A card draws when it likes, and only has to be done once somebody reads a dot.
-const dot = new Uint8Array(4)
+const dot = new Uint8Array(4),
+  finish = () => {
+    const c = gl.getContext()
+    c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, dot)
+  }
 function costs() {
-  const c = gl.getContext(),
-    done = () => c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, dot)
-  done()
+  finish()
   const from = performance.now()
   draw()
-  done()
+  finish()
   return (performance.now() - from) / 1000
 }
 addEventListener('resize', size)
@@ -1500,9 +1502,32 @@ const looking = () =>
     : touch.on
       ? 'Drag on the right to look around. The map and the camera are in the menu'
       : `Look around with the <b>${settings.get('camera.mouse') ? 'mouse' : 'arrow keys'}</b>. <b>C</b> changes the view, <b>P</b> takes out a camera, and <b>Escape</b> has the map and the menu`
-let lessons = null
+let lessons = null,
+  primer = null // the pages with the controls, before the first run
+// Shows the controls while the skier waits. The lessons come after it, but not for whoever skips it.
+async function introduce() {
+  const { primer: show } = await import('./primer.js')
+  pause.close()
+  letGo()
+  primer = show({
+    kind: hero.kind,
+    end(skipped) {
+      primer = null
+      finished(undefined, PRIMER)
+      if (skipped) {
+        finished()
+        lessons?.close()
+      }
+      setOff()
+      moveOn()
+      teach().catch(noLessons)
+    },
+  })
+  if (still()) standStill()
+}
+const noLessons = (e) => console.warn('The game is playing without its lessons:', e.message)
 const teach = async () => {
-  if (!wanted()) return
+  if (lessons || !wanted()) return
   const { teacher } = await import('./teacher.js')
   lessons = teacher(() => {
     lessons = null
@@ -1552,7 +1577,7 @@ function hint(sec) {
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
   // The menu and the records listen for themselves, and say so when they have used a key.
-  if (!playing || pause.on || glass.on || errands.on || board.holds || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
+  if (!playing || pause.on || primer || glass.on || errands.on || board.holds || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
   if (photo) return photoKey(e, code)
   if (fate && !map) {
@@ -1864,7 +1889,7 @@ let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
 let resting = false // during a break
-const waits = (starts = race.holds) => !!(map || pause.on || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
+const waits = (starts = race.holds) => !!(map || pause.on || primer || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
 const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
 settings.on('camera.view', () => document.body.classList.toggle('drone', view.now === 'drone'))
@@ -2124,7 +2149,7 @@ document.addEventListener('visibilitychange', () => {
   level({ still: document.hidden || !!stopped, away: document.hidden && document.documentElement.classList.contains('coarse') })
 })
 addEventListener('pagehide', () => playing && note(false))
-const still = () => (pause.on || glass.on) && !net
+const still = () => (pause.on || primer || glass.on) && !net
 function standStill() {
   if (stopped) return
   stopped = performance.now()
@@ -2183,7 +2208,7 @@ settings.on(
   },
   false,
 )
-settings.on('game.lessons', () => playing && !lessons && teach(), false)
+settings.on('game.lessons', () => playing && !primer && introduce().catch(noLessons), false)
 // A browser that leaves the full screen on Escape keeps the key to itself. One press is meant to do both.
 document.addEventListener('fullscreenchange', () => {
   const mine = shrunk
@@ -2193,15 +2218,27 @@ document.addEventListener('fullscreenchange', () => {
   else if (!waits(false)) pause.open()
 })
 if (globalThis.desktop) addEventListener('blur', () => playing && !net && !waits(false) && pause.open())
-function begin(name) {
+// Where a chairlift ends, the day begins on it, just before you get off.
+const comesUp = () => rides?.arrive(me, seconds()),
+  introduces = () => wanted(undefined, undefined, PRIMER),
+  setOff = () => {
+    if (delayed) comesUp()
+    delayed = false
+  }
+let delayed = false // whether that waits until they can see it, because the lifts go on for the others meanwhile
+async function begin(name) {
   playing = true
   myName = name
   deeds.again()
   deeds.presence(`Skiing at ${area().name}`)
-  resume ? goOn() : standAt(first)
+  if (resume) goOn()
+  else {
+    standAt(first)
+    delayed = !!net
+    if (!delayed) comesUp()
+  }
   glass.awake(true)
   intro = performance.now() + 8e3
-  teach().catch((e) => console.warn('The game is playing without its lessons:', e.message))
   const hello = !free() && trek.welcome(first)
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
@@ -2229,13 +2266,17 @@ function begin(name) {
     })
   }
   // The first frame is the slowest. It is drawn here, behind the model, and not in play.
-  last = performance.now()
+  const drawing = (last = performance.now())
   frame(last)
   if (hand) {
     drawAll()
     if (!known && climbing) climb(headroom.probed(room, 1000 * Math.min(...[0, 1, 2, 3].map(costs).slice(2))))
     note(true)
   }
+  finish() // a card may still be busy with it
+  await (introduces() ? introduce() : teach()).catch(noLessons)
+  if (!net) baseAt += (stopped || performance.now()) - drawing // or the chair would be at the top by now
+  if (!primer) setOff()
   gl.setAnimationLoop(tick)
   if (wish.has('sandbox')) import('./sandbox.js').then((m) => m.sandbox(window.G, paint)).catch(console.error)
 }
@@ -2265,9 +2306,10 @@ function drawAll() {
 }
 // start.js calls this once a mountain has been chosen and is ready.
 export async function play({ name, together: company }) {
+  if (introduces()) await import('./primer.js').catch(() => {}) // nobody waits for it once the day has begun
   baseAt = performance.now() // the day begins now, however long the title was up
   if (company) await together(name)
-  begin(name)
+  await begin(name)
   intro = Math.max(intro, notice.until + 8e3)
 }
 
