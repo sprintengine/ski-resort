@@ -61,8 +61,9 @@ test('every queue lies on snow that is as good as level, clear of everything, wi
         assert.ok(slope(x, z) < 0.62, `${name(l)}, ${s} m back: strangers come down ${slope(x, z)}`)
         assert.ok(!inHouse(x, z), `${name(l)}, ${s} m back: strangers come through a house`)
       }
-    const on =
-      [...rails(l.lanes, gate, mouth)].filter(([x, z]) => runs.on(x, z, 120)).length / [...rails(l.lanes, gate, mouth)].length
+    // The first few metres go right up to the station, wherever that stands.
+    const queue = [...rails(l.lanes, l.lanes[0].far[3], mouth)],
+      on = queue.filter(([x, z]) => runs.on(x, z, 120)).length / queue.length
     assert.ok(on <= 0.52, `${name(l)}: ${on} of the queue is in the way of a run`)
   }
 })
@@ -93,7 +94,7 @@ const from = (door, d, a, speed, w = world) => {
   return me
 }
 const flat = { ...world, height: () => 0, normal: () => [0, 1, 0], wall: () => null, runs: [], clear: () => true, B: null }
-const flatDoor = () => W.doorOf(loops.find((l) => l.lanes[0].mouth === 3).lanes)
+const flatDoor = () => W.doorOf(loops.find((l) => l.lanes[0].mouth === 4).lanes)
 
 test('whoever asks for a lift gets in from any side in front, at any speed that it is offered at, and glides to the mouth without crossing a rope or a wall', async () => {
   let all = 0,

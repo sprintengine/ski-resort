@@ -6,7 +6,7 @@ import { AREAS } from '../public/areas.js'
 import { at, BEGINNER, course, EXPERT, LEVELS, past, person, populate, swerve } from '../public/crowd.js'
 import { readVillage, solids } from '../public/houses.js'
 import { coarse } from '../public/maps.js'
-import { filled, gateAt, lane, mouthAt, spot } from '../public/queue.js'
+import { filled, lane, mouthAt, spot } from '../public/queue.js'
 import { plan } from '../public/rides.js'
 import { runOf } from '../public/stream.js'
 import { trace, unpackFar } from '../public/unpack.js'
@@ -46,7 +46,8 @@ for (const { id, data, stops } of AREAS.filter((a) => a.data && !a.hidden))
       const [a, b] = lanes
       let all = 0,
         busy = 0
-      for (let s = gateAt(a); s <= mouthAt(a); s++)
+      // The first few metres go right up to the station, wherever that stands.
+      for (let s = a.far[3]; s <= mouthAt(a); s++)
         for (const o of [-2.2, 0, 2.2]) {
           const [p, q] = [spot(a, s), spot(b, s)]
           all++

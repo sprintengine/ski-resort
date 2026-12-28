@@ -174,13 +174,13 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
     o.p.across[1] = X[1] / l
   }
   // How many seconds it is until it is somebody's turn to be at the end of the queue.
-  const until = (q, { p }) => comesIn(p, q.now())
+  const until = (q, { p, lane }) => comesIn(p, q.now(), lane)
   // A place in the queue of a lift for somebody who can be there in `takes` seconds or later, or nothing. The place is taken from then on.
   function claim(n, takes, outfit, waits = WAITS, only = null) {
     const q = list[n]
     let best = null
     for (const l of only ? [only] : q.lanes)
-      for (const { p, left } of coming(q.now(), l.side, Math.min(AHEAD, takes + waits), q.hours)) {
+      for (const { p, left } of coming(q.now(), l, Math.min(AHEAD, takes + waits), q.hours)) {
         if (left < takes || (best && left >= best.left)) continue
         const name = named(p, l.side)
         if (q.who.has(name) || (left < WAY && shown(n, l, p))) continue
@@ -318,12 +318,12 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
         q.lanes.forEach((l, i) => {
           // Whoever could not appear anywhere without being noticed does not turn up at the end of the queue either.
           if (!anew)
-            for (const { p, left } of coming(q.now(), l.side, SURE, q.hours)) {
+            for (const { p, left } of coming(q.now(), l, SURE, q.hours)) {
               const name = named(p, l.side)
               if (left > 0 && !q.who.has(name) && !on.get(`${n} ${p.came} ${p.after} ${i}`)?.in && seen(q.x, q.z) > 0) q.who.set(name, null)
             }
           if (!q.ways[i].length) return
-          for (const { p: c, left } of coming(q.now(), l.side, OFTEN, q.hours)) {
+          for (const { p: c, left } of coming(q.now(), l, OFTEN, q.hours)) {
             if (q.who.has(named(c, l.side))) continue // somebody else has their place
             const luck = (k) => chance(c.came * 2 + (l.side > 0 ? 1 : 0), 80 + k, c.after + n * 7),
               ways = c.late && q.ways[i].lit.length ? q.ways[i].lit : q.ways[i],

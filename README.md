@@ -136,9 +136,13 @@ It begins at 60, because more than that is a lot more work and hardly anybody se
 
 A browser holds the sound back until you click or press a key once.
 
-The first time that you ski, short lessons show these moves one at a time, with the control that you are using. Each one goes once
-you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. The settings can
-show them again, and so does an address with `?lessons` in it.
+Before you ski for the first time, three pages show the controls that you are using, and the mountain waits until you have read them. **Skip**
+or Escape leaves them out, and the lessons after them too. Where a day begins at the top of a chairlift, such as on the Lauberhorn, you
+come up on the chair for its last seconds and get off.
+
+After that, short lessons show these moves one at a time, with the control that you are using. Each one goes once
+you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. **Replay the tutorial** in the settings
+shows the pages and the lessons again, and so does an address with `?lessons` in it.
 
 The camera looks along the run by itself, and along the road in a village. If you turn it to the side, it comes back once you are moving.
 Off the runs it stays where you point it, and pushing on takes you there. If you go another way for a while, it follows you. Trees that

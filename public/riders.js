@@ -191,10 +191,11 @@ function skis(o) {
       ...{ at: copy(J.skiAt[0]), along: copy(J.skiDir[0]), up: copy(J.skiUp[0]) },
     },
     walks = afoot(o, UPRIGHT, SHOULDERED),
+    stands = { hip: copy(walks.hip), dir: copy(walks.dir), foot: walks.foot.map(copy), toe: walks.toe.map(copy) },
     pair = SIDES.map((s) => ({ at: copy(walks.at).addScaledVector(walks.up, -s * 0.012), up: copy(walks.up).multiplyScalar(-s) })),
     along = copy(walks.along),
-    much = lifted(carry),
-    body = limbs(picksUp(k, walks, carry))
+    much = rises(0.62, 0.96, carry),
+    body = limbs(stepsOut(k, walks, stands, carry))
   body.skiAt = J.skiAt.map((v, i) => v.lerp(pair[i].at, much))
   body.skiDir = J.skiDir.map((v) => v.lerp(along, much).normalize())
   body.skiUp = J.skiUp.map((v, i) => {
@@ -341,18 +342,38 @@ function onChair() {
 // Somebody on their own feet who has what they ride in their hands. `held` and `borne` say how, for whoever stands and for whoever walks: where
 // it is, which way it points, which way its top looks, where the right hand holds it and where that hand points.
 function afoot({ pole = 0, stride = 0 }, held, borne) {
-  const a = stride * Math.PI * 2,
-    step = pole * Math.cos(a),
-    [at, along, up, hand, hold] = held.map((v, i) => V(...v).lerp(V(...borne[i]), pole))
+  const swing = Math.cos(stride * Math.PI * 2),
+    // They are lowest while both feet are down, and rise over the leg that they stand on.
+    rise = 0.5 - 0.5 * Math.cos(stride * Math.PI * 4),
+    over = Math.sin(stride * Math.PI * 2),
+    [at, along, up, hand, hold] = held.map((v, i) => V(...v).lerp(V(...borne[i]), pole)),
+    legs = SIDES.map((s) => step(stride + (s > 0 ? 0 : 0.5)))
+  // What is on the shoulder goes up and down with it.
+  for (const v of [at, hand]) v.add(V(0.025 * over * pole, (0.03 * rise - 0.03) * pole, 0))
   return {
-    ...{ hip: V(0.03 * (1 - pole), 0.93 - 0.02 * Math.abs(step), 0), dir: V(-0.02 * (1 - pole), 1, 0.1 + 0.05 * pole).normalize(), turn: 0 },
+    hip: V(0.03 * (1 - pole) + 0.03 * over * pole, mix(0.93, 0.875 + 0.035 * rise, pole), 0),
+    dir: V(-0.02 * (1 - pole) - 0.02 * over * pole, 1, 0.1 + 0.06 * pole).normalize(),
+    turn: 0.13 * swing * pole, // the shoulders go against the legs
     ...{ at, along: along.normalize(), up: up.normalize(), sole: V(0, 1, 0) },
-    foot: SIDES.map((s) => V(s * 0.12, 0.085 + 0.12 * pole * Math.max(0, -s * Math.sin(a)), s * 0.27 * step + (1 - pole) * s * 0.03)),
-    toe: SIDES.map((s) => V(s * 0.2, -0.4 * pole * Math.max(0, -s * Math.cos(a)), 1).normalize()),
+    foot: SIDES.map((s, i) => V(s * mix(0.12, 0.095, pole), 0.085 + legs[i].y * pole, mix(s * 0.03, legs[i].z, pole))),
+    toe: SIDES.map((s, i) => V(s * 0.16, legs[i].tip * pole, 1).normalize()),
     look: V(0.12 * (1 - pole), -0.02, 1).normalize(),
-    hand: [hand, V(0.27, 0.93, 0.1 - 0.22 * step)],
-    hold: [hold, V(0.1, -1, 0.2)],
+    hand: [hand, V(0.28, 0.95 + 0.07 * Math.abs(swing) * pole, 0.08 - 0.3 * swing * pole)],
+    hold: [hold, V(0.1, -1, 0.2 - 0.35 * swing * pole)],
   }
+}
+// One leg of somebody who walks, `t` steps on. For half of the time the foot stands on the snow while they go past over it: first on its heel, and
+// at the end on its toes. Then it swings to the front, with the knee bent.
+function step(t) {
+  const p = t - Math.floor(t),
+    LONG = 0.385 // metres in front of the hips and behind them, so that it stays where it is while they go on
+  if (p < 0.5) {
+    const heel = 1 - rises(0, 0.09, p),
+      off = rises(0.36, 0.5, p)
+    return { z: mix(LONG, -LONG, p * 2), y: 0.05 * off, tip: 0.32 * heel - 0.55 * off }
+  }
+  const u = p * 2 - 1
+  return { z: mix(-LONG, LONG, rises(0, 1, u)), y: 0.05 * (1 - rises(0, 0.4, u)) + 0.15 * Math.sin(Math.PI * u) ** 1.3, tip: mix(-0.55, 0.32, rises(0.1, 0.9, u)) }
 }
 // It stays on the snow until their hands are down there, and comes up with them.
 const lifted = (carry) => rises(0.4, 1, carry)
@@ -366,6 +387,44 @@ function picksUp(k, to, carry) {
   k.dir.lerp(V(0, 0.5, 0.85), down).normalize()
   k.look.lerp(V(0, -0.7, 0.7), down * 0.7).normalize()
   k.hand.forEach((h, i) => h.lerp(V(SIDES[i] * 0.2, 0.36, 0.2), down * (i ? 1 : 1 - lifted(carry))))
+  return k
+}
+// Skis come off one at a time: they push the binding down with the tip of a pole and step out of it to the side, first with one foot and then with
+// the other. With both beside the skis they bend down, put them together, and come up with them. `k` is how they stand on them, `to` how they
+// carry them, and `stands` how their legs are then.
+function stepsOut(k, to, stands, carry) {
+  const out = [rises(0.13, 0.28, carry), rises(0.33, 0.48, carry)],
+    press = [rises(0, 0.13, carry) * (1 - rises(0.15, 0.28, carry)), rises(0.19, 0.32, carry) * (1 - rises(0.35, 0.48, carry))],
+    down = rises(0.41, 0.64, carry) * (1 - rises(0.67, 0.95, carry)),
+    up = rises(0.62, 0.96, carry),
+    // They come up to their full height as soon as they begin.
+    tall = rises(0, 0.12, carry),
+    from = { foot: k.foot.map(copy), toe: k.toe.map(copy) }
+  k.hip.lerp(stands.hip, tall * 0.8)
+  k.dir.lerp(stands.dir, tall * 0.6).normalize()
+  blend(k, to, Math.min(up, 0.9999)) // `blend` would give back the other one when it is all of it
+  SIDES.forEach((s, i) => {
+    // Beside the ski, and in again once it is gone.
+    const aside = V(s * 0.33, 0.085, -0.05).lerp(stands.foot[i], up),
+      t = out[i]
+    k.foot[i].copy(from.foot[i]).lerp(aside, t)
+    k.foot[i].y += 0.15 * Math.sin(Math.PI * t) + 0.07 * Math.sin(Math.PI * up) * (i ? 1 : 0)
+    k.toe[i].copy(from.toe[i]).lerp(stands.toe[i], t).normalize()
+    k.hand[i].lerp(V(s * 0.24, 1.03, -0.3), press[i])
+    k.hold[i].lerp(V(-s * 0.05, -0.92, 0.03), press[i])
+    k.hip.x += s * 0.05 * press[i] - s * 0.07 * Math.sin(Math.PI * t)
+  })
+  if (press[0] + press[1] > 0) {
+    const most = Math.max(...press)
+    k.look.lerp(V(0, -0.75, 0.4), most * 0.6).normalize()
+    k.dir.lerp(V((press[1] - press[0]) * 0.12, 1, 0.12), most).normalize()
+  }
+  if (!down) return k
+  k.hip.y -= 0.34 * down
+  k.hip.z -= 0.24 * down
+  k.dir.lerp(V(0, 0.42, 0.9), down).normalize()
+  k.look.lerp(V(0, -0.75, 0.65), down * 0.8).normalize()
+  k.hand.forEach((h, i) => h.lerp(V(SIDES[i] * 0.13, 0.2, 0.18), down * (1 - (i ? 0.6 : 1) * up)))
   return k
 }
 // On the way to a rest they sit down in the snow behind their board.
@@ -521,6 +580,8 @@ const HANDS = {
     const sip = Math.min(1, Math.max(0, Math.sin(t * 0.7) * 3 - 1.7))
     return [V(-0.225, 1.0, 0.05), V(0.21, 1.14, 0.3).lerp(V(0.05, 1.47, 0.23), sip), V(0.8, -0.5, 0.3), V(0, 1, 0).lerp(V(0, 0.75, -0.65), sip)]
   },
+  // Hands behind the back, for whoever keeps an eye on something all day.
+  ushers: () => [V(-0.09, 0.98, -0.2), V(0.09, 0.95, -0.21), V(0.8, -0.4, 0.2), V(-0.8, -0.4, 0.2)],
   // A brush in one hand, which goes over the picture now and then, and the colours in the other.
   painting: (t) => {
     const at = Math.max(0, Math.sin(t * 0.5))
@@ -533,8 +594,17 @@ function standing({ stance = 'hips', time = 0, wave = 0, gaze = 0, nod = 0 }) {
     bow = stance === 'leaning' ? 0.16 : stance === 'wide' ? 0.12 : 0.03,
     [left, right, holdLeft, holdRight] = HANDS[stance](time),
     swing = Math.sin(time * 8.5)
-  right.lerp(V(0.36 + 0.09 * swing, 1.73, 0.16), wave)
-  holdRight.lerp(V(0.4 * swing, 1, 0.1), wave)
+  if (stance === 'ushers') {
+    // One arm shows people the way to their seat, again and again, and the other hand is held out low for them to come.
+    const at = (time * 0.85) % 1,
+      on = rises(0.05, 0.5, at) - rises(0.6, 1, at)
+    for (const [h, a, b] of [[left, V(-0.2, 1.12, 0.46), V(-0.62, 1.2, 0.16)], [holdLeft, V(0.25, 0.3, 1), V(-1, 0.12, 0.35)]]) h.lerp(a.lerp(b, on), rises(0, 1, wave)) // prettier-ignore
+    right.lerp(V(0.3, 1.02, 0.3), wave)
+    holdRight.lerp(V(-0.3, -0.1, 1), wave)
+  } else {
+    right.lerp(V(0.36 + 0.09 * swing, 1.73, 0.16), wave)
+    holdRight.lerp(V(0.4 * swing, 1, 0.1), wave)
+  }
   for (const h of [left, right]) h.add(V(sway, breath, 0))
   return limbs({
     ...{ hip: V(sway, stance === 'wide' ? 0.88 : 0.945, 0), dir: V(-sway * 0.7, 1, bow).normalize(), turn: 0 },

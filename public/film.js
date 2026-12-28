@@ -31,8 +31,9 @@ const DARKER = `uniform sampler2D hollow;void main(){vec3 c=textureLod(now,v,0.)
 const BRIGHT = `uniform float night;void main(){vec2 e=1./vec2(textureSize(now,0));vec3 c=vec3(0.);for(int y=0;y<2;y++)for(int x=0;x<2;x++)c+=textureLod(now,v+(vec2(x,y)*2.-1.)*e,0.).rgb*.25;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(mix(.72,.5,night),1.,m)*mix(1.,smoothstep(-.02,.3,c.r-c.b),night),1.);}`
 const SPREAD = `uniform vec2 way;void main(){vec2 e=way/vec2(textureSize(now,0));vec3 c=textureLod(now,v,0.).rgb*.227;c+=(textureLod(now,v+e*1.385,0.).rgb+textureLod(now,v-e*1.385,0.).rgb)*.316;c+=(textureLod(now,v+e*3.231,0.).rgb+textureLod(now,v-e*3.231,0.).rgb)*.0703;gl_FragColor=vec4(c,1.);}`
 // Sharp where you are, and softer the further something is from there. What is sharp does not bleed into what is not.
-const SOFT = `uniform float focus;float blur(float d){return clamp(d>focus?(1.-focus*1.6/d)*1.15:(focus*.45-d)/focus*2.2,0.,1.);}
-void main(){float d=away(v),b=blur(d);vec3 c=textureLod(now,v,0.).rgb;float all=1.;float turn=dots(gl_FragCoord.xy)*6.2831853;
+const SOFT = `uniform float focus;// A lens that looks far enough has all the rest of the distance sharp as well.
+float sharpAt;float blur(float d){float k=min(sharpAt,60.);return clamp(d>sharpAt?(1.-sharpAt*1.6/d)*1.15*smoothstep(400.,100.,sharpAt):(k*.45-d)/k*2.2,0.,1.);}
+void main(){sharpAt=focus>0.?focus:max(2.5,away(vec2(.5)));float d=away(v),b=blur(d);vec3 c=textureLod(now,v,0.).rgb;float all=1.;float turn=dots(gl_FragCoord.xy)*6.2831853;
  for(int i=0;i<20;i++){float r=sqrt((float(i)+.5)/20.),t=turn*.3+float(i)*2.3999632;vec2 p=v+vec2(cos(t)/aspect,sin(t))*r*.0065;float e=away(p),k=blur(e),w=smoothstep(0.,.2,(e<d?k:min(k,b))-r+.2);c+=textureLod(now,p,0.).rgb*w;all+=w;}gl_FragColor=vec4(c/all,1.);}`
 // The way that each spot has come since the last picture. The skier goes along with the camera, and stays as they are.
 const MOVED = `uniform mat4 back,here;uniform vec4 who;uniform float shutter;bool them(vec2 p,float z){vec4 w=here*vec4(vec3(p,z)*2.-1.,1.);return distance(w.xyz/w.w,who.xyz)<1.7;}
@@ -178,7 +179,9 @@ export function film(gl) {
       at.copy(cam.position)
       let now = texture
       if (q.dof) {
-        u.focus.value = Math.max(2.5, at.distanceTo(me))
+        // Whoever looks through a camera of their own has it sharp in the middle.
+        const gone = at.distanceTo(me)
+        u.focus.value = gone > 2 ? Math.max(2.5, gone) : 0
         const t = target('soft')
         draw(soft, t, now)
         now = t.texture
