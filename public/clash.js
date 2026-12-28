@@ -13,17 +13,11 @@ settings
   .add({
     id: 'game.crash',
     tab: 'Game',
-    label: 'Who you can crash into',
-    hint: 'Other players can only knock you over when you ski together.',
     type: 'choice',
-    options: [
-      ['all', 'Everyone'],
-      ['folk', 'Only computer skiers'],
-      ['off', 'No one'],
-    ],
+    options: ['all', 'folk', 'off'],
     default: 'all',
   })
-  .add({ id: 'game.snowballs', tab: 'Game', label: 'Other players can hit you with snowballs', type: 'switch', default: true })
+  .add({ id: 'game.snowballs', tab: 'Game', type: 'switch', default: true })
 
 // `game` is what main.js lets this do:
 //   me, friends, nearby     you, the players by their number, and those of the crowd who are close

@@ -1,6 +1,7 @@
 // Where the helicopter really sets somebody down who has only pointed at a mountain: on the nearest snow that is level enough, clear of trees
 // and walls, and looking the way that they are going to ski. Nothing here touches the page.
 import { BESIDE, ROOM } from './flight.js'
+import { fill, HELICOPTER } from './text.js'
 const FAR = 250, // metres that it looks round for a better spot
   LEVEL = 0.24, // how steep the snow may be there without looking any further
   STEEP = 1.1, // and at the most, if there is anything else
@@ -56,5 +57,5 @@ export function called(places, { x, z }) {
     const d = hypot(p.x - x, p.z - z)
     if (d < far) [near, far] = [p, d]
   }
-  return !near ? 'Open snow' : far < 170 ? near.name : `Near ${near.name.replace(/^The /, 'the ')}`
+  return !near ? HELICOPTER.open : far < 170 ? near.name : fill(HELICOPTER.near, { name: near.name.replace(/^The /, 'the ') })
 }

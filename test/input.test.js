@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { forget, input, offers, TABLE } from '../public/input.js'
+import { BUTTONS } from '../public/text.js'
 import { settings } from '../public/settings.js'
 import { labels } from '../public/pads.js'
 
@@ -36,16 +37,16 @@ test('what nobody has added has no button anywhere', () => {
 test('the thumbs offer what makes sense in each state', () => {
   for (const name of slots) input.add(name, { does() {} })
   const at = (mode, more) => codes(offers({ mode, ...more }))
-  assert.deepEqual(at('snow'), { big: 'Crouch', second: 'Snowball', third: 'Use' })
-  assert.deepEqual(at('air'), { big: 'Trick', second: 'Grab', third: null })
-  assert.deepEqual(at('air', { kept: true }), { big: 'Crouch', second: 'Grab', third: null })
-  assert.deepEqual(at('queue'), { big: 'Leave', second: null, third: null })
-  assert.deepEqual(at('ride'), { big: 'Skip', second: null, third: null })
-  assert.deepEqual(at('countdown'), { big: 'Skip', second: null, third: null })
+  assert.deepEqual(at('snow'), { big: BUTTONS.crouch, second: BUTTONS.ball, third: BUTTONS.use })
+  assert.deepEqual(at('air'), { big: BUTTONS.trick, second: BUTTONS.grab, third: null })
+  assert.deepEqual(at('air', { kept: true }), { big: BUTTONS.crouch, second: BUTTONS.grab, third: null })
+  assert.deepEqual(at('queue'), { big: BUTTONS.leave, second: null, third: null })
+  assert.deepEqual(at('ride'), { big: BUTTONS.skip, second: null, third: null })
+  assert.deepEqual(at('countdown'), { big: BUTTONS.skip, second: null, third: null })
   assert.deepEqual(at('fallen'), { big: null, second: null, third: null })
-  assert.deepEqual(at('fallen', { rise: true }), { big: 'Get up', second: null, third: null })
+  assert.deepEqual(at('fallen', { rise: true }), { big: BUTTONS.up, second: null, third: null })
   assert.deepEqual(at('dead'), { big: null, second: null, third: null })
-  assert.deepEqual(at('photo'), { big: 'Take it', second: null, third: 'Back' })
+  assert.deepEqual(at('photo'), { big: BUTTONS.take, second: null, third: BUTTONS.close })
 })
 test('something new needs one call, and gets a key, a button and a place on the pad', () => {
   let near = null,
@@ -90,7 +91,7 @@ test('a hint names what the player has in their hands', () => {
   assert.equal(input.words(hint, 'keys', 'snow'), 'Press <b>E</b> to talk, or <b>space</b>')
   assert.equal(input.words(hint, 'pad', 'snow'), 'Press <b>Square</b> to talk, or <b>Cross</b>')
   assert.equal(input.words(hint, 'pad', 'ride'), 'Press <b>Cross</b> to talk, or <b>Cross</b>', 'where it skips the ride')
-  assert.equal(input.words(hint, 'touch', 'snow'), 'Press <b>Talk</b> to talk, or <b>Crouch</b>')
+  assert.equal(input.words(hint, 'touch', 'snow'), `Press <b>Talk</b> to talk, or <b>${BUTTONS.crouch}</b>`)
   assert.equal(input.words('Push the stick <b>up</b>', 'pad', 'snow'), 'Push the stick <b>up</b>')
 })
 test('the last thing that was used counts', () => {

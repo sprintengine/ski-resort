@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { action, code, free, give, keyOf, label, press, release, words } from '../public/keys.js'
 import { settings } from '../public/settings.js'
+import { SETTINGS } from '../public/text.js'
 
 afterEach(() => settings.reset())
 test('every key does what it says until it is moved, and no two actions start on the same one', () => {
@@ -24,7 +25,7 @@ test('a key that was free takes the action with it, and the old one does nothing
   assert.equal(label('forward'), 'Z')
 })
 test('a key that is taken changes places', () => {
-  assert.equal(give('forward', 'KeyM'), 'Open the map')
+  assert.equal(give('forward', 'KeyM'), SETTINGS.items['controls.map'].label)
   assert.deepEqual([code('KeyM'), code('KeyW')], ['KeyW', 'KeyM'])
   give('forward', 'KeyW')
   assert.deepEqual([code('KeyM'), code('KeyW')], ['KeyM', 'KeyW'])

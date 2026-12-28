@@ -1,6 +1,7 @@
 // The page of the menu where you choose whom to ski with. Only the desktop game has it, because a page on the web can neither open its
 // computer for others nor reach one that is near by. See desktop/README.md for `desktop.host` and `desktop.join`.
 import { pad } from './pads.js'
+import { TOGETHER } from './text.js'
 
 const { desktop } = globalThis
 const make = (tag, props = {}, ...inside) => {
@@ -38,12 +39,12 @@ export function company({ meet, together = () => false } = {}) {
       note.textContent = (await f()) || ''
     } catch (e) {
       console.error(e)
-      note.textContent = 'That did not work. Try again in a while.'
+      note.textContent = TOGETHER.failed
     } finally {
       busy = false
     }
   }
-  const arrive = async () => (meet ? await meet() : 'Done. Now press Ski together.')
+  const arrive = async () => (meet ? await meet() : TOGETHER.ready)
   return (redraw) => {
     const row = (name, what, ...more) =>
         make(
@@ -62,9 +63,9 @@ export function company({ meet, together = () => false } = {}) {
         autocomplete: 'off',
         value: guest,
       })
-    input.setAttribute('aria-label', 'Address of the other computer')
+    input.setAttribute('aria-label', TOGETHER.address)
     const go = () =>
-      doing('Looking for it…', async () => {
+      doing(TOGETHER.searching, async () => {
         const why = await desktop.join(input.value.trim())
         if (why) return why
         now({ guest: input.value.trim() })
@@ -76,10 +77,10 @@ export function company({ meet, together = () => false } = {}) {
       if (e.key === 'Enter' && !e.repeat) go()
     }
     const world = row(
-      'Everyone online',
-      'Ski with players from all over the world.',
-      press(hosting || guest || !(together() || !meet) ? 'Go there' : meet ? 'You are there' : 'Chosen', () =>
-        doing('Going there…', async () => {
+      TOGETHER.online,
+      TOGETHER.onlineHint,
+      press(hosting || guest || !(together() || !meet) ? TOGETHER.join : meet ? TOGETHER.joined : TOGETHER.chosen, () =>
+        doing(TOGETHER.joining, async () => {
           if (hosting) await desktop.host.stop()
           else await desktop.join('')
           now({})
@@ -91,11 +92,11 @@ export function company({ meet, together = () => false } = {}) {
     )
     const mine = hosting
       ? row(
-          'Your game is open',
-          'Your friends type this address, and choose the same mountain as you.',
-          make('b', { className: 'address', textContent: hosting.map((a) => a.replace(/^http:\/\//, '')).join('  or  ') }),
-          press('Stop', () =>
-            doing('Closing…', async () => {
+          TOGETHER.open,
+          TOGETHER.openHint,
+          make('b', { className: 'address', textContent: hosting.map((a) => a.replace(/^http:\/\//, '')).join(`  ${TOGETHER.or}  `) }),
+          press(TOGETHER.stop, () =>
+            doing(TOGETHER.stopping, async () => {
               await desktop.host.stop()
               now({})
               const said = together() ? await arrive() : ''
@@ -105,15 +106,15 @@ export function company({ meet, together = () => false } = {}) {
           ),
         )
       : row(
-          'Start a game for people near you',
-          'For computers on the same Wi-Fi or network. It works without the internet. Windows may ask you to allow it.',
-          press('Start', () =>
-            doing('Opening…', async () => {
+          TOGETHER.host,
+          TOGETHER.hostHint,
+          press(TOGETHER.start, () =>
+            doing(TOGETHER.starting, async () => {
               const { addresses, why } = await desktop.host.start()
               if (why) return why
               if (!addresses.length) {
                 await desktop.host.stop() // nobody could come
-                return 'This computer is not on a network.'
+                return TOGETHER.noNetwork
               }
               now({ hosting: addresses })
               const said = await arrive()
@@ -123,10 +124,10 @@ export function company({ meet, together = () => false } = {}) {
           ),
         )
     const join = row(
-      'Join a game near you',
-      guest ? 'You are in this game now.' : 'Type the address you see on your friend’s computer.',
+      TOGETHER.near,
+      guest ? TOGETHER.nearNow : TOGETHER.nearHint,
       input,
-      press('Join', go),
+      press(TOGETHER.join, go),
     )
     // Nobody can type with a game pad.
     if (pad.on)
@@ -136,7 +137,7 @@ export function company({ meet, together = () => false } = {}) {
           { className: 'digits' },
           ...[...'1234567890.:⌫'].map((k) => {
             const b = press(k, () => (input.value = typed(input.value, k)))
-            if (k === '⌫') b.setAttribute('aria-label', 'Delete')
+            if (k === '⌫') b.setAttribute('aria-label', TOGETHER.delete)
             return b
           }),
         ),

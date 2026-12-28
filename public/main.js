@@ -62,6 +62,7 @@ import './options.js'
 import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
+import { BREAK, fill, HELICOPTER, MENU } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
@@ -1103,7 +1104,7 @@ W.tops.last = (!exploring() && !named() && load('tops')[area().id]) || first
 const lastTop = () => W.tops.last
 // Whoever goes back to exploring goes on from the last place that they came to by themselves.
 settings.on('game.free', (on) => on || (W.tops.last = trek.last), false)
-const toLastTop = () => `Back to ${lastTop().name.replace(/^The /, 'the ')}`
+const toLastTop = () => fill(MENU.backTo, { place: lastTop().name.replace(/^The /, 'the ') })
 function cameTo(place) {
   rode = false
   W.tops.last = spotOf(place)
@@ -1113,7 +1114,7 @@ function cameTo(place) {
 // Something has let go of you there. The place has the name of whatever is near it.
 const gotOff = ({ id, x, z, yaw } = { x: me.p.x, z: me.p.z, yaw: me.yaw }) => {
   trek.arrived({ x, z, n: id })
-  cameTo({ ...nearest(spots, x, z, 160), x, z, yaw, name: nearest(spots, x, z, 160)?.name || 'where you got off' })
+  cameTo({ ...nearest(spots, x, z, 160), x, z, yaw, name: nearest(spots, x, z, 160)?.name || MENU.gotOff })
 }
 W.onLift((what) => what.on || gotOff(what))
 // Stands you at a place, in the middle of nothing: no trick, no track that goes on from where you were, and nothing that had you before.
@@ -1226,7 +1227,7 @@ function takeOver(place) {
   const yaw = place?.yaw || 0,
     [x, z] = place ? [place.x - 170 * Math.sin(yaw), place.z - 170 * Math.cos(yaw)] : []
   heli.fly(steering, place && { x, z, yaw, y: Math.max(world.height(x, z), world.height(place.x, place.z)) + 45 })
-  tell(touch.on ? 'The stick flies it. Come down to the snow, or press Land' : '', touch.on ? 9e3 : 0)
+  tell(touch.on ? HELICOPTER.touch : '', touch.on ? 9e3 : 0)
 }
 // The same trip as `goTo`, but you do the flying.
 const flyTo = (place) =>
@@ -1240,7 +1241,7 @@ const flyTo = (place) =>
 function touchDown(down = false) {
   const { now: h } = heli.hands,
     at = down ? { x: h.x + BESIDE * Math.cos(h.yaw), z: h.z - BESIDE * Math.sin(h.yaw) } : alight(world, h, (x, z) => inPlay(x, z) && (!WIDE || world.sure(x, z)))
-  if (!inPlay(at.x, at.z) || (WIDE && !world.sure(at.x, at.z)) || steep(world.height, at.x, at.z) > 1.3) return tell('It cannot land here. Fly on to somewhere more level')
+  if (!inPlay(at.x, at.z) || (WIDE && !world.sure(at.x, at.z)) || steep(world.height, at.x, at.z) > 1.3) return tell(HELICOPTER.tooSteep)
   const spot = { ...at, yaw: h.yaw }
   heli.settle(spot, () => {
     // The view stays as it is until they have made up their mind where to go.
@@ -1759,8 +1760,8 @@ function hint(sec) {
     return touch.on
       ? ''
       : pad.on
-        ? `The <b>left stick</b> flies it, <b>${pad.names.rt}</b> goes up and <b>${pad.names.lt}</b> goes down. <b>${pad.names.a}</b> lands`
-        : '<b>W A S D</b> fly it, <b>Space</b> goes up and <b>Shift</b> goes down. <b>E</b> lands'
+        ? fill(HELICOPTER.pad, { up: pad.names.rt, down: pad.names.lt, land: pad.names.a })
+        : HELICOPTER.keys
   if (heli.on) return performance.now() < notice.until ? notice.text : touch.on ? '' : 'Press <b>E</b> to skip the flight'
   if (rides?.on) return touch.on && rides.riding ? '' : other
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
@@ -2041,7 +2042,7 @@ function toggleMap() {
     facts: (p) => ({
       height: WIDE ? world.about.base + world.height(p.x, p.z) : 0,
       runs: p.free ? [] : runsFrom(world.named || world.runs, p),
-      note: p.free && steep(world.coarse || world.height, p.x, p.z) > 0.7 && 'Steep, so it lands as near as it can',
+      note: p.free && steep(world.coarse || world.height, p.x, p.z) > 0.7 && HELICOPTER.steep,
     }),
   })
   for (const [icon, text, f] of [
@@ -2071,11 +2072,7 @@ function toggleMap() {
     el.append(
       Object.assign(document.createElement('div'), {
         className: 'how',
-        textContent: pad.on
-          ? 'Move the helicopter to wherever you want to ski'
-          : hand || touch.on
-            ? 'Tap anywhere, or drag the helicopter'
-            : 'Click anywhere, or drag the helicopter',
+        textContent: HELICOPTER.pick[pad.on ? 'pad' : hand || touch.on ? 'touch' : 'keys'],
       }),
     )
   } else if (!free()) el.append(trek.title())
@@ -2283,7 +2280,7 @@ function outside() {
   return [
     glyph(hour > 7 && hour < 17.5 ? 'sun' : 'moon') + clock.face(hour),
     `<i class="${snow}"></i>${WORDS[snow]}`,
-    ...(score.total ? [`${score.total.toLocaleString('en')} points today`] : []),
+    ...(score.total ? [fill(MENU.points, { points: score.total.toLocaleString('en') })] : []),
   ]
 }
 // The shared mountain has a clock of its own, which would lose you your place in the queue or on the lift.
@@ -2292,13 +2289,13 @@ const alone = () => !(net || joining || wait || ride || rides?.on)
 // Why nobody can take a break now, or nothing.
 const noBreak = () =>
   net || joining
-    ? 'Everybody here shares one clock, so you can only take a break when you ski alone.'
+    ? BREAK.notTogether
     : race.on || race.holds
-      ? 'Finish your timed run first, or give it up.'
+      ? BREAK.notTimed
       : ride || wait || rides?.on
-        ? 'You can take a break once you are off the lift.'
+        ? BREAK.notLift
         : doll || dead || inAir()
-          ? 'You can take a break once you are back on your feet.'
+          ? BREAK.notDown
           : ''
 async function invite() {
   joining = true
@@ -2306,42 +2303,42 @@ async function invite() {
   joining = false
 }
 const pause = menu({
-  head: () => ({ title: net ? 'Menu' : 'Paused', note: net ? 'The others ski on.' : '', now: outside() }),
+  head: () => ({ title: net ? MENU.title : MENU.paused, note: net ? MENU.notPaused : '', now: outside() }),
   entries: () =>
     [
-      { text: 'Back to skiing', place: 'big' },
-      race.on && { text: 'Give up this run', place: 'big', does: () => race.end('gone') },
+      { text: MENU.resume, place: 'big' },
+      race.on && { text: MENU.quitRun, place: 'big', does: () => race.end('gone') },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
-      { text: 'Helicopter', icon: 'heli', place: 'big', does: dropMap },
-      { text: 'Map', place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
-      { text: 'Settings', place: 'big', does: () => pause.open('last'), stays: true },
-      canPhoto() && seat() !== 'queue' && { text: 'Take a photo', icon: 'camera', does: togglePhoto },
-      { text: 'Change view', icon: 'view', does: nextView },
-      { text: 'Character', icon: 'rider', does: dressUp, stays: true },
-      { text: 'Sketchbook', icon: 'book', does: openBook, stays: true },
-      { text: 'Tricks', icon: 'tricks', does: () => pause.show('Tricks', moves(pad.names, hero.kind)), stays: true },
-      { text: 'Jobs', icon: 'jobs', does: () => pause.show('Jobs', errands.page()), stays: true },
-      { text: 'Map progress', icon: 'explore', does: () => pause.page('Map progress', trek.page(cleanSheet)), stays: true },
-      { text: 'Records', icon: 'records', does: () => board.open(true) },
+      { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
+      { text: MENU.map, place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
+      { text: MENU.settings, place: 'big', does: () => pause.open('last'), stays: true },
+      canPhoto() && seat() !== 'queue' && { text: MENU.photo, icon: 'camera', does: togglePhoto },
+      { text: MENU.view, icon: 'view', does: nextView },
+      { text: MENU.character, icon: 'rider', does: dressUp, stays: true },
+      { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
+      { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(pad.names, hero.kind)), stays: true },
+      { text: MENU.jobs, icon: 'jobs', does: () => pause.show(MENU.jobs, errands.page()), stays: true },
+      { text: MENU.progress, icon: 'explore', does: () => pause.page(MENU.progress, trek.page(cleanSheet)), stays: true },
+      { text: MENU.records, icon: 'records', does: () => board.open(true) },
       globalThis.desktop
-        ? { text: 'Ski together', icon: 'together', place: 'apart', does: meet, stays: true }
-        : alone() && { text: 'Ski together', icon: 'together', place: 'apart', does: invite },
+        ? { text: MENU.together, icon: 'together', does: meet, stays: true }
+        : alone() && { text: MENU.together, icon: 'together', does: invite },
       {
-        ...{ text: 'Take a break', icon: 'rest', place: 'apart', stays: true },
-        does: () => pause.page('Take a break', breaks({ seconds, not: noBreak, take: (hour) => (pause.close(), takeBreak(hour)) })),
+        ...{ text: MENU.rest, icon: 'rest', stays: true },
+        does: () => pause.page(MENU.rest, breaks({ seconds, not: noBreak, take: (hour) => (pause.close(), takeBreak(hour)) })),
       },
       // The cross on their card needs the pointer, which the mouse look has taken.
-      lessons?.showing && { text: 'Skip the tutorial', icon: 'lessons', place: 'small', does: () => (lessons?.dismiss(), pause.close()) },
-      { text: 'Choose another mountain', icon: 'mountain', place: 'small', does: () => location.assign(location.pathname) },
+      lessons?.showing && { text: MENU.skipTutorial, icon: 'lessons', place: 'small', does: () => (lessons?.dismiss(), pause.close()) },
+      { text: MENU.mountains, icon: 'mountain', place: 'small', does: () => location.assign(location.pathname) },
       {
-        ...{ text: 'Credits', icon: 'credits', place: 'small', stays: true },
+        ...{ text: MENU.credits, icon: 'credits', place: 'small', stays: true },
         does: () =>
           layOver(async () => {
             const { CREDITS } = await import('./credits.js')
-            if (pause.on) pause.page('Credits', CREDITS)
+            if (pause.on) pause.page(MENU.credits, CREDITS)
           }),
       },
-      globalThis.desktop && { text: 'Leave the game', icon: 'leave', place: 'small', does: () => desktop.quit() },
+      globalThis.desktop && { text: MENU.quit, icon: 'leave', place: 'small', does: () => desktop.quit() },
     ].filter(Boolean),
   opened() {
     closePhoto()
@@ -2372,7 +2369,7 @@ async function meet() {
       return together(myName)
     },
   })
-  if (pause.on) pause.page('Ski together', companyPage)
+  if (pause.on) pause.page(MENU.together, companyPage)
 }
 // A phone that is held upright, or a picture that is zoomed, stops everything as the menu does.
 glass.where = () => ({ area: area().id, x: me.p.x, z: me.p.z, yaw: me.yaw })

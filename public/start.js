@@ -8,6 +8,7 @@ import './options.js'
 import './full.js'
 import { onLoaded } from './loading.js'
 import { settings } from './settings.js'
+import { MENU } from './text.js'
 import { level, startSound } from './sound.js'
 import * as mode from './mode.js'
 
@@ -60,12 +61,12 @@ dress.onclick = async () => {
     dress.disabled = false
   }
 }
-on('Settings', 'settings', (menu) => menu.open())
+on(MENU.settings, 'settings', (menu) => menu.open())
 if (globalThis.desktop) {
   let page = null
-  on('Who to ski with', 'together', async (menu) => menu.page('Ski together', (page ||= (await import('./company.js')).company())))
+  on('Who to ski with', 'together', async (menu) => menu.page(MENU.together, (page ||= (await import('./company.js')).company())))
 }
-on('Credits', 'credits', async (menu) => menu.page('Credits', (await import('./credits.js')).CREDITS))
+on(MENU.credits, 'credits', async (menu) => menu.page(MENU.credits, (await import('./credits.js')).CREDITS))
 
 // An address that names a mountain goes there without the globe.
 const from = start().id,
