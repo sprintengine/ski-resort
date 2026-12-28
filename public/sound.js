@@ -2,7 +2,8 @@
 import { area } from './areas.js'
 import { musician } from './music.js'
 import { pubsOf } from './pubs.js'
-const LOOPS = ['glide', 'powder', 'carve', 'ice', 'wind', 'lift', ...(pubsOf(area().id).length ? ['pub'] : [])],
+import { scrape } from './scrape.js'
+const LOOPS = ['glide', 'powder', 'carve', 'slush', 'wind', 'lift', ...(pubsOf(area().id).length ? ['pub'] : [])],
   FILES = [...LOOPS, 'step', 'fall', 'scream']
 let ctx,
   out,
@@ -105,6 +106,11 @@ export async function startSound() {
       buf[n] = seamless(buf[n])
       loop(n, 6000)
     }
+    const edge = scrape(ctx.sampleRate)
+    buf.ice = ctx.createBuffer(1, edge.length, ctx.sampleRate)
+    buf.ice.copyToChannel(edge, 0)
+    buf.ice = seamless(buf.ice)
+    loop('ice', 6000)
     buf.engine = engine()
     loop('engine', 300)
     buf.rotor = rotor()
@@ -122,21 +128,23 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice = 0, lost = 0, hard = 0, side, edge, liftNear, pubNear = 0, machineNear = 0, heliNear = 0, riding }) {
+export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice = 0, slush = 0, lost = 0, hard = 0, side, edge, liftNear, pubNear = 0, machineNear = 0, heliNear = 0, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
     on = onSnow ? Math.sqrt(s) : 0,
     turn = clamp(slip * 0.8 + side / 9 + edge * 0.35, 0, 1)
-  set('glide', on * piste * 0.55 * (1 - turn * 0.5) * (1 - 0.6 * ice), 2500 + 6500 * s)
-  // Straight over ice the skis only hum and rattle. Edges that find no hold on it rasp and chatter, loudly and high, and on a frozen run
+  set('glide', on * piste * 0.55 * (1 - turn * 0.5) * (1 - 0.75 * Math.max(ice, slush)), 2500 + 6500 * s)
+  // Straight over ice the skis only rattle. Edges that find no hold on it scrape and chatter, loudly and high, and on a frozen run
   // every turn has a little of that.
   const scrapes = clamp(Math.max(lost * 4, turn), 0, 1)
-  set('ice', on * Math.max(ice * mix(0.4, 1.25, scrapes), 0.45 * hard * turn * piste * (1 - deep)), mix(2200, 15000, Math.max(scrapes * ice, 0.5 * hard)))
+  set('ice', on * Math.max(ice * mix(0.4, 1.25, scrapes), 0.45 * hard * turn * piste * (1 - deep)), mix(3500, 16000, Math.max(scrapes * ice, 0.5 * hard)))
+  // Slush is wet and dull, and a turn pushes a heap of it aside.
+  set('slush', on * slush * mix(0.6, 1.25, turn), mix(2200, 9000, turn))
   // Deep snow has no edge to scrape on.
   set(
     'carve',
-    on * (1 - 0.9 * deep) * turn * (0.25 + 0.75 * piste) * 0.8 * (1 - 0.7 * ice),
+    on * (1 - 0.9 * deep) * turn * (0.25 + 0.75 * piste) * 0.8 * (1 - 0.85 * ice) * (1 - 0.6 * slush),
     4000 + 9000 * s,
   )
   // It breathes with the skis as they ride up and down: a whump, a hush, and a whump again.
