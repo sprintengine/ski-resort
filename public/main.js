@@ -61,7 +61,7 @@ import * as keys from './keys.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
-import { chase, clear, drag, newRig } from './camera.js'
+import { chase, clear, climbs, drag, lookUp, newRig } from './camera.js'
 import { summits } from './drone.js'
 import { look as through, view } from './views.js'
 import * as lens from './photo.js'
@@ -3086,7 +3086,8 @@ function aim(body, speed, dt) {
     ride.eye.lerp(V(6.4, 2.3, 1.6), ease(0.9, dt))
     ride.at.lerp(V(-1, 0.5, -2.6), ease(0.9, dt))
     rig.on = false
-    const { yaw, up } = rig.look,
+    const { yaw } = rig.look,
+      up = climbs(rig),
       turn = clamp(Math.abs(yaw) + Math.abs(up), 0, 1)
     rig.eye
       .copy(ride.eye)
@@ -3097,6 +3098,7 @@ function aim(body, speed, dt) {
       .copy(ride.at)
       .multiplyScalar(1 - turn)
       .add(body)
+    lookUp(rig)
   } else {
     chased = true
     // Whoever gets off a lift sees where they can go, and for a moment after that the view does not make up its mind for them.

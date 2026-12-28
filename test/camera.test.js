@@ -114,6 +114,40 @@ test('it comes round beside whoever is about to sit down on a lift, and goes bac
   }
   assert.ok(jump < 0.8, `it jumps ${jump}`)
 })
+test('whoever looks up sees the summits on any slope, from over the snow, and skis on with themselves in the picture', () => {
+  const pitch = ({ eye, at }) => Math.atan2(at.y - eye.y, Math.hypot(at.x - eye.x, at.z - eye.z))
+  for (const steep of [-0.8, -0.35, 0, 0.35, 0.8])
+    for (const how of [NEAR, FAR]) {
+      const slope = (x, z) => z * steep,
+        rig = newRig(),
+        p = new THREE.Vector3(),
+        go = (n, speed = 0) => {
+          for (let i = 0; i < n; i++) {
+            p.z += speed / 60
+            p.y = slope(p.x, p.z)
+            const was = pitch(rig)
+            chase(rig, p, 0, speed, 1 / 60, slope, how)
+            assert.ok(rig.eye.y > slope(rig.eye.x, rig.eye.z) + 0.55, 'it is in the snow')
+            if (i) assert.ok(Math.abs(pitch(rig) - was) < 0.05, `it jumps ${pitch(rig) - was}`)
+          }
+        }
+      go(120)
+      let last = -9
+      for (let i = 0; i < 100; i++) {
+        drag(rig, 0, -0.02)
+        go(1)
+        if (steep > -0.3 && rig.look.up > -0.32) continue // on the flat the camera itself goes down first
+        assert.ok(pitch(rig) > last - 1e-3, 'it looks down on the way up')
+        last = pitch(rig)
+      }
+      go(200)
+      assert.ok(pitch(rig) > 0.95, `it only looks up ${pitch(rig)} on ${steep}`)
+      go(400, 14)
+      const { eye } = rig,
+        low = Math.atan2(p.y + 1.2 - eye.y, Math.hypot(p.x - eye.x, p.z - eye.z))
+      assert.ok(pitch(rig) - low < 0.54, `the skier is ${pitch(rig) - low} under the middle on ${steep}`)
+    }
+})
 test('whoever aims a snowball can point at people up and down the slope, and the view stays until it is thrown', () => {
   for (const steep of [-0.6, -0.35, 0, 0.35, 0.6])
     for (const far of [5, 15, 32]) {
