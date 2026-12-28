@@ -137,15 +137,8 @@ settings
   .add({
     id: 'game.people',
     tab: 'Game',
-    label: 'Other skiers',
-    hint: 'How many people are on the runs and at the lifts. When you ski together, the lifts are equally busy for everyone.',
     type: 'choice',
-    options: [
-      ['none', 'None'],
-      ['few', 'A few'],
-      ['some', 'Some'],
-      ['many', 'Crowded'],
-    ],
+    options: ['none', 'few', 'some', 'many'],
     default: USUAL,
   })
   .add({
