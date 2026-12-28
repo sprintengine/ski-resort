@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 
 const NEW = 0.12, // how much of the newest picture there is in what is shown
+  CALM = 0.35, // how much of that is left where hardly anything moves. The places come round every eight pictures, and the edge of a mountain would tremble with them.
   PLACES = 8, // how many different parts of a dot the pictures are drawn at
   FAR = 25 // metres. Whoever goes further than that between two pictures has been carried off, and nothing of the last one is of use.
 // Numbers from 0 to 1 that are spread evenly, whatever their base.
@@ -28,11 +29,13 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy),most=textureSize(now,0)-1;vec3 c=texe
  vec3 sum=vec3(0.),squares=sum;float z=1.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 k=clamp(i+ivec2(x,y),ivec2(0),most);vec3 a=apart(texelFetch(now,k,0).rgb);sum+=a;squares+=a*a;z=min(z,texelFetch(depth,k,0).r);}
  vec4 p=back*vec4(vec3(v,z)*2.-1.,1.);vec2 q=p.xy/p.w*.5+.5;
  if(fresh>=1.||p.w<=0.||min(q.x,q.y)<0.||max(q.x,q.y)>1.){gl_FragColor=vec4(c,1.);return;}
+ // Far away nothing moves by more than a part of a dot, and there is time to look at it for longer.
+ float still=smoothstep(2.,.25,length((q-v)*vec2(textureSize(now,0))));
  // Whatever could not be a mixture of the colours that are here now was something else, such as a skier who has gone on.
- vec3 mid=sum/9.,room=sqrt(max(vec3(0.),squares/9.-mid*mid))*1.25+.004,old=apart(sharp(q))-mid,over=abs(old)/room;old=mid+old/max(1.,max(over.x,max(over.y,over.z)));
+ vec3 mid=sum/9.,room=sqrt(max(vec3(0.),squares/9.-mid*mid))*mix(1.25,1.7,still)+.004,old=apart(sharp(q))-mid,over=abs(old)/room;old=mid+old/max(1.,max(over.x,max(over.y,over.z)));
  // Whoever the camera goes along with moves over the snow, and so does their shadow. There the newest picture counts for more.
  vec4 w=here*vec4(vec3(v,z)*2.-1.,1.);float near=who.w*smoothstep(6.,3.,distance(w.xyz/w.w,who.xyz));
- gl_FragColor=vec4(mix(whole(old),c,mix(fresh,.55,near)),1.);}`
+ gl_FragColor=vec4(mix(whole(old),c,mix(fresh*mix(1.,${CALM},still),.55,near)),1.);}`
 // Mixing makes the picture a little soft, and this takes that away again. No dot gets brighter or darker than those round it.
 const SHOW = `precision highp float;uniform sampler2D now;vec3 dot_(int x,int y){return texelFetch(now,clamp(ivec2(gl_FragCoord.xy)+ivec2(x,y),ivec2(0),textureSize(now,0)-1),0).rgb;}
 void main(){vec3 c=dot_(0,0),a=dot_(1,0),b=dot_(-1,0),d=dot_(0,1),e=dot_(0,-1);gl_FragColor=vec4(clamp(c+(c*4.-a-b-d-e)*.14,min(c,min(min(a,b),min(d,e))),max(c,max(max(a,b),max(d,e)))),1.);}`
