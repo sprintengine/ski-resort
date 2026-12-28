@@ -10,7 +10,7 @@
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
 // Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
-import { MAP } from './text.js'
+import { MAP, TEST as TOP } from './text.js'
 
 export const AREAS = [
   {
@@ -206,10 +206,22 @@ export const AREAS = [
     ],
   },
 ]
+// The test slope, see testbed.js. It is not a mountain, so it is not on the list: only an address with ?area=test leads there, and nobody
+// can meet anybody on it.
+const TEST = {
+  ...{ id: 'test', name: 'Test slope', size: 2048, cell: 1, test: true },
+  stops: [],
+  model: { x: -960, z: -960, size: 1920 },
+  summit: 'top',
+  peaks: [{ yaw: 0 }, { yaw: 1.9 }, { yaw: -1.9 }],
+  starts: [{ id: 'top', name: TOP.top, x: 0, z: -704, yaw: 0 }],
+}
 const find = (id) => AREAS.find((a) => a.id === id)
+// The same with the test slope.
+export const areaOf = (id) => (id === TEST.id ? TEST : find(id))
 // An address that ends in ?area=wengen has chosen already, so that friends can share it. It can add &from=murren.
 const asked = new URLSearchParams(globalThis.location?.search)
-export const linked = find(asked.get('area'))
+export const linked = areaOf(asked.get('area'))
 let chosen = linked,
   from = asked.get('from'),
   explore = asked.has('explore')
@@ -221,7 +233,7 @@ export const start = () => (explore ? summit() : area().starts.find((s) => s.id 
 // Whether anybody has said where the day begins.
 export const named = () => !explore && area().starts.some((s) => s.id === from)
 export function choose(id, place, blank = false) {
-  chosen = find(id) || chosen
+  chosen = areaOf(id) || chosen
   from = place
   explore = blank
 }

@@ -410,6 +410,19 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN" 'https://<your address>/play?ar
 Without that secret nobody can. The gates, the signs and the speed traps are in `public/courses.js`, which `node tools/courses.js` makes. When a
 gate moves, `VERSION` in that tool has to grow, and the times of all runs start afresh.
 
+## The test slope
+
+`https://<your address>/?area=test` opens a hill for trying how skiing feels. Nothing in the game leads there, and nobody else is on it. **T** opens
+the panel and **R** starts again from the top. On a touch screen both are buttons.
+
+- **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.
+- **Snow**: groomed, deep, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or a number
+  that is added there appears in the panel by itself. Give it a name in `TEST` of `public/text.js`.
+- **Run**: how fast you set off, and the time of day.
+
+The panel shows the slope, the speed, how far the skis are on edge and how far they slide while you ski. The address always has what is chosen, so a
+link such as `?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill for somebody else.
+
 ## How it is painted
 
 There is no filter over the picture. Every stroke belongs to something in the world: a patch of snow, a
@@ -451,6 +464,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/daylight.js` has what the richest pictures do with the sun: paint that stands up from the canvas, beams in the haze, and shadows
   with the shape of what throws them. An address with `?area=home&sandbox` opens `public/sandbox.js`, where each of them can be switched on
   and off, and measured.
+- `public/testbed.js` is the panel of the test slope, `public/slope.js` makes its ground and `public/slopemaker.js` is the worker that does so.
 - `public/fresco.js` paints the ground and the sky as one coat. The colours of the snow are worked out once,
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
   where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in

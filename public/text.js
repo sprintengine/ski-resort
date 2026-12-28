@@ -313,6 +313,53 @@ export const KEYS = { space: 'space', shift: 'shift', rightShift: 'right shift',
 /* ---------- the snow ---------- */
 export const SNOW = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy', ice: 'On ice' }
 
+/* ---------- the test slope, see testbed.js ---------- */
+export const TEST = {
+  title: 'Test slope',
+  hint: 'Press <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
+  change: 'Change',
+  close: 'Close',
+  again: 'Restart',
+  menu: 'Change the test slope',
+  top: 'the top of the test slope',
+  // What stands in the panel while you ski.
+  now: { surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
+  onIce: 'On ice',
+  beside: 'Beside the slope',
+  air: 'In the air',
+
+  hill: 'Slope',
+  slope: 'Steepness',
+  grades: ['(green)', '(blue)', '(red)', '(black)'],
+  shape: 'Shape',
+  shapes: { even: 'Even', steeper: 'Gets steeper', steps: 'Four steps', waves: 'Steep and flat' },
+  bumps: 'Bumps',
+  bumpsOf: { none: 'None', moguls: 'Moguls', rollers: 'Rollers', jumps: 'Jumps', pipe: 'Half-pipe' },
+  size: 'Bump height',
+  tilt: 'Sideways tilt',
+  left: '{n}° to the left',
+  right: '{n}° to the right',
+  none: 'None',
+
+  snow: 'Snow',
+  surface: 'Surface',
+  surfaces: { groomed: 'Groomed', deep: 'Deep snow', ice: 'Ice', all: 'All side by side' },
+  rock: 'Some of this is too steep for deep snow, so bare rock shows through, as it does on the mountains.',
+  day: 'Conditions',
+  days: { good: 'Good', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy', own: 'Custom' },
+  kinds: { fresh: 'New snow', hard: 'Frozen', soft: 'Melted' },
+
+  run: 'Run',
+  speed: 'Starting speed',
+  hour: 'Time of day',
+  smooth: 'Clear all tracks',
+  copy: 'Copy link to this setup',
+  copied: 'Link copied',
+  notCopied: 'Copy the address of this page instead',
+  building: 'Building the slope…',
+  failed: 'The slope could not be built. Reload the page.',
+}
+
 /* ---------- the title screen ---------- */
 export const TITLE = {
   name: 'Your name',
