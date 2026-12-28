@@ -1,23 +1,25 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DAY, hourAt, NIGHT } from '../public/clock.js'
+import { DAY, EVENING, hourAt, NIGHT } from '../public/clock.js'
 import { settleTo, snowAt, wordFor } from '../public/conditions.js'
 import { freeze, frozenBy } from '../public/frost.js'
 import { glaze } from '../public/glaze.js'
 import { newSkier, step } from '../public/ski.js'
 
 const at = (day, hour) => day * (DAY + NIGHT) + ((hour - 8) / 9) * DAY
-test('there are mornings with good, with new and with icy snow, and a late afternoon freezes unless it has snowed', () => {
-  assert.deepEqual([0, 1, 2, 3].map((d) => wordFor(snowAt(at(d, 9.5)))), ['good', 'icy', 'fresh', 'good'])
-  for (const d of [0, 1]) assert.deepEqual([13.5, 16.9].map((h) => wordFor(snowAt(at(d, h)))), ['good', 'icy'])
-  for (let h = 8; h < 17; h += 0.5) assert.equal(snowAt(at(2, h)).hard > 0.01, false, `no ice on a day with new snow, at ${h}`)
-  assert.equal(wordFor(snowAt(at(0, 9.5), 1)), 'icy', 'somebody alone may begin on another day')
+test('what has melted on a mild day freezes again, and is ice until the next morning is over', () => {
+  const words = (d) => [8.5, 13.5, 16.9, 19].map((h) => wordFor(snowAt(h > 17 ? at(d, 17) + ((h - 17) / 4) * EVENING : at(d, h))))
+  assert.deepEqual(words(0), ['good', 'soft', 'icy', 'icy'])
+  assert.deepEqual(words(1), ['icy', 'soft', 'icy', 'icy'])
+  assert.deepEqual(words(2), ['icy', 'good', 'good', 'good'], 'a day that stays cold hardly freezes again')
+  assert.deepEqual(words(3), ['fresh', 'good', 'good', 'good'], 'and new snow covers it')
+  assert.equal(wordFor(snowAt(at(0, 8.5), 1)), 'icy', 'somebody alone may begin on another day')
 })
 test('the snow never changes at once, not even at midnight or at the end of the night', () => {
   let last = snowAt(0)
-  for (let s = 5; s < 4 * (DAY + NIGHT); s += 5) {
+  for (let s = 5; s < 5 * (DAY + NIGHT); s += 5) {
     const now = snowAt(s)
-    for (const k of ['fresh', 'hard']) {
+    for (const k of ['fresh', 'hard', 'soft']) {
       assert.ok(now[k] >= 0 && now[k] <= 1)
       assert.ok(Math.abs(now[k] - last[k]) < 0.06, `${k} at ${hourAt(s)}`)
     }
