@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { boarding, casement, masonry, pick, PLANK, snowCap } from './chalet.js'
 import { join, tint } from './paint.js'
+import { BIG } from './carriers.js'
 import { BED } from './rails.js'
 import { CAR } from './railway.js'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, pipe, sheet, spin } from './shapes.js'
@@ -75,108 +76,6 @@ function shell(nodes, bands, skip = () => false, brush = [0.8, 0.1, 2]) {
   return parts
 }
 
-// A cabin that hangs from its rope, which is at the middle of the shape. `drop` is how far below the rope the floor is.
-export const BIG = { w: 3.3, l: 6.2, h: 2.75, drop: 5.4, colour: 'd0432c' }
-export const SMALL = { w: 1.95, l: 2.1, h: 2.1, drop: 2.95, colour: '2f7f93' }
-const WIDE = 0.95 // half the width of the door of the big cabin
-// The big one always has an opening for its door, and the small one has a shape with it for when it is in a station, on the outside.
-export function cabin({ w, l, h, drop, colour }, open = false) {
-  const large = l > 4,
-    y = (v) => v - drop,
-    nodes = outline(w, l, large ? 0.6 : 0.5, large ? 1.25 : 1.1),
-    deep = blend(colour, '4a2050', 0.45),
-    light = blend(colour, 'ffc08a', 0.25),
-    glass = [y(h * 0.41), y(h * 0.8)],
-    // The door is in the side towards negative x, which the outline goes along from the back to the front.
-    gate = large ? (a, b) => a.x < -w / 2 + 0.01 && b.x < -w / 2 + 0.01 && abs(a.z + b.z) / 2 < WIDE : (a, b) => open && a.x > w / 2 - 0.01 && b.x > w / 2 - 0.01
-  const parts = shell(
-    nodes,
-    [
-      [y(-0.12), y(0.12), -0.22, 0.03, deep],
-      [y(0.12), y(h * 0.34), 0.03, 0, (i) => (i % 3 ? colour : light)],
-      [y(h * 0.34), glass[0], 0.02, 0.02, CREAM],
-      [glass[1], y(h * 0.94), 0, -0.02, colour],
-      [y(h * 0.94), y(h + 0.06), 0.07, -0.05, deep],
-    ],
-    (a, b, k) => (large ? k < 3 : k < 4) && gate(a, b),
-    large ? [0.7, 0.1, 2.2] : [0.45, 0.07, 2.2],
-  )
-  // The uprights between the windows, and the rail that people hold.
-  for (const p of nodes)
-    if (p.post || abs(p.nx * p.nz) > 0.4)
-      parts.push(beam([p.x, glass[0], p.z], [p.x, glass[1], p.z], 0.07, 0.07, p.post ? deep : CREAM))
-  const floors = tint(box(w - 0.1, 0.1, l - 0.1, 0, y(0.02), 0), '6b4440', 0, [0, 0, 1]),
-    roof = tint(box(w - 0.12, 0.1, l - 0.12, 0, y(h), 0), 'd9c3a6', 0.45, [0, 0, 1])
-  parts.push(
-    floors,
-    roof,
-    brushed(snowy(pillow(w * 1.0, 0.5, l * 0.99, SNOW, 0.42, [0, 0, 1], 16).translate(0, y(h + 0.12), 0)), 0.8, 0.16, 2),
-  )
-  for (const z of large ? [-l * 0.27, l * 0.27] : [0])
-    parts.push(brushed(tint(box(w * 0.34, 0.07, 0.3, 0, y(h - 0.09), z), 'fff2c4', 1, [1, 0, 0]), 0.3, 0.08, 2))
-  if (large)
-    for (const s of [-1, 1])
-      parts.push(beam([s * 0.5, y(1.05), -l / 2 + 0.5], [s * 0.5, y(1.05), l / 2 - 0.5], 0.05, 0.05, CREAM))
-  // A few bright strokes where the glass catches the sky.
-  for (const p of nodes)
-    if (p.flat || p.post) {
-      const t = [-p.nz, p.nx],
-        at = (u, v) => [p.x + p.nx * 0.02 + t[0] * u, v, p.z + p.nz * 0.02 + t[1] * u],
-        tall = glass[1] - glass[0]
-      if (gate(p, p)) continue
-      parts.push(
-        brushed(
-          beam(at(0.16, glass[0] + tall * 0.25), at(0.36, glass[1] - tall * 0.12), 0.012, 0.035, 'eef4ff', 0.5),
-          0.7,
-          0.035,
-          1,
-          true,
-        ),
-      )
-    }
-  // The arm that it hangs from.
-  const top = y(h + 0.2)
-  if (large) {
-    for (const x of [-0.3, 0.3])
-      for (const s of [-1, 1]) parts.push(beam([x, top, s * l * 0.3], [x * 0.8, -0.42, s * 0.42], 0.13, 0.17, STEEL))
-    for (const f of [0.3, 0.65])
-      parts.push(
-        beam([0, mix(top, -0.4, f), -mix(l * 0.3, 0.42, f)], [0, mix(top, -0.4, f), mix(l * 0.3, 0.42, f)], 0.5, 0.09, STEEL),
-      )
-    parts.push(beam([-0.45, -0.42, 0], [0.45, -0.42, 0], 0.9, 0.18, DARK))
-  } else {
-    parts.push(
-      pipe(
-        [
-          [0, 0, 0],
-          [0, -0.35, 0],
-          [0.12, -0.6, 0],
-          [0, top, 0],
-        ],
-        0.075,
-        DARK,
-        { sides: 7 },
-      ),
-      beam([0, top - 0.05, -l * 0.3], [0, top - 0.05, l * 0.3], 0.16, 0.1, DARK),
-      ...roller(0, 0.02, -0.2, 0.14),
-      ...roller(0, 0.02, 0.2, 0.14),
-    )
-  }
-  return model(parts, 0.5, 0.07, 1.8)
-}
-// The door slides along the outside, towards the back.
-export function door({ w, l, h, drop, colour }) {
-  const large = l > 4,
-    DOOR = large ? WIDE : l / 2 - 0.5,
-    y = (v) => v - drop,
-    x = (large ? -1 : 1) * (w / 2 + 0.06),
-    parts = [
-      brushed(tint(box(0.05, h * 0.4, DOOR * 2, x, y(h * 0.21), 0), blend(colour, 'ffc08a', 0.12), 0, [0, 0, 1]), 0.7, 0.1, 2.2),
-      beam([x, y(h * 0.82), -DOOR], [x, y(h * 0.82), DOOR], 0.08, 0.1, CREAM),
-    ]
-  for (const z of [-DOOR + 0.04, 0, DOOR - 0.04]) parts.push(beam([x, y(h * 0.4), z], [x, y(h * 0.82), z], 0.07, 0.09, CREAM))
-  return model(parts, 0.5, 0.07, 1.8)
-}
 // The wheels that the big cabin rolls along its two ropes on.
 export function carriage() {
   const parts = [beam([0, 0.16, -1.7], [0, 0.16, 1.7], 0.16, 0.26, DARK), beam([0, -0.4, 0], [0, 0.2, 0], 0.5, 0.5, STEEL)]
@@ -435,38 +334,9 @@ export function mast(side, tall) {
   return model(parts, 0.9, 0.12, 1.6)
 }
 
-// The bar of a drag lift. The rope is at the middle, and the bar itself is one metre down, so it is stretched to reach the skier.
-export function pull() {
-  return model(
-    [
-      ...roller(0, 0.02, 0, 0.13),
-      beam([0, 0, 0], [0, -0.22, 0], 0.16, 0.16, ORANGE),
-      beam([0, -0.2, 0], [0, -1, 0], 0.045, 0.045, DARK),
-      brushed(beam([-0.6, -1, 0], [0.6, -1, 0], 0.09, 0.02, ORANGE), 0.3, 0.05, 2),
-    ],
-    0.3,
-    0.045,
-    1.8,
-  )
-}
-// The end of a drag lift: a post that holds the big wheel.
-export function post() {
-  return model(
-    [
-      brushed(tint(new THREE.CylinderGeometry(0.3, 0.46, 5.6, 10).translate(0, 0.6, 0), STEEL), 1, 0.13, 2),
-      tint(new THREE.CylinderGeometry(0.8, 0.95, 1.4, 8).translate(0, -0.3, 0), '9a93a8', 0, [1, 0, 0]),
-      brushed(tint(box(1.3, 0.8, 1.7, 0, 3.8, 0), ORANGE, 0, [0, 0, 1]), 0.6, 0.1, 2),
-      snowy(pillow(1.6, 0.5, 2, SNOW, 0.6).translate(0, 4.3, 0)),
-      snowy(pillow(3.4, 0.9, 3.4, SNOW, 0.9).translate(0, 0, 0)),
-    ],
-    0.6,
-    0.1,
-    1.8,
-  )
-}
-// Ropes and posts on both sides of a lane. `rows` holds the places of the posts in each row, as [x, y, z] on the snow. With `thick` the first
-// one of each row is a thick one.
-export function gates(rows, thick = true) {
+// Ropes and posts on both sides of a lane. `rows` holds the places of the posts in each row, as [x, y, z] on the snow. The first one of each
+// row is a thick one.
+export function gates(rows) {
   const parts = []
   for (const row of rows)
     row.forEach(([x, y, z], i) => {
@@ -474,7 +344,6 @@ export function gates(rows, thick = true) {
         tint(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 7).translate(x, y + 0.45, z), STEEL),
         pillow(0.2, 0.12, 0.2, SNOW, 0.8).translate(x, y + 1.13, z),
       )
-      if (!i && !thick) return
       if (!i)
         return parts.push(
           brushed(tint(box(0.34, 1.5, 0.34, x, y + 0.6, z), ORANGE), 0.5, 0.09, 2),

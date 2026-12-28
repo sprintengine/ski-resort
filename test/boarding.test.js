@@ -8,6 +8,7 @@ const way = route({ kind: 'chair', name: 'Test', points: [[0, 0, 0], [0, 120, -7
   carriers = loop(way),
   both = lanes(way, null),
   bend = Math.PI * KINDS.chair.side
+const FULL = Array.from({ length: 20 }, (_, i) => 35 + i) // a queue with somebody for every chair
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 // Where a place is for somebody who looks from a chair: to its right, and behind it.
 const seen = (c, x, z) => {
@@ -17,9 +18,9 @@ const seen = (c, x, z) => {
 }
 
 test('no chair goes through anybody who walks to the seat or stands there', () => {
-  for (const l of both)
+  for (const [l, all] of both.flatMap((l) => [[l, FULL], [l, []]])) // prettier-ignore
     for (let left = 3; left > 0; left -= 0.01) {
-      const at = spot(l, due(l, left)),
+      const at = spot(l, due(l, 40, 40 - left, all)),
         ran = (carriers.count(0) * -1 + 40 - left) / PACE
       for (let i = 0; i < carriers.n; i++) {
         const c = carriers.carrier(i, ran)
@@ -72,10 +73,8 @@ test('people turn as they walk, and never all at once', () => {
 })
 test('whoever waits stands clear of the closed gate, and it is open when they go through', () => {
   const l = lane(-1)
-  assert.ok(due(l, 2.99999) - gateAt(l) > 0.7)
-  for (let left = 3; left > 2; left -= 0.01) {
-    const s = due(l, left)
-    if (Math.abs(s - gateAt(l)) < 0.5) assert.ok(passes(l, s, left, true), `${s - gateAt(l)}`)
-  }
-  assert.ok(!passes(l, due(l, 4), 3.5, false) && !passes(l, due(l, 1), 1, true))
+  const at = (left) => due(l, 40, 40 - left, FULL)
+  assert.ok(at(2.99999) - gateAt(l) > 0.7)
+  for (let left = 3; left > 2; left -= 0.01) if (Math.abs(at(left) - gateAt(l)) < 0.5) assert.ok(passes(l, at(left), true), `${at(left) - gateAt(l)}`)
+  assert.ok(!passes(l, at(3), false) && !passes(l, at(1), true))
 })
