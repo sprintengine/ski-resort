@@ -728,10 +728,12 @@ function follows(o, p, when, live, d) {
   const way = p.yaw - p.skid
   track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
+// Cars have packed the snow of a road harder than any machine packs a run.
+const givesAt = (x, z) => gives(world.snow) * (1 - 0.5 * (world.road?.(x, z) || 0))
 function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece = PIECE) {
   const deep = deepAt(world, x, z)
   const { last } = trail
-  imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep, firm: gives(world.snow) }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+  imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep, firm: givesAt(x, z) }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
   if ((trail.luck ??= Math.floor(Math.random() * SOME)) === 0) imprinted(trail, last)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
@@ -1056,7 +1058,7 @@ function trails(dt) {
   }
   // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
   const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
-    spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep, firm: gives(world.snow) })
+    spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep, firm: givesAt(me.p.x, me.p.z) })
   const { last } = path
   imprint(path, spot, Math.max(0.4, speed * 0.06), mine.put, snowTime, mix(MINE.piste, MINE.powder, deep), true)
   imprinted(path, last, true)

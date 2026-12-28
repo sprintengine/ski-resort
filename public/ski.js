@@ -626,7 +626,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     wet = me.air ? 0 : Math.max(0.4 * (world.snow?.soft || 0) * me.piste, world.slush?.(p.x, p.z) || 0) * (1 - me.deep)
   me.slush = wet
   // Once many have skied a run, loose snow lies on it in low heaps. They hold the skis back one after another, and an edge finds less in them.
-  const chop = world.snow?.skied ? world.snow.skied * me.piste * (1 - me.deep) * (1 - Math.max(hard, wet)) : 0,
+  const chop = world.snow?.skied ? world.snow.skied * me.piste * (1 - me.deep) * (1 - me.road) * (1 - Math.max(hard, wet)) : 0,
     heaps = chop && chop * (0.5 + 0.5 * Math.sin(p.x * 0.9 + 2 * Math.sin(p.z * 0.31)) * Math.sin(p.z * 0.8 + 2 * Math.sin(p.x * 0.27)))
 
   // Someone who runs into the foot of a wall comes to a stop there, and only the way down throws them.

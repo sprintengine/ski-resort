@@ -74,9 +74,9 @@ export const LOOKS = [
   },
 ]
 // A place that is bigger than the ground kept ready has its ground in fields that wrap round, and a coarse map beyond them.
-const AREA = area(),
-  WRAPS = !!AREA.data,
-  EDGE = HALF - 64,
+const AREA = area()
+export const WRAPS = !!AREA.data
+const EDGE = HALF - 64,
   f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`),
   // Where a place lies in the fields, counted in heights.
   GRID = WRAPS ? (p) => `(${p}*${1 / CELL}+vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))` : (p) => `(${p}+${HALF}.)`,
@@ -811,6 +811,12 @@ const COAT = {
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneMinusSrcAlphaFactor,
 }
+// Nobody grooms a road. Tyres have pressed two smooth ruts into it, with the fine lines of their tread, and beside them it is lumpy and full of
+// footprints: in every square there is the print of a boot, or none.
+const PAVED = `paved=smoothstep(.1,.5,textureLod(trk,st,0.).a*nearby(p));if(paved>0.&&d<50.){float across=textureLod(lane,st,0.).r,rut=(abs(across)-.78)*3.6,tyre=exp(-rut*rut)*step(abs(across),4.),wide=fwidth(across);
+  m=mix(m,m*.35+(texture2D(nT,p/2.3+.13).xy-.5)*.5*(1.-tyre),paved);if(tyre>.05&&wide<.03)m+=normalize(p.yx-cameraPosition.zx+.01)*sin(across*70.)*.16*tyre*paved*smoothstep(.03,.012,wide);
+  for(int i=0;i<2;i++){vec2 q=p/.62+float(i)*vec2(.5,.37),o=floor(q);vec4 r=h4(o+float(i)*57.);if(r.w<.45)continue;q=(fract(q)-.35-.3*r.xy)*.62;float a=r.z*6.2832;vec2 e=vec2(cos(a),sin(a));q=vec2(dot(q,e),dot(q,vec2(-e.y,e.x)))/vec2(.15,.055);float k=dot(q,q);
+   if(k<2.6)m+=(e*q.x/.15*.06+vec2(-e.y,e.x)*q.y/.055*.06)*exp(-k*k)*k*.9*(1.-tyre)*paved*smoothstep(26.,12.,d);}}`
 const CLOSE = `uniform sampler2D worn1;uniform vec4 wornAt1;uniform float wornF,combed;varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
  // Beyond 50 m nobody can see the grain of the snow, but only stone, which is steep.
  vec2 st=${UV('p')};vec4 b=texture2D(bT,st);vec2 fall=(b.xy*255.-128.)/127.;if(d>50.&&dot(fall,fall)<.25){gl_FragColor=vec4(0.);return;}
@@ -818,9 +824,10 @@ const CLOSE = `uniform sampler2D worn1;uniform vec4 wornAt1;uniform float wornF,
  vec2 m=(texture2D(nT,p/13.).xy-.5)*mix(.12,.75,off)+(texture2D(nT,p.yx/3.1+.37).xy-.5)*mix(.14,.6,off);
  // Many skis leave the snow of a run loose, in low heaps.
  float trod=wornF*step(.001,wornAt1.z)*textureLod(worn1,(p-wornAt1.xy)*wornAt1.z+.5,1.).g*smoothstep(.7,.95,g.w);m+=(texture2D(nT,p/5.3+.71).xy-.5)*.55*trod+(texture2D(nT,p.yx/1.7).xy-.5)*.3*trod;
+ float paved=0.;${WRAPS ? PAVED : ''}
  // The ridges of the groomer, for as long as they are wider than a dot.
  if(g.w>.7){float at=textureLod(lane,st,0.).r,ph=at/.125,wide=fwidth(ph);if(wide<.55){vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
-  float K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))${WRAPS ? '' : '*(1.-.75*smoothstep(.3,.8,textureLod(trk,st,1.).g))'}*(1.-.8*trod)*combed;m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}}
+  float K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))${WRAPS ? '' : '*(1.-.75*smoothstep(.3,.8,textureLod(trk,st,1.).g))'}*(1.-.8*trod)*combed*(1.-paved);m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}}
  vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(50.,26.,d);
  float dark=clamp(-by*1.5,0.,.6),light=clamp(by*1.3,0.,.5)*(.35+.65*l);float f=lamplight(p);
 #ifdef RELIEF

@@ -28,7 +28,7 @@ export const SNOW = {
 // is the one at which the runs look like that.
 export const FIRST = 8.2,
   LAST = 16.6
-export const skiedAt = (hour) => clamp((hour - FIRST) / (LAST - FIRST), 0, 1) ** 1.25 * (1 - smooth(25, 29.5, hour)),
+export const skiedAt = (hour) => clamp((hour - FIRST) / (LAST - FIRST), 0, 1) ** 1.25 * (1 - smooth(24, 31, hour)),
   hourOf = (skied) => FIRST + (LAST - FIRST) * skied ** 0.8
 // How deep a groomed run gives way under a ski, in metres. It is hard when the groomer has just been there, and loose once many have skied it.
 export const gives = ({ hard = 0, soft = 0, skied = 0 }) => (0.007 + 0.007 * skied) * (1 - 0.5 * hard) + 0.012 * soft
