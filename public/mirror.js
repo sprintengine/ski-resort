@@ -5,6 +5,7 @@ import { shape } from './body.js'
 import { BODY, CLOTH } from './cloth.js'
 import { dyes, DYES, KINDS } from './loadout.js'
 import { joints, newBones, place } from './riders.js'
+import { SKIS } from './skis.js'
 
 const V = (...a) => new THREE.Vector3(...a),
   colour = (h) => V(...[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)),
@@ -108,7 +109,7 @@ void main(){vec2 s=mat2(.86,.5,-.5,.86)*p;float brush=n(s*vec2(1.6,17.))*.6+n(s*
       kind = KINDS[look.kind]
       for (const [o, level] of [[figure, 0], [shadow, 1]]) {
         o.geometry.dispose()
-        o.geometry = own(shape(kind, level, { hat: look.hat }))
+        o.geometry = own(shape(kind, level, { hat: look.hat, under: look.skis ? SKIS[look.skis].width : 0 }))
       }
       u.dye.value = dyes(look).map(colour)
       u.bag.value = look.bag ? 1 : 0

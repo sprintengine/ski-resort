@@ -6,6 +6,7 @@ import { dyes, KINDS, PRESETS } from './loadout.js'
 import { figure } from './paint.js'
 import { joints, newBones, place } from './riders.js'
 import { pitch, ROCK } from './ski.js'
+import { SKIS } from './skis.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const UP = V(0, 1, 0)
@@ -18,7 +19,7 @@ export function skier(look = 0, foot = false) {
   const lookOf = (v) => (typeof v === 'number' ? PRESETS[v % PRESETS.length] : v)
   look = lookOf(look)
   const kind = foot ? 'foot' : KINDS[look.kind],
-    head = ({ hat }) => ({ hat: !!hat, bare: !!hat && foot }),
+    head = ({ hat, skis = 0 }) => ({ hat: !!hat, bare: !!hat && foot, under: skis ? SKIS[skis].width : 0 }),
     bones = newBones(),
     root = figure(shape(kind, 0, head(look)), shape(kind, 1, head(look)), bones, dyes(look)),
     paint = root.wear,
@@ -28,7 +29,7 @@ export function skier(look = 0, foot = false) {
   root.wear = (v) => {
     const next = lookOf(v)
     if (!foot && KINDS[next.kind] !== kind) return false
-    if (!!next.hat !== !!look.hat) root.children.slice(0, 2).forEach((o, i) => (o.geometry = shape(kind, i, head(next))))
+    if (!!next.hat !== !!look.hat || (next.skis || 0) !== (look.skis || 0)) root.children.slice(0, 2).forEach((o, i) => (o.geometry = shape(kind, i, head(next))))
     look = next
     paint(dyes(look), look.bag)
     return true

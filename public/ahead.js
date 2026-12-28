@@ -11,7 +11,7 @@ export const GLOBE = ['globe.js', 'dabs.js', 'earth.js', 'model.js', 'carve.js',
 // prettier-ignore
 export const GAME = ['main.js', 'world.js', 'frost.js', 'glaze.js', 'solids.js', 'paint.js', 'body.js', 'loadout.js', 'cloth.js',
   'lines.js', 'facade.js', 'maps.js', 'night.js', 'clock.js', 'queue.js', 'ropeway.js', 'sums.js', 'blocks.js',
-  'ski.js', 'along.js', 'tricks.js', 'fresco.js', 'wear.js', 'worn.js', 'crowd.js', 'ways.js', 'houses.js',
+  'ski.js', 'skis.js', 'along.js', 'tricks.js', 'fresco.js', 'wear.js', 'worn.js', 'crowd.js', 'ways.js', 'houses.js',
   'steady.js', 'headroom.js', 'conditions.js', 'riders.js', 'arrivals.js', 'tracks.js', 'departures.js',
   'clash.js', 'flags.js', 'contact.js', 'dolls.js', 'skier.js', 'snowballs.js', 'ball.js', 'score.js', 'village.js',
   'signs.js', 'boards.js', 'homes.js', 'shapes.js', 'trim.js', 'chalet.js', 'net.js', 'wildlife.js', 'mouse.js',

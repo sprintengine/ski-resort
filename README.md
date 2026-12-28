@@ -264,6 +264,21 @@ The keys are the same for all three, but they do not do the same:
 | Hops and landings | | hops a little higher | hops low, and takes less of a drop |
 | Ice | | you fall sooner | you stay up for longer |
 
+### Which skis
+
+On skis you also choose a pair, under **Skis** in the same place. You can change them at any time, from the menu too. The numbers on that page are
+the ones that the game goes by.
+
+| | Width | Turn radius | On the runs | On ice | In deep snow |
+| --- | --- | --- | --- | --- | --- |
+| All-mountain | 82 mm | 13 m | a bit of everything | hold a little | sink a little |
+| Slalom | 66 mm | 10 m | the quickest from edge to edge | sharp | sink deeper |
+| Racing | 68 mm | 21 m | the fastest, and they hold best at speed | the sharpest | sink the deepest |
+| Freeride | 98 mm | 16 m | a little slower over to the other edge | blunter | float |
+| Powder | 116 mm | 19 m | slow, and lazy from edge to edge | slip early | float the most |
+
+Friends see that you have wide skis, but not which ones. A timed run may be skied on any of them.
+
 About three in ten of the others are on boards, and a few are on sledges, where it is not too steep for them.
 
 ## Tricks

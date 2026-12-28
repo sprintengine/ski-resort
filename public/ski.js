@@ -1,6 +1,7 @@
 // How a skier moves. Nothing here draws or makes a sound, so it can be tested on its own.
 import * as THREE from 'three'
 import { pieces } from './along.js'
+import { SKIS } from './skis.js'
 import { shapeFor, tally, timesOf, worth } from './tricks.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -41,6 +42,11 @@ export const RIDE = {
     ...{ brake: [6.2, 0], push: 3.6, skate: 6, sprint: [9.5, 6], climb: [0.28, 0.45], hop: [0.7, 1.8], hard: 10, ice: 1.6, slips: false, flicks: false },
   },
 }
+// The same for each pair of skis in skis.js, and how somebody goes who rides `kind`, which is on the skis with the number `skis`.
+const PAIRS = SKIS.map(({ ride }) => ({ ...RIDE.ski, ...ride }))
+export const rideOf = ({ kind = 'ski', skis = 0 }) => (kind === 'ski' ? PAIRS[skis] || PAIRS[0] : RIDE[kind])
+// Gives somebody something else to ride. `float` is how well it floats in deep snow, where a board and a sledge have numbers of their own in RIDE.
+export const equip = (me, kind, skis = 0) => Object.assign(me, { kind, skis, float: kind === 'ski' ? (SKIS[skis] || SKIS[0]).float : 1 })
 // Without a `kind` they ski. Whoever is put somewhere else keeps the one that they had.
 export const newSkier = (x, z, world, kind) => ({
   ...(kind && { kind }),
@@ -509,7 +515,7 @@ function floats(me, world, speed, dt, emit) {
 export function step(me, input, world, dt, tell = () => {}) {
   const emit = (what, how, cause) => (what === 'crash' ? topple(me, how, cause, tell) : tell(what, how, cause))
   const jumped = (landed, points) => jumpOver(me, landed, points, tell)
-  const k = RIDE[me.kind || 'ski'],
+  const k = rideOf(me),
     quick = k.flicks ? input.quick : ''
   me.time += dt
   me.wobble = Math.max(0, me.wobble - dt / 0.9)
