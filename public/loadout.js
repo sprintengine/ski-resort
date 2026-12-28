@@ -1,6 +1,8 @@
 // What a rider wears and rides: the colours that there are to choose from, how a choice is kept, and how it is sent. Only numbers
 // and names, so that the title screen, the game and the tests can all use it.
 
+import { SKIS, WIDE, wide } from './skis.js'
+
 // The colours of the shop. A saved look and a friend's look only hold the numbers of these, so nothing here may ever be moved or
 // changed. Only the last four may still become something else.
 export const PALETTE = [
@@ -46,9 +48,9 @@ export const KIND_NAMES = ['Skier', 'Snowboarder', 'Sledger']
 export const TONES = ['f2c6a4', 'dca37c', 'a86e4a', '6e452f']
 // Whoever has not said what their skin is like gets it from their clothes, so that it is the same for everybody who sees them.
 const toneOf = (colours) => [0, 1, 0, 2, 1, 3, 0][colours.reduce((n, c, i) => n + c * (i + 3), 0) % 7]
-// The kind as a number, whether the right foot is in front, whether there is a bag on the back, a colour for each slot, one of TONES, and
-// whether they wear a woolly hat instead of a helmet.
-const look = (colours, kind = 0, goofy = false, bag = true, skin = toneOf(colours), hat = false) => ({ kind, goofy, bag, colours, skin, hat })
+// The kind as a number, whether the right foot is in front, whether there is a bag on the back, a colour for each slot, one of TONES,
+// whether they wear a woolly hat instead of a helmet, and which skis they have, by their number in SKIS.
+const look = (colours, kind = 0, goofy = false, bag = true, skin = toneOf(colours), hat = false, skis = 0) => ({ kind, goofy, bag, colours, skin, hat, skis })
 // Eight looks to begin with. Older versions of the game know nothing but these, by their number.
 export const PRESETS = [
   look([0, 8, 13, 16, 1, 2, 20, 18]),
@@ -65,10 +67,11 @@ export const PRESETS = [
 // Eight colours of 5 bits, 2 bits for the kind, 1 for the foot, 1 for the bag, and 4 that tell whether the rest arrived whole.
 const check = (nibbles) => nibbles.reduce((sum, v, i) => sum + v * (i % 2 ? 3 : 1), 5) & 15
 const nibblesOf = (bits) => Array.from({ length: 11 }, (_, i) => Number((bits >> BigInt(i * 4)) & 15n))
-export function pack({ kind, goofy, bag, colours }) {
+// The foot only matters on a board. For somebody on skis that bit tells whether they are wide ones.
+export function pack({ kind, goofy, bag, colours, skis }) {
   let bits = 0n
   colours.forEach((c, i) => (bits |= BigInt(c) << BigInt(i * 5)))
-  bits |= BigInt(kind | (goofy ? 4 : 0) | (bag ? 8 : 0)) << 40n
+  bits |= BigInt(kind | ((kind ? goofy : wide(skis)) ? 4 : 0) | (bag ? 8 : 0)) << 40n
   bits |= BigInt(check(nibblesOf(bits))) << 44n
   return [0n, 16n, 32n].map((s) => Number((bits >> s) & 65535n))
 }
@@ -82,10 +85,11 @@ export function unpack(pages, skin, hat) {
   return look(
     SLOTS.map((_, i) => Number((bits >> BigInt(i * 5)) & 31n)),
     last & 3,
-    !!(last & 4),
+    !!(last & 3 && last & 4),
     !!(last & 8),
     skin,
     hat,
+    !(last & 3) && last & 4 ? WIDE : 0,
   )
 }
 
@@ -179,16 +183,16 @@ const sound = (o) =>
 export function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEEP))
-    if (sound(o)) return look([...o.colours], o.kind, !!o.goofy, o.bag !== false, TONES[o.skin] ? o.skin : undefined, !!o.hat)
+    if (sound(o)) return look([...o.colours], o.kind, !!o.goofy, o.bag !== false, TONES[o.skin] ? o.skin : undefined, !!o.hat, SKIS[o.skis] ? o.skis : 0)
   } catch {
     // There is no storage, or something else was in it.
   }
   const p = PRESETS[Math.floor(Math.random() * PRESETS.length)]
   return { ...p, colours: [...p.colours] }
 }
-export function save({ kind, goofy, bag, colours, skin, hat }) {
+export function save({ kind, goofy, bag, colours, skin, hat, skis }) {
   try {
-    localStorage.setItem(KEEP, JSON.stringify({ v: 1, kind, goofy, bag, colours, skin, hat: !!hat }))
+    localStorage.setItem(KEEP, JSON.stringify({ v: 1, kind, goofy, bag, colours, skin, hat: !!hat, skis }))
   } catch {
     // It only lasts until the page is closed.
   }

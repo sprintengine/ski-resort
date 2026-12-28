@@ -15,6 +15,7 @@ import {
   calm,
   cliffAhead,
   deepAt,
+  equip,
   newSkier,
   press as pressFor,
   rocky,
@@ -717,7 +718,7 @@ if (resume) {
   const [west, east, north, south] = world.edge
   Object.assign(resume, { x: clamp(resume.x, west, east), z: clamp(resume.z, north, south) })
 }
-const me = Object.assign(newSkier(start.x, start.z, world, hero.kind), { goofy: worn.goofy }),
+const me = equip(Object.assign(newSkier(start.x, start.z, world), { goofy: worn.goofy }), hero.kind, worn.skis),
   key = {}
 let playing = false, // until then the title or the model is in front
   ride = null,
@@ -739,10 +740,10 @@ function wear(next) {
     hero.visible = true // it may have been put away while it held the camera
     scene.add(hero)
     calm(me)
-    me.kind = hero.kind
     Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, grab: 0, brake: 0, glance: 0 })
   }
   worn = next
+  equip(me, hero.kind, worn.skis)
   me.goofy = worn.goofy
 }
 // What lies over the menu may take a moment to come. Nobody gets two of them for pressing twice, or one after they have gone on.
