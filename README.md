@@ -73,7 +73,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
-The snow in the villages and round the stations is trodden down, so it is as firm as a run. So is the track under a drag lift, where everybody's
+The snow in the villages and round the lifts and the stations is trodden down or combed, and so are the gentle ways from one lift to the next, so
+it is as firm as a run. So is the track under a drag lift, where everybody's
 skis have worn grooves. Everywhere else beside the runs it is deep.
 
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
@@ -444,6 +445,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   nothing happens with an older version of the game or of the server. `public/dolls.js` throws everybody else about, also those who only stand there.
 - `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tow.js` makes the track under a drag lift firm and level, with ramps where it would be too steep, and `grooves` in `paint.js` draws what skis have worn into it.
+- `public/yards.js` says where the snow is combed besides the runs: round the lifts and stations, and on the ways between lifts that `tools/links.js` finds.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/worn.js` lists the tracks that the whole day leaves on the runs and round the lifts, and `public/wear.js` draws them into three small pictures of the ground, which `fresco.js` looks at.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
