@@ -201,3 +201,16 @@ test('whoever is on foot has their boots on the ground and what they ride off it
       }
     }
 })
+test('whoever skis backwards turns their head to look back, and stays upright', () => {
+  for (const kind of ['ski', 'board', 'sledge'])
+    for (const glance of [1, -1]) {
+      const o = { crouch: 0.4, skid: 0.22 * glance },
+        J = joints({ ...o, glance }, kind),
+        plain = joints(o, kind)
+      assert.ok(J.look.z < 0, `${kind} sees where they are going`)
+      assert.ok(J.chest.distanceTo(plain.chest) < 1e-9 && J.hand[0].distanceTo(plain.hand[0]) < 1e-9, 'and only the head moves')
+      const lean = Math.atan2(Math.abs(J.chest.x - J.hip.x), J.chest.y - J.hip.y)
+      // On a board the chest is to the side anyway.
+      if (kind !== 'board') assert.ok(lean < 0.25, `${kind} leans over by ${lean}`)
+    }
+})

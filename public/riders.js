@@ -36,6 +36,8 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 //   crouch, lean, roll, air, over, turn, skid   how the body is held
 //   pole, stride, kick, pace                    pushing off, and stepping round on the spot
 //   spread                                      a snowplough, and less than 0 is one with the tails together, for whoever goes backwards
+//   glance                                      how far they look back over a shoulder, from -1 to 1, and over the right one if it is more
+//                                               than 0. On a board it is always the one that the chest is turned to
 //   brake                                       how hard they brake, on a board or a sledge
 //   sprint                                      how much of the pushing is as hard as they can
 //   goofy                                       whether the right foot is in front, on a board
@@ -627,19 +629,31 @@ export function joints(o, kind = 'ski', into = null) {
   heap = into && (into.heap ??= [])
   used = 0
   try {
-    if (o.arm) return armed(RIDERS[kind].joints(bent(o, kind)), o.arm, kind === 'board' && o.goofy ? 1 : 0)
-    if (kind !== 'ski' || !(o.sit > 0 && o.sit < 1)) return RIDERS[kind].joints(o)
-    // Somebody who gets up from a chair on skis is between the two.
-    const a = skis({ ...o, sit: 0 }),
-      b = skis(o)
-    for (const k in a)
-      if (a[k].isVector3) a[k].lerp(b[k], o.sit)
-      else if (Array.isArray(a[k])) a[k].forEach((v, i) => v.lerp(b[k][i], o.sit))
-    for (const v of [a.dir, ...a.skiDir, ...a.skiUp]) v.normalize()
-    return a
+    const J = posed(o, kind)
+    if (o.glance) glances(J, o.glance, kind)
+    return J
   } finally {
     heap = null
   }
+}
+// Only the head goes round, as far as a neck lets it. The rest of the body stays as it is.
+const NECK = 1.6
+function glances(J, much, kind) {
+  const ahead = J.look ? Math.atan2(J.look.x, J.look.z) : J.twist,
+    side = kind === 'board' ? Math.sign(J.twist) : -Math.sign(much)
+  J.look = turnedTo(mix(ahead, J.twist + side * NECK, Math.min(1, Math.abs(much))), -0.05).normalize()
+}
+function posed(o, kind) {
+  if (o.arm) return armed(RIDERS[kind].joints(bent(o, kind)), o.arm, kind === 'board' && o.goofy ? 1 : 0)
+  if (kind !== 'ski' || !(o.sit > 0 && o.sit < 1)) return RIDERS[kind].joints(o)
+  // Somebody who gets up from a chair on skis is between the two.
+  const a = skis({ ...o, sit: 0 }),
+    b = skis(o)
+  for (const k in a)
+    if (a[k].isVector3) a[k].lerp(b[k], o.sit)
+    else if (Array.isArray(a[k])) a[k].forEach((v, i) => v.lerp(b[k][i], o.sit))
+  for (const v of [a.dir, ...a.skiDir, ...a.skiUp]) v.normalize()
+  return a
 }
 export { KINDS }
 // Somebody who falls over onto the snow and gets up again: `d` goes from 0, on their feet, to 1, where they lie on their side, and on to
