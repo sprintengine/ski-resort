@@ -6,10 +6,10 @@ import { arrivals } from '../public/arrivals.js'
 import { liftSeconds } from '../public/clock.js'
 import { dolls, strays } from '../public/dolls.js'
 import { mouthOf, setOut, toLift } from '../public/homing.js'
-import { coming, HURRY, lane, misses, named, PACE, people, SKI, spot } from '../public/queue.js'
+import { coming, HURRY, LANES, misses, named, PACE, people, SKI, spot } from '../public/queue.js'
 
 const flat = { height: () => 0, clear: () => true },
-  lanes = [lane(-1), lane(1)],
+  lanes = LANES,
   none = new Set()
 test('a way down is cut short where it passes a lift, and left alone where there is none', () => {
   const m = mouthOf({ lanes }, flat.height),

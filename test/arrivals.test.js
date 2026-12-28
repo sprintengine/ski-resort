@@ -19,7 +19,7 @@ const REAL = here().data ? here().id : 'wengen',
 let chairs = queue.PACE * liftSeconds(200)
 const now = () => chairs,
   hill = {
-    queues: [{ lanes: [queue.lane(-1), queue.lane(1)], now }],
+    queues: [{ lanes: queue.LANES, now }],
     ...{ runs: home.runs, height: home.height, clear: home.clear },
   }
 test('they come to the queue at home in time, without a jump, and nobody pops up', () => {

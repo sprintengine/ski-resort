@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
 import { about, bring, height, inHouse, planned, survey, village, world } from './ground.js'
-import { gateAt, lane, mouthAt, spot } from '../public/queue.js'
+import { corral } from '../public/boarding.js'
+import { gateAt, LANES, mouthAt, spot } from '../public/queue.js'
 import { newSkier, step } from '../public/ski.js'
 import * as W from '../public/ways.js'
 import { level } from '../public/ropeway.js'
@@ -18,10 +19,11 @@ const { abs, cos, hypot, sin } = Math,
   name = (l) => `${l.id} ${l.way.name}`,
   slope = (x, z) => hypot(height(x + 1, z) - height(x - 1, z), height(x, z + 1) - height(x, z - 1)) / 2
 // Places in the middle of a queue and at both of its sides, one every metre from `from` to `to` metres.
-function* rails([a, b], from, to, sides = [-2.2, 0, 2.2]) {
+function* rails(lanes, from, to, sides = [-2.2, 0, 2.2]) {
+  const { middle } = corral(lanes)
   for (let s = from; s <= to; s++) {
-    const [p, q] = [spot(a, s), spot(b, s)]
-    for (const o of sides) yield [(p.x + q.x) / 2 + cos(p.yaw) * o, (p.z + q.z) / 2 - sin(p.yaw) * o, s]
+    const p = spot(middle, s)
+    for (const o of sides) yield [p.x + cos(p.yaw) * o, p.z - sin(p.yaw) * o, s]
   }
 }
 
@@ -67,13 +69,15 @@ test('every queue lies on snow that is as good as level, clear of everything, wi
     assert.ok(on <= 0.52, `${name(l)}: ${on} of the queue is in the way of a run`)
   }
 })
-test('the two lanes stay side by side round every bend', () => {
+test('the lanes stay side by side round every bend', () => {
   for (const l of loops) {
-    const [a, b] = l.lanes
-    for (let i = 2; i <= a.mouth; i++) {
-      const apart = hypot(a.pts[i][0] - b.pts[i][0], a.pts[i][1] - b.pts[i][1])
-      assert.ok(apart > 1.4 && apart < 2.2, `${name(l)}: ${apart}`)
-    }
+    const pitch = 2 * l.lanes[0].size.lane
+    for (const [k, b] of l.lanes.entries())
+      for (let i = 2; k && i <= b.mouth; i++) {
+        const a = l.lanes[k - 1],
+          apart = hypot(a.pts[i][0] - b.pts[i][0], a.pts[i][1] - b.pts[i][1])
+        assert.ok(apart > pitch * 0.95 && apart < pitch * 1.5, `${name(l)}: ${apart}`)
+      }
   }
 })
 
@@ -137,7 +141,7 @@ test('whoever asks for a lift gets in from any side in front, at any speed that 
 })
 test('whoever asks at the back of a station is taken round it', () => {
   const home = build(),
-    door = W.doorOf([-1, 1].map((s) => lane(s)))
+    door = W.doorOf(LANES)
   for (const turn of [0, 2, -2]) {
     const me = newSkier(-65, 827, home)
     me.yaw = Math.atan2(door.x + 65, door.z - 827) + turn
@@ -147,7 +151,7 @@ test('whoever asks at the back of a station is taken round it', () => {
       assert.equal(home.wall({ x, y: home.height(x, z) + 0.5, z }, 0.5), null, 'glides through something')
     }
     const end = path.spot(path.long)
-    assert.ok(hypot(end.x - door.x, end.z - door.z) < 1.5)
+    assert.ok(hypot(end.x - door.x, end.z - door.z) < 2)
   }
 })
 test('wherever a lift is offered there is a way to it, also from its door and from right beside a wall', async () => {
@@ -356,7 +360,7 @@ test('at the top of a lift there is a signpost ahead, unless one stands close by
 })
 test('on the first mountain you glide in from the run, and see all the runs at the top', () => {
   const home = build(),
-    lanes = [-1, 1].map((s) => lane(s)),
+    lanes = LANES,
     door = W.doorOf(lanes),
     me = from(door, 15, 0.4, 6, home)
   assert.ok(W.wayIn(me, door, home)?.path)

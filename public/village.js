@@ -4,7 +4,7 @@ import { LIFT } from './world.js'
 import * as signs from './signs.js'
 import { bar, bigWheel, chair, HUT, hut, LOW, named, station, WHEEL } from './carriers.js'
 import { corral, gateway, HINGE, LIFTED, raised, rope } from './boarding.js'
-import { CHAIRS, lane, LOAD, PACE } from './queue.js'
+import { CHAIRS, LANES, LOAD, PACE } from './queue.js'
 import { coatOnly, fromRows, tint } from './paint.js'
 import { chalet, smokeAt, solidOf } from './chalet.js'
 import { beam, brushed, dye, blend, mix, model, pillow, place } from './shapes.js'
@@ -116,7 +116,7 @@ export function plan(world) {
   }
   solid(LIFT.x + HUT.at[0], LIFT.z0 - HUT.at[1], HUT.d, HUT.w, world.height(LIFT.x + HUT.at[0], LIFT.z0 - HUT.at[1]) + HUT.h)
   // The ropes of the queue. The gate itself is in boarding.js.
-  const { rows, ahead } = corral([lane(-1), lane(1)])
+  const { rows, ahead } = corral(LANES)
   for (const row of [...rows, ...ahead]) thin.push(...rope(row, world.height))
   for (const row of rows)
     row.forEach(([x, z], i) => {
@@ -342,7 +342,7 @@ export async function village(scene, world, { posts, pylons, ends, homes, thin, 
     for (const p of c.parts) p.visible = up > 0
     c.parts[1].rotation.x = LIFTED * up
   }
-  const gate = gateway(scene, world.height, [lane(-1), lane(1)], true).step
+  const gate = gateway(scene, world.height, LANES, true).step
   // The number of the chair that is at the loading line. It is a whole number just as the chair gets there.
   const count = (ran) => ran * PACE - loadAt * CHAIRS
   const update = (ran, now) => {

@@ -200,7 +200,7 @@ export function departures({ tops, runs, height, clear, lines = [], queues = [],
     p.room = max(room, Math.abs(aside))
   }
   function join(top, n, { pair, outfit, side, ago }, sec) {
-    const luck = (k) => chance(pair * 2 + (side > 0 ? 1 : 0), 100 + k, n),
+    const luck = (k) => chance(pair * 8 + 2 * side, 100 + k, n),
       ways = sec % (DAY + NIGHT) > DAY && top.ways.lit.length ? top.ways.lit : top.ways,
       // Those who sat side by side go the same way.
       each = ways[Math.floor(chance(pair, 99, n) * ways.length)],

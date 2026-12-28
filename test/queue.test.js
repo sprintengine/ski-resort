@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAY, EMPTIES, liftOpen, liftSeconds, NIGHT, untilLast } from '../public/clock.js'
-import { due, file, gateAt, lane, most, mouthAt, PACE, people, spot, take, sooner, ticketFor, WALK, whereIs } from '../public/queue.js'
+import { due, file, gateAt, lane, LANES, most, mouthAt, PACE, pass, people, spot, strolls, take, sooner, ticketFor, WALK, whereIs } from '../public/queue.js'
 
 const none = new Set()
 const chairAt = (sec) => liftSeconds(sec) * PACE
@@ -14,7 +14,7 @@ test('the queue is short at eight and long at noon, and it clears after the last
 })
 test('nobody shares a chair with someone from their own lane, or stands on anybody', () => {
   for (let sec = 100; sec < 560; sec += 3.7)
-    for (const side of [-1, 1]) {
+    for (const { side } of LANES) {
       const l = lane(side),
         now = chairAt(sec),
         all = waiting(sec, side)
@@ -30,12 +30,12 @@ test('a player waits behind those ahead, and whoever comes later waits behind th
     before = people(now, -1, none),
     mine = ticketFor(l, s, now, before, none)
   for (const c of before) if (c.ticket > now && whereIs(l, c, now) < s) assert.ok(c.ticket < mine)
-  const after = people(now + 3, -1, new Set([-mine]))
+  const after = people(now + 3, -1, new Set([pass(mine, -1)]))
   assert.ok(!after.some((c) => c.ticket === mine))
   assert.ok(mine - now < 14, `${mine - now} chairs is too long to wait`)
 })
 test('nobody behind a player goes past them, however slowly they come, and nobody vanishes for it', () => {
-  for (const side of [-1, 1])
+  for (const { side } of LANES)
     for (let from = 60; from < 1500; from += 47)
       for (const pace of [WALK, 1.6]) {
         const l = lane(side),
@@ -86,7 +86,7 @@ test('the queue goes up through the gate and then off to the left', () => {
 // Plays one person through the queue, who does nothing for `late` seconds when it is time to walk to the seat.
 function through(from, late, friends = [], crowded = true) {
   const l = lane(-1),
-    held = new Set(friends.map((t) => -t)),
+    held = new Set(friends.map((t) => pass(t, -1))),
     at = (sec) => (crowded ? people(chairAt(sec), -1, held) : [])
   let s = mouthAt(l) - 0.5,
     sec = from,
@@ -134,6 +134,24 @@ test('whoever is slow at the line gets one of the next chairs', () => {
     assert.ok(slow.sec - quick.sec < 9, `waited ${slow.sec - quick.sec} more seconds at ${from}`)
   }
 })
+test('nobody in the crowd stands on anybody, whichever gate each of them goes to, and all of them stay between the ropes', () => {
+  let most = 0
+  for (let sec = 100; sec < DAY; sec += 9.3) {
+    const now = chairAt(sec),
+      all = LANES.flatMap((l) =>
+        waiting(sec, l.side).flatMap((c) => {
+          const s = whereIs(l, c, now),
+            { x, z, yaw } = spot(l, s),
+            aside = strolls(l, c.p, s)
+          assert.ok(Math.abs(l.side * l.size.lane) + Math.abs(aside) < l.size.rope - 0.3)
+          return s < mouthAt(l) ? [[x - Math.cos(yaw) * aside, z + Math.sin(yaw) * aside, s, l.side]] : []
+        }),
+      )
+    most = Math.max(most, all.length)
+    all.forEach(([x, z, s, a], i) => all.slice(i + 1).forEach(([u, v, t, b]) => assert.ok(Math.hypot(x - u, z - v) > 0.55, `${a} at ${s} and ${b} at ${t}, ${sec}`)))
+  }
+  assert.ok(most > 15, `at most ${most}`)
+})
 test('a missed chair never leads to the seat that a friend has', () => {
   for (let from = 200; from < 500; from += 3) {
     const mine = through(from, 3.5).ticket
@@ -145,7 +163,7 @@ test('everyone who joins before the lift shuts gets to the top', () => {
   for (let sec = untilLast(0) - 27; liftOpen(sec); sec += 1) last = Math.max(last, through(sec, 3.5).sec)
   assert.ok(last + 90 < EMPTIES, `the last one sat down at ${last}, and the chairs stop at ${EMPTIES}`)
   assert.ok(EMPTIES < DAY + NIGHT)
-  const strangers = Math.max(...[-1, 1].flatMap((side) => people(chairAt(untilLast(0) - 7), side, none).map((c) => c.ticket)))
+  const strangers = Math.max(...LANES.flatMap(({ side }) => people(chairAt(untilLast(0) - 7), side, none).map((c) => c.ticket)))
   assert.ok(strangers / PACE + 90 < EMPTIES)
 })
 test('the queue stays between the ropes and the lane, however often a group comes back', () => {
@@ -160,7 +178,7 @@ test('the queue stays between the ropes and the lane, however often a group come
       const now = chairAt(sec),
         crowd = people(now, -1, held)
       longest = Math.max(longest, crowd.filter((c) => c.ticket > now).length)
-      held.add(-ticketFor(l, mouthAt(l), now, crowd, held))
+      held.add(pass(ticketFor(l, mouthAt(l), now, crowd, held), -1))
     }
     assert.ok(longest <= most, `${longest} people wait when ${many} come back every ${lap} seconds`)
     const late = people(chairAt(EMPTIES), -1, held).filter((c) => c.ticket > chairAt(EMPTIES) - 40)

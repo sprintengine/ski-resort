@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { passes, raised, seatAt, SITS } from '../public/boarding.js'
-import { due, gateAt, lane, PACE, SEAT, spot, STANDS } from '../public/queue.js'
+import { due, FOUR, gateAt, LANES, lane, PACE, spot, STANDS } from '../public/queue.js'
 import { KINDS, lanes, loop, route } from '../public/ropeway.js'
 
 const way = route({ kind: 'chair', name: 'Test', points: [[0, 0, 0], [0, 120, -700]], pylons: [] }, (x, z) => -z * 0.17), // prettier-ignore
@@ -9,6 +9,7 @@ const way = route({ kind: 'chair', name: 'Test', points: [[0, 0, 0], [0, 120, -7
   both = lanes(way, null),
   bend = Math.PI * KINDS.chair.side
 const FULL = Array.from({ length: 20 }, (_, i) => 35 + i) // a queue with somebody for every chair
+const SEAT = FOUR.seat
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 // Where a place is for somebody who looks from a chair: to its right, and behind it.
 const seen = (c, x, z) => {
@@ -26,7 +27,7 @@ test('no chair goes through anybody who walks to the seat or stands there', () =
         const c = carriers.carrier(i, ran)
         if (Math.hypot(c.x - at.x, c.z - at.z) > 8) continue
         const [u, v] = seen(c, at.x, at.z),
-          inside = Math.abs(u) < 1.24 + 0.2 && v > -0.3 - 0.12 && v < 0.55 + 0.2
+          inside = Math.abs(u) < 1.46 + 0.2 && v > -0.3 - 0.12 && v < 0.55 + 0.2
         assert.ok(!inside, `${left.toFixed(2)} chairs before theirs they are at ${u.toFixed(2)}, ${v.toFixed(2)} of a chair`)
       }
     }
@@ -63,7 +64,7 @@ test('the bar is up at both stations and down on the way', () => {
   }
 })
 test('people turn as they walk, and never all at once', () => {
-  for (const l of [...both, lane(-1), lane(1)])
+  for (const l of [...both, ...LANES])
     for (let s = 0.02, was = spot(l, 0); s < l.far.at(-1); s += 0.02) {
       const at = spot(l, s)
       assert.ok(Math.abs(wrap(at.yaw - was.yaw)) < 0.07, `${wrap(at.yaw - was.yaw)} at ${s}`)

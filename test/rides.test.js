@@ -103,23 +103,33 @@ test('whoever comes up behind you in a queue waits there, and does not walk thro
   for (const l of planned.lifts.filter((l) => l.loop).slice(0, 12))
     for (const from of [700, 797, 894, 991]) {
       await bring(l.low.x, l.low.z)
-      const me = comes(l.lanes[from % 2])
+      const me = comes(l.lanes[from % l.lanes.length])
       let t = from
       assert.ok(api.enter(me, t), name(l))
-      const behind = new Set(),
-        { lane } = api.on // which may be the other one, where it is shorter
+      const behind = new Set()
+      let { lane } = api.on, // which may be another one, where it is shorter
+        since = 0
       for (let i = 0; i < 500 && api.on && api.on.mode !== 'ride'; i++, t += 0.05) {
         api.step(me, t, 0.05, {}, rig)
         api.update(t, me.p, 0.05)
         if (i < 24 || api.on?.mode !== 'lane') continue // they step back first if you ski in right in front of them
+        // Whoever goes over to another gate takes a moment to get there, and has others behind them.
+        if (lane !== api.on.lane) {
+          lane = api.on.lane
+          since = i
+          behind.clear()
+        }
+        if (since && i < since + 24) continue
         for (const o of api.folk) {
-          if (o.how !== 'walk' || o.s === undefined) continue
-          // Those in the other lane stand right beside you.
-          const at = spot(lane, o.s)
-          if (Math.hypot(o.x - at.x, o.z - at.z) > 0.1) continue
+          if (o.how !== 'walk' || !l.lanes.includes(o.lane)) continue
+          const near = Math.hypot(o.x - me.p.x, o.z - me.p.z)
+          if (o.lane !== lane) {
+            assert.ok(near > 0.45, `${name(l)}: ${near} m from somebody at the next gate after ${i / 20} s, ${api.on.s.toFixed(1)} m and ${o.s.toFixed(1)} m back`)
+            continue
+          }
           if (o.s > api.on.s) behind.add(o)
           if (!behind.has(o)) continue // you may ski up close to whoever is ahead
-          const d = Math.hypot(o.x - me.p.x, o.z - me.p.z)
+          const d = near
           many++
           assert.ok(o.s > api.on.s, `${name(l)}: somebody has gone past after ${i / 20} s`)
           assert.ok(d > 0.9, `${name(l)}: ${d} m from somebody after ${i / 20} s`)
@@ -407,7 +417,7 @@ test('a day that begins at the top of a chairlift begins on the chair, and nowhe
     const off = await run(r, me, START, 30, () => r.on?.mode !== 'ride')
     assert.ok(off - START > 8 && off - START < 14, `${at.name}: off after ${off - START} s`)
     const beside = r.tops.find((t) => t.off === lift.ends[1].off).got(2)
-    assert.ok(beside.length < 2, `${at.name}: whoever had that seat does not get off as well`)
+    assert.ok(beside.length < 4 && !beside.some((o) => o.side === r.on.side), `${at.name}: whoever had that seat does not get off as well`)
     await run(r, me, off, 60, () => !r.on)
     skisOn(me, at.name)
     assert.ok(Math.hypot(me.p.x - at.x, me.p.z - at.z) < 150, `${at.name}: not far from there`)

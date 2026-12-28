@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { HINGE } from './boarding.js'
 import { glass, poster, tint } from './paint.js'
-import { SEAT } from './queue.js'
+import { FOUR } from './queue.js'
 import { beam, blend, box, brushed, dye, mix, model, pillow, pipe, place, sheet } from './shapes.js'
 const { PI, abs, cos, hypot, max, min, sin } = Math
 const STEEL = '6f73a8',
@@ -281,7 +281,7 @@ const plate = (x, wide, at, c) =>
     },
     c,
   )
-// Two seats with their own cushions in a slim frame. The rope is at the middle of the shape, and people sit facing the other way from the backrest.
+// Four seats with their own cushions in a slim frame. The rope is at the middle of the shape, and people sit facing the other way from the backrest.
 // Without `barred` its bar is left out, because it moves: `bar` has it.
 export function chair(barred = true) {
   const parts = [
@@ -292,26 +292,28 @@ export function chair(barred = true) {
     fine(pipe([[0, 0, 0], [0, -0.45, 0.01], [0, -0.85, 0.12], [0, -1.18, 0.42], [0, -1.48, 0.57], [0, -1.62, 0.58]], 0.05, STEEL, { sides: 10, steps: 30 })), // prettier-ignore
     fine(tint(box(0.24, 0.16, 0.16, 0, -1.55, 0.58), DARK)),
     // The yoke behind the backs, which goes down on both sides and forward under the seats.
-    fine(pipe([[-0.62, -2.9, -0.2], [-0.62, -2.95, 0.2], [-0.62, -2.8, 0.49], [-0.62, -2.2, 0.6], [-0.6, -1.72, 0.61], [-0.4, -1.56, 0.6], [0, -1.55, 0.6], [0.4, -1.56, 0.6], [0.6, -1.72, 0.61], [0.62, -2.2, 0.6], [0.62, -2.8, 0.49], [0.62, -2.95, 0.2], [0.62, -2.9, -0.2]], 0.045, STEEL, { sides: 9, steps: 72 })), // prettier-ignore
-    beam([-1.1, -2.88, 0.16], [1.1, -2.88, 0.16], 0.06, 0.05, DARK),
-    beam([-1.1, -2.88, -0.14], [1.1, -2.88, -0.14], 0.06, 0.05, DARK),
+    fine(pipe([[-0.99, -2.9, -0.2], [-0.99, -2.95, 0.2], [-0.99, -2.8, 0.49], [-0.99, -2.2, 0.6], [-0.95, -1.74, 0.61], [-0.7, -1.57, 0.6], [0, -1.55, 0.6], [0.7, -1.57, 0.6], [0.95, -1.74, 0.61], [0.99, -2.2, 0.6], [0.99, -2.8, 0.49], [0.99, -2.95, 0.2], [0.99, -2.9, -0.2]], 0.045, STEEL, { sides: 9, steps: 72 })), // prettier-ignore
+    beam([-1.32, -2.88, 0.16], [1.32, -2.88, 0.16], 0.06, 0.05, DARK),
+    beam([-1.32, -2.88, -0.14], [1.32, -2.88, -0.14], 0.06, 0.05, DARK),
   ]
   for (const s of [-1, 1]) {
     parts.push(
       // An arm rest at each end, from the back round to under the seat.
-      fine(pipe([[s * 1.17, -2.02, 0.5], [s * 1.2, -2.3, 0.42], [s * 1.2, -2.36, 0.1], [s * 1.2, -2.42, -0.16], [s * 1.18, -2.66, -0.24], [s * 1.12, -2.86, -0.16], [s * 1.1, -2.88, 0.16]], 0.034, STEEL, { sides: 8, steps: 36 })), // prettier-ignore
-      fine(pillow(0.1, 0.07, 0.42, DARK, 0.6).translate(s * 1.2, -2.33, 0.12)),
+      fine(pipe([[s * 1.39, -2.02, 0.5], [s * 1.42, -2.3, 0.42], [s * 1.42, -2.36, 0.1], [s * 1.42, -2.42, -0.16], [s * 1.4, -2.66, -0.24], [s * 1.34, -2.86, -0.16], [s * 1.32, -2.88, 0.16]], 0.034, STEEL, { sides: 8, steps: 36 })), // prettier-ignore
+      fine(pillow(0.1, 0.07, 0.42, DARK, 0.6).translate(s * 1.42, -2.33, 0.12)),
     )
-    const x = s * SEAT
+  }
+  for (const side of FOUR.sides) {
+    const x = side * FOUR.seat
     // A shell with cushions in it. Each cushion is made of three rolls.
     parts.push(
-      brushed(plate(x, 1.06, [[-2.8, 0.42], [-2.72, 0.5], [-2.3, 0.54], [-1.9, 0.57], [-1.74, 0.55], [-1.7, 0.5]], 'c8421f'), 0.3, 0.05, 4, true), // prettier-ignore
-      brushed(plate(x, 1.06, [[-2.76, -0.32], [-2.83, -0.24], [-2.86, 0.05], [-2.84, 0.36], [-2.8, 0.42]], '9c3420'), 0.3, 0.05, 4, true), // prettier-ignore
-      ...[0, 1, 2].map((i) => fine(facing(pillow(0.98, 0.27, 0.13, blend(ORANGE, 'ff8a4c', i * 0.14), 0.5), [0, 0, 1]).rotateX(0.12).translate(x, -2.56 + i * 0.255, 0.35 + i * 0.031))),
-      ...[0, 1, 2].map((i) => fine(facing(pillow(0.98, 0.12, 0.215, blend(ORANGE, 'ff8a4c', 0.2 - i * 0.05), 0.5), [0, -1, 0]).translate(x, -2.725 + (i === 2 ? 0.01 : 0), 0.24 - i * 0.2))),
-      fine(facing(pillow(0.4, 0.17, 0.1, PALE, 0.5), [0, 0, 1]).rotateX(0.12).translate(x, -1.8, 0.46)),
+      brushed(plate(x, 0.64, [[-2.8, 0.42], [-2.72, 0.5], [-2.3, 0.54], [-1.9, 0.57], [-1.74, 0.55], [-1.7, 0.5]], 'c8421f'), 0.3, 0.05, 4, true), // prettier-ignore
+      brushed(plate(x, 0.64, [[-2.76, -0.32], [-2.83, -0.24], [-2.86, 0.05], [-2.84, 0.36], [-2.8, 0.42]], '9c3420'), 0.3, 0.05, 4, true), // prettier-ignore
+      ...[0, 1, 2].map((i) => fine(facing(pillow(0.59, 0.27, 0.13, blend(ORANGE, 'ff8a4c', i * 0.14), 0.5), [0, 0, 1]).rotateX(0.12).translate(x, -2.56 + i * 0.255, 0.35 + i * 0.031))),
+      ...[0, 1, 2].map((i) => fine(facing(pillow(0.59, 0.12, 0.215, blend(ORANGE, 'ff8a4c', 0.2 - i * 0.05), 0.5), [0, -1, 0]).translate(x, -2.725 + (i === 2 ? 0.01 : 0), 0.24 - i * 0.2))),
+      fine(facing(pillow(0.3, 0.17, 0.1, PALE, 0.5), [0, 0, 1]).rotateX(0.12).translate(x, -1.8, 0.46)),
       // A pale stripe on the outside of the back.
-      brushed(tint(box(0.62, 0.07, 0.02, x, -2, 0.585), SHELL, 0, [1, 0, 0]), ...FINE, true),
+      brushed(tint(box(0.42, 0.07, 0.02, x, -2, 0.585), SHELL, 0, [1, 0, 0]), ...FINE, true),
     )
   }
   if (barred) parts.push(...safety())
@@ -329,10 +331,13 @@ function facing(g, way) {
 }
 // The bar over their knees, with a rest for the skis that hangs from its middle.
 const safety = () => [
-  fine(pipe([[-1.24, -2.12, 0.5], [-1.24, -2.14, 0.1], [-1.22, -2.17, -0.2], [-1.05, -2.2, -0.37], [0, -2.2, -0.4], [1.05, -2.2, -0.37], [1.22, -2.17, -0.2], [1.24, -2.14, 0.1], [1.24, -2.12, 0.5]], 0.032, PALE, { sides: 9, steps: 64 })), // prettier-ignore
-  ...[-SEAT, SEAT].map((x) => fine(pipe([[x - 0.3, -2.2, -0.39], [x + 0.3, -2.2, -0.39]], 0.05, DARK, { sides: 9 }))),
-  fine(pipe([[0, -2.2, -0.4], [0, -2.6, -0.46], [0, -3.12, -0.56]], 0.026, PALE, { sides: 8 })),
-  fine(pipe([[-0.34, -3.13, -0.56], [0, -3.14, -0.56], [0.34, -3.13, -0.56]], 0.03, DARK, { sides: 8 })),
+  fine(pipe([[-1.46, -2.12, 0.5], [-1.46, -2.14, 0.1], [-1.44, -2.17, -0.2], [-1.27, -2.2, -0.37], [0, -2.2, -0.4], [1.27, -2.2, -0.37], [1.44, -2.17, -0.2], [1.46, -2.14, 0.1], [1.46, -2.12, 0.5]], 0.032, PALE, { sides: 9, steps: 64 })), // prettier-ignore
+  ...FOUR.sides.map((s) => s * FOUR.seat).map((x) => fine(pipe([[x - 0.2, -2.2, -0.39], [x + 0.2, -2.2, -0.39]], 0.05, DARK, { sides: 9 }))),
+  // A rest for the skis of each two.
+  ...[-0.66, 0.66].flatMap((x) => [
+    fine(pipe([[x, -2.2, -0.4], [x, -2.6, -0.46], [x, -3.12, -0.56]], 0.026, PALE, { sides: 8 })), // prettier-ignore
+    fine(pipe([[x - 0.42, -3.13, -0.56], [x, -3.14, -0.56], [x + 0.42, -3.13, -0.56]], 0.03, DARK, { sides: 8 })),
+  ]),
 ]
 // The bar by itself, about the place where it turns.
 export const bar = () => model(safety().map((g) => Object.assign(g.translate(0, -HINGE[0], -HINGE[1]), { brush: g.brush })), 0.26, 0.032, 1.9)

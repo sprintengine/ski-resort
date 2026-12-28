@@ -347,7 +347,7 @@ export function doorOf(lanes, town = false) {
     mid = (i) => [0, 1].map((k) => lanes.reduce((sum, l) => sum + l.pts[i][k], 0) / lanes.length),
     ropes = Array.from({ length: m - 1 }, (_, i) => mid(i + 2)),
     [a, b] = ropes.slice(-2)
-  return { lanes, town, ropes, x: b[0], z: b[1], yaw: atan2(a[0] - b[0], a[1] - b[1]) }
+  return { lanes, town, ropes, wide: (lanes[0].size?.rope ?? 1.5) + 0.8, x: b[0], z: b[1], yaw: atan2(a[0] - b[0], a[1] - b[1]) }
 }
 // How somebody who asks for it gets into a queue: { lane, s } for whoever stands between the ropes or right beside them, with a `path` as
 // well for whoever has to glide there, or null where there is no way. `pick` chooses one of the lanes.
@@ -384,7 +384,7 @@ function wayRound(me, lane, door, world) {
         r = hypot(x - from[0], z - from[1]) < 2 ? 0.3 : 0.6
       if (world.wall({ x, y: y + 0.5, z }, r)) return false
       const past = (door.x - x) * dx + (door.z - z) * dz
-      return past < -0.4 || !door.ropes.some((b, i) => i && beside(door.ropes[i - 1], b, x, z) < 2.3)
+      return past < -0.4 || !door.ropes.some((b, i) => i && beside(door.ropes[i - 1], b, x, z) < door.wide)
     },
     // Whether somebody can go straight from one place to another.
     straight = ([a, b], [c, d]) => {
@@ -501,7 +501,7 @@ export function glideTo(me, lane, door, world) {
       if (abs(y - was) > 0.6 || world.wall({ x, y: y + 0.5, z }, 0.7)) return false
       // Between the ropes only from the front.
       const past = (x - door.x) * -dx + (z - door.z) * -dz
-      if (past > 0.4 && door.ropes.some((b, i) => i && beside(door.ropes[i - 1], b, x, z) < 2.3)) return false
+      if (past > 0.4 && door.ropes.some((b, i) => i && beside(door.ropes[i - 1], b, x, z) < door.wide)) return false
       was = y
     }
     return true
@@ -592,6 +592,8 @@ export function quits(q) {
   q.t = 0
   return 'quit'
 }
+// Goes over to another lane, a few steps to the side.
+export const crosses = (q, me, lane) => void Object.assign(q, { lane, from: [me.p.x, me.p.z], off: undefined, over: 0 })
 // And in again, for whoever has not come out yet. They need a new ticket.
 export const backIn = (q) => void Object.assign(q, { mode: 'lane', t: 0, back: 0, fresh: false })
 

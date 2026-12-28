@@ -325,7 +325,7 @@ export function arrivals({ queues, runs, streets = [], height, clear, sure = () 
           if (!q.ways[i].length) return
           for (const { p: c, left } of coming(q.now(), l, OFTEN, q.hours)) {
             if (q.who.has(named(c, l.side))) continue // somebody else has their place
-            const luck = (k) => chance(c.came * 2 + (l.side > 0 ? 1 : 0), 80 + k, c.after + n * 7),
+            const luck = (k) => chance(c.came * 8 + l.side, 80 + k, c.after + n * 7),
               ways = c.late && q.ways[i].lit.length ? q.ways[i].lit : q.ways[i],
               way = ways[Math.floor(luck(0) * ways.length)][luck(1) < 0.35 ? 1 : 0],
               key = `${n} ${c.came} ${c.after} ${i}`,

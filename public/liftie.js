@@ -16,7 +16,7 @@ const ease = (rate, dt) => 1 - exp(-rate * dt),
   UP = new THREE.Vector3(0, 1, 0)
 // Where one stands at a lift whose people get on at `seat` and come from `line`: out of the way of the chairs, on the side of the snow. `put` is
 // the frame that looks up the rope.
-export const POST = { chair: [5.15, 3.5], drag: [5.15, 3.5], gondola: [6.3, 3.9] }
+export const POST = { chair: [5.6, 3.5], drag: [5.15, 3.5], gondola: [6.3, 3.9] }
 
 // `posts` are the places, as { x, z, yaw, y }, where `y` gives how high the floor is there and `calls()` whether somebody is on their way to the
 // seat now.

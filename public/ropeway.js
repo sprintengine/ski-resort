@@ -2,7 +2,7 @@
 // cabins. It all follows the shared clock, so that everyone on the mountain sees the same. Nothing here draws.
 import { BY_DAY, DAY, NIGHT, untilLast } from './clock.js'
 import { hypot } from './sums.js'
-import { ASIDE, gateFrom, lagOf, lane, LINE, LOAD, PACE, SEAT, sides, STANDS } from './queue.js'
+import { ASIDE, atLine, FOUR, gateFrom, lagOf, LANES, LINE, LOAD, PACE, PAIR, sides, slot, STANDS, TWO } from './queue.js'
 import { LIFT } from './world.js'
 const { PI, abs, atan2, ceil, cos, exp, floor, max, min, round, sin } = Math
 export const clamp = (v, a, b) => max(a, min(b, v))
@@ -305,30 +305,29 @@ export const gone = (cable, sec) => cable.when(sec).trip === TRIPS - 1
 // Whether a chair that is taken now gets to the top before they all stand still for the night.
 export const arrives = (secs, sec, { empties } = BY_DAY) => (sec % (DAY + NIGHT)) + secs + 3 < empties
 
-// The two lanes of the queue at the bottom of a lift. `queue` says where its middle goes, from the seat outwards, and which of its
+// The lanes of the queue at the bottom of a lift, one for each seat: four on a chair, and two at the others. `queue` says where its middle goes, from the seat outwards, and which of its
 // points is the mouth, see ways.js. Without one the lanes are those from home, moved to where this lift is.
 const BESIDE = 4.75 // metres from the middle of a gondola to where people wait for the next cabin
 export function lanes(way, queue) {
   const p = way.posts[0],
     put = frame(p.x, p.z, p.fx, p.fz)
-  return [-1, 1].map((side) => {
-    if (!queue) {
-      const l = lane(side)
-      return { ...l, ahead: [p.fx, p.fz], pts: l.pts.map(([x, z]) => put(x - LIFT.x, LIFT.z0 - z)) }
-    }
-    const line = way.kind === 'gondola' ? ASIDE : LINE,
+  if (!queue) return LANES.map((l) => ({ ...l, ahead: [p.fx, p.fz], pts: l.pts.map(([x, z]) => put(x - LIFT.x, LIFT.z0 - z)) }))
+  const size = way.kind === 'chair' ? FOUR : TWO
+  return size.sides.map((side, i) => {
+    const its = slot(size, i),
+      line = way.kind === 'gondola' ? ASIDE : way.kind === 'chair' ? LINE : PAIR,
       // Its middle, from the gate on. The first corner after that is where the snow that is made even for it begins.
       middle = [gateFrom(put(...line), queue.pts[2]), ...queue.pts.slice(2)],
       mouth = queue.mouth + 1,
       pts = [
         // They stand beside a cabin, one behind the other, and step in through its door.
-        way.kind === 'gondola' ? put(BESIDE + 0.1 * side, LOAD - 0.45 * side) : put(2.9 + SEAT * side, way.kind === 'chair' ? LOAD + STANDS : LOAD),
-        put(line[0] + SEAT * side, line[1]),
-        ...sides(middle, side),
+        way.kind === 'gondola' ? put(BESIDE + 0.1 * side, LOAD - 0.45 * side) : put(2.9 + its.seat, way.kind === 'chair' ? LOAD + STANDS : LOAD),
+        way.kind === 'gondola' ? put(line[0] + its.seat, line[1]) : atLine(its, put(2.9, way.kind === 'chair' ? LOAD + STANDS : LOAD), put(...line), middle[0]),
+        ...sides(middle, side * size.lane),
       ],
       far = measure(pts)
     // The way that they face when it comes for them. Whoever waits for a cabin looks at the rope, as they come.
-    return { side, mouth, pts, far, lag: lagOf(far), ahead: way.kind === 'gondola' ? dir(pts[1], pts[0]) : [p.fx, p.fz] }
+    return { ...its, mouth, pts, far, lag: lagOf(far), ahead: way.kind === 'gondola' ? dir(pts[1], pts[0]) : [p.fx, p.fz] }
   })
 }
 const dir = (a, b) => {

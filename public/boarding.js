@@ -1,7 +1,7 @@
 // Getting on a chair: how it is timed, and the gate in front of it. People go through the gate when the chair before theirs has left, stand
 // where the next one comes round to them with their backs to it, and sit down as it touches the back of their legs.
 import * as THREE from 'three'
-import { gateAt, mouthAt, SEAT, spot, STANDS } from './queue.js'
+import { gateAt, mouthAt, spot, STANDS } from './queue.js'
 import { poster, tint } from './paint.js'
 import { beam, box, brushed, dye, blend, model, pillow, pipe, place } from './shapes.js'
 const { abs, atan2, cos, exp, hypot, max, min, sin } = Math
@@ -46,8 +46,7 @@ export const HINGE = [-2.12, 0.5] // how high the bar turns, and how far back
 export const LIFTED = 1.45 // radians
 
 /* ---------- the gate ---------- */
-const FLAP = 0.56,
-  HALF = 0.12, // from the middle of a post to where its flap turns
+const HALF = 0.12, // metres from the middle of a post to where its flap turns
   OPEN = 1.42
 // Whether somebody who is `s` metres back in a lane needs the gate to be open: they go through it, or are about to.
 export const passes = (lane, s, moves) => {
@@ -59,12 +58,14 @@ const wrap = (a) => atan2(sin(a), cos(a))
 const snowy = (g) => dye(g, (_, __, ___, n) => blend(SNOW, BLUE, max(0, 0.5 - n)))
 
 /* ---------- the ropes ---------- */
-const WIDE = 1.5, // metres from the middle of the queue to the ropes at its sides
-  APART = 2.2 // between two posts
-// Where the ropes of a queue go, as rows of [x, z]. There are three from the gate to the mouth, and each goes round a corner in one even curve.
-// From the gate the outer two go on: the left one to the line, and the right one to where people get on.
-export function corral([a, b]) {
-  const pts = a.pts.map((p, i) => p.map((v, k) => (v + b.pts[i][k]) / 2)),
+const APART = 2.2 // metres between two posts
+// Where the ropes of a queue go, as rows of [x, z]. There is one on each side of the crowd from the gates to the mouth, and it goes round a corner
+// in one even curve. From the gates both go on: the left one to the line, and the right one to where people get on.
+export function corral(lanes) {
+  const a = lanes[0],
+    b = lanes.at(-1),
+    { rope } = a.size,
+    pts = a.pts.map((p, i) => p.map((v, k) => (v + b.pts[i][k]) / 2)),
     far = [0]
   pts.forEach((p, i) => i && far.push(far[i - 1] + hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1])))
   const middle = { ...a, pts, far },
@@ -83,9 +84,9 @@ export function corral([a, b]) {
     }
   return {
     middle,
-    rows: [-WIDE, 0, WIDE].map((w) => row(gate + 0.55, mouth - 0.55, w)),
+    rows: [-rope, rope].map((w) => row(gate + 0.55, mouth - 0.55, w)),
     // Nobody may be in the way of the chairs, which come round on the left.
-    ahead: [row(far[1] + 0.2, gate - 0.6, -WIDE), row(1, gate - 0.6, WIDE)],
+    ahead: [row(far[1] + (lanes.length > 2 ? 0.7 : 0.2), gate - 0.6, -rope), row(1, gate - 0.6, rope)],
   }
 }
 // The same way with its points as far apart as posts are.
@@ -127,8 +128,9 @@ export function rope(row, height) {
   return parts
 }
 
-// A post of the gate, which looks towards negative z as people do who go through it. `lamp` is 1 or -1 for a post that has the light of a lane.
-function post(lamp) {
+// A post of the gate, which looks towards negative z as people do who go through it. `lamp` says whether it has a light, and `flaps` on which
+// sides a wing turns.
+function post(lamp, flaps) {
   const parts = [
     tint(box(0.36, 0.5, 1, 0, -0.14, 0), '9a93a8', 0, [0, 0, 1]),
     brushed(tint(box(0.22, 0.98, 0.84, 0, 0.58, 0), STEEL, 0, [0, 1, 0]), 0.4, 0.07, 2),
@@ -139,17 +141,17 @@ function post(lamp) {
     brushed(tint(box(0.17, 0.24, 0.04, 0, 0.88, 0.44), DARK), 0.1, 0.03, 2, true),
     brushed(tint(box(0.1, 0.13, 0.02, 0, 0.9, 0.47), CREAM, 0.35), 0.06, 0.02, 2, true),
   ]
-  for (const s of lamp ? [-lamp] : [-1, 1]) parts.push(tint(new THREE.CylinderGeometry(0.035, 0.035, 0.7, 8).translate(s * HALF, 0.7, 0), CREAM, 0, [0, 1, 0]))
+  for (const s of flaps) parts.push(tint(new THREE.CylinderGeometry(0.035, 0.035, 0.7, 8).translate(s * HALF, 0.7, 0), CREAM, 0, [0, 1, 0]))
   if (lamp)
     parts.push(
-      tint(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 8).translate(0, 1.45, -0.2), DARK, 0, [0, 1, 0]),
-      brushed(tint(box(0.2, 0.42, 0.14, 0, 1.95, -0.2), DARK, 0, [0, 1, 0]), 0.2, 0.04, 2),
-      snowy(pillow(0.26, 0.1, 0.22, SNOW, 0.7).translate(0, 2.18, -0.2)),
+      // It is low, or it would stand in the view of whoever waits at the line.
+      brushed(tint(box(0.18, 0.36, 0.13, 0, 1.3, -0.2), DARK, 0, [0, 1, 0]), 0.2, 0.04, 2),
+      snowy(pillow(0.24, 0.08, 0.2, SNOW, 0.7).translate(0, 1.5, -0.2)),
     )
   return parts
 }
-// Half of what closes a lane: a padded wing that turns about its end.
-const flap = () =>
+// Half of what closes a lane: a padded wing that turns about its end and is `FLAP` metres long.
+const flap = (FLAP) =>
   model(
     [
       pipe(
@@ -194,22 +196,29 @@ function board(text, colour) {
   return c
 }
 
-// Puts up the gate of a lift that has the two `lanes`, with a post for the passes at each side of the mouth. A chair also has a line on the snow where they
+// Puts up the gates of a lift, one for each of its `lanes`, with a post for the passes at each side of the mouth. A chair also has a line on the snow where they
 // wait and one where they get on. `chair` says whether it is one. The answer moves the gate.
 export function gateway(scene, height, lanes, chair) {
-  shapes ??= { flap: flap(), red: lamp(RED, 2.05), green: lamp(GREEN, 1.86) }
-  const [a, b] = lanes,
-    mid = (i) => [(a.pts[i][0] + b.pts[i][0]) / 2, (a.pts[i][1] + b.pts[i][1]) / 2],
+  const a = lanes[0],
+    b = lanes.at(-1),
+    { size } = a,
+    many = lanes.length,
+    pitch = 2 * size.lane,
+    wing = pitch / 2 - HALF - 0.05,
+    out_ = Math.abs(b.seat) + 0.6 // half as long as the lines on the snow
+  shapes ??= { flaps: {}, red: lamp(RED, 1.39), green: lamp(GREEN, 1.25) }
+  shapes.flaps[many] ??= flap(wing)
+  const    mid = (i) => [(a.pts[i][0] + b.pts[i][0]) / 2, (a.pts[i][1] + b.pts[i][1]) / 2],
     way = (i) => {
       const [p, q] = [mid(i), mid(i - 1)],
         l = hypot(q[0] - p[0], q[1] - p[1])
       return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]
     },
-    // Three places across the lanes at one of their points, with how high the snow is.
-    across = (i, [fx, fz], wide) =>
-      [-1, 0, 1].map((k) => {
+    // Places across the queue at one of its points, each so many metres to the right of its middle, with how high the snow is.
+    across = (i, [fx, fz], places) =>
+      places.map((k) => {
         const [x, z] = mid(i),
-          [u, v] = [x - fz * wide * k, z + fx * wide * k]
+          [u, v] = [x - fz * k, z + fx * k]
         return [u, height(u, v), v]
       }),
     into = way(3),
@@ -221,12 +230,14 @@ export function gateway(scene, height, lanes, chair) {
       return Object.assign(g, brush && { brush })
     },
     still = [],
-    posts = across(2, into, 1.5)
-  posts.forEach((p, i) => still.push(...post(i - 1).map((g) => turned(g, p, yaw))))
+    posts = across(2, into, Array.from({ length: many + 1 }, (_, i) => (i - many / 2) * pitch)),
+    // The light of a lane is on its outer post, so the one in the middle has none.
+    lit = (i) => (i < many / 2 ? i : i + 1)
+  posts.forEach((p, i) => still.push(...post(i !== many / 2, [i && -1, i < many && 1].filter(Boolean)).map((g) => turned(g, p, yaw))))
   // The posts at the mouth, where every pass is read once.
   const m = a.mouth ?? 3,
     out = way(m)
-  for (const p of across(m, out, 1.5)) still.push(...post(0).map((g) => turned(g, p, atan2(-out[0], -out[1]))))
+  for (const p of across(m, out, [-size.rope, size.rope])) still.push(...post(false, []).map((g) => turned(g, p, atan2(-out[0], -out[1]))))
 
   const near = [],
     put = (shape, [x, y, z], by, order = 30) => {
@@ -238,7 +249,9 @@ export function gateway(scene, height, lanes, chair) {
     }
   if (chair) {
     const [fx, fz] = a.ahead,
-      line = (i, ahead, wide, colour) => {
+      across_ = (([px, pz], [qx, qz]) => [(px + qx) / hypot(px + qx, pz + qz), (pz + qz) / hypot(px + qx, pz + qz)])(way(1), way(2)),
+      // The first goes across the way that people come, as they stand there.
+      line = (i, ahead, wide, colour, [fx, fz] = a.ahead) => {
         const [x, z] = mid(i),
           pts = Array.from({ length: 7 }, (_, k) => {
             const w = mix(-wide, wide, k / 6),
@@ -264,30 +277,30 @@ export function gateway(scene, height, lanes, chair) {
         scene.add(o)
         near.push(o)
       }
-    line(1, 0.5, SEAT + 0.65, RED)
-    line(0, 0.5, SEAT + 0.6, GREEN)
-    sign(1, 2, 0.3, 'Wait here', '#c8371f', way(2))
-    sign(0, -2, 1, 'Get on here', '#23845a', way(1))
+    line(1, 0.5, out_, RED, across_)
+    line(0, 0.5, out_, GREEN)
+    sign(1, out_ + 0.8, 0.3, 'Wait here', '#c8371f', way(2))
+    sign(0, -out_ - 0.8, 1, 'Get on here', '#23845a', way(1))
   }
   const fixed = place(model(still, 0.3, 0.05, 1.7), 25)
   scene.add(fixed)
-  const sides = [0, 1].map((i) => {
-    const s = i ? 1 : -1,
-      ends = [posts[1], posts[i ? 2 : 0]]
+  const sides = lanes.map((_, i) => {
+    const ends = [posts[i], posts[i + 1]],
+      light = posts[lit(i)]
     return {
       open: 0,
-      red: put(shapes.red, ends[1], yaw),
-      green: put(shapes.green, ends[1], yaw),
+      red: put(shapes.red, light, yaw),
+      green: put(shapes.green, light, yaw),
       flaps: ends.map(([x, y, z], k) => {
-        const out = k ? -s : s, // which way it reaches, across the lane
+        const out = k ? -1 : 1, // which way it reaches, across the lane
           [dx, dz] = [-into[1] * out, into[0] * out],
           shut = turnTo(dx, dz)
-        return { shut, by: Math.sign(wrap(turnTo(...into) - shut)) * OPEN, o: put(shapes.flap, [x + dx * HALF, y, z + dz * HALF], shut) }
+        return { shut, by: Math.sign(wrap(turnTo(...into) - shut)) * OPEN, o: put(shapes.flaps[many], [x + dx * HALF, y, z + dz * HALF], shut) }
       }),
     }
   })
   return {
-    // `open` says for the left lane and the right one whether somebody goes through.
+    // `open` says for each lane, from the left, whether somebody goes through.
     step(open, eye, dt) {
       sides.forEach((q, i) => {
         q.open += ((open[i] ? 1 : 0) - q.open) * (1 - exp(-(open[i] ? 11 : 5) * dt))
