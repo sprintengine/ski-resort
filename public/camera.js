@@ -7,10 +7,29 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const FASTEST = 0.45 // the most that it comes round in a second, in radians
-const ON_FOOT = 1.3 // the same, for someone who is walking
+const ON_FOOT = 0.8 // the same, for someone who is walking
 // How far behind you the camera is and how high over your feet, in metres.
 export const NEAR = { long: 6.5, high: 3.3 },
   FAR = { long: 13, high: 5 }
+
+// Where the camera is on a lift, and what it looks at: metres to the side of you, ahead, and up. The back of a chair would hide you from behind, so
+// it is beside that.
+export const SEATS = {
+  chair: { eye: [6.4, -1.6, 2.3], at: [-1, 2.6, 0.5] },
+  drag: { eye: [3.4, -5, 2.4], at: [-0.6, 5, 0.6] },
+  gondola: { eye: [4.6, -8.5, 3], at: [-1, 5.4, 0.4] },
+}
+// How far round to the side of whoever is about to get on it is, as an angle. Each looks about the same way as on the ride, so that the view
+// does not turn when that begins.
+export const SIDES = { chair: 1, drag: 0.38, gondola: 0.38 }
+// How fast the camera goes along to the side with you. Whoever makes one turn after another would sway the whole picture from side to side, and
+// that is what makes people sick, so it lets you go a little way out of the middle first.
+const LOOSE = 1.5,
+  TIGHT = 5
+const slack = (off) => {
+  const t = clamp((off - 2.2) / 2.5, 0, 1)
+  return LOOSE + (TIGHT - LOOSE) * t * t * (3 - 2 * t)
+}
 
 export const newRig = () => ({
   on: false,
@@ -112,11 +131,12 @@ export function chase(
     gap = body.clone().sub(mid),
     on = gap.dot(f),
     aside = gap.clone().addScaledVector(f, -on).setY(0)
-  mid.addScaledVector(f, on * ease(9, dt)).addScaledVector(aside, ease(5, dt))
+  mid.addScaledVector(f, on * ease(9, dt)).addScaledVector(aside, ease(foot ? TIGHT : slack(aside.length()), dt))
   mid.y += gap.y * ease(6, dt)
   rig.over += (over - rig.over) * ease(1.5, dt)
-  // Beside whoever is about to sit down, and not behind them, where the wheel, the roof and the next chair are.
-  rig.beside += (beside - rig.beside) * ease(2.5, dt)
+  // Beside whoever is about to sit down, and not behind them, where the wheel, the roof and the next chair are. It is there at once, and cuts.js
+  // hides that, because a view that swings round makes people feel sick.
+  if (rig.beside !== beside) Object.assign(rig, { beside, short: Math.max(0, long - room) })
   rig.arm += (long + clamp(speed, 0, 30) * 0.03 - rig.arm) * ease(2, dt)
   rig.high += (high - rig.high) * ease(2, dt)
   const lack = Math.max(0, rig.arm - room)

@@ -25,7 +25,7 @@ test('each step up costs more, and shows more', () => {
 })
 test('only the strongest cards draw more dots than the screen has', () => {
   for (const [k, q] of Object.entries(QUALITY)) assert.equal(q.over > 1, k === 'ultra', k)
-  assert.ok(QUALITY.very.steady && QUALITY.ultra.steady && !QUALITY.high.steady)
+  assert.ok(QUALITY.high.steady && QUALITY.very.steady && QUALITY.ultra.steady && !QUALITY.medium.steady)
   assert.ok(QUALITY.ultra.least <= 1, 'and a plain screen is never made to have more')
 })
 test('the strokes are as big in every quality, and the player can only make them bigger', () => {
@@ -50,8 +50,8 @@ test('each part can be chosen by itself, beginning with any of the qualities', (
 })
 test('the effects of a camera that not everybody likes are only for whoever chooses them', () => {
   for (const q of Object.values(QUALITY)) for (const k of ['dof', 'motion', 'fringe', 'film', 'crisp', 'flare', 'grade']) assert.ok(!q[k], k)
-  assert.ok(QUALITY.medium.vignette && QUALITY.high.vignette && !needed(QUALITY.high), 'and dark corners alone need no picture of their own')
-  assert.ok(needed(QUALITY.very) && needed({ grade: 'warm' }) && !needed({}))
+  assert.ok(QUALITY.medium.vignette && !needed(QUALITY.medium), 'and dark corners alone need no picture of their own')
+  assert.ok(needed(QUALITY.high) && needed(QUALITY.very) && needed({ grade: 'warm' }) && !needed({}))
   const made = custom({ ...picksOf('high'), aniso: 16, grade: 'mono', motion: true, vignette: false })
   assert.deepEqual([made.aniso, made.grade, made.motion, made.vignette], [16, 'mono', true, undefined])
   assert.equal(custom({ grade: 'pink', aniso: 3 }).grade, undefined, 'and a name that nobody knows is none')

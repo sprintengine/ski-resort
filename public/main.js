@@ -66,7 +66,8 @@ import { ACTIONS, BREAK, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHO
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
-import { chase, clear, climbs, drag, lookUp, newRig } from './camera.js'
+import { chase, clear, climbs, drag, lookUp, newRig, SEATS, SIDES } from './camera.js'
+import { cross, forget, newCuts } from './cuts.js'
 import { summits } from './drone.js'
 import { look as through, view } from './views.js'
 import * as lens from './photo.js'
@@ -3399,8 +3400,14 @@ function frame(now) {
     })
 }
 const pan = { yaw: 0, up: 0 },
+  cuts = newCuts(),
+  blink = $('#blink'),
+  edges = $('#calm'),
   head = V(),
   inHand = { eye: V(), at: V(), fov: 0 } // where the camera in your hand is
+let blinked = 0, // how dark the page is for that now
+  shade = 0, // how dark its edges are to be, and how dark they are
+  shaded = 0
 function aim(body, speed, dt) {
   // The arrow keys move the camera round you and up and down, and it starts and stops gently.
   const want = {
@@ -3418,24 +3425,23 @@ function aim(body, speed, dt) {
     lens.turn(photo.lens, pan.yaw * 1.1 * lens.steady(photo.lens) * dt, pan.up * 0.9 * lens.steady(photo.lens) * dt)
   else if (turns) turnView(pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)
   let chased = false
-  if (rides?.view(rig, me, dt)) {
+  const carried = rides?.view(rig, me, dt)
+  if (carried) {
     // It has moved the camera.
   } else if (ride) {
-    // The view drifts out from behind you to the side of the chair, and can be dragged round it.
-    if (!ride.eye) Object.assign(ride, { eye: rig.eye.clone().sub(body), at: rig.at.clone().sub(body) })
-    ride.eye.lerp(V(6.4, 2.3, 1.6), ease(0.9, dt))
-    ride.at.lerp(V(-1, 0.5, -2.6), ease(0.9, dt))
+    // The view is from behind you and a little to the side of the chair, and can be dragged round it. This one goes up towards negative z.
+    const [from, to] = [SEATS.chair.eye, SEATS.chair.at].map(([side, ahead, up]) => V(side, up, -ahead))
     rig.on = false
     const { yaw } = rig.look,
       up = climbs(rig),
       turn = clamp(Math.abs(yaw) + Math.abs(up), 0, 1)
     rig.eye
-      .copy(ride.eye)
+      .copy(from)
       .applyAxisAngle(V(0, 1, 0), yaw)
       .add(body)
     rig.eye.y = Math.max(rig.eye.y + up * 8, world.height(rig.eye.x, rig.eye.z) + 1.1)
     rig.at
-      .copy(ride.at)
+      .copy(to)
       .multiplyScalar(1 - turn)
       .add(body)
     lookUp(rig)
@@ -3474,21 +3480,21 @@ function aim(body, speed, dt) {
                   : rig.yaw,
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
       queues = wait || (rides?.on?.lift?.loop && rides.on),
-      seated = queues?.mode === 'lane' && queues.s < 6, // soon
-      arm = seated
-        ? { ...view.arm, room: 5, beside: 1 }
+      soon = queues?.mode === 'lane' && queues.s < 6 && (wait ? 'chair' : queues.lift.kind), // how they are about to go up
+      arm = soon
+        ? { ...view.arm, room: 5, beside: SIDES[soon] }
         : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
     if (heli.gaze !== undefined) Object.assign(rig, { yaw: heli.gaze, turn: 0, gather: 0 })
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
     else chase(rig, body, heli.gaze ?? yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
   }
   loose &&= chased
-  fov += (settings.get('camera.wide') + clamp(speed, 0, 32) * 0.15 - fov) * ease(3, dt)
-  let {
-    eye,
-    at,
-    fov: wide,
-  } = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased && !heli.on)
+  const calm = settings.get('camera.calm')
+  fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * ease(3, dt)
+  shade += ((calm && !photo && !ride && !rides?.riding ? THREE.MathUtils.smoothstep(speed, 6, 20) : 0) - shade) * ease(1.5, dt)
+  if (Math.abs(shade - shaded) > 0.01 || (!calm && shaded)) edges.style.opacity = shaded = calm ? shade : 0
+  const seen = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased && !heli.on),
+    { eye, at } = seen
   if (photo) {
     const { lens: l } = photo
     lens.zoom(l, Math.exp(-1.2 * pad.zoom * dt))
@@ -3497,19 +3503,30 @@ function aim(body, speed, dt) {
     else
       eye.set(body.x + 0.25 * Math.sin(l.yaw), body.y + (photo.seat === 'chair' ? 1.35 : 1.62), body.z + 0.25 * Math.cos(l.yaw))
     lens.point(l, eye, at)
-    wide = l.fov
+    seen.fov = l.fov
     photo.glass.step()
   }
-  U.zoom.value = photo ? lens.finer(wide) : 1
+  U.zoom.value = photo ? lens.finer(seen.fov) : 1
   // Here the place of the eye is settled, whichever camera it is. The one behind you comes in front of the walls that would hide you.
   // The drone flies round them by itself, and what is in your hand or belongs to a ride stays where it is.
   if (chased && !photo && view.now !== 'drone')
-    clear(rig, head.set(rig.mid.x, body.y + 1.5, rig.mid.z), dt, world.sight, world.height, eye)
-  if (!photo) errands.view(eye, at, dt)
+    clear(rig, head.set(body.x, body.y + 1.5, body.z), dt, world.sight, world.height, eye)
+  if (!photo) errands.view(eye, at)
   if (!photo) heli.view(eye, at)
   cam.position.copy(eye)
   cam.lookAt(at)
-  cam.fov = wide
+  cam.fov = seen.fov
+  // The view never swings round from one camera to another. The one in your hand goes its own way, and the helicopter's
+  // begins and ends as the one behind the skier.
+  if (photo || shot) forget(cuts)
+  else {
+    const key = errands.with ? `with ${errands.with.id}` : carried || (ride ? 'chair' : seen.flown ? 'drone' : rig.beside ? 'seat' : 'skier')
+    cross(cuts, key, seen, body, dt, rides?.dark > 0.9 || !!leaving)
+    cam.position.copy(eye)
+    cam.lookAt(at)
+    cam.fov = seen.fov
+  }
+  if (cuts.dark !== blinked) blink.style.opacity = blinked = cuts.dark
   if (shot) {
     cam.position.set(...shot.p)
     cam.lookAt(...shot.l)

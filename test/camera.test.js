@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
 import { downhill } from '../public/along.js'
-import { chase, drag, FAR, NEAR, newRig } from '../public/camera.js'
+import { SIDES, chase, drag, FAR, NEAR, newRig, SEATS } from '../public/camera.js'
 
 const hill = (x, z) => -z * 0.35
 // Skis along a path at 60 frames a second, and says how the camera moved.
@@ -24,7 +24,8 @@ function film(yawAt, seconds, speed = 14, rig = newRig()) {
 test('turning the skis does not turn the camera', () => {
   const { turned, stray } = film((t) => 1.2 * Math.sin(t * 2.2), 12)
   assert.ok(turned < 0.001, `the camera turned ${turned}`)
-  assert.ok(stray < 3, `the skier strayed ${stray}`)
+  // It lets them go out of the middle first, or every turn would sway the picture.
+  assert.ok(stray > 2 && stray < 4.5, `the skier strayed ${stray}`)
 })
 test('the camera is uphill even of someone who skis across the slope', () => {
   const { rig, p } = film(() => 1.5, 6)
@@ -91,7 +92,7 @@ test('over the edge of a steep place the skier stays in sight', () => {
     }
   }
 })
-test('it comes round beside whoever is about to sit down on a lift, and goes back behind them, without a jump', () => {
+test('it is beside whoever is about to sit down on a lift at once, and does not swing round there', () => {
   const rig = newRig(),
     p = new THREE.Vector3(),
     was = new THREE.Vector3(),
@@ -101,14 +102,14 @@ test('it comes round beside whoever is about to sit down on a lift, and goes bac
     for (let i = 0; i < seconds * 60; i++) {
       was.copy(rig.eye)
       chase(rig, p, 0, 0, 1 / 60, level, { foot: true, ...how })
-      if (i || how.beside) jump = Math.max(jump, rig.eye.distanceTo(was))
+      if (i) jump = Math.max(jump, rig.eye.distanceTo(was))
     }
     return rig.eye
   }
   for (const view of [NEAR, FAR]) {
     wait({ ...view, over: 1.9 }, 4)
     // The wheel and the next chair are up to 4.3 m to the side of the rope, and that is 2.9 m from the middle of the seat.
-    const eye = wait({ ...view, room: 5, beside: 1 }, 3)
+    const eye = wait({ ...view, room: 5, beside: SIDES.chair }, 3)
     assert.ok(Math.abs(eye.x) > 3.5 && eye.z < 0, `${eye.x} ${eye.z}`)
     assert.ok(Math.abs(wait({ ...view }, 4).x) < 0.1)
   }
@@ -172,4 +173,10 @@ test('whoever aims a snowball can point at people up and down the slope, and the
       go(400, false)
       assert.ok(Math.abs(rig.look.yaw) < 0.05 && rig.look.up > -0.32 && rig.aims < 0.01)
     }
+})
+test('whoever is about to get on is seen from about the same side as on the ride', () => {
+  for (const [kind, { eye, at }] of Object.entries(SEATS)) {
+    const yaw = Math.atan2(eye[0] - at[0], at[1] - eye[1])
+    assert.ok(Math.abs(yaw - SIDES[kind]) < 0.1, `${kind}: ${yaw}`)
+  }
 })

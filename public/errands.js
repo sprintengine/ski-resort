@@ -287,10 +287,10 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
     went() {
       if (now) now.went = true
     },
-    // From where two people who talk are looked at: from the side, so that both are in the picture. False when nobody talks.
-    view(eye, at, dt) {
+    // From where two people who talk are looked at: from the side, so that both are in the picture. `with` is who it is, and cuts.js
+    // takes the view there and back.
+    view(eye, at) {
       const who = talks && (talks === 'guest' ? guest : people.find((p) => p.id === talks))
-      api.close += ((who ? 1 : 0) - api.close) * (1 - Math.exp(-(who ? 5 : 7) * dt))
       if (who && api.with !== who) {
         api.with = who
         const x = (who.x + me.p.x) / 2,
@@ -299,8 +299,10 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
           line = Math.atan2(who.x - me.p.x, who.z - me.p.z),
           low = Math.max(0, Math.min(1, (720 - innerHeight) / 330)), // on a phone the card takes half of the picture
           far = 3.3 + 0.8 * low + 0.55 * Math.hypot(who.x - me.p.x, who.z - me.p.z)
-        // On whichever side nothing is in the way, over your shoulder.
-        const from = [2.35, -2.35, 1.6, -1.6, 0.9, -0.9].map((a) => V().set(x + Math.sin(line + a) * far, 0, z + Math.cos(line + a) * far))
+        // On whichever side nothing is in the way, over your shoulder, and first where the view turns less.
+        const now = Math.atan2(at.x - eye.x, at.z - eye.z),
+          side = Math.sin(line - now) > 0 ? 1 : -1,
+          from = [2.35, -2.35, 1.6, -1.6, 0.9, -0.9].map((a) => a * side).map((a) => V().set(x + Math.sin(line + a) * far, 0, z + Math.cos(line + a) * far))
         for (const p of from) p.y = Math.max(y + 1.75, world.height(p.x, p.z) + 1)
         const to = V().set(mix(x, who.x, 0.35), y + 0.62 - 0.87 * low, mix(z, who.z, 0.35))
         // A signpost is only drawn, so the houses know nothing about it.
@@ -308,13 +310,10 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
           free = from.find((p) => world.sight(to, p) >= 0.99 && clear(p)) || from[0]
         Object.assign(api, { from: free, to })
       }
-      if (!who && api.close < 0.01) return void ((api.with = null), (api.close = 0))
-      if (!api.with) return
-      const k = api.close * api.close * (3 - 2 * api.close)
-      eye.lerp(api.from, k)
-      at.lerp(api.to, k)
+      if (!who) return void (api.with = null)
+      eye.copy(api.from)
+      at.copy(api.to)
     },
-    close: 0,
     with: null,
     list: () => {
       const out = there.list()

@@ -150,7 +150,8 @@ shows the pages and the lessons again, and so does an address with `?lessons` in
 The camera looks along the run by itself, and along the road in a village. If you turn it to the side, it comes back once you are moving.
 Off the runs it stays where you point it, and pushing on takes you there. If you go another way for a while, it follows you. Trees that
 hide you give way, and behind a house it comes closer, or swings round, so that you always see yourself. The drone keeps a mountain
-behind you, and turning it chooses another one.
+behind you, and turning it chooses another one. When you talk to somebody or take a lift, the view glides there if it looks the same way, and
+otherwise the picture goes dark for a moment instead of swinging round.
 
 You stand still behind the camera in your hand, and everybody else goes on. On a lift you can take it out as well. It tells you what it
 sees, and the menu has a sketchbook that asks for about twenty photos on each mountain: a peak in the last sun, somebody going past, an ibex
@@ -454,7 +455,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
   where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in
   `quality.js` makes the paint thick, so that it catches the sun.
-- `public/steady.js` keeps thin strokes far away from glittering on Very high and Ultra: every picture is drawn a part of a dot to the
+- `public/steady.js` keeps thin strokes far away from glittering from High up: every picture is drawn a part of a dot to the
   side of the last one, and mixed with those before it. A photo is drawn without it.
 - `public/ice.js` makes ice clear, from Medium up: the ground shows through it, with cracks that go down into it, and the sky and the sun lie on top.
   `fresco.js` keeps how icy each place is in the last number of its pictures.
@@ -469,7 +470,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
-  `public/views.js` chooses between the near view, the far one and the drone, which is in `public/drone.js`.
+  `public/views.js` chooses between the near view, the far one and the drone, which is in `public/drone.js`. `public/cuts.js` goes from one
+  camera to another, such as onto a lift: it never swings the view round, because that makes people feel sick.
 - `public/photo.js` is the camera in your hand. `onPhoto` in it tells whoever wants to know about each photo.
 - `public/subjects.js` works out what is in a photo, and `public/challenges.js` has the pages of the sketchbook that ask for it. Another page
   is one more line there. `public/journal.js` keeps which are done, `public/album.js` the pictures, which stay in the browser, and
