@@ -856,7 +856,7 @@ export function rides(
         at.x -= cos(at.yaw) * aside
         at.z += sin(at.yaw) * aside
         if (strays(o, at)) Object.assign(o, { push: 0.8, stride: o.stride + dt })
-        Object.assign(o, { x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
+        Object.assign(o, { lane, x: at.x, z: at.z, y: world.height(at.x, at.z), n: world.normal(at.x, at.z), yaw: at.yaw })
         // Whoever is next for a chair gets ready for it.
         const left = c.ticket - now
         o.sit = l.kind === 'chair' && s < 0.3 ? bracing(left / queue.PACE) : 0

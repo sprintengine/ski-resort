@@ -249,7 +249,9 @@ export function gateway(scene, height, lanes, chair) {
     }
   if (chair) {
     const [fx, fz] = a.ahead,
-      line = (i, ahead, wide, colour) => {
+      across_ = (([px, pz], [qx, qz]) => [(px + qx) / hypot(px + qx, pz + qz), (pz + qz) / hypot(px + qx, pz + qz)])(way(1), way(2)),
+      // The first goes across the way that people come, as they stand there.
+      line = (i, ahead, wide, colour, [fx, fz] = a.ahead) => {
         const [x, z] = mid(i),
           pts = Array.from({ length: 7 }, (_, k) => {
             const w = mix(-wide, wide, k / 6),
@@ -275,7 +277,7 @@ export function gateway(scene, height, lanes, chair) {
         scene.add(o)
         near.push(o)
       }
-    line(1, 0.5, out_, RED)
+    line(1, 0.5, out_, RED, many > 2 ? across_ : a.ahead)
     line(0, 0.5, out_, GREEN)
     sign(1, out_ + 0.8, 0.3, 'Wait here', '#c8371f', way(2))
     sign(0, -out_ - 0.8, 1, 'Get on here', '#23845a', way(1))

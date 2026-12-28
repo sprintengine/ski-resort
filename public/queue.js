@@ -48,6 +48,9 @@ export function sides(middle, out) {
     return [q[0] + dz * wide, q[1] - dx * wide]
   })
 }
+// Where the lane with `its` slot meets the line. Four who wait there stand across the way that they come, or they would be too close together as
+// they walk on. `seat`, `line` and `gate` are the middles of those.
+export const atLine = (its, seat, line, gate) => sides([seat, line, gate], its.side * 0.4)[1]
 // Everybody has the same time from where they are first seen to their chair. On a short way in they set off later, by so many seconds, so
 // that they do not stand at the front while empty chairs go by.
 export const lagOf = (far) => Math.max(0, (100 - far.at(-1)) / SKI)
@@ -66,7 +69,7 @@ export const LANES = FOUR.sides.map((side, i) => {
     out = side * FOUR.lane,
     pts = [
       [LIFT.x + 2.9 + its.seat, LIFT.z0 - LOAD - STANDS],
-      [LIFT.x + LINE[0] + its.seat, LIFT.z0 - LINE[1]],
+      atLine(its, [LIFT.x + 2.9, LIFT.z0 - LOAD - STANDS], [LIFT.x + LINE[0], LIFT.z0 - LINE[1]], GATE),
       ...sides([GATE, CORNER, [CORNER[0], END]], out).slice(0, 2),
       [CORNER[0] + out, END],
       [LIFT.x + 18 + out, END + 7],
