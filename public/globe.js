@@ -10,6 +10,7 @@ import { beside, dots, hand, model } from './model.js'
 import { pad } from './pads.js'
 import { facts, lastTime, titles } from './picker.js'
 import { bristles, sample, THICK } from './relief.js'
+import { fill, GLOBE } from './text.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -33,17 +34,12 @@ const FOV = 26,
   DIVE = 1.3 // seconds from the globe to a mountain
 // The countries round the mountains of the Alps, and where their names stand.
 const COUNTRIES = [
-  ['Switzerland', 8.5, 46.0],
-  ['Austria', 13.6, 47.25],
-  ['France', 5.1, 46.35],
-  ['Italy', 9.4, 45.2],
-  ['Germany', 10.6, 48.25],
+  [GLOBE.countries.ch, 8.5, 46.0],
+  [GLOBE.countries.at, 13.6, 47.25],
+  [GLOBE.countries.fr, 5.1, 46.35],
+  [GLOBE.countries.it, 9.4, 45.2],
+  [GLOBE.countries.de, 10.6, 48.25],
 ]
-const HINTS = {
-  mouse: 'Pick a shimmering place. Drag to turn the globe, because there is more on the other side.',
-  touch: 'Tap a shimmering place. Turn the globe, because there is more on the other side.',
-  pad: 'Pick a shimmering place with the left stick, and turn the globe with the right one.',
-}
 const SHOWN = AREAS.filter((a) => !a.hidden),
   // Mountains that are so close together that they share one name from far away. The others stand alone.
   alpine = (a) => a.data && Math.hypot(a.globe[0] - ALPS[0], a.globe[1] - ALPS[1]) < 6
@@ -358,7 +354,7 @@ const load = () => {
   const painter = new Worker(new URL('./earth.js', import.meta.url), { type: 'module' })
   return new Promise((done, failed) => {
     painter.onmessage = ({ data }) => (data.failed ? failed(new Error(data.failed)) : done(data))
-    painter.onerror = (e) => failed(new Error(e.message || 'The globe did not load'))
+    painter.onerror = (e) => failed(new Error(e.message || GLOBE.noGlobe))
     painter.postMessage({})
   }).finally(() => painter.terminate())
 }
@@ -427,11 +423,11 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     lands = [...new Set(together.map((a) => a.where.split(', ').at(-1)))],
     alps = stop({
       ...{ kind: 'region', globe: ALPS, ids: together.map((a) => a.id) },
-      inside: [make('b', '', 'The Alps'), make('em', '', `${together.length} places in ${lands.slice(0, -1).join(', ')} and ${lands.at(-1)}`)],
+      inside: [make('b', '', GLOBE.alps), make('em', '', fill(GLOBE.places, { n: together.length, countries: lands.slice(0, -1).join(', '), last: lands.at(-1) }))],
     })
   for (const a of SHOWN) stop({ kind: alpine(a) ? 'place' : 'place alone', globe: a.globe, ids: [a.id], id: a.id, near: alpine(a), up: squared(shape.places[a.id].high), inside: titles(a, about[a.id]) })
   const names = COUNTRIES.map(([name, ...at]) => ({ o: make('i', 'country', name), p: spot(...at) })),
-    away = make('button', 'back', drawn('back'), 'Whole globe'),
+    away = make('button', 'back', drawn('back'), GLOBE.whole),
     hint = make('p', 'hint')
   away.type = 'button'
   away.onclick = () => back()
@@ -544,7 +540,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
         cover?.remove()
         cover = null
         el.inert = false
-        say('This mountain did not load. Try again in a while.')
+        say(GLOBE.failed)
         fly(s.near ? CLOSE : { ...view, z: range.first })
       },
     )
@@ -1025,7 +1021,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     show() {
       open = true
       size()
-      say(HINTS[pad.on ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'])
+      say(GLOBE[pad.on ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'])
       // It comes round from the west, so that everybody sees that it turns.
       if (!calm.matches) Object.assign(view, { lon: EUROPE[0] - 75, lat: 30, z: 0 })
       fly({ lon: EUROPE[0], lat: EUROPE[1], z: range.first }, 2.6)

@@ -7,6 +7,7 @@ import { teller } from './found.js'
 import { HIDDEN } from './hidden.js'
 import { free as anywhere, keep, kept } from './mode.js'
 import { sheet } from './sheet.js'
+import { EXPLORE, fill } from './text.js'
 
 const EVERY = 20, // seconds between two times that the map is kept, besides when something has been found
   CALM = 0.8, // seconds that a moment waits after a lift has let go of you
@@ -14,8 +15,7 @@ const EVERY = 20, // seconds between two times that the map is kept, besides whe
 const COLOURS = { place: [255, 90, 46], rail: [176, 58, 110], spot: [255, 190, 56], foot: [111, 151, 214], share: [70, 142, 122] }
 const km = (m) => (m < 950 ? `${round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`)
 const the = (name) => (/^The /.test(name) ? name.replace(/^The /, 'the ') : name)
-// What somebody who has not learned any names yet calls a lift.
-const SORTS = { cable: 'the cable car', gondola: 'the gondola', chair: 'the chairlift', drag: 'the drag lift' }
+const SORTS = EXPLORE.kinds // what somebody who has not learned any names yet calls a lift
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
   o.append(...inside.filter(Boolean))
@@ -68,28 +68,28 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     }
     return best
   }
-  const lifted = (l) => (/lift|bahn|express|gondola/i.test(l.name) ? the(l.name) : `the ${l.name} lift`)
+  const lifted = (l) => (/lift|bahn|express|gondola/i.test(l.name) ? the(l.name) : fill(EXPLORE.lift, { name: l.name }))
   // What is said of each thing that somebody can find.
   function say(e) {
     if (e.kind === 'place') {
       const { place, lift: l } = e,
-        by = l && l.name !== place.name ? `The top of ${lifted(l)}. ` : ''
+        by = l && l.name !== place.name ? `${fill(EXPLORE.topOf, { lift: lifted(l) })} ` : ''
       return {
-        ...{ size: 'full', over: 'You have discovered', name: place.name, colour: place.kind === 'rail' ? COLOURS.rail : COLOURS.place },
-        under: area.wild ? 'One more of the tops' : `${by}You can start here from now on`,
+        ...{ size: 'full', over: area.wild ? EXPLORE.summit[0] : EXPLORE.place[0], name: place.name, colour: place.kind === 'rail' ? COLOURS.rail : COLOURS.place },
+        under: area.wild ? EXPLORE.summit[1] : by + EXPLORE.place[1],
       }
     }
-    if (e.kind === 'spot') return { size: 'full', over: 'A spot that no map shows', name: e.spot.name, under: `${map.spots.size} of ${facts.spots.length} found`, colour: COLOURS.spot }
-    if (e.kind === 'foot') return { size: 'half', over: 'A lift that you do not know', name: e.lift.name, under: 'Ride it to the top, and you can start there from now on', colour: COLOURS.foot }
-    if (e.kind === 'lift') return { size: 'half', over: 'Another way up', name: e.lift.name, under: 'It is on your map', colour: COLOURS.place }
+    if (e.kind === 'spot') return { size: 'full', over: EXPLORE.spot[0], name: e.spot.name, under: fill(EXPLORE.spot[1], { n: map.spots.size, of: facts.spots.length }), colour: COLOURS.spot }
+    if (e.kind === 'foot') return { size: 'half', over: EXPLORE.foot[0], name: e.lift.name, under: EXPLORE.foot[1], colour: COLOURS.foot }
+    if (e.kind === 'lift') return { size: 'half', over: EXPLORE.ride[0], name: e.lift.name, under: EXPLORE.ride[1], colour: COLOURS.place }
     if (e.kind === 'run')
       return {
-        ...{ size: 'half', over: area.wild ? 'A whole way down' : 'A whole run', name: e.run.name, under: `${km(e.run.long)}, painted on your map` },
+        ...{ size: 'half', over: (area.wild ? EXPLORE.wayDown : EXPLORE.run)[0], name: e.run.name, under: fill((area.wild ? EXPLORE.wayDown : EXPLORE.run)[1], { far: km(e.run.long) }) },
         colour: (e.run.colour || [0.16, 0.36, 0.8]).map((v) => round(v * 255)),
       }
     return e.percent === 100
-      ? { size: 'full', over: area.name, name: 'All of it', under: `Every ${area.wild ? 'way down' : 'run, every lift'} and every spot that no map shows. The map is painted`, colour: COLOURS.spot }
-      : { size: 'full', over: 'Your map', name: `${e.percent} % explored`, under: '', colour: COLOURS.share }
+      ? { size: 'full', over: area.name, name: EXPLORE.all, under: area.wild ? EXPLORE.allNoteWild : EXPLORE.allNote, colour: COLOURS.spot }
+      : { size: 'full', over: EXPLORE.part, name: fill(EXPLORE.explored, { percent: e.percent }), under: '', colour: COLOURS.share }
   }
   function news(events) {
     if (!events.length) return
@@ -146,7 +146,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       const begin = first(start)?.l
       for (const l of facts.lifts) {
         if ((l !== begin && !map.met.has(l.key)) || map.rode.has(l.key)) continue
-        all.push({ id: `foot ${l.key}`, ...l.feet[0], kind: 'foot', name: l === begin ? `Begin with ${SORTS[l.kind] || lifted(l)}` : l.name })
+        all.push({ id: `foot ${l.key}`, ...l.feet[0], kind: 'foot', name: l === begin ? fill(EXPLORE.startWith, { lift: SORTS[l.kind] || lifted(l) }) : l.name })
         if (l.place && !api.knows(l.place)) all.push({ id: `top ${l.key}`, ...l.line[1], kind: 'guess', name: '?' })
       }
       for (const s of facts.spots)
@@ -161,20 +161,20 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         known = (s) => api.knows({ of: [`rail:${round(s.x / 10) * 10}:${round(s.z / 10) * 10}`] })
       return E.stops(planned.trains, i, known).map(({ i: k, blind }) => ({
         i: k,
-        name: blind ? `Somewhere new, ${high(all[k]) > high(all[i]) ? 'up' : 'down'} the line` : all[k].name,
+        name: blind ? (high(all[k]) > high(all[i]) ? EXPLORE.up : EXPLORE.down) : all[k].name,
       }))
     },
     // The lift that somebody with a blank map begins with, as { x, z, name }, or null once they have been anywhere.
     first,
     // What to say to them: where that lift is, as they see it.
     welcome({ x, z, yaw }) {
-      const lost = safe ? '' : 'This map cannot be kept, so it is gone when you leave. ',
+      const lost = safe ? '' : `${EXPLORE.notKept} `,
         best = first({ x, z })
       if (!best) return lost
       const to = atan2(best.x - x, best.z - z) - yaw,
         a = atan2(sin(to), cos(to)),
-        side = abs(a) < 0.6 ? 'ahead of you' : abs(a) > 2.5 ? 'behind you' : a > 0 ? 'to your left' : 'to your right'
-      return `${lost}Your map is blank, and paints itself wherever you go. Ski down and look for ${best.name}, ${km(best.d)} ${side}`
+        side = EXPLORE.sides[abs(a) < 0.6 ? 'ahead' : abs(a) > 2.5 ? 'behind' : a > 0 ? 'left' : 'right']
+      return lost + fill(EXPLORE.welcome, { lift: best.name, far: km(best.d), side })
     },
     // The line at the top of the map.
     title() {
@@ -182,33 +182,33 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       return make(
         'div',
         { className: 'explored' },
-        make('b', { textContent: `${E.percent(s.all)} % explored` }),
+        make('b', { textContent: fill(EXPLORE.explored, { percent: E.percent(s.all) }) }),
         make('span', { textContent: [
-          s.lifts.of && `${s.lifts.have} of ${s.lifts.of} lifts`,
-          `${s.runs.have} of ${s.runs.of} ${area.wild ? 'ways down' : 'runs'}`,
-          s.spots.of && `${s.spots.have} of ${s.spots.of} hidden spots`,
+          s.lifts.of && fill(EXPLORE.lifts, s.lifts),
+          fill(area.wild ? EXPLORE.waysDown : EXPLORE.runs, s.runs),
+          s.spots.of && fill(EXPLORE.spots, s.spots),
         ].filter(Boolean).join(', ') }),
-        !area.wild && make('small', { textContent: 'To start anywhere, turn on “Unlock the whole map” in Settings, under Game' }),
+        !area.wild && make('small', { textContent: EXPLORE.unlock }),
       )
     },
     // A page of the menu, see `page` in menu.js. `again` is called when somebody begins with a blank map again.
     page: (again) => (redraw) => {
       const s = E.share(map),
-        bar = (title, { have, of }, words = `${have} of ${of}`) => {
+        bar = (title, { have, of }, words = fill(EXPLORE.count, { have, of })) => {
           const full = make('i')
           full.style.width = `${of ? (have / of) * 100 : 100}%`
           return make('div', { className: 'row part move', tabIndex: 0 }, make('div', { className: 'what' }, make('span', { textContent: title }), make('small', { textContent: words })), make('div', { className: 'bar' }, full))
         },
         list = (title, names, none) => [make('h3', { textContent: title }), make('p', { className: 'names', textContent: names.length ? names.join(', ') : none })],
-        reset = make('button', { type: 'button', className: 'press', textContent: 'Erase my map and start again' })
+        reset = make('button', { type: 'button', className: 'press', textContent: EXPLORE.erase })
       let sure = false
       reset.onclick = () => {
         if (!sure) {
           sure = true
-          reset.textContent = 'Press again to erase it'
+          reset.textContent = EXPLORE.eraseSure
           setTimeout(() => {
             sure = false
-            reset.textContent = 'Erase my map and start again'
+            reset.textContent = EXPLORE.erase
           }, 4000)
           return
         }
@@ -223,15 +223,15 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         redraw()
       }
       return [
-        make('h3', { className: 'total', textContent: `${E.percent(s.all)} % explored` }),
-        bar(area.wild ? 'Ways down' : 'Runs', { have: s.metres.have, of: s.metres.of }, `${s.runs.have} of ${s.runs.of} finished, ${km(s.metres.have)} of ${km(s.metres.of)}`),
-        s.lifts.of && bar('Lifts', s.lifts),
-        bar(area.wild ? 'Tops' : 'Places to start', s.places),
-        s.spots.of && bar('Hidden spots', s.spots),
-        bar('Land explored', s.land, `${Math.floor((100 * s.land.have) / s.land.of)} %`),
-        ...list('Places you have found', facts.places.filter((p) => E.knows(map, p)).map((p) => p.name), ''),
-        ...list('Finished runs', facts.groups.filter((g) => map.done.has(g.name)).map((g) => g.name), 'Ski a run from top to bottom to finish it.'),
-        ...(s.spots.of ? list('Hidden spots', facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), 'Look for a painter’s easel. A pencil cross on your map means that you have been near one.') : []),
+        make('h3', { className: 'total', textContent: fill(EXPLORE.explored, { percent: E.percent(s.all) }) }),
+        bar(area.wild ? EXPLORE.barWaysDown : EXPLORE.barRuns, { have: s.metres.have, of: s.metres.of }, fill(EXPLORE.finished, { ...s.runs, km: km(s.metres.have), allKm: km(s.metres.of) })),
+        s.lifts.of && bar(EXPLORE.barLifts, s.lifts),
+        bar(area.wild ? EXPLORE.barSummits : EXPLORE.barPlaces, s.places),
+        s.spots.of && bar(EXPLORE.barSpots, s.spots),
+        bar(EXPLORE.barLand, s.land, fill(EXPLORE.percent, { n: Math.floor((100 * s.land.have) / s.land.of) })),
+        ...list(EXPLORE.listPlaces, facts.places.filter((p) => E.knows(map, p)).map((p) => p.name), ''),
+        ...list(EXPLORE.listRuns, facts.groups.filter((g) => map.done.has(g.name)).map((g) => g.name), EXPLORE.noRuns),
+        ...(s.spots.of ? list(EXPLORE.listSpots, facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), EXPLORE.noSpots) : []),
         reset,
       ].filter(Boolean)
     },

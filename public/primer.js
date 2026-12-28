@@ -9,12 +9,13 @@ import { pad } from './pads.js'
 import { settings } from './settings.js'
 import { stroke } from './strokes.js'
 import { card } from './teacher.js'
+import { ACTIONS, BUTTONS, fill, PRIMER, SNOWBALLS } from './text.js'
 
 // The moves on each page are lessons, by name. The last page has what the keys do beside skiing.
 export const PAGES = [
-  { title: 'How to ski', moves: ['push', 'carve', 'stop'] },
-  { title: 'Faster and higher', moves: ['sprint', 'skid', 'jump'] },
-  { title: 'Around the mountain' },
+  { title: PRIMER.pages[0], moves: ['push', 'carve', 'stop'] },
+  { title: PRIMER.pages[1], moves: ['sprint', 'skid', 'jump'] },
+  { title: PRIMER.pages[2] },
 ]
 // The lessons on a page for a kind of rider and for what they play with. Not everybody has every move.
 export const movesOn = ({ moves = [] }, kind, by) =>
@@ -25,18 +26,18 @@ export function around(by, mouse = settings.get('camera.mouse')) {
   const name = (what) => input.name(what, by, 'snow')
   if (by === 'touch')
     return [
-      ['view', 'Drag on the right', 'Look around'],
-      ['lift', 'Get on', 'Take a lift, when you are near one'],
-      ['ball', 'Snowball', 'Pick one up, and tap again to throw it'],
-      ['menu', 'Menu', 'The map, the camera and the settings'],
+      ['view', PRIMER.drag, PRIMER.look],
+      ['lift', ACTIONS.liftButton, PRIMER.lift],
+      ['ball', SNOWBALLS.button, PRIMER.ballTouch],
+      ['menu', BUTTONS.menu, PRIMER.menuTouch],
     ]
   return [
-    ['view', by === 'pad' ? 'Right stick' : mouse ? 'Mouse' : 'Arrow keys', 'Look around'],
-    ['lift', name('use'), 'Take a lift, when you are near one'],
-    ['map', name('map'), 'Open the map'],
-    ['ball', name('ball'), 'Pick up a snowball, and throw it'],
-    ['camera', name('photo'), 'Take a photo'],
-    ['menu', name('menu'), 'Pause, and change the settings'],
+    ['view', by === 'pad' ? PRIMER.rightStick : mouse ? PRIMER.mouse : PRIMER.arrows, PRIMER.look],
+    ['lift', name('use'), PRIMER.lift],
+    ['map', name('map'), PRIMER.map],
+    ['ball', name('ball'), PRIMER.ball],
+    ['camera', name('photo'), PRIMER.photo],
+    ['menu', name('menu'), PRIMER.menu],
   ]
 }
 
@@ -55,8 +56,8 @@ export function primer({ kind = 'ski', end }) {
     dots = make('p', { className: 'dots' }),
     page = make('div', { className: 'page scrolls' }),
     button = (textContent, className, onclick) => make('button', { type: 'button', textContent, className, onclick }),
-    skip = button('Skip', 'skip', () => close(true)),
-    back = button('Back', 'back', () => turn(-1)),
+    skip = button(PRIMER.skip, 'skip', () => close(true)),
+    back = button(PRIMER.back, 'back', () => turn(-1)),
     next = button('', 'next', () => turn(1)),
     inner = make('div', { className: 'inner' }, wash, make('header', {}, title, dots), page, make('footer', {}, skip, back, next)),
     el = make('div', { id: 'primer' }, inner)
@@ -83,7 +84,7 @@ export function primer({ kind = 'ski', end }) {
       last = at === PAGES.length - 1
     title.textContent = text
     dots.replaceChildren(...PAGES.map((_, i) => make('i', { className: i === at ? 'here' : '' })))
-    dots.setAttribute('aria-label', `Page ${at + 1} of ${PAGES.length}`)
+    dots.setAttribute('aria-label', fill(PRIMER.page, { n: at + 1, of: PAGES.length }))
     page.className = `page scrolls ${moves ? 'moves' : 'around'}`
     if (moves)
       page.replaceChildren(
@@ -104,7 +105,7 @@ export function primer({ kind = 'ski', end }) {
     page.scrollTop = 0
     back.hidden = !at
     skip.disabled = last // there is nothing left to skip
-    next.textContent = last ? 'Start skiing' : 'Next'
+    next.textContent = last ? PRIMER.start : PRIMER.next
   }
   function turn(by) {
     if (!on) return

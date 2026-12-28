@@ -9,12 +9,12 @@ import * as jobs from './jobs.js'
 import { greeting, nextLight, peopleOf } from './people.js'
 import { load, save } from './progress.js'
 import { talk } from './talk.js'
+import { ACTIONS, fill, PEOPLE, PHOTO, TALK } from './text.js'
 import { use } from './use.js'
 
 const HAT =
   '<svg viewBox="0 0 60 56" aria-hidden="true"><path fill="#ff5a2e" d="M10 40C8 18 18 10 30 10S52 18 50 40Z"/><path fill="none" stroke="#fff0da" stroke-width="3" stroke-linejoin="round" d="M12 30l6-7 6 7 6-7 6 7 6-7 6 7"/><path fill="#d8431c" d="M7 37q23-5 46 0 2 5 0 11-23 5-46 0-2-6 0-11z"/><path fill="none" stroke="#ff8a62" stroke-width="2" stroke-linecap="round" d="M14 40v7M21 39v8M28 38v9M35 38v9M42 39v8M48 40v6"/><circle cx="30" cy="8" r="7" fill="#fff0da"/></svg>'
-const YES = { carry: 'I will take it', find: 'I will look for it', guide: 'I will find him', tell: 'I will tell him' },
-  ROLE = { carry: 'Carry', find: 'Find', guide: 'Show the way', tell: 'Tell' }
+const { tim: TIM } = PEOPLE
 const minutes = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 // How far a place is from the line between two others, seen from above.
 const aside = ({ x, z }, a, b) => {
@@ -84,11 +84,11 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
     return {
       ...{ text: out.text, gift },
       more: gift
-        ? 'You have a woolly hat. You can change it under Character in the menu'
+        ? TALK.hat
         : stamp
-          ? `A new stamp in the sketchbook: ${stamp.name}`
+          ? fill(PHOTO.stamp, { name: stamp.name })
           : out.star
-            ? `${job.name}, in ${minutes(out.took)}. That was quick`
+            ? fill(TALK.quick, { job: job.name, time: minutes(out.took) })
             : '',
     }
   }
@@ -110,34 +110,34 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
       goal = job && jobs.goal(job, now, people)
     if (job && now.stage === 'back' && goal.name === who.name) {
       const { text, more, gift } = done(job)
-      await say(who.name, who.id, text, [['', gift ? 'Thank you' : 'You are welcome']], gift ? HAT : '')
+      await say(who.name, who.id, text, [['', gift ? TALK.thanks : TALK.welcome]], gift ? HAT : '')
       if (more) tell(more, 6000)
       return
     }
     if (job?.from === who.id) {
-      if ((await say(who.name, who.id, job.on, [['', 'On my way'], ['drop', 'I cannot do it today']])) === 'drop') drop()
+      if ((await say(who.name, who.id, job.on, [['', TALK.onMyWay], ['drop', TALK.giveUp]])) === 'drop') drop()
       return
     }
     const wish = !job && jobs.wants(list, book, who.id, hour, shut),
       stove = who.stove && !job && alone() && nextLight(seconds(), clock.hourAt),
-      ask = () => say(who.name, who.id, wish.job.ask, [['take', YES[wish.job.kind]], ...(stove && !wish.again ? [['stove', stove.text]] : []), ['', 'Not today']])
+      ask = () => say(who.name, who.id, wish.job.ask, [['take', TALK.yes[wish.job.kind]], ...(stove && !wish.again ? [['stove', stove.text]] : []), ['', TALK.no]])
     let answer
     if (wish && !wish.again) answer = await ask()
     else {
-      const all = who.stove && !job && !alone() && hellos % 3 === 2 ? 'The day belongs to everybody today.' : greeting(who, hour, hellos)
+      const all = who.stove && !job && !alone() && hellos % 3 === 2 ? TALK.noWaiting : greeting(who, hour, hellos)
       hellos++
-      answer = await say(who.name, who.id, all, [...(wish ? [['ask', 'Is there anything to do?']] : []), ...(stove ? [['stove', stove.text]] : []), ['', 'See you later']])
+      answer = await say(who.name, who.id, all, [...(wish ? [['ask', TALK.anything]] : []), ...(stove ? [['stove', stove.text]] : []), ['', TALK.goodbye]])
       if (answer === 'ask') answer = await ask()
     }
     if (answer === 'take') begin(wish.job)
     else if (answer === 'stove') {
       const { wait: long } = nextLight(seconds(), clock.hourAt)
-      if (await wait(long)) tell(`It is ${clock.face(clock.hourAt(seconds()))}. ${who.name} has kept your cup warm`)
+      if (await wait(long)) tell(fill(TALK.waited, { time: clock.face(clock.hourAt(seconds())), name: who.name }))
     }
   }
   for (const who of people)
     use.offer(`talk ${who.id}`, {
-      ...{ x: who.x, z: who.z, r: 5, fast: 4, label: 'Talk', words: `talk to ${who.name}` },
+      ...{ x: who.x, z: who.z, r: 5, fast: 4, label: ACTIONS.talkButton, words: fill(ACTIONS.talk, { name: who.name }) },
       when: () => !racing() && !talk.on,
       act: () => meet(who),
     })
@@ -150,27 +150,26 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
       note()
       cheer(false)
       const { name } = jobs.goal(job, now, people)
-      tell(`${job.found}. Take it to ${name}`, 8000)
+      tell(fill(TALK.takeTo, { found: job.found, name }), 8000)
     } else if (what === 'lost') {
       drop()
       tell(job.lost, 8000)
     } else if (what === 'met') {
-      await say(job.guest.name, 'guest', job.met, [['', 'Come with me']])
+      await say(job.guest.name, 'guest', job.met, [['', TALK.follow]])
       if (now?.id !== job.id) return
       now.at = seconds()
       guests.join(guest, me.p.x, me.p.z)
       note()
-      tell(`${job.guest.name} is not fast. Look round now and then`, 7000)
+      tell(fill(TALK.slow, { name: job.guest.name }), 7000)
     } else if (what === 'there') {
       const who = job.to.person && people.find((p) => p.id === job.to.person)
       if (who) return meet(who)
       const { text, more, gift } = done(job)
-      if (gift || job.guest) await say(job.guest.name, 'guest', text.replace(/([^.])$/, '$1.'), [['', gift ? 'Thank you' : 'Goodbye, Tim']], gift ? HAT : '')
-      else tell(`${job.note}: “${text}.”`, 9000)
+      if (gift || job.guest) await say(job.guest.name, 'guest', text, [['', gift ? TALK.thanks : TALK.goodbye]], gift ? HAT : '')
+      else tell(fill(TALK.note, { text }), 9000)
       if (more) setTimeout(() => tell(more, 6000), gift || job.guest ? 0 : 6500)
     }
   }
-  const SAYS = { call: 'Wait for me!', steep: 'Not down there, please. I will find another way.' }
   // How Tim stands on the snow, in the words of the crowd.
   const shape = { ...{ x: 0, y: 0, z: 0, yaw: 0, n: [0, 1, 0], kind: 0, goofy: false, side: 1 }, p: { pull: 0, crouch: 0.3, plough: 0, slip: 0, brake: 0, still: 0, down: 0, speed: 0 } }
   // All of them as the snowballs and whoever runs into them see them, in the words of the crowd.
@@ -184,7 +183,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
     tim = {
       as: shape, // whom the crowd draws
       ...{ id: 'guest', out: true, x: 0, y: 0, z: 0, p: { yaw: 0, skid: 0, speed: 0, down: 0 } },
-      splat: 'Is that how one says hello up here?',
+      splat: TIM.splat,
       rock: (much) => (shape.shaken = Math.max(shape.shaken || 0, much)),
     },
     around = []
@@ -202,7 +201,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
           around.push(o)
         }
       if (guest && guest.state !== 'lost' && Math.hypot(guest.x - x, guest.z - z) < 60) {
-        Object.assign(tim, { x: guest.x, y: world.height(guest.x, guest.z), z: guest.z, name: 'Tim' })
+        Object.assign(tim, { x: guest.x, y: world.height(guest.x, guest.z), z: guest.z, name: TIM.name })
         tim.p.yaw = guest.yaw
         tim.p.speed = guest.v
         tim.p.down = shape.p.down
@@ -221,7 +220,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
         const who = api.near(body.x, body.z).find((p) => Math.hypot(p.x - body.x, p.z - body.z) < 2.6)
         if (who) {
           who.rock(1)
-          lying(who === tim ? 'Tim: I thought that you knew the way.' : `${who.name}: That is one way to arrive.`)
+          lying(who === tim ? `${TIM.name}: ${TIM.fallen}` : fill(TALK.crash, { name: who.name }))
         }
       }
       down = fallen
@@ -234,7 +233,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
       if (guest && now?.stage === 'back' && !shape.fall) {
         Object.assign(ways, { x: body.x, y: body.y, z: body.z, on: !off() && !riding(), ride: riding() })
         const said = guests.step(guest, ways, dt, height)
-        if (SAYS[said]) tell(`${job.guest.name}: ${SAYS[said]}`, 4500)
+        if (said === 'call' || said === 'steep') tell(`${TIM.name}: ${TIM[said]}`, 4500)
         if (said === 'round') {
           const to = guests.behind(guest)
           if (!seen(guest.x, guest.z) && !seen(to[0], to[1])) guests.arrive(guest)
@@ -253,7 +252,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
       const goal = jobs.goal(job, now, people)
       if (goal.about && !close && Math.hypot(goal.x - body.x, goal.z - body.z) < goal.r) {
         close = true
-        tell('It must be somewhere here', 5000)
+        tell(TALK.near, 5000)
       }
     },
     // Where there is something to go to, as names that hang in the picture.
@@ -319,7 +318,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
     with: null,
     list: () => {
       const out = there.list()
-      if (guest && guest.state !== 'lost') out.push({ kind: 'person', id: 'guest', name: 'Tim', p: [guest.x, world.height(guest.x, guest.z) + 0.95, guest.z], tall: 1.75 })
+      if (guest && guest.state !== 'lost') out.push({ kind: 'person', id: 'guest', name: TIM.name, p: [guest.x, world.height(guest.x, guest.z) + 0.95, guest.z], tall: 1.75 })
       return out
     },
     stamps,
@@ -333,16 +332,17 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
         of = (id) => people.find((p) => p.id === id),
         isDone = list.filter((j) => jobs.isDone(book, j.id)),
         rest = people.filter((p) => list.some((j) => j.from === p.id && !jobs.isDone(book, j.id) && j !== job))
-      if (!people.length) return [{ title: 'Nobody has anything to do here', note: 'There are no huts and no lifts on this mountain. The people with jobs are on the others.', moves: [] }]
+      if (!people.length) return [{ title: TALK.none, note: TALK.noneNote, moves: [] }]
       return [
-        job && { title: 'Now', note: '', moves: [row(job.name, now.stage === 'go' || job.kind !== 'find' ? job.on : `${job.found}. Take it to ${jobs.goal(job, now, people).name}.`, '', { text: 'Leave it for today', does: drop })] },
-        rest.length && { title: job ? 'Afterwards' : 'Somebody to talk to', note: 'Stop beside them. They stand by a pole with an orange pennant.', moves: rest.map((p) => row(p.name, `${p.at[0].toUpperCase()}${p.at.slice(1)}`)) },
+        job && { title: TALK.now, note: '', moves: [row(job.name, now.stage === 'go' || job.kind !== 'find' ? job.on : fill(TALK.takeTo, { found: job.found, name: jobs.goal(job, now, people).name }), '', { text: TALK.stop, does: drop })] },
+        rest.length && { title: job ? TALK.later : TALK.people, note: TALK.peopleNote, moves: rest.map((p) => row(p.name, `${p.at[0].toUpperCase()}${p.at.slice(1)}`)) },
         isDone.length && {
-          title: 'Done',
-          note: 'They will ask you again, if you like.',
+          title: TALK.done,
+          note: TALK.doneNote,
           moves: isDone.map((j) => {
-            const { n, best, star } = book.done[j.id]
-            return row(j.name, `${ROLE[j.kind]}, for ${of(j.from).name}${n > 1 ? `, ${n} times` : ''}`, j.par ? `${star ? '★ ' : ''}${minutes(best)}` : '')
+            const { n, best, star } = book.done[j.id],
+              role = fill(TALK.roles[j.kind], { name: of(j.from).name })
+            return row(j.name, n > 1 ? fill(TALK.times, { role, n }) : role, j.par ? `${star ? '★ ' : ''}${minutes(best)}` : '')
           }),
         },
       ].filter(Boolean)

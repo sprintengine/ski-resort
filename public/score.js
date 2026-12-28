@@ -4,6 +4,7 @@
 //                                                                    points. `made` is what tricks.js calls it
 //   onJump(({ distance, height, air, points, landed }) => ..)          metres, metres over the snow and seconds, once for every jump
 // Both answer with a function that stops the listening.
+import { fill, TRICKS } from './text.js'
 import { nameOf, partsOf, SHAPES, tally, timesOf, worth } from './tricks.js'
 import { banked, lostAll } from './sound.js'
 
@@ -99,12 +100,12 @@ function land(points, made, name, best) {
       name,
       `+${say(points)}`,
       0,
-      [clean ? 'Clean' : 'Sketchy, half the points', made.backward && 'Backwards', made.times > 1 && `${made.times}×`, best && 'Best yet']
+      [clean ? TRICKS.clean : TRICKS.sketchy, made.backward && TRICKS.backwards, made.times > 1 && `${made.times}×`, best && TRICKS.best]
         .filter(Boolean)
         .join(' · '),
     )
   score.total += points
-  $('#told').textContent = `${name}, ${points} points`
+  $('#told').textContent = fill(TRICKS.told, { name, points })
   if (clean) {
     banked(made.times)
     if (!calmly()) {
@@ -190,12 +191,12 @@ function splash(at, n) {
 function lose(made, name) {
   const { b, sum } = show(
     'crash',
-    name || `Nearly a ${made.way < 0 ? 'front' : 'back'} flip`,
+    name || (made.way < 0 ? TRICKS.nearlyFront : TRICKS.nearlyBack),
     made.lost ? `${say(made.lost)}` : '',
     0,
-    made.lost ? 'All gone' : 'Crash',
+    made.lost ? TRICKS.lost : TRICKS.crash,
   )
-  $('#told').textContent = made.lost ? `Fell, and lost ${made.lost} points` : 'Fell'
+  $('#told').textContent = made.lost ? fill(TRICKS.toldLost, { points: made.lost }) : TRICKS.toldFell
   lostAll()
   if (!calmly()) {
     for (const line of [sum, b]) {
@@ -245,8 +246,8 @@ export function hint(air) {
   keep()
   return (by, names) =>
     ({
-      keys: 'Press <b>Space</b> again in the air, with <b>S</b> for a back flip',
-      pad: `Press <b>${names.act}</b> again in the air, with the <b>stick down</b> for a back flip`,
-      touch: 'Press <b>Trick</b> in the air, and pull the stick <b>down</b> for a back flip',
+      keys: TRICKS.tryKeys,
+      pad: fill(TRICKS.tryPad, { button: names.act }),
+      touch: TRICKS.tryTouch,
     })[by]
 }

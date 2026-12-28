@@ -4,13 +4,14 @@ import * as THREE from 'three'
 import { rnd } from './world.js'
 import { blend, brushed, dye, model, pillow, pipe, place } from './shapes.js'
 import { stand } from './skier.js'
+import { PHOTO } from './text.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const DARK = '3a2a34'
 // What each of them looks like. `tall` is where the middle of one is, for whoever takes a photo, and `shy` how near you may come.
 const SPECIES = {
-  deer: { coat: 'cb8049', back: 'a5653a', pale: 'ecd3b2', rump: 'fff3e4', horn: '8b6040', leg: 'cb8049', shy: 34, tall: 1.5, name: 'A deer', many: 'deer' },
-  ibex: { coat: '96745a', back: '6b4c3c', pale: 'cfb394', rump: 'd9c3a4', horn: '6d5a4c', leg: '5a4038', shy: 34, tall: 1.4, name: 'An ibex', many: 'ibex' },
-  chamois: { coat: '6f4a35', back: '4a3029', pale: 'f1dcbb', rump: 'f6e6cc', horn: '352830', leg: '3f2b2c', shy: 45, tall: 1.2, name: 'A chamois', many: 'chamois' },
+  deer: { coat: 'cb8049', back: 'a5653a', pale: 'ecd3b2', rump: 'fff3e4', horn: '8b6040', leg: 'cb8049', shy: 34, tall: 1.5 },
+  ibex: { coat: '96745a', back: '6b4c3c', pale: 'cfb394', rump: 'd9c3a4', horn: '6d5a4c', leg: '5a4038', shy: 34, tall: 1.4 },
+  chamois: { coat: '6f4a35', back: '4a3029', pale: 'f1dcbb', rump: 'f6e6cc', horn: '352830', leg: '3f2b2c', shy: 45, tall: 1.2 },
 }
 // The coat is darker along the back and pale underneath.
 const fur = (g, { coat, back, pale }, low, high) =>
@@ -525,9 +526,9 @@ export function wildlife(scene, world, herds, many = 3) {
       herd
         .filter((d) => d.o.visible)
         .map((d) => {
-          const { name, many, tall } = SPECIES[d.kind],
-            stag = d.kind === 'deer' && d.first
-          return { kind: 'animal', id: stag ? 'stag' : d.kind, name: stag ? 'A stag' : name, many, p: [d.p.x, d.p.y + (tall * d.size) / 2, d.p.z], tall: tall * d.size }
+          const { tall } = SPECIES[d.kind],
+            id = d.kind === 'deer' && d.first ? 'stag' : d.kind
+          return { kind: 'animal', id, name: PHOTO.things[id], many: PHOTO.plural[d.kind], p: [d.p.x, d.p.y + (tall * d.size) / 2, d.p.z], tall: tall * d.size }
         }),
   }
 }

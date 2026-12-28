@@ -1,6 +1,7 @@
 // The book of records: who was the best at what, today and ever. It keeps nothing by itself, so the two servers and the game each put
 // it away in their own manner, and all of them read it the same way.
 import { COURSES, TRAPS, VERSION } from './courses.js'
+import { fill, RECORDS } from './text.js'
 
 export const ROWS = 10 // for each thing, today and for ever
 const YEARS = 2 * 365 * 864e5 // a row that nobody has bettered or repeated goes after this long
@@ -11,10 +12,10 @@ export const dayOf = (now) => new Date(now).toLocaleDateString('sv', { timeZone:
 export const low = (c) => c.startsWith('run:')
 export function categories(area) {
   return [
-    { c: 'jump', title: 'Longest jump' },
-    { c: 'speed', title: 'Top speed' },
-    { c: 'trick', title: 'Best trick' },
-    ...(TRAPS[area] || []).map((t) => ({ c: `trap:${t.id}`, title: `${t.name} speed trap`, at: t.a })),
+    { c: 'jump', title: RECORDS.jump },
+    { c: 'speed', title: RECORDS.speed },
+    { c: 'trick', title: RECORDS.trick },
+    ...(TRAPS[area] || []).map((t) => ({ c: `trap:${t.id}`, title: fill(RECORDS.trap, { name: t.name }), at: t.a })),
     ...(COURSES[area] || []).map((o) => ({ c: `run:${o.id}`, title: o.name, at: o.gates[0], colour: o.colour })),
   ]
 }

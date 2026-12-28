@@ -34,7 +34,7 @@ puts you on the one mountain that everyone else is on, at the same time of day. 
 their head, and an arrow at the edge of the screen points to the ones you cannot see. There is room for 16.
 
 In the desktop game, **Ski together** in the menu also opens your mountain to the others on your network, or joins theirs. The same
-page is on the title, under **Whom to ski with**. In a browser one person has to run `npm run host` for that. It shows the address that everybody
+page is on the title, under **Who to ski with**. In a browser one person has to run `npm run host` for that. It shows the address that everybody
 opens in a browser. The others install nothing. If nobody else can open it, let Node through the firewall of that computer.
 Any laptop is fast enough, and a network cable helps more than a fast computer does. On the internet, put the game behind a
 web server that passes WebSockets through. `PORT` changes the port.
@@ -236,7 +236,7 @@ of the villages. The menu says what the snow is like, beside the time of day:
 
 ## Explore a mountain
 
-After **Ski alone** or **Ski together** the game asks whether you want to explore or to pick a spot. Choose **Explore**, and you begin at the
+After **Ski alone** or **Ski together** the game asks whether you want to explore or to start anywhere. Choose **Explore**, and you begin at the
 very top of a mountain with a blank map. It paints itself in wherever you go, and shows a run in its colour once you have skied most of it and come out at its end, however many days that takes.
 
 Ski down to the first lift. It has its name over it, and is on the map. Whoever explores alone does not wait long for a cable car, because the
@@ -250,7 +250,7 @@ Some huts and lookouts are on no map. An easel stands at each of them, and a pen
 **Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
 trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
-With **Pick a spot** the whole map is there and you can start at any place. **Unlock the whole map**
+With **Start anywhere** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
 
 ## The helicopter
@@ -267,7 +267,7 @@ worked out for the game between real places. Nobody grooms them, and nothing on 
 
 **Your character** on the title, or **Character** in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
 helmet, goggles, bag, boots, gloves and whatever is under your feet, your skin, and whether you have a bag at all. On a board you also
-choose which foot is in front. Drag the picture to turn it round. *Surprise me* puts something together for you. Everything is open from the
+choose which foot is in front. Drag the picture to turn it round. **Random outfit** puts something together for you. Everything is open from the
 start, it is kept in the browser, and your friends see you as you are. An older version of the game shows them the nearest of eight looks.
 
 The keys are the same for all three, but they do not do the same:
@@ -350,7 +350,7 @@ You have to be on your skis for at least half of the way. The longest jump, the 
 
 Tab shows the records of today and of all time. Alone they are your own, and the browser keeps them. When you ski together, the best ones go on a
 board that everybody on the mountain shares, with your name, and a day ends at midnight in Switzerland. The settings can stop
-that, and Remove my records on the board takes yours away again. It is a friendly board. The server only takes what fits with where it saw you ski, but that does not
+that, and Delete my records on the board takes yours away again. It is a friendly board. The server only takes what fits with where it saw you ski, but that does not
 stop a program that skis in a believable way.
 
 ## Running the shared mountain
@@ -415,6 +415,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/ahead.js` fetches the files of the game while you look at the globe, and the land of a mountain while you look at its model. It
   names every file that the game starts with, and `test/ahead.test.js` says when one is missing. Nothing is worked out or sent to the
   graphics card while the globe is on its way to a mountain, see `rest` in `public/globe.js`.
+- `public/text.js` has all the words that a player reads, and is the only file to change to improve them. How to do that is written at the top
+  of it. The names of real mountains, runs and lifts come from the map data. `public/words.js` puts the words into `index.html`.
 - `public/credits.js` names whoever has to be named, and `public/company.js` is the page of the desktop game for skiing on one network.
 - `public/world.js` makes the mountain, the runs and the trees.
 - `public/maker.js` runs all of that in a worker, so that the page never stands still, and `public/maps.js` makes the pictures that

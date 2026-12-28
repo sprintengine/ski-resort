@@ -1,18 +1,8 @@
 // Things worth remembering that somebody has done for the first time. In the desktop game Steam hears of them. On the web they are
 // only remembered, so nothing here may matter to the game itself.
 // Other parts of the game call `deed('photo')` when it happens. Calling it again does no harm.
-export const DEEDS = {
-  'first-run': 'Your first run',
-  'last-lift': 'Take one of the last lifts of the day',
-  'all-home-runs': 'Ski every run of Fresh Paint Mountain',
-  'wengen-to-lauterbrunnen': 'Ski from Wengen down to Lauterbrunnen',
-  schilthorn: 'Ski from the Schilthorn down to Mürren',
-  flip: 'Land a flip',
-  'night-run': 'Ski in the dark',
-  photo: 'Take a photo',
-  together: 'Ski a run with somebody else',
-  'speed-100': 'Ski at 100 km/h',
-}
+import { DEEDS } from './text.js'
+
 const KEY = 'deeds'
 const drawer = () => globalThis.desktop?.store ?? globalThis.localStorage
 

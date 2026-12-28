@@ -4,13 +4,14 @@ import { face, letters, sheet, TALL, WIDE } from './boards.js'
 import { MADE } from './homes.js'
 import { poster, tint } from './paint.js'
 import { beam, pillow, spin } from './shapes.js'
+import { HINTS } from './text.js'
 const GAP = 0.12,
   SNOW = 'fdf4e8'
 // `way` is -1 for an arrow to the left of someone looking down the hill, and 1 for the right.
 export function plan(world) {
   const [blue, red, black, shelf] = world.runs,
     run = (r, way) => ({ name: r.title, colour: r === shelf ? 'red' : r.name, c: r.c, way }),
-    lift = { name: 'To the lift', colour: 'lift', c: [0.17, 0.18, 0.42], way: 1 }
+    lift = { name: HINTS.toLift, colour: 'lift', c: [0.17, 0.18, 0.42], way: 1 }
   return [
     { x: 21, z: -781, a: -0.35, rows: [run(blue, -1), run(red, 1), run(black, 1)] },
     { x: -36, z: -781, a: 0.3, rows: [run(blue, -1), run(red, -1), run(black, 1)] },

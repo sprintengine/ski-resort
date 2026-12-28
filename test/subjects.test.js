@@ -8,6 +8,7 @@ import { drawing } from '../public/pencil.js'
 import { during, meets, names, range, seen, spot, summit } from '../public/subjects.js'
 import { HERDS } from '../public/wildlife.js'
 import { about, bring, far, height, inHouse, world } from './ground.js'
+import { fill, PHOTO } from '../public/text.js'
 
 const ground = { height: far }
 // A camera at `eye` that looks at a place.
@@ -93,7 +94,7 @@ test('an animal counts through a long lens, and not when it is a dot, or when so
   assert.equal(seen(look(eye, ibex.p, { fov: 12 }), [ibex], { height: (x, z) => (Math.abs(z - 50) < 4 ? 3 : 0) }).length, 0)
   assert.equal(seen(look(eye, ibex.p, { fov: 12 }), [ibex], { ...flat, within: (x, y, z) => Math.abs(z - 70) < 2 }).length, 0)
   const two = seen(look(eye, ibex.p, { fov: 12 }), [ibex, { ...ibex, p: [2, 0.7, 111] }], flat)
-  assert.deepEqual(names(two), ['2 ibex'])
+  assert.deepEqual(names(two), [fill(PHOTO.many, { n: 2, things: PHOTO.plural.ibex })])
   assert.ok(meets({ see: { kind: 'animal', id: 'ibex', n: 2 } }, { subjects: two, hour: 12, eye }))
   assert.ok(!meets({ see: { kind: 'animal', id: 'ibex', n: 3 } }, { subjects: two, hour: 12, eye }))
 })

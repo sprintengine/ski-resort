@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Book, categories, dayOf, ROWS } from '../public/book.js'
 import { clean } from '../names.js'
+import { TITLE } from '../public/text.js'
 
 const noon = Date.UTC(2027, 0, 10, 11)
 test('a run is won by the shortest time, and everything else by the most', () => {
@@ -79,5 +80,5 @@ test('names keep their letters, and lose what cannot be seen and what nobody wan
   assert.equal(clean('Ａｄａ'), 'Ada')
   assert.equal(clean('<b>Ada</b>'), 'bAdab')
   assert.equal(clean('x'.repeat(400)).length, 16)
-  for (const bad of ['', '   ', null, {}, 7, '🎿', 'H1tler', 'f.u.c.k', 'fück', 'n4zis']) assert.equal(clean(bad), 'Skier', String(bad))
+  for (const bad of ['', '   ', null, {}, 7, '🎿', 'H1tler', 'f.u.c.k', 'fück', 'n4zis']) assert.equal(clean(bad), TITLE.noName, String(bad))
 })

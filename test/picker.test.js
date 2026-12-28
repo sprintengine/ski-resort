@@ -9,6 +9,7 @@ import { beside } from '../public/model.js'
 import { sums, way } from '../public/picker.js'
 import { facts } from '../tools/facts.js'
 import { reach } from '../tools/reach.js'
+import { fill, MOUNTAIN } from '../public/text.js'
 
 const file = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8'),
   stored = JSON.parse(file('facts.json'))
@@ -49,8 +50,8 @@ test('you only come to the runs that lie below you', () => {
   assert.ok(been[1].at(-1) && !been[2].some(Boolean))
 })
 test('what is written under the names', () => {
-  assert.deepEqual(sums({ km: [2, 2.4, 1.9], lifts: 1, starts: { a: 0, b: 0 } }), ['6 km of runs', '1 lift', '2 places to start'])
-  assert.deepEqual(way({ m: 2390, by: 'train and lift' }), ['2,390 m', 'Train and lift'])
+  assert.deepEqual(sums({ km: [2, 2.4, 1.9], lifts: 1, starts: { a: 0, b: 0 } }), [fill(MOUNTAIN.runs, { km: 6 }), MOUNTAIN.lift, fill(MOUNTAIN.starts, { n: 2 })])
+  assert.deepEqual(way({ m: 2390, by: 'train and lift' }), ['2,390 m', MOUNTAIN.by['train and lift']])
   assert.deepEqual(way({ by: '' }), [])
 })
 test('a name goes beside its dot where nothing else is, and stays on the screen', () => {

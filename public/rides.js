@@ -24,6 +24,7 @@ import * as C from './carriers.js'
 import { facing, lifties, POST } from './liftie.js'
 import { pylon } from './village.js'
 import * as W from './ways.js'
+import { ACTIONS, HINTS } from './text.js'
 const { clamp, mix, smooth } = R
 const { PI, abs, atan2, ceil, cos, floor, max, min, round, sin, sqrt } = Math
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
@@ -1021,8 +1022,7 @@ export function rides(
       on.behind = queue.take(held[l.id], lane, s, l.loop.count(ran(l)), crowdOf(l, lane), n, was, drawnAt(l, lane))
       return n
     }
-  const NAMES = { chair: 'chairlift', drag: 'drag lift', gondola: 'gondola', cable: 'cable car', rail: 'train' },
-    within = ({ door }) => (door.town ? W.JOIN.town : W.JOIN.near),
+  const within = ({ door }) => (door.town ? W.JOIN.town : W.JOIN.near),
     opens = ({ lift: l }) => !l || (l.cable ? !R.gone(l.cable, sec) : R.open(l.loop.secs, sec, l.hours))
   // Takes you in at one of them, or at the nearest that you can reach. The answer is whether it has.
   function enter(me, at, only) {
@@ -1219,7 +1219,7 @@ export function rides(
     if (said === 'free') return free()
     if (said === 'quit') return away()
     if (on.mode === 'quit') return
-    on.next = loop && on.mode === 'lane' ? (s < 0.5 ? 'Here it comes' : s < lane.far[1] + 0.5 ? 'Your chair is next' : '') : ''
+    on.next = loop && on.mode === 'lane' ? (s < 0.5 ? HINTS.chairNow : s < lane.far[1] + 0.5 ? HINTS.chairNext : '') : ''
     if (loop) {
       if (left <= 0 && s < 1 && R.arrives(loop.secs, sec, l.hours)) {
         tells(l, l.low, true)
@@ -1446,7 +1446,7 @@ export function rides(
       return on?.mode === 'quit'
     },
     // Every way in, for whoever offers it: where it is, from how near, what it is called and whether anything goes from there now.
-    doors: doors.map((d) => ({ x: d.door.x, z: d.door.z, r: within(d), what: NAMES[d.lift?.kind ?? 'rail'], open: () => !on && opens(d), d })),
+    doors: doors.map((d) => ({ x: d.door.x, z: d.door.z, r: within(d), what: ACTIONS.lifts[d.lift?.kind ?? 'rail'], open: () => !on && opens(d), d })),
     get skips() {
       return on?.mode === 'ride' && !on.done
     },
@@ -1623,11 +1623,11 @@ export function rides(
     // What to say.
     hint(me) {
       if (on?.mode === 'ride')
-        return on.lift.cable && !on.trip.to ? 'Press <b>E</b> to skip to the bottom' : 'Press <b>E</b> to skip to the top'
-      const leave = 'Press <b>E</b> to leave the queue'
-      if (on?.mode === 'glide') return 'Gliding to the lift. Press <b>E</b> to ski on'
+        return on.lift.cable && !on.trip.to ? HINTS.skipDown : HINTS.skipLift
+      const leave = HINTS.leaveQueue
+      if (on?.mode === 'glide') return HINTS.joining
       if (on?.mode === 'lane') return !names.hidden ? '' : shut(on.lift) ? `${shutWords(sec, on.lift.hours)}. ${leave}` : on.next || leave
-      if (on?.mode === 'quit') return 'Press <b>E</b> to go back in'
+      if (on?.mode === 'quit') return HINTS.backQueue
       if (on && on.mode !== 'off') return ''
       const what = chosen()
       if (on || what) return what

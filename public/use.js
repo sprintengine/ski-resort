@@ -4,6 +4,8 @@
 // `r` is how close somebody has to be, in metres, and `fast` how fast they may be, in metres a second. `words` come after "Press E to",
 // and `label` is the one word on the button for a thumb. `when()` can say no for now. An offer without a place holds everywhere. One with
 // a higher `rank` comes before anything that is nearer. The same name again changes the offer.
+import { ACTIONS } from './text.js'
+
 export function make() {
   const all = new Map()
   // The offer that counts for somebody at `p` who goes this fast, or null.
@@ -19,7 +21,7 @@ export function make() {
     return best
   }
   return {
-    offer: (id, o) => void all.set(id, { id, r: 8, fast: 6, rank: 0, label: 'Use', words: '', when: () => true, ...o }),
+    offer: (id, o) => void all.set(id, { id, r: 8, fast: 6, rank: 0, label: ACTIONS.use, words: '', when: () => true, ...o }),
     drop: (id) => all.delete(id),
     near,
     // Does it. False when there was nothing to do.
