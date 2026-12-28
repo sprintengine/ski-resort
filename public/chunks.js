@@ -10,6 +10,7 @@ import { byPiece, mark, readStreams } from './streams.js'
 import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
 import { cleared, level, trodden } from './ropeway.js'
 import { tread } from './tow.js'
+import { comb } from './yards.js'
 const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
   W = N + 2 * PAD,
@@ -71,7 +72,7 @@ let wet = new Map() // the streams, by the piece that they touch
 let lived = null // where the villages are
 let built = null // the houses of the whole valley, by the piece that they touch
 // Where the lifts and the stations stand: the snow that is level for them, what throws a shadow, and where no tree may be.
-let stands = { pads: [], boxes: [], clear: [], tows: [] }
+let stands = { pads: [], boxes: [], clear: [], tows: [], ways: [], yards: [] }
 function piece(key, { H: heights, trees }) {
   const [c, r] = key.split('_').map(Number),
     x0 = west + c * LONG,
@@ -202,7 +203,12 @@ function piece(key, { H: heights, trees }) {
           [u, v] = [ground[id * 4] - 128, ground[id * 4 + 1] - 128]
         trod[id] = Math.max(trod[id], 255 * lived.firm(x0 + a * CELL, z0 + b * CELL, [y]) * (1 - ss(0.5, 0.65, Math.hypot(u, v) / 127)))
       }
-  const dryLane = trod && wet.has(key) && lane.slice()
+  // What the machines comb beside the runs keeps clear of the streams in the same way.
+  const combed = comb(stands, N, CELL, x0, z0, (id) => {
+      const [u, v] = [ground[id * 4] - 128, ground[id * 4 + 1] - 128].map((v) => v / 127)
+      return Math.hypot(u, v) / Math.sqrt(Math.max(0.01, 1 - u * u - v * v))
+    }),
+    dryLane = (trod || combed.size) && wet.has(key) && lane.slice()
   // Snow lies over the streams wherever something crosses them, and where people wait.
   if (wet.has(key)) {
     const dry = stands.clear.filter((c) => by(c, c.r))
@@ -211,6 +217,11 @@ function piece(key, { H: heights, trees }) {
   if (trod)
     for (let id = 0; id < M.length; id++)
       if (trod[id] > M[id] && !(dryLane && dryLane[id] !== lane[id])) ground[id * 4 + 3] = M[id] = trod[id]
+  for (const [id, { firm, across }] of combed) {
+    if (255 * firm <= M[id] || street[id] > 100 || (dryLane && dryLane[id] !== lane[id])) continue
+    ground[id * 4 + 3] = M[id] = 255 * firm
+    if (firm > 0.5) lane[id] = half(across)
+  }
   // What casts the shadows: the ground, with the trees and the buildings on it.
   const tall = H.slice(),
     many = Math.round((trees.length / 5) * (map.wood ?? WOOD)),
