@@ -216,6 +216,8 @@ export function departures({ tops, runs, height, clear, lines = [], queues = [],
   return {
     list,
     find,
+    // There are more or fewer people all at once, so everybody is looked for again.
+    anew: () => on.clear(),
     // Everybody who is in the picture or near it.
     get people() {
       return [...on.values()].filter((o) => o.in)

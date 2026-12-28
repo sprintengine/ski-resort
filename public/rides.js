@@ -46,7 +46,8 @@ const SPOTS = [
   [0.1, -0.9],
   [0.2, 0.6],
 ] // where people stand in the big cabin. The first five are strangers, and the players have the others.
-const STRANGERS = 5
+const STRANGERS = 5,
+  strangers = () => ceil(STRANGERS * queue.share) // and how many of them there are now
 const OUT = 22 // metres that strangers walk out of a cabin, before departures.js has them
 const AFOOT = ['cable', 'gondola', 'rail'] // people take their skis off for these, and carry them in
 const STEPS = 0.9, // seconds that it takes to step into a cabin that goes past
@@ -614,7 +615,7 @@ export function rides(
   // Everyone who has a ticket for a lift, in the left lane and the right one.
   function crowd(l) {
     const now = l.loop.count(ran(l)),
-      key = `${floor(now * 2)} ${held[l.id].size} ${held[l.id].turn} ${l.who.size}`
+      key = `${floor(now * 2)} ${held[l.id].size} ${held[l.id].turn} ${l.who.size} ${queue.share}`
     // Whoever comes has to be there at once, or they would be gone for a moment where they join the queue.
     if (l.key !== key || now >= l.next) {
       l.key = key
@@ -715,7 +716,7 @@ export function rides(
       w = cable.when(sec),
       out = []
     for (let trip = w.trip, since = w.since; trip >= 0 && since < secs + 20; trip--, since += cable.ride + cable.wait)
-      for (let j = 0; j < STRANGERS; j++) {
+      for (let j = 0; j < strangers(); j++) {
         const ago = since - 3.2 - j * 0.6 - 1.3 - (OUT - 0.8) / W.WALKS
         // They walk to the left of the middle, and besideWay goes 0.8 times as far.
         if (ago >= 0 && ago <= secs) out.push({ key: `${trip} ${j}`, pair: trip * STRANGERS + j, outfit: dressed(l, j, trip, 1 - end), side: (-0.75 / 0.8) * (j % 2 ? 0.6 : 1), ago })
@@ -754,7 +755,7 @@ export function rides(
       const c = [0, 1].find((c) => cable.rises(c, w.trip + 2) === (i === (w.moving ? 0 : 1))) ?? 0
       // `c` is the cabin that is at this end now, or that left it last.
       const { o } = l.cabins[c]
-      for (let j = 0; j < STRANGERS; j++) {
+      for (let j = 0; j < strangers(); j++) {
         const outfit = who(j, w.trip, w.moving ? i : 1 - i),
           later = who(j, w.trip + 1, i),
           [x, z] = SPOTS[j],
@@ -774,7 +775,7 @@ export function rides(
     // While the cabins are away, the next ones to go come in and wait.
     if (w.moving && w.trip < R.TRIPS - 1)
       ends.forEach((e, i) => {
-        for (let j = 0; j < STRANGERS; j++)
+        for (let j = 0; j < strangers(); j++)
           walks(e, null, j, -(cable.ride * (1 - w.u) + 6.4 + j * 0.6), -1, who(j, w.trip + 1, i))
       })
   }
