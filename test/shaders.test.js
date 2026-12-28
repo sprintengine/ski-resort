@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import WebSocket from 'ws'
+import { TITLE } from '../public/text.js'
 
 const MOST = 16,
   chrome = [process.env.CHROME, '/opt/pw-browsers/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(
@@ -15,13 +16,13 @@ const MOST = 16,
   wait = (ms) => new Promise((done) => setTimeout(done, ms))
 
 // This runs in the page. It gives the most pictures that any shader looks at, and which ones they are.
-async function count() {
+async function count(anywhere) {
   const find = (s) => document.querySelector(s),
     wait = (ms) => new Promise((done) => setTimeout(done, ms))
   while (!find('#start form button:not(:disabled)')) await wait(100)
   find('#start form button:not(:disabled)').click()
   await wait(300)
-  ;[...document.querySelectorAll('#start .how button')].find((b) => /Pick/.test(b.textContent))?.click()
+  ;[...document.querySelectorAll('#start .how button')].find((b) => b.textContent.includes(anywhere))?.click()
   while (!window.G || find('#start')) await wait(100)
   const { gl } = G,
     c = gl.getContext(),
@@ -110,7 +111,7 @@ test('no shader looks at more pictures than every graphics card allows', { skip:
   for (const area of ['stanton', 'home']) {
     await ask('Page.navigate', { url: `http://localhost:${port}/?area=${area}&quality=ultra` })
     await wait(1000)
-    const { result, exceptionDetails } = await ask('Runtime.evaluate', { expression: `(${count})()`, awaitPromise: true, returnByValue: true })
+    const { result, exceptionDetails } = await ask('Runtime.evaluate', { expression: `(${count})(${JSON.stringify(TITLE.anywhere)})`, awaitPromise: true, returnByValue: true })
     assert.ok(!exceptionDetails, exceptionDetails?.exception?.description)
     const { broken, shaders, worst } = result.value
     t.diagnostic(`${area}: ${shaders} shaders, and the most pictures are ${worst.length}`)

@@ -1,6 +1,8 @@
 // The glass that a phone or a tablet is played on. The browser wants to do things with fingers as well: zoom, scroll, mark words and go
 // to sleep. Here it is kept from them, on every screen from the title onwards, and a page that was zoomed all the same is put right.
 // style.touch-action in index.html does most of it: nothing on the page can be zoomed or scrolled but what has the class `scrolls`.
+import { SCREEN } from './text.js'
+
 const { document, visualViewport: view } = globalThis,
   root = document?.documentElement,
   QUICK = 350, // milliseconds between two taps that Safari takes for one double tap
@@ -137,7 +139,7 @@ if (document) {
       card.id = 'zoomed'
       card.setAttribute('role', 'alertdialog')
       card.innerHTML =
-        '<div><h2>The picture is zoomed in</h2><p>Pinch it back to its size with two fingers, or let the game do it.</p><button type="button">Put it right</button></div>'
+        `<div><h2>${SCREEN.zoomed}</h2><p>${SCREEN.zoomedHint}</p><button type="button">${SCREEN.zoomOut}</button></div>`
       card.querySelector('button').onclick = () => location.replace(afresh(location.href, glass.where(), Date.now()))
       document.body.append(card)
       lay()
@@ -178,7 +180,7 @@ if (document) {
     o.classList.remove('late')
     clearTimeout(locked)
     if (now) {
-      o.querySelector('b').textContent = Math.min(screen.width, screen.height) < 600 ? 'Turn your phone' : 'Turn your tablet'
+      o.querySelector('b').textContent = Math.min(screen.width, screen.height) < 600 ? SCREEN.turnPhone : SCREEN.turnTablet
       if (field(document.activeElement)) document.activeElement.blur()
       locked = setTimeout(() => o.classList.add('late'), 4000)
     }

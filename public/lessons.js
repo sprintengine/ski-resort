@@ -1,5 +1,7 @@
 // The first lessons: what they are, when each one can be seen and when it has been done. Nothing here draws, so it can be tested on
 // its own. teacher.js draws them.
+import { LESSONS as TEXT } from './text.js'
+
 const LONG = 20 // how many seconds a lesson that nobody does stays
 const CALM = 0.8 // how long everything else has to be quiet before a lesson comes
 const LOOK = 0.7 // how long a lesson can be seen before a move counts, so that nobody is praised for one they had already begun
@@ -13,38 +15,18 @@ const speed = ({ v }) => Math.hypot(v.x, v.y, v.z)
 export const LESSONS = [
   {
     id: 'push',
-    words: { keys: '<b>Hold</b> to push on and go faster.', stick: 'Push <b>up</b> to go faster.' },
-    touch: { words: { stick: 'Push the stick where you want to <b>go</b>.' } },
+    words: TEXT.push,
     done: (so, me, dt) => held(so, me.poling > 0.5 || me.drive > 0.5, dt) > 0.6,
   },
   {
     id: 'sprint',
-    words: {
-      keys: '<b>Hold</b> to skate off fast when you are slow.',
-      stick: 'Push it up to the <b>edge</b>, and hold it there, to skate off fast.',
-      pad: 'Push up and <b>press</b> the stick to skate off fast.',
-    },
-    board: {
-      words: {
-        keys: '<b>Hold</b> to push off hard when you are slow.',
-        stick: 'Push it up to the <b>edge</b>, and hold it there, to push off hard.',
-        pad: 'Push up and <b>press</b> the stick to push off hard.',
-      },
-    },
-    sledge: {
-      words: {
-        keys: '<b>Hold</b> to run and jump on when you are slow.',
-        stick: 'Push it up to the <b>edge</b>, and hold it there, to run and jump on.',
-        pad: 'Push up and <b>press</b> the stick to run and jump on.',
-      },
-    },
+    words: TEXT.sprint,
     touch: null, // it comes by itself
     done: (so, me, dt) => held(so, me.sprint > 0.5, dt) > 0.8,
   },
   {
     id: 'carve',
-    words: { keys: 'Tap <b>left</b> and <b>right</b> to carve.', stick: 'Push <b>a little</b> to each side to carve.' },
-    touch: { words: { stick: 'Push a little to <b>each side</b> to turn.' } },
+    words: TEXT.carve,
     // Slow skis are swung round, because nothing holds them up on their edges yet.
     done(so, me) {
       const side = Math.abs(me.edge) > 0.3 ? me.edge : speed(me) < 7.5 && Math.abs(me.spin) > 0.5 ? me.spin : 0
@@ -54,10 +36,9 @@ export const LESSONS = [
   },
   {
     id: 'skid',
-    words: { keys: '<b>Hold</b> for longer to skid.', stick: 'Push <b>further</b> to skid.' },
-    touch: { words: { stick: 'Push <b>straight across</b> to turn hard.' } },
+    words: TEXT.skid,
     sledge: {
-      words: { keys: '<b>Hold</b> for longer to turn harder.', stick: 'Push <b>further</b> to turn harder.' },
+      words: TEXT.skidSledge,
       done: (so, me, dt) => held(so, me.slide > 0.25 && speed(me) > 1.5, dt) > 0.4,
     },
     // A short tap also lets go of slow skis for a moment, so they have to slide for longer.
@@ -65,25 +46,14 @@ export const LESSONS = [
   },
   {
     id: 'flick',
-    words: {
-      keys: 'Tap <b>twice</b>, quickly, to flick your tails round.',
-      stick: 'Push <b>twice</b>, quickly, to flick your tails round.',
-      pad: '<b>Press</b> to flick your tails round.',
-    },
-    board: {
-      words: {
-        keys: 'Tap <b>twice</b>, quickly, to flick the board round.',
-        stick: 'Push <b>twice</b>, quickly, to flick the board round.',
-        pad: '<b>Press</b> to flick the board round.',
-      },
-    },
+    words: TEXT.flick,
     sledge: null,
     touch: null,
     done: (so, me) => me.flick > 0 && !me.halt,
   },
   {
     id: 'jump',
-    words: { keys: 'Hold to crouch, and <b>let go</b> to jump.' },
+    words: TEXT.jump,
     // Letting go on the far side of a bump drives you on and does not lift you, and that counts too.
     done(so, me, dt) {
       const low = so.held > 0.2
@@ -93,16 +63,16 @@ export const LESSONS = [
   },
   {
     id: 'stop',
-    words: { keys: 'Slow down, and <b>turn</b> as well to stop.' },
-    touch: { words: { stick: 'Pull <b>down</b> to stop.' }, done: (so, me, dt) => held(so, me.plough > 0.5 || me.mode === 'stop', dt) > 0.6, score: 'wedge' },
+    words: TEXT.stop,
+    touch: { done: (so, me, dt) => held(so, me.plough > 0.5 || me.mode === 'stop', dt) > 0.6, score: 'wedge' },
     done: (so, me, dt) => held(so, me.mode === 'stop', dt) > 0.35,
     board: {
-      words: { keys: '<b>Hold</b> to slide sideways and stop.' },
+      words: TEXT.stopBoard,
       done: (so, me, dt) => held(so, me.mode === 'stop', dt) > 0.6,
       score: 'slip',
     },
     sledge: {
-      words: { keys: '<b>Hold</b> to dig your heels in.' },
+      words: TEXT.stopSledge,
       done: (so, me, dt) => held(so, me.plough > 0.5, dt) > 0.6,
       score: 'drag',
     },
@@ -113,10 +83,11 @@ export const lessonFor = (i, kind = 'ski', by = 'keys') => {
   const l = LESSONS[i],
     own = by === 'touch' ? l.touch : undefined
   if (l[kind] === null || own === null) return null
-  return { ...l, ...own, ...l[kind], ...(own && { words: own.words, done: own.done || l[kind]?.done || l.done }) }
+  // A thumb has words of its own for most of them, whatever it steers.
+  return { ...l, ...own, ...l[kind], ...(own && { done: own.done || l[kind]?.done || l.done }), ...(by === 'touch' && l.words.touch && { words: l.words }) }
 }
 // What a lesson says to someone who plays with the keys, with a thumb on the glass ('touch') or with a game pad ('pad').
-export const words = ({ words: w }, by) => (by === 'keys' ? w.keys : (by === 'pad' && w.pad) || w.stick || w.keys)
+export const words = ({ words: w }, by) => (by === 'keys' ? w.keys : w[by] || w.stick || w.keys)
 
 // A lesson waits ('wait') until nothing else is going on, is shown ('show'), and is cheered ('cheer') once it has been done.
 export const begin = () => ({ i: 0, phase: 'wait', time: 0, shown: 0, so: {} })

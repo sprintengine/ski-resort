@@ -2,6 +2,7 @@
 // and names, so that the title screen, the game and the tests can all use it.
 
 import { SKIS, WIDE, wide } from './skis.js'
+import { CHARACTER } from './text.js'
 
 // The colours of the shop. A saved look and a friend's look only hold the numbers of these, so nothing here may ever be moved or
 // changed. Only the last four may still become something else.
@@ -44,7 +45,7 @@ const hexes = PALETTE.map(([hex]) => hex)
 export const SLOTS = ['coat', 'trousers', 'helmet', 'goggles', 'bag', 'gear', 'boots', 'gloves']
 export const KINDS = ['ski', 'board', 'sledge']
 // The names of them for the player.
-export const KIND_NAMES = ['Skier', 'Snowboarder', 'Sledger']
+export const KIND_NAMES = CHARACTER.kinds
 export const TONES = ['f2c6a4', 'dca37c', 'a86e4a', '6e452f']
 // Whoever has not said what their skin is like gets it from their clothes, so that it is the same for everybody who sees them.
 const toneOf = (colours) => [0, 1, 0, 2, 1, 3, 0][colours.reduce((n, c, i) => n + c * (i + 3), 0) % 7]

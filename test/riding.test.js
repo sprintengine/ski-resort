@@ -83,8 +83,8 @@ test('three reports tell a friend everything that somebody wears, through the se
 })
 
 /* ---------- the skis ---------- */
-const pairOf = (name) => SKIS.findIndex((s) => s.name === name),
-  [ALL, SLALOM, RACING, FREERIDE, POWDERY] = ['All-mountain', 'Slalom', 'Racing', 'Freeride', 'Powder'].map(pairOf),
+const pairOf = (name) => SKIS.findIndex((s) => s.id === name),
+  [ALL, SLALOM, RACING, FREERIDE, POWDERY] = ['all', 'slalom', 'racing', 'freeride', 'powder'].map(pairOf),
   on = (skis, o) => go('ski', { ...o, me: equip(newSkier(0, 0, slope(o.steep ?? 0.25)), 'ski', skis) }),
   // How wide a carve is, in metres, held for a second and a half on the edge.
   arcOf = (skis, speed) => {

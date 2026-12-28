@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { gateAt, mouthAt, spot, STANDS } from './queue.js'
 import { poster, tint } from './paint.js'
 import { beam, box, brushed, dye, blend, model, pillow, pipe, place } from './shapes.js'
+import { HINTS } from './text.js'
 const { abs, atan2, cos, exp, hypot, max, min, sin } = Math
 const STEEL = '4d4a8a',
   DARK = '3d3a72',
@@ -279,8 +280,8 @@ export function gateway(scene, height, lanes, chair) {
       }
     line(1, 0.5, out_, RED, across_)
     line(0, 0.5, out_, GREEN)
-    sign(1, out_ + 0.8, 0.3, 'Wait here', '#c8371f', way(2))
-    sign(0, -out_ - 0.8, 1, 'Get on here', '#23845a', way(1))
+    sign(1, out_ + 0.8, 0.3, HINTS.waitHere, '#c8371f', way(2))
+    sign(0, -out_ - 0.8, 1, HINTS.getOnHere, '#23845a', way(1))
   }
   const fixed = place(model(still, 0.3, 0.05, 1.7), 25)
   scene.add(fixed)

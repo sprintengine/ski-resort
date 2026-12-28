@@ -2,6 +2,7 @@
 // There are few of them, so all are drawn in three goes, and only while one is near.
 import * as THREE from 'three'
 import { mat } from './paint.js'
+import { HINTS } from './text.js'
 
 const SEEN = 320, // metres
   HIGH = 1.28, // metres that a rope hangs over the snow at a pole
@@ -159,7 +160,7 @@ function painted() {
   g.font = '700 88px Inter, system-ui, sans-serif'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.fillText('Cliff', 184, 453)
+  g.fillText(HINTS.cliffSign, 184, 453)
   const map = new THREE.CanvasTexture(c)
   map.anisotropy = 8
   return map

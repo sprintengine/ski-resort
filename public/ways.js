@@ -5,6 +5,7 @@
 import { atlas, dots } from './houses.js'
 import { mouthAt, spot, WALK } from './queue.js'
 import { level } from './ropeway.js'
+import { HINTS } from './text.js'
 const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, sin, sqrt } = Math
 const clamp = (v, a, b) => max(a, min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
@@ -97,14 +98,14 @@ export function begins(runs, x, z, y, height, reach = 95) {
 }
 // What there is to choose at the top, in a few words. `yaw` is the way that somebody looks.
 export function choices(go, yaw) {
-  const sides = { Left: [], Ahead: [], Right: [] },
+  const sides = { left: [], ahead: [], right: [] },
     seen = new Set()
   for (const g of [...go].sort((a, b) => b.long - a.long)) {
     const key = g.run.number || g.run.name
     if (!key || seen.has(key) || seen.size > 2) continue
     seen.add(key)
     const turn = wrap(g.aim - yaw)
-    sides[turn > 0.45 ? 'Left' : turn < -0.45 ? 'Right' : 'Ahead'].push(g.run)
+    sides[turn > 0.45 ? 'left' : turn < -0.45 ? 'right' : 'ahead'].push(g.run)
   }
   return Object.entries(sides).filter(([, all]) => all.length)
 }
@@ -119,7 +120,7 @@ export const say = (sides) =>
           ? `<b class="${colour}">${safe(number)}</b> ${name.length < 17 ? safe(name) : ''}`.trim()
           : `<b class="${colour}">${safe(name)}</b>`,
       )
-      return `${side}: ${each.join(', ')}`
+      return `${HINTS[side]}: ${each.join(', ')}`
     })
     .join(' · ')
 

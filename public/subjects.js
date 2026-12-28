@@ -5,6 +5,8 @@
 // picture, `sun` points to the sun or to the moon at night, and `disc` is how much there is of it to see. A thing is
 //   { kind, id, name, p: [x, y, z], tall }   `p` is the middle of it, and for a mountain its summit
 // with whatever else is true of it, such as `speed`, `air`, `moving` or `taken`.
+import { fill, PHOTO } from './text.js'
+
 const { cos, hypot, max, min, PI, sin, tan } = Math
 const clamp = (v, a, b) => max(a, min(b, v))
 
@@ -91,7 +93,7 @@ export function seen(camera, things, world) {
       at = spot(matrix, up),
       kind = hour > 18 || hour < 6.4 ? 'moon' : 'sun'
     if (at && Math.abs(at.x) < 1 && Math.abs(at.y) < 1 && open(eye, sun, world.height) && !walled(eye, up, house))
-      all.push({ kind, id: kind, name: kind === 'sun' ? 'The sun' : 'The moon', size: 0.03, x: at.x, y: at.y, far: 1e9 })
+      all.push({ kind, id: kind, name: PHOTO.things[kind], size: 0.03, x: at.x, y: at.y, far: 1e9 })
   }
   return all.sort((a, b) => b.size - a.size)
 }
@@ -139,7 +141,6 @@ export function meets(need, { subjects, hour, eye }) {
 }
 
 // The words for what is in a picture: every mountain once, and `3 ibex` for three of them. At most `most` of them.
-const MANY = { skier: 'skiers' }
 export function names(subjects, most = 3) {
   const list = new Map()
   for (const o of subjects) {
@@ -148,5 +149,5 @@ export function names(subjects, most = 3) {
     if (had) had.n++
     else list.set(key, { n: 1, o })
   }
-  return [...list.values()].slice(0, most).map(({ n, o }) => (n > 1 && (o.many || MANY[o.kind]) ? `${n} ${o.many || MANY[o.kind]}` : o.name)).map((text, i) => (i ? text.replace(/^(The|An?) /, (the) => the.toLowerCase()) : text))
+  return [...list.values()].slice(0, most).map(({ n, o }) => (n > 1 && (o.many || PHOTO.plural[o.kind]) ? fill(PHOTO.many, { n, things: o.many || PHOTO.plural[o.kind] }) : o.name)).map((text, i) => (i ? text.replace(/^(The|An?) /, (the) => the.toLowerCase()) : text))
 }

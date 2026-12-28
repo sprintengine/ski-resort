@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { input } from '../public/input.js'
 import { again, finished, PRIMER, wanted } from '../public/lessons.js'
 import { around, movesOn, PAGES } from '../public/primer.js'
+import { KEYS, PRIMER as PRIMER_TEXT } from '../public/text.js'
 
 const shelf = (all = {}) => ({ getItem: (k) => all[k] ?? null, setItem: (k, v) => void (all[k] = v) })
 
@@ -21,8 +22,8 @@ test('the last page says what to press on whatever they have in their hands', ()
   input.add('ball', {})
   input.add('photo', {})
   const keys = Object.fromEntries(around('keys', true).map(([icon, press]) => [icon, press]))
-  assert.deepEqual(keys, { view: 'Mouse', lift: 'E', map: 'M', ball: 'F', camera: 'P', menu: 'Escape' })
-  assert.equal(around('keys', false)[0][1], 'Arrow keys')
+  assert.deepEqual(keys, { view: PRIMER_TEXT.mouse, lift: 'E', map: 'M', ball: 'F', camera: 'P', menu: KEYS.escape })
+  assert.equal(around('keys', false)[0][1], PRIMER_TEXT.arrows)
   for (const by of ['touch', 'pad']) assert.ok(around(by, true).every((row) => row.every(Boolean)), by)
 })
 test('the pages are shown once, also to whoever finished the lessons long ago', () => {

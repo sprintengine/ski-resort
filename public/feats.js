@@ -2,6 +2,7 @@
 // best trick. The screen beside a trap shows how fast somebody was, for a moment.
 import { measure, newTrap } from './course.js'
 import { shutter } from './sound.js'
+import { fill, RECORDS } from './text.js'
 
 const SHOW = 6000, // milliseconds for a speed on the screen of a trap
   STAND = 1.5, // seconds on your feet after a jump, or it does not count
@@ -63,21 +64,21 @@ export function feats(traps, stage, { records, cheer, onJump, onTrick }) {
         flash()
         shown(id, v)
         showing.set(id, performance.now() + SHOW)
-        cheer(`${name} speed trap`, kmh(v), best && was ? 'Your best yet' : was ? `Your best is ${kmh(was)}` : '')
+        cheer(fill(RECORDS.trap, { name }), kmh(v), best && was ? RECORDS.bestYet : was ? fill(RECORDS.yourBest, { speed: kmh(was) }) : '')
       }
       if (jumped) {
         if (off) jumped = null
         else if ((jumped.left -= dt) <= 0) {
           const { distance } = jumped,
             { best, was } = records.done('jump', distance)
-          if (best && was && distance > FAR) cheer('Your longest jump yet', `${distance.toFixed(1)} m`, `It was ${was.toFixed(1)} m`)
+          if (best && was && distance > FAR) cheer(RECORDS.longest, `${distance.toFixed(1)} m`, fill(RECORDS.before, { value: `${was.toFixed(1)} m` }))
           jumped = null
         }
       }
       const top = speedest(dt, speed, off || air)
       if (top) {
         const { best, was } = records.done('speed', top)
-        if (best && was && top > FAST && top - was > 0.5) cheer('Your top speed yet', kmh(top), `It was ${kmh(was)}`)
+        if (best && was && top > FAST && top - was > 0.5) cheer(RECORDS.fastest, kmh(top), fill(RECORDS.before, { value: kmh(was) }))
       }
     },
     // The skier was taken somewhere else.

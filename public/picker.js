@@ -3,6 +3,7 @@
 import { AREAS } from './areas.js'
 import { drawn } from './glyphs.js'
 import * as mode from './mode.js'
+import { fill, MOUNTAIN } from './text.js'
 
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
@@ -10,19 +11,19 @@ const make = (tag, props = {}, ...inside) => {
   return o
 }
 export const COLOURS = ['blue', 'red', 'black']
-const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const count = (n, one, many) => fill(n === 1 ? one : many, { n })
 // What stands under the name of a mountain.
 export function sums({ km, lifts, starts }) {
   const all = km.reduce((a, b) => a + b)
   return [
-    `${Math.round(all)} km of ${lifts ? 'runs' : 'ways down'}`,
-    lifts ? count(lifts, 'lift') : 'Helicopter',
-    count(Object.keys(starts).length, 'place to start', 'places to start'),
+    fill(lifts ? MOUNTAIN.runs : MOUNTAIN.offPiste, { km: Math.round(all) }),
+    lifts ? count(lifts, MOUNTAIN.lift, MOUNTAIN.lifts) : MOUNTAIN.helicopter,
+    count(Object.keys(starts).length, MOUNTAIN.start, MOUNTAIN.starts),
   ]
 }
 // What stands under the name of a place. From the villages the way goes up first.
 export function way({ m, by }) {
-  return [m && `${m.toLocaleString('en')} m`, by && by[0].toUpperCase() + by.slice(1)].filter(Boolean)
+  return [m && `${m.toLocaleString('en')} m`, MOUNTAIN.by[by]].filter(Boolean)
 }
 const runs = (km) =>
   km
@@ -55,9 +56,9 @@ export async function picker(el, { back, go }) {
   let here = null // what the card shows: { id, start, last }
   const name = make('b'),
     more = make('span'),
-    begin = make('button', { type: 'button', className: 'begin', onclick: go }, drawn('ski'), 'Ski from here'),
+    begin = make('button', { type: 'button', className: 'begin', onclick: go }, drawn('ski'), MOUNTAIN.go),
     card = make('div', { className: 'trip', hidden: true }, make('div', { className: 'about' }, name, more), begin),
-    away = make('button', { type: 'button', className: 'back', onclick: back, hidden: true }, drawn('back'), 'Back to the globe')
+    away = make('button', { type: 'button', className: 'back', onclick: back, hidden: true }, drawn('back'), MOUNTAIN.back)
   card.setAttribute('role', 'status')
   function show(it) {
     here = it?.start ? it : null
@@ -67,7 +68,7 @@ export async function picker(el, { back, go }) {
       f = about[id]?.starts[start.id],
       down = f ? runs(f.km) : [],
       blank = !mode.free() && mode.about(id)
-    begin.lastChild.data = blank ? blank.go : 'Ski from here'
+    begin.lastChild.data = blank ? blank.go : MOUNTAIN.go
     // Whoever explores begins at the summit, or goes on where they were, so there is nothing to choose.
     if (blank) {
       name.textContent = blank.title
@@ -76,10 +77,10 @@ export async function picker(el, { back, go }) {
     }
     name.textContent = start.name
     more.replaceChildren(
-      ...(last ? [make('em', { className: 'last', textContent: 'Last time' })] : []),
+      ...(last ? [make('em', { className: 'last', textContent: MOUNTAIN.last })] : []),
       ...(f ? way(f).map((t) => make('em', { textContent: t })) : []),
       ...down,
-      ...(f && !down.length ? [make('em', { textContent: 'The way up begins here' })] : []),
+      ...(f && !down.length ? [make('em', { textContent: MOUNTAIN.goUp })] : []),
     )
   }
   return {

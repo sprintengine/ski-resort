@@ -1,8 +1,9 @@
 // The screen where you choose what you ride and wear, as far as it can be tried without a page.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SLOTS } from '../public/loadout.js'
+import { PALETTE, SLOTS } from '../public/loadout.js'
 import { beside, nameOf } from '../public/wardrobe.js'
+import { CHARACTER } from '../public/text.js'
 
 // Three rows of buttons, with one more far out on the left at the bottom, as the lucky dip is.
 const all = [
@@ -26,6 +27,7 @@ test('every button can be reached, and nothing lies past the last one', () => {
   assert.equal(seen.size, all.length)
 })
 test('everything has a name, and what they ride has its own for each kind', () => {
-  assert.deepEqual([0, 1, 2].map((kind) => nameOf('gear', kind)), ['Skis', 'Board', 'Sledge'])
-  for (const slot of SLOTS) assert.match(nameOf(slot, 0), /^[A-Z][a-z]+$/)
+  assert.deepEqual([0, 1, 2].map((kind) => nameOf('gear', kind)), CHARACTER.gear)
+  for (const slot of SLOTS) assert.ok(nameOf(slot, 0), slot)
+  for (const [, colour] of PALETTE) assert.ok(CHARACTER.colours[colour], colour)
 })

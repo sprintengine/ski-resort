@@ -5,12 +5,13 @@ import { clockOf } from './course.js'
 import { drawn } from './glyphs.js'
 import { pad } from './pads.js'
 import { edge } from './strokes.js'
+import { fill, RECORDS } from './text.js'
 
 const HOLD = 400 // milliseconds. Whoever holds the key for longer than this wants it to go when they let go
 export function value(c, v) {
   if (low(c)) return clockOf(v)
   if (c === 'jump') return `${v.toFixed(1)} m`
-  if (c === 'trick') return `${Math.round(v).toLocaleString('en')} points`
+  if (c === 'trick') return fill(RECORDS.points, { n: Math.round(v).toLocaleString('en') })
   return `${(v * 3.6).toFixed(1)} km/h`
 }
 const make = (tag, props = {}, ...inside) => {
@@ -18,7 +19,7 @@ const make = (tag, props = {}, ...inside) => {
   o.append(...inside)
   return o
 }
-const HEADS = { run: 'Timed runs', trap: 'Speed traps', '': 'On the whole mountain' }
+const HEADS = { run: RECORDS.runs, trap: RECORDS.traps, '': RECORDS.everywhere }
 
 // `records` is records.js, `where()` is [x, z] of the skier, and `closed` is called when it goes.
 export function ledger(area, { records, where = () => [0, 0], closed = () => {} }) {
@@ -84,12 +85,12 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
     el.querySelector('table').hidden = !rows.length
     const none = el.querySelector('.none')
     none.hidden = !!rows.length
-    none.textContent = ever ? 'Nobody has done this yet.' : 'Nobody has done this today.'
+    none.textContent = ever ? RECORDS.noneEver : RECORDS.noneToday
     el.querySelector('.from').textContent = together
       ? board.shared
-        ? 'Everybody on the shared mountain. A day ends at midnight in Switzerland.'
-        : 'Asking the shared mountain ..'
-      : 'These are your own. Ski together to see how the others did.'
+        ? RECORDS.shared
+        : RECORDS.loading
+      : RECORDS.own
   }
   function onKey(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -119,17 +120,17 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
       opened = performance.now()
       const groups = sorted()
       order = groups.flatMap((g) => g.list)
-      const close = make('button', { type: 'button', className: 'disc', title: 'Close', ariaLabel: halts ? 'Back to skiing' : 'Close', onclick: () => api.close() }, drawn('close')),
-        forget = make('button', { type: 'button', className: 'forget', textContent: 'Remove my records' })
+      const close = make('button', { type: 'button', className: 'disc', title: RECORDS.close, ariaLabel: halts ? RECORDS.back : RECORDS.close, onclick: () => api.close() }, drawn('close')),
+        forget = make('button', { type: 'button', className: 'forget', textContent: RECORDS.remove })
       forget.onclick = () => {
         if (performance.now() > sure) {
           sure = performance.now() + 4000
-          forget.textContent = 'Press again to remove them'
-          return void setTimeout(() => (forget.textContent = 'Remove my records'), 4000)
+          forget.textContent = RECORDS.removeSure
+          return void setTimeout(() => (forget.textContent = RECORDS.remove), 4000)
         }
         sure = 0
         const there = records.forget()
-        forget.textContent = there ? 'Removed everywhere' : 'Removed on this computer'
+        forget.textContent = there ? RECORDS.removed : RECORDS.removedHere
         for (const o of el.querySelectorAll('nav small')) o.textContent = ''
         fill()
       }
@@ -138,12 +139,12 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
       wash.style.setProperty('--stroke', edge(5, 0.06))
       el = make(
         'div',
-        { id: 'ledger', role: 'dialog', ariaLabel: 'Records', className: halts ? 'halts' : '' },
+        { id: 'ledger', role: 'dialog', ariaLabel: RECORDS.title, className: halts ? 'halts' : '' },
         wash,
         make(
           'div',
           { className: 'panel' },
-          make('header', {}, close, make('h2', { textContent: 'Records' })),
+          make('header', {}, close, make('h2', { textContent: RECORDS.title })),
           make(
             'div',
             { className: 'both' },
@@ -155,12 +156,12 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
               make(
                 'div',
                 { className: 'scope' },
-                ...['Today', 'All time'].map((t, i) => make('button', { type: 'button', textContent: t, onclick: () => scope(!!i) })),
+                ...[RECORDS.today, RECORDS.ever].map((t, i) => make('button', { type: 'button', textContent: t, onclick: () => scope(!!i) })),
               ),
               make(
                 'table',
                 {},
-                make('thead', {}, make('tr', {}, ...['Place', 'Name', 'Record', 'When or how'].map((t) => make('th', { scope: 'col', textContent: t })))),
+                make('thead', {}, make('tr', {}, ...RECORDS.columns.map((t) => make('th', { scope: 'col', textContent: t })))),
                 make('tbody'),
               ),
               make('p', { className: 'none' }),

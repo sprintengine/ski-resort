@@ -4,6 +4,7 @@
 //                                                     taken from, and `blob` is a promise of the finished file, or of null
 // It answers with a function that stops the listening.
 import { stroke } from './strokes.js'
+import { PHOTO } from './text.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const half = (fov) => Math.tan((fov * Math.PI) / 360)
@@ -58,13 +59,13 @@ export const nameFor = (area, hour, n = ++count) => {
 export async function save(blob, name, touch, { desktop, navigator, document } = globalThis) {
   if (desktop?.savePhoto) {
     await desktop.savePhoto(await blob.arrayBuffer())
-    return 'Saved in your pictures'
+    return PHOTO.inPictures
   }
   const files = touch ? [new File([blob], name, { type: blob.type })] : []
   if (touch && navigator.canShare?.({ files }))
     try {
       await navigator.share({ files })
-      return 'Shared'
+      return PHOTO.shared
     } catch (e) {
       if (e.name === 'AbortError') return ''
       // Some browsers only share right after a tap, and drawing the photo took too long for that.
@@ -72,7 +73,7 @@ export async function save(blob, name, touch, { desktop, navigator, document } =
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name })
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1e4)
-  return 'Saved in your downloads'
+  return PHOTO.inDownloads
 }
 
 /* ---------- what you see round the picture ---------- */
@@ -93,13 +94,13 @@ export function finder(l, { take, close, hint }) {
     note = document.createElement('p')
   el.id = 'photo'
   el.role = 'group'
-  el.ariaLabel = 'Camera'
+  el.ariaLabel = PHOTO.title
   el.innerHTML = '<i></i><i></i><i></i><i></i>'
   el.append(more)
-  make('−', 'wider', 'Zoom out', () => zoom(l, 1.25))
-  make('+', 'closer', 'Zoom in', () => zoom(l, 0.8))
-  make('', 'shutter', 'Take a photo', take)
-  make(cross, 'away', 'Put the camera away', close)
+  make('−', 'wider', PHOTO.zoomOut, () => zoom(l, 1.25))
+  make('+', 'closer', PHOTO.zoomIn, () => zoom(l, 0.8))
+  make('', 'shutter', PHOTO.take, take)
+  make(cross, 'away', PHOTO.close, close)
   note.role = 'status'
   note.innerHTML = hint
   el.append(note)
@@ -168,7 +169,7 @@ export function finder(l, { take, close, hint }) {
     show(blob, words) {
       el.querySelector('figure')?.remove()
       const o = document.createElement('figure'),
-        img = Object.assign(new Image(), { src: URL.createObjectURL(blob), alt: 'The photo that you have taken' })
+        img = Object.assign(new Image(), { src: URL.createObjectURL(blob), alt: PHOTO.alt })
       o.append(img)
       if (words) {
         const line = document.createElement('figcaption')
