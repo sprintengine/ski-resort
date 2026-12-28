@@ -22,7 +22,7 @@ export function places(area, about = {}, planned = { lifts: [], trains: { statio
     ...s,
     id: id('start', s.x, s.z),
     from: s.id,
-    kind: 'start',
+    kind: area.wild ? 'heli' : 'start', // without a lift only the helicopter gets there
     rank: 0,
     y: 0,
     yaw: s.yaw ?? 0,

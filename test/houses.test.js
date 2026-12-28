@@ -116,7 +116,7 @@ for (const { id, name } of REAL)
       }
   })
 
-for (const { id, name, stops } of REAL)
+for (const { id, name, stops } of REAL.filter((a) => !a.wild))
   test(`no house, pole or signpost in ${name} stands in the way of a lift or a train`, async () => {
     const file = (name) => fs.readFileSync(new URL(`../public/${id}/${name}`, import.meta.url)),
       about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },

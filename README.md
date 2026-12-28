@@ -243,6 +243,16 @@ trains and skis. Every mountain has a map of its own, which stays in the browser
 With **Pick a spot** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
 
+## The helicopter
+
+**Helicopter** in the menu lists the places where it sets you down, on tops and passes that no lift goes to. The snow there is nobody's
+run. The same places are yellow diamonds on the map, also on one that is still blank. When you stop well below the place that it brought you
+to, **E** calls it back. It needs open snow to land on. **E** also skips a flight.
+
+**Slieve Donard** has no lifts at all, so there the helicopter is the only way up. It is the Mourne Mountains in Northern Ireland under more
+snow than they have ever had, from Slieve Meelmore down to Newcastle and the Irish Sea. The coloured lines on its map are ways down that were
+worked out for the game between real places. Nobody grooms them, and nothing on the mountain marks them.
+
 ## Skis, a snowboard or a sledge
 
 **Your character** on the title, or **Character** in the menu, is where you choose what you ride and what you look like: the colour of your coat, trousers,
@@ -516,8 +526,9 @@ from the [canopy height maps](https://registry.opendata.aws/dataforgood-fb-fores
 Mayrhofen is made in the same way from the same survey, and Davos from swissALTI3D (© swisstopo). So are Whistler and the Three Valleys, with the heights of Natural Resources Canada (Contains information licensed under
 the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)) and of
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
+The heights of the Mourne Mountains are from Copernicus GLO-30, which has one every 30 metres, so the small bumps and crags there are made up.
 `tools/relief.js` makes the small model of it from the same survey and map.
-The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the Alps and the west of
+The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the Alps, Ireland and the west of
 Canada, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and
 the Blue Marble of NASA for the colours of the land.
 The letters are [Federo](https://fonts.google.com/specimen/Federo) by Cyreal and [Inter](https://rsms.me/inter) by the Inter Project Authors, both under the SIL Open

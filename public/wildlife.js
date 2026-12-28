@@ -398,6 +398,12 @@ export const HERDS = {
     { kind: 'chamois', x: -2655, z: 9375 },
     { kind: 'chamois', x: 3685, z: -9625 },
   ],
+  donard: [
+    { kind: 'deer', x: 1420, z: -2440 },
+    { kind: 'deer', x: 3220, z: 420 },
+    { kind: 'deer', x: -2280, z: -2960 },
+    { kind: 'deer', x: 860, z: 1660 },
+  ],
 }
 // `herds` is a list of { kind, x, z }, each of them a place where `many` live. Without it they are deer, and find places for themselves:
 // that has to use up as many numbers of the mountain's own sequence as it always has, or friends would no longer see the same trees.

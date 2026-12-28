@@ -508,7 +508,7 @@
     }
     @media (max-aspect-ratio: 1), (max-height: 500px) { :is(.mountain, .stop) small span:last-child { display: none } }
     #map { position: fixed; inset: 0; background: #3f3384; opacity: 0; transition: opacity 0.3s }
-    /* The places on the map have a shape of their own for each kind: a triangle where a lift ends, a square for a station and a dot for the rest. */
+    /* The places on the map have a shape of their own for each kind: a triangle where a lift ends, a square for a station, a diamond where the helicopter lands and a dot for the rest. */
     #map .node { width: 26px; height: 26px; margin: -13px; border-radius: 0; background: none; box-shadow: none; font-size: 14px; --shape: circle(50%) }
     #map .node::before, #map .node::after { content: ''; position: absolute; inset: 5px; background: #12103a; clip-path: var(--shape) }
     #map .node::after { inset: 8px; background: #fff4dc }
@@ -516,6 +516,9 @@
     #map .lift::before { inset: 3px 4px 6px }
     #map .lift::after { inset: 8px 8px 8.5px }
     #map .rail { --shape: inset(0 round 2px) }
+    #map .heli { --shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%) }
+    #map .heli::before { inset: 3px }
+    #map .heli::after { inset: 7px; background: #ffd257 }
     #map .node:is(.lit, .chosen)::after { background: #ff5a2e }
     #map .node:is(.lit, .chosen)::before { background: #fff4dc }
     #map .node.chosen { z-index: 2 }
@@ -524,7 +527,7 @@
     #map .node.chosen span { opacity: 1; background: var(--red); color: var(--ink) }
     #map .node.behind:not(.chosen) { pointer-events: none }
     #map .node.behind.chosen { opacity: 0.95 }
-    @media (hover: none) { #map .node { width: 38px; height: 38px; margin: -19px } #map .node::before { inset: 10px } #map .node::after { inset: 13.5px } #map .lift::before { inset: 8px 9px 11px } #map .lift::after { inset: 13px 13.5px 14px } #map .node span { bottom: 31px } }
+    @media (hover: none) { #map .node { width: 38px; height: 38px; margin: -19px } #map .node::before { inset: 10px } #map .node::after { inset: 13.5px } #map .lift::before { inset: 8px 9px 11px } #map .lift::after { inset: 13px 13.5px 14px } #map .heli::before { inset: 8px } #map .heli::after { inset: 12px } #map .node span { bottom: 31px } }
     #map .friend { cursor: pointer; z-index: 1; width: 16px; height: 16px; margin: -8px; padding: 0; border-radius: 50%; opacity: 1; pointer-events: auto; background: var(--coat); box-shadow: 0 0 0 2.5px #fff4dc, 0 0 0 5px #12103acc }
     #map .friend span { position: absolute; left: 50%; top: 19px; translate: -50% 0; padding: 2px 8px; border-radius: 9px; background: #12103acc; font-size: 13px; letter-spacing: 0; text-shadow: none }
     /* The card for a place is a piece of paper, as the sketchbook and whatever people say are. */
@@ -578,6 +581,7 @@
     #menu .part .bar { flex: none; width: min(38%, 260px); height: 10px; border-radius: 5px; background: #0c0a2ca0; overflow: hidden }
     #menu .part .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ff5a2e, #ffb65a) }
     #menu .names { margin-top: 4px; opacity: 0.85 }
+    #menu .flights { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px }
     #menu .names:last-of-type { margin-bottom: 26px }
     /* Something has been discovered. The picture gets darker round the edges, and its name stands in one wide stroke of paint. */
     #found { position: fixed; inset: 0; pointer-events: none; display: grid; justify-items: center; align-content: start; font-size: clamp(28px, 7.6vmin + 6px, 70px) }

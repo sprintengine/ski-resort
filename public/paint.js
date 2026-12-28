@@ -1637,14 +1637,30 @@ const DARKEN = {
 // Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances. On firm snow it
 // comes further forward, so that it also lies on what `grooves` puts on top. `up` is how high the corner is over the snow, and `fall` how far the
 // light still goes down behind it. Where the hill falls away from the sun that is more, up to a limit: beyond it the shadow would be
-// drawn out for ever, and only that of the legs would be left.
+// drawn out for ever, and only that of the legs would be left. `high` is how far up it fades.
 const onSnowOf = (
   w,
   on,
   reach,
+  high = '9.,2.',
 ) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};float up=max(0.,w.y-hgt(w.xz)),r=max(.4,1.-dot(d,vec2(hgt(w.xz+vec2(1.,0.))-hgt(w.xz-vec2(1.,0.)),hgt(w.xz+vec2(0.,1.))-hgt(w.xz-vec2(0.,1.)))*.5));
   float fall=up/r;fall=clamp(fall+(w.y-fall-hgt(w.xz-d*fall))/r,0.,up*2.5);vec2 g=w.xz-d*fall;
-  vec4 k=ground(g,0.);float y=hgt(g),lit=k.z*${on}*smoothstep(9.,2.,up)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12+.4*k.w+.08*fall);`
+  vec4 k=ground(g,0.);float y=hgt(g),lit=k.z*${on}*smoothstep(${high},up)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12+.4*k.w+.08*fall);`
+// The shadow of something that flies, which is too quick for the picture that everything else has its shadow in. Put it where the thing is.
+let flown
+export function shadowOf(g) {
+  const m = new THREE.Mesh(
+    g,
+    (flown ||= mat(
+      `varying vec4 dark;void main(){${onSnowOf('(modelMatrix*vec4(position,1.)).xyz', '1.', '620.,400.', '70.,20.')}}`,
+      'varying vec4 dark;void main(){gl_FragColor=dark;}',
+      { p: DARKEN },
+    )),
+  )
+  m.frustumCulled = false
+  m.renderOrder = 23
+  return m
+}
 // One body whose parts move, for you and your friends: `g` is a shape from body.js, and the plainer `plain` throws the shadow.
 export const CLOTHES = { cloth: { value: 1 } } // 0 leaves out the folds, for a machine that has enough to do
 export function figure(g, plain, bones, dyes) {
