@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BALANCE, deepAt, newSkier, PACE, press, RIDE, slipping, SOON, step, sunk, tapped, way } from '../public/ski.js'
+import { BALANCE, deepAt, equip, newSkier, PACE, press, slipping, SOON, step, sunk, tapped, way } from '../public/ski.js'
+import { SKIS } from '../public/skis.js'
 import { build } from '../public/world.js'
 import { joints } from '../public/riders.js'
 import { facing, towardsView } from '../public/skier.js'
@@ -11,8 +12,8 @@ const slope = (fall, piste = 1, wall = () => null) => {
   return { height: (x, z) => -z * fall, normal: () => [0, 1 / l, fall / l], piste: () => piste, wall }
 }
 const still = { turn: 0, forward: false, back: false, tuck: false }
-function ski(world, input, seconds, speed = 14, heard = []) {
-  const me = newSkier(0, 0, world)
+function ski(world, input, seconds, speed = 14, heard = [], skis = 0) {
+  const me = equip(newSkier(0, 0, world), 'ski', skis)
   me.v.set(0, 0, speed)
   for (let i = 0; i < seconds * 120; i++)
     step(me, { ...still, ...(typeof input === 'function' ? input(i / 120) : input) }, world, 1 / 120, (...e) => heard.push(e))
@@ -312,9 +313,9 @@ test('in a carve both skis stay on the snow, with the inside knee bent and the o
 
 // A steep slope with ice on it between two lines across the hill.
 const icy = (from, to) => ({ ...slope(0.5), ice: (x, z) => (z > from && z < to ? 1 : 0) })
-const over = (world, input, seconds = 4, speed = 12) => {
+const over = (world, input, seconds = 4, speed = 12, skis = 0) => {
   const heard = [],
-    me = ski(world, input, seconds, speed, heard)
+    me = ski(world, input, seconds, speed, heard, skis)
   return {
     me,
     fell: heard.some(([what, , why]) => what === 'crash' && why === 'ice'),
@@ -355,15 +356,10 @@ test('nothing swings from side to side on ice by itself', () => {
   }
 })
 test('sharper edges hold a harder turn on ice', () => {
-  const was = RIDE.ski.ice,
-    slips = (ice) => ((RIDE.ski.ice = ice), over(icy(-9, 500), { turn: 0.45 }).slipped)
-  try {
-    RIDE.ski.ice = 1.7
-    assert.ok(over(icy(-9, 500), { turn: 1 }).slipped, 'but no edge holds a hard skid')
-    assert.deepEqual([0.6, 1, 1.7].map(slips), [true, true, false])
-  } finally {
-    RIDE.ski.ice = was
-  }
+  const pair = (name) => SKIS.findIndex((s) => s.name === name),
+    slips = (name, turn) => over(icy(-9, 500), { turn }, 4, 12, pair(name)).slipped
+  assert.deepEqual(['Powder', 'All-mountain', 'Racing'].map((name) => slips(name, 0.45)), [true, true, false])
+  assert.ok(slips('Racing', 1), 'but no edge holds a hard skid')
 })
 test('straightening up in time saves you, and the skis run straight again', () => {
   const ice = icy(0.1, 500)
@@ -443,6 +439,18 @@ test('wide skis sink less, come up sooner and are faster in deep snow, and are t
   assert.ok(on(1.35, 0, 0.4, 5, 20).v.length() > on(0.75, 0, 0.4, 5, 20).v.length() * 1.04)
   assert.equal(on(1.35, 1, 0.4, 5, 20).v.length(), on(0.75, 1, 0.4, 5, 20).v.length())
   assert.ok(on(1.35, 0, 0.4, 5, 20).v.length() < on(1, 1, 0.4, 5, 20).v.length() * 0.9, 'and a groomed run is still faster')
+})
+test('of all the skis there are, the wider ones come further round in deep snow', () => {
+  const round = SKIS.map(({ width }, i) => {
+    const world = powder(0.35),
+      me = newSkier(0, 0, world)
+    equip(me, 'ski', i)
+    me.v.set(0, 0, 11)
+    for (let t = 0; t < 1.5 * 120; t++) step(me, { ...still, turn: 0.45 }, world, 1 / 120)
+    return { width, way: path(me) }
+  }).sort((a, b) => a.width - b.width)
+  assert.ok(round.at(-1).way > round[0].way * 1.12, JSON.stringify(round))
+  assert.ok(round[3].way > round[2].way && round[4].way > round[3].way, JSON.stringify(round))
 })
 test('a run, a road and bare rock are not deep', () => {
   const deep = (world) => ski(world, {}, 1, 10).deep

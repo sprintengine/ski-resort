@@ -850,25 +850,27 @@ export function step(me, input, world, dt, tell = () => {}) {
     // Deep snow takes hold of the whole ski, so there is no edge to let go of: holding the key makes the turn rounder and not a skid.
     const soft = me.deep * (1 - slow),
       eased = light(me),
-      float = carried(me)
+      float = carried(me),
+      plain = RIDE[me.kind || 'ski'] // off the runs it counts how wide a pair of skis is, and not how it is cut for a run
     const want =
       stop || me.flick ? 1 : Math.min(mix(k.skid, Math.max(k.skid, 0.8), slow), Math.max(smooth(0.5, 0.9, a), me.over)) * mix(1, POWDER.hold, soft)
     me.slide += (want - me.slide) * ease(want > me.slide ? 7 : 4.5, dt)
-    me.edge += (dir * Math.min(1, a / 0.45) * (1 - want) - me.edge) * ease(k.bite * (dir * me.edge < 0 ? k.cross : 1), dt)
+    me.edge += (dir * Math.min(1, a / 0.45) * (1 - want) - me.edge) * ease(mix(k.bite * (dir * me.edge < 0 ? k.cross : 1), plain.bite * (dir * me.edge < 0 ? plain.cross : 1) * float ** 0.6, me.deep), dt)
 
     // On its edge a ski bends into an arc. The faster you go, the wider the arc, or the edge would let go.
     const forth = Math.max(0, v.x * Math.sin(me.yaw) + v.z * Math.cos(me.yaw)),
       grip = mix(k.grip[0], POWDER.push * k.grip[1] * float ** 0.4 * (1 + 0.3 * smooth(0.45, 1, a)) * (1 - 0.5 * eased), me.deep) * (tuck ? 1.1 : 1) * (1 - (0.3 * hard) / k.ice),
+      bend = mix(k.arc, plain.arc / float ** 0.7, me.deep),
       // The hill helps the tips round towards the way down through deep snow, and holds them back on the way across.
       downhill = -Math.sin(wrap(me.yaw - Math.atan2(n.x, n.z))) * Math.sign(me.edge) * Math.min(1, steep / 2),
-      arc = me.edge * Math.min(forth / k.arc, (0.8 * grip) / Math.max(1, forth)) * (1 + 0.45 * soft * downhill)
+      arc = me.edge * Math.min(forth / bend, (0.8 * grip) / Math.max(1, forth)) * (1 + 0.45 * soft * downhill)
     // Flat, it is swung round until it is well across the way you are going. Slow skis stop when they are across the
     // hill, unless you push yourself further with the poles.
     const reach = stop ? 1.4 : Math.max(mix(0.5, 1.15, smooth(0.5, 1, a)), 0.7 * slow) * mix(1, 0.3, soft), // in deep snow the skis stay close to the way they go
       room = speed > 1 ? clamp((reach - wrap(me.yaw - heading) * dir) / 0.5, -1, 1) : 0.9,
       fall = wrap(me.yaw - Math.atan2(n.x, n.z)) * dir,
       past = forward || input.round || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
-    const swung = dir * want * mix(stop ? 4.5 : k.swing[0], k.swing[1] * past, slow) * room
+    const swung = dir * want * mix(stop ? 4.5 : mix(k.swing[0], plain.swing[0] * float ** 0.4, me.deep), k.swing[1] * past, slow) * room
     // Away from the runs, whoever pushes on goes where they look. They turn first and then go, or they would soon be too fast to turn.
     const gap = input.face !== undefined && forward && !dir && !me.flick && !me.halt ? wrap(input.face - me.yaw) : 0,
       faced = clamp(gap * 4, -3, 3) * (1 - smooth(5, 9, speed)),
