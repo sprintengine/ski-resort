@@ -6,7 +6,7 @@ import { AREAS } from './areas.js'
 // Every file that globe.js needs to start, and then main.js. A browser only finds out about them one after the other, as it reads the ones
 // before, so they are named here. test/ahead.test.js says what has to be on these lists.
 // prettier-ignore
-export const GLOBE = ['globe.js', 'dabs.js', 'earth.js', 'model.js', 'carve.js', 'picker.js', 'places.js', 'relief.js', 'daylight.js',
+export const GLOBE = ['globe.js', 'dabs.js', 'earth.js', 'model.js', 'carve.js', 'picker.js', 'places.js', 'regions.js', 'spread.js', 'relief.js', 'daylight.js',
   'sheet.js', 'explore.js', 'vendor/three.module.min.js', 'vendor/three.core.min.js']
 // prettier-ignore
 export const GAME = ['main.js', 'world.js', 'frost.js', 'glaze.js', 'solids.js', 'paint.js', 'body.js', 'loadout.js', 'cloth.js',
