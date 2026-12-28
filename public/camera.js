@@ -37,12 +37,25 @@ export const newRig = () => ({
 // Someone has dragged the view by this much, in radians.
 export function drag(rig, yaw, up) {
   rig.look.yaw = wrap(rig.look.yaw + yaw)
-  rig.look.up = clamp(rig.look.up + up, rig.aims > 0.5 ? HIGHEST : Math.min(LOW, rig.look.up), 1.1)
+  rig.look.up = clamp(rig.look.up + up, HIGHEST, 1.1)
   rig.look.idle = 0
 }
 const LOW = -0.3, // how far down the camera may go round you, in radians
-  HIGHEST = -1.7, // and the same where it looks up instead, which is for aiming up a slope
+  HIGHEST = -1.7, // and from there on it stays where it is and looks up instead, as far as this
+  SKY = 1, // how high that is in the end, over the horizon and not over the slope, or a steep one would keep the summits out of sight
+  RUN = LOW - 0.1, // what is left of it on the move, where the skier has to be in the picture
   SIDE = 1.1 // metres that it goes to the right for that, or you would stand in front of whoever is below you
+// How far round you the camera has been dragged up or down, without what only makes it look up.
+export const climbs = ({ look }) => Math.max(LOW, look.up)
+// Looks up from wherever the camera is, as far as it has been dragged below `from`. The camera itself does not move, so it cannot go
+// into the snow.
+export function lookUp({ eye, at, look, aims }, from = LOW) {
+  const k = clamp((from - look.up) / (from - HIGHEST), 0, 1) * (1 - aims)
+  if (!k) return
+  const far = Math.hypot(at.x - eye.x, at.z - eye.z),
+    now = Math.atan2(at.y - eye.y, far)
+  at.y = eye.y + far * Math.tan(now + (SKY - now) * k)
+}
 const ROUND = 0.6 // how far it may swing round to see past a corner, in radians
 // Brings the camera in front of whatever stands between it and the `head` of the skier, at once, and lets it go back slowly. Whatever
 // places the camera asks this last. `sight` is the one of solids.js,
@@ -110,14 +123,17 @@ export function chase(
   rig.short += (lack - rig.short) * ease(beside ? 2.5 : lack > rig.short ? 8 : 1.6, dt)
 
   rig.aims += (aims - rig.aims) * ease(7, dt)
-  if (!aims && look.up < LOW) look.up += (LOW - look.up) * ease(3, dt)
+  // Once the snowball is thrown it looks down again.
+  if (!aims && rig.aims > 1e-3 && look.up < LOW) look.up += (LOW - look.up) * ease(6, dt)
   look.idle = look.held || aims ? 0 : look.idle + dt
   if (free) {
     // The way that it was dragged to becomes the way that it looks. That moves nothing in the picture.
     const k = look.yaw * ease(3, dt)
     rig.yaw = wrap(rig.yaw + k)
     look.yaw -= k
-  } else if (look.idle > 1.2 && speed > 3) look.yaw *= 1 - ease(1.5, dt) // how high the camera is stays as it was left
+  } else if (look.idle > 1.2 && speed > 3) look.yaw *= 1 - ease(1.5, dt)
+  // How high the camera is stays as it was left, but nobody skis for long with their eyes on the summits.
+  if (look.idle > 1.2 && speed > 3 && look.up < RUN) look.up += (RUN - look.up) * ease(1.5, dt)
   const a = rig.yaw + look.yaw + rig.aside + rig.beside,
     d = V(Math.sin(a), 0, Math.cos(a)),
     ahead = Math.max(rig.aims, 1 - clamp(Math.abs(look.yaw) / 0.8, 0, 1)), // or looking to the side would also look down
@@ -150,9 +166,11 @@ export function chase(
     .addScaledVector(d, 7 * ahead)
     .add(V(0, 0.9 - ahead * (1 + rig.dip), 0))
     .add(side)
-  if (look.up !== up) {
+  if (rig.aims && look.up !== up) {
     const far = Math.hypot(rig.at.x - eye.x, rig.at.z - eye.z)
-    rig.at.y = eye.y + far * Math.tan(clamp(Math.atan2(rig.at.y - eye.y, far) + (up - look.up) / 2, -1.2, 1.2))
+    rig.at.y = eye.y + far * Math.tan(clamp(Math.atan2(rig.at.y - eye.y, far) + ((up - look.up) / 2) * rig.aims, -1.2, 1.2))
   }
+  // Where the snow holds the camera up it cannot go down round you, and looks up from the start. Else dragging it would do nothing there.
+  lookUp(rig, LOW * (1 - clamp(rig.rise, 0, 1)))
   return rig
 }

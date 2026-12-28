@@ -13,6 +13,7 @@ import * as queue from './queue.js'
 import { bracing, gateway, HINGE, LIFTED, passes, raised, seatAt } from './boarding.js'
 import { called, COME, needed, railway } from './railway.js'
 import { layRails } from './rails.js'
+import { climbs, lookUp } from './camera.js'
 import * as R from './ropeway.js'
 import { track } from './tow.js'
 import { beam, box, brushed, model, pillow, place } from './shapes.js'
@@ -1500,7 +1501,8 @@ export function rides(
       on.eye.lerp(e, ease(rate, dt))
       on.at.lerp(a, ease(rate, dt))
       rig.on = false
-      const { yaw, up } = look,
+      const { yaw } = look,
+        up = climbs(rig),
         turned = clamp(abs(yaw) + abs(up), 0, 1)
       eye.copy(on.eye)
       // On its way from behind you to the front it goes round over the platform, and not through the cabin.
@@ -1515,6 +1517,7 @@ export function rides(
         .multiplyScalar(1 - turned)
         .add(body)
       if (kind === 'cable') at.y += 1.2 * turned
+      lookUp(rig)
       return true
     },
     // What to say.
