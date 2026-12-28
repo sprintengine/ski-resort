@@ -5,6 +5,7 @@ import { BY_DAY, liftOpen, TILL_LATE, untilLast } from './clock.js'
 import { MOUTH } from './queue.js'
 import { cleared, strip } from './ropeway.js'
 import { hypot } from './sums.js'
+import { fill, LIFTS } from './text.js'
 import { LIFT } from './world.js'
 const { atan2, ceil, exp, floor, max, min } = Math
 
@@ -13,10 +14,10 @@ const { atan2, ceil, exp, floor, max, min } = Math
 export const LIT = {
   home: { lifts: ['home'], runs: [['blue', 20, -815]] },
   // There is floodlit skiing on this slope in the real place too.
-  wengen: { name: 'Bodmi above Grindelwald', lifts: ['Bodmi 1', 'Bodmi 2'], runs: [['Bodmi', 5548, -6330]] },
+  wengen: { name: LIFTS.late.wengen, lifts: ['Bodmi 1', 'Bodmi 2'], runs: [['Bodmi', 5548, -6330]] },
   // The real place has a floodlit toboggan run from the top of this lift to its foot. These easy runs go the same way.
   stanton: {
-    name: 'The Nassereinbahn in St. Anton',
+    name: LIFTS.late.stanton,
     lifts: ['Nassereinbahn'],
     runs: [
       ['Stallmähder-Fang', 3322, 167],
@@ -26,19 +27,19 @@ export const LIT = {
     ],
   },
   // The gentle slope above the Upper Village, which has a chair of its own.
-  whistler: { name: 'The Magic Chair in the Upper Village', lifts: ['Magic Chair'], runs: [['Yellow Brick Road', -719, -3537]] },
+  whistler: { name: LIFTS.late.whistler, lifts: ['Magic Chair'], runs: [['Yellow Brick Road', -719, -3537]] },
   // The real place has a floodlit toboggan run between the same two villages. This easy run goes the same way.
   valleys: {
-    name: 'The Tovets chair in Courchevel',
+    name: LIFTS.late.valleys,
     lifts: ['Tovets'],
     runs: [
       ['Tovets', 3817.7, -8669.7],
       ['Tovets', 4367.1, -9137.4],
     ],
   },
-  mayrhofen: { name: 'Hinteranger in Lanersbach', lifts: ['Hinterangerlift'], runs: [['Hinteranger', -5360, 2420]] },
+  mayrhofen: { name: LIFTS.late.mayrhofen, lifts: ['Hinterangerlift'], runs: [['Hinteranger', -5360, 2420]] },
   // There is floodlit skiing on this slope in the real place too. Neither the run nor its pieces have a name on the map.
-  davos: { name: 'Selfranga above Klosters', lifts: ['Skilift Selfranga'], runs: [['', 3681, -3574]] },
+  davos: { name: LIFTS.late.davos, lifts: ['Skilift Selfranga'], runs: [['', 3681, -3574]] },
 }
 const NEAR = 8 // metres
 const entry = (run) => {
@@ -65,19 +66,19 @@ export const hoursOf = (lift) => (late.has(lift) ? TILL_LATE : BY_DAY)
 const here = () => LIT[area().id]
 // What to say at a lift that is shut, and where the skiing goes on.
 export const shutWords = (sec, hours) =>
-  `The lift is shut until 8:00${here()?.name && hours !== TILL_LATE && liftOpen(sec, TILL_LATE) ? `. ${here().name} is open until 21:00` : ''}`
+  here()?.name && hours !== TILL_LATE && liftOpen(sec, TILL_LATE) ? `${LIFTS.closed}. ${eveningWords()}` : LIFTS.closed
 // Where the skiing goes on after dark.
-export const eveningWords = () => `${here()?.name || 'The lift'} is open until 21:00`
+export const eveningWords = () => (here()?.name ? fill(LIFTS.openLate, { lift: here().name }) : LIFTS.liftOpenLate)
 // What there is to know about the lifts for somebody who comes back from a break. By day that is nothing.
-export const backWords = (sec) => (liftOpen(sec) ? '' : `${liftOpen(sec, TILL_LATE) ? eveningWords() : 'The lifts are shut until 8:00'}. The map can still take you up`)
+export const backWords = (sec) => (liftOpen(sec) ? '' : `${liftOpen(sec, TILL_LATE) ? eveningWords() : LIFTS.allClosed}. ${LIFTS.useMap}`)
 // What everybody hears shortly before the last lift goes and just after it. Where a mountain has other lifts than the lit ones that
 // happens twice, and the first time there is still somewhere to go.
 export function lastCall(sec) {
   const call = (left, soon, gone) => (left < 66 && left > 58 ? soon : left < 0 && left > -7 ? gone : ''),
     name = here()?.name
   return (
-    (name && call(untilLast(sec), `Most lifts shut in one minute. ${name} is open until 21:00`, `The other lifts are shut. ${name} is open until 21:00`)) ||
-    call(untilLast(sec, here() ? TILL_LATE : BY_DAY), 'The last lift goes in one minute', 'The last lift has gone. Make this run count.')
+    (name && call(untilLast(sec), `${LIFTS.mostSoon}. ${eveningWords()}`, `${LIFTS.mostClosed}. ${eveningWords()}`)) ||
+    call(untilLast(sec, here() ? TILL_LATE : BY_DAY), LIFTS.lastSoon, LIFTS.lastGone)
   )
 }
 

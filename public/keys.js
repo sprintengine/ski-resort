@@ -1,6 +1,7 @@
 // Which key does what. The game only knows the keys that it was made with, such as KeyW, and the keyboard is translated on its way in,
 // so nothing else has to know that a player has moved one. A key is named by its place on the keyboard, as `event.code` does.
 import { settings } from './settings.js'
+import { KEYS, SETTINGS } from './text.js'
 
 const actions = new Map()
 // These work the menus, turn the camera or belong to the browser.
@@ -12,7 +13,8 @@ let changes = 0
 export const stamp = () => changes
 
 // Adds something that a key does. `code` is the key that the game listens for, and the one that does it until the player moves it.
-export function action(name, code, label, hint = '') {
+// What the player reads about it is in text.js.
+export function action(name, code, label = SETTINGS.items[id(name)].label, hint = '') {
   for (const [other, a] of actions) if (a.code === code) throw new Error(`${name} and ${other} are on the same key`)
   settings.add({ id: id(name), tab: 'Controls', label, hint, type: 'key', default: code, when: () => !touchOnly() })
   actions.set(name, { code, label })
@@ -21,38 +23,28 @@ export function action(name, code, label, hint = '') {
 // The action that listens for a code, whichever key it is on now.
 export const actionOf = (code) => [...actions].find(([, a]) => a.code === code)?.[0]
 export const taken = (code) => !!actionOf(code)
-// A key that has got one more thing to do.
-export function rename(code, label) {
-  const name = actionOf(code)
-  actions.get(name).label = settings.list().find((s) => s.id === id(name)).label = label
-}
 const touchOnly = () => !!globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches
 settings.add({
   id: 'controls.steering',
   tab: 'Controls',
-  label: 'Left and right keys',
-  hint: 'Should left mean left on your screen, or the skier’s own left?',
   type: 'choice',
-  options: [
-    ['camera', 'Left on my screen'],
-    ['skier', 'The skier’s left'],
-  ],
+  options: ['camera', 'skier'],
   default: 'camera',
   when: () => !touchOnly(), // a thumb always steers like that
 })
-for (const [name, code, label] of [
-  ['forward', 'KeyW', 'Go forward'],
-  ['back', 'KeyS', 'Slow down and go backward'],
-  ['left', 'KeyA', 'Turn left'],
-  ['right', 'KeyD', 'Turn right'],
-  ['crouch', 'Space', 'Crouch, jump and do tricks'],
-  ['grab', 'ShiftLeft', 'Sprint, and grab your ski in the air'],
-  ['shape', 'KeyQ', 'Do a pose in the air'],
-  ['use', 'KeyE', 'Talk, use something or skip a lift ride'],
-  ['map', 'KeyM', 'Open the map'],
-  ['mute', 'KeyN', 'Turn sound on or off'],
+for (const [name, code] of [
+  ['forward', 'KeyW'],
+  ['back', 'KeyS'],
+  ['left', 'KeyA'],
+  ['right', 'KeyD'],
+  ['crouch', 'Space'],
+  ['grab', 'ShiftLeft'],
+  ['shape', 'KeyQ'],
+  ['use', 'KeyE'],
+  ['map', 'KeyM'],
+  ['mute', 'KeyN'],
 ])
-  action(name, code, label)
+  action(name, code)
 
 // Whose key this is. A key that somebody chose counts before one that has only stayed where it was, because a newer version of the
 // game may bring something that starts out on a key which is already in use.
@@ -108,9 +100,9 @@ export function give(name, physical) {
 
 /* ---------- what is written on them ---------- */
 const PRINTED = {
-  Space: 'space',
-  ShiftLeft: 'shift',
-  ShiftRight: 'right shift',
+  Space: KEYS.space,
+  ShiftLeft: KEYS.shift,
+  ShiftRight: KEYS.rightShift,
   Backquote: '`',
   Minus: '-',
   Equal: '=',
@@ -139,7 +131,7 @@ export const printed = (physical) => {
   const own = !/^(Space|Shift)/.test(physical) && layout?.get(physical)
   return own ? own.toUpperCase() : plain(physical)
 }
-export const label = (name) => printed(keyOf(name)) || 'no key'
+export const label = (name) => printed(keyOf(name)) || KEYS.none
 export const safe = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`)
 // The hints are written with the keys that the game was made with, in bold. This puts in the player's own.
 export const words = (html) =>

@@ -4,18 +4,13 @@ import * as THREE from 'three'
 import { FAR, NEAR } from './camera.js'
 import { fly, newDrone, turn } from './drone.js'
 import { settings } from './settings.js'
+import { MENU } from './text.js'
 
 const V = () => new THREE.Vector3()
-export const VIEWS = [
-  ['near', 'Close'],
-  ['far', 'Far'],
-  ['drone', 'Drone'],
-]
+export const VIEWS = ['near', 'far', 'drone']
 settings.add({
   id: 'camera.view',
   tab: 'Camera',
-  label: 'Camera view',
-  hint: 'How close the camera is. The drone films you from the air.',
   type: 'choice',
   options: VIEWS,
   default: 'near',
@@ -32,10 +27,9 @@ export const view = {
   },
   // Goes on to the next one, and gives its name.
   next() {
-    const i = VIEWS.findIndex(([id]) => id === view.now),
-      [id, name] = VIEWS[(i + 1) % VIEWS.length]
+    const id = VIEWS[(VIEWS.indexOf(view.now) + 1) % VIEWS.length]
     settings.set('camera.view', id)
-    return id === 'drone' ? name : `${name} view`
+    return MENU.views[id]
   },
   drone,
   // Turns the drone, if it is flying. The answer says whether it is.

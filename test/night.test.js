@@ -12,6 +12,7 @@ import { readRoads, traced } from '../public/roads.js'
 import * as rope from '../public/ropeway.js'
 import { runOf } from '../public/stream.js'
 import { trace } from '../public/unpack.js'
+import { fill, LIFTS } from '../public/text.js'
 import { plan } from '../public/village.js'
 import { build } from '../public/world.js'
 
@@ -79,11 +80,11 @@ test('whoever sits down at the last moment is at the top before the lift stands 
 test('at a lift that is shut you hear where the skiing goes on, and only while it does', () => {
   const said = area().data ? night.LIT[REAL].name : ''
   const words = (sec, hours = BY_DAY) => night.shutWords(sec, hours)
-  assert.equal(words(at(18)), `The lift is shut until 8:00${said && `. ${said} is open until 21:00`}`)
-  assert.equal(words(after), 'The lift is shut until 8:00')
-  assert.equal(words(after, TILL_LATE), 'The lift is shut until 8:00')
-  if (said) assert.match(night.lastCall(untilLast(0) - 60), /open until 21:00/)
-  assert.equal(night.lastCall(untilLast(0, TILL_LATE) - 60), 'The last lift goes in one minute')
+  assert.equal(words(at(18)), said ? `${LIFTS.closed}. ${fill(LIFTS.openLate, { lift: said })}` : LIFTS.closed)
+  assert.equal(words(after), LIFTS.closed)
+  assert.equal(words(after, TILL_LATE), LIFTS.closed)
+  if (said) assert.ok(night.lastCall(untilLast(0) - 60).includes(fill(LIFTS.openLate, { lift: said })))
+  assert.equal(night.lastCall(untilLast(0, TILL_LATE) - 60), LIFTS.lastSoon)
   assert.equal(night.lastCall(DAY / 2), '')
 })
 test('the lights burn from dusk to nine, and are out at 21:20', () => {
