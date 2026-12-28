@@ -36,10 +36,6 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy),most=textureSize(now,0)-1;vec3 c=texe
  // Whoever the camera goes along with moves over the snow, and so does their shadow. There the newest picture counts for more.
  vec4 w=here*vec4(vec3(v,z)*2.-1.,1.);float near=who.w*smoothstep(6.,3.,distance(w.xyz/w.w,who.xyz));
  gl_FragColor=vec4(mix(whole(old),c,mix(fresh*mix(1.,${CALM},still),.55,near)),1.);}`
-// Mixing makes the picture a little soft, and this takes that away again. No dot gets brighter or darker than those round it.
-const SHOW = `precision highp float;uniform sampler2D now;vec3 dot_(int x,int y){return texelFetch(now,clamp(ivec2(gl_FragCoord.xy)+ivec2(x,y),ivec2(0),textureSize(now,0)-1),0).rgb;}
-void main(){vec3 c=dot_(0,0),a=dot_(1,0),b=dot_(-1,0),d=dot_(0,1),e=dot_(0,-1);gl_FragColor=vec4(clamp(c+(c*4.-a-b-d-e)*.14,min(c,min(min(a,b),min(d,e))),max(c,max(max(a,b),max(d,e)))),1.);}`
-
 export function steady(gl) {
   const eye = new THREE.Camera(),
     size = new THREE.Vector2(),
@@ -59,9 +55,7 @@ export function steady(gl) {
       return scene
     },
     u = { now: { value: null }, before: { value: null }, depth: { value: null }, back: { value: back }, here: { value: here }, who: { value: new THREE.Vector4() }, fresh: { value: 1 } },
-    shown = { now: { value: null } },
-    mix = plate(MIX, u),
-    show = plate(SHOW, shown)
+    mix = plate(MIX, u)
   let drawn = null, // the picture as it is drawn
     pair = null, // the mixtures: the last one, and the one before it
     n = 0,
@@ -81,8 +75,9 @@ export function steady(gl) {
   }
   return {
     drop,
-    // `me` is where the skier is that the camera goes along with.
-    draw(scene, cam, me) {
+    // `me` is where the skier is that the camera goes along with. `shade` may change the new picture before it is mixed with the others. Gives the
+    // mixture, and how far away everything in it is. It is a little soft, and film.js takes that away again.
+    draw(scene, cam, me, shade) {
       gl.getDrawingBufferSize(size)
       if (drawn?.width !== size.x || drawn.height !== size.y) make(size.x, size.y)
       if (at.distanceTo(cam.position) > FAR) known = false
@@ -106,17 +101,15 @@ export function steady(gl) {
       here.copy(cam.matrixWorld).setPosition(0, 0, 0).multiply(cam.projectionMatrixInverse)
       u.who.value.set(me.x - at.x, me.y - at.y, me.z - at.z, Math.min(1, was.distanceTo(me) / 0.05))
       was.copy(me)
-      u.now.value = drawn.texture
+      u.now.value = shade ? shade({ texture: drawn.texture, depth: drawn.depthTexture }) : drawn.texture
       u.depth.value = drawn.depthTexture
       u.before.value = pair[0].texture
       u.fresh.value = known ? NEW : 1
       gl.setRenderTarget(pair[1])
       gl.render(mix, eye)
-      gl.setRenderTarget(null)
       pair.reverse()
-      shown.now.value = pair[0].texture
-      gl.render(show, eye)
       known = true
+      return { texture: pair[0].texture, depth: drawn.depthTexture }
     },
   }
 }

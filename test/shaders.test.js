@@ -56,7 +56,9 @@ async function count() {
       looks(c.getShaderSource(p.vertexShader), '#version 300 es\nvoid main(){}'),
       looks('#version 300 es\nvoid main(){gl_Position=vec4(0.);}', c.getShaderSource(p.fragmentShader).replace('#define varying in', '#define varying\n#define flat')),
     ])
-  return { shaders: all.length, worst: all.sort((a, b) => b.length - a.length)[0] }
+  // Both halves have to agree on what they share, or the whole of it is not drawn.
+  const broken = gl.info.programs.filter((p) => !c.getProgramParameter(p.program, c.LINK_STATUS)).map((p) => c.getProgramInfoLog(p.program))
+  return { broken, shaders: all.length, worst: all.sort((a, b) => b.length - a.length)[0] }
 }
 
 test('no shader looks at more pictures than every graphics card allows', { skip: !chrome && 'there is no Chrome here', timeout: 400000 }, async (t) => {
@@ -110,8 +112,9 @@ test('no shader looks at more pictures than every graphics card allows', { skip:
     await wait(1000)
     const { result, exceptionDetails } = await ask('Runtime.evaluate', { expression: `(${count})()`, awaitPromise: true, returnByValue: true })
     assert.ok(!exceptionDetails, exceptionDetails?.exception?.description)
-    const { shaders, worst } = result.value
+    const { broken, shaders, worst } = result.value
     t.diagnostic(`${area}: ${shaders} shaders, and the most pictures are ${worst.length}`)
+    assert.deepEqual(broken, [], `${area}: every shader fits together`)
     assert.ok(shaders > 50, `${area} has been drawn`)
     assert.ok(worst.length <= MOST, `${area}: one shader looks at ${worst.length} pictures: ${worst}`)
   }

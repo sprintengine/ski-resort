@@ -5,6 +5,7 @@
 // So there is one coat, with edges as sharp as the screen, and a dot of it costs a few looks at a picture.
 import * as THREE from 'three'
 import { dabs, LONG } from './dabs.js'
+import { ICE, LEAN, sheet } from './ice.js'
 import { COMMON, HAZE, mat, RICH, U, UV } from './paint.js'
 import { CELL, S } from './world.js'
 
@@ -28,11 +29,13 @@ const LAYERS = 6, // the ways that strokes can lie, half a turn in all
 const f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 const V2 = (x = 0, y = 0) => new THREE.Vector2(x, y)
 
-let palette = null // the picture of the strokes
+let palette = null, // the picture of the strokes
+  tilted = 0 // how many looks the card takes at one that lies flat
 function dip(gl) {
-  if (palette) return
+  if (palette && tilted === RICH.aniso) return
+  palette?.dispose()
   // More of the last one costs a tenth of the snow, and nobody could see it.
-  palette = dabs(gl, { dots: tile(), layers: LAYERS, brush: U.brush, anisotropy: RICH.many > 1 ? 8 : RICH.fine ? 4 : 2 })
+  palette = dabs(gl, { dots: tile(), layers: LAYERS, brush: U.brush, anisotropy: (tilted = RICH.aniso) })
   look.dabs.value = palette.texture
   look.dots.value = tile()
 }
@@ -48,6 +51,10 @@ float rise(vec4 b,highp vec2 at,float l,highp vec2 to){return b.z-texture(dabs,v
 vec3 raised(vec3 c,float up){up*=impasto;float bright=dot(c,vec3(.3,.55,.15));return up>0.?c+(c_lit*1.08-c*.92)*min(1.,up*3.5)*bright*bright*.6:mix(c,c*c_shade,min(.5,-up*3.));}
 #endif
 float layer(vec2 way){return mod(floor(atan(way.y,way.x)*${(LAYERS / 2 / Math.PI).toFixed(5)}+.5+${LAYERS}.),${LAYERS}.);}
+`
+// The sky as paint.js keeps it, from the way round and how far up you look.
+const SKY = `uniform mediump sampler2DArray skyT;uniform vec3 skyAt;
+vec4 heaven(highp vec2 at){highp vec2 p=vec2(at.x*.1591549+.5,(at.y+.4)/1.4);return mix(textureLod(skyT,vec3(p,skyAt.x),0.),textureLod(skyT,vec3(p,skyAt.y),0.),skyAt.z);}
 `
 // What the haze lays over a place: its colour, and how much of it there is. It is the same as in `fogc`.
 const MIST = `vec4 mist(vec3 p){vec3 v=p-cameraPosition;float d=length(v),a=max(0.,dot(v/d,sun));return vec4(mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/${HAZE}.,1.35)));}
@@ -95,8 +102,7 @@ function heaven(scene) {
     new THREE.PlaneGeometry(2, 2, 48, 27),
     mat(
       `${BEAMED}uniform mat4 inv;varying vec3 d;varying vec4 ray;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=p.xyz/p.w-cameraPosition;ray=beamed(cameraPosition+normalize(d)*4000.,.7);gl_Position=vec4(position.xy,.99999,1.);}`,
-      `precision mediump float;uniform highp vec3 sun,c_lit,c_shade;${DAB}uniform mediump sampler2DArray skyT;uniform vec3 skyAt;uniform highp float foc;varying highp vec3 d;varying vec4 ray;
-      vec4 heaven(highp vec2 at){highp vec2 p=vec2(at.x*.1591549+.5,(at.y+.4)/1.4);return mix(textureLod(skyT,vec3(p,skyAt.x),0.),textureLod(skyT,vec3(p,skyAt.y),0.),skyAt.z);}
+      `precision mediump float;uniform highp vec3 sun,c_lit,c_shade;${DAB}${SKY}uniform highp float foc;varying highp vec3 d;varying vec4 ray;
       void main(){highp vec3 v=normalize(d);highp vec2 at=vec2(atan(v.x,v.z),v.y);float open=smoothstep(.12,.26,v.y),lod=log2(float(textureSize(dabs,0).x)/(foc*.17453));
       // Round the sun they lie in rings.
       float n=heaven(at).a*3.14159,a=acos(clamp(dot(v,sun),-1.,1.));vec3 e=normalize(vec3(v.z,0.,-v.x)),ring=cross(sun,v);vec2 r=vec2(dot(ring,e),dot(ring,cross(v,e)));vec2 f=vec2(cos(n),sin(n));r/=max(.001,length(r));
@@ -127,39 +133,42 @@ export function fresco(gl, scene, wraps) {
     cut = ring(true),
     pictures = [],
     rings = [],
+    frozen = { value: null }, // what lies in the ice, see ice.js
     combs = { value: 1 }, // how strong the ridges of the groomed runs are. The finer coat of paint.js adds to them.
     sky = heaven(scene)
   const target = () => new THREE.WebGLRenderTarget(wide(), wide(), { depthBuffer: false })
   let easel = null // the picture that is being painted, which takes the place of an old one once it is done
   const wash = new THREE.Scene(),
     eye = new THREE.Camera(), // the light on ice and the lamps far away look different from another place
-    paints = { mid: { value: V2() }, broad: { value: 1 }, cell: { value: 1 }, much: { value: 1 }, old: { value: null }, gone: { value: V2() }, me: { value: new THREE.Vector3(1e6, 0, 1e6) } },
+    paints = { mid: { value: V2() }, broad: { value: 1 }, cell: { value: 1 }, old: { value: null }, gone: { value: V2() }, me: { value: new THREE.Vector3(1e6, 0, 1e6) } },
     cloth = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       mat(
         `varying vec2 v;void main(){v=position.xy*.5;gl_Position=vec4(position.xy,0.,1.);}`,
-        `${COMMON}uniform vec2 mid,gone;uniform float cell,broad,much;varying vec2 v;void main(){vec2 p=mid+v*broad;float l=log2(max(.06,cell));vec4 r=h4(mod(floor(p/cell+.5),4096.));touch=r.z-.5;vec4 g=ground(p,l);${wraps ? 'faint=l;above=hgt(p);' : ''}vec3 c=snow(p,g);
+        `${COMMON}uniform vec2 mid;uniform float cell,broad;varying vec2 v;void main(){vec2 p=mid+v*broad;float l=log2(max(.06,cell));vec4 r=h4(mod(floor(p/cell+.5),4096.));touch=r.z-.5;vec4 g=ground(p,l);${wraps ? 'faint=l;above=hgt(p);' : ''}vec3 c=snow(p,g);
          // No two strokes have quite the same paint.
          c=mix(c,c_shade,smoothstep(.55,1.,nz.z*.75+r.x*.4)*.5);c=mix(c,c_warm,smoothstep(.6,1.,(1.-nz.z)*.75+r.y*.4)*.3*g.z);
-         vec2 old=abs(v+gone/broad);gl_FragColor=vec4(flooded(c,p),max(old.x,old.y)>.5?1.:much);}`,
-        { u: paints, p: { depthTest: false, transparent: true } },
+         // The last number says how icy it is there, for ice.js.
+         gl_FragColor=vec4(flooded(c,p),icy);}`,
+        { u: paints, p: { depthTest: false } },
       ),
     ),
-    // What was there before lies under it, so that a new picture only changes a little of it each time.
-    under = new THREE.Mesh(
+    // What was there before is laid over it thinly, so that a new picture only changes a little of it each time. How thinly is not in the
+    // last number of its colours, because that one is taken.
+    past = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       mat(
         `varying vec2 v;void main(){v=position.xy*.5;gl_Position=vec4(position.xy,0.,1.);}`,
-        `precision highp float;uniform sampler2D old;uniform vec2 mid,gone;uniform float broad;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(old,v+gone/broad+.5).rgb,1.);}`,
-        { u: paints, p: { depthTest: false, transparent: true } },
+        `precision highp float;uniform sampler2D old;uniform vec2 mid,gone;uniform float broad;varying vec2 v;void main(){vec2 at=v+gone/broad;if(max(abs(at.x),abs(at.y))>.5)discard;gl_FragColor=texture2D(old,at+.5);}`,
+        { u: paints, p: { depthTest: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor } },
       ),
     )
-  cloth.renderOrder = 1
-  for (const o of [under, cloth]) {
+  past.renderOrder = 1
+  for (const o of [cloth, past]) {
     o.frustumCulled = false
     wash.add(o)
   }
-  // `over` is a picture of the same ring that lies under it, and `much` is how much of the new one there is.
+  // `over` is a picture of the same ring from before, and `much` is how much of the new one there is.
   const paint = (into, mid, s, strip, strips, over, much = 1) => {
     const all = into.width,
       from = Math.floor((all * strip) / strips),
@@ -167,10 +176,10 @@ export function fresco(gl, scene, wraps) {
     paints.mid.value.copy(mid)
     paints.broad.value = REACH * s
     paints.cell.value = (REACH * s) / all
-    paints.much.value = much
-    under.visible = much < 1
-    paints.old.value = under.visible ? over.rt.texture : null
-    if (under.visible) paints.gone.value.copy(mid).sub(over.mid)
+    past.visible = much < 1
+    past.material.blendAlpha = 1 - much
+    paints.old.value = past.visible ? over.rt.texture : null
+    if (past.visible) paints.gone.value.copy(mid).sub(over.mid)
     into.scissorTest = true
     into.scissor.set(0, from, all, to - from)
     gl.setRenderTarget(into)
@@ -188,20 +197,28 @@ export function fresco(gl, scene, wraps) {
         // The first rings look at the two finer pictures of the tracks, and the others at the two wider ones. The first ring of all only needs the
         // finest one, which is 2 here, and those far away the widest one, which is 3.
         ...{ wornA: U[k < 3 ? 'worn0' : 'worn1'], wornB: U[k < 3 ? 'worn1' : 'worn2'], inA: U[k < 3 ? 'wornAt0' : 'wornAt1'], inB: U[k < 3 ? 'wornAt1' : 'wornAt2'], tracked: { value: k ? (k < 5 ? 1 : k < 7 ? 3 : 0) : 2 } },
+        frozen,
         ...{ pic: { value: null }, next: { value: null }, at: { value: new THREE.Vector4() }, then: { value: new THREE.Vector4() } },
       },
       o = new THREE.Mesh(
         k ? cut.g : whole.g,
         mat(
-          `${MIST}${BEAMED}uniform vec2 mid;uniform float s,size,grow;uniform vec4 shift,at,apart;varying vec4 tile,pick,haze,way,ray,other;void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=vec3(p.x,hgt(p),p.y);
+          `${MIST}${BEAMED}uniform vec2 mid;uniform float s,size,grow;uniform vec4 shift,at,apart;varying vec4 tile,pick,haze,way,ray,other;${LEAN}void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=vec3(p.x,hgt(p),p.y);
       // Towards its edge the ground takes the shape that the next ring gives it, so that no ridge jumps when the rings move along.
       vec2 off=abs(p-cameraPosition.xz)/(s*${HALF - 1}.);float into=smoothstep(.72,.92,max(off.x,off.y));vec2 odd=mod(floor(p/(2.*s)+.5),2.)*2.*s;if(into>0.&&odd.x+odd.y>0.){odd.y=-odd.y;w.y=mix(w.y,(hgt(p-odd)+hgt(p+odd))*.5,into);}
       tile=vec4(l,l/grow)/size+shift;other=vec4(l,l/grow)/(size*${LESS})+apart;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);ray=beamed(w,1.);
       // They lie the way that the slope falls, more or less, and along the groomed runs. How well groomed it is, is how long the first half of way is.
       vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
       float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)));}}
-      way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+      way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);
+#ifdef ICE
+      lean=g.xyz;to=w-cameraPosition;
+#endif
+      gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
           `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next,nT;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick,other;varying vec4 haze,ray;varying highp vec4 way;
+#ifdef ICE
+${SKY}${ICE}
+#endif
       // The same strokes lie there over and over, every few metres. So there are two lots of them, a big one and a smaller one, which repeat at different
       // places, and the noise at the middle of each stroke of the first says which of the two you see there.
       vec4 taken(inout highp vec2 spot,highp vec2 two,float n,inout highp float wide){vec4 a=texture(dabs,vec3(spot,n));
@@ -210,24 +227,27 @@ export function fresco(gl, scene, wraps) {
        if(textureLod(nT,mid/(wide*${f1(NOISE)}),0.).z<=.5){spot=two;wide*=${LESS};a=b;}
 #endif
        return a;}
-      // One stroke: its colour is that of the ground in its middle.
-      vec3 stroke(vec4 b,highp vec2 spot,float n,highp float wide,float far){highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec3 c=texture2D(pic,q).rgb;if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy).rgb,far);
-      c+=(b.z-.5)*.4+vec3(1.,.1,-.9)*(b.a-.5)*.03;
+      // One stroke: its colour is that of the ground in its middle, and so is how icy it is.
+      vec4 stroke(vec4 b,highp vec2 spot,float n,highp float wide,float far){highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec4 c=texture2D(pic,q);if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy),far);
+      c.rgb+=(b.z-.5)*.4+vec3(1.,.1,-.9)*(b.a-.5)*.03;
 #ifdef RELIEF
-      c=raised(c,rise(b,spot,n,normalize(sun.xz+.001)));
+      c.rgb=raised(c.rgb,rise(b,spot,n,normalize(sun.xz+.001))*(1.-.8*c.a));
 #endif
       return c;}
       void main(){float n=layer(way.xy),out_=max(abs(pick.z),abs(pick.w)),far=smoothstep(.82,.97,out_);highp float wide=size*${LONG.toFixed(4)},broad=wide*grow;highp vec2 spot=tile.xy,far_=tile.zw;vec4 b=taken(spot,other.xy,n,wide);
       // One by one, they melt into strokes that are twice as big, which the next ring begins with. None of them comes or goes at once.
-      float keep=grow<1.5?1.:clamp((b.a-smoothstep(.4,.95,out_)*1.4)/.4+1.,0.,1.);vec3 c=vec3(0.);if(keep>0.)c=stroke(b,spot,n,wide,far);
-      if(keep<1.){vec4 d=taken(far_,other.zw,n,broad);c=mix(stroke(d,far_,n,broad,far),c,keep);}
+      float keep=grow<1.5?1.:clamp((b.a-smoothstep(.4,.95,out_)*1.4)/.4+1.,0.,1.);vec4 o=vec4(0.);if(keep>0.)o=stroke(b,spot,n,wide,far);
+      if(keep<1.){vec4 d=taken(far_,other.zw,n,broad);o=mix(stroke(d,far_,n,broad,far),o,keep);}vec3 c=o.rgb;
       // What everybody has left there since the morning.
       float trod=0.;if(tracked*wornF>0.){highp vec2 p=way.zw+me.xz,a=(p-inA.xy)*inA.z,b=(p-inB.xy)*inB.z;
        vec2 t=vec2(.5,0.);if(tracked!=2.)t+=(texture2D(wornB,b+.5).rg-t)*smoothstep(.49,.4,max(abs(b.x),abs(b.y)))*step(.0001,inB.z);
        if(tracked<2.5)t=mix(t,texture2D(wornA,a+.5).rg,smoothstep(.49,.42,max(abs(a.x),abs(a.y)))*step(.0001,inA.z));t.x=(t.x-.5)*2.;t*=wornF;trod=t.y;
        vec3 low=min(c*vec3(.78,.8,.98),mix(c_deep,c_shade,.8));c=mix(c,c*c_shade,.07*trod);c=mix(c,low,clamp(-t.x*1.15,0.,.8));c+=max(0.,t.x)*(.55*c*(1.02-c.g)+.07)*c_lit;}
-      float K=(length(way.xy)-.01)*(1.-.85*trod);if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
+      float K=(length(way.xy)-.01)*(1.-.85*trod)*(1.-.9*o.a);if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
       highp float near=dot(way.zw,way.zw);if(near<20.){float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));}
+#ifdef ICE
+      if(o.a>.02)c=iced(c,o.a,way.zw+me.xz,b.a-.5);
+#endif
       gl_FragColor=vec4(mix(c,haze.rgb,haze.a)*ray.a+ray.rgb,1.);}`,
           { u, p: { side: THREE.FrontSide } },
         ),
@@ -276,6 +296,7 @@ export function fresco(gl, scene, wraps) {
         this.again()
       }
       dip(gl)
+      if (RICH.ice) frozen.value ||= sheet(gl).texture
       combs.value = (RICH.close ? 0.6 : 1) * snow.combed
       easel ||= target()
       const { x, z } = cam.position,
