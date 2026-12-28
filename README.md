@@ -434,6 +434,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `quality.js` makes the paint thick, so that it catches the sun.
 - `public/steady.js` keeps thin strokes far away from glittering on Very high and Ultra: every picture is drawn a part of a dot to the
   side of the last one, and mixed with those before it. A photo is drawn without it.
+- `public/ice.js` makes ice clear, from Medium up: the ground shows through it, with cracks that go down into it, and the sky and the sun lie on top.
+  `fresco.js` keeps how icy each place is in the last number of its pictures.
 - `public/film.js` is what a camera and its film do to the finished picture: vignette, bloom, depth of field, motion blur, lens flare,
   chromatic aberration, colour grading, film grain and sharpening. It also has the ambient occlusion. `quality.js` says which quality has
   which, and whatever is off is left out of the shaders.
