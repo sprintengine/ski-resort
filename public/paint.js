@@ -92,11 +92,11 @@ const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze 
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false }
-export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false }) {
+export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0 }
+export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0 }) {
   U.grain.value = grain
   U.impasto.value = thick
-  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow })
+  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -1158,6 +1158,75 @@ function treeShape(kind, level) {
   g.setIndex([...ix, ...over])
   return { g, solid: ix.length }
 }
+// The woods beyond the trees that are kept one by one, as far as you can see from a chair. The coarse map says where there is forest, and one simple tree
+// stands in each square of a grid there. Nobody has to keep them: the grid goes along with you by whole squares, and the number of a square
+// decides where in it the tree stands, how tall it is, and whether there is one. There are up to three grids round each other, and
+// in each the squares are twice as big as in the one before, and the trees stand for more and more of their neighbours.
+const WILDS = { step: 13, from: 86, to: 186, parts: 24 } // the first grid: metres along a square, and squares from you to its two edges
+function wilds(scene) {
+  const { step, from: near, to: far, parts } = WILDS,
+    corners = [],
+    lists = Array.from({ length: parts }, () => [])
+  for (let j = -far; j < far; j++)
+    for (let i = -far; i < far; i++) {
+      const d = Math.hypot(i + 0.5, j + 0.5)
+      if (d < near || d > far) continue
+      const n = corners.length / 4
+      // Its top, its left end, the middle of its foot and its right end.
+      for (let k = 0; k < 4; k++) corners.push(i, j, k, 0)
+      lists[Math.floor((Math.atan2(j + 0.5, i + 0.5) / 2 / Math.PI + 1) * parts) % parts].push(n, n + 1, n + 2, n, n + 2, n + 3)
+    }
+  const ix = [],
+    first = [0]
+  // Twice over, so that any part of the round is one piece of the list.
+  for (const l of [...lists, ...lists]) {
+    for (const i of l) ix.push(i)
+    first.push(ix.length)
+  }
+  const position = new THREE.BufferAttribute(new Int16Array(corners), 4),
+    index = new THREE.BufferAttribute(new Uint32Array(ix), 1),
+    f = V3()
+  const grids = [0, 1, 2].map((k) => {
+    const g = new THREE.BufferGeometry(),
+      size = step * 2 ** k,
+      mid = { value: new THREE.Vector2() }
+    g.setAttribute('position', position)
+    g.setIndex(index)
+    const o = add(
+      scene,
+      g,
+      mat(
+        `uniform vec2 mid;varying vec3 a,b;varying vec4 u;void main(){gl_Position=vec4(2.,2.,2.,1.);vec2 cell=mid+position.xy;vec4 r=h4(mod(cell,4096.));vec2 p=(cell+.15+.7*r.xy)*${f1(size)};
+     float d=distance(p,cameraPosition.xz),on=smoothstep(${f1(size * near * 1.02)},${f1(size * near * 1.14)},d)*(1.-smoothstep(${f1(size * far * 0.84)},${f1(size * far * 0.98)},d));if(on<=0.)return;
+     vec4 k=farslope(p,${5 + k}.);if(k.z<.22+.4*r.z)return;float h=(13.+11.*r.w)*${f1([1, 1.15, 1.35][k])}*on,wide=${f1([0.2, 0.27, 0.36][k])};
+     int n=int(position.z+.5);float hand=n==1?-1.:n==3?1.:0.;vec3 q=vec3(hand*wide,n==0?1.:n==2?0.:.02,0.);
+     vec3 w=vec3(p.x,hgt(p)-.06*h,p.y),off=normalize(w-cameraPosition),side=normalize(vec3(-off.z,0.,off.x));w+=(side*q.x+vec3(0.,q.y,0.))*h;
+     vec3 m=normalize(side*hand*.8+vec3(0.,.45,0.)-.5*normalize(vec3(off.x,0.,off.z)));float s=dot(m,sun),l=smoothstep(-.2,.5,s+(r.z-.5)*.22)*smoothstep(.3,.66,k.w)*glow;
+     vec3 white=mix(mix(c_deep,c_shade,smoothstep(-.7,.25,s+m.y*.35)),c_lit,l),green=mix(c_treeB,c_treeA,l*.62+r.x*.3)*mix(vec3(.8,1.08,1.02),vec3(1.),.35);
+     // Far away they take on the colour that the forest has where it is only painted.
+     vec3 all=mix(green,white,.36+.12*hand*sign(dot(side,sun)));float away_=mix(.55,.9,smoothstep(1400.,5000.,d));a=fogc(mix(green*.85,all,away_),w);b=fogc(mix(white,all,away_),w);u=vec4(q.xy,h,r.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+        `varying vec3 a,b;varying vec4 u;void main(){float tier=fract(u.y*(3.2+u.w)-abs(u.x)*(1.5+u.w)+u.w*3.);gl_FragColor=vec4(mix(a,b,tier*tier*.85+.05),1.);}`,
+        { u: { mid } },
+      ),
+      0,
+    )
+    return { o, g, size, mid }
+  })
+  return (cam) => {
+    cam.getWorldDirection(f)
+    const open = openTo(cam, f),
+      half = open ? Math.atan(open) + 0.1 : Math.PI,
+      way = Math.atan2(f.z, f.x) + 2 * Math.PI,
+      [a, b] = [way - half, way + half].map((v) => Math.floor((v / 2 / Math.PI) * parts)),
+      at = a % parts
+    grids.forEach(({ o, g, size, mid }, k) => {
+      o.visible = k < RICH.wilds
+      mid.value.set(Math.floor(cam.position.x / size), Math.floor(cam.position.z / size))
+      if (b - a < parts - 1) g.setDrawRange(first[at], first[at + b - a + 1] - first[at])
+      else g.setDrawRange(0, first[parts])
+    })
+  }
+}
 // A stroke that is nearly level with you would be drawn across the whole picture, so it is left out, and none is ever drawn much
 // longer than it is. A tree between the camera and `who` gives way, and so does one whose branches they are under, while its shadow stays.
 // `most` is how many trees of one kind may be drawn at once. The answer plants more trees, and fells them again.
@@ -1304,6 +1373,7 @@ export function forest(scene, trees, most = trees.length) {
     fresh.clear()
   }
   plant(trees)
+  const beyond = WRAPS && wilds(scene)
   const view = new THREE.Frustum(),
     m = new THREE.Matrix4(),
     ball = new THREE.Sphere(),
@@ -1313,6 +1383,7 @@ export function forest(scene, trees, most = trees.length) {
   // Only the trees that are in the picture are drawn, so the ones close by can afford to be rich.
   scene.onBeforeRender = (_, __, cam) => {
     view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    if (WRAPS) beyond(cam)
     for (const d of all) d.n = 0
     const { x, y, z } = cam.position,
       now = performance.now() / 1000,
