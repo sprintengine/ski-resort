@@ -176,6 +176,7 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
       slots.forEach((s, i) => s && clear(i))
     },
     attach: (p) => (painter = p),
+    play,
   }
   // Whatever has a name on the map.
   world.named = world.runs.length ? world.runs : world.downs

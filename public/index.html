@@ -581,6 +581,23 @@
     #map .heli { --shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%) }
     #map .heli::before { inset: 3px }
     #map .heli::after { inset: 7px; background: #ffd257 }
+    #map .summit { --shape: polygon(50% 8%, 96% 88%, 4% 88%) }
+    #map .summit::before { inset: 6px }
+    #map .summit::after { inset: 9.5px 9.5px 9px }
+    /* The helicopter that can be put down anywhere. It hangs over its spot, which has a ring round it. */
+    #map .node.flag { z-index: 4; pointer-events: auto; cursor: grab; touch-action: none }
+    #map .node.flag:active { cursor: grabbing }
+    #map .node.flag::before { inset: 5px 1px; scale: none; border-radius: 50%; clip-path: none; background: #ff5a2e55; border: 2.5px solid #ff5a2e }
+    #map .node.flag::after { inset: auto auto 50% 50%; width: 3px; height: 26px; translate: -50% 0; scale: none; clip-path: none; background: #ff5a2e }
+    #map .node.flag svg { position: absolute; left: 50%; bottom: 36px; translate: -50% 0; box-sizing: border-box; width: 52px; height: 52px; padding: 10px; border-radius: 50%; background: #ff5a2e; color: #fff4dc; box-shadow: 0 0 0 3px #fff4dc, 0 6px 18px #0c0a2c99 }
+    #map .node.flag span { display: none } /* the card says it */
+    #map .how { position: absolute; z-index: 3; left: 50%; top: 34px; translate: -50% 0; max-width: calc(100vw - 420px); text-align: center; font-size: 15px; font-weight: 500; pointer-events: none; text-shadow: 0 1px 3px #0c0a2c, 0 0 12px #0c0a2c }
+    @media (max-width: 900px) { #map .how { top: 104px; max-width: calc(100vw - 32px); font-size: 14px } }
+    @media (max-height: 500px) {
+      #map .how { top: 14px }
+      #map .node.flag svg { width: 42px; height: 42px; padding: 8px; bottom: 30px }
+      #map .node.flag::after { height: 20px }
+    }
     #map .node:is(.lit, .chosen)::after { background: #ff5a2e }
     #map .node:is(.lit, .chosen)::before { background: #fff4dc }
     #map .node.chosen { z-index: 2 }
@@ -589,7 +606,7 @@
     #map .node.chosen span { opacity: 1; background: var(--red); color: var(--ink) }
     #map .node.behind:not(.chosen) { pointer-events: none }
     #map .node.behind.chosen { opacity: 0.95 }
-    @media (hover: none) { #map .node { width: 38px; height: 38px; margin: -19px } #map .node::before { inset: 10px } #map .node::after { inset: 13.5px } #map .lift::before { inset: 8px 9px 11px } #map .lift::after { inset: 13px 13.5px 14px } #map .heli::before { inset: 8px } #map .heli::after { inset: 12px } #map .node span { bottom: 31px } }
+    @media (hover: none) { #map .node { width: 38px; height: 38px; margin: -19px } #map .node::before { inset: 10px } #map .node::after { inset: 13.5px } #map .lift::before { inset: 8px 9px 11px } #map .lift::after { inset: 13px 13.5px 14px } #map .heli::before { inset: 8px } #map .heli::after { inset: 12px } #map .summit::before { inset: 12px } #map .summit::after { inset: 15px 15px 14.5px } #map .node.flag::before { inset: 10px 5px } #map .node span { bottom: 31px } }
     #map .friend { cursor: pointer; z-index: 1; width: 16px; height: 16px; margin: -8px; padding: 0; border-radius: 50%; opacity: 1; pointer-events: auto; background: var(--coat); box-shadow: 0 0 0 2.5px #fff4dc, 0 0 0 5px #12103acc }
     #map .friend span { position: absolute; left: 50%; top: 19px; translate: -50% 0; padding: 2px 8px; border-radius: 9px; background: #12103acc; font-size: 13px; letter-spacing: 0; text-shadow: none }
     /* The card for a place is a piece of paper, as the sketchbook and whatever people say are. */
@@ -603,6 +620,8 @@
     .trip .about { max-width: 330px; min-width: 0 }
     @media (max-height: 500px) { .trip .about span { flex-wrap: wrap; gap: 0 12px } .model .trip { gap: 16px } }
     @media (max-width: 640px) { .model .trip { flex-wrap: wrap; width: calc(100vw - 28px) } }
+    .trip .goes { display: flex; flex: none; gap: 10px }
+    .trip button.other { --face: #12103a; --on: #fff4dc; padding: 13px 18px }
     .trip button { position: relative; flex: none; display: flex; align-items: center; gap: 9px; border-radius: 10px; padding: 13px 22px 13px 16px; font-size: 17px; --face: var(--red); --on: var(--ink); --edge: #0000 }
     #map .you { position: absolute; left: 0; top: 0; z-index: 2; width: 26px; height: 30px; margin: -17px -13px; background: #fff4dc; clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%) }
     #map .you::before { content: ''; position: absolute; inset: 5px 5px 4px; background: #ff5a2e; clip-path: inherit }
@@ -643,7 +662,6 @@
     #menu .part .bar { flex: none; width: min(38%, 260px); height: 8px; border-radius: 4px; background: #fff4dc26; overflow: hidden }
     #menu .part .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ff5a2e, #ffb65a) }
     #menu .names { margin-top: 4px; opacity: 0.85 }
-    #menu .flights { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px }
     #menu .names:last-of-type { margin-bottom: 26px }
     /* Something has been discovered. The picture gets darker round the edges, and its name stands in one wide stroke of paint. */
     #found { position: fixed; inset: 0; pointer-events: none; display: grid; justify-items: center; align-content: start; font-size: clamp(28px, 7.6vmin + 6px, 70px) }
