@@ -31,7 +31,7 @@ globalThis.document = { createElement: element, querySelector: element, body: el
 const { area } = await import('../public/areas.js'),
   { about, bring, edge, far, height, planned, world } = await import('./ground.js'),
   THREE = await import('three'),
-  { DAY, NIGHT, TILL_LATE, untilLast } = await import('../public/clock.js'),
+  { DAY, NIGHT, START, TILL_LATE, untilLast } = await import('../public/clock.js'),
   { plan, rides } = await import('../public/rides.js'),
   { needed } = await import('../public/railway.js'),
   { air, gone, TRIPS, trodden } = await import('../public/ropeway.js'),
@@ -390,6 +390,29 @@ test('when the ground at the other end does not come, you are back where you lef
     assert.ok(Math.hypot(me.p.x - mouth(lane)[0], me.p.z - mouth(lane)[1]) < 4)
     if (lane !== s.lane) skisOn(me, 'back again') // there are houses across the road from the station
   }
+})
+test('a day that begins at the top of a chairlift begins on the chair, and nowhere else or at night', async () => {
+  const begun = []
+  for (const at of area().starts) {
+    await bring(at.x, at.z)
+    const me = newSkier(at.x, at.z, world),
+      r = open()
+    r.update(START, me.p, 0)
+    assert.ok(!r.arrive(me, DAY + NIGHT - 5), `${at.name}: the chairs stand still`)
+    if (!r.arrive(me, START)) continue
+    begun.push(at.id)
+    const { lift } = r.on
+    assert.equal(lift.kind, 'chair')
+    assert.ok(me.p.y > height(me.p.x, me.p.z) + 1, `${at.name}: up on the rope`)
+    const off = await run(r, me, START, 30, () => r.on?.mode !== 'ride')
+    assert.ok(off - START > 8 && off - START < 14, `${at.name}: off after ${off - START} s`)
+    const beside = r.tops.find((t) => t.off === lift.ends[1].off).got(2)
+    assert.ok(beside.length < 2, `${at.name}: whoever had that seat does not get off as well`)
+    await run(r, me, off, 60, () => !r.on)
+    skisOn(me, at.name)
+    assert.ok(Math.hypot(me.p.x - at.x, me.p.z - at.z) < 150, `${at.name}: not far from there`)
+  }
+  if (WENGEN) assert.deepEqual(begun, ['lauberhorn', 'eigergletscher'])
 })
 test('from every station you can go to all the stops, and the houses on the tops are solid', () => {
   const at = planned.trains.stations

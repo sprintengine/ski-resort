@@ -90,10 +90,11 @@ test('nobody else gets a place that is taken, and when nobody comes for it, nobo
     after = chairs + (s.left + 1) * PACE,
     there = () => people(after, s.side, none, undefined, who).some((c) => named(c.p, s.side) === s.name)
   assert.ok(there())
-  const n = coming(chairs, s.side, 170).length
+  const n = coming(chairs, lanes.find((l) => l.side === s.side), 170).length
+  assert.ok(n > 0)
   all.gives(s)
   assert.ok(!there())
-  assert.equal(coming(chairs, s.side, 170).length, n)
+  assert.equal(coming(chairs, lanes.find((l) => l.side === s.side), 170).length, n)
 })
 test('whoever falls on the way to the queue gets up there and still goes to it', () => {
   const { t, who } = arrive({ fall: 5 })

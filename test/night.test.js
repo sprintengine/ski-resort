@@ -59,8 +59,8 @@ test('everybody in the queue gets up in the evening, and it is quieter then', ()
       assert.ok(Math.max(...evening.map((c) => c.ticket)) / queue.PACE + 95 < liftSeconds(day + WHOLE - 1, TILL_LATE), 'the last one is at the top')
       assert.equal(waiting(day + after + 60, side).length, 0)
       assert.ok(waiting(day + at(20), side).length < waiting(day + DAY / 2, side).length)
-      assert.ok(queue.coming(now(day + at(19)), side, 60, TILL_LATE).length > 1, 'and more of them ski down to it')
-      assert.equal(queue.coming(queue.PACE * liftSeconds(day + at(19)) - 1, side, 60).length, 0, 'but not to the others')
+      assert.ok(queue.coming(now(day + at(19)), queue.lane(side), 60, TILL_LATE).length > 1, 'and more of them ski down to it')
+      assert.equal(queue.coming(queue.PACE * liftSeconds(day + at(19)) - 1, queue.lane(side), 60).length, 0, 'but not to the others')
     }
 })
 test('whoever sits down at the last moment is at the top before the lift stands still', () => {

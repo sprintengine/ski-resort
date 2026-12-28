@@ -113,7 +113,7 @@ export const DYES = [
   ...['LENS', 'YOKE', 'POLE', 'BOOTS', 'GLOVES', 'STRAP', 'SKIN', 'WOOL'],
 ]
 export function dyes({ colours, skin = toneOf(colours) }) {
-  const [coat, trousers, helmet, goggles, bag, gear, boots, gloves] = colours.map((c) => hexes[c])
+  const [coat, trousers, helmet, goggles, bag, gear, boots, gloves] = colours.map((c) => hexes[c] ?? c) // or a colour that is not in the shop
   return [
     ...[coat, trousers, helmet, gear, bag],
     ...['332a78', '2a2838', 'd5cfe0'],
