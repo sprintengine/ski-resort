@@ -37,7 +37,7 @@ import { dyes, KINDS, load as lastLook, save as keepLook, nearest as likest, pac
 import { joints, newBones, place as placed, tumbled } from './riders.js'
 import { arrivals } from './arrivals.js'
 import { departures } from './departures.js'
-import { at as whereabouts, attend, patience, populate, restsIn, spread, swerve } from './crowd.js'
+import { among, at as whereabouts, attend, patience, populate, restsIn, spread, swerve } from './crowd.js'
 import { LEAST as PAUSE } from './homing.js'
 import { clashes } from './clash.js'
 import { atMost } from './contact.js'
@@ -59,6 +59,7 @@ import { lean, row, stays, steer, thumbs, thumbTo, tip as caption } from './touc
 import { inUse, pad } from './pads.js'
 import { finished, PRIMER, wanted } from './lessons.js'
 import './options.js'
+import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
 import { mouse } from './mouse.js'
@@ -621,7 +622,7 @@ function moveCrowd(sec, taken) {
     Object.assign(tally, { sec: 0, n: total() })
   }
   let histories = 3 // the tracks of those who have just come near are worked out for so many of them in one picture
-  for (const o of crowd) {
+  for (const o of present) {
     if (o.way.to !== undefined && (!(sec < o.asks) || o.asks > sec + 2)) homewards(o, sec)
     // Nobody has to know where somebody is all the time who is out of the picture and a long way off. They are looked for again after
     // `o.rests`, each at a moment of their own, or as soon as they could be about to come into it.
@@ -1320,9 +1321,27 @@ const goodbye = (id) => {
 // The clock has been put to another hour, so nobody keeps the place in a queue that they had at the old one.
 function jumped() {
   frames = 0
+  allAnew()
+}
+function allAnew() {
   clash.anew()
   inflow?.anew()
   for (const o of crowd) Object.assign(o, { slot: null, went: undefined, asks: 0 })
+}
+// As many people as the player wants. The menu lies over the mountain when that changes, so they may come and go at once.
+let present = [], // those of the crowd who are there at all
+  asFor = ''
+function peopled() {
+  const { runs, lifts } = throng(settings.get('game.people'), !!net),
+    now = `${runs} ${lifts}`
+  if (now === asFor) return
+  asFor = now
+  queue.crowded(lifts)
+  present = crowd.filter((o) => among(o, runs))
+  for (const o of crowd) if (!among(o, runs)) Object.assign(o, { out: false, here: false, there: 0, on: null, aside: 0, trail: newTrail() })
+  allAnew()
+  outflow?.anew()
+  sight.x = 1e9 // so that everybody is put where they belong
 }
 // Goes to the mountain that everyone shares. The answer is empty when it worked, and otherwise says why it did not.
 const FULL = 'The shared mountain is full, so you are skiing alone'
@@ -2979,6 +2998,7 @@ function frame(now) {
     hour = clock.hourAt(sec)
   U.t.value = now / 1000
   weather(sec, dt)
+  peopled()
   paint.light(hour)
   // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
   if (frames === 1 || shadowNow(now, hand ? 30 : 60)) paint.follow(gl, now, frames === 1)
@@ -3548,6 +3568,7 @@ window.G = {
   beyond,
   rig,
   crowd,
+  present: () => present,
   nearby,
   mine,
   others,

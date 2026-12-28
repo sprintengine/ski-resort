@@ -2,6 +2,7 @@
 import { again } from './lessons.js'
 import { PARTS, picksOf, STEPS } from './quality.js'
 import { settings } from './settings.js'
+import { USUAL } from './throng.js'
 import './keys.js'
 
 const { desktop, document } = globalThis,
@@ -218,6 +219,20 @@ settings
   })
   .add({ id: 'camera.invert', tab: 'Camera', label: 'Invert vertical', hint: 'Swaps looking up and looking down.', type: 'switch', default: false })
   .add({ id: 'camera.mirror', tab: 'Camera', label: 'Invert horizontal', hint: 'Swaps looking left and looking right.', type: 'switch', default: false })
+  .add({
+    id: 'game.people',
+    tab: 'Game',
+    label: 'Other skiers',
+    hint: 'How many people are on the runs and at the lifts. When you ski together, the lifts are equally busy for everyone.',
+    type: 'choice',
+    options: [
+      ['none', 'None'],
+      ['few', 'A few'],
+      ['some', 'Some'],
+      ['many', 'Crowded'],
+    ],
+    default: USUAL,
+  })
   .add({
     id: 'game.free',
     tab: 'Game',
