@@ -30,8 +30,8 @@ import * as keys from './keys.js'
 // that: E also chooses a station from a list. `touch` is the place of its button: `big`, `second` and `third` are
 // the thumbs, `top` is the small one in the corner, and what is under `menu` is only in there, so that the mountain has the screen to itself. `pad` has its buttons in each state of the skier, by the names that `read` in pads.js
 // gives them. `own` marks what the game can do by itself, without anybody adding it. The states are
-//   snow, air, queue (for a lift), ride, fallen, dead (over a cliff, or on the way), countdown (of a race) and photo.
-const ALL = 'snow air queue ride fallen countdown'.split(' ')
+//   snow, air, queue (for a lift), ride, fly (the helicopter), fallen, dead (over a cliff, or on the way), countdown (of a race) and photo.
+const ALL = 'snow air queue ride fly fallen countdown'.split(' ')
 const all = (button) => Object.fromEntries(ALL.map((s) => [s, button]))
 export const TABLE = {
   crouch: { own: true, code: 'Space', touch: 'big', text: 'Crouch', icon: 'crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
@@ -39,6 +39,9 @@ export const TABLE = {
   grab: { own: true, code: 'ShiftLeft', touch: 'second', text: 'Grab', icon: 'grab', pad: { air: 'b' } },
   shape: { own: true, code: 'KeyQ', touch: 'second', text: 'Grab, tapped twice', pad: { air: 'lb rb' } },
   skip: { own: true, code: 'KeyE', touch: 'big', text: 'Skip', icon: 'skip', pad: { ride: 'a x', countdown: 'a x' } },
+  rise: { own: true, code: 'Space', touch: 'big', text: 'Up', icon: 'top', pad: { fly: 'rt' } },
+  sink: { own: true, code: 'ShiftLeft', touch: 'second', text: 'Down', icon: 'sink', pad: { fly: 'lt' } },
+  land: { own: true, code: 'KeyE', touch: 'third', text: 'Land', icon: 'heli', pad: { fly: 'a x' } },
   leave: { code: 'KeyE', sends: 'Leave', touch: 'big', text: 'Leave', icon: 'leave', pad: { queue: 'b' }, label: 'Leave the lift queue' },
   use: { code: 'KeyE', touch: 'third', text: 'Use', pad: { snow: 'x' }, label: 'Talk, use something or skip a lift ride' },
   ball: { code: 'KeyF', touch: 'second', text: 'Snowball', icon: 'ball', pad: { snow: 'rb' }, label: 'Pick up and throw a snowball' },
@@ -183,7 +186,8 @@ export function offers({ mode, rise = false, kept = false }) {
   if (mode === 'photo') {
     put('take')
     put('close')
-  } else if (mode === 'countdown' || mode === 'ride') put('skip')
+  } else if (mode === 'fly') ['rise', 'sink', 'land'].forEach((name) => put(name))
+  else if (mode === 'countdown' || mode === 'ride') put('skip')
   else if (mode === 'fallen') rise && put('crouch', 'Get up', 'jump')
   else if (mode === 'queue') maybe('leave')
   else if (mode === 'air') {

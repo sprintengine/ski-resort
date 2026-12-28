@@ -9,17 +9,20 @@ const make = (tag, props = {}, ...inside) => {
 }
 const css = (c) => (c ? `rgb(${c.map((v) => Math.round(v * 255)).join()})` : '#8a7fa8')
 
-// A place on the map. `facts(place)` gives its height in metres and the runs from there, and `go(place)` sets off.
-export function tripCard({ facts, go }) {
+// A place on the map. `facts(place)` gives its height in metres and the runs from there, and `go(place)` sets off. With `fly(place)` there is
+// a second button for whoever wants to be the pilot.
+export function tripCard({ facts, go, fly }) {
   const name = make('b'),
     more = make('span'),
     button = make('button', { type: 'button' }),
-    el = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), button)
+    other = fly && make('button', { type: 'button', className: 'other', textContent: 'Fly it yourself' }),
+    el = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), make('div', { className: 'goes' }, button, other))
   el.setAttribute('role', 'status')
   let place = null
   button.onclick = () => place && go(place)
+  if (other) other.onclick = () => place && fly(place)
   return {
-    ...{ el, button },
+    ...{ el, button, other },
     show(p) {
       place = p
       el.hidden = !p

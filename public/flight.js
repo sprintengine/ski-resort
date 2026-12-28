@@ -15,10 +15,17 @@ const CLEAR = 26, // metres that it keeps above the ground until it comes down t
 const LAND = { far: 520, fly: 10, down: 2.4, hop: 1.1 },
   CALL = { far: 300, fly: 6, down: 2, hop: 1.1 },
   RISE = 2.6, // until the picture goes dark, once somebody has got in
-  AWAY = 11 // and until it has gone, once somebody has got out
+  AWAY = 11, // and until it has gone, once somebody has got out
+  FAST = 46, // metres a second that it flies at the most, with somebody else at the controls
+  SLOW = 14, // and backwards
+  CLIMB = 15, // up and down
+  ROUND = 0.75, // and how fast it turns, in radians
+  HIGH = 700, // metres above the ground that it can climb to
+  WOOD = 17 // how far it stays above trees and houses
 const smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v)),
   mix = (a, b, t) => a + (b - a) * t,
   turn = (from, to, t) => from + atan2(sin(to - from), cos(to - from)) * t
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 // Which way something looks that goes by (x, z).
 const heading = (x, z) => atan2(x, z)
 
@@ -81,18 +88,7 @@ export function flight(world, spot, { call = false } = {}) {
   const there = fly + down,
     out = there + time.hop,
     end = call ? out + RISE : out
-  // Away again, forwards and to the side that the skier is not on. `t` is how long ago it left the ground.
-  const leave = (t) => {
-    const d = 1.6 * max(0, t - 1.2) ** 2.4,
-      a = at.yaw - 0.45 * at.side,
-      x = at.x + d * sin(a),
-      z = at.z + d * cos(a)
-    return {
-      ...{ x, z, yaw: turn(at.yaw, a, smooth(0.6, 3.4, t)) },
-      y: max(at.y + 7 * smooth(0, 2.4, t) + 0.06 * d, d > 6 ? world.height(x, z) + min(CLEAR, 4 + d * 0.2) : -1e9),
-      ...{ pitch: 0.3 * smooth(1, 2.6, t), bank: -0.2 * at.side * smooth(1, 2, t) * smooth(4.2, 2.6, t) },
-    }
-  }
+  const leave = leaving(world, at, call)
   return {
     ...{ call, pad: at, from, spot, there, out, end, gone: call ? end + 2 : out + AWAY },
     // Where it is `t` seconds after it was first seen: { x, y, z, yaw, pitch, bank }. The nose goes down for a positive `pitch`.
@@ -110,6 +106,95 @@ export function flight(world, spot, { call = false } = {}) {
     },
     // How much of somebody has got out, from 0 in the door to 1 on the snow.
     stepped: (t) => (call ? 1 - smooth(there, out, t) : smooth(there, out, t)),
+  }
+}
+// Away again, forwards and to the side that the skier is not on, or straight up with whoever has got `in`. `t` is how long ago it left the ground.
+const leaving = (world, at, on) => (t) => {
+  if (on) return { x: at.x, z: at.z, y: at.y + 9 * smooth(0, 3, t), yaw: at.yaw, pitch: 0, bank: 0 }
+  const d = 1.6 * max(0, t - 1.2) ** 2.4,
+    a = at.yaw - 0.45 * at.side,
+    x = at.x + d * sin(a),
+    z = at.z + d * cos(a)
+  return {
+    ...{ x, z, yaw: turn(at.yaw, a, smooth(0.6, 3.4, t)) },
+    y: max(at.y + 7 * smooth(0, 2.4, t) + 0.06 * d, d > 6 ? world.height(x, z) + min(CLEAR, 4 + d * 0.2) : -1e9),
+    ...{ pitch: 0.3 * smooth(1, 2.6, t), bank: -0.2 * at.side * smooth(1, 2, t) * smooth(4.2, 2.6, t) },
+  }
+}
+// The last of a flight that somebody else has flown: down from where it is, `from`, to beside the skier's `spot`. It keeps the way that it looks.
+export function settling(world, from, spot) {
+  const place = { x: spot.x, z: spot.z, yaw: from.yaw },
+    at = pad(world, place) || pad({ height: world.height }, place),
+    far = hypot(at.x - from.x, at.z - from.z),
+    there = max(1.6, min(9, max((from.y - at.y) / 11, far / 14))),
+    out = there + LAND.hop,
+    leave = leaving(world, at)
+  return {
+    ...{ call: false, pad: at, spot: { ...spot, yaw: from.yaw }, there, out, end: out, gone: out + AWAY, near: there },
+    at(t) {
+      if (t >= out + 0.3) return leave(t - out - 0.3)
+      const u = min(1, t / there),
+        k = smooth(0, 0.75, u),
+        x = mix(from.x, at.x, k),
+        z = mix(from.z, at.z, k),
+        calm = 1 - smooth(0, 0.4, u)
+      return {
+        ...{ x, z, yaw: from.yaw, pitch: (from.pitch || 0) * calm, bank: (from.bank || 0) * calm },
+        y: u === 1 ? at.y : max(mix(from.y, at.y, smooth(0, 1, u)), min(from.y, world.height(x, z) + HOVER * (1 - smooth(0.75, 1, u)))),
+      }
+    },
+    stepped: (t) => smooth(there, out, t),
+  }
+}
+// The helicopter in somebody's hands. `begin` is { x, y, z, yaw }, and `step(dt, wish)` moves it by what they ask for: `ahead`, `turn` to the
+// left and `up`, all from -1 to 1. It never flies into the ground, and stays inside `play(x, z)`, which gives the nearest place that is on the map.
+export function pilot(world, begin) {
+  const s = { ...begin, pitch: begin.pitch || 0, bank: 0 },
+    play = world.play || ((x, z) => [max(-900, min(900, x)), max(-900, min(900, z))])
+  let speed = 0,
+    spin = 0,
+    rise = 0
+  return {
+    now: s,
+    get speed() {
+      return hypot(speed, rise)
+    },
+    // How far it is above the snow.
+    above: () => s.y - world.height(s.x, s.z),
+    step(dt, { ahead = 0, turn: round = 0, up = 0 }) {
+      const want = ahead * (ahead > 0 ? FAST : SLOW)
+      speed += (want - speed) * ease(ahead ? 0.8 : 1.3, dt)
+      spin += (round * ROUND - spin) * ease(3.5, dt)
+      s.yaw += spin * dt
+      const [x, z] = play(s.x + speed * sin(s.yaw) * dt, s.z + speed * cos(s.yaw) * dt),
+        went = hypot(x - s.x, z - s.z)
+      // At the edge of the map it stands still, and does not only seem to.
+      if (went < abs(speed) * dt * 0.3) speed *= 1 - ease(5, dt)
+      s.x = x
+      s.z = z
+      // The ground under it and what is coming. The faster it is, the sooner it begins to climb.
+      const ground = world.height(x, z),
+        way = Math.sign(speed)
+      let floor = ground + (world.clear?.(x, z, ROOM) ?? true ? 0.05 : WOOD),
+        climb = up * CLIMB
+      for (const t of [0.6, 1.3, 2.2, 3.2]) {
+        const d = abs(speed) * t,
+          over = world.height(x + way * d * sin(s.yaw), z + way * d * cos(s.yaw)) + min(8, d * 0.25) - s.y
+        if (d > 4) climb = max(climb, over / t)
+      }
+      if (s.y < floor + 6 && climb < 0) climb = max(climb, -1.2 - 1.6 * max(0, s.y - floor)) // gently for the last bit
+      if (s.y > ground + HIGH) climb = min(climb, 0)
+      rise += (climb - rise) * ease(climb > rise ? 4 : 2.6, dt)
+      s.y += rise * dt
+      if (s.y < floor) {
+        s.y += (floor - s.y) * (floor - s.y > 3 ? ease(4, dt) : 1)
+        s.y = max(s.y, ground + 0.05)
+        rise = max(0, rise)
+      }
+      s.pitch += (0.3 * (want - speed) / FAST + 0.16 * (speed / FAST) - s.pitch) * ease(3, dt)
+      s.bank += (-0.42 * (spin / ROUND) * min(1, 0.25 + abs(speed) / FAST) - s.bank) * ease(3, dt)
+      return s
+    },
   }
 }
 // Whether somebody who stands at `p` would want to be fetched: they are well below where they were set down, or a long way from it.
