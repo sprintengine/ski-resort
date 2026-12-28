@@ -88,6 +88,13 @@ export function onBlock(b, { x, z }) {
     Z = b.z + (m.turned ? b.deep - v : v - b.deep)
   return [X, b.height(X, Z), Z]
 }
+// The other way round: the place on the map that is at a spot of the block.
+export function offBlock(b, X, Z) {
+  const { model: m } = AREAS.find((a) => a.id === b.id),
+    u = m.turned ? b.half - (X - b.x) : X - b.x + b.half,
+    v = m.turned ? b.deep - (Z - b.z) : Z - b.z + b.deep
+  return { x: m.x + (u / 2 / b.deep) * m.size, z: m.z + (v / 2 / b.deep) * m.size }
+}
 // How far a spot is outside a block, or less than nothing when it is inside.
 const outside = (b, x, z) => {
   const u = Math.abs(x - b.x) - b.half + ROUND,

@@ -100,6 +100,7 @@ import { chatter, pubsOf } from './pubs.js'
 import * as night from './night.js'
 import { floodlights } from './floodlights.js'
 import { helicopter } from './heli.js'
+import { alight, called, steep } from './land.js'
 import { wants } from './flight.js'
 import { DROPS } from './drops.js'
 import { loaded } from './loading.js'
@@ -1063,7 +1064,19 @@ const spots = places(area(), world.about, planned),
   // The helicopter also lands where no lift goes. Nobody has to find those places first, and they do not count as found.
   beyond = (DROPS[area().id] || []).map((d) => ({ ...d, id: `heli:${d.x}:${d.z}`, kind: 'heli', of: [] })),
   lonely = !!area().wild,
-  landings = lonely ? spots : beyond
+  // On the map of the helicopter they are the first, and all other summits come after them.
+  tops = (lonely ? spots : beyond).map((p) => ({ ...p, kind: 'heli' }))
+// Whether somebody can ski there.
+const inPlay = (x, z) => (world.play ? world.play(x, z).every((v, i) => v === [x, z][i]) : Math.max(Math.abs(x), Math.abs(z)) < 900) && !(area().sea && world.height(x, z) < 1)
+for (const p of world.about?.places || [])
+  if (p.kind === 'peak' && inPlay(p.x, p.z) && !tops.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 250)) tops.push({ id: `heli:${p.x}:${p.z}`, name: p.name, x: p.x, z: p.z, kind: 'summit', of: [] })
+// Any other spot on it, or nothing where nobody can ski. `top` is one of those above when it was that which was chosen.
+const dropAt = (x, z, top) => {
+  ;[x, z] = world.play ? world.play(x, z) : [clamp(x, -900, 900), clamp(z, -900, 900)]
+  if (area().sea && world.coarse(x, z) < 1) return null
+  if (top?.kind === 'heli') return { ...top, of: [], free: true, chosen: true }
+  return { id: `heli:${Math.round(x)}:${Math.round(z)}`, name: top?.name || called(tops, { x, z }), x, z, kind: 'heli', of: [], free: true }
+}
 if (!WIDE) {
   const [x, z] = world.runs[1].pts[6] // clear of the signs at the top
   Object.assign(
@@ -1180,6 +1193,8 @@ const goTo = (place) =>
   spots.includes(place) && !trek.knows(place)
     ? Promise.resolve(false)
     : carry(place.x, place.z, () => {
+        // Only now is the real ground there.
+        if (place.free && !place.chosen) place = { ...place, ...alight(world, place, inPlay) }
         standAt(place)
         cameTo(place)
         if (place.kind === 'heli') flyIn(place)
@@ -1192,7 +1207,7 @@ function flyIn(place) {
   heli.land({ x: me.p.x, z: me.p.z, yaw: place.yaw || 0 }, () => lonely && trek.arrived(place))
 }
 // It fetches you from wherever you have come to, and brings you back to where it set you down.
-const flownTo = () => (lonely ? lastTop() : nearest(beyond, lastTop().x, lastTop().z, 30)),
+const flownTo = () => (lonely || /^heli:/.test(lastTop().id) ? lastTop() : null),
   canCall = () => {
     const top = playing && !race.on && flownTo()
     return !!top && wants(me.p, { ...top, y: world.height(top.x, top.z) })
@@ -1893,8 +1908,16 @@ addEventListener('keyup', (e) => release(keys.release(e.code)))
 addEventListener('blur', letGo)
 // The map of the mountain. Any place on it can be chosen, and you wait where you are until it is closed. A lift goes on, and so does
 // the day.
-let map = null
+let map = null,
+  dropping = false // whether it is there to choose where the helicopter goes
 const credit = $('#model small').textContent // the page lets go of the model once play begins
+// The same model for the helicopter. All of it can be seen, whatever has been found, and it can be put down anywhere.
+function dropMap() {
+  if (map) toggleMap()
+  dropping = true
+  toggleMap()
+  dropping = false
+}
 function toggleMap() {
   if (map) {
     const { el, model, shut } = map
@@ -1918,9 +1941,11 @@ function toggleMap() {
   const el = document.createElement('div'),
     stage = document.createElement('div'),
     row = document.createElement('p'),
+    drop = dropping,
     mine = (map = { el, model: null, covers: false })
   mine.shut = pad.screen({
-    stops: () => [...row.children],
+    stops: () => [...(drop && !trip.el.hidden ? [trip.button] : []), ...row.children],
+    ...(drop && { roam: (x, y) => mine.model?.roam(x, y) }),
     back: toggleMap,
     look: (x, y, nearer) => mine.model?.spin(-x, y, nearer),
     jump: (x, y) => !!mine.model?.jump(x, y),
@@ -1933,7 +1958,8 @@ function toggleMap() {
     go: goTo,
     facts: (p) => ({
       height: WIDE ? world.about.base + world.height(p.x, p.z) : 0,
-      runs: runsFrom(world.named || world.runs, p),
+      runs: p.free ? [] : runsFrom(world.named || world.runs, p),
+      note: p.free && steep(world.coarse || world.height, p.x, p.z) > 0.7 && 'Steep, so it lands as near as it can',
     }),
   })
   for (const [icon, text, f] of [
@@ -1949,6 +1975,8 @@ function toggleMap() {
     ],
     ['mountain', 'Another mountain', () => location.assign(location.pathname)],
   ]) {
+    if (drop && /top|records/.test(icon)) continue
+
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'disc'
@@ -1957,8 +1985,19 @@ function toggleMap() {
     b.onclick = f
     row.append(b)
   }
-  if (!free()) el.append(trek.title())
-  $('#icons').classList.remove('new')
+  if (drop) {
+    el.append(
+      Object.assign(document.createElement('div'), {
+        className: 'how',
+        textContent: pad.on
+          ? 'Move the helicopter to wherever you want to ski'
+          : hand || touch.on
+            ? 'Tap anywhere, or drag the helicopter'
+            : 'Click anywhere, or drag the helicopter',
+      }),
+    )
+  } else if (!free()) el.append(trek.title())
+  if (!drop) $('#icons').classList.remove('new')
   el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
@@ -1975,9 +2014,15 @@ function toggleMap() {
       m.model(stage, {
         only: area().id,
         you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
-        places: [...spots, ...beyond],
-        ...(!free() && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
-        chosen: trip.show,
+        places: drop ? tops : [...spots, ...beyond],
+        ...(drop && { drop: dropAt, begin: tops.reduce((a, b) => (Math.hypot(b.x - here().x, b.z - here().z) < Math.hypot(a.x - here().x, a.z - here().z) ? b : a)) }),
+        ...(!drop &&
+          !free() && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
+        chosen(p) {
+          trip.show(p)
+          // Enter and the space bar set off, whatever was pressed last.
+          if (drop && !row.contains(document.activeElement)) trip.button.focus({ preventScroll: true })
+        },
         go: goTo,
         others: () =>
           [...friends.values()]
@@ -1990,6 +2035,7 @@ function toggleMap() {
       mine.model = model
       model.show()
       stage.style.opacity = 1
+      if (drop) trip.button.focus({ preventScroll: true })
     })
     .catch((e) => {
       console.error(e)
@@ -2177,32 +2223,6 @@ async function invite() {
   await together(myName)
   joining = false
 }
-// The page of the menu with everywhere that the helicopter goes, the highest first.
-const flights = () => {
-  const about = document.createElement('p')
-  about.textContent = lonely
-    ? 'It takes you up from anywhere, and sets you down on whichever top you choose.'
-    : 'It sets you down where no lift goes, above snow that nobody has combed. When you stop further down, you can call it again.'
-  const all = document.createElement('div')
-  all.className = 'flights'
-  all.append(
-    ...landings
-      .map((p) => ({ p, high: Math.round((world.about?.base || 0) + (world.coarse || world.height)(p.x, p.z)) }))
-      .sort((a, b) => b.high - a.high)
-      .map(({ p, high }) => {
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.className = 'press'
-        b.textContent = WIDE ? `${p.name}, ${high.toLocaleString('en')} m` : p.name
-        b.onclick = () => {
-          pause.close()
-          goTo(p)
-        }
-        return b
-      }),
-  )
-  return [about, all]
-}
 const pause = menu({
   head: () => ({ title: net ? 'Menu' : 'Paused', note: net ? 'The others ski on.' : '', now: outside() }),
   entries: () =>
@@ -2210,7 +2230,7 @@ const pause = menu({
       { text: 'Back to skiing', place: 'big' },
       race.on && { text: 'Give up this run', place: 'big', does: () => race.end('gone') },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
-      landings.length && { text: 'Helicopter', icon: 'heli', place: 'big', does: () => pause.page('Helicopter', flights), stays: true },
+      { text: 'Helicopter', icon: 'heli', place: 'big', does: dropMap },
       { text: 'Map', place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       { text: 'Settings', place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: 'Take a photo', icon: 'camera', does: togglePhoto },

@@ -255,9 +255,12 @@ in the settings, under **Game**, changes between the two in the middle of the ga
 
 ## The helicopter
 
-**Helicopter** in the menu lists the places where it sets you down, on tops and passes that no lift goes to. The snow there is nobody's
-run. The same places are yellow diamonds on the map, also on one that is still blank. When you stop well below the place that it brought you
-to, **E** calls it back. It needs open snow to land on. **E** also skips a flight.
+**Helicopter** in the menu opens the model of the mountains with a helicopter on it. Click anywhere, drag it, or move it with **W A S D** or the
+left stick, and **Drop in here** takes you there: onto any summit, ridge or open slope that is on the map. Drag the mountains to turn and tilt
+them, and scroll to come nearer. White triangles are the summits, and yellow diamonds are places that are known to be good for landing, which are
+also on the map. Where the ground is too steep or full of trees it lands as near as it can, see `public/land.js`. It flies in from behind, looking
+the way that you are going to ski, and the view does not swing round. When you stop well below the place that it brought you to, **E** calls it
+back. It needs open snow to land on. **E** also skips a flight.
 
 **Slieve Donard** has no lifts at all, so there the helicopter is the only way up. It is the Mourne Mountains in Northern Ireland under more
 snow than they have ever had, from Slieve Meelmore down to Newcastle and the Irish Sea. The coloured lines on its map are ways down that were

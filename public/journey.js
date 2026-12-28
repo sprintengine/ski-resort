@@ -19,14 +19,14 @@ export function tripCard({ facts, go }) {
   let place = null
   button.onclick = () => place && go(place)
   return {
-    el,
+    ...{ el, button },
     show(p) {
       place = p
       el.hidden = !p
       if (!p) return
-      const { height, runs = [] } = facts(p)
+      const { height, runs = [], note } = facts(p)
       name.textContent = p.name
-      button.replaceChildren(...(p.kind === 'heli' ? [drawn('heli'), 'Fly there'] : [drawn('ski'), 'Ski from here']))
+      button.replaceChildren(...(p.kind === 'heli' ? [drawn('heli'), p.free ? 'Drop in here' : 'Fly there'] : [drawn('ski'), 'Ski from here']))
       more.replaceChildren(
         ...(height ? [make('em', { textContent: `${Math.round(height).toLocaleString('en')} m` })] : []),
         ...runs.map((r) => {
@@ -34,6 +34,7 @@ export function tripCard({ facts, go }) {
           o.style.setProperty('--run', css(r.colour))
           return o
         }),
+        ...(note ? [make('em', { textContent: note })] : []),
       )
     },
   }
