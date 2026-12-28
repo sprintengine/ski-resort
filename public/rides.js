@@ -13,7 +13,7 @@ import * as queue from './queue.js'
 import { bracing, corral, gateway, HINGE, LIFTED, passes, raised, rope, seatAt } from './boarding.js'
 import { called, COME, needed, railway } from './railway.js'
 import { layRails } from './rails.js'
-import { climbs, lookUp } from './camera.js'
+import { climbs, lookUp, SEATS } from './camera.js'
 import * as R from './ropeway.js'
 import { track } from './tow.js'
 import { HALF, yards } from './yards.js'
@@ -1390,6 +1390,10 @@ export function rides(
     get on() {
       return on
     },
+    // How dark the page is while a leap takes you somewhere else.
+    get dark() {
+      return dark
+    },
     get riding() {
       return on?.mode === 'ride' || on?.mode === 'pull' || (on?.mode === 'leap' && !on.arrived)
     },
@@ -1541,7 +1545,8 @@ export function rides(
       me.p.copy(hero.position)
       return true
     },
-    // Moves the camera while you ride. `rig` keeps where it is.
+    // Moves the camera while you ride. `rig` keeps where it is. The answer names the camera, or is false while there is none. Each one stays on
+    // one side of you, because cuts.js goes from one to the next without swinging the view round.
     view(rig, me, dt) {
       if (!api.riding) return false
       const { eye, at, look } = rig,
@@ -1551,16 +1556,16 @@ export function rides(
         side = 1,
         about = 0.7,
         housed = 0,
-        dock
+        front = false
       if (on.mode === 'leap' || on.mode === 'pull') {
         rig.on = false
-        if (on.mode === 'leap') return true
+        if (on.mode === 'leap') return on.shot || 'leap'
         // The train pulls out past you, and you stay on the platform and watch it go.
         const s = on.station,
           [x, z] = s.put(M.PLATFORM.to + 7, DOCK.along - on.away * 7)
-        eye.lerp(V(x, max(world.height(x, z), s.foot) + 3.4, z), ease(1.2, dt))
-        at.lerp(body, ease(2.5, dt))
-        return true
+        eye.set(x, max(world.height(x, z), s.foot) + 3.4, z)
+        at.copy(body)
+        return (on.shot = 'platform')
       }
       if (kind === 'cable') {
         const { p } = on.lift.cabins[on.i],
@@ -1574,40 +1579,33 @@ export function rides(
         f = [p.fx * s, p.fz * s]
         side = p.side * s
         // It waits out in front of the house while people climb in, and backs away as the cabin comes out. On the way up it stays in
-        // front, where the valley is behind you, until shortly before the top. On the way down it soon goes round behind you.
-        about += 1.75 * (up ? 1 - smooth(0.78, 0.93, t) : 1 - smooth(0.05, 0.25, t))
+        // front, where the valley is behind you, until shortly before the top. On the way down it is soon behind you.
+        front = t < (up ? 0.85 : 0.15)
+        if (front) about += 1.75
         housed = 1 - smooth(8, 40, a)
-        dock = on.lift.ends[1 - on.trip.to].put(0, 0)
       } else {
         const c = on.lift.loop.carrier(on.i, ran(on.lift))
         f = [c.fx, c.fz]
       }
       const local = (u, v, y) => V(-f[1] * u + f[0] * v, y, f[0] * u + f[1] * v)
-      // From the side of a chair, as at home, and from further back for a cabin, so that the cliffs are in the picture too.
-      const [e, a, rate] = {
-        chair: [local(6.4, -1.6, 2.3), local(-1, 2.6, 0.5), 0.9],
-        drag: [local(3.4, -5, 2.4), local(-0.6, 5, 0.6), 0.9],
-        gondola: [local(6.6, -7, 3), local(-1.5, 5, 0.4), 0.7],
-        cable: [
-          local(side * 17 * sin(about), -17 * cos(about), 5),
-          local(-side * 3 * sin(about), 7 * cos(about), -1.4),
-          0.7 - 0.25 * housed,
-        ],
-      }[kind]
-      e.lerp(local(0, 13, 1.4), housed)
-      a.lerp(local(0, -5, 0.4), housed)
-      // At the beginning of the day there is nowhere for it to come from.
-      if (!on.eye) Object.assign(on, on.begins ? { eye: e.clone(), at: a.clone() } : { eye: eye.clone().sub(body), at: at.clone().sub(body) })
-      on.eye.lerp(e, ease(rate, dt))
-      on.at.lerp(a, ease(rate, dt))
+      // From behind a chair, a little to the side, and from further back for a cabin, so that the cliffs are in the picture too.
+      const [e, a] =
+        kind === 'cable'
+          ? [local(side * 17 * sin(about), -17 * cos(about), 5), local(-side * 3 * sin(about), 7 * cos(about), -1.4)]
+          : [local(...SEATS[kind].eye), local(...SEATS[kind].at)]
+      if (front) {
+        e.lerp(local(0, 13, 1.4), housed)
+        a.lerp(local(0, -5, 0.4), housed)
+      }
+      const shot = `${on.lift.id} ${front ? 'front' : 'back'}`
+      if (on.shot !== shot) Object.assign(on, { shot, eye: e.clone(), at: a.clone() })
+      on.eye.lerp(e, ease(0.6, dt))
+      on.at.lerp(a, ease(0.6, dt))
       rig.on = false
       const { yaw } = look,
         up = climbs(rig),
         turned = clamp(abs(yaw) + abs(up), 0, 1)
       eye.copy(on.eye)
-      // On its way from behind you to the front it goes round over the platform, and not through the cabin.
-      const near = 6 ** 2 - eye.x ** 2 - eye.z ** 2
-      if (dock && near > 0) eye.add(V(dock[0] - body.x, 0, dock[1] - body.z).setLength(sqrt(near)))
       eye.applyAxisAngle(UP, yaw).add(body)
       eye.y += up * (kind === 'cable' ? 16 : 8)
       // The snow lifts it at once, and lets it down gently, or it would drop with a jolt behind the edge of a cliff.
@@ -1618,7 +1616,7 @@ export function rides(
         .add(body)
       if (kind === 'cable') at.y += 1.2 * turned
       lookUp(rig)
-      return true
+      return shot
     },
     // What to say.
     hint(me) {

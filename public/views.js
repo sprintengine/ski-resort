@@ -1,5 +1,5 @@
-// The three ways to see yourself: from near, from further off, and from a drone that keeps the mountains in the picture. Going from the
-// drone to any other camera, or back, takes a moment, so that nobody loses sight of where they are.
+// The three ways to see yourself: from near, from further off, and from a drone that keeps the mountains in the picture. cuts.js
+// goes from the drone to any other camera, and back.
 import * as THREE from 'three'
 import { FAR, NEAR } from './camera.js'
 import { fly, newDrone, turn } from './drone.js'
@@ -20,7 +20,6 @@ settings.add({
   options: VIEWS,
   default: 'near',
 })
-const SWOOP = 0.9 // seconds from one camera to the other
 
 const drone = newDrone()
 export const view = {
@@ -46,47 +45,21 @@ export const view = {
   },
 }
 
-// Where the last picture was taken from, seen from the skier, and what the swoop began with.
-const was = { eye: V(), at: V(), fov: 60, body: V(), flown: false, left: 0, from: { eye: V(), at: V(), fov: 60 } },
-  out = { eye: V(), at: V(), fov: 60 },
+const out = { eye: V(), at: V(), fov: 60, flown: false },
+  last = V(), // where the skier was
   flying = V()
 // What the camera sees: `rig` is the camera behind the skier or of a ride, with its `fov`. `may` is whether the drone can fly now, and
-// `v` is how the skier moves.
+// `v` is how the skier moves. `flown` in the answer says whether it does.
 export function look(rig, fov, world, body, v, dt, yaw, peaks, may) {
-  const flown = may && view.now === 'drone'
+  out.flown = may && view.now === 'drone'
   // Whoever is suddenly somewhere else begins again there.
-  if (was.body.distanceTo(body) > 12) {
-    drone.on = false
-    was.left = 0
-    was.flown = flown
-  }
-  if (flown) fly(drone, world, body, flying.copy(v), dt, yaw, peaks)
+  if (last.distanceTo(body) > 12) drone.on = false
+  last.copy(body)
+  if (out.flown) fly(drone, world, body, flying.copy(v), dt, yaw, peaks)
   else drone.on = false
-  const from = flown ? drone : rig
+  const from = out.flown ? drone : rig
   out.eye.copy(from.eye)
   out.at.copy(from.at)
-  out.fov = flown ? drone.fov : fov
-  if (flown !== was.flown) {
-    was.left = SWOOP
-    was.from.eye.copy(was.eye)
-    was.from.at.copy(was.at)
-    was.from.fov = was.fov
-  }
-  was.left = Math.max(0, was.left - dt)
-  if (was.left) {
-    const t = was.left / SWOOP,
-      k = t * t * (3 - 2 * t) // how much is left of the old one
-    out.eye.lerp(was.from.eye.add(body), k)
-    out.at.lerp(was.from.at.add(body), k)
-    was.from.eye.sub(body)
-    was.from.at.sub(body)
-    out.fov += (was.from.fov - out.fov) * k
-    out.eye.y = Math.max(out.eye.y, world.height(out.eye.x, out.eye.z) + 1.2)
-  }
-  was.flown = flown
-  was.eye.copy(out.eye).sub(body)
-  was.at.copy(out.at).sub(body)
-  was.fov = out.fov
-  was.body.copy(body)
+  out.fov = out.flown ? drone.fov : fov
   return out
 }
