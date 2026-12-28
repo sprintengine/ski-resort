@@ -1533,7 +1533,7 @@ function hint(sec) {
   if (rides?.on) return touch.on && rides.riding ? '' : other
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
   if (dead) return ''
-  if (doll?.iced) return 'Turn gently on the ice, or wait until you are over it'
+  if (doll?.iced) return 'Lean over less on the ice, or wait until you are over it'
   if (doll?.rock && doll.age < 4) return 'Skis do not hold on bare rock'
   if (doll?.railed && doll.age < 4) return doll.railed === 'train' ? 'Trains do not stop for skiers' : 'Keep off the railway, and cross it only where there are boards'
   if (doll?.words && doll.age < 2.6) return doll.words
@@ -2907,8 +2907,6 @@ function frame(now) {
     const across = me.n.x * Math.cos(me.yaw) - me.n.z * Math.sin(me.yaw),
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
     look.roll += (clamp(lean * mix(0.85, 0.4, me.slip) + upright, -0.95, 0.95) - look.roll) * ease(9, dt)
-    // On ice you totter from side to side, more and more until you fall.
-    look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15) * dt * 60
     // The body faces wherever the player looks while the skis turn under it. The drone looks at the mountains by itself, so there it is
     // down the run. Whoever skis backwards looks over the shoulder on the inside of a long turn. A trick needs the whole body, and whoever
     // queues faces the way that they walk.

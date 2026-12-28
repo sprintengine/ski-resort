@@ -212,15 +212,17 @@ lift and any other place on the map. Yellow and black ropes hang where a run goe
 at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
-light blue patches are ice. Your skis slide away on them when you turn or brake, and the tails swing about. A gentle turn only slides. If you go on
-forcing a hard turn or a hard stop there, you fall.
+light blue patches are ice. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
+the side until you straighten up. If you go on forcing a hard turn or a hard stop there, you fall.
 
-There is only ice when it is cold and has not snowed: on the steepest parts of the runs, and at the bottom, on the roads and between the houses of
-the villages. The menu says what the snow is like, beside the time of day:
+Ice is snow that has melted and frozen again. It lies on the steepest parts of the runs, and at the bottom, on the roads and between the houses
+of the villages. The menu says what the snow is like, beside the time of day:
 
-- **Good snow** is as you know it, without any ice.
-- **Fresh snow** lies on everything after a snowfall. It is soft and a little slower. By noon it is skied in, and there is no ice on that day.
-- **Icy** is a clear cold morning, or late on a day without new snow. Runs are faster, edges and brakes hold less, and there is ice.
+- **Good snow** is as you know it.
+- **Soft snow** is a mild day around noon. The sun melts it, and it holds you back a little.
+- **Icy** is after such a day: from late in the afternoon through the evening, and most of all first thing in the morning, until the sun has been on
+  it. Runs are faster and edges and brakes hold less. A day that stays cold melts nothing, so it hardly gets icy.
+- **Fresh snow** lies on everything after a snowfall, and covers the ice. It is a little slower. By noon it is skied in.
 
 **Snow conditions** in the settings, under **Game**, keeps it one way. A timed run is always on good snow.
 

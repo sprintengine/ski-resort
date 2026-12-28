@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BALANCE, deepAt, newSkier, PACE, press, slipping, SOON, step, tapped, way } from '../public/ski.js'
+import { BALANCE, deepAt, newSkier, PACE, press, RIDE, slipping, SOON, step, tapped, way } from '../public/ski.js'
 import { build } from '../public/world.js'
 import { joints } from '../public/riders.js'
 import { facing, towardsView } from '../public/skier.js'
@@ -328,26 +328,42 @@ test('ice only counts against skis that ask something of it', () => {
   assert.ok(slipping(0.4, 1, false, 0, 0.1) < 0.2 && slipping(0.4, 0, true, 5, 0.1) < 0.2)
   assert.equal(slipping(0, 0.4, true, 5, 0.1), 0, 'the ragged edge is only snow')
 })
-test('on ice a gentle turn and a brake only slide, and a hard turn that is held falls', () => {
-  const ice = icy(3, 200)
-  for (const input of [{}, { tuck: true }]) assert.deepEqual([over(ice, input).slipped, over(ice, input).fell], [false, false])
-  for (const input of [{ turn: 0.45 }, { back: true }]) {
-    const { me, fell, slipped } = over(ice, input)
-    assert.ok(slipped && !fell, JSON.stringify(input))
-    assert.ok(me.v.length() > over(slope(0.5), input).me.v.length() + 1, 'and they find little hold')
-  }
+test('upright or leaning a little, skis hold on ice, and they slip only when somebody leans hard on them', () => {
+  const ice = icy(-9, 500)
+  for (const input of [{}, { tuck: true }, { back: true }, { turn: 0.15 }, { turn: -0.2 }])
+    assert.deepEqual([over(ice, input).slipped, over(ice, input).fell], [false, false], JSON.stringify(input))
+  assert.ok(!over(ice, (t) => ({ turn: t < 0.2 ? 0.45 : 0 })).slipped, 'a tap is no hard turn')
+  assert.ok(over(ice, { turn: 0.45 }).slipped && !over(ice, { turn: 0.45 }).fell, 'a full carve slips, and does not throw anybody')
   for (const input of [{ turn: -1 }, { back: true, turn: 1 }]) {
-    assert.ok(over(icy(-9, 200), input).fell, JSON.stringify(input))
+    assert.ok(over(ice, input).fell, JSON.stringify(input))
     assert.ok(!over(slope(0.5), input).fell)
   }
-  assert.ok(!over({ ...icy(-9, 500), ...slope(0.05), ice: () => 1 }, { turn: 1 }, 4, 5).fell, 'nobody falls when they are slow')
+  assert.ok(!over({ ...slope(0.05), ice: () => 1 }, { turn: 1 }, 4, 5).fell, 'nobody falls when they are slow')
+  assert.ok(over(ice, { back: true }).me.v.length() > over(slope(0.5), { back: true }).me.v.length() + 1, 'and a brake finds little hold')
 })
-test('on ice the skis swing out much further than the way goes', () => {
-  const aside = (world) => {
-    const { me } = over(world, { turn: 0.45 }, 1.2)
-    return Math.abs(wrapped(me.yaw - path(me)))
+test('nothing swings from side to side on ice by itself', () => {
+  for (const turn of [0, 0.2, 0.45]) {
+    let last = 0
+    const me = newSkier(0, 0, icy(-9, 500))
+    me.v.set(0, -6, 12)
+    for (let i = 0; i < 360; i++) {
+      const was = me.yaw
+      step(me, { turn, forward: false, back: false, tuck: false }, icy(-9, 500), 1 / 120)
+      const way = Math.sign(Math.round((me.yaw - was) * 1e5))
+      if (way) assert.ok(way === (last ||= way), `it swings back after ${i} steps of ${turn}`)
+    }
   }
-  assert.ok(aside(icy(-9, 500)) > aside(slope(0.5)) + 0.2)
+})
+test('sharper edges hold a harder turn on ice', () => {
+  const was = RIDE.ski.ice,
+    slips = (ice) => ((RIDE.ski.ice = ice), over(icy(-9, 500), { turn: 0.45 }).slipped)
+  try {
+    RIDE.ski.ice = 1.7
+    assert.ok(over(icy(-9, 500), { turn: 1 }).slipped, 'but no edge holds a hard skid')
+    assert.deepEqual([0.6, 1, 1.7].map(slips), [true, true, false])
+  } finally {
+    RIDE.ski.ice = was
+  }
 })
 test('straightening up in time saves you, and the skis run straight again', () => {
   const ice = icy(0.1, 500)
