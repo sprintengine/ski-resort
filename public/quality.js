@@ -10,6 +10,7 @@
 // older tracks are, see wear.js, `near` stretches how far away
 // their bodies are finely made, and `folds` is whether clothes have any. `houses` is how many metres away the finest shape of a house
 // ends, or 0 where it is never drawn.
+// `wilds` is how many grids of simple trees stand on the far slopes: one ends 2.4 km away, two at 4.8 km, and three at almost 10 km.
 // `phone` is for a device that is held in the hands, and for a computer that cannot do more. `dots` is the most of them in a picture, and
 // `spare` thins out the houses.
 // Nobody gets it by the graphics card. headroom.js does that, and climbs to `hand` where there is room.
@@ -24,13 +25,13 @@ export const QUALITY = {
   hand: { sharp: 0.9, least: 0.5, close: false, trees: 15, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
   low: { sharp: 1, least: 0.55, close: false, trees: 20, strokes: 170, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
   medium: { sharp: 1.25, least: 0.7, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500 },
-  high: { sharp: 1.5, least: 0.8, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, far: 550, flow: true },
-  very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, far: 650, fine: true, steady: true, flow: true, ...FULL },
-  ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, far: 1000, fine: true, steady: true, flow: true, ...FULL, cast: 4096, span: 320, thick: 1.5 },
+  high: { sharp: 1.5, least: 0.8, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, wilds: 1, far: 550, flow: true },
+  very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, wilds: 2, far: 650, fine: true, steady: true, flow: true, ...FULL },
+  ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, wilds: 3, far: 1000, fine: true, steady: true, flow: true, ...FULL, cast: 4096, span: 320, thick: 1.5 },
 }
 // What Ultra goes back to on a card that cannot draw it, even with the fewest dots.
-const { trees, strokes, near, houses, far } = QUALITY.very
-export const EASED = { trees, strokes, near, houses, far, many: 1, finest: 0, over: undefined, cast: FULL.cast, span: FULL.span }
+const { trees, strokes, near, houses, far, wilds } = QUALITY.very
+export const EASED = { trees, strokes, near, houses, far, wilds, many: 1, finest: 0, over: undefined, cast: FULL.cast, span: FULL.span }
 // What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
 export const LIGHTS = {
   auto: {},
@@ -57,7 +58,7 @@ export const guess = (card = '', touch = false) =>
 export const STEPS = ['low', 'medium', 'high', 'very', 'ultra']
 export const PARTS = {
   trees: { keys: ['trees', 'strokes', 'many', 'finest'] },
-  far: { keys: ['far'] },
+  far: { keys: ['far', 'wilds'] },
   houses: { keys: ['houses'] },
   people: { keys: ['near', 'live'] },
   tracks: { keys: ['tracks', 'worn'] },
