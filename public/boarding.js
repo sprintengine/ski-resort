@@ -277,7 +277,7 @@ export function gateway(scene, height, lanes, chair) {
         scene.add(o)
         near.push(o)
       }
-    line(1, 0.5, out_, RED, many > 2 ? across_ : a.ahead)
+    line(1, 0.5, out_, RED, across_)
     line(0, 0.5, out_, GREEN)
     sign(1, out_ + 0.8, 0.3, 'Wait here', '#c8371f', way(2))
     sign(0, -out_ - 0.8, 1, 'Get on here', '#23845a', way(1))

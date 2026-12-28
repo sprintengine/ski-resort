@@ -322,7 +322,7 @@ export function lanes(way, queue) {
       pts = [
         // They stand beside a cabin, one behind the other, and step in through its door.
         way.kind === 'gondola' ? put(BESIDE + 0.1 * side, LOAD - 0.45 * side) : put(2.9 + its.seat, way.kind === 'chair' ? LOAD + STANDS : LOAD),
-        size === FOUR ? atLine(its, put(2.9, LOAD + STANDS), put(...line), middle[0]) : put(line[0] + its.seat, line[1]),
+        way.kind === 'gondola' ? put(line[0] + its.seat, line[1]) : atLine(its, put(2.9, way.kind === 'chair' ? LOAD + STANDS : LOAD), put(...line), middle[0]),
         ...sides(middle, side * size.lane),
       ],
       far = measure(pts)
