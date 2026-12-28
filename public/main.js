@@ -241,14 +241,14 @@ let tierNow = '' // the name of the quality that is drawn
 export function enrich(name, strokes) {
   climbing = hand && (!name || name === 'auto')
   const step = headroom.LADDER[room?.at],
-    { cast, deep } = quality || {}
+    { cast, deep, ice } = quality || {}
   tierNow = climbing ? step.tier : name && name !== 'auto' ? name : guess(card(), hand)
   quality = choice(tierNow, strokes, settings.get('graphics.light'), picks())
   // Its dots are so small that it has to have more of them to be sharp, and that nobody can see how thick the paint is.
   if (hand) Object.assign(quality, { fine: false, relief: 0, sharp: quality.sharp * DENSE, least: quality.least * DENSE })
   Object.assign(quality, tried)
   paint.rich(quality)
-  if (cast !== quality.cast || deep !== quality.deep) flat?.again()
+  if (cast !== quality.cast || deep !== quality.deep || ice !== quality.ice) flat?.again()
   if (!quality.steady) tripod?.drop()
   film?.drop(quality)
   others?.limit(quality.tracks)

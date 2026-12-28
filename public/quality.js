@@ -19,7 +19,8 @@ const FULL = { relief: 2, rays: 1, cast: 2048, span: 150 }
 // spills over from what is bright. Some more are only for whoever chooses them, because not everybody likes them: `dof` is sharp at one distance only,
 // `motion` smears what goes past, `fringe` bends the colours apart, `film` has a grain, `crisp` makes every edge clearer, `flare` is the sun in the glass of the
 // lens, and `grade` is one of GRADES there. `deep` lets light seep through the snow, see paint.js, and `aniso` is how many looks the card takes at a stroke that lies flat.
-const LOOKS = { vignette: true, ao: true, bloom: true, deep: true }
+// `ice` makes ice clear, with cracks inside and the sky on top, see ice.js.
+const LOOKS = { vignette: true, ao: true, bloom: true, deep: true, ice: true }
 // `relief` is how much depth the paint has: 1 lights its ridges, and 2 lets it throw shadows as well. `rays` is whether the sun
 // throws beams through the haze, and `cast` is how many dots wide the picture is that gives the shadows of trees and houses a shape.
 // `span` is how many metres of the ground that picture covers, with you in the middle, and `thick` is how high the ridges of the paint are.
@@ -29,8 +30,8 @@ export const QUALITY = {
   phone: { sharp: 1, least: 0.5, close: false, trees: 11, strokes: 100, live: 3, tracks: 400, worn: 512, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
   hand: { sharp: 0.9, least: 0.5, close: false, trees: 15, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
   low: { sharp: 1, least: 0.55, close: false, trees: 20, strokes: 170, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
-  medium: { sharp: 1.25, least: 0.7, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500, vignette: true },
-  high: { sharp: 1.5, least: 0.8, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, wilds: 1, far: 550, flow: true, vignette: true },
+  medium: { sharp: 1.25, least: 0.7, close: true, trees: 28, strokes: 200, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500, vignette: true, ice: true },
+  high: { sharp: 1.5, least: 0.8, close: true, trees: 34, strokes: 220, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, wilds: 1, far: 550, flow: true, vignette: true, ice: true },
   very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, wilds: 2, far: 650, fine: true, steady: true, flow: true, aniso: 4, ...LOOKS, ...FULL },
   ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, wilds: 3, far: 1000, fine: true, steady: true, flow: true, aniso: 8, ...LOOKS, ...FULL, cast: 4096, span: 320, thick: 1.5 },
 }
@@ -74,6 +75,7 @@ export const PARTS = {
   aniso: { of: 'aniso', from: [2, 4, 8, 16] },
   paint: { on: { relief: 2, thick: 1.5 } },
   deep: { on: { deep: true } },
+  ice: { on: { ice: true } },
   ao: { on: { ao: true } },
   rays: { on: { rays: 1 } },
   flow: { on: { flow: true } },

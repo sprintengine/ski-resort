@@ -76,6 +76,7 @@ for (const [group, ...rows] of [
     ['ao', 'Ambient occlusion', 'Soft shade where things meet, such as a tree and the snow.'],
     ['rays', 'Volumetric lighting', 'Sunbeams in the haze between the mountains.'],
     ['deep', 'Subsurface scattering', 'Light seeps into the snow, so its shadows have a soft blue glow.'],
+    ['ice', 'Ice reflections', 'Ice is clear, with cracks inside, and the sky and the sun shine in it.'],
   ],
   [
     'World detail',
