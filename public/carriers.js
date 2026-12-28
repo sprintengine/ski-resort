@@ -319,13 +319,11 @@ export function chair(barred = true) {
 // Only the side of a cushion that people see, or its strokes would show through what is behind it. `way` points away from that.
 function facing(g, way) {
   const n = g.attributes.normal,
-    ix = [...g.index.array],
-    keep = []
-  for (let i = 0; i < ix.length; i += 3) {
-    const t = ix.slice(i, i + 3)
-    if (t.some((k) => n.getX(k) * way[0] + n.getY(k) * way[1] + n.getZ(k) * way[2] < 0.15)) keep.push(...t)
+    keep = Array.from({ length: n.count / 3 }, (_, i) => i).filter((i) => [0, 1, 2].some((k) => n.getX(3 * i + k) * way[0] + n.getY(3 * i + k) * way[1] + n.getZ(3 * i + k) * way[2] < 0.15))
+  for (const [name, a] of Object.entries(g.attributes)) {
+    const many = 3 * a.itemSize
+    g.setAttribute(name, new THREE.BufferAttribute(Float32Array.from(keep.flatMap((i) => [...a.array.slice(i * many, (i + 1) * many)])), a.itemSize))
   }
-  g.setIndex(keep)
   return g
 }
 // The bar over their knees, with a rest for the skis that hangs from its middle.

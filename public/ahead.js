@@ -20,7 +20,7 @@ export const GAME = ['main.js', 'world.js', 'frost.js', 'glaze.js', 'solids.js',
   'courses.js', 'course.js', 'gates.js', 'race.js', 'ghost.js', 'feats.js', 'ledger.js', 'book.js', 'records.js',
   'journey.js', 'journal.js', 'album.js', 'challenges.js', 'subjects.js', 'errands.js', 'folk.js', 'guest.js',
   'jobs.js', 'people.js', 'talk.js', 'explorer.js', 'easel.js', 'found.js', 'hidden.js', 'bars.js', 'floodlights.js',
-  'teacher.js', 'hamlet.js', 'ropes.js', 'boarding.js', 'break.js', 'homing.js', 'rails.js', 'stone.js',
+  'teacher.js', 'primer.js', 'hamlet.js', 'ropes.js', 'boarding.js', 'break.js', 'homing.js', 'rails.js', 'stone.js',
   'carriers.js', 'liftie.js']
 
 const saving = () => !!globalThis.navigator?.connection?.saveData // somebody pays for every bit of it

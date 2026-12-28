@@ -1048,6 +1048,29 @@ export function rides(
     }
     return false
   }
+  // Whoever begins their day where a chairlift ends comes up on it, and is off after a few seconds. The answer is whether there is one
+  // that runs, within `near` metres of them.
+  function arrive(me, at, near = 40) {
+    sec = at
+    const l = lifts
+      .filter((l) => l.kind === 'chair' && !halted(l) && ran(l) > l.loop.rides)
+      .map((l) => ({ l, d: hypot(l.ends[1].x - me.p.x, l.ends[1].z - me.p.z) }))
+      .sort((a, b) => a.d - b.d)
+      .find(({ d }) => d < near)?.l
+    if (on || !l) return false
+    const left = (c) => l.loop.rides - c.since,
+      { i, c } = Array.from({ length: l.loop.n }, (_, i) => ({ i, c: l.loop.carrier(i, ran(l)) }))
+        .filter(({ c }) => c.up && left(c) > ARRIVES)
+        .sort((a, b) => left(a.c) - left(b.c))[0]
+    crowd(l)
+    // Beside a stranger if there is one, but not on their lap.
+    const side = [1, -1].find((side) => !l.seats[side > 0 ? 1 : 0].has(c.ticket) && !taken.has(`${l.id} ${i} ${side > 0 ? 1 : 0}`)) || 1
+    still(me)
+    me.p.set(c.x, c.y, c.z)
+    me.v.set(0, 0, 0)
+    on = { mode: 'ride', lift: l, i, side, seat: side * queue.SEAT, begins: true }
+    return true
+  }
   // A place on one of the next chairs, or a train if none is coming.
   function waits() {
     const { lift: l, station: s } = on
@@ -1120,7 +1143,8 @@ export function rides(
     }
   }
   // You step off, and ski to where you can choose.
-  const CALM = 3, // seconds after that in which the view does not make up its mind for one run
+  const ARRIVES = 8, // seconds at least that somebody still sits there whose day begins on a chair, so that the bar is seen going up
+    CALM = 3, // seconds after that in which the view does not make up its mind for one run
     TELLS = 9 // and for how long the runs are named, from the moment that you step off
   let view = null, // where to look once you are free
     choice = null
@@ -1403,6 +1427,7 @@ export function rides(
       dark = 0
     },
     enter,
+    arrive,
     step,
     // Draws everything as it is at `at` seconds, seen from `eye`.
     update(at, eye, dt) {
@@ -1541,7 +1566,8 @@ export function rides(
       }[kind]
       e.lerp(local(0, 13, 1.4), housed)
       a.lerp(local(0, -5, 0.4), housed)
-      if (!on.eye) Object.assign(on, { eye: eye.clone().sub(body), at: at.clone().sub(body) })
+      // At the beginning of the day there is nowhere for it to come from.
+      if (!on.eye) Object.assign(on, on.begins ? { eye: e.clone(), at: a.clone() } : { eye: eye.clone().sub(body), at: at.clone().sub(body) })
       on.eye.lerp(e, ease(rate, dt))
       on.at.lerp(a, ease(rate, dt))
       rig.on = false
