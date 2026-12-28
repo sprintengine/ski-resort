@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BESIDE, flight, pad, wants } from '../public/flight.js'
+import { BESIDE, flight, pad, pilot, settling, wants } from '../public/flight.js'
 
 const { abs, atan2, cos, hypot, max, sin } = Math
 const flat = { height: () => 100 },
@@ -74,4 +74,52 @@ test('it is only offered to somebody who has come down some way', () => {
   assert.ok(!wants({ x: 30, y: 790, z: 0 }, top))
   assert.ok(wants({ x: 300, y: 600, z: 0 }, top))
   assert.ok(wants({ x: 900, y: 780, z: 0 }, top))
+})
+
+const fly = (world, begin, wish, time) => {
+  const h = pilot(world, begin)
+  let was = { ...h.now }
+  for (let t = 0; t < time; t += 1 / 60) {
+    h.step(1 / 60, wish(t, h))
+    const { x, y, z, yaw } = h.now
+    assert.ok(y >= world.height(x, z), `in the ground at ${t}`)
+    assert.ok(hypot(x - was.x, z - was.z) < 1 && abs(y - was.y) < 1.2 && off(yaw, was.yaw) < 0.03, `a jump at ${t}`)
+    was = { ...h.now }
+  }
+  return h
+}
+test('somebody can fly it: forwards, round, up and down, and it hovers when they let go', () => {
+  const begin = { x: 0, y: 160, z: 0, yaw: 0 }
+  assert.ok(fly(flat, begin, () => ({ ahead: 1 }), 10).now.z > 250)
+  assert.ok(fly(flat, begin, () => ({ turn: 1 }), 3).now.yaw > 1)
+  assert.ok(fly(flat, begin, () => ({ up: 1 }), 4).now.y > 200)
+  const down = fly(flat, begin, () => ({ up: -1 }), 15)
+  assert.ok(down.above() < 0.2 && down.speed < 1)
+  const still = fly(flat, begin, (t) => ({ ahead: t < 3 ? 1 : 0 }), 12)
+  assert.ok(still.speed < 0.2 && abs(still.now.y - 160) < 3)
+})
+test('it climbs over a mountain by itself, stays above trees, and does not leave the map', () => {
+  const wall = { height: (x, z) => 100 + 400 * Math.min(1, max(0, (z - 200) / 350)) }
+  assert.ok(fly(wall, { x: 0, y: 120, z: 0, yaw: 0 }, () => ({ ahead: 1 }), 30).now.y > 495)
+  assert.ok(fly({ ...flat, clear: () => false }, { x: 0, y: 160, z: 0, yaw: 0 }, () => ({ up: -1 }), 15).above() > 14)
+  const edge = fly(flat, { x: 0, y: 160, z: 0, yaw: 0 }, () => ({ ahead: 1 }), 40)
+  assert.ok(edge.now.z <= 900 && edge.speed < 30)
+})
+test('it comes down beside the skier without turning round', () => {
+  for (const world of [flat, hill])
+    for (const [x, z, y] of [[0, 0, 101], [60, 40, 190], [-150, 90, 300]]) {
+      const from = { x, z, y, yaw: 1.2, pitch: 0.1, bank: -0.2 },
+        s = settling(world, from, { x: 5, z: 8 })
+      let was = s.at(0)
+      assert.ok(hypot(was.x - x, was.y - y, was.z - z) < 1e-9)
+      for (let t = 0; t < s.gone; t += 1 / 60) {
+        const h = s.at(t)
+        assert.ok(h.y > world.height(h.x, h.z) - 0.01, `under the ground at ${t}`)
+        assert.ok(hypot(h.x - was.x, h.z - was.z) < 4 && abs(h.y - was.y) < 2)
+        if (t < s.out) assert.equal(h.yaw, 1.2)
+        was = h
+      }
+      const down = s.at(s.there)
+      assert.ok(abs(hypot(down.x - 5, down.z - 8) - BESIDE) < 1e-9)
+    }
 })

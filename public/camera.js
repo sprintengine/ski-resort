@@ -21,7 +21,7 @@ export const SEATS = {
 }
 // How far round to the side of whoever is about to get on it is, as an angle. Each looks about the same way as on the ride, so that the view
 // does not turn when that begins.
-export const BESIDE = { chair: 1, drag: 0.38, gondola: 0.38 }
+export const SIDES = { chair: 1, drag: 0.38, gondola: 0.38 }
 // How fast the camera goes along to the side with you. Whoever makes one turn after another would sway the whole picture from side to side, and
 // that is what makes people sick, so it lets you go a little way out of the middle first.
 const LOOSE = 1.5,

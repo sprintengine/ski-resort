@@ -66,7 +66,7 @@ import { BREAK, fill, HELICOPTER, MENU } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
-import { BESIDE, chase, clear, climbs, drag, lookUp, newRig, SEATS } from './camera.js'
+import { chase, clear, climbs, drag, lookUp, newRig, SEATS, SIDES } from './camera.js'
 import { cross, forget, newCuts } from './cuts.js'
 import { summits } from './drone.js'
 import { look as through, view } from './views.js'
@@ -103,7 +103,8 @@ import { chatter, pubsOf } from './pubs.js'
 import * as night from './night.js'
 import { floodlights } from './floodlights.js'
 import { helicopter } from './heli.js'
-import { wants } from './flight.js'
+import { alight, called, steep } from './land.js'
+import { BESIDE, wants } from './flight.js'
 import { DROPS } from './drops.js'
 import { loaded } from './loading.js'
 import { stone } from './stone.js'
@@ -1066,7 +1067,19 @@ const spots = places(area(), world.about, planned),
   // The helicopter also lands where no lift goes. Nobody has to find those places first, and they do not count as found.
   beyond = (DROPS[area().id] || []).map((d) => ({ ...d, id: `heli:${d.x}:${d.z}`, kind: 'heli', of: [] })),
   lonely = !!area().wild,
-  landings = lonely ? spots : beyond
+  // On the map of the helicopter they are the first, and all other summits come after them.
+  tops = (lonely ? spots : beyond).map((p) => ({ ...p, kind: 'heli' }))
+// Whether somebody can ski there.
+const inPlay = (x, z) => (world.play ? world.play(x, z).every((v, i) => v === [x, z][i]) : Math.max(Math.abs(x), Math.abs(z)) < 900) && !(area().sea && world.height(x, z) < 1)
+for (const p of world.about?.places || [])
+  if (p.kind === 'peak' && inPlay(p.x, p.z) && !tops.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 250)) tops.push({ id: `heli:${p.x}:${p.z}`, name: p.name, x: p.x, z: p.z, kind: 'summit', of: [] })
+// Any other spot on it, or nothing where nobody can ski. `top` is one of those above when it was that which was chosen.
+const dropAt = (x, z, top) => {
+  ;[x, z] = world.play ? world.play(x, z) : [clamp(x, -900, 900), clamp(z, -900, 900)]
+  if (area().sea && world.coarse(x, z) < 1) return null
+  if (top?.kind === 'heli') return { ...top, of: [], free: true, chosen: true }
+  return { id: `heli:${Math.round(x)}:${Math.round(z)}`, name: top?.name || called(tops, { x, z }), x, z, kind: 'heli', of: [], free: true }
+}
 if (!WIDE) {
   const [x, z] = world.runs[1].pts[6] // clear of the signs at the top
   Object.assign(
@@ -1183,6 +1196,8 @@ const goTo = (place) =>
   spots.includes(place) && !trek.knows(place)
     ? Promise.resolve(false)
     : carry(place.x, place.z, () => {
+        // Only now is the real ground there.
+        if (place.free && !place.chosen) place = { ...place, ...alight(world, place, inPlay) }
         standAt(place)
         cameTo(place)
         if (place.kind === 'heli') flyIn(place)
@@ -1194,17 +1209,73 @@ function flyIn(place) {
   me.v.set(0, 0, 0)
   heli.land({ x: me.p.x, z: me.p.z, yaw: place.yaw || 0 }, () => lonely && trek.arrived(place))
 }
-// It fetches you from wherever you have come to, and brings you back to where it set you down.
-const flownTo = () => (lonely ? lastTop() : nearest(beyond, lastTop().x, lastTop().z, 30)),
+// What you ask it for while you fly it yourself. Nothing, while something lies over the game, so that it stays where it is.
+function steering() {
+  if (map || pause.on || glass.on || leaving || primer) return {}
+  const by = (a, b) => (key[a] ? 1 : 0) - (key[b] ? 1 : 0),
+    stick = pad.on ? pad : touch.on ? touch : { x: 0, y: 0 },
+    clean = (v) => (Math.abs(v) < 0.15 ? 0 : clamp(v, -1, 1))
+  return {
+    ahead: clean(by('KeyW', 'KeyS') - stick.y),
+    turn: clean(by('KeyA', 'KeyD') - stick.x),
+    up: clean((key.Space ? 1 : 0) - (key.ShiftLeft || key.ShiftRight ? 1 : 0) + (pad.on ? pad.zoom : 0)),
+  }
+}
+// Hands it to you, over `place`, or where it has just taken you up.
+function takeOver(place) {
+  letGo()
+  // From a little way behind it, so that you see where you were going.
+  const yaw = place?.yaw || 0,
+    [x, z] = place ? [place.x - 170 * Math.sin(yaw), place.z - 170 * Math.cos(yaw)] : []
+  heli.fly(steering, place && { x, z, yaw, y: Math.max(world.height(x, z), world.height(place.x, place.z)) + 45 })
+  tell(touch.on ? HELICOPTER.touch : '', touch.on ? 9e3 : 0)
+}
+// The same trip as `goTo`, but you do the flying.
+const flyTo = (place) =>
+  carry(place.x, place.z, () => {
+    if (!place.chosen) place = { ...place, ...alight(world, place, inPlay) }
+    standAt(place)
+    me.v.set(0, 0, 0)
+    takeOver(place)
+  })
+// Lets it land on the best snow below, or right where it hovers when it is `down` already.
+function touchDown(down = false) {
+  const { now: h } = heli.hands,
+    at = down ? { x: h.x + BESIDE * Math.cos(h.yaw), z: h.z - BESIDE * Math.sin(h.yaw) } : alight(world, h, (x, z) => inPlay(x, z) && (!WIDE || world.sure(x, z)))
+  if (!inPlay(at.x, at.z) || (WIDE && !world.sure(at.x, at.z)) || steep(world.height, at.x, at.z) > 1.3) return tell(HELICOPTER.tooSteep)
+  const spot = { ...at, yaw: h.yaw }
+  heli.settle(spot, () => {
+    // The view stays as it is until they have made up their mind where to go.
+    steady = { gaze: spot.yaw, until: performance.now() + 4000 }
+    const place = { id: `heli:${Math.round(spot.x)}:${Math.round(spot.z)}`, name: called(tops, spot), ...spot }
+    if (lonely) trek.arrived(place)
+    cameTo(place)
+  })
+  Object.assign(me, newSkier(spot.x, spot.z, world), { yaw: spot.yaw })
+  rig.mid.copy(me.p)
+  path = newTrail()
+  letGo()
+}
+// Your own place is where it is, so that the ground comes along.
+function aboard() {
+  const { hands } = heli
+  if (!hands) return
+  const { x, y, z, yaw } = hands.now
+  me.p.set(x, y, z)
+  me.v.set(0, 0, 0)
+  me.yaw = yaw
+  if (hands.above() < 0.5 && hands.speed < 3 && steering().up < 0) touchDown(true)
+}
+// It fetches you from wherever you have come to, and then you fly it.
+const flownTo = () => (lonely || /^heli:/.test(lastTop().id) ? lastTop() : null),
   canCall = () => {
     const top = playing && !race.on && flownTo()
     return !!top && wants(me.p, { ...top, y: world.height(top.x, top.z) })
   }
 function callIn() {
-  const top = { ...flownTo(), kind: 'heli' }
   letGo()
   me.v.set(0, 0, 0)
-  if (!heli.fetch({ x: me.p.x, z: me.p.z, yaw: me.yaw }, () => goTo(top).then((there) => there || heli.drop())))
+  if (!heli.fetch({ x: me.p.x, z: me.p.z, yaw: me.yaw }, () => takeOver()))
     tell('There is no room for the helicopter to land here. Go on to somewhere open')
 }
 use.offer('helicopter', {
@@ -1686,6 +1757,12 @@ const say = (h) => {
 const atLift = () => built && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {
   const other = rides?.hint(me)
+  if (heli.hands && performance.now() > notice.until)
+    return touch.on
+      ? ''
+      : pad.on
+        ? fill(HELICOPTER.pad, { up: pad.names.rt, down: pad.names.lt, land: pad.names.a })
+        : HELICOPTER.keys
   if (heli.on) return performance.now() < notice.until ? notice.text : touch.on ? '' : 'Press <b>E</b> to skip the flight'
   if (rides?.on) return touch.on && rides.riding ? '' : other
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
@@ -1883,7 +1960,7 @@ settings.on(['camera.speed', 'camera.invert', 'camera.mirror'], () => {
 const turnView = (yaw, up) => view.turn(yaw) || drag(rig, yaw, up)
 // The mouse looks round by itself, unless something with buttons is in front of the game.
 const mouselook = mouse(canvas, {
-  may: () => playing && settings.get('camera.mouse') && !photo && !waits(false) && !board?.on && !rides?.asks,
+  may: () => playing && settings.get('camera.mouse') && !photo && (!waits(false) || (!!heli.hands && !map && !pause.on && !leaving)) && !board?.on && !rides?.asks,
   turn: (x, y) => turnView(-x * 0.003 * swing.yaw, y * 0.0024 * swing.up),
   // Friends play on while one of them is in another window, and so does the game.
   out: () => (document.hasFocus() || !net) && pause.open(),
@@ -1914,8 +1991,16 @@ addEventListener('keyup', (e) => release(keys.release(e.code)))
 addEventListener('blur', letGo)
 // The map of the mountain. Any place on it can be chosen, and you wait where you are until it is closed. A lift goes on, and so does
 // the day.
-let map = null
+let map = null,
+  dropping = false // whether it is there to choose where the helicopter goes
 const credit = $('#model small').textContent // the page lets go of the model once play begins
+// The same model for the helicopter. All of it can be seen, whatever has been found, and it can be put down anywhere.
+function dropMap() {
+  if (map) toggleMap()
+  dropping = true
+  toggleMap()
+  dropping = false
+}
 function toggleMap() {
   if (map) {
     const { el, model, shut } = map
@@ -1939,9 +2024,11 @@ function toggleMap() {
   const el = document.createElement('div'),
     stage = document.createElement('div'),
     row = document.createElement('p'),
+    drop = dropping,
     mine = (map = { el, model: null, covers: false })
   mine.shut = pad.screen({
-    stops: () => [...row.children],
+    stops: () => [...(drop && !trip.el.hidden ? [trip.button, trip.other] : []), ...row.children],
+    ...(drop && { roam: (x, y) => mine.model?.roam(x, y) }),
     back: toggleMap,
     look: (x, y, nearer) => mine.model?.spin(-x, y, nearer),
     jump: (x, y) => !!mine.model?.jump(x, y),
@@ -1952,9 +2039,11 @@ function toggleMap() {
   stage.append(document.createElement('canvas'), Object.assign(document.createElement('small'), { textContent: credit }))
   const trip = tripCard({
     go: goTo,
+    ...(drop && { fly: flyTo }),
     facts: (p) => ({
       height: WIDE ? world.about.base + world.height(p.x, p.z) : 0,
-      runs: runsFrom(world.named || world.runs, p),
+      runs: p.free ? [] : runsFrom(world.named || world.runs, p),
+      note: p.free && steep(world.coarse || world.height, p.x, p.z) > 0.7 && HELICOPTER.steep,
     }),
   })
   for (const [icon, text, f] of [
@@ -1970,6 +2059,8 @@ function toggleMap() {
     ],
     ['mountain', 'Another mountain', () => location.assign(location.pathname)],
   ]) {
+    if (drop && /top|records/.test(icon)) continue
+
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'disc'
@@ -1978,8 +2069,15 @@ function toggleMap() {
     b.onclick = f
     row.append(b)
   }
-  if (!free()) el.append(trek.title())
-  $('#icons').classList.remove('new')
+  if (drop) {
+    el.append(
+      Object.assign(document.createElement('div'), {
+        className: 'how',
+        textContent: HELICOPTER.pick[pad.on ? 'pad' : hand || touch.on ? 'touch' : 'keys'],
+      }),
+    )
+  } else if (!free()) el.append(trek.title())
+  if (!drop) $('#icons').classList.remove('new')
   el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
@@ -1996,9 +2094,15 @@ function toggleMap() {
       m.model(stage, {
         only: area().id,
         you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
-        places: [...spots, ...beyond],
-        ...(!free() && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
-        chosen: trip.show,
+        places: drop ? tops : [...spots, ...beyond],
+        ...(drop && { drop: dropAt, begin: tops.reduce((a, b) => (Math.hypot(b.x - here().x, b.z - here().z) < Math.hypot(a.x - here().x, a.z - here().z) ? b : a)) }),
+        ...(!drop &&
+          !free() && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
+        chosen(p) {
+          trip.show(p)
+          // Enter and the space bar set off, whatever was pressed last.
+          if (drop && !row.contains(document.activeElement)) trip.button.focus({ preventScroll: true })
+        },
         go: goTo,
         others: () =>
           [...friends.values()]
@@ -2011,6 +2115,7 @@ function toggleMap() {
       mine.model = model
       model.show()
       stage.style.opacity = 1
+      if (drop) trip.button.focus({ preventScroll: true })
     })
     .catch((e) => {
       console.error(e)
@@ -2198,32 +2303,6 @@ async function invite() {
   await together(myName)
   joining = false
 }
-// The page of the menu with everywhere that the helicopter goes, the highest first.
-const flights = () => {
-  const about = document.createElement('p')
-  about.textContent = lonely
-    ? HELICOPTER.anywhere
-    : HELICOPTER.offPiste
-  const all = document.createElement('div')
-  all.className = 'flights'
-  all.append(
-    ...landings
-      .map((p) => ({ p, high: Math.round((world.about?.base || 0) + (world.coarse || world.height)(p.x, p.z)) }))
-      .sort((a, b) => b.high - a.high)
-      .map(({ p, high }) => {
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.className = 'press'
-        b.textContent = WIDE ? `${p.name}, ${high.toLocaleString('en')} m` : p.name
-        b.onclick = () => {
-          pause.close()
-          goTo(p)
-        }
-        return b
-      }),
-  )
-  return [about, all]
-}
 const pause = menu({
   head: () => ({ title: net ? MENU.title : MENU.paused, note: net ? MENU.notPaused : '', now: outside() }),
   entries: () =>
@@ -2231,7 +2310,7 @@ const pause = menu({
       { text: MENU.resume, place: 'big' },
       race.on && { text: MENU.quitRun, place: 'big', does: () => race.end('gone') },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
-      landings.length && { text: MENU.helicopter, icon: 'heli', place: 'big', does: () => pause.page(MENU.helicopter, flights), stays: true },
+      { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
       { text: MENU.map, place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       { text: MENU.settings, place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: MENU.photo, icon: 'camera', does: togglePhoto },
@@ -2403,7 +2482,7 @@ async function begin(name) {
   }
   glass.awake(true)
   intro = performance.now() + 8e3
-  const hello = lonely ? 'There are no lifts here, so the helicopter brings you up. When you stop further down, you can call it again' : !free() && trek.welcome(first)
+  const hello = lonely ? 'There are no lifts here, so the helicopter brings you up. When you stop further down, you can call it and fly it yourself' : !free() && trek.welcome(first)
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()
@@ -2904,6 +2983,16 @@ input.during('photo', {
   },
 })
 // The helicopter has you like a lift does, so a thumb and a pad have their button for skipping it.
+input.during('fly', {
+  when: () => !!heli.hands,
+  press(code) {
+    if (code === 'KeyE') touchDown()
+    else if (code === 'Escape') pause.open()
+    else if (code === 'KeyM') dropMap()
+    else if (code === 'KeyN') quiet()
+    else key[code] = true
+  },
+})
 input.during('ride', {
   when: () => heli.on,
   press(code) {
@@ -3104,7 +3193,10 @@ function frame(now) {
     }
   }
   if (area().sea && !doll && !me.air && !fate && !leaving && me.p.y < WET) swim()
-  if (!pause.on && !primer) heli.step(dt, cam.position)
+  if (!pause.on && !primer) {
+    heli.step(dt, cam.position)
+    aboard()
+  }
   boom(dt)
   clash.step(dt, sec)
   balls.step(dt, sec)
@@ -3253,7 +3345,8 @@ function frame(now) {
   news.show(now, race.told)
   if (!map?.covers) draw()
   if (!playing) return // a test can ask for frames before play begins
-  write('#speed', !settings.get('game.speed') || heli.on || ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
+  if (heli.hands) write('#speed', !settings.get('game.speed') ? '' : `${Math.round(heli.hands.speed * 3.6)}<small>km/h</small>`)
+  else write('#speed', !settings.get('game.speed') || heli.on || ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
   // A moment to say what has been discovered: on the snow and in nobody's way.
   trek.step(
     dt,
@@ -3393,17 +3486,18 @@ function aim(body, speed, dt) {
       queues = wait || (rides?.on?.lift?.loop && rides.on),
       soon = queues?.mode === 'lane' && queues.s < 6 && (wait ? 'chair' : queues.lift.kind), // how they are about to go up
       arm = soon
-        ? { ...view.arm, room: 5, beside: BESIDE[soon] }
+        ? { ...view.arm, room: 5, beside: SIDES[soon] }
         : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
+    if (heli.gaze !== undefined) Object.assign(rig, { yaw: heli.gaze, turn: 0, gather: 0 })
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
-    else chase(rig, body, yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
+    else chase(rig, body, heli.gaze ?? yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
   }
   loose &&= chased
   const calm = settings.get('camera.calm')
   fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * ease(3, dt)
   shade += ((calm && !photo && !ride && !rides?.riding ? THREE.MathUtils.smoothstep(speed, 6, 20) : 0) - shade) * ease(1.5, dt)
   if (Math.abs(shade - shaded) > 0.01 || (!calm && shaded)) edges.style.opacity = shaded = calm ? shade : 0
-  const seen = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased),
+  const seen = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased && !heli.on),
     { eye, at } = seen
   if (photo) {
     const { lens: l } = photo
@@ -3426,8 +3520,9 @@ function aim(body, speed, dt) {
   cam.position.copy(eye)
   cam.lookAt(at)
   cam.fov = seen.fov
-  // The view never swings round from one camera to another. The one in your hand and the helicopter's go their own way.
-  if (photo || heli.on || shot) forget(cuts)
+  // The view never swings round from one camera to another. The one in your hand goes its own way, and the helicopter's
+  // begins and ends as the one behind the skier.
+  if (photo || shot) forget(cuts)
   else {
     const key = errands.with ? `with ${errands.with.id}` : carried || (ride ? 'chair' : seen.flown ? 'drone' : rig.beside ? 'seat' : 'skier')
     cross(cuts, key, seen, body, dt, rides?.dark > 0.9 || !!leaving)
@@ -3573,6 +3668,7 @@ window.G = {
   machines: () => machines,
   heli,
   beyond,
+  callIn,
   rig,
   crowd,
   present: () => present,

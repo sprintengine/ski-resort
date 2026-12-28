@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
 import { downhill } from '../public/along.js'
-import { BESIDE, chase, drag, FAR, NEAR, newRig, SEATS } from '../public/camera.js'
+import { SIDES, chase, drag, FAR, NEAR, newRig, SEATS } from '../public/camera.js'
 
 const hill = (x, z) => -z * 0.35
 // Skis along a path at 60 frames a second, and says how the camera moved.
@@ -109,7 +109,7 @@ test('it is beside whoever is about to sit down on a lift at once, and does not 
   for (const view of [NEAR, FAR]) {
     wait({ ...view, over: 1.9 }, 4)
     // The wheel and the next chair are up to 4.3 m to the side of the rope, and that is 2.9 m from the middle of the seat.
-    const eye = wait({ ...view, room: 5, beside: BESIDE.chair }, 3)
+    const eye = wait({ ...view, room: 5, beside: SIDES.chair }, 3)
     assert.ok(Math.abs(eye.x) > 3.5 && eye.z < 0, `${eye.x} ${eye.z}`)
     assert.ok(Math.abs(wait({ ...view }, 4).x) < 0.1)
   }
@@ -177,6 +177,6 @@ test('whoever aims a snowball can point at people up and down the slope, and the
 test('whoever is about to get on is seen from about the same side as on the ride', () => {
   for (const [kind, { eye, at }] of Object.entries(SEATS)) {
     const yaw = Math.atan2(eye[0] - at[0], at[1] - eye[1])
-    assert.ok(Math.abs(yaw - BESIDE[kind]) < 0.1, `${kind}: ${yaw}`)
+    assert.ok(Math.abs(yaw - SIDES[kind]) < 0.1, `${kind}: ${yaw}`)
   }
 })
