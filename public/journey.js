@@ -2,7 +2,7 @@
 // choice that you have after a cliff. main.js says what each of them does.
 import { drawn } from './glyphs.js'
 import { pad } from './pads.js'
-import { MOUNTAIN } from './text.js'
+import { HELICOPTER, MOUNTAIN } from './text.js'
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
   o.append(...inside.filter(Boolean))
@@ -10,24 +10,27 @@ const make = (tag, props = {}, ...inside) => {
 }
 const css = (c) => (c ? `rgb(${c.map((v) => Math.round(v * 255)).join()})` : '#8a7fa8')
 
-// A place on the map. `facts(place)` gives its height in metres and the runs from there, and `go(place)` sets off.
-export function tripCard({ facts, go }) {
+// A place on the map. `facts(place)` gives its height in metres and the runs from there, and `go(place)` sets off. With `fly(place)` there is
+// a second button for whoever wants to be the pilot.
+export function tripCard({ facts, go, fly }) {
   const name = make('b'),
     more = make('span'),
     button = make('button', { type: 'button' }),
-    el = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), button)
+    other = fly && make('button', { type: 'button', className: 'other', textContent: HELICOPTER.fly }),
+    el = make('div', { className: 'trip', hidden: true }, make('div', {}, name, more), make('div', { className: 'goes' }, button, other))
   el.setAttribute('role', 'status')
   let place = null
   button.onclick = () => place && go(place)
+  if (other) other.onclick = () => place && fly(place)
   return {
-    el,
+    ...{ el, button, other },
     show(p) {
       place = p
       el.hidden = !p
       if (!p) return
-      const { height, runs = [] } = facts(p)
+      const { height, runs = [], note } = facts(p)
       name.textContent = p.name
-      button.replaceChildren(...(p.kind === 'heli' ? [drawn('heli'), MOUNTAIN.fly] : [drawn('ski'), MOUNTAIN.go]))
+      button.replaceChildren(...(p.kind === 'heli' ? [drawn('heli'), p.free ? HELICOPTER.drop : MOUNTAIN.fly] : [drawn('ski'), MOUNTAIN.go]))
       more.replaceChildren(
         ...(height ? [make('em', { textContent: `${Math.round(height).toLocaleString('en')} m` })] : []),
         ...runs.map((r) => {
@@ -35,6 +38,7 @@ export function tripCard({ facts, go }) {
           o.style.setProperty('--run', css(r.colour))
           return o
         }),
+        ...(note ? [make('em', { textContent: note })] : []),
       )
     },
   }

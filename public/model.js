@@ -2,7 +2,8 @@
 // nothing moves. You come to it from the globe, see globe.js, and it is the map while you ski.
 import * as THREE from 'three'
 import { AREAS, summit } from './areas.js'
-import { hit, onBlock } from './carve.js'
+import { hit, offBlock, onBlock } from './carve.js'
+import { drawn as glyph } from './glyphs.js'
 import { pad } from './pads.js'
 import { picker, lastTime, remember } from './picker.js'
 import { towards } from './places.js'
@@ -119,7 +120,8 @@ export function beside({ x, y, w, h }, taken, screen, was = 0) {
 // mountain `map.only` that shows where `map.you()` is. It has `map.places` on it, except those that `map.knows(place)` says no to. Once
 // `map.sheet` is the paper of explorer mode, see sheet.js, and `map.marks()` lists what is drawn on it with a pencil, as { x, z, kind, name }.
 // Once one of them is chosen `map.chosen(place)` hears of it, and `map.go(place)` when it is chosen a second time. `map.others()` are the
-// friends to show.
+// friends to show. With `map.drop(x, z)` there is a helicopter on it that can be put down anywhere: that says what the place is called there, in
+// the same form as those in `map.places`, or nothing where nobody can go. `map.begin` is where it stands first.
 export async function model(el, map, pick) {
   const upright = () => (el.clientWidth || innerWidth) < (el.clientHeight || innerHeight)
   const text = await pick?.text // the shape of the land, if the globe has fetched it already
@@ -193,10 +195,14 @@ export async function model(el, map, pick) {
     }
     o.onblur = () => node === n && !flight && light(close)
     // This is from the keyboard, a game pad or a screen reader. The others are heard below.
-    o.onclick = (e) => e.detail === 0 && (!map || chosen === n ? go(mine(), n) : choose(n))
+    o.onclick = (e) => e.detail === 0 && (!map || chosen === n || flag?.at === n ? go(mine(), n) : choose(n))
     el.append(o)
     return n
   }
+  // What the helicopter goes to. It is one of the places like the others, but it moves.
+  let flag = null,
+    towed = null // how far beside its foot it was taken hold of, while it is dragged
+  const roams = { x: 0, y: 0 } // the same from the stick of a pad
   const you = map && el.appendChild(Object.assign(document.createElement('i'), { className: 'you' }))
   // The Tab key comes to the places on a map in the order of how far they are from you.
   {
@@ -205,6 +211,36 @@ export async function model(el, map, pick) {
       off = (p) => Math.hypot(p.x - from.x, p.z - from.z),
       starts = map ? [...map.places].sort((a, b) => off(a) - off(b)) : AREAS.find((a) => a.id === id).starts
     for (const start of starts) nodes.push(dot(id, start, () => blocks[0]))
+  }
+  if (map?.drop) {
+    flag = dot(blocks[0].id, { ...map.begin, kind: 'flag' }, () => blocks[0])
+    flag.o.append(glyph('heli'))
+    flag.o.tabIndex = -1 // the arrows and the button of the card do for the keyboard what it does for a hand
+    nodes.push(flag)
+  }
+  // Puts the helicopter on a spot of the model, or at one of the places. The answer says whether it can be there.
+  function stand(p, n = null) {
+    const start = n ? map.drop(n.start.x, n.start.z, n.start) : p && map.drop(...Object.values(offBlock(blocks[0], p[0], p[2])))
+    if (!start) return false
+    flag.start = start
+    flag.p = onBlock(blocks[0], start)
+    flag.at = n
+    flag.o.firstChild.textContent = start.name
+    chosen = flag
+    flag.o.classList.add('chosen')
+    map.chosen?.(start)
+    wake()
+    return true
+  }
+  // The map moves along when it would leave the picture.
+  function along() {
+    if (reach >= whole) return
+    const far = Math.hypot(flag.p[0] - centre.x, flag.p[2] - centre.z),
+      over = far - reach * 0.55
+    if (over <= 0) return
+    centre.x += ((flag.p[0] - centre.x) * over) / far
+    centre.z += ((flag.p[2] - centre.z) * over) / far
+    round()
   }
   // The name of the mountain, with its numbers.
   const title = words && Object.assign(document.createElement('div'), { className: 'mountain' })
@@ -277,6 +313,7 @@ export async function model(el, map, pick) {
   }
   let chosen = null // the place on a map that the next press goes to
   function choose(n) {
+    if (flag) return void (n && n !== flag && stand(null, n))
     chosen = n
     for (const k of nodes) k.o.classList.toggle('chosen', k === n)
     map?.chosen?.(n ? n.start : null)
@@ -379,8 +416,8 @@ export async function model(el, map, pick) {
   }
   // The pixels that are kept free above and below the mountains, for the names and the card.
   function room() {
-    if (map) return { over: NAMES, under: NAMES }
     const short = (el.clientHeight || innerHeight) <= 500
+    if (map) return !flag || short ? { over: NAMES, under: NAMES } : { over: NAMES + 50, under: NAMES + 40 }
     return short ? { over: 72, under: 94 } : { over: 112, under: 122 }
   }
   const target = new THREE.Vector3()
@@ -626,6 +663,17 @@ export async function model(el, map, pick) {
       view.yaw += step
       owed -= step
       busy = !!(view.spin || view.tip || owed)
+      if (flag) {
+        const x = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + roams.x,
+          y = (keys.has('s') ? 1 : 0) - (keys.has('w') ? 1 : 0) + roams.y
+        if (x || y) {
+          const by = Math.min(reach, 1.2) * 0.45 * dt,
+            [c, s] = [Math.cos(view.yaw), Math.sin(view.yaw)]
+          stand([flag.p[0] + (x * c + y * s) * by, 0, flag.p[2] + (y * c - x * s) * by])
+          along()
+          busy = true
+        }
+      }
       const nearer = (keys.has('+') ? 1 : 0) - (keys.has('-') ? 1 : 0) + push.in
       if (nearer) {
         zoom(Math.exp(-1.6 * nearer * dt))
@@ -683,7 +731,7 @@ export async function model(el, map, pick) {
   }
 
   function go(b, n = null) {
-    if (map) return void (n && open && map.go?.(n.start))
+    if (map) return void (n && open && map.go?.((flag || n).start))
     if (flight || !open || !b) return
     n ||= favourite(b)
     coming = null
@@ -731,6 +779,12 @@ export async function model(el, map, pick) {
     aimed =
       (!map && nodes.find((n) => n.o === e.target || n.o === e.target.parentNode)) || // on a map they overlap, so the nearest counts
       near(e.clientX, e.clientY, touch ? (close ? 40 : NEAR.touch) : NEAR.mouse)
+    towed = null
+    if (flag && (aimed === flag || e.target.closest?.('.flag'))) {
+      const box = el.getBoundingClientRect()
+      aimed = flag
+      towed = { x: flag.x + box.x - e.clientX, y: flag.y + box.y - e.clientY }
+    }
     const friend = e.target.closest?.('.friend')
     if (friend) aimed = friend.close()
     again = !!aimed && !friend && chosen === aimed
@@ -747,7 +801,11 @@ export async function model(el, map, pick) {
       return
     }
     const by = finger.move(e)
-    if (by) {
+    if (by && towed) {
+      const to = ground(e.clientX + towed.x, e.clientY + towed.y)
+      if (to && stand(to)) along()
+    } else if (by) {
+      if (flag) view.up = clamp(view.up + by.dy * pull(e.pointerType).turn, 0.25, 1.15)
       if (e.pointerType !== 'mouse') light(null)
       coming = null
       owed -= by.dx * pull(e.pointerType).turn
@@ -765,6 +823,13 @@ export async function model(el, map, pick) {
         return
       }
       if (!was || flight) return
+      if (towed && !was.press) return void (towed = null)
+      if (flag && was.press) {
+        if (aimed === flag) go(null, flag)
+        else if (aimed) choose(aimed)
+        else stand(ground(e.clientX, e.clientY))
+        return
+      }
       if (map && was.press) {
         if (aimed && again) go(null, aimed)
         else choose(aimed)
@@ -813,13 +878,25 @@ export async function model(el, map, pick) {
         return go(close, chosen)
       }
     }
+    if (flag && open && /^(Enter|Space)$/.test(e.code) && !e.repeat && !document.activeElement?.closest('button')) {
+      e.preventDefault()
+      return go(null, flag)
+    }
+    const steer = flag && open && { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' }[e.code]
+    if (steer && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      keys.add(steer)
+      return wake()
+    }
     if (!open || flight || !/^Arrow/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey) return
     e.preventDefault()
     coming = null
     keys.add(e.key)
     wake()
   })
-  on(window, 'keyup', (e) => keys.delete(NEARER[e.key] || e.key))
+  on(window, 'keyup', (e) => {
+    keys.delete(NEARER[e.key] || e.key)
+    keys.delete({ KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' }[e.code])
+  })
   on(window, 'blur', () => keys.clear())
   const lookAt = () => {
     look()
@@ -833,7 +910,7 @@ export async function model(el, map, pick) {
     whole = Math.hypot(b.half, b.deep) * 1.02
     least = Math.min(whole, CLOSE[0] * unit)
     if (!reach) {
-      reach = Math.min(whole, CLOSE[1] * unit)
+      reach = flag ? whole : Math.min(whole, CLOSE[1] * unit)
       if (reach > whole * 0.75) reach = whole
       ;[centre.x, , centre.z] = onBlock(b, map.you())
     }
@@ -918,8 +995,15 @@ export async function model(el, map, pick) {
         place()
         draw()
       }
+      if (flag && !flag.start.free) stand(null, nodes.find((n) => n.start === map.begin))
       name()
       mark()
+      wake()
+    },
+    // Moves the helicopter about, from -1 to 1 to the right and towards you.
+    roam(x, y) {
+      if (!x && !y && !roams.x && !roams.y) return
+      Object.assign(roams, { x, y })
       wake()
     },
     // It keeps everything, for when somebody comes back to it.

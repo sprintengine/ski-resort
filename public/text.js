@@ -201,8 +201,18 @@ export const MENU = {
 
 // The page of the helicopter.
 export const HELICOPTER = {
-  anywhere: 'Choose a mountain top. The helicopter picks you up wherever you are.',
-  offPiste: 'Choose a landing spot. The helicopter flies to deep snow that the lifts don’t reach. You can call it again when you stop further down.',
+  // on the model where you choose a spot
+  pick: { keys: 'Click anywhere, or drag the helicopter', touch: 'Tap anywhere, or drag the helicopter', pad: 'Move the helicopter to where you want to ski' },
+  drop: 'Drop in here',
+  fly: 'Fly it yourself',
+  steep: 'Steep, so it lands as near as it can',
+  near: 'Near {name}',
+  open: 'Open snow',
+  // while you fly it
+  keys: '<b>W A S D</b> to fly, <b>Space</b> to go up and <b>Shift</b> to go down. <b>E</b> to land',
+  pad: '<b>Left stick</b> to fly, <b>{up}</b> to go up and <b>{down}</b> to go down. <b>{land}</b> to land',
+  touch: 'Fly with the stick. Go down to the snow, or press Land',
+  tooSteep: 'You can’t land here. Fly to flatter snow',
 }
 
 // The page where you skip time.
@@ -277,6 +287,9 @@ export const BUTTONS = {
   grab: 'Grab',
   shape: 'Grab, tapped twice',
   skip: 'Skip',
+  rise: 'Up',
+  sink: 'Down',
+  land: 'Land',
   leave: 'Leave',
   use: 'Use',
   ball: 'Snowball',
@@ -399,7 +412,7 @@ export const HINTS = {
 
   // The helicopter.
   noLanding: 'The helicopter can’t land here. Move to a more open place.',
-  offPiste: 'There are no lifts on this mountain. A helicopter takes you to the top. You can call it again when you stop further down.',
+  offPiste: 'There are no lifts on this mountain. A helicopter takes you to the top. When you stop further down, you can call it again and fly it yourself.',
 
   // Skiing with others.
   full: 'The shared mountain is full, so you are skiing alone',

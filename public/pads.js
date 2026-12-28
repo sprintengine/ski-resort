@@ -115,6 +115,7 @@ input.names = pad.names
 //   jump(x, y)   there are places on it besides the buttons, as on a map. The stick goes from one to the next, and back up to the
 //             buttons when there is none that way. The answer says whether there was one.
 //   look(x, y, nearer)   the right stick, and the triggers, on every frame, from -1 to 1
+//   roam(x, y)   the left stick, on every frame, for something that is moved about. Only the cross goes from button to button then.
 //   also      what any other button does, such as { view() {}, y() {} }
 const screens = []
 function screen(o) {
@@ -148,6 +149,7 @@ function drop() {
   rim = 0
   Object.assign(pad, REST)
   front()?.look?.(0, 0)
+  front()?.roam?.(0, 0)
 }
 const wayOf = way // `work` has a way of its own
 function work(s, now, hit, fresh) {
@@ -157,7 +159,12 @@ function work(s, now, hit, fresh) {
     { held } = now
   let way = '',
     there = i >= 0 // whether something is chosen
-  if (s.jump) {
+  if (s.roam) {
+    s.roam(now.x, now.y)
+    const to = (held.right || held.down ? 1 : 0) - (held.left || held.up ? 1 : 0)
+    way = to ? String(to) : ''
+    if (i >= 0 && to && way !== moved) go(list[(i + to + list.length) % list.length])
+  } else if (s.jump) {
     const far = Math.hypot(now.x, now.y) > 0.6,
       x = (far && now.x) || (held.right ? 1 : 0) - (held.left ? 1 : 0),
       y = (far && now.y) || (held.down ? 1 : 0) - (held.up ? 1 : 0),

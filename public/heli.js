@@ -1,7 +1,7 @@
 // The helicopter that takes people up where there is no lift. It brings a skier to a place and flies off, or comes when it is called and
 // takes them away. The flying itself is in flight.js.
 import * as THREE from 'three'
-import { BESIDE, DOOR, flight } from './flight.js'
+import { BESIDE, DOOR, flight, pilot, settling } from './flight.js'
 import { beam, box, brushed, model, pillow, pipe, place, sheet } from './shapes.js'
 import { shadowOf, tint } from './paint.js'
 const RED = 'e2502f',
@@ -119,7 +119,12 @@ export function helicopter(scene, world, { puff }) {
     now = null, // the flight, with `t`, how long it has gone on, and what to do when somebody has been brought or taken
     holds = false,
     near = 0,
-    loose = 0
+    loose = 0,
+    hands = null, // the helicopter while the player flies it themselves
+    wish = {}, // what they ask it for
+    gaze = 0, // the way that the view looks then, which follows slowly
+    aside = 0, // and how far it is beside the machine
+    wheel = 0 // how far the rotor has turned
   const eye = V(), // of the camera in the air
     aim = V(),
     way = V(), // that the view looks in
@@ -155,12 +160,12 @@ export function helicopter(scene, world, { puff }) {
   // The place of the camera at `t`. `to` and `at` are where it would be behind the skier on the snow. In the air it goes along behind the
   // helicopter and looks the same way as there, because a view that swings round makes people feel sick. So all that it does is to come nearer.
   function watch(t, to, at) {
-    const { pad, there, call } = now,
+    const { there, call } = now,
       h = now.at(t),
-      land = call ? 1 - smooth(now.out, now.end, t) : smooth(there - 5, now.out, t)
+      land = hands ? 0 : call ? 1 - smooth(now.out, now.end, t) : smooth(there - (now.near ?? 5), now.out, t)
     way.copy(at).sub(to).setY(0).normalize()
     // It is as far to the side of it as the skier is going to stand.
-    eye.set(h.x - 17 * way.x + BESIDE * pad.side * way.z, h.y + 5.6, h.z - 17 * way.z - BESIDE * pad.side * way.x)
+    eye.set(h.x - 17 * way.x + aside * way.z, h.y + 5.6, h.z - 17 * way.z - aside * way.x)
     aim.copy(eye).addScaledVector(way, 26).y -= 4
     // Whoever waits for it steps back a little, to have it in the picture.
     const more = call ? 7 * smooth(0, 2, t) : 0
@@ -172,6 +177,7 @@ export function helicopter(scene, world, { puff }) {
     made()
     now = { ...plan, t: 0, done }
     holds = true
+    hands = null
   }
   const api = {
     // Whether it has the player: they fly, or stand and wait for it.
@@ -183,21 +189,51 @@ export function helicopter(scene, world, { puff }) {
       return near
     },
     // Brings somebody to a place on which they stand already. `done()` is called when they are on the snow.
-    land: (spot, done) => start(flight(world, spot), done),
+    land(spot, done) {
+      start(flight(world, spot), done)
+      aside = BESIDE * now.pad.side
+    },
     // Fetches somebody from where they are, and calls `done()` once it is on its way. False when it cannot land there.
     fetch(spot, done) {
       const plan = flight(world, spot, { call: true })
-      if (plan) start(plan, done)
+      if (plan) {
+        start(plan, done)
+        aside = BESIDE * plan.pad.side
+      }
       return !!plan
+    },
+    // Hands it to the player, in the air at `begin`, or from where it has just taken them up. `steer()` says what they ask for, see `pilot`.
+    fly(steer, begin) {
+      made()
+      const side = now?.pad.side || 1,
+        from = begin || now.at(now.t)
+      hands = pilot(world, from)
+      if (begin) aside = 0
+      gaze = from.yaw
+      wish = steer
+      now = { call: false, t: 0, pad: { side }, spot: { ...from }, there: Infinity, out: Infinity, end: Infinity, gone: Infinity, at: () => hands.now, stepped: () => 0 }
+      holds = true
+    },
+    // Whether the player flies it now, and how: { now, speed, above() }.
+    get hands() {
+      return hands
+    },
+    // The way that the view should look, from when they have it until they stand on the snow.
+    get gaze() {
+      return hands || (holds && now?.near) ? gaze : undefined
+    },
+    // Down to `spot` with them, who then get out.
+    settle(spot, done) {
+      start(settling(world, { ...hands.now }, spot), done)
     },
     // Straight to the end of it.
     skip() {
-      if (!holds || !now) return
+      if (!holds || !now || hands) return
       if (now.t < (now.call ? now.end : now.out)) now.t = now.call ? now.end : now.out
     },
     // Something else has taken the player away.
     drop() {
-      now = null
+      now = hands = null
       holds = false
       near = 0
       if (craft) craft.all.visible = false
@@ -205,9 +241,12 @@ export function helicopter(scene, world, { puff }) {
     step(dt, from) {
       if (!now) return
       now.t += dt
+      if (hands) hands.step(dt, wish())
+      if (hands) aside *= Math.exp(-0.9 * dt)
+      gaze += Math.atan2(sin(now.at(now.t).yaw - gaze), cos(now.at(now.t).yaw - gaze)) * (1 - Math.exp(-2.6 * dt))
       const { all, top, tail } = craft,
         h = now.at(now.t),
-        turn = now.t * 24
+        turn = (wheel += dt * 24)
       stands(all, h)
       all.visible = true
       top.rotation.y = turn
