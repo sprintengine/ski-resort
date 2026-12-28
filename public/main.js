@@ -61,7 +61,7 @@ import * as keys from './keys.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
-import { chase, clear, drag, newRig } from './camera.js'
+import { chase, clear, climbs, drag, lookUp, newRig } from './camera.js'
 import { summits } from './drone.js'
 import { look as through, view } from './views.js'
 import * as lens from './photo.js'
@@ -740,7 +740,7 @@ let playing = false, // until then the title or the model is in front
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0 },
   fov = 60
 // Puts on something else. Whoever is in the air or on the ground changes what they ride when they are back on their feet.
 const bodies = { [hero.kind]: hero } // one for each kind that has been ridden
@@ -756,7 +756,7 @@ function wear(next) {
     scene.add(hero)
     calm(me)
     me.kind = hero.kind
-    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, grab: 0, brake: 0 })
+    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, grab: 0, brake: 0, glance: 0 })
   }
   worn = next
   me.goofy = worn.goofy
@@ -1059,7 +1059,7 @@ function put(x, z, yaw = 0, speed = 0) {
   clash.peace.came(clash.t)
   path = newTrail()
   me.v.set(speed * Math.sin(yaw), 0, speed * Math.cos(yaw))
-  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0 })
+  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0, glance: 0 })
 }
 // Puts a skier down where they were when the page had to be loaded again.
 function goOn() {
@@ -1317,7 +1317,7 @@ function tellNow(s) {
   s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[part - 1], part, worn.skin, worn.hat)
   net.send(s)
 }
-const OVER = 0.95 // how far round somebody looks who skis backwards
+const OVER = 0.22 // how far round the body of somebody who skis backwards turns. The head does the rest
 const HOP = 0.1 // how far the skis come off the snow in a flick
 function report(now) {
   if (!net || now - sent < 66) return
@@ -1410,6 +1410,8 @@ function showFriends(now, dt) {
       f.v = (f.v || V()).lerp(pace(p.clone().sub(last), dt), ease(13, dt))
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.spread = (f.spread || 0) + ((flags & PLOUGH && !(flags & AIR) ? 0.8 : 0) - (f.spread || 0)) * ease(8, dt)
+      const back = f.v.lengthSq() > 9 && f.v.x * Math.sin(yaw) + f.v.z * Math.cos(yaw) < 0
+      f.glance = (f.glance || 0) + ((back && !(flags & (AIR | TRICK)) ? 1 : 0) - (f.glance || 0)) * ease(5, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
       // How deep they are in the snow follows from where they are and how fast they go, so nobody has to send it.
       f.sink += ((flags & (AIR | QUEUE) || chair ? 0 : sunk(deepAt(world, x, z), f.v.length())) - f.sink) * ease(5, dt)
@@ -1445,7 +1447,8 @@ function showFriends(now, dt) {
                 ...f.look,
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
-                spread: f.v.x * Math.sin(yaw) + f.v.z * Math.cos(yaw) < 0 ? -f.spread : f.spread,
+                spread: back ? -f.spread : f.spread,
+                glance: f.glance < 0.01 ? 0 : f.glance,
                 brake: f.o.kind === 'board' ? clamp(Math.abs(Math.sin(f.skid)) * 1.5 - 0.7, 0, 1) : 0,
               },
         )
@@ -2754,7 +2757,8 @@ let last = performance.now(),
   drawn = 0,
   began = performance.now(), // when play began, or the clock was put to another hour
   wasRunning = null,
-  peeks = 1, // the shoulder that they look over when they ski backwards
+  peeks = 1, // the shoulder that they look over when they ski backwards, 1 for the right
+  swaps = 0, // for how many seconds they have been turning to the other side
   veer = 0 // how fast the skis are turning, in radians a second
 const tip = V() // and how fast the way that they lie is changing
 // The skier moves in fixed steps, so a frame that falls between two of them is carried on by what is left over.
@@ -2973,8 +2977,12 @@ function frame(now) {
     // On ice you totter from side to side, more and more until you fall.
     look.roll += 0.12 * Math.min(1, me.lost * 1.5) * Math.sin(me.time * 15) * dt * 60
     // The body faces wherever the player looks while the skis turn under it. The drone looks at the mountains by itself, so there it is
-    // down the run. Whoever skis backwards looks over the shoulder on the inside of the turn. A trick needs the whole body, and whoever queues faces the way that they walk.
-    if (Math.abs(me.edge) > 0.3) peeks = Math.sign(me.edge)
+    // down the run. Whoever skis backwards looks over the shoulder on the inside of a long turn. A trick needs the whole body, and whoever
+    // queues faces the way that they walk.
+    // Nobody swings their head from side to side in short turns.
+    swaps = me.edge * peeks < -0.3 ? swaps + dt : 0
+    if (swaps > 1) peeks = -peeks
+    look.glance += ((me.fakie && !me.trick && !queues ? peeks : 0) - look.glance) * ease(5, dt)
     const face =
       me.trick || look.grab > 0.02 || queues
         ? 0
@@ -3028,6 +3036,7 @@ function frame(now) {
       carry: queues && !wait ? queues.gear || 0 : 0,
       roll: look.roll,
       skid: look.skid,
+      glance: Math.abs(look.glance) < 0.01 ? 0 : look.glance,
       pole: me.poling,
       kick: Math.max(kicks(speed), me.sprint),
       over: look.over * (1 - Math.abs(me.pace)),
@@ -3153,7 +3162,8 @@ function aim(body, speed, dt) {
     ride.eye.lerp(V(6.4, 2.3, 1.6), ease(0.9, dt))
     ride.at.lerp(V(-1, 0.5, -2.6), ease(0.9, dt))
     rig.on = false
-    const { yaw, up } = rig.look,
+    const { yaw } = rig.look,
+      up = climbs(rig),
       turn = clamp(Math.abs(yaw) + Math.abs(up), 0, 1)
     rig.eye
       .copy(ride.eye)
@@ -3164,6 +3174,7 @@ function aim(body, speed, dt) {
       .copy(ride.at)
       .multiplyScalar(1 - turn)
       .add(body)
+    lookUp(rig)
   } else {
     chased = true
     // Whoever gets off a lift sees where they can go, and for a moment after that the view does not make up its mind for them.

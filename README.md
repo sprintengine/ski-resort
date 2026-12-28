@@ -59,6 +59,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Turn round in the air to ski backwards, or to the front again | tap W twice |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the mouse, or the arrow keys. Escape gives you the pointer back |
+| Look up at the summits, on any slope | move the mouse up, or hold the down arrow. The view comes down again once you ski on |
 | See yourself from near, from far or from a drone | C |
 | Take out the camera, and put it away | P. Then drag or steer to look, + and - to zoom, and space to take a photo |
 | Take a lift, a cable car or a train | E, when you are near it. The rest happens by itself |
