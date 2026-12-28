@@ -66,7 +66,7 @@ import { ACTIONS, BREAK, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHO
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
-import { chase, clear, climbs, drag, lookUp, newRig, SEATS, SIDES } from './camera.js'
+import { chase, clear, climbs, comes, drag, holdStill, KEPT, letsGo, lookUp, newRig, SEATS, SIDES } from './camera.js'
 import { cross, forget, newCuts } from './cuts.js'
 import { summits } from './drone.js'
 import { look as through, view } from './views.js'
@@ -1215,9 +1215,19 @@ function steering() {
   const by = (a, b) => (key[a] ? 1 : 0) - (key[b] ? 1 : 0),
     stick = pad.on ? pad : touch.on ? touch : { x: 0, y: 0 },
     clean = (v) => (Math.abs(v) < 0.15 ? 0 : clamp(v, -1, 1))
+  let ahead = clean(by('KeyW', 'KeyS') - stick.y),
+    turn = clean(by('KeyA', 'KeyD') - stick.x)
+  if (settings.get('camera.calm') && heli.hands && (ahead || turn)) {
+    // The view does not come round with it, so it goes the way that you push it in the picture.
+    const off = rig.yaw + rig.look.yaw + Math.atan2(turn, ahead) - heli.hands.now.yaw,
+      much = Math.min(1, Math.hypot(ahead, turn)),
+      round = Math.atan2(Math.sin(off), Math.cos(off))
+    turn = clamp(round * 1.5, -1, 1)
+    ahead = much * Math.max(0, Math.cos(round))
+  }
   return {
-    ahead: clean(by('KeyW', 'KeyS') - stick.y),
-    turn: clean(by('KeyA', 'KeyD') - stick.x),
+    ahead,
+    turn,
     up: clean((key.Space ? 1 : 0) - (key.ShiftLeft || key.ShiftRight ? 1 : 0) + (pad.on ? pad.zoom : 0)),
   }
 }
@@ -1252,7 +1262,7 @@ function touchDown(down = false) {
     cameTo(place)
   })
   Object.assign(me, newSkier(spot.x, spot.z, world), { yaw: spot.yaw })
-  rig.mid.copy(me.p)
+  if (!rig.still) rig.mid.copy(me.p)
   path = newTrail()
   letGo()
 }
@@ -1882,11 +1892,13 @@ function byThumb() {
   took = { x: touch.x, y: touch.y }
   return towards(touch)
 }
-const gazes = new THREE.Vector3()
+const gazes = new THREE.Vector3(),
+  // The drone looks where it likes, so nobody has one whose view is to stay as it is.
+  droning = () => view.now === 'drone' && !settings.get('camera.calm')
 function towards({ x, y }) {
   // The drone has a view of its own.
-  if (view.now === 'drone') cam.getWorldDirection(gazes)
-  return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, leads(me))
+  if (droning()) cam.getWorldDirection(gazes)
+  return thumbTo(x, y, droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, leads(me))
 }
 // The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
 // moved, and they do what they always do.
@@ -1930,7 +1942,7 @@ function asked(dt = 0) {
   return {
     turn: keyed ? keyed.turn : thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
     sprint,
-    face: loose && view.now !== 'drone' ? rig.yaw + rig.look.yaw : undefined,
+    face: loose && !droning() ? rig.yaw + rig.look.yaw : undefined,
     forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
     back,
     round: !!thumb.round,
@@ -2130,7 +2142,7 @@ let resting = false // during a break
 const waits = (starts = race.holds) => !!(map || pause.on || primer || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
 const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
-settings.on('camera.view', () => document.body.classList.toggle('drone', view.now === 'drone'))
+settings.on(['camera.view', 'camera.calm'], () => document.body.classList.toggle('drone', droning()))
 // What you sit in or stand on. From inside a cabin there is little to see but its walls, so there the camera of the ride keeps its place.
 const seat = () =>
   ride
@@ -2934,8 +2946,8 @@ const QUIET = [
     ice: () => me.lost > 0,
     has: () => !doll && !dead && !leaving,
     says: ({ name, splat }) => tell(`${name}: ${splat}`, 4000),
-    points: () => input.how === 'keys' && mouselook.on && view.now !== 'drone', // the drone looks at the mountains
-    look: () => (view.now === 'drone' ? leads(me) : rig.yaw + rig.look.yaw),
+    points: () => input.how === 'keys' && mouselook.on && !droning(), // the drone looks at the mountains
+    look: () => (droning() ? leads(me) : rig.yaw + rig.look.yaw),
     splash(p, v) {
       if (p.distanceTo(cam.position) > 160) return
       for (let i = 0; i < 72; i++) {
@@ -3250,7 +3262,7 @@ function frame(now) {
         ? 0
         : me.fakie
           ? OVER * peeks
-          : view.now !== 'drone'
+          : !droning()
             ? towardsView(me.yaw, rig.yaw + rig.look.yaw)
             : me.air
               ? 0
@@ -3369,7 +3381,7 @@ function frame(now) {
   lessons?.step(
     me,
     dt,
-    !!(waits() || view.now === 'drone' || race.on || words || doll || ride || wait || rides?.on),
+    !!(waits() || droning() || race.on || words || doll || ride || wait || rides?.on),
     input.how,
     pad.names,
   )
@@ -3402,12 +3414,14 @@ function frame(now) {
 const pan = { yaw: 0, up: 0 },
   cuts = newCuts(),
   blink = $('#blink'),
-  edges = $('#calm'),
   head = V(),
   inHand = { eye: V(), at: V(), fov: 0 } // where the camera in your hand is
-let blinked = 0, // how dark the page is for that now
-  shade = 0, // how dark its edges are to be, and how dark they are
-  shaded = 0
+let blinked = 0 // how dark the page is for that now
+// The way that the picture looks now, whichever camera it comes from.
+const seenFrom = () => {
+  cam.getWorldDirection(gazes)
+  return Math.atan2(gazes.x, gazes.z)
+}
 function aim(body, speed, dt) {
   // The arrow keys move the camera round you and up and down, and it starts and stops gently.
   const want = {
@@ -3424,9 +3438,28 @@ function aim(body, speed, dt) {
   if (turns && photo)
     lens.turn(photo.lens, pan.yaw * 1.1 * lens.steady(photo.lens) * dt, pan.up * 0.9 * lens.steady(photo.lens) * dt)
   else if (turns) turnView(pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)
-  let chased = false
-  const carried = rides?.view(rig, me, dt)
-  if (carried) {
+  let chased = false,
+    held = '' // which of its places the camera has while nothing but the player turns it
+  const calm = settings.get('camera.calm')
+  if (!calm) letsGo(rig)
+  const carried = !calm && rides?.view(rig, me, dt)
+  if (calm) {
+    const on = rides?.on,
+      riding = !!ride || !!rides?.riding,
+      flies = heli.on,
+      who = flies ? hero.position : body
+    held = flies || (riding && /cable|gondola/.test(on?.lift?.kind)) ? 'cabin' : on && !riding && rides.room < 1e3 ? 'house' : view.now
+    let yaw = seenFrom()
+    if (rig.mid.distanceTo(who) > 12) {
+      // They have been brought somewhere else, so it has to choose a way to look, once.
+      Object.assign(course, newCourse())
+      const along = follow(course, world, who.x, who.z, dt, me.yaw).view
+      yaw = heli.gaze ?? (riding ? rides?.beyond : on ? (rides.gaze ?? rides.yaw) : undefined) ?? along
+    }
+    // The keys and a stick go by the way that it looks, on a run as well as beside it.
+    loose = !doll && !wait && !on
+    holdStill(rig, who, yaw, dt, world.height, KEPT[held], flies ? 'helicopter' : riding ? 'lift' : on || wait ? 'queue' : '')
+  } else if (carried) {
     // It has moved the camera.
   } else if (ride) {
     // The view is from behind you and a little to the side of the chair, and can be dragged round it. This one goes up towards negative z.
@@ -3471,13 +3504,11 @@ function aim(body, speed, dt) {
             ? wait.mode === 'quit'
               ? 0
               : Math.PI
-            : stays
-              ? rig.yaw
-              : walking
-                ? leads(me)
-                : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
-                  ? ahead
-                  : rig.yaw,
+            : comes(
+                rig,
+                stays ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
+                dt,
+              ),
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
       queues = wait || (rides?.on?.lift?.loop && rides.on),
       soon = queues?.mode === 'lane' && queues.s < 6 && (wait ? 'chair' : queues.lift.kind), // how they are about to go up
@@ -3486,13 +3517,10 @@ function aim(body, speed, dt) {
         : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
     if (heli.gaze !== undefined) Object.assign(rig, { yaw: heli.gaze, turn: 0, gather: 0 })
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
-    else chase(rig, body, heli.gaze ?? yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
+    else chase(rig, body, heli.gaze ?? yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: !off && !wait && !race.holds && gaze === undefined, aims })
   }
-  loose &&= chased
-  const calm = settings.get('camera.calm')
-  fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * ease(3, dt)
-  shade += ((calm && !photo && !ride && !rides?.riding ? THREE.MathUtils.smoothstep(speed, 6, 20) : 0) - shade) * ease(1.5, dt)
-  if (Math.abs(shade - shaded) > 0.01 || (!calm && shaded)) edges.style.opacity = shaded = calm ? shade : 0
+  loose &&= chased || calm
+  fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * (calm ? 1 : ease(3, dt))
   const seen = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased && !heli.on),
     { eye, at } = seen
   if (photo) {
@@ -3509,10 +3537,16 @@ function aim(body, speed, dt) {
   U.zoom.value = photo ? lens.finer(seen.fov) : 1
   // Here the place of the eye is settled, whichever camera it is. The one behind you comes in front of the walls that would hide you.
   // The drone flies round them by itself, and what is in your hand or belongs to a ride stays where it is.
-  if (chased && !photo && view.now !== 'drone')
+  if (chased && !photo && !droning())
     clear(rig, head.set(body.x, body.y + 1.5, body.z), dt, world.sight, world.height, eye)
-  if (!photo) errands.view(eye, at)
-  if (!photo) heli.view(eye, at)
+  if (calm && !photo && held !== 'cabin') {
+    // It may come nearer, but it goes on looking the same way.
+    const { x, y, z } = eye
+    clear(rig, head.set(rig.mid.x, rig.mid.y + 1.5, rig.mid.z), dt, world.sight, world.height, eye)
+    at.add(eye).sub(head.set(x, y, z))
+  }
+  if (!photo && !calm) errands.view(eye, at)
+  if (!photo && !calm) heli.view(eye, at)
   cam.position.copy(eye)
   cam.lookAt(at)
   cam.fov = seen.fov
@@ -3520,8 +3554,8 @@ function aim(body, speed, dt) {
   // begins and ends as the one behind the skier.
   if (photo || shot) forget(cuts)
   else {
-    const key = errands.with ? `with ${errands.with.id}` : carried || (ride ? 'chair' : seen.flown ? 'drone' : rig.beside ? 'seat' : 'skier')
-    cross(cuts, key, seen, body, dt, rides?.dark > 0.9 || !!leaving)
+    const key = held ? `still ${held}` : errands.with ? `with ${errands.with.id}` : carried || (ride ? 'chair' : seen.flown ? 'drone' : rig.beside ? 'seat' : 'skier')
+    cross(cuts, key, seen, body, dt, rides?.dark > 0.9 || !!leaving, !held)
     cam.position.copy(eye)
     cam.lookAt(at)
     cam.fov = seen.fov
@@ -3634,6 +3668,7 @@ window.G = {
   },
   travel,
   goTo,
+  flyTo,
   lastTop,
   spots,
   trek,

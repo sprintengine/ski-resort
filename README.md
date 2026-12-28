@@ -133,6 +133,8 @@ how the picture is drawn, how loud everything is, how the camera turns, and whic
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
 **Custom**, under Graphics, lists every effect by its usual name, from anti-aliasing to vignette, and each can be switched on or off.
 **Field of view** is under Camera.
+**Reduce camera movement**, under Camera, is for whoever feels sick. The camera goes along with you, and nothing but you turns, tilts or zooms it,
+on the snow, on a lift and in the helicopter. The view from the drone then only looks on from further away.
 **Other skiers**, under Game, says how many people are on the runs and at the lifts: none, a few, some or a crowd. When you ski together, the
 lifts are equally busy for everybody, and only the runs follow your own choice.
 **Show frames per second**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
@@ -147,8 +149,8 @@ After that, short lessons show these moves one at a time, with the control that 
 you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. **Replay the tutorial** in the settings
 shows the pages and the lessons again, and so does an address with `?lessons` in it.
 
-The camera looks along the run by itself, and along the road in a village. If you turn it to the side, it comes back once you are moving.
-Off the runs it stays where you point it, and pushing on takes you there. If you go another way for a while, it follows you. Trees that
+The camera looks along the run, and along the road in a village, but it does not turn at every bend. It comes round by itself only when the
+way on is more than 60 degrees away from where it looks. Otherwise it stays where you point it, and pushing on takes you there. Trees that
 hide you give way, and behind a house it comes closer, or swings round, so that you always see yourself. The drone keeps a mountain
 behind you, and turning it chooses another one. When you talk to somebody or take a lift, the view glides there if it looks the same way, and
 otherwise the picture goes dark for a moment instead of swinging round.
