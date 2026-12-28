@@ -30,8 +30,9 @@ test('every place to start is on its mountain, and no two are the same', () => {
 for (const { id, name, data } of AREAS.filter((a) => a.data))
   test(`the model of ${name} has each place where the real one is`, () => {
     const b = lay(maps).find((b) => b.id === id),
-      all = read(`${data}area.json`)
-        .lifts.flatMap((l) => [l.points[0], l.points.at(-1)])
+      about = read(`${data}area.json`),
+      // Where there are no lifts, the summits and the villages say it.
+      all = (about.lifts.length ? about.lifts.flatMap((l) => [l.points[0], l.points.at(-1)]) : about.places.map((p) => [p.x, p.y, p.z]))
         .map(([x, y, z]) => [y, onBlock(b, { x, z })[1]]),
       mean = (k) => all.reduce((s, p) => s + p[k], 0) / all.length,
       [a, c] = [mean(0), mean(1)],
