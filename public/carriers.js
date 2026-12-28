@@ -241,8 +241,9 @@ export function bigWheel() {
 }
 
 /* ---------- the hut beside the place where people get on ---------- */
-// It looks at the chairs, so across the rope it is as wide as it is deep. `at` is where it stands, in the frame that looks up the rope.
-export const HUT = { w: 2.3, d: 2, h: 2.75, at: [7.9, 5.3] }
+// It looks at the chairs, so across the rope it is as wide as it is deep. `at` is where it stands, in the frame that looks up the rope. The view
+// of whoever rides off goes along between the two.
+export const HUT = { w: 2.3, d: 2, h: 2.75, at: [11.2, 5.3] }
 export function hut() {
   const { w, d, h } = HUT,
     nodes = outline(w, d, 0.35, [-0.33, 0.33], [-0.45, 0.45], 4),
@@ -304,8 +305,8 @@ export function chair(barred = true) {
     const x = s * SEAT
     // A shell with cushions in it. Each cushion is made of three rolls.
     parts.push(
-      brushed(plate(x, 1.06, [[-2.8, 0.42], [-2.72, 0.5], [-2.3, 0.54], [-1.9, 0.57], [-1.74, 0.55], [-1.7, 0.5]], DARK), 0.3, 0.05, 4, true), // prettier-ignore
-      brushed(plate(x, 1.06, [[-2.76, -0.32], [-2.83, -0.24], [-2.86, 0.05], [-2.84, 0.36], [-2.8, 0.42]], DARK), 0.3, 0.05, 4, true), // prettier-ignore
+      brushed(plate(x, 1.06, [[-2.8, 0.42], [-2.72, 0.5], [-2.3, 0.54], [-1.9, 0.57], [-1.74, 0.55], [-1.7, 0.5]], 'c8421f'), 0.3, 0.05, 4, true), // prettier-ignore
+      brushed(plate(x, 1.06, [[-2.76, -0.32], [-2.83, -0.24], [-2.86, 0.05], [-2.84, 0.36], [-2.8, 0.42]], '9c3420'), 0.3, 0.05, 4, true), // prettier-ignore
       ...[0, 1, 2].map((i) => fine(facing(pillow(0.98, 0.27, 0.13, blend(ORANGE, 'ff8a4c', i * 0.14), 0.5), [0, 0, 1]).rotateX(0.12).translate(x, -2.56 + i * 0.255, 0.35 + i * 0.031))),
       ...[0, 1, 2].map((i) => fine(facing(pillow(0.98, 0.12, 0.215, blend(ORANGE, 'ff8a4c', 0.2 - i * 0.05), 0.5), [0, -1, 0]).translate(x, -2.725 + (i === 2 ? 0.01 : 0), 0.24 - i * 0.2))),
       fine(facing(pillow(0.4, 0.17, 0.1, PALE, 0.5), [0, 0, 1]).rotateX(0.12).translate(x, -1.8, 0.46)),

@@ -197,7 +197,7 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
   for (const { ends, kind, cable } of all) for (const e of cable ? ends : [ends[1]]) leads(e, kind)
   for (const s of trains.stations) leads(s, 'rail')
   // The huts of those who look after the lifts come last, so that no way that is known already has to move for them.
-  for (const { low, loop } of all) if (loop) add(low.put, low.yaw, low.foot, ...C.HUT.at, C.HUT.d, C.HUT.w, C.HUT.h)
+  for (const { low, loop } of all) if (loop) add(low.put, low.yaw, ground(...low.put(...C.HUT.at)), ...C.HUT.at, C.HUT.d, C.HUT.w, C.HUT.h)
   // No tree stands under a rope that is low, in a queue, in front of a station or on the track.
   const clear = [],
     path = (pts, w) => pts.forEach((p, i) => i && clear.push(R.strip(pts[i - 1], p, w)))
@@ -399,19 +399,21 @@ export function rides(
         return [x, world.height(x, z), z]
       })
     })
-  // The ropes of a queue follow the snow, so they are put up once the snow is there, one at a time.
+  // The ropes of a queue and the hut beside it follow the snow, so they are put up once the snow is there, one at a time.
   const fences = [],
     corrals = [], // the lifts that have two lanes
     fence = (lane, wide) => fences.push({ lane, wide, i: 2 })
   function putUp(eye) {
-    const k = corrals.findIndex(({ lanes: [{ pts, mouth }] }) => {
-      const all = pts.slice(0, mouth + 1)
+    const k = corrals.findIndex(({ low, lanes: [{ pts, mouth }] }) => {
+      const all = [low.put(...C.HUT.at), ...pts.slice(0, mouth + 1)]
       return hypot(pts[2][0] - eye.x, pts[2][1] - eye.z) < 700 && (!world.sure || all.every((p) => world.sure(...p)))
     })
     if (k >= 0) {
       const [l] = corrals.splice(k, 1),
         { rows, ahead } = corral(l.lanes)
       scene.add(place(model([...rows, ...ahead].flatMap((r) => rope(r, world.height)), 0.3, 0.05, 1.6), 25))
+      const [x, z] = l.low.put(...C.HUT.at)
+      put(shapes.hut(), x, world.height(x, z), z, l.low.yaw + PI / 2)
       l.gate = gateway(scene, world.height, l.lanes, l.kind === 'chair').step
       return
     }
@@ -445,8 +447,6 @@ export function rides(
         }
       return put(shapes.wheel(), e.x, e.foot + way.k.hang, e.z, e.yaw)
     })
-    const [x, z] = lift.low.put(...C.HUT.at)
-    put(shapes.hut(), x, lift.low.foot, z, lift.low.yaw + PI / 2)
     corrals.push(lift)
   }
   function raise(s) {
@@ -1006,10 +1006,10 @@ export function rides(
     crowdOf = (l, lane) => crowd(l)[lane.side > 0 ? 1 : 0],
     // How far back one of them is drawn, or should be if they are not.
     drawnAt = (l, lane) => (c) => line.get(keyOf(l, c, lane.side > 0 ? 1 : 0))?.s ?? queue.whereIs(lane, c, l.loop.count(ran(l))),
-    // How many seconds they still need to take off what they ride.
-    busyFor = (l) => (afoot(l) && l ? W.GEAR * (1 - (on?.gear ?? 0)) : 0),
+    // How many seconds more they need because they take off what they ride, and walk with it for `s` metres.
+    busyFor = (l, s) => (afoot(l) && l ? W.GEAR * (1 - (on?.gear ?? 0)) + s * (1 / W.HAULS - 1 / queue.WALK) : 0),
     ticket = (l, lane, s, mine = null) =>
-      queue.ticketFor(lane, s, l.loop.count(ran(l)), crowdOf(l, lane), held[l.id], { mine, late: busyFor(l), at: drawnAt(l, lane) }),
+      queue.ticketFor(lane, s, l.loop.count(ran(l)), crowdOf(l, lane), held[l.id], { mine, late: busyFor(l, s), at: drawnAt(l, lane) }),
     // Takes it, and whoever is behind you by now stays there.
     hold = (l, lane, s, n, was) => {
       on.behind = queue.take(held[l.id], lane, s, l.loop.count(ran(l)), crowdOf(l, lane), n, was, drawnAt(l, lane))
@@ -1065,6 +1065,8 @@ export function rides(
     crowd(l)
     // Beside a stranger if there is one, but not on their lap.
     const side = [1, -1].find((side) => !l.seats[side > 0 ? 1 : 0].has(c.ticket) && !taken.has(`${l.id} ${i} ${side > 0 ? 1 : 0}`)) || 1
+    // Where both seats are full, whoever had this one does not get off at the top either.
+    l.given = { pair: c.ticket, side }
     still(me)
     me.p.set(c.x, c.y, c.z)
     me.v.set(0, 0, 0)
@@ -1181,7 +1183,7 @@ export function rides(
       loop = l?.loop,
       now = loop ? loop.count(ran(l)) : 0
     // When nobody is in the way there may be an earlier chair than they thought.
-    if (loop && on.ticket && on.mode !== 'quit' && queue.sooner(on.s, now, on.ticket, busyFor(l))) {
+    if (loop && on.ticket && on.mode !== 'quit' && queue.sooner(on.s, now, on.ticket, busyFor(l, on.s))) {
       const n = ticket(l, lane, on.s, on.behind)
       if (n < on.ticket) on.ticket = hold(l, lane, on.s, n, on.behind)
     }
@@ -1404,7 +1406,10 @@ export function rides(
       l.loop
         ? {
             ...{ off: l.ends[1].off, v: 2, from: 0, afoot: l.kind === 'gondola' && walksOut(l.ends[1].off) },
-            got: (secs) => crowd(l).flatMap((all, i) => queue.arrived(all, l.loop.count(ran(l)), i ? 1 : -1, l.loop.rides, secs, stoodFor(sec, l.hours))),
+            got: (secs) => crowd(l).flatMap((all, i) => queue
+                .arrived(all, l.loop.count(ran(l)), i ? 1 : -1, l.loop.rides, secs, stoodFor(sec, l.hours))
+                .filter((o) => o.pair !== l.given?.pair || o.side !== l.given.side),
+              ),
           }
         : l.ends.map((e, i) => ({ off: e.off, v: W.WALKS, from: OUT, got: (secs) => outOf(l, i, secs), afoot: walksOut(e.off, OUT / W.WALKS) })),
     ),
