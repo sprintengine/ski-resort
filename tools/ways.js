@@ -11,6 +11,7 @@ import { plan } from '../public/rides.js'
 import { air, lanes, level } from '../public/ropeway.js'
 import { ramps } from '../public/tow.js'
 import { known, named, queueFor, stepping, wayOut } from '../public/ways.js'
+import { links } from './links.js'
 import { chunks, openArea } from './open.js'
 import { meets, rooms } from './rooms.js'
 
@@ -50,7 +51,7 @@ export async function work(id, folder) {
   const free = (x, z, r) => !solid.at(x, z).some((b) => apart(b, x, z) < r) && !laid.some((b) => apart(b, x, z) < r)
   const tidy = (v, n) => +v.toFixed(n),
     spots = (pts) => pts.map((p) => p.map((v) => tidy(v, 1)))
-  const out = { queues: {}, offs: {}, snow, tows: {} },
+  const out = { queues: {}, offs: {}, snow, tows: {}, links: {} },
     said = []
   for (const l of lifts) {
     if (!l.loop) continue
@@ -99,6 +100,17 @@ export async function work(id, folder) {
     if (all.length) out.tows[named(l.kind, l.low)] = all
   }
   for (const s of trains.stations) off(s, 'rail', s.name)
+  // Where people leave a lift, and where they come to one.
+  const both = [...lifts.flatMap((l) => l.ends.map((e, i) => ({ e, own: l, off: l.cable || i, name: `${l.id} ${l.way.name}`, kind: l.kind }))), ...trains.stations.map((e) => ({ e, own: e, off: true, name: e.name, kind: 'rail' }))],
+    from = both.filter((b) => b.off).map(({ e, own, name, kind }) => ({ x: out.offs[named(kind, e)].to[0], z: out.offs[named(kind, e)].to[1], own, name })),
+    to = both.flatMap(({ e, own, name, kind }) => {
+      if (e.lane) return [{ x: e.lane.pts.at(-1)[0], z: e.lane.pts.at(-1)[1], own, name }]
+      const q = e === own.low && out.queues[named(kind, e)]
+      return q ? [{ x: q.pts[q.mouth][0], z: q.pts[q.mouth][1], own, name }] : []
+    }),
+    linked = links({ from, to, height, runs, free: (x, z, r) => !solid.at(x, z).some((b) => apart(b, x, z) < r) })
+  linked.ways.forEach((p, i) => (out.links[i] = p))
+  said.push(...linked.said)
   if (stuck.length) throw new Error(stuck.join('\n'))
   return { out, said, dir }
 }
@@ -118,12 +130,12 @@ function ropes({ lifts, pads }, on) {
   return out
 }
 // One place on every line, so that a change can be read.
-export const text = ({ queues, offs, snow, tows }) => {
+export const text = ({ queues, offs, snow, tows, links }) => {
   const part = (all) =>
     `{\n${Object.entries(all)
       .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
       .join(',\n')}\n  }`
-  return `{\n  "queues": ${part(queues)},\n  "offs": ${part(offs)},\n  "snow": ${part(snow)},\n  "tows": ${part(tows)}\n}\n`
+  return `{\n  "queues": ${part(queues)},\n  "offs": ${part(offs)},\n  "snow": ${part(snow)},\n  "tows": ${part(tows)},\n  "links": ${part(links)}\n}\n`
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const args = process.argv.slice(2),

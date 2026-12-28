@@ -73,7 +73,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
-The snow in the villages and round the stations is trodden down, so it is as firm as a run. So is the track under a drag lift, where everybody's
+The snow in the villages and round the lifts and the stations is trodden down or combed, and so are the gentle ways from one lift to the next, so
+it is as firm as a run. So is the track under a drag lift, where everybody's
 skis have worn grooves. Everywhere else beside the runs it is deep.
 
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
@@ -168,8 +169,9 @@ you carry, nor Tim.
 Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
 of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
 you were going. When you are slow, you lean forward and swing the tails round. Groomed
-runs are quick and quiet. Beside them the snow is deep: you sink in to your knees, float up as you go faster, and swing round in long soft
-turns, because there is nothing for an edge to hold on to. There are cliffs out there, and deer.
+runs are quick and quiet. Beside them the snow is deep. Stand still and you sink in to your thighs. As you pick up speed you come up and glide
+on top, and every turn presses you down into the snow and throws you up out of it again, so swing from side to side and let it carry you. Hold the key for a
+rounder turn, which does not skid there. A jump goes highest on the way up. It is slower than a run, and the snow flies. There are cliffs out there, and deer.
 
 Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
@@ -218,15 +220,17 @@ lift and any other place on the map. Yellow and black ropes hang where a run goe
 at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
-light blue patches are ice. Your skis slide away on them when you turn or brake, and the tails swing about. A gentle turn only slides. If you go on
-forcing a hard turn or a hard stop there, you fall.
+light blue patches are ice. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
+the side until you straighten up. If you go on forcing a hard turn or a hard stop there, you fall.
 
-There is only ice when it is cold and has not snowed: on the steepest parts of the runs, and at the bottom, on the roads and between the houses of
-the villages. The menu says what the snow is like, beside the time of day:
+Ice is snow that has melted and frozen again. It lies on the steepest parts of the runs, and at the bottom, on the roads and between the houses
+of the villages. The menu says what the snow is like, beside the time of day:
 
-- **Good snow** is as you know it, without any ice.
-- **Fresh snow** lies on everything after a snowfall. It is soft and a little slower. By noon it is skied in, and there is no ice on that day.
-- **Icy** is a clear cold morning, or late on a day without new snow. Runs are faster, edges and brakes hold less, and there is ice.
+- **Good snow** is as you know it.
+- **Soft snow** is a mild day around noon. The sun melts it, and it holds you back a little.
+- **Icy** is after such a day: from late in the afternoon through the evening, and most of all first thing in the morning, until the sun has been on
+  it. Runs are faster and edges and brakes hold less. A day that stays cold melts nothing, so it hardly gets icy.
+- **Fresh snow** lies on everything after a snowfall, and covers the ice. It is a little slower. By noon it is skied in.
 
 **Snow conditions** in the settings, under **Game**, keeps it one way. A timed run is always on good snow.
 
@@ -269,6 +273,21 @@ The keys are the same for all three, but they do not do the same:
 | Powder | slow | floats, and is faster | slowest |
 | Hops and landings | | hops a little higher | hops low, and takes less of a drop |
 | Ice | | you fall sooner | you stay up for longer |
+
+### Which skis
+
+On skis you also choose a pair, under **Skis** in the same place. You can change them at any time, from the menu too. The numbers on that page are
+the ones that the game goes by.
+
+| | Width | Turn radius | On the runs | On ice | In deep snow |
+| --- | --- | --- | --- | --- | --- |
+| All-mountain | 82 mm | 13 m | a bit of everything | hold a little | sink a little |
+| Slalom | 66 mm | 10 m | the quickest from edge to edge | sharp | sink deeper |
+| Racing | 68 mm | 21 m | the fastest, and they hold best at speed | the sharpest | sink the deepest |
+| Freeride | 98 mm | 16 m | a little slower over to the other edge | blunter | float |
+| Powder | 116 mm | 19 m | slow, and lazy from edge to edge | slip early | float the most |
+
+Friends see that you have wide skis, but not which ones. A timed run may be skied on any of them.
 
 About three in ten of the others are on boards, and a few are on sledges, where it is not too steep for them.
 
@@ -415,6 +434,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `quality.js` makes the paint thick, so that it catches the sun.
 - `public/steady.js` keeps thin strokes far away from glittering on Very high and Ultra: every picture is drawn a part of a dot to the
   side of the last one, and mixed with those before it. A photo is drawn without it.
+- `public/ice.js` makes ice clear, from Medium up: the ground shows through it, with cracks that go down into it, and the sky and the sun lie on top.
+  `fresco.js` keeps how icy each place is in the last number of its pictures.
 - `public/film.js` is what a camera and its film do to the finished picture: vignette, bloom, depth of field, motion blur, lens flare,
   chromatic aberration, colour grading, film grain and sharpening. It also has the ambient occlusion. `quality.js` says which quality has
   which, and whatever is off is left out of the shaders.
@@ -450,6 +471,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   nothing happens with an older version of the game or of the server. `public/dolls.js` throws everybody else about, also those who only stand there.
 - `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tow.js` makes the track under a drag lift firm and level, with ramps where it would be too steep, and `grooves` in `paint.js` draws what skis have worn into it.
+- `public/yards.js` says where the snow is combed besides the runs: round the lifts and stations, and on the ways between lifts that `tools/links.js` finds.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/worn.js` lists the tracks that the whole day leaves on the runs and round the lifts, and `public/wear.js` draws them into three small pictures of the ground, which `fresco.js` looks at.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:

@@ -248,7 +248,7 @@ const edge = (a, k = 1) => [Math.cos(a), Math.sin(a)].map((v) => Math.sign(v) * 
 
 // A whole rider as a list of parts. `fine` is 1 near by, and less for the ones further away. With a `hat` there is a woolly one instead of
 // the helmet, and a `bare` face has no goggles.
-export function model(fine, kind = 'ski', { hat = false, bare = false } = {}) {
+export function model(fine, kind = 'ski', { hat = false, bare = false, under } = {}) {
   const near = fine === 1,
     parts = [],
     n = (rows, least = 3) => Math.max(least, Math.round(rows * (near ? 0.86 : fine))),
@@ -356,7 +356,7 @@ export function model(fine, kind = 'ski', { hat = false, bare = false } = {}) {
       put(SHIN, BLACK, tube(Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * TAU) * 0.064, 0.327, Math.cos((i / 12) * TAU) * 0.073 - 0.002, 0.016]), { rows: 20, round: 6, flat: 0.25, out: ([x, , z]) => [x, 0, z] }), { side })
     }),
   )
-  UNDER[kind]({ put, near, n, grid, only })
+  UNDER[kind]({ put, near, n, grid, only, under })
 
   // The jacket, with its hem, its collar, and a hood that lies rolled up behind the neck.
   put(
@@ -671,6 +671,7 @@ function woolly({ put, near, n, only, both }, bare) {
 }
 
 /* ---------- what is under the feet ---------- */
+const USUAL = 82 // the width of the skis that nearly everybody has, in millimetres
 // The way along a runner and across it, as a flat top, two sides and a base.
 function plank(put, { zs, wide, rise, low, high, dyes: [top, side, base], across, crown = 0, only }) {
   const at = { ...only, thin: true }
@@ -701,7 +702,7 @@ const UNDER = {
   // Somebody who has come out of a door, and not down a mountain.
   foot() {},
   // Skis are narrow in the middle, and turn up at the tip.
-  ski({ put, near, n, grid, only }) {
+  ski({ put, near, n, grid, only, under }) {
     plank(put, {
       zs: near
         ? [-0.76, -0.745, -0.72, -0.68, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.72, 0.8, 0.87, 0.92, 0.96, 0.99, 1.015, 1.03, 1.037]
@@ -718,7 +719,7 @@ const UNDER = {
         [0.96, 0.042],
         [1.015, 0.022],
         [1.037, 0.006],
-      ]),
+      ].map(([z, w]) => [z, (w * (under || USUAL)) / USUAL])),
       rise: (z) => 0.125 * (Math.max(0, z - 0.7) / 0.337) ** 2 + 0.022 * (Math.max(0, -0.67 - z) / 0.09) ** 2,
       low: -0.014,
       high: 0.013,
@@ -887,9 +888,10 @@ function clustered(parts, long) {
 }
 const made = new Map()
 // A kind of rider in one of four levels: 0 for close by, 1 for the slope around you, 2 for people far away, and 3 for dots of people on
-// the other side of the valley. Each is made once. `head` is what `model` knows about hats and faces.
+// the other side of the valley. Each is made once. `head` is what `model` knows about hats and faces, and `under` how
+// wide the skis are in the middle, in millimetres.
 export function shape(kind = 'ski', level = 0, head = {}) {
-  const key = `${kind}${level}${head.hat ? 'hat' : ''}${head.bare ? 'bare' : ''}`
+  const key = `${kind}${level}${head.hat ? 'hat' : ''}${head.bare ? 'bare' : ''}${kind === 'ski' && head.under ? head.under : ''}`
   if (!made.has(key)) made.set(key, geometry(level < 2 ? model([1, 0.38][level], kind, head) : clustered(model(0.38, kind, head), [CELLED, 0.3][level - 2])))
   return made.get(key)
 }

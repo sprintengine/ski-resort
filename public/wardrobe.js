@@ -3,6 +3,7 @@
 import { KIND_NAMES, KINDS, PALETTE, PRESETS, save, SLOTS, surprise, TONES } from './loadout.js'
 import { mirror } from './mirror.js'
 import { pad } from './pads.js'
+import { SKIS } from './skis.js'
 
 const make = (tag, props = {}, ...inside) => {
   const o = document.createElement(tag)
@@ -19,6 +20,14 @@ const GEAR = ['Skis', 'Board', 'Sledge']
 export const nameOf = (slot, kind) => (slot === 'gear' ? GEAR[kind] : Name(slot))
 // What the mirror looks at while something is being chosen, by the names of its views.
 const LOOKS_AT = { helmet: 'head', goggles: 'head', coat: 'coat', trousers: 'legs', boots: 'feet', gear: 'gear', gloves: 'hands', bag: 'back' }
+
+// What a pair of skis is like, as [name, how it is written, how much of it there is from 0 to 1]. The numbers are the ones that it is skied with.
+export const traits = ({ width, float, ride: { arc = 13, ice = 1 } }) => [
+  ['Width', `${width} mm`, (width - 50) / 70],
+  ['Turn radius', `${arc} m`, arc / 22],
+  ['Ice grip', '', ice / 1.8],
+  ['Float', '', (float - 0.5) / 0.9],
+]
 
 /* ---------- small pictures ---------- */
 // Each thing in the colour that it has now. A light rim keeps the dark colours apart from the button behind them.
@@ -93,6 +102,10 @@ export function wardrobe(look, done, gifts = {}) {
     bag = button('option', () => put({ bag: !look.bag })),
     foot = button('option', () => put({ goofy: !look.goofy })),
     hat = button('option', () => put({ hat: !look.hat })),
+    pairs = SKIS.map(({ name }, skis) => button('pair', () => put({ skis }), { textContent: name })),
+    like = make('dl', { className: 'traits' }),
+    says = make('p'),
+    rackful = make('div', { className: 'skis' }, make('div', { className: 'pairs', role: 'group', 'aria-label': 'Which skis' }, ...pairs), says, like),
     skins = TONES.map((hex, skin) => {
       const b = button('dab', () => put({ skin }), { 'aria-label': `Skin ${skin + 1}` })
       b.style.setProperty('--dab', `#${hex}`)
@@ -126,6 +139,7 @@ export function wardrobe(look, done, gifts = {}) {
         make('header', {}, make('div', { className: 'kinds', role: 'group', 'aria-label': 'What you ride' }, ...kinds), finish),
         make('div', { className: 'tabs', role: 'group', 'aria-label': 'What you wear' }, ...tabs),
         make('div', { className: 'about' }, caption, bag, foot, hat, skin),
+        rackful,
         palette,
         looks,
       ),
@@ -166,6 +180,16 @@ export function wardrobe(look, done, gifts = {}) {
     bag.textContent = look.bag ? 'Take it off' : 'Put it on'
     foot.hidden = tab !== 'gear' || kind !== 1
     foot.textContent = look.goofy ? 'Right foot in front' : 'Left foot in front'
+    rackful.hidden = tab !== 'gear' || kind !== 0
+    pairs.forEach((b, i) => b.setAttribute('aria-pressed', i === look.skis))
+    says.textContent = SKIS[look.skis].says
+    like.replaceChildren(
+      ...traits(SKIS[look.skis]).map(([name, value, much]) => {
+        const bar = make('i')
+        bar.style.setProperty('--much', much)
+        return make('div', {}, make('dt', { textContent: name }), make('dd', value ? {} : { 'aria-label': `${Math.round(much * 10)} of 10` }, value, bar))
+      }),
+    )
     hat.hidden = tab !== 'helmet' || !gifts.hat
     hat.textContent = look.hat ? 'Wear the helmet' : 'Wear the woolly hat'
     glass.wear(look)

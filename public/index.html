@@ -151,6 +151,7 @@
     #menu .now .glyph { width: 20px; height: 20px; color: var(--gold) }
     #menu .now i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold) }
     #menu .now i.fresh { background: #fff }
+    #menu .now i.soft { background: #f6b04a }
     #menu .now i.icy { background: #7fd4f5 }
     #menu .small { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 18px 0 0 -12px }
     #menu .small button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 7px 12px; font-size: 15px; font-weight: 500; --face: #0000; --edge: #0000 }
@@ -254,7 +255,7 @@
     #wardrobe .mirror:active { cursor: grabbing }
     #wardrobe canvas { display: block; width: 100%; height: 100% }
     #wardrobe .chance { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); translate: -50% 0; padding: 12px 22px; border-radius: 14px; white-space: nowrap; --face: var(--red); --on: var(--ink); --edge: #0000 }
-    #wardrobe .rack { display: flex; flex-direction: column; justify-content: center; gap: 18px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) 28px; background: #1b1850 }
+    #wardrobe .rack { display: flex; flex-direction: column; justify-content: safe center; gap: 18px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) 28px; background: #1b1850 }
     #wardrobe header { display: flex; justify-content: space-between; gap: 10px }
     #wardrobe .kinds { display: flex; gap: 8px }
     #wardrobe .done { --face: #fff4dc2b }
@@ -272,6 +273,15 @@
     #wardrobe .about span { opacity: 0.75 }
     #wardrobe .skins { display: flex; gap: 10px }
     #wardrobe .skins .dab { width: 46px; height: 42px }
+    #wardrobe .skis { display: grid; gap: 12px }
+    #wardrobe .pairs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px }
+    #wardrobe .pair { padding: 8px 4px; font-size: 15px }
+    #wardrobe .skis p { margin: 0 }
+    #wardrobe .traits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin: 0 0 4px }
+    #wardrobe .traits div { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px }
+    #wardrobe .traits dt { opacity: 0.75; white-space: nowrap }
+    #wardrobe .traits dd { display: contents; white-space: nowrap }
+    #wardrobe .traits i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(var(--cream), var(--cream)) 0 / calc(var(--much) * 100%) 100% no-repeat #fff4dc33 }
     #wardrobe .palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px }
     #wardrobe .dab { padding: 0; height: 56px; border-radius: 48% 52% 55% 45% / 55% 45% 55% 45%; --face: var(--dab) }
     #wardrobe .dab:nth-child(3n) { border-radius: 54% 46% 47% 53% / 46% 54% 48% 52% }
@@ -293,6 +303,10 @@
       #wardrobe .about { min-height: 40px }
       #wardrobe .about p { font-size: 17px }
       #wardrobe .about button { padding: 4px 12px; min-height: 40px; font-size: 15px }
+      #wardrobe .skis { gap: 7px }
+      #wardrobe .pair { padding: 4px 2px; font-size: 12.5px; min-height: 40px }
+      #wardrobe .skis p, #wardrobe .traits { font-size: 13px }
+      #wardrobe .traits { grid-template-columns: repeat(4, auto); gap: 6px 14px }
       #wardrobe .palette { grid-template-columns: repeat(11, 1fr); gap: 7px 5px }
       #wardrobe .dab { height: 44px }
       #wardrobe .skins .dab { width: 44px; padding: 0; min-height: 40px; height: 40px }
@@ -307,6 +321,7 @@
       #wardrobe header { flex-wrap: wrap }
       #wardrobe .kinds button { padding-inline: 10px; font-size: 14px }
       #wardrobe .tabs { grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)) }
+      #wardrobe .pairs { grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)) }
       #wardrobe .dab { height: 40px; min-height: 40px }
       #wardrobe .palette { gap: 8px }
       #wardrobe .preset svg { height: 64px }
