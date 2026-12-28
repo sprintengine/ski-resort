@@ -3395,7 +3395,7 @@ function aim(body, speed, dt) {
   if (chased && !photo && view.now !== 'drone')
     clear(rig, head.set(body.x, body.y + 1.5, body.z), dt, world.sight, world.height, eye)
   if (!photo) errands.view(eye, at)
-  if (!photo) heli.view(eye, at, body, dt, rig.look)
+  if (!photo) heli.view(eye, at)
   cam.position.copy(eye)
   cam.lookAt(at)
   cam.fov = seen.fov

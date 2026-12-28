@@ -1,7 +1,7 @@
 // The helicopter that takes people up where there is no lift. It brings a skier to a place and flies off, or comes when it is called and
 // takes them away. The flying itself is in flight.js.
 import * as THREE from 'three'
-import { DOOR, flight } from './flight.js'
+import { BESIDE, DOOR, flight } from './flight.js'
 import { beam, box, brushed, model, pillow, pipe, place, sheet } from './shapes.js'
 import { shadowOf, tint } from './paint.js'
 const RED = 'e2502f',
@@ -15,8 +15,7 @@ const HEARD = 650, // metres
   TOP = 3.3, // how high the rotor turns above the skids
   WIDE = 5.3, // and how far its blades reach
   TAIL = [0.3, 2.1, -6.15], // the middle of the small one
-  BLOWS = 13, // metres above the snow from which it blows it about
-  BACK = 1.5 // seconds in which the camera goes back to behind the skier
+  BLOWS = 13 // metres above the snow from which it blows it about
 const { abs, cos, max, min, PI, sin } = Math
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v))
@@ -119,12 +118,11 @@ export function helicopter(scene, world, { puff }) {
   let craft = null, // made when somebody first needs it
     now = null, // the flight, with `t`, how long it has gone on, and what to do when somebody has been brought or taken
     holds = false,
-    back = 0,
     near = 0,
     loose = 0
   const eye = V(), // of the camera in the air
     aim = V(),
-    kept = { eye: V(), at: V() }, // where it was beside the skier when they got back to the snow
+    way = V(), // that the view looks in
     p = V(),
     side = V()
   function made() {
@@ -154,29 +152,26 @@ export function helicopter(scene, world, { puff }) {
     o.rotation.set(pitch, yaw, bank)
     o.updateMatrixWorld()
   }
-  // The place of the camera at `t`: behind it in the air, and behind the skier once it comes down.
-  function watch(t, look) {
-    const { pad, spot, there, call } = now,
+  // The place of the camera at `t`. `to` and `at` are where it would be behind the skier on the snow. In the air it goes along behind the
+  // helicopter and looks the same way as there, because a view that swings round makes people feel sick. So all that it does is to come nearer.
+  function watch(t, to, at) {
+    const { pad, there, call } = now,
       h = now.at(t),
-      wide = max(0, now.stepped(t)),
-      land = smooth(there - 4.4, there - 0.2, t) * (call ? 1 - smooth(now.out, now.end, t) : 1),
-      [s, c] = [sin(h.yaw), cos(h.yaw)],
-      [u, v] = [sin(spot.yaw || 0), cos(spot.yaw || 0)],
-      from = V(-17 * s + 7.5 * pad.side * c, 5.6, -17 * c - 7.5 * pad.side * s),
-      beside = V(spot.x - 12.5 * u + 3.6 * pad.side * v, pad.y + 4.1, spot.z - 12.5 * v - 3.6 * pad.side * u)
-    if (look) from.applyAxisAngle(V(0, 1, 0), look.yaw)
-    eye.set(h.x, h.y, h.z).add(from).lerp(beside, land)
-    aim.set(h.x + 9 * s, h.y + 1.6, h.z + 9 * c)
-    // On the ground the picture has both of them in it, and moves on to the skier as they get out.
-    p.set((pad.x + spot.x) / 2, h.y + 1.7, (pad.z + spot.z) / 2).lerp(V(spot.x, pad.y + 1.3, spot.z), 0.6 * wide)
-    aim.lerp(p.add(V(3 * u, 0, 3 * v)), land)
-    eye.y = max(eye.y, world.height(eye.x, eye.z) + 1.7)
+      land = call ? 1 - smooth(now.out, now.end, t) : smooth(there - 5, now.out, t)
+    way.copy(at).sub(to).setY(0).normalize()
+    // It is as far to the side of it as the skier is going to stand.
+    eye.set(h.x - 17 * way.x + BESIDE * pad.side * way.z, h.y + 5.6, h.z - 17 * way.z - BESIDE * pad.side * way.x)
+    aim.copy(eye).addScaledVector(way, 26).y -= 4
+    // Whoever waits for it steps back a little, to have it in the picture.
+    const more = call ? 7 * smooth(0, 2, t) : 0
+    eye.lerp(p.copy(to).addScaledVector(way, -more).setY(to.y + 0.2 * more), land)
+    aim.lerp(p.copy(at).setY(at.y + 0.1 * more), land)
+    eye.y = max(eye.y, world.height(eye.x, eye.z) + 1.3)
   }
   const start = (plan, done) => {
     made()
     now = { ...plan, t: 0, done }
     holds = true
-    back = 0
   }
   const api = {
     // Whether it has the player: they fly, or stand and wait for it.
@@ -204,7 +199,7 @@ export function helicopter(scene, world, { puff }) {
     drop() {
       now = null
       holds = false
-      back = near = 0
+      near = 0
       if (craft) craft.all.visible = false
     },
     step(dt, from) {
@@ -230,10 +225,7 @@ export function helicopter(scene, world, { puff }) {
       if (holds && now.t >= (now.call ? now.end : now.out)) {
         const { done, call } = now
         now.done = null
-        if (!call) {
-          holds = false
-          back = BACK
-        }
+        if (!call) holds = false
         done?.()
       }
       if (now && now.t > now.gone) {
@@ -259,21 +251,12 @@ export function helicopter(scene, world, { puff }) {
       hero.pose({ sit: 1 - smooth(0.1, 0.5, k), crouch: 0.25 + 0.5 * sin(PI * k) })
       return true
     },
-    // Has the camera while it has the player, and gives it back to `at` and `eye` afterwards. `body` is where the player is.
-    view(to, at, body, dt, look) {
-      if (holds && now) {
-        watch(now.t, look)
-        kept.eye.copy(eye).sub(body)
-        kept.at.copy(aim).sub(body)
-        to.copy(eye)
-        at.copy(aim)
-      } else if (back > 0) {
-        back = max(0, back - dt)
-        const k = smooth(0, BACK, back)
-        to.lerp(eye.copy(kept.eye).add(body), k)
-        at.lerp(aim.copy(kept.at).add(body), k)
-        to.y = max(to.y, world.height(to.x, to.z) + 1.3)
-      }
+    // Has the camera while it has the player. `to` and `at` are where the one behind them is, which it ends at.
+    view(to, at) {
+      if (!holds || !now) return
+      watch(now.t, to, at)
+      to.copy(eye)
+      at.copy(aim)
     },
     // Where it is, for a photo, or null when it is not there.
     get where() {
