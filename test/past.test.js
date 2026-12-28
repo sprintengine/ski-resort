@@ -32,7 +32,7 @@ function through(folk, queues) {
   return [...new Set(out)]
 }
 
-for (const { id, data, stops } of AREAS.filter((a) => a.data && !a.hidden))
+for (const { id, data, stops } of AREAS.filter((a) => a.data && !a.hidden && !a.wild))
   test(`in ${id} the queues keep off the runs, and nobody of the crowd skis through one`, async () => {
     const file = (name) => readFileSync(new URL(`../public/${data}${name}`, import.meta.url)),
       about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },

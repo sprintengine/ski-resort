@@ -18,7 +18,7 @@ const the = (name) => (/^The /.test(name) ? name.replace(/^The /, 'the ') : name
 const SORTS = { cable: 'the cable car', gondola: 'the gondola', chair: 'the chairlift', drag: 'the drag lift' }
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
-  o.append(...inside)
+  o.append(...inside.filter(Boolean))
   return o
 }
 
@@ -76,7 +76,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         by = l && l.name !== place.name ? `The top of ${lifted(l)}. ` : ''
       return {
         ...{ size: 'full', over: 'You have discovered', name: place.name, colour: place.kind === 'rail' ? COLOURS.rail : COLOURS.place },
-        under: `${by}You can start here from now on`,
+        under: area.wild ? 'One more of the tops' : `${by}You can start here from now on`,
       }
     }
     if (e.kind === 'spot') return { size: 'full', over: 'A spot that no map shows', name: e.spot.name, under: `${map.spots.size} of ${facts.spots.length} found`, colour: COLOURS.spot }
@@ -84,11 +84,11 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     if (e.kind === 'lift') return { size: 'half', over: 'Another way up', name: e.lift.name, under: 'It is on your map', colour: COLOURS.place }
     if (e.kind === 'run')
       return {
-        ...{ size: 'half', over: 'A whole run', name: e.run.name, under: `${km(e.run.long)}, painted on your map` },
+        ...{ size: 'half', over: area.wild ? 'A whole way down' : 'A whole run', name: e.run.name, under: `${km(e.run.long)}, painted on your map` },
         colour: (e.run.colour || [0.16, 0.36, 0.8]).map((v) => round(v * 255)),
       }
     return e.percent === 100
-      ? { size: 'full', over: area.name, name: 'All of it', under: 'Every run, every lift and every spot that no map shows. The map is painted', colour: COLOURS.spot }
+      ? { size: 'full', over: area.name, name: 'All of it', under: `Every ${area.wild ? 'way down' : 'run, every lift'} and every spot that no map shows. The map is painted`, colour: COLOURS.spot }
       : { size: 'full', over: 'Your map', name: `${e.percent} % explored`, under: '', colour: COLOURS.share }
   }
   function news(events) {
@@ -117,7 +117,8 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       map.last = p
       write()
     },
-    knows: (p) => anywhere() || E.knows(map, p),
+    // Where the helicopter lands nobody has to have been before.
+    knows: (p) => anywhere() || p.kind === 'heli' || E.knows(map, p),
     // Something has let the skier out. `n` is the number of the lift, and a train has none.
     arrived: (at) => news(E.arrive(map, at)),
     // On every frame, except while somebody is on their way to somewhere else in the dark. `ready` says that nothing else has the player's attention,
@@ -182,8 +183,12 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         'div',
         { className: 'explored' },
         make('b', { textContent: `${E.percent(s.all)} % explored` }),
-        make('span', { textContent: `${s.lifts.have} of ${s.lifts.of} lifts, ${s.runs.have} of ${s.runs.of} runs, ${s.spots.have} of ${s.spots.of} hidden spots` }),
-        make('small', { textContent: 'To start anywhere, turn on “Unlock the whole map” in Settings, under Game' }),
+        make('span', { textContent: [
+          s.lifts.of && `${s.lifts.have} of ${s.lifts.of} lifts`,
+          `${s.runs.have} of ${s.runs.of} ${area.wild ? 'ways down' : 'runs'}`,
+          s.spots.of && `${s.spots.have} of ${s.spots.of} hidden spots`,
+        ].filter(Boolean).join(', ') }),
+        !area.wild && make('small', { textContent: 'To start anywhere, turn on “Unlock the whole map” in Settings, under Game' }),
       )
     },
     // A page of the menu, see `page` in menu.js. `again` is called when somebody begins with a blank map again.
@@ -219,16 +224,16 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       }
       return [
         make('h3', { className: 'total', textContent: `${E.percent(s.all)} % explored` }),
-        bar('Runs', { have: s.metres.have, of: s.metres.of }, `${s.runs.have} of ${s.runs.of} finished, ${km(s.metres.have)} of ${km(s.metres.of)}`),
-        bar('Lifts', s.lifts),
-        bar('Places to start', s.places),
-        bar('Hidden spots', s.spots),
+        bar(area.wild ? 'Ways down' : 'Runs', { have: s.metres.have, of: s.metres.of }, `${s.runs.have} of ${s.runs.of} finished, ${km(s.metres.have)} of ${km(s.metres.of)}`),
+        s.lifts.of && bar('Lifts', s.lifts),
+        bar(area.wild ? 'Tops' : 'Places to start', s.places),
+        s.spots.of && bar('Hidden spots', s.spots),
         bar('Land explored', s.land, `${Math.floor((100 * s.land.have) / s.land.of)} %`),
         ...list('Places you have found', facts.places.filter((p) => E.knows(map, p)).map((p) => p.name), ''),
         ...list('Finished runs', facts.groups.filter((g) => map.done.has(g.name)).map((g) => g.name), 'Ski a run from top to bottom to finish it.'),
-        ...list('Hidden spots', facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), 'Look for a painter’s easel. A pencil cross on your map means that you have been near one.'),
+        ...(s.spots.of ? list('Hidden spots', facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), 'Look for a painter’s easel. A pencil cross on your map means that you have been near one.') : []),
         reset,
-      ]
+      ].filter(Boolean)
     },
   }
   return api

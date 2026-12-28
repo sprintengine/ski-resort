@@ -49,7 +49,7 @@ export function newJournal({ area, world, about, places = () => '', survey = [],
     if (near) return near
     let best = '',
       least = 25
-    for (const r of world.runs || [])
+    for (const r of world.named || world.runs || [])
       for (let i = 0; i < r.pts.length; i += 3) {
         const d = Math.hypot(r.pts[i][0] - x, r.pts[i][1] - z)
         if (d < least) [best, least] = [runName(r), d]

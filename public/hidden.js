@@ -132,4 +132,20 @@ export const HIDDEN = {
     // in the woods round Serneus and Conters, from where nothing goes back up.
     without: ['8@2302,-11223', '-@-3806,1464', '-@-3995,1531', '56 Schifer - Küblis@-3465,-8278', '-@-171,-6909', '-@-174,-6902'],
   },
+  // Everything is off-piste here, so these are the corners of the Mournes that nobody passes on the way down by chance.
+  donard: {
+    spots: [
+      { id: 'tor', name: 'The North Tor of Binnian', x: -2643, z: 2090 },
+      { id: 'coachroad', name: 'The top of the Devil’s Coachroad', x: -359, z: -751 },
+      { id: 'gap', name: 'Hare’s Gap', x: -2032, z: -1969 },
+      { id: 'pot', name: 'The Pot of Pulgarve', x: 621, z: -2054 },
+      { id: 'shan', name: 'Shan Slieve', x: 521, z: -2395 },
+      { id: 'thomas', name: 'Thomas’s Mountain', x: 2314, z: -1755 },
+      { id: 'millstone', name: 'Millstone Mountain', x: 2937, z: -1426 },
+      { id: 'crossone', name: 'Crossone', x: 2348, z: -355 },
+      { id: 'bridge', name: 'The Bloody Bridge', x: 4395, z: -216 },
+      { id: 'shore', name: 'Where the mountains come down to the sea', x: 4440, z: -700 },
+    ],
+    without: [],
+  },
 }

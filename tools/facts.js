@@ -33,7 +33,7 @@ function about({ id, starts, model }, { runs, lifts, ends, stations = [], height
         return [
           s.id,
           {
-            ...(base ? { m: Math.round((base + height(s.x, s.z)) / 10) * 10 } : {}),
+            ...(base !== undefined ? { m: Math.round((base + height(s.x, s.z)) / 10) * 10 } : {}),
             by: [by(stations, 200) && 'train', by(ends, 300) && 'lift'].filter(Boolean).join(' and '),
             km: lengths(runs, (i, k) => been[i][k]),
           },
@@ -81,9 +81,10 @@ function home() {
 }
 async function real(place) {
   const {
-    about: { runs, lifts, rail, base },
+    about: { runs: groomed, downs = [], lifts, rail, base },
     maps: { near, rim },
-  } = await openArea(place.id)
+  } = await openArea(place.id),
+    runs = groomed.length ? groomed : downs
   return about(place, {
     runs: runs.map((r) => ({ colour: COLOURS.indexOf(r.colour), pts: r.points })),
     // Some lifts are on the map in several pieces.

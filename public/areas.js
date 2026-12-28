@@ -7,6 +7,8 @@
 // `summit`, the highest place that a run goes down from. `where` stands under its name. `model` is the square of
 // land that the model shows, from its north-west corner, and it may be as `wide` as it says. A `turned` one has the south at its back. The `peaks` are for the camera that
 // keeps a mountain in the picture. Where the mountains are only painted on the sky, they are the ways to look at them.
+// A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
+// Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
 export const AREAS = [
   {
@@ -174,6 +176,31 @@ export const AREAS = [
       { id: 'platz', name: 'Davos Platz', x: -1321, z: 3757, yaw: -1.82 },
       { id: 'dorf', name: 'Davos Dorf', x: -170, z: 1615, yaw: 1.77 },
       { id: 'klosters', name: 'Klosters', x: 2920, z: -5070, yaw: 0 },
+    ],
+  },
+  {
+    ...{ id: 'donard', name: 'Slieve Donard', where: 'Mourne Mountains, Northern Ireland', size: 2048, cell: 2, data: 'donard/', west: -5120, north: -5120 },
+    globe: [-5.95, 54.17],
+    wild: true,
+    sea: 'the Irish Sea',
+    stops: [],
+    model: { x: -5120, z: -5120, size: 10240 },
+    summit: 'donard',
+    peaks: [
+      { name: 'Slieve Donard', x: 1405, z: -706 },
+      { name: 'Slieve Commedagh', x: 284, z: -1721 },
+      { name: 'Slieve Binnian', x: -2630, z: 3318 },
+      { name: 'Slieve Bearnagh', x: -3064, z: -1386 },
+    ],
+    starts: [
+      { id: 'donard', name: 'Slieve Donard', x: 1405, z: -706, yaw: 2.36 },
+      { id: 'commedagh', name: 'Slieve Commedagh', x: 284, z: -1721, yaw: 0.45 },
+      { id: 'chimney', name: 'Chimney Rock Mountain', x: 1878, z: 1296, yaw: 1.3 },
+      { id: 'lamagan', name: 'Slievelamagan', x: -1604, z: 745, yaw: -1.57 },
+      { id: 'binnian', name: 'Slieve Binnian', x: -2630, z: 3318, yaw: 0.2 },
+      { id: 'bearnagh', name: 'Slieve Bearnagh', x: -3064, z: -1386, yaw: 0.4 },
+      { id: 'meelbeg', name: 'Slieve Meelbeg', x: -4285, z: -1333, yaw: 0.6 },
+      { id: 'meelmore', name: 'Slieve Meelmore', x: -3750, z: -1972, yaw: -2.6 },
     ],
   },
 ]

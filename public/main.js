@@ -99,6 +99,9 @@ import { bars } from './bars.js'
 import { chatter, pubsOf } from './pubs.js'
 import * as night from './night.js'
 import { floodlights } from './floodlights.js'
+import { helicopter } from './heli.js'
+import { wants } from './flight.js'
+import { DROPS } from './drops.js'
 import { loaded } from './loading.js'
 import { stone } from './stone.js'
 
@@ -304,8 +307,8 @@ let worn = lastLook(), // what you wear and what you ride
   hero = skier(worn)
 scene.add(hero)
 // The other skiers follow the shared clock, so that friends see the same people in the same places.
-// A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts.
-const CROWD = WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
+// A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts. Nobody is out where there are no runs.
+const CROWD = !world.runs.length ? 0 : WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
   people = Array.from({ length: LOOKS }, (_, i) => stranger(i)), // the ways of being dressed that there are among them
   GHOST = LOOKS, // and two more, for the pale skier who shows your best run and for whoever follows you down
   GUEST = LOOKS + 1,
@@ -1056,7 +1059,11 @@ function trails(dt) {
 
 /* ---------- going somewhere else ---------- */
 // Everywhere that the map can take you.
-const spots = places(area(), world.about, planned)
+const spots = places(area(), world.about, planned),
+  // The helicopter also lands where no lift goes. Nobody has to find those places first, and they do not count as found.
+  beyond = (DROPS[area().id] || []).map((d) => ({ ...d, id: `heli:${d.x}:${d.z}`, kind: 'heli', of: [] })),
+  lonely = !!area().wild,
+  landings = lonely ? spots : beyond
 if (!WIDE) {
   const [x, z] = world.runs[1].pts[6] // clear of the signs at the top
   Object.assign(
@@ -1067,7 +1074,7 @@ if (!WIDE) {
 const here = () => (doll ? doll.hip : me.p)
 // The map begins blank, and only what is on it can be gone to, unless somebody has switched on that they can go anywhere.
 const trek = explorer({
-  ...{ area: area(), scene, world, runs: world.runs, places: spots, planned },
+  ...{ area: area(), scene, world, runs: world.named || world.runs, places: spots, planned },
   lift: built && [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }],
   heard: () => $('#icons').classList.add('new'),
 })
@@ -1144,6 +1151,7 @@ async function carry(x, z, set) {
   if (there) {
     doll?.hush?.()
     rides?.drop()
+    heli.drop()
     errands.went() // also for whoever goes back to the start of a timed run
     if (wait) giveUp() // or the place in the queue stays empty
     set()
@@ -1174,11 +1182,53 @@ const goTo = (place) =>
     : carry(place.x, place.z, () => {
         standAt(place)
         cameTo(place)
+        if (place.kind === 'heli') flyIn(place)
       })
+/* ---------- the helicopter ---------- */
+const heli = helicopter(scene, world, { puff })
+// It brings you to a place that you are at already.
+function flyIn(place) {
+  me.v.set(0, 0, 0)
+  heli.land({ x: me.p.x, z: me.p.z, yaw: place.yaw || 0 }, () => lonely && trek.arrived(place))
+}
+// It fetches you from wherever you have come to, and brings you back to where it set you down.
+const flownTo = () => (lonely ? lastTop() : nearest(beyond, lastTop().x, lastTop().z, 30)),
+  canCall = () => {
+    const top = playing && !race.on && flownTo()
+    return !!top && wants(me.p, { ...top, y: world.height(top.x, top.z) })
+  }
+function callIn() {
+  const top = { ...flownTo(), kind: 'heli' }
+  letGo()
+  me.v.set(0, 0, 0)
+  if (!heli.fetch({ x: me.p.x, z: me.p.z, yaw: me.yaw }, () => goTo(top).then((there) => there || heli.drop())))
+    tell('There is no room for the helicopter to land here. Go on to somewhere open')
+}
+use.offer('helicopter', {
+  ...{ fast: 1, rank: -1, when: canCall, words: 'call the helicopter', label: 'Helicopter' },
+  act: callIn,
+})
 // A run that is being timed ends when the skier is taken away.
 function leave() {
   race.end('')
   feat.drop()
+}
+// The sea does not freeze over. Whoever skis into it gets out, but not by themselves.
+const WET = -1.1 // metres, which is where the shore is painted
+function swim() {
+  leave()
+  letGo()
+  me.v.set(0, 0, 0)
+  puff(me.p, V(0, 3.5, 0), 90, 6, 1.5)
+  thud(0.6)
+  fate = after(
+    `That was ${area().sea}`,
+    [
+      [toLastTop(), () => goTo(lastTop())],
+      ['Choose on the map', toggleMap],
+    ],
+    { close: () => pause.open(), also: { view: toggleMap } },
+  )
 }
 function die() {
   leave()
@@ -1615,6 +1665,7 @@ const say = (h) => {
 const atLift = () => built && Math.hypot(me.p.x - queue.MOUTH.x, me.p.z - queue.MOUTH.z) < 45
 function hint(sec) {
   const other = rides?.hint(me)
+  if (heli.on) return performance.now() < notice.until ? notice.text : touch.on ? '' : 'Press <b>E</b> to skip the flight'
   if (rides?.on) return touch.on && rides.riding ? '' : other
   if (ride) return touch.on ? '' : 'Press <b>E</b> to skip to the top'
   if (dead) return ''
@@ -1882,7 +1933,7 @@ function toggleMap() {
     go: goTo,
     facts: (p) => ({
       height: WIDE ? world.about.base + world.height(p.x, p.z) : 0,
-      runs: runsFrom(world.runs, p),
+      runs: runsFrom(world.named || world.runs, p),
     }),
   })
   for (const [icon, text, f] of [
@@ -1924,7 +1975,7 @@ function toggleMap() {
       m.model(stage, {
         only: area().id,
         you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
-        places: spots,
+        places: [...spots, ...beyond],
         ...(!free() && { knows: trek.knows, marks: trek.marks, sheet: trek.paper, news: trek.unroll(here()) }),
         chosen: trip.show,
         go: goTo,
@@ -2065,8 +2116,10 @@ const insight = () => ({
 // Everything that is about, for whoever wants to know what is in a photo.
 function about() {
   const all = [...herd.list(), ...errands.list()],
+    flies = heli.where,
     { x, y, z } = cam.position,
     somebody = (kind, id, name, o, more) => Math.hypot(o.x - x, o.z - z) < 150 && all.push({ kind, id, name, p: [o.x, o.y + 0.9, o.z], tall: 1.75, ...more })
+  if (flies) all.push({ kind: 'helicopter', id: 'helicopter', name: 'The helicopter', p: [flies.x, flies.y + 1.7, flies.z], tall: 3.6 })
   for (const [i, o] of crowd.entries()) if (o.out) somebody('skier', i, 'A skier', o, { speed: o.p.down || o.p.still > 0.7 ? 0 : o.p.speed })
   for (const o of PEOPLE.values()) somebody('skier', '', 'A skier', o)
   for (const o of rides?.folk || []) somebody('skier', '', 'A skier', o)
@@ -2124,6 +2177,32 @@ async function invite() {
   await together(myName)
   joining = false
 }
+// The page of the menu with everywhere that the helicopter goes, the highest first.
+const flights = () => {
+  const about = document.createElement('p')
+  about.textContent = lonely
+    ? 'It takes you up from anywhere, and sets you down on whichever top you choose.'
+    : 'It sets you down where no lift goes, above snow that nobody has combed. When you stop further down, you can call it again.'
+  const all = document.createElement('div')
+  all.className = 'flights'
+  all.append(
+    ...landings
+      .map((p) => ({ p, high: Math.round((world.about?.base || 0) + (world.coarse || world.height)(p.x, p.z)) }))
+      .sort((a, b) => b.high - a.high)
+      .map(({ p, high }) => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'press'
+        b.textContent = WIDE ? `${p.name}, ${high.toLocaleString('en')} m` : p.name
+        b.onclick = () => {
+          pause.close()
+          goTo(p)
+        }
+        return b
+      }),
+  )
+  return [about, all]
+}
 const pause = menu({
   head: () => ({ title: net ? 'Menu' : 'Paused', note: net ? 'The others ski on.' : '', now: outside() }),
   entries: () =>
@@ -2131,6 +2210,7 @@ const pause = menu({
       { text: 'Back to skiing', place: 'big' },
       race.on && { text: 'Give up this run', place: 'big', does: () => race.end('gone') },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
+      landings.length && { text: 'Helicopter', icon: 'heli', place: 'big', does: () => pause.page('Helicopter', flights), stays: true },
       { text: 'Map', place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       { text: 'Settings', place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: 'Take a photo', icon: 'camera', does: togglePhoto },
@@ -2281,8 +2361,8 @@ document.addEventListener('fullscreenchange', () => {
   else if (!waits(false)) pause.open()
 })
 if (globalThis.desktop) addEventListener('blur', () => playing && !net && !waits(false) && pause.open())
-// Where a chairlift ends, the day begins on it, just before you get off.
-const comesUp = () => rides?.arrive(me, seconds()),
+// Where a chairlift ends, the day begins on it, just before you get off, and where there are no lifts in the helicopter.
+const comesUp = () => (lonely ? flyIn(first) : rides?.arrive(me, seconds())),
   introduces = () => wanted(undefined, undefined, PRIMER),
   setOff = () => {
     if (delayed) comesUp()
@@ -2302,7 +2382,7 @@ async function begin(name) {
   }
   glass.awake(true)
   intro = performance.now() + 8e3
-  const hello = !free() && trek.welcome(first)
+  const hello = lonely ? 'There are no lifts here, so the helicopter brings you up. When you stop further down, you can call it again' : !free() && trek.welcome(first)
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()
@@ -2802,6 +2882,15 @@ input.during('photo', {
     else if (code === 'Escape' || code === 'KeyP') closePhoto()
   },
 })
+// The helicopter has you like a lift does, so a thumb and a pad have their button for skipping it.
+input.during('ride', {
+  when: () => heli.on,
+  press(code) {
+    if (/KeyE|Space/.test(code)) heli.skip()
+    else if (code === 'Escape') pause.open()
+    else if (code === 'KeyN') quiet()
+  },
+})
 // The list of stations comes and goes by itself.
 pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], walk: true, pull: true })
 
@@ -2950,9 +3039,10 @@ function frame(now) {
     const gone = dead ? (now - dead) / 1000 : 0
     if (!leaving) $('#dark').style.opacity = clamp((gone - 1.8) / 1, 0, 1)
     if (dead) {
+      const wet = area().sea && doll.hip.y < 0.5
       // It waits for the map and the menu, or it would lie on top of them.
       if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
-        fate = after('That was a cliff', [
+        fate = after(wet ? `That was ${area().sea}` : 'That was a cliff', [
           [toLastTop(), () => goTo(lastTop())],
           ['Choose on the map', toggleMap],
         ], { close: () => pause.open(), also: { view: toggleMap } })
@@ -2991,6 +3081,8 @@ function frame(now) {
       acc -= 1 / 120
     }
   }
+  if (area().sea && !doll && !me.air && !fate && !leaving && me.p.y < WET) swim()
+  if (!pause.on && !primer) heli.step(dt, cam.position)
   boom(dt)
   clash.step(dt, sec)
   balls.step(dt, sec)
@@ -3006,7 +3098,9 @@ function frame(now) {
   // They get off a chair and a drag lift as they sat there, and walk out of a cabin.
   if (ride || queues?.mode === 'ride') look.walk = ride || /chair|drag/.test(queues.lift.kind) ? 0 : 1
   if (doll) doll.draw(acc * 120)
-  else if (rides?.pose(me, hero)) {
+  else if (heli.pose(hero)) {
+    // It has you in its door.
+  } else if (rides?.pose(me, hero)) {
     // It has put you in your seat.
   } else if (ride) {
     const c = lift.chairs[ride.i]
@@ -3108,7 +3202,7 @@ function frame(now) {
   if (photo) hero.visible = photo.seat === 'cabin'
   const body = doll ? doll.seen : ride ? me.p : shown(),
     ground = world.height(body.x, body.z)
-  U.me.value.set(body.x, ride || rides?.riding ? 9 : Math.max(0, body.y - ground), body.z)
+  U.me.value.set(body.x, ride || rides?.riding || heli.on ? 9 : Math.max(0, body.y - ground), body.z)
   U.who.value.set(body.x, body.y + 0.9, body.z, photo ? 0 : 1)
   drift(dt)
   if (WIDE) {
@@ -3137,7 +3231,7 @@ function frame(now) {
   news.show(now, race.told)
   if (!map?.covers) draw()
   if (!playing) return // a test can ask for frames before play begins
-  write('#speed', !settings.get('game.speed') || ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
+  write('#speed', !settings.get('game.speed') || heli.on || ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
   // A moment to say what has been discovered: on the snow and in nobody's way.
   trek.step(
     dt,
@@ -3154,7 +3248,7 @@ function frame(now) {
     p: me.p,
     speed,
     hour,
-    carried: !!(wait || ride || rides?.on),
+    carried: !!(wait || ride || rides?.on || heli.on),
     lift: !!(ride || rides?.riding),
     off: !!doll || me.air,
     friends: friends.size,
@@ -3190,6 +3284,7 @@ function frame(now) {
       liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec, HOURS) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
       pubNear: chatter(pubs, body),
       machineNear: machines.hum,
+      heliNear: heli.near,
       riding: !!ride || !!rides?.riding,
     })
 }
@@ -3300,6 +3395,7 @@ function aim(body, speed, dt) {
   if (chased && !photo && view.now !== 'drone')
     clear(rig, head.set(rig.mid.x, body.y + 1.5, rig.mid.z), dt, world.sight, world.height, eye)
   if (!photo) errands.view(eye, at, dt)
+  if (!photo) heli.view(eye, at, body, dt, rig.look)
   cam.position.copy(eye)
   cam.lookAt(at)
   cam.fov = wide
@@ -3403,6 +3499,7 @@ window.G = {
   put: (x, z, yaw = 0, speed = 0) => {
     leave()
     rides?.drop()
+    heli.drop()
     fate?.remove()
     fate = null
     put(x, z, yaw, speed)
@@ -3437,6 +3534,8 @@ window.G = {
   inflow: () => inflow,
   outflow: () => outflow,
   machines: () => machines,
+  heli,
+  beyond,
   rig,
   crowd,
   nearby,

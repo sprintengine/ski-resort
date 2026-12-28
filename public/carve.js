@@ -46,7 +46,7 @@ function fieldsOf({ span, cols: n, rows, tall, heights }) {
   return { H, wide }
 }
 // Turns them into a block that stands at `x` on the table. The worker sends its `fields` along, so that the page does not have to do it again.
-export function block({ id, per, span, cols, rows, wide: ratio, top, ...map }, x, z) {
+export function block({ id, per, span, cols, rows, wide: ratio, top, sea, ...map }, x, z) {
   const broad = ratio * span,
     fields = map.fields || fieldsOf({ ...map, span, cols, rows }),
     { H, wide } = fields,
@@ -72,6 +72,7 @@ export function block({ id, per, span, cols, rows, wide: ratio, top, ...map }, x
     deep,
     peak,
     fields,
+    sea: sea === undefined ? -1 : FOOT + sea * map.tall * span,
     bare: id === 'home' ? 1.02 : 1.22, // how steep the ground is where snow no longer stays on it
     height,
     wide: at(wide),
@@ -118,6 +119,7 @@ const SNOW = hex('#fff0dd'),
   RUNS = ['#2468ea', '#e02a22', '#17122c'].map(hex),
   EDGE = hex('#fff0da'), // the pale line on both sides of a run
   LIFTS = hex('#e8d3bd'),
+  SEA = ['#3f5fae', '#35509c', '#4a6dba', '#2f4590'].map(hex),
   TREES = ['#4f7480', '#3c5a78', '#2f4270', '#5f7f86'].map(hex),
   WOOD = ['#2b2461', '#282159', '#302968', '#262055'].map(hex)
 export const ROSE = 8 // the number of ways round in which the skyline is known
@@ -214,6 +216,7 @@ function ground(b, x, z, e = 0.006) {
     m = Math.hypot(p, 1, q),
     y = b.height(x, z)
   return {
+    ...(y <= b.sea && { paint: [...SEA[(rnd() * 4) | 0], 1] }),
     p: [x, y, z],
     n: [u / l, 1 / l, v / l],
     fall: [u, -(u * u + v * v), v],
@@ -329,7 +332,7 @@ function strokes(blocks, b, sky, { per, runs, lifts, rails, trees, houses }, lea
         ...g,
         dir: along(d, size),
         size: [size, broad * (0.7 + 0.6 * rnd()), rnd(), alpha],
-        paint: [...TREES[2], 0.5 * Math.min(1, forest(x, z)) * ss(1.1, 0.8, g.steep)],
+        paint: g.paint || [...TREES[2], 0.5 * Math.min(1, forest(x, z)) * ss(1.1, 0.8, g.steep)],
       })
     }
   }
