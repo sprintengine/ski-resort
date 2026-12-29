@@ -1,7 +1,7 @@
 // The music follows the light: some songs for the day, some for the sunset and some for the night. The songs of one part take turns.
 // tools/song.js gets a new one ready. Then its name goes in here.
 const SONGS = [
-  [6.5, ['high-altitude', 'deep-reverb']],
+  [6.5, ['high-altitude', 'deep-reverb', 'glacial-solitude']],
   [15, ['last-run-of-the-day']],
   [18, ['moonlit-snow']],
 ]
