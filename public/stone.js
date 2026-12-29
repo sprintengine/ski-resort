@@ -6,7 +6,8 @@ const { abs, floor, max, min, sqrt } = Math
 const N = 512 // dots along one side of the picture of the wind
 const smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v))
 // `drifts` is the picture that maps.js makes, and `walls` says whether steep rock has gullies that hang down it, which only real mountains have.
-export function stone({ height, normal, piste, road }, drifts, walls) {
+// `clings` is that of the area, see areas.js.
+export function stone({ height, normal, piste, road }, drifts, walls, clings = 0) {
   // One of the four numbers of that picture, from 0 to 1. It repeats for ever.
   const read = (u, v, k) => {
     u = u * N - 0.5
@@ -22,7 +23,7 @@ export function stone({ height, normal, piste, road }, drifts, walls) {
     if (up > 0.82) return false // no blotch makes rock of that
     const off = 1 - piste(x, z)
     if (off < 0.5 || road?.(x, z) > 0.5) return false
-    const much = off * smooth(0.26, 0.31, 1 - up + (read(x / 431, z / 431, 3) - 0.5) * 0.12 + (read(x / TILE, z / TILE, 3) - 0.5) * 0.09)
+    const much = off * smooth(0.26 + clings, 0.31 + clings, 1 - up + (read(x / 431, z / 431, 3) - 0.5) * 0.12 + (read(x / TILE, z / TILE, 3) - 0.5) * 0.09)
     if (much < 0.5) return false
     const y = height(x, z),
       steep = walls ? smooth(0.3, 0.55, 1 - up) : 0

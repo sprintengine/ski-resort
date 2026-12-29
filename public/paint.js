@@ -76,6 +76,7 @@ export const LOOKS = [
 // A place that is bigger than the ground kept ready has its ground in fields that wrap round, and a coarse map beyond them.
 const AREA = area(),
   WRAPS = !!AREA.data,
+  CLINGS = AREA.clings || 0, // how much steeper than elsewhere the snow holds on, see areas.js
   EDGE = HALF - 64,
   f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`),
   // Where a place lies in the fields, counted in heights.
@@ -299,7 +300,7 @@ ${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);if(k<1.||d
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shades,vec3(st,0.),l${LESS}).r,textureLod(shades,vec3(st,1.),l${LESS}).r,shMix),l);}
 // How much of a slope is rock, from the way that it faces. stone.js does the same sum for whoever skis there, so change both.
 // Then what the rock there looks like, and how much snow lies on it.
-float bare(vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
+float bare(vec2 g,float wide){return smoothstep(${f1(0.26 + CLINGS)},${f1(0.31 + CLINGS)},1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
 vec4 face(vec2 p,vec2 g){${WRAPS ? 'float up=wall(g);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g),up);k.z-=.13*up;' : ''}return k;}
 float lying(vec4 k,float more){return smoothstep(.55,.6,k.z+more);}
 float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,${WRAPS ? 'max(0.,faint+.2)' : '0.'});

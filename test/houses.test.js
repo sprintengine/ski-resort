@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
 import { apart, atlas, boards, dots, fit, inside, KIND, pack, poles, readVillage, unpackVillage } from '../public/houses.js'
-import { REAL, small } from './tested.js'
+import { HIGH, REAL, small } from './tested.js'
 import { unpackFar } from '../public/unpack.js'
 import { meets, rooms } from '../tools/rooms.js'
 
@@ -103,7 +103,7 @@ for (const { id, name } of REAL)
       village = await readVillage(fs.readFileSync(at('village.bin'))),
       { runs } = JSON.parse(fs.readFileSync(at('area.json'))),
       wide = atlas(dots(runs, 2), 32, (p) => p.w + 60)
-    assert.ok(village.houses.length > (small(id) ? 0 : 2000))
+    assert.ok(village.houses.length > (small(id) || HIGH.includes(id) ? 0 : 2000))
     for (const h of village.houses) for (const p of wide.at(h.x, h.z)) assert.ok(apart(h, p.x, p.z) > p.w + 0.7)
     // A pole stands at the very edge, and the boards of a sign well outside it.
     for (const o of village.poles) for (const p of wide.at(o.x, o.z)) assert.ok(Math.hypot(p.x - o.x, p.z - o.z) > p.w)
@@ -126,7 +126,7 @@ for (const { id, name, stops } of REAL.filter((a) => !a.wild))
         32,
         (b) => Math.hypot(b.w, b.d) / 2 + 30,
       )
-    assert.ok(list.length > (small(id) ? 0 : 5000))
+    assert.ok(list.length > (small(id) || HIGH.includes(id) ? 0 : 5000))
     // The file rounds the houses to an eighth of a metre.
     for (const h of houses) assert.ok(!solid.at(h.x, h.z).some((b) => meets(h, b, 0.5)), `the house at ${h.x}, ${h.z}`)
     for (const p of [...poles, ...signs]) assert.ok(!solid.at(p.x, p.z).some((b) => inside(b, p.x, p.z)), `${p.x}, ${p.z}`)

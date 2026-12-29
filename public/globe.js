@@ -480,7 +480,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   lines.append(line)
   both.role = 'group'
   both.ariaLabel = GLOBE.kinds
-  el.append(both, ...names.map((c) => c.o), lines, ...stops.map((s) => s.o), hint, away, every)
+  el.append(...names.map((c) => c.o), lines, ...stops.map((s) => s.o), hint, both, away, every)
   stage.append(el)
 
   function light(s) {

@@ -193,7 +193,7 @@ async function elsewhere() {
   planned.stands.clear.push(...night.felled(masts))
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
-  world.stone = stone(world, place.pictures.drifts, true)
+  world.stone = stone(world, place.pictures.drifts, true, area().clings)
   drawOn(place.drawn)
   return { world, built: null, lines: [], planned, homes: place.village, beams, masts }
 }

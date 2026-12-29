@@ -140,7 +140,7 @@ such an area says `wood: 1` in its `area.json`, so that the game draws all of th
 | Davos | swissALTI3D, © swisstopo, by way of Mapterhorn | the same |
 | Whistler | Natural Resources Canada, by way of Mapterhorn, Open Government Licence – Canada | the same |
 | The Three Valleys | LiDAR HD © IGN, by way of Mapterhorn, Licence Ouverte 2.0 | the same |
-| Slieve Donard | Copernicus GLO-30, one height every 30 m | the same |
+| Slieve Donard, Everest, K2 | Copernicus GLO-30, one height every 30 m | the same, but nothing grows on Everest and K2 |
 
 The maps of all of them are © OpenStreetMap contributors, ODbL. All of these may be used in a game that is sold, as long as they are named.
 
@@ -155,7 +155,16 @@ These settings are for a place like the Mourne Mountains:
 - `sea = True` makes everything at or below 0 m the sea, on the map and round it. `sea` in `public/areas.js` is what the game calls it.
 - `rough = True` adds small knolls and crags to a survey that is too coarse to have them. They are made up.
 - `summits` puts the height of a summit right where a coarse survey has cut it off.
+  A second number says how many metres round it are lifted with it, for the tops of which this survey has lost a hundred metres.
 - `streams = True` writes `water.bin` without `scenery.py`.
+
+And these are for the highest mountains on earth:
+
+- `eased` is how steep a way down may be, in degrees. Where the ground is steeper, snow fills it from below and covers the crags beside it.
+  People fall where it is steeper than 50. `clings` in `public/areas.js` is how much steeper than elsewhere the snow holds on before rock shows.
+- `titles` gives places on the map their English names, or `None` to leave one out, and `more_places` adds what the map does not have.
+
+A mountain has at most ten places to start, because the model has one bit for each of them.
 
 `node tools/drops.js` finds where the helicopter lands on all the other mountains, and writes `public/drops/<area>.js` for each. It takes level snow near a
 named top or pass, away from the lifts and the runs, and only if there is a way down from there beside the runs that is not too steep.

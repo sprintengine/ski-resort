@@ -8,5 +8,7 @@ import * as valleys from './public/courses/valleys.js'
 import * as mayrhofen from './public/courses/mayrhofen.js'
 import * as davos from './public/courses/davos.js'
 import * as donard from './public/courses/donard.js'
+import * as everest from './public/courses/everest.js'
+import * as k2 from './public/courses/k2.js'
 
-for (const [id, all] of Object.entries({ home, wengen, stanton, whistler, valleys, mayrhofen, davos, donard })) enter(id, all)
+for (const [id, all] of Object.entries({ home, wengen, stanton, whistler, valleys, mayrhofen, davos, donard, everest, k2 })) enter(id, all)

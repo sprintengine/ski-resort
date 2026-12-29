@@ -8,6 +8,7 @@
 // land that the model shows, from its north-west corner, and it may be as `wide` as it says. A `turned` one has the south at its back. The `peaks` are for the camera that
 // keeps a mountain in the picture. Where the mountains are only painted on the sky, they are the ways to look at them.
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
+// Snow `clings` to the walls of the Himalaya and the Karakoram, so rock only shows where it is this much steeper than elsewhere. See stone.js.
 // Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
 // An `extra` one has a file of its own with what there is to find there, see local.js. The resorts after these come from resorts.js, which
@@ -212,6 +213,7 @@ export const AREAS = [
     ...{ id: 'everest', name: 'Mount Everest', where: 'Himalaya, Nepal and Tibet', size: 2048, cell: 2, data: 'everest/', west: -7168, north: -6656 },
     globe: [86.92, 27.99],
     wild: true,
+    clings: 0.08,
     stops: [],
     model: { x: -7168, z: -6656, size: 13312, wide: 14336 },
     summit: 'everest',
@@ -223,25 +225,23 @@ export const AREAS = [
       { name: 'Pumori', x: -5474, z: -3469 },
     ],
     starts: [
-      { id: 'everest', name: 'Mount Everest', x: 4178, z: -472, yaw: -0.27 },
+      { id: 'everest', name: 'Mount Everest', x: 4178, z: -472, yaw: 2.36 },
       { id: 'southcol', name: 'South Col', x: 4802, z: 1155, yaw: -1.43 },
-      { id: 'lhotse', name: 'Lhotse', x: 4870, z: 2544, yaw: 3.05 },
+      { id: 'lhotse', name: 'Lhotse', x: 4878, z: 2536, yaw: -2.95 },
       { id: 'camp2', name: 'Camp II', x: 1763, z: 566, yaw: -1.62 },
       { id: 'camp1', name: 'Camp I', x: -645, z: -290, yaw: -2.63 },
-      { id: 'northcol', name: 'North Col', x: 3965, z: -3494, yaw: -2.83 },
-      { id: 'changtse', name: 'Changtse', x: 3152, z: -4394, yaw: 1.81 },
-      { id: 'westshoulder', name: 'West Shoulder', x: 1095, z: -1270, yaw: -1.32 },
-      { id: 'lhola', name: 'Lho La', x: -649, z: -2824, yaw: 2.51 },
-      { id: 'pumori', name: 'Pumori', x: -5474, z: -3469, yaw: 0.86 },
-      { id: 'kalapatthar', name: 'Kala Patthar', x: -5370, z: -1248, yaw: 2.13 },
-      { id: 'chukhung', name: 'Chukhung Tse', x: -798, z: 5031, yaw: 2.15 },
-      { id: 'kongma', name: 'Kongma La', x: -4615, z: 6075, yaw: -2.94 },
+      { id: 'northcol', name: 'North Col', x: 3965, z: -3508, yaw: 2.95 },
+      { id: 'westshoulder', name: 'West Shoulder', x: 1095, z: -1242, yaw: -0.79 },
+      { id: 'pumori', name: 'Pumori', x: -5452, z: -3461, yaw: 1.18 },
+      { id: 'kalapatthar', name: 'Kala Patthar', x: -5370, z: -1276, yaw: 2.16 },
+      { id: 'chukhung', name: 'Chukhung Tse', x: -798, z: 5031, yaw: 1.96 },
     ],
   },
   {
     ...{ id: 'k2', name: 'K2', where: 'Karakoram, Pakistan and China', size: 2048, cell: 2, data: 'k2/', west: -6144, north: -7168 },
     globe: [76.51, 35.88],
     wild: true,
+    clings: 0.08,
     stops: [],
     model: { x: -6144, z: -7168, size: 14336, wide: 12288 },
     summit: 'k2',
@@ -254,13 +254,13 @@ export const AREAS = [
     ],
     starts: [
       { id: 'k2', name: 'K2', x: -1716, z: -3288, yaw: 1.38 },
-      { id: 'shoulder', name: 'The Shoulder', x: -725, z: -2656, yaw: 1.05 },
+      { id: 'shoulder', name: 'The Shoulder', x: -753, z: -2670, yaw: 1.18 },
       { id: 'broad', name: 'Broad Peak', x: 3142, z: 4170, yaw: 3.13 },
-      { id: 'broadnorth', name: 'Broad Peak North', x: 2226, z: 2030, yaw: 0.37 },
+      { id: 'broadnorth', name: 'Broad Peak North', x: 2218, z: 2030, yaw: 0.59 },
       { id: 'godwin', name: 'Godwin-Austen Glacier', x: 4100, z: -5497, yaw: -0.46 },
-      { id: 'sella', name: 'Sella Pass', x: 3743, z: -2120, yaw: -0.10 },
-      { id: 'savoia', name: 'Savoia Saddle', x: -4971, z: -4277, yaw: 0.60 },
-      { id: 'negrotto', name: 'Negrotto Pass', x: -2558, z: -1155, yaw: -2.68 },
+      { id: 'sella', name: 'Sella Pass', x: 3743, z: -2120, yaw: 0.2 },
+      { id: 'savoia', name: 'Savoia Saddle', x: -4929, z: -4221, yaw: 0.79 },
+      { id: 'negrotto', name: 'Negrotto Pass', x: -2544, z: -1183, yaw: -1.77 },
     ],
   },
   ...RESORTS,

@@ -10,8 +10,10 @@ const { about, bring, far, height, inHouse, planned, world } = await import('./g
   { HIDDEN } = await import('../public/hidden.js'),
   { newJournal } = await import('../public/journal.js'),
   { alight, steep } = await import('../public/land.js'),
+  { drifts } = await import('../public/maps.js'),
   { places } = await import('../public/places.js'),
-  { ROCK, pitch } = await import('../public/ski.js'),
+  { stony } = await import('../public/ski.js'),
+  { stone } = await import('../public/stone.js'),
   { summit } = await import('../public/subjects.js'),
   { HERDS } = await import('../public/wildlife.js')
 const here = area(),
@@ -19,7 +21,8 @@ const here = area(),
   spots = places(here, about, planned),
   downs = about.downs.map((r) => ({ ...r, pts: r.points })), // the game gives a line its points as `pts`, see stream.js
   facts = E.survey(here, { runs: downs, places: spots, planned, hidden: HIDDEN[id] }),
-  { hypot, max, min } = Math
+  { cos, hypot, max, min, sin } = Math
+world.stone = stone(world, drifts(), true, here.clings)
 
 // The heights above the sea that everybody knows.
 export const summits = (known) =>
@@ -42,6 +45,14 @@ test('the helicopter finds level snow at every place to start', async () => {
     assert.ok(steep(height, at.x, at.z) < 0.6 && hypot(at.x - s.x, at.z - s.z) < 80, `${s.name}: ${steep(height, at.x, at.z).toFixed(2)}`)
   }
 })
+test('whoever sets off straight ahead from where the helicopter lands is not on bare rock at once', async () => {
+  for (const s of here.starts)
+    for (let d = 0; d < 80; d += 4) {
+      const [x, z] = [s.x + sin(s.yaw) * d, s.z + cos(s.yaw) * d]
+      await bring(x, z)
+      assert.ok(!stony(world, x, z), `${s.name}: rock after ${d} m`)
+    }
+})
 test('every way down goes down, and nobody has to jump', async () => {
   for (const r of downs) {
     let low = Infinity,
@@ -52,12 +63,12 @@ test('every way down goes down, and nobody has to jump', async () => {
       const y = height(x, z)
       assert.ok(y < low + 12, `${r.name} climbs ${(y - low).toFixed(0)} m at ${x}, ${z}`)
       if (was) assert.ok(was.y - y < 1.12 * hypot(was.x - x, was.z - z) + 0.5, `${r.name} is too steep at ${x}, ${z}`)
-      if (pitch(height, x, z) > ROCK) rock++
+      if (stony(world, x, z)) rock++
       low = min(low, y)
       was = { x, z, y }
     }
     assert.ok(far(r.points[0][0], r.points[0][1]) - low > 150, `${r.name} is short`)
-    assert.ok(rock < 0.1 * r.points.length, `${r.name} has ${rock} places of ${r.points.length} where the snow does not stay`)
+    assert.ok(rock < 0.03 * r.points.length, `${r.name} has ${rock} places of ${r.points.length} with bare rock`)
   }
 })
 test('somebody who has been everywhere has found all of it', () => {

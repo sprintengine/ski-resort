@@ -839,7 +839,8 @@ def find_downs(H):
 
 def ease(H, q):
     """Lays the snow of a long winter on a way down. A wall in it is cut back above and filled below until it is no steeper than the settings
-    say, and the crags beside the line are covered. Nothing is levelled across the slope, and 80 m away everything is as it was."""
+    say, and the crags beside the line are covered. Where the way goes across a slope, that is a third less steep. 80 m away everything is
+    as it was."""
     core, fade, far = 20, 45, 42  # metres on each side that are all snow, metres over which that ends, and cells that are looked at
     most, y = STEP * math.tan(math.radians(A.eased)), gaussian_filter1d(at(H, *q.T).astype('f8'), 4)
     fill_, cut = y.copy(), y.copy()
@@ -859,10 +860,13 @@ def ease(H, q):
     much[on] = 1 - smooth(core, core + fade, away[on] * CELL)
     lift = np.zeros(part.size, 'f4')
     lift[on] = more[nearest[on]]
-    much, lift = much.reshape(part.shape), lift.reshape(part.shape)
+    line = np.zeros(part.size, 'f4')
+    line[on] = (y + more)[nearest[on]]
+    much, lift, line = much.reshape(part.shape), lift.reshape(part.shape), line.reshape(part.shape)
     # Beside a bend the nearest place on the line leaps from one part of it to the next.
-    lift = gaussian_filter(lift, 3)
-    H[i0 : i.max() + 61, j0 : j.max() + 61] = part + much * (gaussian_filter(part, 5) - part + lift)
+    lift, snow = gaussian_filter(lift, 3), gaussian_filter(part, 5)
+    across = np.where(much > 0, (line - snow - lift) / 3, 0)
+    H[i0 : i.max() + 61, j0 : j.max() + 61] = part + much * (snow - part + lift + gaussian_filter(across, 3))
 
 
 # ---------- lifts and railways ----------

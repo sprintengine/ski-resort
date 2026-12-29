@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { EDGE, nearest, pieces, SIDE, SIZE, unpack, unpackFar } from '../public/unpack.js'
 import { about as small } from '../tools/resorts.js'
-import { REAL } from './tested.js'
+import { HIGH, REAL } from './tested.js'
 const WIDE = SIDE + 2 * EDGE,
   // A station of each place, or a village or a summit where there is no railway, and how high it is. A resort with a small file says it there.
   KNOWN = { wengen: ['Kleine Scheidegg', 2061], stanton: ['St. Anton', 1301], whistler: ['Whistler Village', 675], valleys: ['Val Thorens', 2317], mayrhofen: ['Mayrhofen', 630], davos: ['Davos Platz', 1540], donard: ['Slieve Donard', 850], everest: ['Mount Everest', 8849], k2: ['K2', 8611] }
@@ -92,7 +92,8 @@ for (const place of REAL) {
         assert.ok(trees[i + 3] > 3 && trees[i + 3] <= 40)
       }
     }
-    assert.ok(many > 0)
+    if (HIGH.includes(place.id)) assert.equal(many, 0, 'nothing grows up there')
+    else assert.ok(many > 0)
   })
   test(named('the far map agrees with the chunks'), async () => {
     const { near, rim } = await unpackFar(readFileSync(new URL('far.bin', folder)))
