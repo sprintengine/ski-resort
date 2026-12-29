@@ -21,5 +21,5 @@
    { "id": "furano-base", "name": "Furano base", "x": 1589, "z": -1185, "yaw": 1.82 }
   ]
  },
- "known": { "name": "", "height": 0 }
+ "known": { "name": "Mt. Furano-Nishi", "height": 1330.9, "within": 15 }
 }

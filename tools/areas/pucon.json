@@ -1,0 +1,24 @@
+{
+ "area": {
+  "name": "Pucón",
+  "where": "Araucanía, Chile",
+  "globe": [
+   -71.95,
+   -39.4
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "juncalillo",
+  "peaks": [
+   { "name": "Juncalillo", "x": -108, "z": -9 }
+  ],
+  "starts": [
+   { "id": "juncalillo", "name": "Juncalillo", "x": -108, "z": -9, "yaw": -1.93 },
+   { "id": "top-of-the-second-run", "name": "Top of the second run", "x": 1022, "z": 1075, "yaw": 2.94 },
+   { "id": "top-of-the-third-run", "name": "Top of the third run", "x": 376, "z": 1021, "yaw": -2.05 },
+   { "id": "pucon-base", "name": "Pucón base", "x": -920, "z": -1070, "yaw": -1.93 }
+  ]
+ },
+ "known": { "name": "the crater of the volcano", "height": 2847, "within": 5, "x": 1830, "z": 3065 }
+}
