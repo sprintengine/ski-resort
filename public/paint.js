@@ -1773,26 +1773,33 @@ const DARKEN = {
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneFactor,
 }
-// Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances. On firm snow it
-// comes further forward, so that it also lies on what `grooves` puts on top. `up` is how high the corner is over the snow, and `fall` how far the
-// light still goes down behind it. Where the hill falls away from the sun that is more, up to a limit: beyond it the shadow would be
-// drawn out for ever, and only that of the legs would be left. `high` is how far up it fades.
+// Where the shadow of a corner falls, for a body that is there as much as `on` says, and how it fades between two distances. `high` is how far
+// up it fades. The light goes on down from the corner until it meets the snow, and every corner has to stay on its own ray: one that was put
+// anywhere else pulled the shadow out into a big triangle, which came and went with every hollow and edge. On firm snow it comes further forward,
+// so that it also lies on what `grooves` puts on top. `up` is how high the corner is over the snow, and `fall` how far the light goes down. Where
+// the hill falls away nearly as steeply as the light, that would be for ever, so the shadow fades before.
 const onSnowOf = (
   w,
   on,
   reach,
   high = '9.,2.',
-) => `vec2 d=sun.xz/max(sun.y,.36);vec3 w=${w};float up=max(0.,w.y-hgt(w.xz)),r=max(.4,1.-dot(d,vec2(hgt(w.xz+vec2(1.,0.))-hgt(w.xz-vec2(1.,0.)),hgt(w.xz+vec2(0.,1.))-hgt(w.xz-vec2(0.,1.)))*.5));
-  float fall=up/r;fall=clamp(fall+(w.y-fall-hgt(w.xz-d*fall))/r,0.,up*2.5);vec2 g=w.xz-d*fall;
-  vec4 k=ground(g,0.);float y=hgt(g),lit=k.z*${on}*smoothstep(${high},up)*smoothstep(${reach},distance(w,cameraPosition));vec3 p=vec3(g.x,y+.02,g.y);dark=vec4(mix(vec3(1.),fogc(mix(c_deep,c_shade,.55),p),lit),1.);gl_Position=place(p,vec2(0.),.12+.4*k.w+.08*fall);`
+) => `vec3 w=${w},d=vec3(sun.x,0.,sun.z)/max(sun.y,.36);d.y=1.;float y=hgt(w.xz),up=max(0.,w.y-y),a=0.,over=up,fall=0.,under=up;w.y=y+up;
+  for(float i=1.;i<8.&&under>0.;i++){a=fall;over=under;fall=up*i*(.33+.04*i);vec3 q=w-d*fall;under=q.y-hgt(q.xz);}
+  if(under<0.){float b=fall;for(int i=0;i<2;i++){fall=mix(a,b,over/(over-under));vec3 q=w-d*fall;float h=q.y-hgt(q.xz);if(h>0.){a=fall;over=h;}else{b=fall;under=min(h,-1e-4);}}}
+  lies=vec4(w-d*fall,.15+.03*fall);vec4 k=ground(lies.xz,0.);float lit=k.z*${on}*smoothstep(${high},up)*smoothstep(${reach},distance(w,cameraPosition))*smoothstep(4.,2.6,fall/max(up,.1));
+  dark=vec4(fogc(mix(c_deep,c_shade,.55),lies.xyz),lit);gl_Position=place(lies.xyz+vec3(0.,.02,0.),vec2(0.),.12+.4*k.w+.08*fall);`
+// Between two corners of which one is on this side of an edge and the other far below it, the shadow hangs in the air or runs through the
+// hill. There is none to be seen there.
+const LAID = `varying vec4 dark,lies;`,
+  LIES = `${COMMON}${LAID}void main(){float lit=dark.a*smoothstep(2.,1.,abs(lies.y-hgt(lies.xz))/lies.w);if(lit<=0.)discard;gl_FragColor=vec4(mix(vec3(1.),dark.rgb,lit),1.);}`
 // The shadow of something that flies, which is too quick for the picture that everything else has its shadow in. Put it where the thing is.
 let flown
 export function shadowOf(g) {
   const m = new THREE.Mesh(
     g,
     (flown ||= mat(
-      `varying vec4 dark;void main(){${onSnowOf('(modelMatrix*vec4(position,1.)).xyz', '1.', '620.,400.', '70.,20.')}}`,
-      'varying vec4 dark;void main(){gl_FragColor=dark;}',
+      `${LAID}void main(){${onSnowOf('(modelMatrix*vec4(position,1.)).xyz', '1.', '620.,400.', '70.,20.')}}`,
+      LIES,
       { p: DARKEN },
     )),
   )
@@ -1804,7 +1811,7 @@ export function shadowOf(g) {
 export const CLOTHES = { cloth: { value: 1 } } // 0 leaves out the folds, for a machine that has enough to do
 export function figure(g, plain, bones, dyes) {
   const u = { ...CLOTHES, bone_: { value: bones }, dye: { value: dyes.map(hex) }, bag: { value: 1 } },
-    who = `uniform mat4 bone_[${bones.length}];uniform vec3 dye[${dyes.length}];uniform float bag;float bagged(){return bag;}mat3 turn;vec3 spot;varying vec4 dark;
+    who = `uniform mat4 bone_[${bones.length}];uniform vec3 dye[${dyes.length}];uniform float bag;float bagged(){return bag;}mat3 turn;vec3 spot;${LAID}
 mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3 paintOf(int d){return dye[d];}
 `,
     o = new THREE.Group(),
@@ -1823,7 +1830,7 @@ mat4 bone(int b){return bone_[b];}vec3 joint(int b){return bone_[b][3].xyz;}vec3
     }
   // It is drawn after the strokes of the snow, so that they do not cover the skis.
   part(g, 24, `body();gl_Position=place(at,vec2(0.),.05);`, COMMON + CLOTH, { transparent: true })
-  part(plain, 23, `body();${onSnowOf('at', '1.', '90.,50.')}`, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)
+  part(plain, 23, `body();${onSnowOf('at', '1.', '90.,50.')}`, LIES, DARKEN)
   o.wear = (dyes, bag = true) => {
     u.dye.value = dyes.map(hex)
     u.bag.value = bag ? 1 : 0
@@ -1890,7 +1897,7 @@ export function riders(scene, kinds, { max, poses, looks }) {
   T.needsUpdate = P.needsUpdate = true
   const who = (
       define,
-    ) => `uniform highp sampler2D bones;uniform sampler2D dyes;attribute vec4 iAt,iHow,iRow;mat3 turn;vec3 spot;varying float there;varying vec4 dark;
+    ) => `uniform highp sampler2D bones;uniform sampler2D dyes;attribute vec4 iAt,iHow,iRow;mat3 turn;vec3 spot;varying float there;${LAID}
 mat4 row_(int b,float r){int y=int(r+.5);b*=3;return transpose(mat4(texelFetch(bones,ivec2(b,y),0),texelFetch(bones,ivec2(b+1,y),0),texelFetch(bones,ivec2(b+2,y),0),vec4(0.,0.,0.,1.)));}
 mat4 bone(int b){mat4 m=row_(b,iRow.x);return iRow.z>0.?m*(1.-iRow.z)+row_(b,iRow.y)*iRow.z:m;}
 vec3 joint(int b){b+=${BONES * 3};vec3 p=texelFetch(bones,ivec2(b,int(iRow.x+.5)),0).xyz;return iRow.z>0.?mix(p,texelFetch(bones,ivec2(b,int(iRow.y+.5)),0).xyz,iRow.z):p;}
@@ -1930,7 +1937,7 @@ ${BODY}`,
           transparent: true,
         }),
       ),
-      ...[plain, far].map((shape) => level(shape, 23, '', SHADE, `varying vec4 dark;void main(){gl_FragColor=dark;}`, DARKEN)),
+      ...[plain, far].map((shape) => level(shape, 23, '', SHADE, LIES, DARKEN)),
     ])
   const one = ({ g, parts: [a, b, c] }, o) => {
     const i = g.instanceCount
