@@ -136,3 +136,48 @@ export function search(facts, trains, height, start, from, routes = [], walks = 
   }
   return { ...got, best, how }
 }
+// What of a whole mountain nobody comes to, as the names that `without` in hidden.js has. `bring` and `height` are the fine ground, and `far`
+// is the coarse one, which is enough beside the runs. `routes` are those of roads.bin, which are followed as the signs point even where they climb.
+export async function cutOff(facts, { trains, far, height, bring, start, routes = [] }) {
+  const ways = new Map(),
+    dots = facts.pieces.flatMap((p) => p.dots),
+    close = (o, list = dots) => list.filter((d) => hypot(d.x - o.x, d.z - o.z) < FIND + 10),
+    best = facts.pieces.map(() => Infinity),
+    got = { lifts: new Set(), places: new Set(), spots: new Set() },
+    came = (d) => best[d.piece.i] <= d.piece.dots.indexOf(d),
+    late = (p) => !(best[p.i] < 0.15 * p.dots.length || p.dots[best[p.i]]?.s < 60),
+    round = async (o) => {
+      for (const u of [-420, -140, 140, 420]) for (const v of [-420, -140, 140, 420]) await bring(o.x + u, o.z + v)
+    }
+  for (const s of facts.spots) {
+    await round(s)
+    ways.set(s.id, approaches(height, s, close(s)))
+  }
+  const from = (at) => {
+    const more = search(facts, trains, far, at, (s) => ways.get(s.id), routes, routes.map((r) => r.points))
+    more.best.forEach((k, i) => (best[i] = Math.min(best[i], k)))
+    for (const k of Object.keys(got)) for (const o of more[k]) got[k].add(o)
+  }
+  from(start)
+  // Nobody comes to the top of some chutes, or of the bowls beyond the last lift, without a look for the way over the snow, as to a spot. The
+  // top of one of them may be the way to the next.
+  for (let on = true; on; ) {
+    on = false
+    for (const p of facts.pieces.filter(late)) {
+      const [top] = p.dots
+      await round(top)
+      if (!approaches(height, top, close(top, dots.filter((d) => d.piece !== p && came(d)))).length) continue
+      from(top)
+      best[p.i] = 0
+      on = true
+    }
+  }
+  return [
+    ...new Set([
+      ...facts.lifts.filter((l) => !got.lifts.has(l.key)).map((l) => l.key),
+      ...facts.places.filter((p) => !got.places.has(p.id)).map((p) => p.id),
+      ...facts.pieces.filter(late).map((p) => p.key),
+      ...facts.spots.filter((s) => !ways.get(s.id).some(came)).map((s) => s.id),
+    ]),
+  ].sort()
+}

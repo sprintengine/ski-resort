@@ -1,0 +1,26 @@
+// What only one mountain needs besides its ground: its timed runs, where the helicopter lands, and what there is to find there. Each has a
+// file of its own for it, so that a game with fifty mountains loads as fast as one with five. It is brought while somebody still looks at
+// the model of the mountain, see ahead.js.
+import { AREAS } from './areas.js'
+
+// The file of an `extra` area holds any of these, in the shapes that the lists in the files have which are named here:
+//   herds                        wildlife.js
+//   hidden                       hidden.js, with the names of the spots
+//   landmarks                    landmarks.js
+//   challenges, spots, peaks     challenges.js, with the words of the pages
+async function extraOf({ id, extra }) {
+  if (!extra) return {}
+  const r = await fetch(new URL(`${id}/extra.json`, import.meta.url))
+  if (!r.ok) throw new Error(`${id}/extra.json ${r.status}`)
+  return r.json()
+}
+let last = null
+export function local(id) {
+  if (last?.id === id) return last.all
+  const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id))]).then(
+    ([course, { drops }, extra]) => ({ course, drops, extra }),
+  )
+  last = { id, all }
+  all.catch(() => last?.all === all && (last = null)) // whoever needs it tries again
+  return all
+}

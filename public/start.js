@@ -68,9 +68,10 @@ if (globalThis.desktop) {
 }
 on(MENU.credits, 'credits', async (menu) => menu.page(MENU.credits, (await import('./credits.js')).CREDITS))
 
+if (linked?.test) form.querySelector('[value=together]').hidden = true // nobody else is there
 // An address that names a mountain goes there without the globe.
 const from = start().id,
-  told = exploring() || (linked && named()) // and it may say how to ski, or name the spot, and then nothing has to be asked
+  told = exploring() || (linked && (linked.test || named())) // and it may say how to ski, or name the spot, and then nothing has to be asked
 if (exploring()) settings.set('game.free', false)
 // Asks how to ski before anything of the mountains can be seen, because whoever explores would rather not know what is there. The answer is
 // whether somebody has chosen, and not gone back.

@@ -109,26 +109,41 @@ function smaller(w, h, high, all) {
   return [W, H, up, about]
 }
 
-async function answer() {
-  const get = async (name) => {
-      const r = await fetch(`globe/${name}`)
-      if (!r.ok) throw new Error(`${name} ${r.status}`)
-      return r
-    },
-    { maps, places, borders } = await (await get('globe.json')).json()
-  const made = await Promise.all(
-    Object.entries(maps).map(async ([name, map]) => {
-      const picture = await createImageBitmap(await (await get(`${name}.webp`)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }),
-        c = new OffscreenCanvas(map.cols, map.rows).getContext('2d', { willReadFrequently: true })
-      c.drawImage(picture, 0, 0)
-      picture.close()
-      return [name, { ...map, ...relief(map, c.getImageData(0, 0, map.cols, map.rows).data, name === 'alps' ? borders : []) }]
-    }),
-  )
-  postMessage(
-    { maps: Object.fromEntries(made), places },
-    made.flatMap(([, { heights, abouts }]) => [...heights, ...abouts].map((m) => m.data.buffer)),
-  )
+// How far a place is from a finer map, in degrees. On the map that is nothing.
+export function away([lon, lat], { west, east, south, north }) {
+  const out = (v, low, high) => Math.max(low - v, v - high, 0),
+    turn = (west + east) / 2 - lon,
+    near = lon + 360 * Math.round(turn / 360) // the short way round
+  return Math.hypot(out(near, west, east) * Math.cos(rad(lat)), out(lat, south, north))
+}
+
+let known = null // globe.json
+async function get(name, priority = 'high') {
+  const r = await fetch(`globe/${name}`, { priority })
+  if (!r.ok) throw new Error(`${name} ${r.status}`)
+  return r
+}
+async function read(name, priority) {
+  const map = known.maps[name],
+    picture = await createImageBitmap(await (await get(`${name}.webp`, priority)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }),
+    c = new OffscreenCanvas(map.cols, map.rows).getContext('2d', { willReadFrequently: true })
+  c.drawImage(picture, 0, 0)
+  picture.close()
+  return { ...map, ...relief(map, c.getImageData(0, 0, map.cols, map.rows).data, known.borders[name]) }
+}
+const data = (made) => made.flatMap(({ heights, abouts }) => [...heights, ...abouts].map((m) => m.data.buffer))
+// The first question is where somebody looks, as `at`, and the answer has the map of the world and the finer one there. After that each `name`
+// asks for one more of the finer maps.
+async function answer({ at, name }) {
+  if (name) {
+    const map = await read(name, 'low')
+    return postMessage({ name, map }, data([map]))
+  }
+  known = await (await get('globe.json')).json()
+  const { maps, places } = known,
+    now = Object.keys(maps).filter((k) => k === 'world' || away(at, maps[k]) === 0),
+    made = await Promise.all(now.map((k) => read(k)))
+  postMessage({ boxes: maps, places, maps: Object.fromEntries(now.map((k, i) => [k, made[i]])) }, data(made))
 }
 // The page hears nothing of a promise that fails in here, so it has to be told.
-if (globalThis.WorkerGlobalScope) onmessage = () => answer().catch((e) => postMessage({ failed: e.message }))
+if (globalThis.WorkerGlobalScope) onmessage = ({ data }) => answer(data).catch((e) => postMessage({ failed: e.message, name: data.name }))

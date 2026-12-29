@@ -1,6 +1,6 @@
 // What people come to see on each mountain, besides the skiing: the wall over the Mournes, towers, chapels, statues and crosses. Each one
-// stands where it does in the real world, as tools/landmarks.py finds it, and monuments.js draws it. A new mountain gets its own list here,
-// and nothing else has to know. Nothing in this file draws.
+// stands where it does in the real world, as tools/landmarks.py finds it, and monuments.js draws it. A new mountain gets its own list here or
+// in its extra.json, and nothing else has to know. Nothing in this file draws.
 // `yaw` turns a thing about the upright as three.js does it. At 0 its front looks north, towards negative z.
 const { PI, abs, atan2, cos, hypot, max, min, sin } = Math
 
@@ -61,6 +61,8 @@ export const LANDMARKS = {
     { id: 'small-radar', kind: 'dome', x: -3593, z: -1187, r: 2.2, h: 5 },
   ],
 }
+// What the file of a mountain says about its own, see local.js.
+export const enter = (id, { landmarks }) => landmarks && (LANDMARKS[id] = landmarks)
 
 // What is solid of each kind, in the size and the turn of the thing itself: `u` and `v` are where the middle of a part is across it and along
 // it, and `low` and `top` are metres above the snow in its middle.

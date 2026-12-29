@@ -4,6 +4,7 @@ A mountain made of brush strokes, and a day to ski it with your friends.
 
 First you choose a mountain on a painted globe, where gold shimmers over every place that you can ski. Press the Alps to come near to them, and
 then one of the places there. Drag to turn the globe, because Whistler is on the other side, and zoom with the wheel, two fingers or + and -.
+**All places** is a list of them, for whoever knows the name.
 Fresh Paint Mountain is on no map, so it has an island in the Atlantic. Press a mountain and you come down to it, with the names of the places
 where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
 here**, to fly there. Escape goes back up to the globe, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
@@ -407,7 +408,9 @@ To send it by hand, run `npm ci`, `npm test` and `npm run deploy`. That sends th
 you mean to send. The next merge into `main` replaces it.
 
 `public/_headers` says what the page may load, on Cloudflare and with `npm start`. A new script in `index.html` itself, or anything from
-another address, has to be named there, and a test looks after the first of these.
+another address, has to be named there, and a test looks after the first of these. It also lets the browser keep the fonts, the music and the
+sounds for a week without asking. Everything else is asked for each time and mostly answered with "not changed", so that nobody ever plays with
+files of two versions. A new recording therefore needs a new name.
 
 ### Taking a name off the board
 
@@ -417,8 +420,30 @@ If a name on the board has to go, set the secret `ADMIN`, in the environment or 
 curl -X DELETE -H "Authorization: Bearer $ADMIN" 'https://<your address>/play?area=wengen&name=<the name>'
 ```
 
-Without that secret nobody can. The gates, the signs and the speed traps are in `public/courses.js`, which `node tools/courses.js` makes. When a
-gate moves, `VERSION` in that tool has to grow, and the times of all runs start afresh.
+Without that secret nobody can. The gates, the signs and the speed traps are in `public/courses`, a file for each mountain, which `node tools/courses.js <area>`
+makes. When a gate moves, `VERSION` in `public/courses.js` has to grow, and the times of all runs start afresh. A new mountain does not need that.
+
+## The test slope
+
+A hill for trying how skiing feels on different slopes and snow. It only works on your own computer, and the public site doesn't have it. In this
+folder, run
+
+```sh
+npm install
+npm start
+```
+
+and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** starts again from the top. On a touch screen both are buttons.
+
+- **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.
+- **Snow**: groomed, deep, slush, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or
+  a number that is added there appears in the panel by itself. Give it a name in `TEST` of `public/testbed.js`.
+- **Run**: how fast you set off, and the time of day.
+
+The panel shows the slope, the speed, how far the skis are on edge and how far they slide while you ski. The address always has what is chosen, so
+`?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill again.
+
+`public/.assetsignore` keeps its files off the public site, and `areaOf` in `public/areas.js` knows it only on your own computer or network.
 
 ## How it is painted
 
@@ -429,13 +454,19 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/areas.js`. `public/earth.js` reads the heights of the
   real earth and squares them, so that the great mountains tower over the rest, and `public/globe.js` paints it and turns it. Its strokes come
   from `public/dabs.js`, as those of the ground do. The earth is only painted afresh when it moves. While it stands still, only the gold is
-  drawn over a picture of it, 24 times a second. The maps are in `public/globe`, see `tools/globe.py`. Then comes the model of one mountain. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
+  drawn over a picture of it, 24 times a second. The maps are in `public/globe`, see `tools/globe.py`. `public/regions.js` says which
+  mountains share a name from far away, and `public/spread.js` finds room for the names. Then comes the model of one mountain. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
   and flies into it. An address that ends in `?area=wengen` skips all of it, and `&from=murren` says where to start. The game shows the
-  same model as its map. `public/picker.js` has the words round it, and `public/facts.json` the numbers in them. Run
-  `node tools/facts.js` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
+  same model as its map. `public/picker.js` has the words round it, and `public/facts.json` the numbers under each name. What is
+  said of the starts of a mountain is in `public/facts/<id>.json`. Run `node tools/facts.js <id>` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
 - `public/ahead.js` fetches the files of the game while you look at the globe, and the land of a mountain while you look at its model. It
   names every file that the game starts with, and `test/ahead.test.js` says when one is missing. Nothing is worked out or sent to the
   graphics card while the globe is on its way to a mountain, see `rest` in `public/globe.js`.
+- `public/areas.js` has the mountains. Those that are made from one small file each, `tools/areas/<id>.json`, are in `public/resorts.js`, which
+  `node tools/resorts.js` writes. That list is all that the game loads of a mountain that nobody has chosen. `public/local.js` brings what only one of
+  them needs: its timed runs, the places where its helicopter lands, and `extra.json`, if it has one, with its herds, its easels and its pages
+  of the sketchbook. A mountain may have none of these, and no pubs, jobs or lit runs either. Nothing that is loaded for one mountain may grow with
+  the number of mountains.
 - `public/text.js` has all the words that a player reads, and is the only file to change to improve them. How to do that is written at the top
   of it. The names of real mountains, runs and lifts come from the map data. `public/words.js` puts the words into `index.html`.
 - `public/credits.js` names whoever has to be named, and `public/company.js` is the page of the desktop game for skiing on one network.
@@ -461,6 +492,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/daylight.js` has what the richest pictures do with the sun: paint that stands up from the canvas, beams in the haze, and shadows
   with the shape of what throws them. An address with `?area=home&sandbox` opens `public/sandbox.js`, where each of them can be switched on
   and off, and measured.
+- `public/testbed.js` is the panel of the test slope, `public/slope.js` makes its ground and `public/slopemaker.js` is the worker that does so.
 - `public/fresco.js` paints the ground and the sky as one coat. The colours of the snow are worked out once,
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
   where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in
@@ -556,7 +588,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/flags.js` names the bits in which friends tell each other what they are doing.
 - `public/use.js` knows what E does here: the nearest thing that somebody has offered with `use.offer`.
 - `public/progress.js` keeps what a player has done, in a drawer for each part of the game.
-- `public/courses.js` lists the timed runs and the speed traps, and `public/course.js` knows their rules. `public/gates.js` puts up what stands on the
+- `public/courses/<area>.js` lists the timed runs and the speed traps, `public/courses.js` holds those that have been loaded, and `courses.js`
+  beside `server.js` loads all of them for the servers.  `public/course.js` knows their rules. `public/gates.js` puts up what stands on the
   snow for them, `public/race.js` is a run as you meet it, with the ghost from `public/ghost.js`, and `public/feats.js` watches the traps, the
   jumps and the speed.
 - `public/book.js` is the book of records, which the browser and the servers use alike. `public/records.js` keeps your own and talks to the
@@ -568,7 +601,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/deeds.js` remembers what somebody has done for the first time, for Steam's achievements.
 - [`desktop`](desktop/README.md) makes a program of its own out of the game, for Steam.
 
-There is no build step on the web. Run the tests with `npm test`. `docs/phone-check.md` is what to try on a real phone before a release.
+There is no build step on the web. Run the tests with `npm test`. `test/run.js` does that, with a process for each file, and one for each
+area where a test goes through the areas. `AREAS=wengen npm test` only does what belongs to one area, and `npm test -- rides past` only the files
+with these names. On GitHub the same work is shared out over as many machines as it needs, and `npm test -- --plan` shows how. `docs/phone-check.md` is what to try on a real phone before a release.
 
 ## Credits
 
@@ -587,8 +622,8 @@ the [Open Government Licence – Canada](https://open.canada.ca/en/open-governme
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
 The heights of the Mourne Mountains are from Copernicus GLO-30, which has one every 30 metres, so the small bumps and crags there are made up.
 `tools/relief.js` makes the small model of it from the same survey and map.
-The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the Alps, Ireland and the west of
-Canada, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and
+The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the mountains with places to
+ski, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and
 the Blue Marble of NASA for the colours of the land.
 The letters are [Federo](https://fonts.google.com/specimen/Federo) by Cyreal and [Inter](https://rsms.me/inter) by the Inter Project Authors, both under the SIL Open
 Font License in `public/fonts`.

@@ -12,13 +12,13 @@ const make = (tag, props = {}, ...inside) => {
 }
 export const COLOURS = ['blue', 'red', 'black']
 const count = (n, one, many) => fill(n === 1 ? one : many, { n })
-// What stands under the name of a mountain.
+// What stands under the name of a mountain. `starts` is how many places to start it has.
 export function sums({ km, lifts, starts }) {
   const all = km.reduce((a, b) => a + b)
   return [
     fill(lifts ? MOUNTAIN.runs : MOUNTAIN.offPiste, { km: Math.round(all) }),
     lifts ? count(lifts, MOUNTAIN.lift, MOUNTAIN.lifts) : MOUNTAIN.helicopter,
-    count(Object.keys(starts).length, MOUNTAIN.start, MOUNTAIN.starts),
+    count(starts, MOUNTAIN.start, MOUNTAIN.starts),
   ]
 }
 // What stands under the name of a place. From the villages the way goes up first.
@@ -31,12 +31,14 @@ const runs = (km) =>
     .filter(([v]) => v >= 0.5)
     .map(([v, colour]) => make('i', { className: `run ${colour}`, textContent: `${v < 10 ? v : Math.round(v)} km` }))
 
-let known = null
-// The mountains can be chosen without their numbers as well.
-export const facts = () =>
-  (known ||= fetch('facts.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`facts.json ${r.status}`))))).catch(
-    (e) => ((known = null), console.warn(e.message), {}),
-  )
+const known = new Map(),
+  read = (file) => {
+    if (!known.has(file)) known.set(file, fetch(file).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${file} ${r.status}`)))))
+    return known.get(file).catch((e) => (known.delete(file), console.warn(e.message), {}))
+  }
+// The mountains can be chosen without their numbers as well. `facts` has a line for each of them, and `more` all about the starts of one.
+export const facts = () => read('facts.json')
+export const more = (id) => read(`facts/${id}.json`)
 // Everything that is said of a mountain under its name.
 export function titles(a, f) {
   const kinds = ['runs', a.wild ? 'heli' : 'lift', 'pin']
@@ -50,14 +52,14 @@ export function titles(a, f) {
   return [...head, make('small', {}, ...sums(f).map((t, i) => make('span', {}, drawn(kinds[i]), t))), bar]
 }
 
-// `back` and `go` are what the buttons do.
-export async function picker(el, { back, go }) {
-  const about = await facts()
+// `back` and `go` are what the buttons do, and `id` is the mountain.
+export async function picker(el, { id: only, back, go }) {
+  const [about, { starts = {} }] = await Promise.all([facts(), more(only)])
   let here = null // what the card shows: { id, start, last }
   const name = make('b'),
-    more = make('span'),
+    under = make('span'),
     begin = make('button', { type: 'button', className: 'begin', onclick: go }, drawn('ski'), MOUNTAIN.go),
-    card = make('div', { className: 'trip', hidden: true }, make('div', { className: 'about' }, name, more), begin),
+    card = make('div', { className: 'trip', hidden: true }, make('div', { className: 'about' }, name, under), begin),
     away = make('button', { type: 'button', className: 'back', onclick: back, hidden: true }, drawn('back'), MOUNTAIN.back)
   card.setAttribute('role', 'status')
   function show(it) {
@@ -65,18 +67,18 @@ export async function picker(el, { back, go }) {
     card.hidden = away.hidden = !here
     if (!here) return
     const { id, start, last } = here,
-      f = about[id]?.starts[start.id],
+      f = starts[start.id],
       down = f ? runs(f.km) : [],
       blank = !mode.free() && mode.about(id)
     begin.lastChild.data = blank ? blank.go : MOUNTAIN.go
     // Whoever explores begins at the summit, or goes on where they were, so there is nothing to choose.
     if (blank) {
       name.textContent = blank.title
-      more.replaceChildren(make('em', { textContent: blank.note }))
+      under.replaceChildren(make('em', { textContent: blank.note }))
       return
     }
     name.textContent = start.name
-    more.replaceChildren(
+    under.replaceChildren(
       ...(last ? [make('em', { className: 'last', textContent: MOUNTAIN.last })] : []),
       ...(f ? way(f).map((t) => make('em', { textContent: t })) : []),
       ...down,
