@@ -239,6 +239,7 @@ const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((
   // The path up the highest mountain with everybody on it, and the snow that hangs over its ridge.
   ascent = area().wild ? await (await import('./climbers.js')).climbers(scene, world, area().id, breathe) : null,
   overhang = world.about?.cornices && (await import('./cornice.js')).cornices(scene, world, world.about.cornices),
+  icefall = world.about?.seracs && (await import('./seracs.js')).seracs(scene, world, world.about.seracs),
   topped = deeds.topper(area().id)
 loaded(0.55)
 // The ropes and the signs in front of the cliffs. Without them it is only less safe. The short cut at home is meant to be open, so
@@ -3961,6 +3962,7 @@ function draw(still) {
   around?.draw(cam, U.stars.value)
   sights(cam.position)
   overhang?.()
+  icefall?.(cam.position)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
   paths.lifts(inflow?.list, outflow?.list)

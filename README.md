@@ -666,6 +666,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
   of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
+- `public/seracs.js` draws the ice towers of the Khumbu Icefall. `tools/icefall.js` says where they and the crevasses are, and keeps a way free between them.
 - `public/marker.js` is the flag that somebody drops to come back to.
 - `public/climb.js` knows the path that people climb Everest by, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
   draws them. `public/cornice.js` draws the snow that hangs over the ridge, and `tools/ridge.js` says where. The signposts of the way down are in `public/landmarks.js`, and

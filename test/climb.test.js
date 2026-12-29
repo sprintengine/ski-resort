@@ -118,3 +118,20 @@ test('one can ski from the summit to the base camp without a fall, in one go', a
   }
   assert.ok(at >= way.length - 2 && world.height(me.p.x, me.p.z) < 400, 'they are at the foot of the icefall')
 })
+test('the icefall is broken all over, but the way through it is free, and every tower can be drawn', async () => {
+  const { seracs, block } = await import('../public/seracs.js'),
+    { distance } = await import('../public/crevasse.js'),
+    way = about.downs.find((d) => d.name === 'Khumbu Icefall').points.flatMap(([x, z]) => [x, z])
+  assert.ok(about.crevasses.length > 200 && about.seracs.length > 400)
+  for (const s of about.seracs) assert.ok(distance(way, s[0], s[1]) - s[2] * 0.75 > 10, `${s[0]}, ${s[1]} is in the way`)
+  // All those of a small part of it, as the game makes them.
+  const some = about.seracs.filter(([x, z]) => hypot(x + 1385, z + 1595) < 160),
+    made = [],
+    solid = [],
+    draw = seracs({ add: (o) => made.push(o) }, { height: (x, z) => -x * 0.2, build() {}, fence: (l) => solid.push(...l) }, some)
+  for (let i = 0; i < 400; i++) draw({ x: -1385, z: -1595 })
+  assert.ok(made.length > 3 && solid.length === some.length)
+  for (const o of made) for (const c of o.children) for (const v of c.geometry.boundingSphere.center.toArray()) assert.ok(Number.isFinite(v))
+  const [x, z] = some[0]
+  assert.ok(block(some[0], () => 5).top > 6 && block(some[0], () => 5).x === x && z)
+})
