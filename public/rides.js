@@ -1412,6 +1412,10 @@ export function rides(
       const far = on.s - LANE[2]
       return far > 4 ? Infinity : far > 0 ? 2.4 + far * 1.2 : max(2.4, -far - 0.4)
     },
+    // Where the runs go from the end of the lift that you are on.
+    get beyond() {
+      return on?.lift?.ends[on.trip ? on.trip.to : 1].off?.gaze
+    },
     // Where the runs go from the top, while you ski off a lift and for a moment after that. The view should stay on it until then,
     // and not turn to one of them.
     get gaze() {
