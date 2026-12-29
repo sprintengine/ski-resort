@@ -515,7 +515,7 @@ export function menu({ entries, head, opened, closed } = {}) {
           ...{ stops: reachable, back: api.back, close, turn },
           // The buttons of the first page stand side by side, so down has to go down.
           get walk() {
-            return page === 'first'
+            return page === 'first' && 'rows'
           },
         })
       }

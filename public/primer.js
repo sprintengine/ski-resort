@@ -152,6 +152,7 @@ export function primer({ kind = 'ski', end }) {
   addEventListener('keydown', onKey, true)
   const shut = pad.screen({
       stops: () => [skip, back, next].filter((b) => !b.hidden && !b.disabled),
+      walk: 'rows',
       back: () => (at ? turn(-1) : close(true)),
       close: () => close(true),
       turn: (by) => pagesFor(kind, input.how)[at + by] && turn(by),
