@@ -90,6 +90,17 @@ export const LANDMARKS = {
     { id: 'seracs-post', kind: 'guide', x: -821, z: -661, arms: [{ says: 'base', tone: 'way', to: [-968, -923] }, { says: 'camp-1', tone: 'far', to: [-746, -483] }] },
     { id: 'icefall-post', kind: 'guide', x: -1372, z: -1602, arms: [{ says: 'base', tone: 'way', to: [-1453, -1776] }, { says: 'camp-1', tone: 'far', to: [-1301, -1449] }] },
     { id: 'base-post', kind: 'guide', x: -2467, z: -2209, arms: [{ says: 'base', tone: 'way', to: [-2502, -2190] }, { says: 'summit', tone: 'far', to: [-2316, -2200] }] },
+    // Shrines for everyone who died on the mountain, where many people were lost. None of them marks a grave, and none has a name on it.
+    { id: 'shrine-balcony', kind: 'shrine', x: 4618, z: 236, yaw: 1.56 },
+    { id: 'shrine-balcony-flags', kind: 'flags', x: 4619.6, z: 230.0, n: 4, h: 2.4 },
+    { id: 'shrine-col', kind: 'shrine', x: 4720, z: 988, yaw: 1.83 },
+    { id: 'shrine-col-flags', kind: 'flags', x: 4719.9, z: 981.8, n: 4, h: 2.4 },
+    { id: 'shrine-icefall', kind: 'shrine', x: -702, z: -358, yaw: -1.11 },
+    { id: 'shrine-icefall-flags', kind: 'flags', x: -700.7, z: -352.0, n: 4, h: 2.4 },
+    { id: 'shrine-ridge', kind: 'shrine', x: 4506, z: -816, yaw: -2.1 },
+    { id: 'shrine-ridge-flags', kind: 'flags', x: 4501.7, z: -811.6, n: 4, h: 2.4 },
+    { id: 'shrine-base', kind: 'shrine', x: -2448, z: -2243, yaw: 3.13 },
+    { id: 'shrine-base-flags', kind: 'flags', x: -2454.0, z: -2244.6, n: 4, h: 2.4 },
     // Bishop Rock is 39 m below the summit. The highest weather station in the world has stood there since 2022.
     { id: 'bishop-rock', kind: 'station', x: 4126, z: -338, yaw: 0.4 },
     { id: 'col-station', kind: 'station', x: 4824, z: 1139, yaw: 1.2 },
@@ -122,6 +133,7 @@ export const JUMP = 7, // metres that the way in of a ski jump is wide
   SPHINX = { w: 30, d: 11, h: 12 }
 // The sign at the top of a mountain, and a post with an arm for each place that it points to. The first arm is the highest.
 export const SUMMIT = { w: 2.3, h: 1.05, y: 1.15 },
+  NAME = { w: 2.9, h: 1.16, y: 1.5 },
   ARM = { long: 2.2, high: 0.36, apart: 0.42, low: 1.75 }
 export const armAt = (arms, i) => ARM.low + (arms.length - 1 - i) * ARM.apart
 // The ground under one end of something long, against the other.
@@ -176,6 +188,8 @@ const SOLID = {
   flags: ({ h = 2 }) => [part(0, 0, 0.6, 0.6, h)],
   station: () => [part(0, 0, 1.2, 1.2, 2.3)],
   summit: () => [part(0, 0, SUMMIT.w, 0.35, SUMMIT.y + SUMMIT.h)],
+  name: () => [part(0, 0, NAME.w, 0.35, NAME.y + NAME.h)],
+  shrine: () => [part(0, 0, 2.3, 2.3, 1.3), part(0, 0, 1.2, 1.2, 2.6)],
   guide: ({ arms }) => [part(0, 0, 0.4, 0.4, armAt(arms, 0) + 0.3)],
   tents: (m, ground) => camp(m).map(({ u, v, r, h }) => part(u, v, r * 1.6, r * 1.6, ground(m.x + u, m.z + v) - ground(m.x, m.z) + h * 0.8)),
   boulder: () => [part(0, 0, 4.4, 2.4, 2.3)],

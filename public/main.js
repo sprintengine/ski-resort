@@ -65,7 +65,7 @@ import './options.js'
 import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
-import { ACTIONS, BREAK, BUTTONS, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, RECORDS, TOPPED } from './text.js'
+import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, TOPPED } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
@@ -240,6 +240,7 @@ const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((
   sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe),
   // The path up the highest mountain with everybody on it, and the snow that hangs over its ridge.
   ascent = area().wild ? await (await import('./climbers.js')).climbers(scene, world, area().id, breathe) : null,
+  waymarks = ascent && (await import('./waymarks.js')).waymarks(scene, world, ascent.line),
   overhang = world.about?.cornices && (await import('./cornice.js')).cornices(scene, world, world.about.cornices),
   icefall = world.about?.seracs && (await import('./seracs.js')).seracs(scene, world, world.about.seracs),
   topped = deeds.topper(area().id)
@@ -3813,6 +3814,11 @@ function frame(now) {
     const [over, name, under] = deeds.deed(top) ? TOPPED.first : TOPPED.again
     trek.tell.show({ size: 'full', over, name, under, colour: [196, 42, 30] })
   }
+  const famous = !TEST && !top && playing && !(doll || heli.on || rides?.on) && waymarks?.passes(body)
+  if (famous) {
+    const [name, under] = PLACES[famous]
+    trek.tell.show(famous === 'astray' ? { size: 'full', over: ASTRAY[0], name: ASTRAY[1], under: ASTRAY[2], colour: [196, 42, 30] } : { size: 'half', over: 'Mount Everest', name, under, colour: [35, 80, 168] })
+  }
   if (!TEST) remember(dt, {
     p: me.p,
     speed,
@@ -4024,6 +4030,7 @@ function draw(still) {
   snow(cam)
   around?.draw(cam, U.stars.value)
   sights(cam.position)
+  waymarks?.draw(cam.position)
   overhang?.()
   icefall?.(cam.position)
   ropes?.draw(cam.position)

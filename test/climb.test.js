@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 globalThis.location = new URL('http://localhost/?area=everest')
 const { about, bring, height } = await import('./ground.js'),
-  { climb, climbers, pass, roped, spot, whereabouts } = await import('../public/climb.js'),
+  { climb, climbers, flags, guide, pass, roped, spot, whereabouts } = await import('../public/climb.js'),
   { LANDMARKS } = await import('../public/landmarks.js'),
   { pitch } = await import('../public/ski.js'),
-  { SIGNPOSTS } = await import('../public/text.js'),
+  { PLACES, SIGNPOSTS } = await import('../public/text.js'),
   { TOPS, topper } = await import('../public/deeds.js'),
   { AREAS } = await import('../public/areas.js')
 const { abs, hypot } = Math,
@@ -75,6 +75,23 @@ test('the ridge below the summit is a knife edge with a wall on one side only', 
 })
 test('every arm of a post has words, and points to where it says', () => {
   for (const m of marks.filter((m) => m.arms)) for (const { says, to } of m.arms) assert.ok(SIGNPOSTS[says]?.length === 2 && hypot(to[0] - m.x, to[1] - m.z) > 10, `${m.id}: ${says}`)
+})
+test('flags show the way from the top to the base camp, and from each of them one is near the next', () => {
+  const all = flags(line)
+  assert.ok(line.long - all[0].s < 60 && all.at(-1).s < 40)
+  for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].s - all[i].s < 64, `${all[i].s}`)
+  for (const f of all) assert.ok(Math.min(...line.pts.filter((p) => abs(p.s - f.s) < 30).map((p) => hypot(p.x - f.x, p.z - f.z))) > 1.5, 'nobody walks into one')
+})
+test('every famous place on the way down is named, and whoever goes north from the top is told so', () => {
+  const names = guide(line),
+    seen = []
+  assert.equal(line.places.length, 13)
+  for (const p of [...line.places, line.wrong]) assert.equal(PLACES[p.id]?.length, 3, p.id)
+  for (let i = line.pts.length - 1; i >= 0; i--) seen.push(names(line.pts[i]))
+  assert.deepEqual(seen.filter(Boolean), line.places.map((p) => p.id))
+  const north = about.downs.find((d) => d.name === 'North Col Route').points,
+    told = north.slice(0, 40).map(([x, z]) => names({ x, z }))
+  assert.deepEqual(told.filter(Boolean), ['astray'])
 })
 test('whoever comes to the sign on their own feet has reached the summit, once for each visit', () => {
   const { x, z } = TOPS.everest,

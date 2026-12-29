@@ -18,6 +18,13 @@ export const CLIMBS = {
       [[2976, 1322], [4391, 1071]], // up the Lhotse Face and across to the Geneva Spur
       [[4666, 857], [4184, -458]], // from the South Col to the top
     ], // prettier-ignore
+    // The famous places on the way, each at the point of the path next to it. Their words are in text.js.
+    names: {
+      ...{ 'hillary-step': [4138, -346], 'south-summit': [4146, -205], balcony: [4530, 158], 'south-col': [4694, 972], 'geneva-spur': [4438, 1096] },
+      ...{ 'yellow-band': [4180, 1186], 'camp-3': [3601, 1460], 'lhotse-face': [3346, 1568], 'camp-2': [1834, 612], cwm: [815, 290], 'camp-1': [-590, -258] },
+      ...{ icefall: [-845, -688], 'base-camp': [-2454, -2224] },
+    },
+    astray: [[4224, -487], [0.72, -0.69]], // a board on the way north from the top, where people went by mistake, and which way that goes
     legs: [
       { from: [-2437, -2225], to: [-652, -295], many: 15, up: 0.4, down: 0.6, stay: 60 },
       { from: [-600, -265], to: [1688, 563], many: 9, up: 0.6, down: 0.8, stay: 60 },
@@ -77,7 +84,9 @@ export function climb(id, downs) {
   }
   heads()
   const span = (list) => list.map(([a, b]) => [near(a), near(b)])
-  return { ...line, ropes: span(set.ropes), legs: set.legs.map((l) => ({ ...l, from: near(l.from), to: near(l.to) })) }
+  const [[x, z], [dx, dz]] = set.astray,
+    wrong = { id: 'astray', kind: 'name', x, z, yaw: atan2(dx, dz) }
+  return { ...line, ropes: span(set.ropes), legs: set.legs.map((l) => ({ ...l, from: near(l.from), to: near(l.to) })), places: named(line, set.names), wrong }
 }
 export const roped = (line, s) => line.ropes.some(([a, b]) => s >= a && s <= b)
 // The place on the path so many metres from the bottom, and which way is up from there.
@@ -148,4 +157,60 @@ export function pass(all) {
       a.z -= a.dx * aside
     }),
   )
+}
+
+/* ---------- what shows the way ---------- */
+const FLAG = { far: 34, near: 16, bend: 0.5, ridge: 2.6, wide: 5.5 } // metres between two flags, straight on and round a bend, radians that make up for the distance, and metres from the path
+const RIDGE = 700 // metres from the top in which there is little room
+// Flags on thin poles, as expeditions put them up for the way back in a storm. They stand on the side away from the rope, and on both sides where there is no
+// rope, but never in front of a board. Each is { x, z, s, n }, and `n` counts them from the top.
+export function flags(line) {
+  const all = []
+  let gone = Infinity,
+    bent = 0,
+    n = 0
+  for (let i = line.pts.length - 10; i > 3; i--) {
+    const p = line.pts[i],
+      q = line.pts[i + 1]
+    gone += STEP
+    bent += abs(p.dx * q.dz - p.dz * q.dx)
+    if (gone < FLAG.near || (gone < FLAG.far && bent < FLAG.bend) || line.places.some((q) => p.s - q.s > -6 && p.s - q.s < 20)) continue
+    gone = bent = 0
+    const off = line.long - p.s < RIDGE ? FLAG.ridge : FLAG.wide
+    for (const side of roped(line, p.s) ? [1] : [1, -1]) all.push({ x: p.x + p.dz * off * side, z: p.z - p.dx * off * side, s: p.s, n })
+    n++
+  }
+  return all
+}
+// The boards with the names, on the side of the flags and a little further out. Whoever comes down reads them.
+const named = (line, names) =>
+  Object.entries(names).map(([id, [x, z]]) => {
+    const p = line.pts.reduce((a, b) => (hypot(b.x - x, b.z - z) < hypot(a.x - x, a.z - z) ? b : a)),
+      off = line.long - p.s < RIDGE ? 4.4 : 8
+    return { id, kind: 'name', x: p.x + p.dz * off, z: p.z - p.dx * off, yaw: atan2(p.dx, p.dz), path: [p.x, p.z], s: p.s }
+  })
+// Tells once when somebody comes to one of the famous places, and when they leave the top on a way that is not the one with the flags.
+const AT = 22, // metres
+  LOST = [45, 260], // metres from the top in which somebody can still be told
+  OFF = 40 // and so far from the flags
+export function guide(line) {
+  const { places } = line,
+    top = line.pts.at(-1),
+    told = new Set()
+  let warned = false
+  return ({ x, z }) => {
+    const up = hypot(x - top.x, z - top.z)
+    if (up < 20) {
+      warned = false
+      told.clear()
+    }
+    if (!warned && up > LOST[0] && up < LOST[1] && line.pts.slice(-120).every((p) => hypot(p.x - x, p.z - z) > OFF)) {
+      warned = true
+      return 'astray'
+    }
+    const here = places.find((p) => !told.has(p.id) && hypot(p.path[0] - x, p.path[1] - z) < AT)
+    if (!here) return null
+    told.add(here.id)
+    return here.id
+  }
 }
