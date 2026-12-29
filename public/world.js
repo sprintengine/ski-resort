@@ -596,7 +596,8 @@ export function obstacles() {
             if (Math.hypot(x - t[0], z - t[2]) < r) return false
       walls()
       // The circle around a block of flats 190 m long would take the whole village with it, so nothing further than BESIDE from the walls counts.
-      return !hits(x, z, r, (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r && apart(b, x, z) < BESIDE + r)
+      // A landmark only says how far it reaches.
+      return !hits(x, z, r, (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r && (b.w === undefined || apart(b, x, z) < BESIDE + r))
     },
     // Whether a point in the air is inside a building or within `r` of one, or in the crown of a tree if the `trees` count.
     within(x, y, z, r = 1, trees = true) {
