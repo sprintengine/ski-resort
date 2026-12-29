@@ -4,6 +4,7 @@
 //                                                                    points. `made` is what tricks.js calls it
 //   onJump(({ distance, height, air, points, landed }) => ..)          metres, metres over the snow and seconds, once for every jump
 // Both answer with a function that stops the listening.
+import { signed } from './buttons.js'
 import { fill, TRICKS } from './text.js'
 import { nameOf, partsOf, SHAPES, tally, timesOf, worth } from './tricks.js'
 import { banked, lostAll } from './sound.js'
@@ -244,12 +245,7 @@ export function hint(air) {
   if (kept.landed || kept.hints >= 3 || air < 0.9) return null
   kept.hints++
   keep()
-  return (by, names) =>
-    ({
-      keys: TRICKS.tryKeys,
-      pad: fill(TRICKS.tryPad, { button: names.act }),
-      touch: TRICKS.tryTouch,
-    })[by]
+  return (by, names) => (by === 'keys' ? TRICKS.tryKeys : by === 'pad' ? signed(TRICKS.tryPad, names) : TRICKS.tryTouch)
 }
 // The same for how far a jump goes. It waits until the one about tricks has had its turn, and never comes again once they have done it.
 export function reached() {
@@ -261,5 +257,5 @@ export function reachHint(air) {
   if (kept.reached || kept.reaches >= 3 || air < 0.9) return null
   kept.reaches++
   keep()
-  return (by) => (by === 'keys' ? TRICKS.reachKeys : TRICKS.reachStick)
+  return (by, names) => (by === 'keys' ? TRICKS.reachKeys : by === 'pad' ? signed(TRICKS.reachPad, names) : TRICKS.reachStick)
 }

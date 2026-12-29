@@ -1,9 +1,11 @@
 // Turning over in the air, what the landing makes of it, and what friends are told.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { known } from '../public/buttons.js'
 import * as THREE from 'three'
 import { readFileSync } from 'node:fs'
 import { judge, newSkier, slant, step } from '../public/ski.js'
+import { labels } from '../public/pads.js'
 import { hold, moves, MOST, nameOf, SHAPES, shapeFor, timesOf, worth } from '../public/tricks.js'
 import { shapeBits, shapeOf } from '../public/flags.js'
 import * as flags from '../public/flags.js'
@@ -240,11 +242,12 @@ test('tricks have the names that skiers give them', () => {
   assert.equal(nameOf(made(0, 0)), '')
 })
 test('the list names every trick once, with what to press', () => {
-  const all = moves({ act: 'Cross', flick: 'Circle', lb: 'L1' }).flatMap((g) => g.moves)
+  const all = moves().flatMap((g) => g.moves)
   assert.equal(new Set(all.map((m) => m.id)).size, all.length)
   for (const m of all)
     assert.ok(m.name && m.what && (m.points > 0 || ['far', 'near'].includes(m.id)) && m.keys.length && m.pad.length && m.touch.length, JSON.stringify(m))
-  assert.deepEqual(all.find((m) => m.name === SHAPES[2].name).pad, ['L1', TRICKS.stick.forward])
+  assert.deepEqual(all.find((m) => m.name === SHAPES[2].name).pad, ['lb', 'lsUp'])
+  for (const kind of ['ski', 'board', 'sledge']) for (const m of moves(kind).flatMap((g) => g.moves)) assert.ok(m.pad.every(known), m.id)
   for (const s of SHAPES.slice(1)) assert.ok(all.some((m) => m.name === s.name))
   for (const g of [true, false])
     for (const forward of [true, false])
@@ -349,7 +352,7 @@ test('someone who jumps high and does nothing is told how, three times and no mo
   assert.equal(hint(0.5), null)
   const words = hint(1)
   assert.match(words('keys', {}), /Space/)
-  assert.match(words('pad', { act: 'Cross' }), /Cross/)
+  assert.match(words('pad', labels('DualSense')), /aria-label="Cross"/)
   assert.match(words('touch', {}), /Trick/)
   assert.ok(hint(1) && hint(1) && !hint(1))
 })

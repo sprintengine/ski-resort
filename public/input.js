@@ -14,7 +14,7 @@
 // is added to the settings by itself, so do not call `action()` in keys.js as well. What nobody has added has no button, no key and no
 // place on a pad. `use` has one owner, who knows everything that E can be about.
 //
-// In a hint write the key that the game was made with, `Press <b>E</b> to talk`, and it says what is right for the player: E, X or Talk.
+// In a hint write the key that the game was made with, `Press <b>E</b> to talk`, and it says what is right for the player: E, a picture of the button, or Talk.
 //
 // Something that takes over all of the controls while it lasts, such as the camera, says so with
 //   input.during('photo', { when: () => photo.on, press: (code) => photo.press(code) })
@@ -25,6 +25,7 @@
 // Something that lies in front of the game and has buttons calls `pad.screen()`, see pads.js, and has the class `scrolls` where it scrolls.
 import { glyph } from './glyphs.js'
 import * as keys from './keys.js'
+import { sign } from './buttons.js'
 import { BUTTONS, KEYS } from './text.js'
 
 // `code` is what the game listens for, and the key of a new player. `sends` is what a button says instead, where the key means more than
@@ -97,7 +98,7 @@ const ready = (name) => there(name) && (added.get(name)?.when?.() ?? true)
 
 export const input = {
   how: 'keys', // what the player used last: 'keys', 'touch' or 'pad'
-  names: {}, // what is written on the buttons of the pad in use, from `labels` in pads.js
+  names: {}, // what is written on the buttons of the pad in use and which kind it is, from `labels` in pads.js
   now: () => ({ mode: 'snow' }), // main.js says what the skier is doing
   set(how) {
     if (how === input.how || !HOWS.includes(how)) return
@@ -156,22 +157,27 @@ export const input = {
     Object.keys(TABLE).find((name) => TABLE[name].pad[mode]?.split(' ').includes(button) && ready(name)) || '',
   // What the player has to press for something, by name.
   name(name, how = input.how, mode = input.now().mode) {
-    const { pad } = TABLE[name]
     if (how === 'touch') return input.text(name)
     if (how === 'keys') return name in FIXED ? FIXED[name] : keys.label(keyFor(name))
-    return input.names[(pad[mode] || Object.values(pad)[0] || '').split(' ')[0]] || input.text(name)
+    return input.names[padFor(name, mode)] || input.text(name)
   },
-  // Puts the right names into a hint that was written for the keys, see above.
+  // The same as a piece of a page, where a button of a pad is a picture of it.
+  sign(name, how = input.how, mode = input.now().mode) {
+    const button = how === 'pad' && padFor(name, mode)
+    return button ? sign(button, input.names) : `<b>${keys.safe(input.name(name, how, mode))}</b>`
+  },
+  // Puts the right names, or the pictures of a pad, into a hint that was written for the keys, see above.
   words(html, how = input.how, mode = input.now().mode) {
     if (how === 'keys') return keys.words(html)
     return html.replace(/<b>([^<]+)<\/b>/g, (all, text) => {
       const mine = Object.keys(TABLE).filter((n) => TABLE[n].code && there(n) && keys.plain(TABLE[n].code).toLowerCase() === text.toLowerCase()),
         name = mine.find((n) => fits(n, mode)) || mine[0]
-      return name ? `<b>${keys.safe(input.name(name, how, mode))}</b>` : all
+      return name ? input.sign(name, how, mode) : all
     })
   },
 }
 const FIXED = { menu: KEYS.escape, close: KEYS.escape, records: KEYS.tab }
+const padFor = (name, mode) => (TABLE[name].pad[mode] || Object.values(TABLE[name].pad)[0] || '').split(' ')[0]
 const keyFor = (name) => keys.actionOf(TABLE[name].code) || name
 const topped = []
 input.topped = (f) => void topped.push(f)

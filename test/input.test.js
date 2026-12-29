@@ -3,6 +3,7 @@ import { afterEach, test } from 'node:test'
 import { forget, input, offers, TABLE } from '../public/input.js'
 import { BUTTONS } from '../public/text.js'
 import { settings } from '../public/settings.js'
+import { sign } from '../public/buttons.js'
 import { labels } from '../public/pads.js'
 
 const STATES = ['snow', 'foot', 'air', 'queue', 'ride', 'fly', 'fallen', 'dead', 'countdown', 'photo'],
@@ -98,7 +99,7 @@ test('the cross has what you do between runs', () => {
   assert.deepEqual(cross('foot'), ['photo', 'mark', 'retry', 'walk'])
   assert.deepEqual(cross('queue'), ['', '', '', ''], 'where it chooses a station')
   input.names = labels('Xbox Wireless Controller')
-  assert.equal(input.words('Press <b>G</b> or <b>X</b>', 'pad', 'snow'), 'Press <b>D-pad left</b> or <b>D-pad right</b>')
+  assert.equal(input.words('Press <b>G</b> or <b>X</b>', 'pad', 'snow'), `Press ${sign('left', input.names)} or ${sign('right', input.names)}`)
 })
 test('whoever takes all of the controls gets everything that is pressed', () => {
   const got = []
@@ -117,8 +118,8 @@ test('a hint names what the player has in their hands', () => {
   input.add('use', { does() {}, text: 'Talk' })
   const hint = 'Press <b>E</b> to talk, or <b>space</b>'
   assert.equal(input.words(hint, 'keys', 'snow'), 'Press <b>E</b> to talk, or <b>space</b>')
-  assert.equal(input.words(hint, 'pad', 'snow'), 'Press <b>Square</b> to talk, or <b>Cross</b>')
-  assert.equal(input.words(hint, 'pad', 'ride'), 'Press <b>Cross</b> to talk, or <b>Cross</b>', 'where it skips the ride')
+  assert.equal(input.words(hint, 'pad', 'snow'), `Press ${sign('x', input.names)} to talk, or ${sign('a', input.names)}`)
+  assert.equal(input.words(hint, 'pad', 'ride'), `Press ${sign('a', input.names)} to talk, or ${sign('a', input.names)}`, 'where it skips the ride')
   assert.equal(input.words(hint, 'touch', 'snow'), `Press <b>Talk</b> to talk, or <b>${BUTTONS.crouch}</b>`)
   assert.equal(input.words('Push the stick <b>up</b>', 'pad', 'snow'), 'Push the stick <b>up</b>')
 })

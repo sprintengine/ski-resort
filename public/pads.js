@@ -34,16 +34,17 @@ export function read({ axes, buttons, mapping }) {
     held: Object.fromEntries(BUTTONS.map((name, i) => [name, (known || !i) && down(buttons[i])])),
   }
 }
-// What is written on the buttons. `act`, `flick` and `sprint` are the lowest one, the right one and the
-// left stick, short enough for a picture of it, which the lessons and the list of tricks name.
+// What is written on the buttons, and which `kind` of pad it is. buttons.js draws them.
 export function labels(id = '') {
   const { up, down, left, right } = KEYS.cross,
-    [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] = /playstation|dualshock|dualsense|054c/i.test(id)
-      ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
-      : /nintendo|joy-con|pro controller|057e/i.test(id)
-        ? ['B', 'A', 'Y', 'X', 'L', 'R', KEYS.leftStick, KEYS.rightStick, '−', '+', 'ZL', 'ZR']
-        : ['A', 'B', 'X', 'Y', 'LB', 'RB', KEYS.leftStick, KEYS.rightStick, 'View', 'Menu', 'LT', 'RT']
-  return { a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, up, down, left, right, act: a, flick: b, sprint: l3 !== KEYS.leftStick ? l3 : b === 'A' ? 'L stick' : 'LS' }
+    kind = /playstation|dualshock|dualsense|054c/i.test(id) ? 'playstation' : /nintendo|joy-con|pro controller|057e/i.test(id) ? 'nintendo' : 'xbox',
+    [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] =
+      kind === 'playstation'
+        ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
+        : kind === 'nintendo'
+          ? ['B', 'A', 'Y', 'X', 'L', 'R', KEYS.leftStick, KEYS.rightStick, '−', '+', 'ZL', 'ZR']
+          : ['A', 'B', 'X', 'Y', 'LB', 'RB', KEYS.leftStick, KEYS.rightStick, 'View', 'Menu', 'LT', 'RT']
+  return { kind, a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, up, down, left, right }
 }
 // Which way a menu is moved: back for up and left, and on for down and right.
 export function way({ x, y, held }) {

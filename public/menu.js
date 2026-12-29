@@ -6,6 +6,7 @@ import { free, give, keyOf, printed, stamp, words } from './keys.js'
 import { input } from './input.js'
 import { pad } from './pads.js'
 import { settings } from './settings.js'
+import { sign } from './buttons.js'
 import { edge, stroke } from './strokes.js'
 import { fill, MENU, SETTINGS } from './text.js'
 
@@ -151,8 +152,8 @@ function stepper(s, name) {
 
 /* ---------- the menu ---------- */
 // `entries()` lists the buttons of the first page: the `text` on each, what it `does`, and whether the menu `stays` open for that. Its
-// `place` is `big` for what most people come for, `small` for what is seldom needed, and otherwise it is a line in two columns with an
-// `icon` from glyphs.js. The big ones have none. A dab of paint is on what is `fresh`. Without `entries` there are only the settings. `head()`
+// `place` is `big` for what most people come for, `small` for what is seldom needed, and otherwise it is a line in two columns all
+// of them with an `icon` from glyphs.js. A dab of paint is on what is `fresh`. Without `entries` there are only the settings. `head()`
 // gives the title of that page, a line under it, and as `now` a few things to know at the moment. `opened` and `closed` are called when
 // it comes and goes.
 export function menu({ entries, head, opened, closed } = {}) {
@@ -212,7 +213,7 @@ export function menu({ entries, head, opened, closed } = {}) {
               does?.()
             },
           },
-          ...(icon && place !== 'big' ? [drawn(icon)] : []),
+          ...(icon ? [drawn(icon)] : []),
           text,
         )
         places[place].append(b)
@@ -366,7 +367,7 @@ export function menu({ entries, head, opened, closed } = {}) {
             .split(' or ')
             .map((k) => (by === 'keys' ? words(`<b>${k}</b>`) : `<b>${k}</b>`))
             .join(' or ')
-        how.innerHTML = m[by].map(step).join(' + ')
+        how.innerHTML = m[by].map(by === 'pad' ? (k) => sign(k, pad.names) : step).join(' + ')
         if (m.act)
           how.append(
             make('button', {
