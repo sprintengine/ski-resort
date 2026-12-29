@@ -697,7 +697,26 @@ const HANDS = {
     return [V(-0.27, 1.06, 0.3), V(0.2 + 0.05 * Math.sin(t * 2.1) * at, 1.16 + at * 0.14 + 0.03 * Math.sin(t * 3.3) * at, 0.42 + 0.06 * at), V(0.2, -0.2, 1), V(-0.2, 0.7, 1)]
   },
 }
-function standing({ stance = 'hips', time = 0, wave = 0, gaze = 0, nod = 0 }) {
+// Somebody who climbs along a rope: `rope` is 1 when it is to their left, -1 for the right and 0 for none. That hand slides along it, and the other one
+// has the axe. `pole`, `stride` and `ground` are as for everybody who walks. Short steps, and bent forward, as there is hardly any air.
+function climbing({ rope = 0, wave = 0, gaze = 0, time = 0, ...o }) {
+  const { pole = 0, stride = 0 } = o,
+    k = afoot(o, HELD, HELD),
+    swing = Math.cos(stride * Math.PI * 2) * pole,
+    breath = 0.012 * Math.sin(time * 2.6)
+  k.dir.z += 0.1 * pole
+  k.hand = SIDES.map((s) => (-s === rope ? V(s * 0.36, 0.86, 0.34 + 0.05 * swing * s) : V(s * 0.27, 0.95 + breath, 0.12 - 0.2 * swing * s)))
+  k.hold = SIDES.map((s) => (-s === rope ? V(-s * 0.2, -0.3, 1) : V(s * 0.1, -1, 0.35)))
+  const free = rope < 0 ? 0 : 1,
+    s = SIDES[free],
+    beat = Math.sin(time * 7)
+  k.hand[free].lerp(V(s * (0.36 + 0.09 * beat), 1.7, 0.16), wave)
+  k.hold[free].lerp(V(s * 0.4 * beat, 1, 0.1), wave)
+  k.look = V(Math.sin(gaze), -0.12 * pole, Math.cos(gaze)).normalize()
+  return limbs(k)
+}
+function standing({ stance = 'hips', time = 0, wave = 0, gaze = 0, nod = 0, ...o }) {
+  if (stance === 'climbing') return climbing({ time, wave, gaze, ...o })
   const sway = Math.sin(time * 0.43) * 0.022,
     breath = Math.sin(time * 1.5) * 0.006,
     bow = stance === 'leaning' ? 0.16 : stance === 'wide' ? 0.12 : 0.03,

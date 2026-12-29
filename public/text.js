@@ -2072,7 +2072,34 @@ export const PUBS = {
 }
 
 /* ---------- things to do for the first time ---------- */
+// What is written at the top of a mountain, and on the arms of its posts: the name, and a small line below it.
+export const SIGNPOSTS = {
+  top: ['Summit', 'Mount Everest', '8,849 m'],
+  south: ['South Col Route', 'The climbers’ trail to Base Camp, Nepal'],
+  north: ['North Col Route', 'The ridge down into Tibet'],
+  lhotse: ['Lhotse', '8,516 m'],
+  makalu: ['Makalu', '8,485 m'],
+  kangchenjunga: ['Kangchenjunga', '8,586 m'],
+  'cho-oyu': ['Cho Oyu', '8,188 m'],
+  step: ['Hillary Step', 'and the South Summit, 8,749 m'],
+  'south-summit': ['South Summit', '8,749 m'],
+  balcony: ['The Balcony', '8,400 m'],
+  col: ['South Col', 'Camp 4, 7,900 m'],
+  'camp-4': ['Camp 4', '7,900 m'],
+  face: ['Lhotse Face', 'and Camp 2, 6,500 m'],
+  'camp-2': ['Camp 2', '6,500 m'],
+  'camp-1': ['Camp 1', '6,100 m'],
+  icefall: ['Khumbu Icefall', 'and Base Camp, 5,364 m'],
+  base: ['Base Camp', '5,364 m'],
+  summit: ['Summit', '8,849 m'],
+}
+// What is said to somebody who stands at the sign on the highest place on earth: over the name, the name, and below it.
+export const TOPPED = {
+  first: ['The highest place on earth', 'Mount Everest', '8,849 m. Nobody in the world stands higher than you.'],
+  again: ['Back on top of the world', 'Mount Everest', '8,849 m'],
+}
 export const DEEDS = {
+  'everest-summit': 'Stand on the summit of Mount Everest',
   'first-run': 'Your first run',
   'last-lift': 'Take one of the last lifts of the day',
   'all-home-runs': 'Ski every run on Fresh Paint Mountain',

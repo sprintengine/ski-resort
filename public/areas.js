@@ -218,6 +218,8 @@ export const AREAS = [
     globe: [86.92, 27.99],
     wild: true,
     seen: true,
+    packed: 0.36, // the wind leaves about a foot of loose snow, and nobody wades in it
+    fluted: [4350, -390, 560, 680], // where snow sticks to the steepest wall, see stone.js
     stops: [],
     model: { x: -7168, z: -6656, size: 13312, wide: 14336 },
     summit: 'everest',
@@ -229,7 +231,7 @@ export const AREAS = [
       { name: 'Pumori', x: -5474, z: -3469 },
     ],
     starts: [
-      { id: 'everest', name: 'Mount Everest', x: 4194, z: -448, yaw: 2.36 },
+      { id: 'everest', name: 'Mount Everest', x: 4183.5, z: -443, yaw: -0.6 },
       { id: 'southcol', name: 'South Col', x: 4830, z: 1141, yaw: 2.55 },
       { id: 'lhotse', name: 'Lhotse', x: 4878, z: 2536, yaw: -0.59 },
       { id: 'camp2', name: 'Camp II', x: 1763, z: 566, yaw: -1.62 },
@@ -246,6 +248,7 @@ export const AREAS = [
     globe: [76.51, 35.88],
     wild: true,
     seen: true,
+    packed: 0.36, // the wind leaves about a foot of loose snow, and nobody wades in it
     stops: [],
     model: { x: -6144, z: -7168, size: 14336, wide: 12288 },
     summit: 'k2',

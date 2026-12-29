@@ -11,7 +11,7 @@ import { frozenBy } from './frost.js'
 import { hypot } from './sums.js'
 import { nearest } from './unpack.js'
 import { CELL, obstacles, S } from './world.js'
-const { west, north } = area(),
+const { west, north, fluted, packed } = area(),
   N = 256, // heights along one side of a piece
   LONG = N * CELL,
   SIDE = S / N, // pieces along one side of the square
@@ -123,6 +123,8 @@ export function open({ about, lines, downs = [], roads = [], far, rock, worker }
     far,
     rock,
     bare: rock && coarse(rock), // how much of a place is rock, up to 255, where that is known
+    fluted, // where snow sticks to the steepest wall
+    packed, // how deep the loose snow is where the wind has packed it, see deepAt in ski.js
     corners,
     origin,
     runs: about.runs.map((r, i) => runOf(r, lines[i])).filter((r) => r.pts.length > 8),

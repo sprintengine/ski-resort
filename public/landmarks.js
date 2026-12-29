@@ -61,9 +61,37 @@ export const LANDMARKS = {
     { id: 'small-radar', kind: 'dome', x: -3593, z: -1187, r: 2.2, h: 5 },
   ],
   everest: [
-    { id: 'summit-flags', kind: 'flags', x: 4167, z: -480, n: 5 },
+    // The very top has room for a sign, a post and a few people. `to` is where an arm of a post points, and its words are in text.js.
+    { id: 'summit', kind: 'summit', x: 4188.5, z: -464, yaw: PI },
+    { id: 'summit-flags', kind: 'flags', x: 4191, z: -466.5, n: 4, h: 1.5 },
+    {
+      ...{ id: 'summit-post', kind: 'guide', x: 4182.5, z: -461.5 },
+      arms: [
+        { says: 'south', tone: 'way', to: [4153, -382] },
+        { says: 'north', tone: 'far', to: [4223, -486] },
+        { says: 'lhotse', to: [5135, 2570] },
+        { says: 'makalu', to: [19000, 9500] },
+        { says: 'kangchenjunga', to: [124000, 32000] },
+        { says: 'cho-oyu', to: [-23000, -11700] },
+      ],
+    },
+    // The way down as the climbers go: from one of these you see where to look for the next.
+    { id: 'step-post', kind: 'guide', x: 4128, z: -357, arms: [{ says: 'step', tone: 'way', to: [4139, -330] }] },
+    { id: 'south-summit-post', kind: 'guide', x: 4143, z: -198, arms: [{ says: 'balcony', tone: 'way', to: [4155, -90] }, { says: 'summit', tone: 'far', to: [4153, -270] }] },
+    { id: 'ridge-post', kind: 'guide', x: 4274, z: 66, arms: [{ says: 'balcony', tone: 'way', to: [4351, 144] }, { says: 'south-summit', tone: 'far', to: [4231, 8] }] },
+    { id: 'balcony-post', kind: 'guide', x: 4608, z: 225, arms: [{ says: 'col', tone: 'way', to: [4584, 330] }, { says: 'south-summit', tone: 'far', to: [4543, 168] }] },
+    { id: 'col-post', kind: 'guide', x: 4670, z: 940, arms: [{ says: 'camp-4', tone: 'way', to: [4703, 1058] }, { says: 'face', tone: 'way', to: [4669, 1140] }, { says: 'summit', tone: 'far', to: [4622, 763] }] },
+    { id: 'spur-post', kind: 'guide', x: 4407, z: 1064, arms: [{ says: 'face', tone: 'way', to: [4300, 1078] }, { says: 'col', tone: 'far', to: [4576, 1118] }] },
+    { id: 'face-post', kind: 'guide', x: 4007, z: 1237, arms: [{ says: 'camp-2', tone: 'way', to: [3971, 1344] }, { says: 'col', tone: 'far', to: [4054, 1145] }] },
+    { id: 'cwm-post', kind: 'guide', x: 3008, z: 1334, arms: [{ says: 'camp-2', tone: 'way', to: [2827, 1173] }, { says: 'face', tone: 'far', to: [3127, 1457] }] },
+    { id: 'camp-2-post', kind: 'guide', x: 1798, z: 609, arms: [{ says: 'camp-1', tone: 'way', to: [1574, 513] }, { says: 'summit', tone: 'far', to: [2130, 711] }] },
+    { id: 'valley-post', kind: 'guide', x: 624, z: 257, arms: [{ says: 'camp-1', tone: 'way', to: [510, 215] }, { says: 'camp-2', tone: 'far', to: [744, 290] }] },
+    { id: 'camp-1-post', kind: 'guide', x: -590, z: -271, arms: [{ says: 'icefall', tone: 'way', to: [-690, -370] }, { says: 'camp-2', tone: 'far', to: [-291, -107] }] },
+    { id: 'seracs-post', kind: 'guide', x: -821, z: -661, arms: [{ says: 'base', tone: 'way', to: [-968, -923] }, { says: 'camp-1', tone: 'far', to: [-746, -483] }] },
+    { id: 'icefall-post', kind: 'guide', x: -1372, z: -1602, arms: [{ says: 'base', tone: 'way', to: [-1453, -1776] }, { says: 'camp-1', tone: 'far', to: [-1301, -1449] }] },
+    { id: 'base-post', kind: 'guide', x: -2467, z: -2209, arms: [{ says: 'base', tone: 'way', to: [-2502, -2190] }, { says: 'summit', tone: 'far', to: [-2316, -2200] }] },
     // Bishop Rock is 39 m below the summit. The highest weather station in the world has stood there since 2022.
-    { id: 'bishop-rock', kind: 'station', x: 4157, z: -345, yaw: 0.4 },
+    { id: 'bishop-rock', kind: 'station', x: 4126, z: -338, yaw: 0.4 },
     { id: 'col-station', kind: 'station', x: 4824, z: 1139, yaw: 1.2 },
     { id: 'col-tents', kind: 'tents', x: 4829, z: 1163, n: 5 },
     { id: 'camp-1', kind: 'tents', x: -620, z: -302, n: 6 },
@@ -92,6 +120,10 @@ const part = (u, v, w, d, top, more) => ({ u, v, w, d, low: -20, top, ...more })
 export const JUMP = 7, // metres that the way in of a ski jump is wide
   SPIRE = { w: 13, d: 30, h: 13, r: 12, tower: 8.6, high: 36, tip: 71 },
   SPHINX = { w: 30, d: 11, h: 12 }
+// The sign at the top of a mountain, and a post with an arm for each place that it points to. The first arm is the highest.
+export const SUMMIT = { w: 2.3, h: 1.05, y: 1.15 },
+  ARM = { long: 2.2, high: 0.36, apart: 0.42, low: 1.75 }
+export const armAt = (arms, i) => ARM.low + (arms.length - 1 - i) * ARM.apart
 // The ground under one end of something long, against the other.
 const sloping = (m, ground) => {
   const long = hypot(m.to[0] - m.x, m.to[1] - m.z),
@@ -143,6 +175,8 @@ const SOLID = {
   tube: () => [part(0, 0, 2.3, 5, 1.5)],
   flags: ({ h = 2 }) => [part(0, 0, 0.6, 0.6, h)],
   station: () => [part(0, 0, 1.2, 1.2, 2.3)],
+  summit: () => [part(0, 0, SUMMIT.w, 0.35, SUMMIT.y + SUMMIT.h)],
+  guide: ({ arms }) => [part(0, 0, 0.4, 0.4, armAt(arms, 0) + 0.3)],
   tents: (m, ground) => camp(m).map(({ u, v, r, h }) => part(u, v, r * 1.6, r * 1.6, ground(m.x + u, m.z + v) - ground(m.x, m.z) + h * 0.8)),
   boulder: () => [part(0, 0, 4.4, 2.4, 2.3)],
   plates: () => [part(0, 0, 2.6, 2.6, 1.2), part(0, 0, 1.4, 1.4, 2.4)],

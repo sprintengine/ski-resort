@@ -64,7 +64,7 @@ import './options.js'
 import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
-import { ACTIONS, BREAK, BUTTONS, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, RECORDS } from './text.js'
+import { ACTIONS, BREAK, BUTTONS, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, RECORDS, TOPPED } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
@@ -236,7 +236,12 @@ if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
 // The wall, the towers and whatever else people come to see here. Without the line of a wall it is only not drawn.
 const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
-  sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe)
+  sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe),
+  // The path up the highest mountain with everybody on it, and the snow that hangs over its ridge.
+  ascent = area().wild ? await (await import('./climbers.js')).climbers(scene, world, area().id, breathe) : null,
+  overhang = world.about?.cornices && (await import('./cornice.js')).cornices(scene, world, world.about.cornices),
+  icefall = world.about?.seracs && (await import('./seracs.js')).seracs(scene, world, world.about.seracs),
+  topped = deeds.topper(area().id)
 loaded(0.55)
 // The ropes and the signs in front of the cliffs. Without them it is only less safe. The short cut at home is meant to be open, so
 // there is only a sign where it begins.
@@ -3735,6 +3740,7 @@ function frame(now) {
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${atSeat(s.seat).i}`)))
   showFriends(now, dt)
+  ascent?.step(cam.position, { x: body.x, y: body.y, z: body.z, speed }, seconds(), dt)
   balls.show(dt)
   report(now)
   stage.show(cam.position, now)
@@ -3759,6 +3765,11 @@ function frame(now) {
     },
     cam.position,
   )
+  const top = !TEST && topped({ x: body.x, z: body.z, carried: !!doll || me.air || heli.on || !!rides?.on })
+  if (top) {
+    const [over, name, under] = deeds.deed(top) ? TOPPED.first : TOPPED.again
+    trek.tell.show({ size: 'full', over, name, under, colour: [196, 42, 30] })
+  }
   if (!TEST) remember(dt, {
     p: me.p,
     speed,
@@ -3970,6 +3981,8 @@ function draw(still) {
   snow(cam)
   around?.draw(cam, U.stars.value)
   sights(cam.position)
+  overhang?.()
+  icefall?.(cam.position)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
   paths.lifts(inflow?.list, outflow?.list)

@@ -2,9 +2,10 @@
 // towards negative z. The long walls are laid piece by piece as somebody comes near, and are one line of strokes from further away.
 import * as THREE from 'three'
 import { casement, masonry, pick, STONE } from './chalet.js'
-import { camp, LANDMARKS, JUMP, keeps, pieces, partsOf, runIn, SPHINX, SPIRE, stiles, turned, WALL, wallKeeps, wallParts } from './landmarks.js'
-import { coatOnly, fromRows, inShade, tint } from './paint.js'
+import { ARM, armAt, camp, LANDMARKS, JUMP, keeps, pieces, partsOf, runIn, SPHINX, SPIRE, stiles, SUMMIT, turned, WALL, wallKeeps, wallParts } from './landmarks.js'
+import { coatOnly, fromRows, inShade, poster, tint } from './paint.js'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
+import { SIGNPOSTS } from './text.js'
 const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, sin, sqrt } = Math
 const SNOW = 'fdf4e8',
   BLUE = 'b3b4ea',
@@ -579,6 +580,31 @@ export const SHAPES = {
     all.push(snowy(pillow(1.5, 0.3, 1.5, SNOW, 0.8).translate(0, 0, 0)))
     return [all, 0.22, 0.06, 2]
   },
+  // The sign at the very top. Its words hang on it, see `lettered`.
+  summit() {
+    const { w, h, y } = SUMMIT,
+      all = [-1, 1].map((s) => beam([s * (w / 2 - 0.12), -0.8, 0.07], [s * (w / 2 - 0.12), y + h + 0.12, 0.07], 0.11, 0.11, TIMBER))
+    all.push(brushed(beam([-w / 2, y + h / 2, 0], [w / 2, y + h / 2, 0], 0.07, h, INKS.way), 0.5, 0.1, 1.8))
+    for (const e of [0, 1]) all.push(beam([-w / 2 - 0.04, y + e * h, -0.01], [w / 2 + 0.04, y + e * h, -0.01], 0.11, 0.07, GOLD))
+    all.push(snowy(pillow(w + 0.1, 0.13, 0.26, SNOW, 0.6).translate(0, y + h + 0.09, 0)))
+    // The white scarves that people tie to it, and what the wind has made of them.
+    for (const [x, c, k] of [[-1.16, 'f7f4ff', 1], [-1.2, 'f4c430', 0.7], [1.12, 'f7f4ff', 0.8]]) all.push(brushed(pipe([[x, y + 0.72, -0.02], [x + 0.12, y + 0.5, -0.16], [x + 0.2, y + 0.24, -0.1], [x + 0.34 * k, y - 0.25 * k, -0.22]], [0.05, 0.075, 0.06, 0.03], c, { sides: 5, flat: 0.35 }), 0.2, 0.05, 2)) // prettier-ignore
+    all.push(...[-1, 0.2, 0.9].map((x, i) => snowy(pillow(0.8, 0.3 + 0.08 * i, 0.7, SNOW, 0.85).translate(x, 0.02, 0.1))))
+    return [all, 0.3, 0.07, 1.9]
+  },
+  guide(m) {
+    const top = armAt(m.arms, 0) + 0.3,
+      all = [beam([0, -1, 0], [0, top, 0], 0.13, 0.13, TIMBER), snowy(pillow(0.24, 0.12, 0.24, SNOW, 0.8).translate(0, top + 0.04, 0)), snowy(pillow(0.9, 0.34, 0.9, SNOW, 0.9))]
+    m.arms.forEach((arm, i) => {
+      const { long, high } = ARM,
+        c = INKS[arm.tone || 'peak'],
+        tip = new THREE.Shape([[0.04, -high / 2], [long, -high / 2], [long + 0.24, 0], [long, high / 2], [0.04, high / 2]].map(([x, y]) => new THREE.Vector2(x, y)))
+      const board = brushed(tint(new THREE.ExtrudeGeometry(tip, { depth: 0.07, bevelEnabled: false }).translate(0, 0, -0.035), c, 0, [1, 0, 0]), 0.4, 0.08, 1.7),
+        snow = brushed(snowy(pillow(long, 0.07, 0.12, SNOW, 0.6).translate(long / 2 + 0.05, high / 2 + 0.02, 0)), 0.3, 0.06, 1.8)
+      for (const g of [board, snow]) all.push(Object.assign(spin(g, bearing(m, arm)).translate(0, armAt(m.arms, i), 0), { brush: g.brush }))
+    })
+    return [all, 0.3, 0.07, 1.9]
+  },
   // The tents of a camp, each on the snow where it stands.
   tents(m, ground) {
     const all = []
@@ -644,6 +670,74 @@ export const SHAPES = {
     all.push(block(0.6, 0.45, 0.5, roll).translate(0, 2.5, 0), snowy(pillow(0.55, 0.16, 0.45, SNOW, 0.7, [1, 0, 0], 8).translate(0, 2.74, 0)))
     return [all, 0.35, 0.1, 1.7]
   },
+}
+// How far an arm that lies along x has to turn to point to its place.
+const bearing = (m, { to }) => atan2(-(to[1] - m.z), to[0] - m.x)
+const INKS = { way: 'b3261c', far: '2350a8', peak: '6a4128' },
+  FONT = 'Inter, system-ui, sans-serif'
+// Words on a board of `w` by `h` metres: what it is called, and something smaller beside or below it.
+function words(w, h, tone, draw) {
+  const c = document.createElement('canvas'),
+    g = c.getContext('2d'),
+    k = 300
+  c.width = w * k
+  c.height = h * k
+  g.fillStyle = `#${INKS[tone]}`
+  g.fillRect(0, 0, c.width, c.height)
+  g.scale(k, k)
+  g.fillStyle = '#fff8ea'
+  g.textBaseline = 'middle'
+  // As large as it is asked for, or as fits.
+  draw((text, x, y, size, wide, align = 'left', weight = 800) => {
+    g.textAlign = align
+    g.font = `${weight} ${size}px ${FONT}`
+    const much = min(1, wide / g.measureText(text).width)
+    g.font = `${weight} ${size * much}px ${FONT}`
+    g.fillText(text, x, y)
+  }, g)
+  return c
+}
+// What is written on a sign, on both of its sides, or nothing for whatever else stands about.
+export function lettered(m) {
+  const o = new THREE.Group(),
+    both = (canvas, w, h, deep, set) => {
+      for (const s of [0, 1]) {
+        const p = poster(canvas, w, h, true)
+        p.rotation.y = s * PI
+        p.position.z = (s ? -1 : 1) * deep
+        const at = new THREE.Group()
+        at.add(p)
+        set(at, p, s)
+        o.add(at)
+      }
+    }
+  if (m.kind === 'summit') {
+    const { w, h, y } = SUMMIT,
+      [over, name, high] = SIGNPOSTS.top
+    const canvas = words(w - 0.06, h - 0.08, 'way', (say, g) => {
+      const mid = (w - 0.06) / 2
+      say(over, mid, 0.17, 0.15, w - 0.5, 'center', 700)
+      say(name, mid, 0.45, 0.32, w - 0.3, 'center')
+      say(high, mid, 0.77, 0.23, w - 0.5, 'center', 700)
+      g.fillRect(0.2, 0.62, w - 0.46, 0.012)
+    })
+    both(canvas, w - 0.06, h - 0.08, 0.055, (at) => (at.position.y = y + h / 2))
+  }
+  if (m.kind === 'guide')
+    m.arms.forEach((arm, i) => {
+      const [name, note] = SIGNPOSTS[arm.says],
+        [w, h] = [ARM.long - 0.16, ARM.high - 0.05]
+      const canvas = words(w, h, arm.tone || 'peak', (say) => {
+        say(name, 0.06, note ? h * 0.36 : h / 2, note ? 0.17 : 0.2, w - 0.12)
+        if (note) say(note, 0.06, h * 0.79, 0.105, w - 0.12, 'left', 600)
+      })
+      both(canvas, w, h, 0.05, (at, p) => {
+        p.position.x = ARM.long / 2 + 0.05
+        at.position.y = armAt(m.arms, i)
+        at.rotation.y = bearing(m, arm)
+      })
+    })
+  return o.children.length ? o : null
 }
 export const shapeOf = (m, ground) => {
   const [parts, ...paint] = SHAPES[m.kind](m, ground)
@@ -809,6 +903,7 @@ function wall(scene, world, list) {
 }
 
 /* ---------- all of it ---------- */
+const READ = 260 // metres from which words are more than a few dots
 const LIES = new Set(['bridge', 'jump', 'cairn', 'flags', 'tents'])
 // Makes everything before play begins. `starts` are the places where somebody sets off, `lines` is what is in walls.json, if the place has
 // any, and `breathe` lets the page draw between two pieces of work. The answer is called on every frame with the place of the eye.
@@ -835,7 +930,13 @@ export async function monuments(scene, world, { id, starts = [] }, lines, breath
     o.rotation.y = turned(m)
     o.position.set(m.x, world.height(m.x, m.z), m.z)
     scene.add(o)
-    all.push({ m, o, make, solid: false })
+    const says = lettered(m)
+    if (says) {
+      says.rotation.y = o.rotation.y
+      says.position.copy(o.position)
+      scene.add(says)
+    }
+    all.push({ m, o, make, says, solid: false })
   }
   const draw = list.length && wall(scene, world, list)
   let wait = 0
@@ -846,6 +947,10 @@ export async function monuments(scene, world, { id, starts = [] }, lines, breath
         const { m, o } = e
         // The ground gets finer as somebody comes near, and what stands on it stays on it.
         o.position.y = world.height(m.x, m.z)
+        if (e.says) {
+          e.says.position.y = o.position.y
+          e.says.visible = hypot(m.x - eye.x, m.z - eye.z) < READ
+        }
         if (e.solid || !sure(m.x, m.z) || (m.to && !sure(...m.to))) continue
         e.solid = true
         world.fence(partsOf(m, world.height))

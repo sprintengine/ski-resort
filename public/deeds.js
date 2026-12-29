@@ -37,6 +37,22 @@ export const presence = (text) => globalThis.desktop?.presence(text)
 // For the tests.
 export const forget = () => (mine = null)
 
+// The top of a mountain that has a deed: whoever stands within so many metres of its sign is there.
+export const TOPS = { everest: { id: 'everest-summit', x: 4188.5, z: -464, reach: 6 } }
+// Whether somebody is there, on their own feet or skis. True once, until they have been away.
+export function topper(area) {
+  const top = TOPS[area]
+  let there = false
+  return ({ x, z, carried }) => {
+    if (!top) return null
+    const far = Math.hypot(x - top.x, z - top.z)
+    if (far > top.reach * 8) there = false
+    if (there || carried || far > top.reach) return null
+    there = true
+    return top.id
+  }
+}
+
 const RUN = 200, // metres down that make a run
   DARK = 100, // metres down in the dark
   EVERY = 0.25, // seconds between two looks

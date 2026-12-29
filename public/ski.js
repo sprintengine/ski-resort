@@ -540,9 +540,10 @@ export const POWDER = {
 // Slush: how much of the weight it takes to pull through it, how much less an edge finds to push on, and how much longer a turn takes to begin.
 const SLUSH = { drag: 0.045, grip: 0.35, slow: 0.55 }
 const NEW = 0.3 // how deep new snow is on a run, where 1 is the snow beside it
-// How deep the snow is at a place, from 0 to 1. On a run and on a road it is packed, and none stays on rock.
+// How deep the snow is at a place, from 0 to 1. On a run and on a road it is packed, and none stays on rock. On the highest mountains the wind packs
+// all of it, and `world.packed` says how much is left there of that depth.
 export const deepAt = (world, x, z) => {
-  const loose = 1 - smooth(0.05, 0.5, world.piste(x, z))
+  const loose = (1 - smooth(0.05, 0.5, world.piste(x, z))) * (world.packed ?? 1)
   // New snow lies on the runs as well, but not so deep, and on no road for long.
   const deep = Math.max(loose, NEW * (world.snow?.fresh || 0))
   return deep && deep * (1 - (world.road?.(x, z) || 0)) * (1 - smooth(0.9, ROCK, pitch(world.height, x, z)))
@@ -569,7 +570,7 @@ function floats(me, world, speed, dt, emit) {
   // The snow lets go of them once they are out of it, and only their weight brings them back.
   const top = -clear * me.deep
   if (me.sink < top) Object.assign(me, { sink: top, rise: Math.min(0, me.rise) })
-  me.sink = Math.min(me.sink, 0.85)
+  me.sink = Math.min(me.sink, 0.85 * Math.max(me.deep, world.packed ?? 1))
   // Going down through the snow in a fast turn throws it up over the tips and into the face.
   if (was < 0.2 && me.sink >= 0.2 && !me.air && speed > 8 && press > 0.3 && me.time - me.shot > 0.7) {
     me.shot = me.time
