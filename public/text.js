@@ -401,6 +401,7 @@ export const MOUNTAIN = {
 export const HINTS = {
   press: 'Press <b>E</b> to {what}', // {what} is one of the texts under ACTIONS
   start: 'Press <b>E</b> to start now', // during the countdown of a timed run
+  startNow: 'Press <b>E</b> to start without waiting for more people',
   getUp: 'Press <b>space</b> to get up',
   skipLift: 'Press <b>E</b> to skip to the top',
   skipDown: 'Press <b>E</b> to skip to the bottom',
@@ -725,6 +726,92 @@ export const RACE = {
   // While you ski.
   gates: 'Gate {n} of {all}',
   gatesTo: 'Gate {n} of {all}, beat {time}',
+}
+// The race from the top to the bottom, against everybody at once.
+export const STAMPEDE = {
+  name: '{place} Stampede',
+  offer: 'join the {name}',
+  button: 'Race',
+  joins: 'join {who} in the {name}',
+  several: '{n} people',
+  // On the card at the start.
+  about: 'Everybody starts together at the top. First one to the bottom wins. {long} long, {drop} m down, {n} racers and you.',
+  best: 'Your best: {place} in {time}.',
+  watch: 'Watch out for {name}. {about}',
+  waiting: { one: '{name} is waiting at the start.', more: '{n} people are waiting at the start.' },
+  now: 'Race now',
+  wait: 'Wait for others',
+  join: 'Join them',
+  notNow: 'Not now',
+  // While you wait for others.
+  starts: 'Starts in {time}',
+  people: { one: 'Only you and {bots} racers so far', more: '{n} people and {bots} racers' },
+  invited: '{name} is waiting for others at the start of the {race}',
+  joined: '{name} joined the race',
+  tooLate: 'That race has already started',
+  // On the way down.
+  place: '{place} of {of}',
+  behind: '{name} is {gap} m ahead',
+  leads: 'You are in the lead! {name} is {gap} m behind',
+  toGo: '{far} to go',
+  missed: 'You missed a gate, so you are back on the course',
+  lost: 'You left the course, so you are back on it',
+  // After the finish.
+  won: 'You won!',
+  podium: 'You made the podium!',
+  done: 'Your time: {time}',
+  first: 'Your first {race}',
+  better: 'Your best place so far',
+  faster: 'Your fastest time so far',
+  same: 'Your best is {place} in {time}',
+  you: 'You',
+  // On the arches and boards, in capital letters.
+  start: 'START',
+  half: 'HALFWAY',
+  left: '{far} TO GO',
+}
+// The people in that race, by their names in rivals.js. They are the same on every mountain. `about` is for the card at the start, and then
+// comes what they shout: when they pass you, when you pass them, and when they fall.
+export const RACERS = {
+  max: { name: 'Max', about: 'He wears all black or all red, and he never brakes.', says: ['Move!', 'No way!', 'Who put snow here?'] },
+  ingrid: { name: 'Ingrid', about: 'She has won more cups than she can carry.', says: ['On your left.', 'Not bad.', 'That never happens!'] },
+  rocco: { name: 'Rocco', about: 'All orange, all noise, no plan.', says: ['Vroom!', 'Cheater!', 'I meant to do that!'] },
+  yuki: { name: 'Yuki', about: 'She smiles the whole way down and still beats you.', says: ['Hello and goodbye!', 'Nice skiing!', 'Oops!'] },
+  bruno: { name: 'Bruno', about: 'Big as a bear, and he steers like one.', says: ['Coming through!', 'Wait for me!', 'I am fine!'] },
+  greta: { name: 'Greta', about: 'She makes perfect turns and tells you about yours.', says: ['Bend your knees!', 'Sloppy, but fast.', 'How embarrassing.'] },
+  hans: { name: 'Hans', about: 'He is only here for lunch at the bottom.', says: ['Is this the way to lunch?', 'Save me a seat!', 'My sandwich!'] },
+  zara: { name: 'Zara', about: 'She never says much. She is just gone.', says: ['Bye.', 'Hm.', 'Ow.'] },
+  otto: { name: 'Otto', about: 'He tells jokes until you miss a gate.', says: ['Knock knock!', 'You missed my joke!', 'That was slapstick!'] },
+  lena: { name: 'Lena', about: 'She skis as if somebody were filming.', says: ['Did you get that?', 'Show-off!', 'Cut that part!'] },
+  dash: { name: 'Dash', about: 'He bet his lunch that a snowboard is faster.', says: ['Boards rule!', 'Double or nothing!', 'Bail!'] },
+  nils: { name: 'Nils', about: 'He waxed his skis for nine hours.', says: ['It is the wax.', 'Which wax is that?', 'Not my skis!'] },
+  coco: { name: 'Coco', about: 'All pink, and louder than the lift.', says: ['Wheee!', 'Heeey!', 'Again! Again!'] },
+  viktor: { name: 'Viktor', about: 'He trains at five in the morning and tells everybody.', says: ['I got up at five.', 'I will train more.', 'Pain is good.'] },
+  marta: { name: 'Marta', about: 'She teaches skiing, and you are her pupil now.', says: ['Follow me!', 'Well done!', 'Never do this.'] },
+  piet: { name: 'Piet', about: 'He thought that sledges were allowed.', says: ['No brakes!', 'I need a bigger hill!', 'Left! I said left!'] },
+  amara: { name: 'Amara', about: 'It is her first winter, and she is already fast.', says: ['I love snow!', 'Teach me that!', 'I hate snow!'] },
+  finn: { name: 'Finn', about: 'He looks for jumps where there are none.', says: ['Did you see my jump?', 'Boring line!', 'Worth it!'] },
+  sofia: { name: 'Sofia', about: 'She knows the shortest way round every bend.', says: ['Inside line!', 'Good line!', 'Wrong line!'] },
+  gus: { name: 'Gus', about: 'He has skied since skis were planks.', says: ['Good morning!', 'Kids these days.', 'My back!'] },
+  kai: { name: 'Kai', about: 'He is so relaxed that he may fall asleep.', says: ['Hey.', 'No rush.', 'Nap time.'] },
+  elsa: { name: 'Elsa', about: 'She sings on every run, and badly.', says: ['La la la!', 'Sing with me!', 'Wrong note!'] },
+  tomas: { name: 'Tomas', about: 'He counts every racer that he passes.', says: ['And one more!', 'Minus one.', 'Back to zero.'] },
+  nadia: { name: 'Nadia', about: 'Second place is a bad word to her.', says: ['Too slow.', 'I will be back.', 'No! No! No!'] },
+  bertie: { name: 'Bertie', about: 'He says sorry to everybody, trees included.', says: ['Sorry!', 'After you!', 'So sorry!'] },
+  freya: { name: 'Freya', about: 'She races like a Viking with a boat to catch.', says: ['Raaah!', 'Come back here!', 'Still a Viking!'] },
+  luca: { name: 'Luca', about: 'His hair matters more to him than his time.', says: ['Do I look fast?', 'Mind the hair!', 'My hair!'] },
+  mimi: { name: 'Mimi', about: 'Small, quick, and never where you look.', says: ['Peekaboo!', 'Found me!', 'Boing!'] },
+  stefan: { name: 'Stefan', about: 'He has worked out the whole race with a ruler.', says: ['As planned.', 'Not in my plan.', 'New plan.'] },
+  priscilla: { name: 'Priscilla', about: 'She asked for a red carpet instead of snow.', says: ['Make way, darling.', 'How rude!', 'My outfit!'] },
+  omar: { name: 'Omar', about: 'He is friends with everybody, even at full speed.', says: ['Great day, right?', 'Go, go, go!', 'High five from here!'] },
+  heidi: { name: 'Heidi', about: 'She named all her cows after ski runs.', says: ['Moo-ve over!', 'My cows are faster!', 'Good, soft snow.'] },
+  axel: { name: 'Axel', about: 'He broke both poles last week. In one race.', says: ['Eat my snow!', 'Lucky!', 'Those were new!'] },
+  june: { name: 'June', about: 'She is always calm, and always just ahead.', says: ['Lovely.', 'Off you go.', 'Oh well.'] },
+  bjorn: { name: 'Bjorn', about: 'He has never made a turn that he liked.', says: ['Straight on!', 'Wait, brakes?', 'Found a turn!'] },
+  rosa: { name: 'Rosa', about: 'She waves at everybody, and it costs her a minute.', says: ['Hi! Hi! Hi!', 'Bye bye!', 'I was waving!'] },
+  walter: { name: 'Walter', about: 'He wants a quiet sledge ride. He will not get it.', says: ['Oh dear, oh dear!', 'Slow down, please!', 'Finally, a rest.'] },
+  suki: { name: 'Suki', about: 'She drinks four hot chocolates before each race.', says: ['Zoom zoom zoom!', 'More chocolate!', 'Spilled it!'] },
+  leo: { name: 'Leo', about: 'He says that he won last year. He did not.', says: ['Just like last year!', 'I let you pass!', 'That does not count!'] },
 }
 // The goals of a timed run, with a star for each.
 export const GOALS = {

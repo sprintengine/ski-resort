@@ -17,7 +17,7 @@ const ASKS = 3 // seconds from one look at the book of records to the next
 const CLAIMS = 1 // seconds from one record to the next of the same kind, because each one is written down, and may be told to everybody
 // What this server can do besides passing on reports. A game that does not find the number in the first answer is on an older server
 // and keeps its records to itself.
-export const ABLE = 2
+export const ABLE = 3
 export const OURS = ['freshpaint://game'] // the desktop game, whose pages do not come from this server
 
 // Other people's pages may not use this server's allowance. A program that is not a browser names no origin, and no web page can
@@ -50,6 +50,8 @@ export function beganAt(url) {
 //   throw, kind, who, x, y, z, vx, vy, vz    a snowball, at nobody (0), at a player (1) or at one of the other skiers (2)
 //   ball, who, dx, dz              my snowball hit somebody
 //   down, number, at, dx, dz, version       I knocked over one of the other skiers, at a time on the clock that we share
+//   race, number, start, state, value       I am in the race from the top to the bottom that begins then (0), I came down after so many
+//                                  milliseconds (2), or I am no longer in it (3)
 const SOON = 1.5, // seconds. Whoever has not been heard from for longer is not really there
   whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most,
   small = (most, ...all) => all.every((v) => Number.isFinite(v) && Math.abs(v) < most),
@@ -89,8 +91,15 @@ const EVENTS = {
     if (!Number.isFinite(at) || Math.abs(at - (t - group.began / 1000)) > 3 || t - (group.fell.get(bot) ?? -1e9) < 5) return false
     return again(me.did, 'down', t, 1) && again(group.fell, bot, t, 5)
   },
+  // Its number is the second in which it was opened, and it begins a moment later. A race takes a few minutes at most.
+  race(me, [number, start, state, value], group, t) {
+    const now = t - group.began / 1000
+    if (!whole(number, 1e9) || !Number.isFinite(start) || start < number - 5 || start > number + 90 || Math.abs(now - number) > 1800) return false
+    if (![0, 2, 3].includes(state) || !whole(value, 1.8e6)) return false
+    return again(me.did, `race ${state}`, t, 0.4)
+  },
 }
-const LENGTHS = { hit: 5, throw: 9, ball: 4, down: 6 } // with the name in front
+const LENGTHS = { race: 5, hit: 5, throw: 9, ball: 4, down: 6 } // with the name in front
 
 const SECRET = /^[\w-]{16,64}$/
 // Turns the secret that a game sends into what stands in the book, so that the book does not have the secret either.
