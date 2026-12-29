@@ -320,6 +320,7 @@ async function begin() {
     read = (data) => JSON.parse(new TextDecoder().decode(data)),
     roads = paths ? (await readRoads(paths)).roads.map((r) => traced(r)) : [],
     about = (map = read(json))
+  load() // what is asked for already can come while the rest is worked out
   about.ways = ways ? read(ways) : undefined // the page can do without it, but less well
   lines = about.runs.map((r) => trace(r.points))
   index(roads)
@@ -343,6 +344,7 @@ async function begin() {
   farAt = coarse(far.map((m) => ({ ...m, H: m.H.slice() }))) // the page is given the other copy
   postMessage({ first }, buffers([first.lines, first.downs, first.roads, far, pictures]))
   load() // what was asked for in the meantime
+  work()
 }
 
 // The page sends the pieces that it needs, the nearest first, and then the ones that it may need soon. A new list takes the
@@ -356,7 +358,7 @@ let need = [],
   busy = '',
   loading = 0
 function load() {
-  if (!farAt) return // nothing is known of the place yet
+  if (!map) return // nothing is known of the place yet
   for (const key of [...need, ...soon]) {
     if (loading >= AT_ONCE) return
     if (packed.has(key)) continue
@@ -376,7 +378,7 @@ function load() {
   }
 }
 async function work() {
-  if (working) return
+  if (working || !farAt) return
   working = true
   for (;;) {
     const key = need.find((k) => packed.has(k) && !packed.get(k)?.then)

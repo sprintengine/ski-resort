@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { AREAS, choose, start } from '../public/areas.js'
+import { choose, start } from '../public/areas.js'
 import { lay, onBlock } from '../public/carve.js'
+import { REAL, TESTED } from './tested.js'
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../public/${name}`, import.meta.url))),
-  maps = AREAS.map(({ id }) => read(`relief/${id}.json`))
+  maps = TESTED.map(({ id }) => read(`relief/${id}.json`))
 
 test('the day begins where you chose, and otherwise at the first place', () => {
   choose('wengen', 'murren')
@@ -17,7 +18,7 @@ test('the day begins where you chose, and otherwise at the first place', () => {
 })
 test('every place to start is on its mountain, and no two are the same', () => {
   const blocks = lay(maps)
-  AREAS.forEach(({ starts }, i) => {
+  TESTED.forEach(({ starts }, i) => {
     const b = blocks[i]
     assert.equal(new Set(starts.map((s) => s.id)).size, starts.length)
     for (const s of starts) {
@@ -27,7 +28,7 @@ test('every place to start is on its mountain, and no two are the same', () => {
   })
 })
 // The lifts of the real land say how high it is, so the model is as high in the same places if it is the same way round.
-for (const { id, name, data } of AREAS.filter((a) => a.data))
+for (const { id, name, data } of REAL)
   test(`the model of ${name} has each place where the real one is`, () => {
     const b = lay(maps).find((b) => b.id === id),
       about = read(`${data}area.json`),

@@ -400,7 +400,9 @@ To send it by hand, run `npm ci`, `npm test` and `npm run deploy`. That sends th
 you mean to send. The next merge into `main` replaces it.
 
 `public/_headers` says what the page may load, on Cloudflare and with `npm start`. A new script in `index.html` itself, or anything from
-another address, has to be named there, and a test looks after the first of these.
+another address, has to be named there, and a test looks after the first of these. It also lets the browser keep the fonts, the music and the
+sounds for a week without asking. Everything else is asked for each time and mostly answered with "not changed", so that nobody ever plays with
+files of two versions. A new recording therefore needs a new name.
 
 ### Taking a name off the board
 
@@ -410,8 +412,8 @@ If a name on the board has to go, set the secret `ADMIN`, in the environment or 
 curl -X DELETE -H "Authorization: Bearer $ADMIN" 'https://<your address>/play?area=wengen&name=<the name>'
 ```
 
-Without that secret nobody can. The gates, the signs and the speed traps are in `public/courses.js`, which `node tools/courses.js` makes. When a
-gate moves, `VERSION` in that tool has to grow, and the times of all runs start afresh.
+Without that secret nobody can. The gates, the signs and the speed traps are in `public/courses`, a file for each mountain, which `node tools/courses.js <area>`
+makes. When a gate moves, `VERSION` in `public/courses.js` has to grow, and the times of all runs start afresh. A new mountain does not need that.
 
 ## The test slope
 
@@ -451,6 +453,11 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/ahead.js` fetches the files of the game while you look at the globe, and the land of a mountain while you look at its model. It
   names every file that the game starts with, and `test/ahead.test.js` says when one is missing. Nothing is worked out or sent to the
   graphics card while the globe is on its way to a mountain, see `rest` in `public/globe.js`.
+- `public/areas.js` has the mountains. Those that are made from one small file each, `tools/areas/<id>.json`, are in `public/resorts.js`, which
+  `node tools/resorts.js` writes. That list is all that the game loads of a mountain that nobody has chosen. `public/local.js` brings what only one of
+  them needs: its timed runs, the places where its helicopter lands, and `extra.json`, if it has one, with its herds, its easels and its pages
+  of the sketchbook. A mountain may have none of these, and no pubs, jobs or lit runs either. Nothing that is loaded for one mountain may grow with
+  the number of mountains.
 - `public/text.js` has all the words that a player reads, and is the only file to change to improve them. How to do that is written at the top
   of it. The names of real mountains, runs and lifts come from the map data. `public/words.js` puts the words into `index.html`.
 - `public/credits.js` names whoever has to be named, and `public/company.js` is the page of the desktop game for skiing on one network.
@@ -569,7 +576,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/flags.js` names the bits in which friends tell each other what they are doing.
 - `public/use.js` knows what E does here: the nearest thing that somebody has offered with `use.offer`.
 - `public/progress.js` keeps what a player has done, in a drawer for each part of the game.
-- `public/courses.js` lists the timed runs and the speed traps, and `public/course.js` knows their rules. `public/gates.js` puts up what stands on the
+- `public/courses/<area>.js` lists the timed runs and the speed traps, `public/courses.js` holds those that have been loaded, and `courses.js`
+  beside `server.js` loads all of them for the servers.  `public/course.js` knows their rules. `public/gates.js` puts up what stands on the
   snow for them, `public/race.js` is a run as you meet it, with the ghost from `public/ghost.js`, and `public/feats.js` watches the traps, the
   jumps and the speed.
 - `public/book.js` is the book of records, which the browser and the servers use alike. `public/records.js` keeps your own and talks to the
@@ -581,7 +589,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/deeds.js` remembers what somebody has done for the first time, for Steam's achievements.
 - [`desktop`](desktop/README.md) makes a program of its own out of the game, for Steam.
 
-There is no build step on the web. Run the tests with `npm test`. `docs/phone-check.md` is what to try on a real phone before a release.
+There is no build step on the web. Run the tests with `npm test`. `test/run.js` does that, with a process for each file, and one for each
+area where a test goes through the areas. `AREAS=wengen npm test` only does what belongs to one area, and `npm test -- rides past` only the files
+with these names. On GitHub the same work is shared out over as many machines as it needs, and `npm test -- --plan` shows how. `docs/phone-check.md` is what to try on a real phone before a release.
 
 ## Credits
 

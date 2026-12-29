@@ -11,7 +11,7 @@
     "start": "node server.js",
     "host": "node server.js --lan",
     "deploy": "npx wrangler@4 deploy",
-    "test": "node --test"
+    "test": "node test/run.js"
   },
   "dependencies": {
     "ws": "^8.18.0"

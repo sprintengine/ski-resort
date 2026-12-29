@@ -2,6 +2,7 @@
 // sleeps when nobody needs it, joins up the people who ski together.
 import { DurableObject } from 'cloudflare:workers'
 import { roomOf } from './public/areas.js'
+import './courses.js'
 import { Book as Records } from './public/book.js'
 import { beganAt, broom, FULL, Group, IDLE, KEEP, LEFT, MOST, welcome } from './group.js'
 
