@@ -2009,6 +2009,7 @@ export const CREDITS = [
         'Heights of the Mourne Mountains, Everest and K2, and the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
+      ['Where rock shows through the snow on Everest and K2', 'Contains modified Copernicus Sentinel data 2022 to 2024'],
       ['The globe', 'Made with Natural Earth. The mountains with places to ski from Copernicus GLO-90, as above, the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles, and the colours from the Blue Marble by NASA'],
     ],
     note: 'The mountains in the game are not exact. Do not use the game to find your way on the real mountains.',

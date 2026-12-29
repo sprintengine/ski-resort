@@ -8,7 +8,7 @@ rim = 12800, 12800, 16000, 12800  # as far as Makalu in the east
 base = 5000
 rough = True  # the only survey that can be had has a height every 30 m
 streams = True
-eased = 50
+eased = 48
 ice = 5200
 # The survey from space has the top of Everest 110 m too low, and those of the others by less.
 __everest, __lhotse, __changtse, __pumori, __nuptse = (27.98806, 86.92521), (27.96198, 86.93265), (28.02433, 86.91519), (28.01490, 86.82805), (27.96737, 86.88696)

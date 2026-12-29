@@ -908,16 +908,24 @@ def find_downs(H):
             slope = np.degrees(np.arctan(d / far))
             a.append(at_[p].ravel())
             b.append(at_[q].ravel())
-            much = 1 + np.maximum(0, 9 - slope) * 0.25 + np.maximum(0, -slope) * 3 + np.maximum(0, bad - 30) ** 2 * 0.3
+            much = 1 + np.maximum(0, 9 - slope) * 0.25 + np.maximum(0, -slope) * (9 if A.bare else 3) + np.maximum(0, bad - 30) ** 2 * 0.3
             if A.eased:
                 much += np.maximum(0, bad - A.eased) ** 2 * 6
             if A.bare:
                 much += np.maximum(rock[u], rock[v]) * 14
             cost.append((far * much).ravel())
     net = coo_array((np.concatenate(cost), (np.concatenate(a), np.concatenate(b))), shape=(n * m, n * m)).tocsr()
+    def cell(p):
+        x, z = place(*p)
+        i, j, r = round((z - Z0) / CELL / k), round((x - X0) / CELL / k), 6
+        if A.bare and isinstance(A.summits.get(p), tuple):  # the top of the survey may be a few steps beside the one on the map
+            a, b = np.unravel_index(np.argmax(h[i - r : i + r + 1, j - r : j + r + 1]), (2 * r + 1, 2 * r + 1))
+            return i - r + a, j - r + b
+        return i, j
+
     out, walks = [], []
     for name, (colour, *by) in A.downs.items():
-        spots = [(round((z - Z0) / CELL / k), round((x - X0) / CELL / k)) for x, z in (place(*p) for p in by)]
+        spots = [cell(p) for p in by]
         way = []
         for u, v in zip(spots, spots[1:]):
             goal, before = at_[v], dijkstra(net, indices=at_[u], return_predecessors=True)[1]
@@ -952,6 +960,10 @@ def find_downs(H):
             print('   rock to walk down:', ', '.join(f'{far[b - 1] - far[a]:.0f} m at {q[a][0]:.0f} {q[a][1]:.0f}, {np.degrees(np.arctan((y[a] - y[b - 1]) / max(far[b - 1] - far[a], 1))):.0f} degrees' for a, b in sorted(kept)) or 'none', f'and {sum(v[0] for v in rocks) - sum(far[b - 1] - far[a] for a, b in kept):.0f} m that lie under snow')
         every = round(10 / STEP)
         out.append(dict(number='', name=name, colour=colour, points=[[one(x), one(z), 12] for x, z in q[:: every]]))
+    if A.eased:  # the snow has rounded the tops off, by a few metres
+        for p, high in A.summits.items():
+            if isinstance(high, tuple):
+                raise_summit(H, *place(*p), high[0] - BASE, 45)
     return out, walks, bare if A.bare else None
 
 

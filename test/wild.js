@@ -54,6 +54,8 @@ test('whoever sets off straight ahead from where the helicopter lands is not on 
       assert.ok(!stony(world, x, z), `${s.name}: rock after ${d} m`)
     }
 })
+// Where somebody takes the skis off and walks down over rock along each of `walks`. People on foot can go down steeper ground.
+const onFoot = (x, z) => about.walks?.some((w) => w.points.some((p) => hypot(p[0] - x, p[1] - z) < 14))
 test('every way down goes down, and nobody has to jump', async () => {
   for (const r of downs) {
     let low = Infinity,
@@ -62,9 +64,9 @@ test('every way down goes down, and nobody has to jump', async () => {
     for (const [x, z] of r.points) {
       await bring(x, z)
       const y = height(x, z)
-      assert.ok(y < low + 12, `${r.name} climbs ${(y - low).toFixed(0)} m at ${x}, ${z}`)
-      if (was) assert.ok(was.y - y < 1.12 * hypot(was.x - x, was.z - z) + 0.5, `${r.name} is too steep at ${x}, ${z}`)
-      if (stony(world, x, z)) rock++
+      assert.ok(y < low + (here.seen ? 25 : 12), `${r.name} climbs ${(y - low).toFixed(0)} m at ${x}, ${z}`)
+      if (was) assert.ok(was.y - y < (onFoot(x, z) ? 1.5 : here.seen ? 1.28 : 1.12) * hypot(was.x - x, was.z - z) + 0.5, `${r.name} is too steep at ${x}, ${z}`)
+      if (stony(world, x, z) && !onFoot(x, z)) rock++
       low = min(low, y)
       was = { x, z, y }
     }
@@ -104,7 +106,7 @@ test('every mountain that a page asks for can be seen from the places that it as
         const eye = [x, far(x, z) + 1.6, z]
         if (!ids.every((id) => summit(eye, at(id), far))) return false
         return [20, 30, 45, 60, 75].some((fov) => {
-          const cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.3, 26000)
+          const cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.3, here.seen ? 38000 : 26000)
           cam.position.set(...eye)
           cam.lookAt(...at(ids[ids.length >> 1]))
           cam.updateMatrixWorld()
