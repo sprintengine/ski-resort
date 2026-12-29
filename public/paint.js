@@ -76,20 +76,21 @@ export const LOOKS = [
 // A place that is bigger than the ground kept ready has its ground in fields that wrap round, and a coarse map beyond them.
 const AREA = area()
 export const WRAPS = !!AREA.data
-const CLINGS = AREA.clings || 0, // how much steeper than elsewhere the snow holds on, see areas.js
+const SEEN = !!AREA.seen, // whether satellites have seen what is rock
   EDGE = HALF - 64,
+  GAP = 64, // dots between the two maps of the rock
   f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`),
   // Where a place lies in the fields, counted in heights.
   GRID = WRAPS ? (p) => `(${p}*${1 / CELL}+vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))` : (p) => `(${p}+${HALF}.)`,
   UV = WRAPS ? (p) => `((${GRID(p)}+.5)/${S}.)` : (p) => `((${p}+${HALF}.5)/${S}.)`,
   LESS = CELL > 1 ? `-${f1(Math.log2(CELL))}` : '', // the sharper copy of a picture to use where its dots are bigger
-  HAZE = WRAPS ? 8500 : 1500 // metres. The real mountains are far away, and have to be seen.
+  HAZE = SEEN ? 24000 : WRAPS ? 8500 : 1500 // metres. The air is thin and clear on the highest mountains. The real mountains are far away, and have to be seen.
 // How deep the ripples look that the wind makes in untouched snow. The real sun of noon shines straight across them, and they lie on
 // every open slope there, so they are less deep, or the slopes would look striped. Below the tree line the woods and the houses keep the
 // wind off, and it leaves hardly any: they were blue bands right across the meadows of the villages. `above` is how high the place is.
 // The hills by the sea are low, and the wind has all of them.
 const RIPPLES = WRAPS ? `mix(.12,.5,smoothstep(${AREA.sea ? '120.,380.' : '350.,750.'},above))` : '1.25'
-export { HAZE, UV }
+export { HAZE, SEEN, UV }
 const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze as far as this.
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
@@ -126,6 +127,11 @@ export const U = {
   nT: { value: null },
   lane: { value: null },
   mT: { value: null },
+  mAt: { value: new THREE.Vector2() },
+  rocks: { value: null }, // where rock is bare: the map, and below it the land round it
+  rockIn: { value: new THREE.Vector4() }, // how wide and high the two are
+  rockAt0: { value: new THREE.Vector4() },
+  rockAt1: { value: new THREE.Vector4() },
   brush: { value: null },
   res: { value: new THREE.Vector2() },
   inv: { value: new THREE.Matrix4() }, // from a spot of the picture to a place in the world
@@ -270,7 +276,8 @@ vec4 hanging(vec2 p,vec2 g){vec2 a=abs(g)/max(.01,abs(g.x)+abs(g.y));float y=hgt
 // The floodlights of the runs that are open in the evening. Whatever has its colour already is lit up here, on its way into the haze: snow
 // gets a warm light of its own, which keeps its strokes and its shadows, and everything else only gets brighter. From far away the light is
 // stronger and more golden, so that a run which is only a few metres wide is still a ribbon across the valley.
-const FLOOD = `float lamplight(vec2 p){if(power<=0.)return 0.;vec2 q=(p-lampsAt.xy)*lampsAt.zw;if(min(q.x,q.y)<0.||max(q.x,q.y)>1.)return 0.;return textureLod(lamps,q,0.).r*power;}
+// There are no floodlights on the highest mountains, and their rock needs the room.
+const FLOOD = `float lamplight(vec2 p){${SEEN ? 'return 0.;' : 'if(power<=0.)return 0.;vec2 q=(p-lampsAt.xy)*lampsAt.zw;if(min(q.x,q.y)<0.||max(q.x,q.y)>1.)return 0.;return textureLod(lamps,q,0.).r*power;'}}
 vec3 flooded(vec3 c,vec2 p){float f=lamplight(p);if(f<=0.)return c;if(snowy<.5)return c*mix(vec3(1.),vec3(1.9,1.75,1.15),f);
  float v=dot(c,vec3(.35,.5,.15))/dot(c_lit,vec3(.35,.5,.15)),far=smoothstep(300.,1300.,distance(p,cameraPosition.xz));return mix(c,mix(vec3(.6,.5,.61),mix(vec3(1.,.95,.83),vec3(1.,.87,.58),far),smoothstep(.15,.85,v*.75+.4*f+.3*far)),min(1.,f*(1.+far)));}
 `
@@ -284,7 +291,7 @@ const SEA = AREA.sea
   : ''
 export const COMMON = `precision highp float;precision highp int;
 uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,trk,nT;uniform mediump sampler2DArray shades;uniform float trkH,trkF,freeze,thaw,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
-uniform sampler2D lamps;uniform vec4 lampsAt;uniform float power;
+${SEEN ? '' : 'uniform sampler2D lamps;'}uniform vec4 lampsAt;uniform float power;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
@@ -301,7 +308,14 @@ ${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);if(k<1.||d
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shades,vec3(st,0.),l${LESS}).r,textureLod(shades,vec3(st,1.),l${LESS}).r,shMix),l);}
 // How much of a slope is rock, from the way that it faces. stone.js does the same sum for whoever skis there, so change both.
 // Then what the rock there looks like, and how much snow lies on it.
-float bare(vec2 g,float wide){return smoothstep(${f1(0.26 + CLINGS)},${f1(0.31 + CLINGS)},1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
+${
+  SEEN
+    ? `uniform sampler2D rocks;uniform vec4 rockAt0,rockAt1,rockIn;vec2 onRock(vec2 p,vec4 at,vec2 n){return clamp((p-at.xy)*at.z,vec2(0.),n-1.)+.5;}
+float bare(vec2 p,vec2 g,float wide){vec2 a=p-rockAt0.xy,b=rockAt0.xy+(rockIn.xy-1.)/rockAt0.z-p,all=vec2(textureSize(rocks,0));float k=clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.),
+ m=mix(k<1.?textureLod(rocks,(onRock(p,rockAt1,rockIn.zw)+vec2(0.,rockIn.y+${GAP}.))/all,clamp(faint-6.,0.,5.)).r:0.,k>0.?textureLod(rocks,onRock(p,rockAt0,rockIn.xy)/all,clamp(faint-3.,0.,5.)).r:0.,k);
+ return max(smoothstep(.4,.56,m+(wide-.5)*.12+(nz.w-.5)*.24),smoothstep(.47,.53,1.-sqrt(max(.02,1.-dot(g,g)))));}`
+    : 'float bare(vec2 p,vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}'
+}
 vec4 face(vec2 p,vec2 g){${WRAPS ? 'float up=wall(g);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g),up);k.z-=.13*up;' : ''}return k;}
 float lying(vec4 k,float more){return smoothstep(.55,.6,k.z+more);}
 float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,${WRAPS ? 'max(0.,faint+.2)' : '0.'});
@@ -316,7 +330,7 @@ float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2
  c+=vec3(-.05,.035,.06)*l*(1.-l)*4.*glow;
 #endif
  c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
- float r=bare(g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
+ float r=bare(p,g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
  ${WRAPS ? STREAMS + FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.gba*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.3,.7,k.a+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.a);'}
  ${SLUSH(WRAPS ? 'k.b' : 'k.a')}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);
 #ifdef ICE
@@ -451,7 +465,7 @@ const field = (format, type, sizes = 1) => {
   return t
 }
 let fields
-function wide({ far, corners }) {
+function wide({ far, rock, corners }) {
   fields = {
     height: field(THREE.RedFormat, THREE.FloatType),
     tall: field(THREE.RedFormat, THREE.FloatType),
@@ -474,6 +488,25 @@ function wide({ far, corners }) {
     U['fN' + n].value.generateMipmaps = true
     U['fAt' + n].value.set(x, z, 1 / cell, 0)
   })
+  if (rock) {
+    // Both in one picture, because a shader may only look at sixteen. What lies between them is like the edge beside it, for the small copies.
+    const [a, b] = rock,
+      w = Math.max(a.w, b.w + GAP),
+      h = a.h + GAP + b.h,
+      all = new Uint8Array(w * h)
+    for (let y = 0; y < h; y++) {
+      const m = y < a.h + GAP / 2 ? a : b,
+        row = Math.max(0, Math.min(m.h - 1, m === a ? y : y - a.h - GAP)) * m.w
+      all.set(m.H.subarray(row, row + m.w), y * w)
+      all.fill(m.H[row + m.w - 1], y * w + m.w, (y + 1) * w)
+    }
+    const seen = (U.rocks.value = picture(all, w, h, THREE.RedFormat))
+    seen.minFilter = THREE.LinearMipmapLinearFilter
+    seen.generateMipmaps = true
+    seen.unpackAlignment = 1
+    U.rockIn.value.set(a.w, a.h, b.w, b.h)
+    rock.forEach(({ x, z, cell }, n) => U['rockAt' + n].value.set(x, z, 1 / cell, 0))
+  }
   U.corner.value = picture(corners, S / 256, S / 256, THREE.RedFormat)
   U.corner.value.wrapS = U.corner.value.wrapT = THREE.RepeatWrapping
 }
@@ -517,7 +550,11 @@ export function setup(world, pictures) {
   U.nT.value.minFilter = THREE.LinearMipmapLinearFilter
   U.nT.value.generateMipmaps = true
   U.nT.value.anisotropy = 8
-  U.mT.value = picture(pictures.range, 2048, 384)
+  if (SEEN) {
+    const { d, w, h, low, top } = pictures.range
+    U.mT.value = picture(d, w, h)
+    U.mAt.value.set(low, top - low)
+  } else U.mT.value = picture(pictures.range, 2048, 384)
   U.mT.value.wrapS = THREE.RepeatWrapping
   const br = new THREE.DataTexture(pictures.brush, 128, 48)
   br.minFilter = THREE.LinearMipmapLinearFilter
@@ -529,7 +566,7 @@ export function setup(world, pictures) {
 // The colour of the sky from the ground up, and in the last number the way that brush strokes run there.
 // Its noise goes round the horizon and meets itself, so that there is no seam.
 // There are painted mountains along it, but not by the sea.
-const HEAVEN = `uniform sampler2D mT;
+const HEAVEN = `uniform sampler2D mT;uniform vec2 mAt;
 float pv(vec2 p,vec2 n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 x=vec4(i,i+1.),k=floor(x.xzxz/n.x);vec4 X=x.xzxz-k*n.x,Y=x.yyww-k*n.y;return mix(mix(h1(vec2(X.x,Y.x)),h1(vec2(X.y,Y.y)),f.x),mix(h1(vec2(X.z,Y.z)),h1(vec2(X.w,Y.w)),f.x),f.y);}
 float pf(vec2 p,vec2 n){return pv(p,n)*.53+pv(p*2.,n*2.)*.27+pv(p*4.,n*4.)*.13+pv(p*8.,n*8.)*.07;}
 vec4 skyc(vec3 d){float e=d.y,turn=atan(d.x,d.z)/6.2831853+.5;vec2 round=vec2(9.,0.);
@@ -539,16 +576,18 @@ vec4 skyc(vec3 d){float e=d.y,turn=atan(d.x,d.z)/6.2831853+.5;vec2 round=vec2(9.
  vec2 many=vec2(18.,21.),q=vec2(turn*18.+t*.004,e*11.+turn*21.);float puff=pf(q,many),over=pf(q+vec2(.12,.42),many);
  float k=smoothstep(.565,.625,puff)*smoothstep(.1,.19,e)*(1.-smoothstep(.6,.85,e));c=mix(c,mix(c_cloudA,c_cloudB,smoothstep(-.02,.13,over-puff+.05)*.85),k*.95);
  c=mix(c,c_sun,(1.-smoothstep(.043,.047,a))*disc);
- vec4 g=texture2D(mT,vec2(turn,(e${WRAPS ? '*2.4' : ''}+.4)/.75));${AREA.sea ? 'g.w=0.;' : ''}if(e<.34){vec2 m=g.xy*2.-1.;vec3 n=vec3(m.x,sqrt(max(.02,1.-dot(m,m))),m.y);vec2 away=normalize(d.xz);float far=g.z,high=1.5+e*mix(3.5,16.,far),f=pf(vec2(turn*160.,e*46.),vec2(160.,0.));
+ vec4 g=texture2D(mT,vec2(turn,${SEEN ? '(e-mAt.x)/mAt.y' : `(e${WRAPS ? '*2.4' : ''}+.4)/.75`}));${AREA.sea ? 'g.w=0.;' : ''}if(e<.34){vec2 m=g.xy*2.-1.;vec3 n=vec3(m.x,sqrt(max(.02,1.-dot(m,m))),m.y);vec2 away=normalize(d.xz);float far=g.z,high=1.5+e*mix(3.5,16.,far),f=pf(vec2(turn*160.,e*46.),vec2(160.,0.));
   float li=smoothstep(-.12,.04,dot(n-vec3(0.,1.,0.),normalize(sun+vec3(clamp(sun.x*4.,-1.,1.)*1.2,0.,-.3)))+.05+(f-.5)*.1);vec3 mc=mix(mix(c_deep,c_shade,.45),mix(c_lit,c_warm,.3),li*max(glow,.3));
-  mc=mix(mc,mix(c_rockB,c_rockA,li*.8),smoothstep(.25,.33,1.-n.y+(pf(vec2(turn*400.,e*22.),vec2(400.,0.))-.5)*.5)*.8);mc=mix(mc,mix(c_treeB,c_deep,.45+.25*li),smoothstep(.62,.3,high+(f-.5)*.7)*.55);
-  mc=mix(mc,c_haze,clamp(.1+far*.5+smoothstep(.03,-.12,e)*.4,0.,.92));c=mix(c,mc,smoothstep(.35,.65,g.w));
-  if(g.w>.5)way=clamp(mod(atan(-dot(m,m)*1.3,dot(m,vec2(away.y,-away.x))*n.y),3.14159),.3,2.85);}
+  mc=mix(mc,mix(c_rockB,c_rockA,li*.8),smoothstep(.25,.33,1.-n.y+(pf(vec2(turn*400.,e*22.),vec2(400.,0.))-.5)*.5)*.8);mc=mix(mc,${SEEN ? 'mix(c_rockB,mix(c_rockA,c_warm,.35),.35+.6*li),(1.-smoothstep(.82,.95,g.w+(f-.5)*.1))*.75' : 'mix(c_treeB,c_deep,.45+.25*li),smoothstep(.62,.3,high+(f-.5)*.7)*.55'});
+  mc=mix(mc,c_haze,${SEEN ? '.12+.78*(1.-exp(-far*3.))' : 'clamp(.1+far*.5+smoothstep(.03,-.12,e)*.4,0.,.92)'});c=mix(c,mc,smoothstep(.35,.65,g.w));
+  if(g.w>.5)way=clamp(mod(atan(-dot(m,m)*1.3,dot(m,vec2(away.y,-away.x))*n.y),3.14159),.3,2.85);${SEEN ? 'if(g.w>.5&&far>.22)way=2.95;' : ''}}
  return vec4(c,way/3.14159);}
 `
 // The sky is worked out into flat pictures, one after the other. Two of them are shown, and the first goes over into the second while the
 // third is painted out of sight. So the clouds drift and the light changes without a jump.
-const skyRT = new THREE.WebGLArrayRenderTarget(2048, 700, 3, { depthBuffer: false })
+// Where the real mountains stand on the horizon, half of its rows are for the narrow band that has them.
+export const ROW = SEEN ? '(y<.06?(y+.3)/.72:.5+(y-.06)/1.88)' : '(y+.4)/1.4'
+const skyRT = new THREE.WebGLArrayRenderTarget(SEEN ? 4096 : 2048, SEEN ? 1000 : 700, 3, { depthBuffer: false })
 skyRT.texture.wrapS = THREE.RepeatWrapping
 skyRT.texture.minFilter = skyRT.texture.magFilter = THREE.LinearFilter
 U.skyT = { value: skyRT.texture }
@@ -657,7 +696,7 @@ function prepare() {
   if (!paintSky) {
     paintSky = plate(
       HEAVEN +
-        'varying vec2 v;void main(){float a=(v.x-.5)*6.2831853,y=min(.9999,v.y*1.4-.4),r=sqrt(1.-y*y);gl_FragColor=skyc(vec3(sin(a)*r,y,cos(a)*r));}',
+        `varying vec2 v;void main(){float a=(v.x-.5)*6.2831853,y=min(.9999,${SEEN ? 'v.y<.5?v.y*.72-.3:.06+(v.y-.5)*1.88' : 'v.y*1.4-.4'}),r=sqrt(1.-y*y);gl_FragColor=skyc(vec3(sin(a)*r,y,cos(a)*r));}`,
     )
     if (WRAPS) wideShadows()
     else
@@ -853,7 +892,7 @@ vec4 frost=textureLod(trk,st,0.);
  // Glints. Their grains get bigger further away, and none are left where one size takes over from the next, so that they do not all change there.
  float far=smoothstep(34.,12.,d)*clear*(1.-.8*paved);if(far*l>0.){float step_=max(0.,log2(px*1.6/.014)),part=fract(step_),cell=.014*exp2(floor(step_)),calm=step_>0.?smoothstep(0.,.2,part)*smoothstep(1.,.8,part):1.;vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
   float hit=smoothstep(.93,.99,dot(reflect(v,normalize(n1+(h.xyz-.5)*1.7)),sun))*smoothstep(.6,.85,n.y)*smoothstep(1.3,.5,length(inverse(mat2(dFdx(p),dFdy(p)))*(fract(q)-.5)*cell))*step(.6,h.w);o.rgb+=c_lit*hit*calm*far*l*.6;}
- float r=dot(g.xy,g.xy)*off>.27?bare(g.xy,textureLod(nT,p/431.,0.).w)*off${WRAPS ? '*(1.-smoothstep(.3,.5,textureLod(trk,st,0.).b*nearby(p)))' : ''}:0.;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
+ float r=${SEEN ? 'off>.5' : 'dot(g.xy,g.xy)*off>.27'}?bare(p,g.xy,textureLod(nT,p/431.,0.).w)*off${WRAPS ? '*(1.-smoothstep(.3,.5,textureLod(trk,st,0.).b*nearby(p)))' : ''}:0.;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
  gl_FragColor=vec4(o.rgb,o.a);}`
 // The loose blocks round you. blocks.js knows where they lie.
 function boulders(scene, world) {

@@ -31,8 +31,8 @@ import { BUTTONS, KEYS } from './text.js'
 // that: E also chooses a station from a list. `touch` is the place of its button: `big`, `second` and `third` are
 // the thumbs, `top` is the small one in the corner, and what is under `menu` is only in there, so that the mountain has the screen to itself. `pad` has its buttons in each state of the skier, by the names that `read` in pads.js
 // gives them. `own` marks what the game can do by itself, without anybody adding it. The states are
-//   snow, air, queue (for a lift), ride, fly (the helicopter), fallen, dead (over a cliff, or on the way), countdown (of a race) and photo.
-const ALL = 'snow air queue ride fly fallen countdown'.split(' ')
+//   snow, foot (with their skis off), air, queue (for a lift), ride, fly (the helicopter), fallen, dead (over a cliff, or on the way), countdown (of a race) and photo.
+const ALL = 'snow foot air queue ride fly fallen countdown'.split(' ')
 const all = (button) => Object.fromEntries(ALL.map((s) => [s, button]))
 export const TABLE = {
   crouch: { own: true, code: 'Space', touch: 'big', icon: 'crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
@@ -44,9 +44,11 @@ export const TABLE = {
   sink: { own: true, code: 'ShiftLeft', touch: 'second', icon: 'sink', pad: { fly: 'lt' } },
   land: { own: true, code: 'KeyE', touch: 'third', icon: 'heli', pad: { fly: 'a x' } },
   leave: { code: 'KeyE', sends: 'Leave', touch: 'big', icon: 'leave', pad: { queue: 'b' } },
-  use: { code: 'KeyE', touch: 'third', pad: { snow: 'x' } },
+  use: { code: 'KeyE', touch: 'third', pad: { snow: 'x', foot: 'x' } },
+  // On the snow a pad has no button left for it either. Beside rock its `use` does it, and everywhere else the menu.
+  walk: { code: 'KeyX', touch: 'third', icon: 'walk', pad: { snow: '', foot: 'a' } },
   ball: { code: 'KeyF', touch: 'second', icon: 'ball', pad: { snow: 'rb' } },
-  sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3' } },
+  sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3', foot: 'l3' } },
   view: {
     code: 'KeyC',
     touch: 'menu',
@@ -56,7 +58,7 @@ export const TABLE = {
   photo: {
     code: 'KeyP',
     touch: 'menu',
-    pad: { snow: 'lb', ride: 'lb', photo: 'lb' },
+    pad: { snow: 'lb', foot: 'lb', ride: 'lb', photo: 'lb' },
     icon: 'camera',
   },
   map: {
@@ -75,7 +77,7 @@ export const TABLE = {
   },
   mark: { code: 'KeyB', touch: 'menu', pad: {}, icon: 'game' },
   // On the snow a pad has no button left for it, so there it is in the menu. The key works there all the same.
-  retry: { code: 'KeyG', touch: 'third', pad: { snow: '', air: '', fallen: 'x' } },
+  retry: { code: 'KeyG', touch: 'third', pad: { snow: '', foot: '', air: '', fallen: 'x' } },
   slope: { code: 'KeyR', touch: 'menu', pad: {}, icon: 'runs' },
   records: { code: 'Tab', touch: 'menu', pad: {} }, // the browser owns Tab, so nobody can move it
   take: { own: true, code: 'Space', touch: 'big', pad: { photo: 'a' } },
@@ -176,8 +178,8 @@ const topped = []
 input.topped = (f) => void topped.push(f)
 
 // What the three thumb buttons are now, each as { name, code, text } or nothing. `rise` is whether somebody who lies in the snow can get
-// up, and `kept` whether they went into the air still crouching, which is not a trick yet.
-export function offers({ mode, rise = false, kept = false }) {
+// up, and `kept` whether they went into the air still crouching, which is not a trick yet. `rock` is whether they stand where walking is the way on.
+export function offers({ mode, rise = false, kept = false, rock = false }) {
   const o = { big: null, second: null, third: null },
     put = (name, text = input.text(name), icon = TABLE[name].icon) => (o[TABLE[name].touch] = { name, code: sent(name), text, ...(icon && { icon }) }),
     maybe = (name) => added.has(name) && ready(name) && put(name)
@@ -197,7 +199,11 @@ export function offers({ mode, rise = false, kept = false }) {
   } else if (mode === 'snow') {
     put('crouch')
     maybe('ball')
-    maybe('use') || maybe('retry')
+    ;(rock && maybe('walk')) || maybe('use') || maybe('retry')
+  } else if (mode === 'foot') {
+    if (maybe('walk')) o.big = o.third
+    o.third = null
+    maybe('use')
   }
   return o
 }

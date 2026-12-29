@@ -1,4 +1,4 @@
-// Lays out the timed runs and the speed traps: where their gates, their signs and their beams stand. It reads the runs of every
+// Lays out the timed runs, the speed traps and the race from the top to the bottom: where their gates, their signs and their beams stand. It reads the runs of every
 // mountain and writes a file for each into public/courses, which the game, the server and the tests all use:
 //   node tools/courses.js
 // It takes the names of mountains, to do no more than those. When a gate moves, VERSION in public/courses.js has to grow.
@@ -147,6 +147,14 @@ const TRAPS = {
     { id: 'nullisch', name: 'Nüllischgratweg', runs: [51], at: 2240 },
     { id: 'madrisa', name: 'Madrisa', runs: [61], at: 960 },
   ],
+}
+// The race from the top to the bottom, one on each mountain. It is found without any help: from the top of the lift from which the way down is
+// the best one. Where somebody has chosen, `from` and `to` are places near a run, and either of them can be left out. `place` is its name.
+const EVENTS = {
+  wengen: { from: [-1414, -2061], to: [-3336.9, -2411.3], place: 'Wengen' },
+  stanton: { from: [1424, -1509] }, // from the Valluga, the highest
+  whistler: { from: [-1851, 2273] }, // from the peak, and not from the glacier on the other side
+  valleys: { place: 'Three Valleys' },
 }
 const HOME = [
     { id: 'watercolour', run: 0, colour: 'blue' },
@@ -317,6 +325,7 @@ function atHome() {
   return {
     courses: HOME.map((c) => course({ ...c, name: world.runs[c.run].title, pts: run(c.run), skip: 24 }, place)),
     traps: HOME_TRAPS.map((t) => trap({ ...t, name: world.runs[t.run].title, pts: run(t.run) }, place)),
+    events: [event(run(1), place.height, 'Fresh Paint')],
   }
 }
 // The gates of these were laid out before the queues at the lifts were written down in ways.json, and would move with them.
@@ -371,7 +380,11 @@ async function real(id) {
     made = own.courses
       ? own.courses.map((c) => course({ ...c, colour: hardest(c), pts: line(c) }, place))
       : found(runs, place, (gates) => ![...houses, ...list].some((b) => apart(b, ...gates.at(-1)) < 12) && !signs.some((s) => aside(gates, s) < 5))
-  return { courses: made, traps: own.traps ? own.traps.map((t) => trap({ ...t, pts: line(t) }, place)) : quick(runs, made, place) }
+  return {
+    courses: made,
+    traps: own.traps ? own.traps.map((t) => trap({ ...t, pts: line(t) }, place)) : quick(runs, made, place),
+    events: own.event === false ? [] : downhill(runs, about.lifts, height, { place: area.name, ...EVENTS[id], ...own.event }),
+  }
 }
 // How far something is from the first 60 m of a course, where everybody goes straight on.
 function aside([[x, z], [X, Z]], o) {
@@ -511,18 +524,19 @@ function quick(runs, courses, place) {
   }
   return out
 }
-// The shortest way down the runs from one place to another. Going up costs forty times as much as going down.
-function route(runs, height, from, to) {
+// All the points of the runs, and what it costs to go from one to the next: its metres, `climbs` more for each metre up, and `hops` more
+// where it goes over to another run.
+function network(runs, height, climbs = 40, hops = 0) {
   const at = [],
     of = [],
     ways = [],
     cells = new Map(),
     cell = (x, z) => `${x >> 5} ${z >> 5}`
-  const link = (a, b) => {
-    const d = hypot(at[a][0] - at[b][0], at[a][1] - at[b][1]),
+  const link = (a, b, more = 0) => {
+    const d = hypot(at[a][0] - at[b][0], at[a][1] - at[b][1]) + more,
       up = height(...at[b]) - height(...at[a])
-    ways[a].push([b, d + Math.max(0, up) * 40])
-    ways[b].push([a, d + Math.max(0, -up) * 40])
+    ways[a].push([b, d + Math.max(0, up) * climbs])
+    ways[b].push([a, d + Math.max(0, -up) * climbs])
   }
   runs.forEach((r, n) => {
     const q = resample(r.points, 12).concat([r.points.at(-1)])
@@ -542,8 +556,13 @@ function route(runs, height, from, to) {
     for (let a = -1; a < 2; a++)
       for (let b = -1; b < 2; b++)
         for (const j of cells.get(`${(x >> 5) + a} ${(z >> 5) + b}`) || [])
-          if (j > i && of[j] !== of[i] && hypot(x - at[j][0], z - at[j][1]) < 22) link(i, j)
+          if (j > i && of[j] !== of[i] && hypot(x - at[j][0], z - at[j][1]) < 22) link(i, j, hops)
   })
+  return { at, of, ways }
+}
+// The shortest way down the runs from one place to another. Going up costs forty times as much as going down.
+function route(runs, height, from, to) {
+  const { at, ways } = network(runs, height)
   const closest = ([x, z]) => at.reduce((a, p, i) => (hypot(p[0] - x, p[1] - z) < hypot(at[a][0] - x, at[a][1] - z) ? i : a), 0),
     [start, end] = [closest(from), closest(to)],
     cost = at.map(() => Infinity),
@@ -569,10 +588,109 @@ function route(runs, height, from, to) {
   return out
 }
 
+/* ---------- the race from the top to the bottom ---------- */
+const RACE = {
+  back: 34, // metres above the start line where everybody stands, and
+  over: 45, // behind the finish, where they come to a stop
+  long: [1200, 7500], // metres
+  every: 10, // metres between the points of its line
+}
+// What it costs to get from one point of the network to all the others, up to `most`, and which way they are reached.
+function reach({ at, ways }, start, most) {
+  const cost = new Float64Array(at.length).fill(Infinity),
+    came = [],
+    heap = [[0, start]] // the least is always the first
+  const put = (o) => {
+    let i = heap.push(o) - 1
+    for (let up; i && heap[(up = (i - 1) >> 1)][0] > o[0]; i = up) [heap[i], heap[up]] = [heap[up], heap[i]]
+  }
+  const take = () => {
+    const first = heap[0],
+      last = heap.pop()
+    if (heap.length) {
+      heap[0] = last
+      for (let i = 0; ; ) {
+        let k = 2 * i + 1
+        if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++
+        if (k >= heap.length || heap[k][0] >= last[0]) break
+        ;[heap[i], heap[k]] = [heap[k], heap[i]]
+        i = k
+      }
+    }
+    return first
+  }
+  cost[start] = 0
+  while (heap.length) {
+    const [c, i] = take()
+    if (c > cost[i] || c > most) continue
+    for (const [j, d] of ways[i])
+      if (c + d < cost[j]) {
+        cost[j] = c + d
+        came[j] = i
+        put([c + d, j])
+      }
+  }
+  return { cost, came }
+}
+// From the top of which lift, and to where: as far down as it goes, but every metre down is worth less than twelve metres of a flat road.
+function downhill(runs, lifts, height, { from, to, place }) {
+  const net = network(runs, height, 10, 60),
+    { at } = net,
+    y = at.map((p) => height(p[0], p[1])),
+    near = ([x, z], most) => {
+      let best = -1
+      at.forEach((p, i) => {
+        const d = hypot(p[0] - x, p[1] - z)
+        if (d < most) [most, best] = [d, i]
+      })
+      return best
+    },
+    tops = from ? [from] : lifts.map(({ points: q }) => (q[0][1] > q.at(-1)[1] ? q[0] : q.at(-1))).map((p) => [p[0], p[2]]),
+    aim = to && near(to, 400)
+  let best = null
+  for (const start of new Set(tops.map((p) => near(p, from ? 400 : 130)))) {
+    if (start < 0) continue
+    const { cost, came } = reach(net, start, RACE.long[1])
+    cost.forEach((c, i) => {
+      if (to ? i !== aim : c < RACE.long[0] || c > RACE.long[1]) return
+      const worth = y[start] - y[i] - c / 12
+      if (!best || worth > best.worth) best = { worth, i, came }
+    })
+  }
+  if (!best || best.worth < 20) return []
+  const line = []
+  for (let i = best.i; i !== undefined; i = best.came[i]) line.unshift(at[i])
+  return [event(line, height, place)]
+}
+function event(pts, height, place) {
+  // Where it goes over from one run to another the corners are cut.
+  const rough = resample(pts, STEP),
+    whole = rough.map((p, i) => {
+      const k = Math.min(5, i, rough.length - 1 - i),
+        near = rough.slice(i - k, i + k + 1)
+      return [0, 1, 2].map((j) => near.reduce((n, p) => n + (p[j] ?? 8), 0) / near.length)
+    }),
+    first = Math.round(RACE.back / STEP),
+    q = whole.slice(first, whole.length - Math.round(RACE.over / STEP)),
+    at = cuts(q),
+    gates = at.map((i, k) => {
+      const [x, z, w] = q[i],
+        yaw = yawAt(whole, first + i),
+        off = k ? wrap(Math.atan2(x - q[at[k - 1]][0], z - q[at[k - 1]][1]) - yaw) : 0
+      return [round(x), round(z), round(wrap(yaw + off - Math.max(-1, Math.min(1, off))), 2), round(Math.max(6, w))]
+    }),
+    total = long(q)
+  return {
+    ...{ id: 'race', place, long: Math.round(total), drop: Math.round(height(...q[0]) - height(...q.at(-1))), floor: Math.round(floor(q, height)) },
+    ...{ gates, start: first * STEP, finish: Math.round(first * STEP + total) },
+    line: resample(whole, RACE.every).map(([x, z, w]) => [round(x), round(z), round(w)]),
+  }
+}
+
 /* ---------- the files ---------- */
 // What stands in the file of one mountain.
 export async function text(id) {
-  const { courses, traps } = id === 'home' ? atHome() : await real(id),
+  const { courses, traps, events } = id === 'home' ? atHome() : await real(id),
     lit = (v) =>
       typeof v === 'string' ? (v.includes("'") ? JSON.stringify(v) : `'${v}'`) : Array.isArray(v) ? `[${v.map(lit).join(', ')}]` : typeof v === 'object' ? obj(v) : String(v),
     obj = (o) =>
@@ -580,7 +698,7 @@ export async function text(id) {
         .map(([k, v]) => `${k}: ${lit(v)}`)
         .join(', ')} }`,
     list = (name, all) => `// prettier-ignore\nexport const ${name} = [${all.map((c) => `\n  ${obj(c)},`).join('')}${all.length ? '\n' : ''}]\n`
-  return `// The timed runs and the speed traps of one mountain. tools/courses.js makes this file, so change it there.\n${list('courses', courses)}${list('traps', traps)}`
+  return `// The timed runs and the speed traps of one mountain. tools/courses.js makes this file, so change it there.\n${list('courses', courses)}${list('traps', traps)}${events?.length ? list('events', events) : ''}`
 }
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const asked = process.argv.slice(2),

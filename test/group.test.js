@@ -123,6 +123,25 @@ test('another skier is knocked over once, for everybody', () => {
   down(a, 8)
   assert.equal(b.count('e'), 2)
 })
+test('a race from the top to the bottom is told to everybody, as long as it can be true', () => {
+  const m = mountain(),
+    a = m.come('Ada'),
+    b = m.come('Ben')
+  const race = (number, start, state, value) => {
+    const n = b.count('e')
+    m.wait(1)
+    a.at(0, 0)
+    a.say({ e: ['race', number, start, state, value] })
+    return b.count('e') - n
+  }
+  const now = Math.floor(m.clock())
+  assert.equal(race(now, now + 45, 0, 3), 1)
+  assert.deepEqual(b.last('e'), [a.id, 'race', now, now + 45, 0, 3])
+  assert.equal(race(now, now + 45, 2, 251300), 1)
+  assert.equal(race(now, now + 45, 3, 0), 1)
+  for (const no of [[now, now + 500, 0, 0], [now, now - 60, 0, 0], [now + 9000, now + 9001, 0, 0], [now, now, 1, 0], [now, now, 0, -1], [now, now, 2, 9e9], [now + 0.5, now, 0, 0], [now, 'soon', 0, 0]])
+    assert.equal(race(...no), 0, no.join())
+})
 test('nonsense goes nowhere, and does no harm', () => {
   const m = mountain(),
     a = m.come('Ada'),

@@ -6,7 +6,7 @@ const { area, AREAS } = await import('../public/areas.js'),
   { coarse } = await import('../public/maps.js'),
   { plan, stand } = await import('../public/rides.js'),
   { cleared, level } = await import('../public/ropeway.js'),
-  { unpack, unpackFar } = await import('../public/unpack.js'),
+  { unpack, unpackFar, unpackRock } = await import('../public/unpack.js'),
   { tread } = await import('../public/tow.js'),
   { floored, open, shape } = await import('../public/parks.js'),
   { obstacles } = await import('../public/world.js'),
@@ -16,6 +16,7 @@ const { data, west, north, stops } = area().data ? area() : AREAS.find((a) => a.
   LONG = 512,
   file = (name) => readFileSync(new URL(`../public/${data}${name}`, import.meta.url)),
   maps = await unpackFar(file('far.bin'))
+export const bare = area().seen ? coarse(await unpackRock(file('rock.bin'))) : undefined
 export const parks = existsSync(new URL(`../public/${data}parks.json`, import.meta.url)) ? JSON.parse(file('parks.json')) : []
 export const about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')), parks },
   far = coarse([maps.near, maps.rim]),

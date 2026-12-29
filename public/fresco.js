@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { dabs, LONG } from './dabs.js'
 import { ICE, LEAN, sheet } from './ice.js'
-import { COMMON, HAZE, mat, RICH, U, UV, WRAPS } from './paint.js'
+import { COMMON, HAZE, mat, RICH, ROW, SEEN, U, UV, WRAPS } from './paint.js'
 import { CELL, S } from './world.js'
 
 const LAYERS = 6, // the ways that strokes can lie, half a turn in all
@@ -54,7 +54,7 @@ float layer(vec2 way){return mod(floor(atan(way.y,way.x)*${(LAYERS / 2 / Math.PI
 `
 // The sky as paint.js keeps it, from the way round and how far up you look.
 const SKY = `uniform mediump sampler2DArray skyT;uniform vec3 skyAt;
-vec4 heaven(highp vec2 at){highp vec2 p=vec2(at.x*.1591549+.5,(at.y+.4)/1.4);return mix(textureLod(skyT,vec3(p,skyAt.x),0.),textureLod(skyT,vec3(p,skyAt.y),0.),skyAt.z);}
+vec4 heaven(highp vec2 at){highp float y=at.y;highp vec2 p=vec2(at.x*.1591549+.5,${ROW});return mix(textureLod(skyT,vec3(p,skyAt.x),0.),textureLod(skyT,vec3(p,skyAt.y),0.),skyAt.z);}
 `
 // What the haze lays over a place: its colour, and how much of it there is. It is the same as in `fogc`.
 const MIST = `vec4 mist(vec3 p){vec3 v=p-cameraPosition;float d=length(v),a=max(0.,dot(v/d,sun));return vec4(mix(c_haze,c_low,.45*a*a*a),1.-exp(-pow(d/${HAZE}.,1.35)));}
@@ -107,8 +107,8 @@ function heaven(scene) {
       // Round the sun they lie in rings.
       float n=heaven(at).a*3.14159,a=acos(clamp(dot(v,sun),-1.,1.));vec3 e=normalize(vec3(v.z,0.,-v.x)),ring=cross(sun,v);vec2 r=vec2(dot(ring,e),dot(ring,cross(v,e)));vec2 f=vec2(cos(n),sin(n));r/=max(.001,length(r));
       f=normalize(mix(f,r*(dot(r,f)<0.?-1.:1.),clamp(1.35*exp(-a*3.2),0.,1.)*open));float l=layer(vec2(f.x*f.x-f.y*f.y,2.*f.x*f.y));
-      // The ones of the open sky are bigger than those of the mountains.
-      float wide=.17453293;vec4 b=textureLod(dabs,vec3(at/wide,l),lod);if(b.a<open){wide*=2.;b=textureLod(dabs,vec3(at/wide,l),lod-1.);}
+      // The ones of the open sky are bigger than those of the mountains, and real mountains far away need the smallest.
+      float wide=.17453293;vec4 b;${SEEN ? 'wide*=.5;b=textureLod(dabs,vec3(at/wide,l),lod+1.);if(b.a<smoothstep(.02,.07,v.y)){wide*=2.;b=textureLod(dabs,vec3(at/wide,l),lod);}' : 'b=textureLod(dabs,vec3(at/wide,l),lod);'}if(b.a<open){wide*=2.;b=textureLod(dabs,vec3(at/wide,l),lod-1.);}
       vec3 c=heaven(at+(b.xy*2.-1.)*wide*${LONG.toFixed(4)}).rgb+(b.z-.5)*.4+vec3(b.a-.5,0.,.5-b.a)*.03;
 #ifdef RELIEF
       c=raised(c,.6*rise(b,at/wide,l,normalize(vec2(dot(sun,e),dot(sun,cross(v,e)))+vec2(0.,.2))));

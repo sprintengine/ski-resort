@@ -1,5 +1,5 @@
 // Reads the ground of a real place, such as the files in public/wengen. The bytes are written down in tools/README.md. It needs nothing but a browser or Node.
-const inflate = async (data) =>
+export const inflate = async (data) =>
   new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
 // Each height is stored as how far it is from what the three before it make you expect: all the low bytes, and then the high ones.
 function heights(bytes, at, w, h, low, step) {
@@ -116,6 +116,21 @@ export async function unpackFar(data) {
     return { w, h, x: f(0), z: f(1), cell: f(2), H, cover: bytes.slice(at, (at += w * h)) }
   }
   return { near: read(8), rim: read(32) }
+}
+// How much of the ground is bare rock, from 0 to 255, as satellites have seen it: the map, and the land round it. They lie like those of far.bin.
+export async function unpackRock(data) {
+  const buffer = await inflate(data),
+    view = new DataView(buffer)
+  if (view.getUint32(0, true) !== 0x4b434f52) throw new Error('This is not the rock of a map')
+  let at = 64
+  return [8, 24].map((head) => {
+    const w = view.getUint16(head, true),
+      h = view.getUint16(head + 2, true),
+      [x, z, cell] = [4, 8, 12].map((k) => view.getFloat32(head + k, true)),
+      H = new Uint8Array(buffer, at, w * h).map((v) => v * 17)
+    at += w * h
+    return { w, h, x, z, cell, H }
+  })
 }
 // A smooth line through the points of a run, as [x, z, half the width] at least a metre and a half apart, one after another.
 export function trace(q) {

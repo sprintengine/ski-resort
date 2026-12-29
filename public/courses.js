@@ -6,9 +6,13 @@
 
 // A new number starts every list of times afresh. It has to grow when a gate moves.
 export const VERSION = 1
+// The race of a mountain goes from the top to the bottom, if there is one. Its `line` is [x, z, half the width], ten metres apart. It begins
+// above the start line, which is `start` metres down it, and ends behind the finish at `finish`.
 export const COURSES = {},
-  TRAPS = {}
-export function enter(id, { courses = [], traps = [] }) {
+  TRAPS = {},
+  EVENTS = {}
+export function enter(id, { courses = [], traps = [], events = [] }) {
   COURSES[id] = courses
+  EVENTS[id] = events
   TRAPS[id] = traps
 }

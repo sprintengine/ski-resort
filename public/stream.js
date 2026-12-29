@@ -46,7 +46,7 @@ export const runOf = (r, flat) => {
   }
 }
 
-export function open({ about, lines, downs = [], roads = [], far, worker }) {
+export function open({ about, lines, downs = [], roads = [], far, rock, worker }) {
   const H = new Float32Array(S * S),
     M = new Uint8Array(S * S),
     R = new Uint8Array(S * S), // where the roads are
@@ -121,6 +121,8 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
     parks: about.parks?.length ? parksOf(about.parks) : null,
     about,
     far,
+    rock,
+    bare: rock && coarse(rock), // how much of a place is rock, up to 255, where that is known
     corners,
     origin,
     runs: about.runs.map((r, i) => runOf(r, lines[i])).filter((r) => r.pts.length > 8),

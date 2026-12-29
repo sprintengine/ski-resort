@@ -188,10 +188,28 @@ These settings are for a place like the Mourne Mountains:
 And these are for the highest mountains on earth:
 
 - `eased` is how steep a way down may be, in degrees. Where the ground is steeper, snow fills it from below and covers the crags beside it.
-  People fall where it is steeper than 50. `clings` in `public/areas.js` is how much steeper than elsewhere the snow holds on before rock shows.
+  People fall where it is steeper than 50, or than 60 on a mountain that is `seen`.
+- `bare` names the satellite pictures that show where rock is bare, and `seen: true` in `public/areas.js` says that the area has them. See
+  [Bare rock and the horizon](#bare-rock-and-the-horizon).
 - `titles` gives places on the map their English names, or `None` to leave one out, and `more_places` adds what the map does not have.
 
 A mountain has at most ten places to start, because the model has one bit for each of them.
+
+### Bare rock and the horizon
+
+Snow does not lie where a slope is steep but where the wind has left it, so on Everest and K2 the game asks satellites.
+`python3 -I tools/bare.py fetch <area> <folder>` gets the pictures of Sentinel-2 for the days in the settings, with a dot every 10 m, and `make`
+in place of `fetch` works out how much rock every place shows. Choose days without clouds and with some fresh snow, and several of them, because
+the shade of a mountain looks like rock. Do both before `area.py make`, which does four things with it:
+
+- `rock.bin` has it for the game, which paints the rock there and lets the skis slip on it.
+- Ledges, ribs and short walls come up out of the smooth survey where the rock is. Their shape is made up, and where they are is not.
+- The ways down go round the rock wherever they can.
+- Where they cannot, up to three stretches of it stay on each way, none longer than 95 m, to be walked down without skis. They are `walks`
+  in `area.json`. The rest lies under snow.
+
+`python3 -I tools/horizon.py <area> <folder> <squares>` writes `horizon.bin`, the mountains round the highest summit as somebody on top of it sees
+them, out to 260 km and with the bend of the earth. The land up to where that begins is in `far.bin`. Run it after `area.py make`.
 
 `node tools/drops.js` finds where the helicopter lands on all the other mountains, and writes `public/drops/<area>.js` for each. It takes level snow near a
 named top or pass, away from the lifts and the runs, and only if there is a way down from there beside the runs that is not too steep.
@@ -456,6 +474,7 @@ which of them are worth a look, or what they look like, so read about each one b
   are bare: contains modified Copernicus Sentinel data 2022 and 2025.
 - Where a wood is that the canopy maps miss: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
   WorldCover consortium, CC BY 4.0, and modified Copernicus Sentinel data 2023 to 2025.
+- Where rock is bare on Everest and K2: contains modified Copernicus Sentinel data 2022 to 2024.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
 
@@ -490,3 +509,5 @@ One with a single place in it is not shown, and the place stands alone. `public/
 `node tools/courses.js` lays out the gates, the signs and the speed traps of every mountain and writes `public/courses/<area>.js`. It reads the runs in
 `area.json`, the heights, the woods and the houses. Run it again after the map of a place has changed. It takes the names of areas, to do no
 more than those, and so does `tools/drops.js`.
+It also finds the way down for the race of the crowd. `event` in `tools/areas/<area>.json` can say where that begins and ends, as `{ from, to, place }`,
+and `false` leaves it out, as in Caviahue, whose way down is too flat.

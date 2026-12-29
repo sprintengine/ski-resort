@@ -1,14 +1,14 @@
 // The worker for a place that is too big to load at once. It fetches the ground in pieces of 512 m, unpacks them, and works
 // out everything that the painter needs to know about each one, so that the page only has to pass it on.
 import { area } from './areas.js'
-import { brush, coarse, drifts, half, range } from './maps.js'
+import { brush, coarse, drifts, half, horizon, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { atlas, inside as covers, readVillage, solids, town } from './houses.js'
 import { glaze } from './glaze.js'
 import { crevasses } from './crevasse.js'
 import { BANK, lay, paved, readRoads, traced } from './roads.js'
 import { byPiece, mark, readStreams } from './streams.js'
-import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
+import { COVER, inflate, nearest, trace, unpack, unpackFar, unpackRock } from './unpack.js'
 import { cleared, level, trodden } from './ropeway.js'
 import { tread } from './tow.js'
 import { comb } from './yards.js'
@@ -342,8 +342,8 @@ function distant({ w, h, x, z, cell, H, cover }) {
   return { w, h, x, z, cell, H, slopes }
 }
 async function begin() {
-  const files = ['area.json', 'far.bin', 'village.bin', 'ways.json', 'roads.bin', 'water.bin', 'parks.json'],
-    [json, bytes, homes, ways, paths, water, parks] = await Promise.all(files.map(get)),
+  const files = ['area.json', 'far.bin', 'village.bin', 'ways.json', 'roads.bin', 'water.bin', 'parks.json', ...(here.seen ? ['rock.bin', 'horizon.bin'] : [])],
+    [json, bytes, homes, ways, paths, water, parks, seen, round] = await Promise.all(files.map(get)),
     read = (data) => JSON.parse(new TextDecoder().decode(data)),
     roads = paths ? (await readRoads(paths)).roads.map((r) => traced(r)) : [],
     about = (map = read(json))
@@ -359,7 +359,7 @@ async function begin() {
   built = atlas(village.houses.flatMap(solids), LONG, (b) => b.reach, west, north)
   const maps = await unpackFar(bytes),
     far = [maps.near, maps.rim].map(distant),
-    pictures = { drifts: drifts(), range: range(), brush: brush() },
+    pictures = { drifts: drifts(), range: round ? horizon(await inflate(round)) : range(), brush: brush() },
     first = {
       about,
       village,
@@ -367,6 +367,7 @@ async function begin() {
       downs: (about.downs || []).map((r) => trace(r.points)),
       roads: roads.map((r) => r.slice()),
       far,
+      rock: seen && (await unpackRock(seen)),
       pictures,
       drawn: drawn(),
     }

@@ -1,5 +1,5 @@
 // A graphics card may let a shader look at no more than sixteen pictures, and does not run one that wants more: the snow was black once.
-// The browser that the tests have allows more, so this counts them for every shader of a real valley, of the home mountain and of the test slope.
+// The browser that the tests have allows more, so this counts them for every shader of a real valley, of Everest, whose rock is a picture more, of the home mountain and of the test slope.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -109,7 +109,7 @@ test('no shader looks at more pictures than every graphics card allows', { skip:
       socket.send(JSON.stringify({ id, method, params }))
     })
   // The test slope is one of them, because nobody would notice for a while that it no longer opens.
-  for (const area of ['stanton', 'home', 'test']) {
+  for (const area of ['stanton', 'everest', 'home', 'test']) {
     await ask('Page.navigate', { url: `http://localhost:${port}/?area=${area}&quality=ultra` })
     await wait(1000)
     const { result, exceptionDetails } = await ask('Runtime.evaluate', { expression: `(${count})(${JSON.stringify(TITLE.anywhere)})`, awaitPromise: true, returnByValue: true })

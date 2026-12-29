@@ -6,8 +6,8 @@ const { abs, floor, max, min, sqrt } = Math
 const N = 512 // dots along one side of the picture of the wind
 const smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v))
 // `drifts` is the picture that maps.js makes, and `walls` says whether steep rock has gullies that hang down it, which only real mountains have.
-// `clings` is that of the area, see areas.js.
-export function stone({ height, normal, piste, road }, drifts, walls, clings = 0) {
+// Where satellites have seen what is `bare`, that counts and not the steepness, but no snow stays on a cliff.
+export function stone({ height, normal, piste, road, bare }, drifts, walls) {
   // One of the four numbers of that picture, from 0 to 1. It repeats for ever.
   const read = (u, v, k) => {
     u = u * N - 0.5
@@ -20,10 +20,12 @@ export function stone({ height, normal, piste, road }, drifts, walls, clings = 0
   }
   return (x, z) => {
     const [a, up, b] = normal(x, z)
-    if (up > 0.82) return false // no blotch makes rock of that
+    const seen = bare ? bare(x, z) / 255 : 0
+    if (bare ? seen < 0.2 && up > 0.6 : up > 0.82) return false // no blotch makes rock of that
     const off = 1 - piste(x, z)
     if (off < 0.5 || road?.(x, z) > 0.5) return false
-    const much = off * smooth(0.26 + clings, 0.31 + clings, 1 - up + (read(x / 431, z / 431, 3) - 0.5) * 0.12 + (read(x / TILE, z / TILE, 3) - 0.5) * 0.09)
+    const [far, near] = [read(x / 431, z / 431, 3) - 0.5, read(x / TILE, z / TILE, 3) - 0.5],
+      much = off * (bare ? max(smooth(0.4, 0.56, seen + far * 0.12 + near * 0.24), smooth(0.47, 0.53, 1 - up)) : smooth(0.26, 0.31, 1 - up + far * 0.12 + near * 0.09))
     if (much < 0.5) return false
     const y = height(x, z),
       steep = walls ? smooth(0.3, 0.55, 1 - up) : 0

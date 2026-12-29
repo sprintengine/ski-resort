@@ -8,14 +8,14 @@ rim = 12800, 12800, 12800, 12800
 base = 5000
 rough = True  # the only survey that can be had has a height every 30 m
 streams = True
-eased = 41
+eased = 48
 ice = 4600
 __k2, __broad, __middle, __north = (35.88165, 76.51347), (35.81369, 76.56556), (35.81967, 76.56661), (35.83209, 76.55635)
 summits = {
-    __k2: (8611, 250),
-    __broad: (8051, 150),
-    __middle: (8011, 120),
-    __north: (7490, 120),
+    __k2: (8611, 250, (60, 140, 235, 350)),
+    __broad: (8051, 150, (20, 165, 260)),
+    __middle: (8011, 120, (20, 180, 270)),
+    __north: (7490, 120, (165, 300, 30)),
 }
 titles = {
     '布洛阿特前峰': None,
@@ -46,3 +46,10 @@ downs = {
     'Sella Pass': ('red', (35.86954, 76.57338), (35.86000, 76.55500)),
 }
 relief = dict(top=__k2, trees=300, villages=[])
+# The days on which the satellites had a clear view, with the sun low and with the sun high.
+bare = dict(
+    snow=4300,  # metres above which the mountains on the horizon are white
+    tiles=('43SFV',),
+    low=['S2B_20230914', 'S2A_20240923', 'S2B_20221009'],
+    high=['S2B_20220701', 'S2A_20230522', 'S2B_20220502', 'S2A_20230830', 'S2A_20240516', 'S2B_20240521'],
+)

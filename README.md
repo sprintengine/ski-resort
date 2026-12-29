@@ -75,6 +75,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
 | Talk to somebody, or use what is in front of you, such as the sign of a timed run | E |
+| Take your skis off to walk, and put them on again | X, once you have stopped. It is in the menu as well |
+| Walk, with your skis off | W A S D, the way that you look, and hold shift to hurry |
 | Pick up a snowball, and throw it at whatever the dot is on | F, and F again or a click |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
@@ -125,6 +127,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Skip to the top of a lift | the lowest button or the left one |
 | Take a lift, talk to somebody, or use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
+| Take your skis off to walk | the left button beside rock, or the menu. Then the left stick walks, and the lowest button puts them on again |
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
@@ -207,6 +210,11 @@ rounder turn, which does not skid there. A jump goes highest on the way up. It i
 Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
 over the boards between the crosses, or under a bridge.
+
+Where rock lies in the way, stop above it, take your skis off and walk down. You carry them on your shoulder, a board or a sledge under your arm, until
+you stand on snow again and put them back on. On foot you do not slide or fall off anything: you go slowly where it is steep, down as much as 60 degrees and
+up as much as 50, and stop at the edge of whatever is steeper, or go along it. The view stays the way that you point it all the while. On a phone **Walk** is a button beside
+rock. Walking a run in a resort does not count as skiing it. Your friends see you walk, and `public/foot.js` is how it goes.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
@@ -440,6 +448,22 @@ board that everybody on the mountain shares, with your name, and a day ends at m
 that, and Delete my records on the board takes yours away again. It is a friendly board. The server only takes what fits with where it saw you ski, but that does not
 stop a program that skis in a believable way.
 
+## The race from the top to the bottom
+
+Every mountain with timed runs has one race against everybody at once, such as the Wengen Stampede. It begins under the orange arch at the top, where 39 racers
+wait in rows. Press E there. You are put behind them, and after three, two, one all forty set off at the same time. The first one to the bottom wins.
+
+At the top of the screen is your place, your time and who is just in front of you. Flags stand along both sides, boards with arrows on the outside of every bend,
+and arches halfway and a kilometre before the finish. They are only there for the race, and the run is closed to everybody else. If you miss a gate or
+lose your way you are put back on the course, which costs time but does not end the race. You can run into the others and throw snowballs at them, and whoever
+falls loses the time. Your best place and your fastest time are kept for each mountain.
+
+The racers are the same on every mountain, each with a name, clothes and a way of skiing of their own. Max wears all black or all red and never brakes, Hans is only there for lunch,
+and Piet has brought a sledge. They shout at you when they pass you, when you pass them and when they fall.
+
+With friends the card also has **Wait for others**. Everybody on the mountain is told, and can join with E from wherever they are. The card with the time shows how many people and how
+many racers there are. It begins after 45 seconds, or when whoever opened it presses E. The same 39 racers are there for all of you, in the same places.
+
 ## Running the shared mountain
 
 `npm start` keeps the shared records in `records.json`, and `RECORDS` names another file. On Cloudflare they are in a Durable Object of their
@@ -641,6 +665,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
 - `public/marker.js` is the flag that somebody drops to come back to.
+- `public/foot.js` is how somebody walks who has taken their skis off, and where they can.
 - `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
@@ -662,6 +687,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   beside `server.js` loads all of them for the servers.  `public/course.js` knows their rules. `public/gates.js` puts up what stands on the
   snow for them, `public/race.js` is a run as you meet it, with the ghost from `public/ghost.js`, and `public/feats.js` watches the traps, the
   jumps and the speed.
+- `public/stampede.js` is the race from the top to the bottom as you meet it, with the card, the count, the places and what friends tell each other about it.
+  `public/field.js` works out where each of the racers is, `public/rivals.js` says who they are and how they ski, and `public/banners.js` puts up
+  what stands beside the way. Nothing about the racers is sent: every game works them out from the number of the race, so `public/field.js` may only
+  use sums that come out the same everywhere, and a change to it needs a new game for everybody who races together. `tools/courses.js` finds the way down for each mountain.
 - `public/book.js` is the book of records, which the browser and the servers use alike. `public/records.js` keeps your own and talks to the
   shared one, and `public/ledger.js` shows them.
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
@@ -694,6 +723,7 @@ The other resorts are made by the same tools. Their heights come by way of Mapte
 BEV and Land Salzburg (CC BY 4.0), IGN, INGV (TINITALY 1.1, CC BY 4.0), Autonome Provinz Bozen and Toitū Te Whenua Land Information New Zealand (CC BY 4.0). In South America, Asia,
 Australia and Africa they are from Copernicus GLO-30. The survey of Japan may only be used with the leave of its office, so the resorts there have those of Copernicus too.
 The heights of the Mourne Mountains are from Copernicus GLO-30, which has one every 30 metres, so the small bumps and crags there are made up.
+So are those of Everest and K2. Where rock is bare on them comes from modified Copernicus Sentinel data 2022 to 2024.
 `tools/relief.js` makes the small model of it from the same survey and map.
 The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the mountains with places to
 ski, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and

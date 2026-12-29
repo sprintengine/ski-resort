@@ -122,6 +122,8 @@ export const newSkier = (x, z, world, kind) => ({
   rail: null, // the rail or the box in a snow park that they slide along, see `onRail`
   unwind: 0, // how far round the skis still come by themselves, after the wall of a halfpipe or a rail
   ground: null, // how high the snow under them was the last time that was counted
+  foot: 0, // how much of what they ride is off their feet and in their hands, from 0 to 1, see foot.js
+  afoot: false, // and whether they want it there
   since: { side: 0, forward: 0, back: 0 }, // for how many seconds each way has been asked for
 })
 
@@ -235,12 +237,14 @@ function blocked({ p, yaw }, world) {
   return out
 }
 // Whether a place is bare rock. The walls of a crevasse are ice, and smooth. The snow at the foot of a wall is not, although the ground round it is steep.
-export const rocky = (world, x, z) => pitch(world.height, x, z) > ROCK && world.normal(x, z)[1] < 0.7 && !(world.brink && world.brink(x, z))
+// Where satellites have seen the snow, it holds up to 60 degrees, as it does in the Himalaya.
+const holds = (world) => (world.bare ? 1.73 : ROCK)
+export const rocky = (world, x, z) => pitch(world.height, x, z) > holds(world) && world.normal(x, z)[1] < 0.7 && !(world.brink && world.brink(x, z))
 // The same with all that is painted as rock, which begins on ground that is a little less steep. See stone.js.
 export const stony = (world, x, z) => (!!world.stone?.(x, z) && !(world.brink && world.brink(x, z))) || rocky(world, x, z)
 // Whether a place is part of a wall. This also counts the grey snow that lies in the gullies of one, but never a run, nor a crevasse, which is
 // too shallow to kill.
-export const isWall = (world, x, z) => pitch(world.height, x, z) > ROCK && world.piste(x, z) < 0.5 && !(world.brink && world.brink(x, z))
+export const isWall = (world, x, z) => pitch(world.height, x, z) > holds(world) && world.piste(x, z) < 0.5 && !(world.brink && world.brink(x, z))
 // Whoever has come down more metres of wall than this does not get up again, on their skis or not. A ledge of rock on the way is not
 // so high, and neither is a bank that the survey makes too steep.
 export const DEADLY = 22

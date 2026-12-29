@@ -81,12 +81,13 @@ SETTINGS = dict(
     no_run=(),  # where the runs begin that are left out for another reason, as (x, z)
     broken=(),  # where a run cannot be passed, as (x, z): it ends a little before that, and what is left of it begins a little after
     rough=False,  # whether the survey is so coarse that small bumps and crags have to be made up between its heights
-    summits={},  # metres above the sea of the summits that the survey has too low, by their latitude and longitude. (metres, 300) lifts the whole top of a mountain, up to a few hundred metres from its summit
+    summits={},  # metres above the sea of the summits that the survey has too low, by their latitude and longitude. (metres, 300) lifts the whole top of a mountain, up to a few hundred metres from its summit, and (metres, 300, (60, 180)) into a pyramid whose ridges run that many degrees from the north
     streams=False,  # whether to write the rivers and the streams as well, which tools/scenery.py does better where it can
     titles={},  # what to call a summit, a pass or a village, by its name on the map, which may be in another writing. None leaves it out
     more_places=[],  # and others that are not on the map: the name, 'peak', 'saddle' or 'hamlet', the latitude and the longitude
     downs={},  # ways down a mountain that nobody grooms: the name of each, how hard it is (blue, red or black) and the places that it goes by, as latitude and longitude
     eased=None,  # degrees. Snow fills what is steeper than this on the ways down, and covers the crags there. People fall where it is steeper than 50
+    bare=None,  # the days on which tools/bare.py looks at the mountain from above, to see where it is rock and where snow lies
     start=None,  # the name of a place to begin, and the number of the run that goes from there
 )
 A = runpy.run_path(str(HERE / 'areas' / f'{NAME}.py'))
@@ -324,8 +325,10 @@ def survey():
         if A.rough:
             roughen(out)
         for (lat, lon), high in A.summits.items():
-            high, wide = high if isinstance(high, tuple) else (high, 45)
-            raise_summit(out, *place(lat, lon), high - BASE, wide)
+            high, wide, *ridges = high if isinstance(high, tuple) else (high, 45)
+            raise_summit(out, *place(lat, lon), high - BASE, wide, *ridges)
+        if A.bare:
+            crags(out)
         if A.sea:
             find_sea(out)
         out.flush()
@@ -349,17 +352,79 @@ def roughen(S):
         S[:] += metres * much * (0.045 * (n - 0.5) + 0.11 * crag * (np.abs(2 * n - 1) - 0.5))
 
 
-def raise_summit(S, x, z, high, wide):
+def raise_summit(S, x, z, high, wide, ridges=None):
     """A survey with few heights cuts the tops off. The ground round the summit rises to the height that the map says, and less and less
     of that further down. `wide` is how many metres away it still rises by a third of that."""
     i, j, n = round((z - Z0) / CELL), round((x - X0) / CELL), max(100, round(wide * 1.5))
     part = S[i - n : i + n + 1, j - n : j + n + 1]
     near = part[n - 40 : n + 41, n - 40 : n + 41]
     a, b = np.unravel_index(near.argmax(), near.shape)
-    d = np.hypot(*np.mgrid[-n - a + 40 : n + 1 - a + 40, -n - b + 40 : n + 1 - b + 40]) * CELL
+    zz, xx = np.mgrid[-n - a + 40 : n + 1 - a + 40, -n - b + 40 : n + 1 - b + 40] * CELL
+    d = np.hypot(zz, xx)
     more = high - float(near.max())
     print('a summit rises by', round(more, 1), 'm to', high + BASE)
-    part += (more * np.exp(-((d / wide) ** 2)) * (1 - smooth(2 * wide, 2.45 * wide, d))).astype('f4')
+    lift = np.exp(-((d / wide) ** 2))
+    if ridges:
+        # It falls away from the summit in straight lines, the least along the ridges and the most in the middle between two of them.
+        r, all_round = np.sort(np.radians(ridges)), 2 * np.pi
+        r = np.concatenate([[r[-1] - all_round], r, [r[0] + all_round]])
+        way = np.arctan2(xx, -zz) % all_round
+        k = np.clip(np.searchsorted(r, way), 1, len(r) - 1)
+        off = np.minimum(way - r[k - 1], r[k] - way) / ((r[k] - r[k - 1]) / 2)
+        lift = np.exp(-(np.hypot(d, 9) - 9) / wide * 1.15 * (1 + 0.75 * off * smooth(0, 40, d)))
+    part += (more * lift * (1 - smooth(2 * wide, 2.45 * wide, d))).astype('f4')
+
+
+def crags(S):
+    """Where the pictures from space show bare rock on a steep slope, the ground gets the shape of rock, which a height every 30 m cannot have:
+    ledges and short walls one above the other, ribs with gullies between them that run down the slope, and an edge above the snow beside
+    it. Where all of that is comes from the pictures, but its shape is made up. Very steep snow gets shallow flutes."""
+    all_ = np.load(DATA / 'bare.npz')['near']
+    i, j = (NORTH - Z0) // CELL, (LEFT - X0) // CELL
+    pad, block = 150, 1500
+    whole = [np.arange(0, S.shape[0], block), np.arange(0, S.shape[1], block)]
+    old = np.array(S)
+
+    def dots(metres, r0, c0, shape, seed):
+        """Noise that is the same wherever the block begins."""
+        k = metres / CELL
+        a, b = int(r0 / k), int(c0 / k)
+        n = (int(shape[0] / k) + 4, int(shape[1] / k) + 4)
+        rows, cols = np.mgrid[a : a + n[0], b : b + n[1]]
+        v = np.sin(rows * 127.1 + cols * 311.7 + seed * 74.7) * 43758.5453
+        r, c = np.mgrid[: shape[0], : shape[1]].astype('f4')
+        return map_coordinates((v - np.floor(v)).astype('f4'), [(r0 + r) / k - a, (c0 + c) / k - b], order=3, mode='nearest')
+
+    most = 0
+    for r in whole[0]:
+        for c in whole[1]:
+            r0, c0 = max(r - pad, 0), max(c - pad, 0)
+            h = old[r0 : r + block + pad, c0 : c + block + pad]
+            rr, cc = np.mgrid[: h.shape[0], : h.shape[1]].astype('f4')
+            at_ = [(rr + r0 - i) / 4, (cc + c0 - j) / 4]
+            rock = gaussian_filter(map_coordinates(all_.astype('f4'), at_, order=1, mode='nearest'), 1.5)
+            g = gaussian_filter(h, 9)
+            gz, gx = np.gradient(g, CELL)
+            steep = np.degrees(np.arctan(np.hypot(gx, gz)))
+            much, flutes = rock * smooth(33, 46, steep), (1 - rock) * smooth(52, 60, steep)
+            l = np.maximum(np.hypot(gx, gz), 1e-3)
+            down = np.stack([gz / l, gx / l])
+            ribs = 0
+            for metres, seed, high in ((44, 1, 5.5), (17, 2, 2.4)):
+                n = dots(metres, r0, c0, h.shape, seed)
+                # Each step smears the noise twice as far along the slope, until its spots have become stripes.
+                for far in (3, 6, 12, 24):
+                    n = (n + map_coordinates(n, [rr + down[0] * far, cc + down[1] * far], order=1, mode='nearest') + map_coordinates(n, [rr - down[0] * far, cc - down[1] * far], order=1, mode='nearest')) / 3
+                n = (n - gaussian_filter(n, 60)) / 0.13
+                ribs = ribs + high * (0.6 - np.minimum(np.abs(n), 1.6))
+            # The layers of the rock lie a little askew, and are not all as thick.
+            level = (g + 0.12 * (rr + r0) * CELL * 0.5 + 26 * dots(260, r0, c0, h.shape, 3) + 9 * dots(60, r0, c0, h.shape, 4)) / 31
+            ledges = 3.6 * np.sin(2 * np.pi * level) + 1.1 * np.sin(4 * np.pi * level + 1.2)
+            add = much * (ribs + ledges + 2.5) + flutes * 0.3 * ribs
+            here = (slice(r - r0, r - r0 + block), slice(c - c0, c - c0 + block))
+            S[r : r + block, c : c + block] = (h + add)[here]
+            most = max(most, float(np.abs(add[here]).max()))
+    print('the crags stand out by up to', round(most, 1), 'm')
 
 
 def find_sea(S):
@@ -868,7 +933,35 @@ def tame(S, H, off, runs):
     return H, off, runs
 
 
+# ---------- bare rock that satellites have seen ----------
+def bare_rock(H, rim=None):
+    """How much of each place is bare rock, from tools/bare.py: for the map every 8 m, or for the land round it, whose heights `rim` are, every 64 m.
+    The pictures also show the rubble in the valleys and on the glaciers, but this is a long winter, so snow lies there and on every gentle slope."""
+    all_ = np.load(DATA / 'bare.npz')
+    if rim is not None:
+        gz, gx = np.gradient(rim, 64)
+        return all_['rim'] * smooth(18, 28, np.degrees(np.arctan(np.hypot(gx, gz))))
+    b, i, j = all_['near'], (NORTH - Z0) // CELL, (LEFT - X0) // CELL
+    h = gaussian_filter(np.array(H[i - 8 : i + b.shape[0] * 4 + 8, j - 8 : j + b.shape[1] * 4 + 8]), 4)[8:-8:4, 8:-8:4]
+    gz, gx = np.gradient(h, 8)
+    return b * smooth(26, 36, np.degrees(np.arctan(np.hypot(gx, gz))))
+
+
+def write_rock(near, rim):
+    """rock.bin has both of them, in sixteen steps."""
+    head, body = struct.pack('<II', 0x4B434F52, 0), b''
+    for b, x, z, cell in ((near, LEFT, NORTH, 8), (rim, *RIM, 64)):
+        head += struct.pack('<HHfff', b.shape[1], b.shape[0], x, z, cell)
+        body += np.round(np.clip(b, 0, 1) * 15).astype('u1').tobytes()
+    data = squeeze(head.ljust(64, b'\0') + body)
+    (OUT / 'rock.bin').write_bytes(data)
+    print('rock.bin', len(data))
+
+
 # ---------- ways down that nobody grooms ----------
+WALK, STRETCHES = (28, 95), 3  # metres. Where a way comes to rock, people take their skis off: at most for so long, and at most so often on one way
+
+
 def find_downs(H):
     """The way that somebody would ski between the places that a way down goes by: down the slope wherever there is one, seldom up, and
     round whatever is too steep. They change nothing about the ground, unless the settings want them to be `eased`. The map shows them,
@@ -882,6 +975,10 @@ def find_downs(H):
     at_ = np.arange(n * m).reshape(n, m)
     gz, gx = np.gradient(h, k * CELL)
     steep = np.degrees(np.arctan(np.hypot(gx, gz)))
+    if A.bare:
+        bare = bare_rock(H)
+        spot = lambda x, z: map_coordinates(bare, [(z - NORTH) / 8, (x - LEFT) / 8], order=1, mode='nearest')
+        rock = spot(X0 + np.arange(m)[None, :] * k * CELL + np.zeros((n, 1)), Z0 + np.arange(n)[:, None] * k * CELL + np.zeros((1, m)))
     a, b, cost = [], [], []
     for i, j in ((0, 1), (1, 0), (1, 1), (1, -1), (1, 2), (2, 1), (1, -2), (2, -1)):
         u = np.s_[: n - i, max(0, -j) : m - max(0, j)]
@@ -892,14 +989,24 @@ def find_downs(H):
             slope = np.degrees(np.arctan(d / far))
             a.append(at_[p].ravel())
             b.append(at_[q].ravel())
-            much = 1 + np.maximum(0, 9 - slope) * 0.25 + np.maximum(0, -slope) * 3 + np.maximum(0, bad - 30) ** 2 * 0.3
+            much = 1 + np.maximum(0, 9 - slope) * 0.25 + np.maximum(0, -slope) * (9 if A.bare else 3) + np.maximum(0, bad - 30) ** 2 * 0.3
             if A.eased:
-                much += np.maximum(0, bad - 43) ** 2 * 6
+                much += np.maximum(0, bad - A.eased) ** 2 * 6
+            if A.bare:
+                much += np.maximum(rock[u], rock[v]) * 14
             cost.append((far * much).ravel())
     net = coo_array((np.concatenate(cost), (np.concatenate(a), np.concatenate(b))), shape=(n * m, n * m)).tocsr()
-    out = []
+    def cell(p):
+        x, z = place(*p)
+        i, j, r = round((z - Z0) / CELL / k), round((x - X0) / CELL / k), 6
+        if A.bare and isinstance(A.summits.get(p), tuple):  # the top of the survey may be a few steps beside the one on the map
+            a, b = np.unravel_index(np.argmax(h[i - r : i + r + 1, j - r : j + r + 1]), (2 * r + 1, 2 * r + 1))
+            return i - r + a, j - r + b
+        return i, j
+
+    out, walks = [], []
     for name, (colour, *by) in A.downs.items():
-        spots = [(round((z - Z0) / CELL / k), round((x - X0) / CELL / k)) for x, z in (place(*p) for p in by)]
+        spots = [cell(p) for p in by]
         way = []
         for u, v in zip(spots, spots[1:]):
             goal, before = at_[v], dijkstra(net, indices=at_[u], return_predecessors=True)[1]
@@ -915,9 +1022,30 @@ def find_downs(H):
         y = at(H, *q.T)
         slopes = np.degrees(np.arctan((y[:-27] - y[27:]) / (27 * STEP)))
         print(f'{name} ({colour}): {length(q):.0f} m, from {y[0] + BASE:.0f} to {y[-1] + BASE:.0f} m, the steepest 40 m have {slopes.max():.0f} degrees, and it climbs {np.maximum(0, np.diff(y)).sum():.0f} m')
+        if A.bare:
+            on, far = spot(*q.T) > 0.45, np.arange(len(q)) * STEP
+            # A step of snow between two bits of rock is no place to put the skis on.
+            ends = np.flatnonzero(np.diff(np.concatenate([[0], gaussian_filter1d(on.astype('f8'), 5) > 0.4, [0]])))
+            rocks = sorted(((far[b - 1] - far[a], a, b) for a, b in zip(ends[::2], ends[1::2])), reverse=True)
+            kept = [(a, min(b, a + round(WALK[1] / STEP))) for long, a, b in rocks[:STRETCHES] if long >= WALK[0]]
+            keep = np.zeros(len(q), bool)
+            for a, b in kept:
+                keep[a:b] = True
+            strip = q[~keep]
+            i0, j0, i1, j1 = (int(v) for v in ((strip[:, 1].min() - NORTH) // 8 - 4, (strip[:, 0].min() - LEFT) // 8 - 4, (strip[:, 1].max() - NORTH) // 8 + 5, (strip[:, 0].max() - LEFT) // 8 + 5))
+            ii, jj = np.mgrid[i0:i1, j0:j1]
+            away = cKDTree(strip).query(np.column_stack([LEFT + jj.ravel() * 8, NORTH + ii.ravel() * 8]))[0].reshape(ii.shape)
+            # Where they do walk, the snow of the way above and below ends with a round edge.
+            bare[i0:i1, j0:j1] *= smooth(9, 20, away)
+            walks += [dict(way=name, points=[[one(v) for v in p] for p in q[a:b:4]]) for a, b in sorted(kept)]
+            print('   rock to walk down:', ', '.join(f'{far[b - 1] - far[a]:.0f} m at {q[a][0]:.0f} {q[a][1]:.0f}, {np.degrees(np.arctan((y[a] - y[b - 1]) / max(far[b - 1] - far[a], 1))):.0f} degrees' for a, b in sorted(kept)) or 'none', f'and {sum(v[0] for v in rocks) - sum(far[b - 1] - far[a] for a, b in kept):.0f} m that lie under snow')
         every = round(10 / STEP)
         out.append(dict(number='', name=name, colour=colour, points=[[one(x), one(z), 12] for x, z in q[:: every]]))
-    return out
+    if A.eased:  # the snow has rounded the tops off, by a few metres
+        for p, high in A.summits.items():
+            if isinstance(high, tuple):
+                raise_summit(H, *place(*p), high[0] - BASE, 45)
+    return out, walks, bare if A.bare else None
 
 
 def ease(H, q):
@@ -1622,6 +1750,9 @@ def make():
     if A.steepest:
         H, off, runs = tame(S, H, off, runs)
     downs = find_downs(H) if A.downs else []
+
+
+    downs, walks, bare = find_downs(H) if A.downs else ([], [], None)
     report(S, H, runs)
     lifts, rail = find_lifts(H), find_rail(S, H, off, tracks)
     houses = find_houses(H, runs, lifts)
@@ -1630,7 +1761,7 @@ def make():
     planted = seen_trees(H, off, cover, clear) if A.canopy else plant(H, off, cover, wood, bush, clear)
     trees = {k: keep_trees(*k, t, off) for k, t in planted.items()}
     nodes = read('nodes') + [e for e in read('valley') if e['type'] == 'node']
-    nodes += [dict(tags={'name': name, 'place' if kind == 'hamlet' else 'natural': kind}, lat=lat, lon=lon) for name, kind, lat, lon in A.more_places]
+    nodes += [dict(type='node', tags={'name': name, 'place' if kind == 'hamlet' else 'natural': kind}, lat=lat, lon=lon) for name, kind, lat, lon in A.more_places]
     places, peaks = [], []
     for e in nodes:
         kind = tag(e, 'place') or tag(e, 'natural')
@@ -1659,7 +1790,10 @@ def make():
                 places.append(dict(name=A.renamed.get(tag(e, 'name'), tag(e, 'name')), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
     for_the_model(S, np.vstack(list(planted.values())) if A.canopy else None)
     near, near_cover = far_grid(S, H, cover, peaks)
-    write_far(near, near_cover, *rim_grid(near, near_cover))
+    rim, rim_cover = rim_grid(near, near_cover)
+    write_far(near, near_cover, rim, rim_cover)
+    if A.bare:
+        write_rock(bare, bare_rock(H, rim))
     if A.streams:
         write_streams()
     by = {}
@@ -1692,6 +1826,7 @@ def make():
         lifts=lifts,
         rail=rail,
         **({'downs': downs} if A.downs else {}),
+        **({'walks': walks} if walks else {}),
         **({'sea': -BASE} if A.sea else {}),
         lodges=[dict(kind=k, x=x, y=one(at(H, x, z)), z=z) for k, x, z in A.lodges],
         places=places,

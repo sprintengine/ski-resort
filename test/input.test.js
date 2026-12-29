@@ -5,7 +5,7 @@ import { BUTTONS } from '../public/text.js'
 import { settings } from '../public/settings.js'
 import { labels } from '../public/pads.js'
 
-const STATES = ['snow', 'air', 'queue', 'ride', 'fly', 'fallen', 'dead', 'countdown', 'photo'],
+const STATES = ['snow', 'foot', 'air', 'queue', 'ride', 'fly', 'fallen', 'dead', 'countdown', 'photo'],
   slots = Object.keys(TABLE).filter((n) => !TABLE[n].own),
   codes = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && v.text]))
 afterEach(() => {
@@ -75,6 +75,14 @@ test('something new needs one call, and gets a key, a button and a place on the 
   assert.equal(settings.get('controls.view'), 'KeyC')
   assert.doesNotThrow(() => input.add('view', { does() {} }), 'a part of the game that is made twice adds it twice')
   assert.throws(() => input.add('dance', {}), /no place/)
+})
+test('beside rock a thumb can walk, and on foot the big button ends it', () => {
+  for (const name of slots) input.add(name, { does() {} })
+  assert.equal(offers({ mode: 'snow', rock: true }).third.name, 'walk')
+  const { big, second, third } = offers({ mode: 'foot' })
+  assert.deepEqual([big.name, second, third.name], ['walk', null, 'use'])
+  assert.deepEqual([input.button('a', 'foot'), input.button('lt', 'snow'), input.button('x', 'foot')], ['walk', '', 'use'])
+  assert.ok(input.run('KeyX', 'snow') && input.run('KeyX', 'foot') && !input.run('KeyX', 'air'))
 })
 test('a button of the pad means another thing in the air', () => {
   for (const name of slots) input.add(name, { does() {} })

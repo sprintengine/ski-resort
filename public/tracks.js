@@ -109,6 +109,10 @@ export function skating(stride, side, climb = 0) {
 }
 // The feet that push a board or a sledge along: how far beside the middle and in front of it each one comes down, and when in the stride.
 const FEET = {
+  foot: [
+    { aside: 0.095, ahead: 0.3, at: 0 },
+    { aside: -0.095, ahead: 0.3, at: 0.5 },
+  ],
   board: [{ aside: -0.27, ahead: 0.3, at: 0 }],
   sledge: [
     { aside: 0.12, ahead: -0.75, at: 0 },
@@ -147,7 +151,7 @@ export function pushes(steps, kind, { x, z, way: [dx, dz], stride, pole, kick = 
   })
   const { was } = steps
   steps.was = stride
-  const treads = kind === 'board' ? pole > 0.5 : kind === 'sledge' && pole * sprint > 0.5
+  const treads = kind === 'foot' ? pole > 0.3 : kind === 'board' ? pole > 0.5 : kind === 'sledge' && pole * sprint > 0.5
   if (treads && was !== null && stride > was && stride - was < 0.5)
     for (const { aside, ahead, at } of FEET[kind]) {
       if (Math.floor(stride - at) === Math.floor(was - at)) continue

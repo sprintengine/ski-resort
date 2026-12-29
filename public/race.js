@@ -28,6 +28,7 @@ const write = (el, text) => el.textContent !== text && (el.textContent = text)
 //   me          the skier            records   see records.js
 //   go(x, z, yaw)  brings the skier to a place, in the dark if it is far. A promise, which is false when it did not work
 //   busy()      whether something else has the skier, such as a lift
+//   other()     whether they are in another race, see stampede.js
 //   doneOn(course)  the best time and whether it was skied without a fall, for goals.js
 //   onTrick(f)  hears of every trick, see score.js
 //   puff()      snow in the air      told(text)  a line at the bottom of the screen
@@ -61,7 +62,7 @@ export function racing(area, courses, stage, game) {
     const offer = {
       label: ACTIONS.raceButton,
       words: fill(course.name.includes(' to ') ? ACTIONS.raceFrom : ACTIONS.race, { run: course.name }),
-      when: () => !run && !going && !talk.on && !(last && until > performance.now()),
+      when: () => !run && !going && !game.other() && !talk.on && !(last && until > performance.now()),
       act: () => choose(course),
     }
     const [[x, z]] = course.gates
@@ -71,7 +72,7 @@ export function racing(area, courses, stage, game) {
   }
   use.offer('course again', {
     ...{ r: Infinity, fast: Infinity, rank: 5, label: ACTIONS.againButton, words: ACTIONS.again },
-    when: () => !run && !going && !!last && until > performance.now(),
+    when: () => !run && !going && !game.other() && !!last && until > performance.now(),
     act: () => last && ready(last, mode),
   })
 
