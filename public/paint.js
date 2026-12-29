@@ -2159,7 +2159,8 @@ export function tracks(scene, max, order) {
    if(loose>0.){float g=(abs(across)-.17)/.06,crumbs=vn(w*9.)*.6+vn(w*23.)*.4;low=mix(low,mix(c_shade,c_lit,clamp(sun1*.5+.42*crumbs,0.,1.)),loose*(.12+.6*smoothstep(.45,.75,crumbs)));low=mix(low,c_deep,.3*loose*exp(-g*g));}
    float side=clamp(abs(tilt)*.9,0.,.6)*(1.-lo)*(1.-hi),a=max(max(lo*mix(.62,.9,soft),hi*mix(.8,.95,soft)),max(side,dark*.7*soft))*plain;
    // Far away the bands are thinner than a dot of the screen, and only their tone is left.
-   float thin=smoothstep(5.,2.2,wide/px);a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft)*plain,thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
+   // A single line is far thinner than what it is painted on.
+   float thin=smoothstep(5.,2.2,wide/px),only=s.x<.05?smoothstep(s.y+max(.05,1.3*px),s.y,abs(across)):1.;a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft)*plain*only,thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
    a*=on*smoothstep(1.,.86,abs(across)/max(rim(s),1.3*px));// Clods beside the track, each with a lit side and a dark one.
    if(loose>0.){float past=smoothstep(s.y+.04,s.y+.16,abs(q)),lies=smoothstep(rim(s),s.y+.1,abs(across))*(1.+.7*s.w*sign(q))*loose*on,at=vn(w*7.5+3.)+.35*vn(w*17.),lump=past*smoothstep(1.06-.3*lies,1.12-.3*lies,at)*step(.01,lies);
     if(lump>0.){float dx=vn(w*7.5+3.+sun.xz*.35)+.35*vn(w*17.+sun.xz*.8)-at;c=mix(c,mix(mix(c_deep,c_shade,.8),c_lit,clamp(lit*(.55-dx*2.4),0.,1.)),lump);a=max(a,.85*lump);}}

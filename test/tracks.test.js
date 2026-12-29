@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { KINDS } from '../public/loadout.js'
-import { leave, lift, mark, newTrail } from '../public/tracks.js'
+import { joints } from '../public/riders.js'
+import { leave, lift, mark, newPushes, newTrail, pushes, skating } from '../public/tracks.js'
 const [X, Z, INNER, OUTER, ACROSS_X, ACROSS_Z, DEEP, LOP] = Array(8).keys()
 
 test('every mark is a pair of bands that can be drawn', () => {
@@ -55,4 +56,56 @@ test('a track has no gaps, grows with the skis, and stops where they leave the s
   assert.equal(pieces.length, n)
   go(40)
   assert.equal(pieces.length, n, 'nobody leaves a track over a gap')
+})
+// Somebody who goes along z at `speed` and pushes as `more` says, and the pieces that are drawn.
+function pushing(kind, more, speed = 8, seconds = 4) {
+  const lines = [],
+    put = (from, to, born, life, run, long, slot) => {
+      if (slot < 0) slot = lines.length
+      lines[slot] = { from: [...from], to: [...to] }
+      return slot
+    },
+    steps = newPushes(),
+    skated = new Set()
+  for (let t = 0; t < seconds; t += 1 / 120)
+    skated.add(pushes(steps, kind, { x: 0, z: t * speed, way: [0, speed], stride: t / 0.62, pole: 1, ...more }, 0.5, put, t, 90))
+  return { lines, skated }
+}
+test('skating leaves a line for each push, which leads outwards, now left and now right', () => {
+  const { lines, skated } = pushing('ski', { kick: 1 })
+  assert.deepEqual([...skated], [true], 'and not the two straight lines')
+  const starts = lines.filter((p, i) => !lines.some((q, j) => j < i && q.to[X] === p.from[X] && q.to[Z] === p.from[Z])),
+    sides = starts.slice(2).map((p) => Math.sign(p.from[X]))
+  assert.ok(starts.length > 9 && starts.length < 16, `${starts.length}`)
+  sides.forEach((s, i) => i && assert.equal(s, -sides[i - 1]))
+  for (const { from, to } of lines) {
+    assert.equal(Math.sign(from[X]), Math.sign(to[X]))
+    assert.ok(Math.abs(to[X]) > Math.abs(from[X]) && to[Z] > from[Z], 'outwards')
+  }
+  assert.ok(Math.max(...lines.map((p) => Math.abs(p.to[X]))) > 0.45)
+})
+test('whoever only glides, or pushes with their poles alone, leaves no skating lines', () => {
+  for (const more of [{ pole: 0, kick: 1 }, { kick: 0 }, { kick: 1, slide: 1 }]) {
+    const { lines, skated } = pushing('ski', more)
+    assert.ok(!lines.length && !skated.has(true))
+  }
+})
+test('a board has footprints on one side of it and a sledge has them behind it on both', () => {
+  const board = pushing('board', {}).lines
+  assert.ok(board.length >= 5 && board.length <= 7 && board.every((p) => p.from[X] < -0.2), `${board.length}`)
+  assert.ok(pushing('board', { goofy: true }).lines.every((p) => p.from[X] > 0.2))
+  assert.equal(pushing('board', { pole: 0 }).lines.length, 0)
+  const sledge = pushing('sledge', { sprint: 1 }).lines
+  sledge.forEach((p, i) => i && assert.equal(Math.sign(p.from[X]), -Math.sign(sledge[i - 1].from[X])))
+  assert.ok(sledge.length > 10)
+  assert.equal(pushing('sledge', {}).lines.length, 0, 'who sits on it leaves none')
+})
+test('the skis of somebody who skates are where their lines are', () => {
+  for (let stride = 0; stride < 1; stride += 0.05)
+    [-1, 1].forEach((side, i) => {
+      const { aside, down } = skating(stride, side),
+        at = joints({ pole: 1, kick: 1, stride }).skiAt[i]
+      assert.ok(Math.abs(at.x - side * aside) < 0.01)
+      assert.ok(!down || at.y < 0.05, 'and on the snow')
+    })
 })

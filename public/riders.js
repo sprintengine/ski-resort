@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { bone, BONES, BOOT, FORE, HAND, HEAD, HIPS, RUNNER, SHIN, THIGH, TORSO, UPPER } from './body.js'
 import { KINDS } from './loadout.js'
 import { PACE } from './ski.js'
+import { skating } from './tracks.js'
 import { SHAPES_OF } from './tricks.js'
 const mix = (a, b, t) => a + (b - a) * t
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -87,6 +88,7 @@ function onSkis({
   // In a kick the weight rides on one ski while the other leg pushes off to the side.
   const shove = kick * pole * Math.sin(stride * Math.PI * 2)
   hip.x += shove * 0.12
+  hip.y -= Math.abs(shove) * 0.08 // or the leg would not reach that far
   // Spread out they lie on the air like a ski jumper: over their tips, with the skis in a V and the arms wide.
   hip.y -= 0.03 * reach
   hip.z += 0.2 * reach
@@ -122,10 +124,12 @@ function onSkis({
     // Both skis stay on the snow when the body tips over, so the inside knee bends and the outside leg reaches.
     const lift = s === mover ? raised : 0
     const off = Math.max(0, -s * shove)
-    const wide = s * (0.15 + Math.abs(spread) * 0.1 + reach * 0.13 + Math.abs(roll) * 0.05 + vee * 0.6 + off * 0.26),
+    const kicks = kick * pole,
+      skate = skating(stride, s) // which is also where their tracks are
+    const wide = s * (mix(0.15, skate.aside, kicks) + Math.abs(spread) * 0.1 + reach * 0.13 + Math.abs(roll) * 0.05 + vee * 0.6),
       tip = clamp(roll + lean * 0.5, -1.1, 1.1),
       up = V(-Math.sin(tip - roll), Math.cos(tip - roll), 0),
-      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + Math.max(0, step) * 0.07 + lift * 0.09 + (sit ? 0.09 : 0)
+      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + mix(Math.max(0, step) * 0.07, skate.high * 0.09, kicks) + lift * 0.09 + (sit ? 0.09 : 0)
     const ski = V(
       wide * Math.cos(roll) + high * Math.sin(roll),
       high * Math.cos(roll) - wide * Math.sin(roll),

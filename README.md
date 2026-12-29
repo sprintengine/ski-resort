@@ -198,6 +198,8 @@ over the boards between the crosses, or under a bridge.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
+Whoever sprints on skis leaves a line for each push, now to the left and now to the right. A snowboarder who pushes leaves footprints beside the
+board, and whoever runs with a sledge leaves them behind it.
 Your own stay longest.
 
 The runs are smooth in the morning and get more tracks all day, most of all where people come to a lift and set off from it. New ones only come
