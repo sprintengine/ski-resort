@@ -52,6 +52,12 @@ export const LESSONS = [
     done: (so, me) => me.flick > 0 && !me.halt,
   },
   {
+    id: 'sharp',
+    words: TEXT.sharp,
+    sledge: null,
+    done: (so, me) => me.sharp > 0,
+  },
+  {
     id: 'jump',
     words: TEXT.jump,
     // Letting go on the far side of a bump drives you on and does not lift you, and that counts too.
@@ -75,6 +81,18 @@ export const LESSONS = [
       words: TEXT.stopSledge,
       done: (so, me, dt) => held(so, me.plough > 0.5, dt) > 0.6,
       score: 'drag',
+    },
+  },
+  {
+    id: 'tight',
+    words: TEXT.tight,
+    sledge: null, // it steers and brakes at once anyway
+    touch: null, // pulling the stick down is a stop
+    // Letting go of the brake again belongs to it.
+    done(so, me, dt) {
+      const long = so.held > 0.12
+      held(so, me.tight > 0, dt)
+      return long && !me.tight && me.mode !== 'stop'
     },
   },
 ]

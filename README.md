@@ -50,13 +50,16 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Make a long carve | hold W, and turn with A or D |
 | Skid | keep holding A or D |
 | Flick the tails round to one side | tap A or D twice |
+| Turn very sharply, also among moguls | tap A or D three times |
+| Make a turn tighter, and lose a little speed | hold S for a moment while you turn |
 | Slow down in a snowplough, and go backwards once you stand | hold S |
-| Stop hard, sideways | hold S and turn, or tap S twice |
+| Stop hard, sideways | hold S and turn, hold S for longer in a turn, or tap S twice |
 | Push with your poles, kick off from your skis, or climb | hold W when you are slow |
 | Skate off fast when you are slow | hold shift |
 | Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Jump, wherever you are, and speed up as well on the far side of a bump | let go of space |
+| Spread your skis in the air to fly further, or tuck to land sooner | hold W or S, once you are off the snow |
 | Turn round in the air to ski backwards, or to the front again | tap W twice |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the mouse, or the arrow keys. Escape gives you the pointer back |
@@ -71,6 +74,9 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Pick up a snowball, and throw it at whatever the dot is on | F, and F again or a click |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
+| Drop a marker where you stand, to try a bit again | B |
+| Go back to your marker | G |
+| Go back to the nearest slope, when you are stuck | R, or the menu. E does it too once you have tried to get away for a while |
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
@@ -87,7 +93,7 @@ faces down the run.
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
 where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
-something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small button in the corner opens the menu, which has
+something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Start run at the sign of a timed run. The small button in the corner opens the menu, which has
 everything else: the map, the camera, where two fingers zoom, and the other views.
 
 Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
@@ -110,6 +116,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
+| Spread your skis in the air to fly further, or tuck to land sooner | the left stick up or down |
 | Turn round in the air to ski backwards, or to the front again | push the left stick up twice |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the globe and the model | the right stick, and the triggers bring them nearer |
@@ -127,6 +134,12 @@ next with the arrow keys, and **Ski from here** takes you there. Your friends ar
 the wheel, two fingers or + and -. The model of a mountain turns and zooms in the same way.
 The way back to the top of the last lift that you took is on the map and in the menu.
 
+**Back to the slope**, in the menu, gets you out of a hole, a wood or a gully. It is the first choice after a cliff as well. The picture
+goes dark for a moment and you stand on the nearest run. On a mountain without runs it is a way down or open snow near by.
+
+**Drop a marker**, in the menu too, puts a red flag in the snow that only you can see. Come back to it as often as you like to try that bit again. On a
+phone **Try again** is a button for as long as there is a marker, and on a game pad it is the left button after a fall. You start from a standstill.
+
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
 **Invert vertical** and **Invert horizontal**, under Camera, turn the camera the other way round, for the mouse, the arrow keys, a thumb and a game pad.
@@ -142,7 +155,7 @@ lifts are equally busy for everybody, and only the runs follow your own choice.
 
 A browser holds the sound back until you click or press a key once.
 
-Before you ski for the first time, three pages show the controls that you are using, and the mountain waits until you have read them. **Skip**
+Before you ski for the first time, a few pages show the controls that you are using, and the mountain waits until you have read them. **Skip**
 or Escape leaves them out, and the lessons after them too. Where a day begins at the top of a chairlift, such as on the Lauberhorn, you
 come up on the chair for its last seconds and get off.
 
@@ -183,7 +196,10 @@ Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. 
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
 over the boards between the crosses, or under a bridge.
 
-Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
+Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
+Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
+Whoever sprints on skis leaves a line for each push, now to the left and now to the right. A snowboarder who pushes leaves footprints beside the
+board, and whoever runs with a sledge leaves them behind it.
 Your own stay longest.
 
 The runs are smooth in the morning and get more tracks all day, most of all where people come to a lift and set off from it. New ones only come
@@ -250,7 +266,7 @@ Ski down to the first lift. It has its name over it, and is on the map. Whoever 
 clock goes on in the dark until the next cabin comes in.
 
 Go up with a lift, and you have discovered its top. From then on you can start there. A map to explore only takes you to places that you
-know, a train only tells you the names of stations that you know, and after a cliff you go back to the last place that a lift or a train
+know, a train only tells you the names of stations that you know, and after a cliff you go back to the nearest slope or to the last place that a lift or a train
 took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.
 
 Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
@@ -336,6 +352,10 @@ Crouch, let go two to four metres before the lip of a jump, and press again in t
 | back and to the side | Rodeo 540, cork 720 | Stalefish | Backscratcher |
 | forward and to the side | Misty 540 or 720 | Truck driver | Daffy |
 
+Without a button, forward and back choose how far you go. Hold forward and you spread out on the air and fly about a fifth further. Hold back and
+you tuck in and land about a fifth sooner, for a landing that you would have jumped over. A key that you have held since the snow does nothing until you
+press it again, so a jump that you leave alone is the same as ever.
+
 A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again if there is air
 for it. If you let go of a flip early you still come round, but more slowly, so begin early. A spin that you let go of may stop half way. While you hold a
 grab, the turn that you are in goes on until it is round. Every flip, a spin, and each different grab or shape in one jump counts as
@@ -352,11 +372,18 @@ keys, and the menu shows those of what you ride.
 
 ## Timed runs and records
 
-Beside the top of many runs stands a sign that says Timed run. Stop at it, or ski past it slowly, and press E. You are brought to the start, and after
-three, two, one the clock runs. E goes past the countdown. Ski between the two flags of every gate until you are under the banner. The time is
+Beside the top of many runs stands a sign that says Timed run. Stop at it, or ski past it slowly, and press E. A card shows the goals of the run and
+asks whether you want a timed run or a trick run. You are brought to the start, and after three, two, one the clock runs. E goes past the countdown. Ski between the two flags of every gate until you are under the banner. The time is
 shown on the way at some of the gates, with how far you are ahead of your best run or behind it. The run is over if you miss a gate, leave
 the run, stand still for too long, or take a lift. A fall only costs time. For a few seconds after the end E starts the same run again,
 and the menu can give one up.
+
+Every timed run has three goals, each with a star: two times to beat, and to finish without a fall. You need not reach them all at once. The first
+time is for whoever skis well, and the second for whoever hardly brakes. `public/goals.js` works them out from the length of the run and how steep
+it is. The stars are on the sign as well, once you have a time.
+
+On a trick run the points count and not the time. Whatever you land waits until you ski through the next gate, and then it is yours. If you fall
+before that, it is lost. The same trick again is worth half as much each time, so do different ones. A trick that you begin before the finish still counts.
 
 A pale skier shows your best run while you race. The settings can put them away.
 
@@ -566,11 +593,14 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/mode.js` keeps the choice and the maps. The spots that no map shows are in `public/hidden.js`, with an easel from
   `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
   of reach. An address with `?area=wengen&explore` begins like that at once.
+- `public/marker.js` is the flag that somebody drops to come back to.
+- `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
+  ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
-- `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and
+- `public/conditions.js` says from that clock how fresh and how frozen the snow is, how much the runs have been skied and how deep a ski sinks into them, `public/glaze.js` where it can freeze, and
   `public/frost.js` whether a place is ice now. The painter and `public/ski.js` go by the same map, so what looks like ice is ice.
-- `public/music.js` chooses the song for the time of day.
+- `public/music.js` chooses the songs for the time of day, which take turns. `tools/song.js` gets a new one ready for it.
 - `public/wardrobe.js` is the screen where you choose your rider, and `public/mirror.js` draws the picture on it. They also work on the
   title, where no mountain has been chosen, so they must not load `public/paint.js`. A test makes sure of that. A saved look only
   holds the numbers of its colours, so `PALETTE` in `public/loadout.js` may never change its order. `SHAPES_OF` in `public/tricks.js` has

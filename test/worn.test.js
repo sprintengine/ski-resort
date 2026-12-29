@@ -1,7 +1,8 @@
 // The tracks that the day leaves on the runs and round the lifts, as numbers.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BATCH, born, FIRST, LAST, ROW, worn } from '../public/worn.js'
+import { FIRST, LAST } from '../public/conditions.js'
+import { BATCH, born, ROW, worn } from '../public/worn.js'
 
 const straight = Array.from({ length: 400 }, (_, i) => [Math.sin(i / 60) * 30, i * 2 - 400, 1]),
   run = { name: 'blue', colour: 'blue', w: 18, pts: straight, line: straight },

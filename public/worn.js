@@ -1,13 +1,12 @@
 // Where everybody has skied since the morning. On every run, and round every lift, there is a list of the tracks that the day brings, and each
 // of them has the hour at which it is there. All of it follows from the clock, so friends see the same tracks. This draws nothing: wear.js does.
+import { FIRST, hourOf } from './conditions.js'
 import { chance, lane } from './crowd.js'
 import { spot } from './queue.js'
 import { curve } from './ways.js'
 const { ceil, cos, floor, hypot, max, min, PI, sin } = Math
 export const BATCH = 32, // tracks in one row of numbers
-  ROW = 20, // numbers in it
-  FIRST = 8.2, // the hour of the first track
-  LAST = 16.6 // and of the last one
+  ROW = 20 // numbers in it
 const STEP = 5, // metres between two points of a way
   PART = 24, // points of it that are looked at together
   DENSE = 4, // tracks for each metre of the width of a run, by the evening
@@ -16,7 +15,7 @@ const STEP = 5, // metres between two points of a way
 const clamp = (v, a, b) => max(a, min(b, v)),
   mix = (a, b, t) => a + (b - a) * t
 // The hour at which the first `f` of all the tracks of a day are there. The shader has the same.
-export const born = (f) => FIRST + (LAST - FIRST) * f ** 0.8
+export const born = hourOf
 
 // A line of [x, z, room] as points that lie `STEP` metres apart, each with the way across it.
 function evenly(line) {

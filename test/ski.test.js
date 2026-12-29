@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BALANCE, deepAt, equip, newSkier, PACE, press, slipping, SOON, step, sunk, tapped, way } from '../public/ski.js'
+import { BALANCE, deepAt, equip, newSkier, PACE, press, slipping, SOON, step, sunk, tapped, TIGHT, way } from '../public/ski.js'
 import { SKIS } from '../public/skis.js'
 import { build } from '../public/world.js'
 import { joints } from '../public/riders.js'
@@ -98,7 +98,11 @@ test('two quick taps are a double tap, and slow or single ones are not', () => {
   assert.equal(taps(keys, [0.1, 1], [0.3], [0.1, 1], [0.3], [0.1, 1]), '', 'steady little steering taps')
   assert.equal(taps(keys, [0.4, 1], [0.05], [0.4, 1]), '', 'a long press and then another')
   assert.equal(taps(keys, [0.08, 1], [0.05], [0.08, -1]), '', 'one to each side')
-  assert.equal(taps(keys, [0.08, 1], [0.05], [0.08, 1], [0.05], [0.08, 1]), 'left', 'three taps are one flick')
+  assert.equal(taps(keys, [0.08, 1], [0.05], [0.08, 1], [0.05], [0.08, 1]), 'left,hard left', 'the third tap makes more of the second, which does not wait for it')
+  assert.equal(taps(keys, [0.08, 1], [0.05], [0.08, 1], [0.3], [0.08, 1]), 'left', 'a third one that comes late begins again')
+  assert.equal(taps(keys, ...Array(6).fill([[0.08, -1], [0.08]]).flat()), 'right,hard right,right,hard right')
+  assert.equal(taps(keys, ...Array(3).fill([[0.08, 0, 1], [0.08]]).flat()), 'back', 'there is no more of a stop')
+  assert.equal(taps(stick, ...Array(3).fill([[0.1, 0.9], [0.1]]).flat()), 'left,hard left')
   assert.equal(taps(keys, [0.1, 1], [0.05], [0.1, 1], [0.05], [0.1, -1], [0.05], [0.1, -1]), 'left,right')
   assert.equal(taps(keys, [0.5, 0, 1], [0.08, 1, 1], [0.08, 0, 1], [0.08, 1, 1]), '', 'turns while S is held are hard stops')
   assert.equal(taps(stick, [0.05, 0.4], [0.1, 0.9], [0.05, 0.4], [0.1, 0.1], [0.1, 0.8]), 'left')
@@ -130,6 +134,70 @@ test('a flick at speed kicks the tails out, and neither stops you nor throws you
   assert.ok(me.yaw > 0.45 && me.yaw < 0.7, String(me.yaw))
   assert.ok(after.v.length() > 13, String(after.v.length()))
   assert.ok(!after.air && !heard.length)
+})
+// Taps a key so many times, as quickly as people do.
+const tapping = (n, from = 0.1) => {
+  const tap = { held: '', last: '', at: 0, time: 0 }
+  return (t) => {
+    const nth = (t - from) / 0.16,
+      down = nth >= 0 && nth < n && nth % 1 < 0.5
+    return { turn: down ? 0.45 : 0, quick: tapped(tap, down ? 1 : 0, 0, 1 / 120, SOON.keys) }
+  }
+}
+test('a third tap turns much more sharply than two, at any speed, and more taps never put that off', () => {
+  for (const speed of [6, 10, 14, 20]) {
+    const [two, three, six] = [2, 3, 6].map((n) => ski(slope(0.28), tapping(n), 1.7, speed))
+    assert.ok(path(three) > path(two) + 0.6, `at ${speed}: ${path(three)} against ${path(two)}`)
+    assert.ok(path(three) < 1.5 && three.yaw < 1.55, `never up the hill: ${path(three)} ${three.yaw}`)
+    assert.ok(three.v.length() > speed * 0.6, `at ${speed}, ${three.v.length()} is left`)
+    assert.ok(path(six) > path(three) - 0.05, `${path(six)} against ${path(three)}`)
+  }
+  // The second tap does all that it did before while nobody has tapped again.
+  assert.equal(ski(slope(0.28), tapping(3), 0.41).yaw, ski(slope(0.28), tapping(2), 0.41).yaw)
+})
+test('a sharp turn the other way brings them back again, and slowly it goes from one side of the hill to the other', () => {
+  for (const side of [1, -1]) {
+    const from = (speed) => {
+      const world = slope(0.25),
+        me = newSkier(0, 0, world),
+        yaw = side * 1.25,
+        taps = tapping(3, 0)
+      me.yaw = yaw
+      me.v.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed)
+      for (let i = 0; i < 150; i++) {
+        const { turn, quick } = taps(i / 120)
+        step(me, { ...still, turn: -side * turn, quick: side > 0 ? quick.replace('left', 'right') : quick }, world, 1 / 120)
+      }
+      return path(me) * side
+    }
+    assert.ok(Math.abs(from(12)) < 0.35, `down the hill: ${from(12)}`)
+    assert.ok(from(3) < -0.9, `and across it: ${from(3)}`)
+  }
+})
+test('among the moguls three taps turn you as well, although the bumps throw you up', () => {
+  const world = build()
+  let two = 0,
+    three = 0
+  for (let i = 0; i < 12; i++)
+    for (const n of [2, 3]) {
+      const me = newSkier(-294 + i, -329 + i, world),
+        taps = tapping(n),
+        fell = []
+      me.v.set(0, 0, 8)
+      for (let i = 0; i < 200; i++) step(me, { ...still, ...taps(i / 120) }, world, 1 / 120, (w) => w === 'crash' && fell.push(w))
+      assert.deepEqual(fell, [])
+      n === 2 ? (two += path(me) / 12) : (three += path(me) / 12)
+    }
+  assert.ok(three > two + 0.4, `${three} against ${two}`)
+})
+test('a moment of the brake in a turn makes it tighter, and more of it is still a stop', () => {
+  const brake = (sec, from = 0.5) => ski(slope(0.28), (t) => ({ turn: 0.45, back: t >= from && t < from + sec }), from + 0.7)
+  const [none, some, long] = [0, 0.3, 0.45].map((s) => brake(s))
+  assert.ok(path(some) > path(none) + 0.2 && path(long) > path(some) + 0.1, [none, some, long].map(path).join())
+  assert.ok(long.v.length() > none.v.length() * 0.75, `${long.v.length()} against ${none.v.length()}`)
+  assert.ok(ski(slope(0.28), (t) => ({ turn: 0.45, back: t >= 0.5 }), 3).v.length() < 1, 'held on to, it stops them')
+  assert.equal(ski(slope(0.28), { turn: 1, back: true }, TIGHT.last / 2).mode, 'stop', 'and at once for whoever brakes and turns together')
+  assert.equal(ski(slope(0.28), (t) => ({ turn: t > 0.3 ? 1 : 0, back: true }), 0.4).mode, 'stop', 'or brakes first')
 })
 test('two taps of S stop you with both skis across the hill, on the side that they lean to', () => {
   for (const [turn, side] of [
