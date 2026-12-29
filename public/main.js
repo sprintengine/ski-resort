@@ -2148,7 +2148,7 @@ function lowering() {
 }
 // The view comes round to look along the wall, or they would only see the top of their own head. It is another camera, so cuts.js hides the change.
 let onRope = false,
-  beside = 1 // the side of them that it is seen from
+  aside = 1 // the side of them that it is seen from
 function ropeView() {
   const on = !!me.rope && me.foot === 1
   if (on === onRope) return
@@ -2158,10 +2158,10 @@ function ropeView() {
   // From the side where the ground is lower, and more of the mountain can be seen.
   if (on) {
     const wall = rope.way + Math.PI
-    beside = low(wall + 0.95) < low(wall - 0.95) ? 1 : -1
-    rig.yaw = wall + 0.95 * beside
+    aside = low(wall + 0.95) < low(wall - 0.95) ? 1 : -1
+    rig.yaw = wall + 0.95 * aside
     // At the foot of it they see along it and a little out from it. With the wall behind the camera there would be no room for it.
-  } else if (walks(me)) rig.yaw = me.yaw + 1.75 * beside
+  } else if (walks(me)) rig.yaw = me.yaw + 1.75 * aside
   Object.assign(rig, { on: false, turn: 0, gather: 0 })
   Object.assign(rig.look, { yaw: 0, up: 0 })
 }
