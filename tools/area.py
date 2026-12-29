@@ -51,7 +51,7 @@ SETTINGS = dict(
     not_groomed=(),  # words in the names of runs that are closed for good or that nobody grooms
     forget=(),  # words to take out of the names of runs, such as races and sponsors
     wild=(),  # how hard the runs are, as the map says it, that count only if it also says that they are groomed, such as 'expert'
-    renamed={},  # other names for runs and lifts that are called after a business, a race or a brand, by the one on the map
+    renamed={},  # other names for runs, lifts and places that are called after a business, a race or a brand, by the one on the map
     renamed_runs={},  # the same for runs alone, where a lift keeps the name
     nameless=(),  # how the names begin that are none, such as those of timed stretches
     widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
@@ -1013,7 +1013,7 @@ def rail_to_snow(H, off, points):
 def find_stops():
     stops = {}
     for e in read('nodes'):
-        if tag(e, 'railway') in ('station', 'halt') and tag(e, 'name'):
+        if e['type'] == 'node' and tag(e, 'railway') in ('station', 'halt') and tag(e, 'name'):
             stops.setdefault(tag(e, 'name'), []).append(np.array(place(e['lat'], e['lon'])))
     return stops
 
@@ -1575,7 +1575,7 @@ def make():
     places, peaks = [], []
     for e in nodes:
         kind = tag(e, 'place') or tag(e, 'natural')
-        if kind not in ('village', 'hamlet', 'peak', 'saddle') or not tag(e, 'name'):
+        if e['type'] != 'node' or kind not in ('village', 'hamlet', 'peak', 'saddle') or not A.renamed.get(tag(e, 'name'), tag(e, 'name')):
             continue
         x, z = place(e['lat'], e['lon'])
         if not inside(np.array([[x, z]]), 20)[0]:
@@ -1586,12 +1586,12 @@ def make():
             peaks.append((x, z, y))
         else:
             y = float(at(H, x, z))
-        places.append(dict(name=tag(e, 'name'), kind=kind, x=one(x), y=one(y), z=one(z)))
+        places.append(dict(name=A.renamed.get(tag(e, 'name'), tag(e, 'name')), kind=kind, x=one(x), y=one(y), z=one(z)))
     for e in read('build'):
         if tag(e, 'building') in ('church', 'chapel') and tag(e, 'name'):
             x, z = next(shapes([e]))[0][0].mean(0)
             if inside(np.array([[x, z]]))[0]:
-                places.append(dict(name=tag(e, 'name'), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
+                places.append(dict(name=A.renamed.get(tag(e, 'name'), tag(e, 'name')), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
     for_the_model(S, np.vstack(list(planted.values())) if A.canopy else None)
     near, near_cover = far_grid(S, H, cover, peaks)
     write_far(near, near_cover, *rim_grid(near, near_cover))
