@@ -493,8 +493,11 @@ export function moves(pad, kind = 'ski') {
     { pages, turns, stick } = TRICKS,
     turn = (id, way, made) => row(id, turns[id], 'turn', way, worth({ ...base, ...made }), pad),
     held = (how) => SHAPES_OF[kind].flatMap((s, i) => (s?.how === how ? [row(`${how}-${i}`, [s.name, s.what], how, s.way, s.base, pad)] : [])),
-    [name, what] = turns.switch
+    [name, what] = turns.switch,
+    // No button goes with these two, only the way.
+    reach = (id, way) => ({ id, name: TRICKS.reach[id][0], what: TRICKS.reach[id][1], points: '', keys: WAYS[way], pad: [stick[way]], touch: [stick[way]] })
   return [
+    { ...pages.reach, moves: [reach('far', 'forward'), reach('near', 'back')] },
     {
       ...pages.turns,
       moves: [

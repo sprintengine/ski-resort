@@ -93,6 +93,8 @@ export const newSkier = (x, z, world, kind) => ({
   road: 0, // how much of a road there is under the skis, from 0 to 1
   trick: null, // what is being turned in the air, see `fly`
   kept: null, // which controls have been held since before this jump, and so mean nothing yet
+  reach: 0, // how far they spread out in the air to fly further, up to 1, or make themselves small to come down sooner, down to -1
+  dive: 0, // for how many seconds S has brought them down in this jump
   high: 0, // the most that there has been between them and the snow in this jump
   wobble: 0, // how unsteady a sketchy landing has left them, from 0 to 1
   tumble: 0, // how fast they were turning over when they crashed
@@ -270,8 +272,10 @@ function doomed(me, world) {
     dt = 0.05
   let { below } = me,
     ground = height(p.x, p.z)
+  // Whoever flies on gets as far as that takes them, but nobody is given up for coming down sooner, because they can still let go.
+  const g = G * Math.min(1, weight(me, v.length()))
   for (let t = 0; t < 12; t += dt) {
-    v.y -= G * dt
+    v.y -= g * dt
     v.multiplyScalar(1 - 0.0032 * v.length() * dt)
     p.addScaledVector(v, dt)
     const y = height(p.x, p.z)
@@ -289,7 +293,7 @@ function doomed(me, world) {
 export const leads = (me) => (me.fakie ? me.yaw + Math.PI : me.yaw)
 // Whoever is put somewhere else, or gets up, is in the middle of nothing.
 export const calm = (me) =>
-  Object.assign(me, { deep: 0, sink: 0, rise: 0, trick: null, kept: null, wobble: 0, tumble: 0, fakie: false, revert: false, turned: false, wish: -9 })
+  Object.assign(me, { deep: 0, sink: 0, rise: 0, trick: null, kept: null, reach: 0, dive: 0, wobble: 0, tumble: 0, fakie: false, revert: false, turned: false, wish: -9 })
 // Tricks. Space that is pressed afresh in the air gathers the body up, and the ways that are then asked for turn it over: back and
 // forward are flips, and left and right are spins. It goes on turning while Space is held, and opening out slows it down again.
 // `grab` takes hold of a ski and `shape` strikes a pose, and the way that is asked for says which. tricks.js knows them all.
@@ -362,6 +366,26 @@ function turnOver(a, { parts, slow, fast, least, carry }, way, on, busy, left, d
   a.rate += (want - a.rate) * ease(a.way ? 14 : 12, dt)
   a.at += a.rate * dt
 }
+// How far a jump goes. Without a trick button, forward spreads the body out on the air, which carries it further, and back makes it small,
+// which brings it down sooner. What has been held since the snow means nothing until it has been let go once, so every jump that nobody
+// steers goes as far as it always did. A trick needs the whole body, and what has steered one has to be let go as well.
+export const REACH_OF = { far: 0.28, near: 0.55, soon: 7 } // how much of its weight that takes away or adds, and how fast it comes
+const HUSH = 0.3 // for how long after the landing whoever has come down with S does not brake yet, so that it costs them no speed
+function reaches(me, { forward, back, tuck, grab, shape }, dt) {
+  const k = me.kept,
+    t = me.trick,
+    turning = t && (t.about || Math.abs(t.flip.rate) + Math.abs(t.spin.rate) > 0.5 || Math.abs(off(t.flip.at, TAU)) > 0.1),
+    busy = tuck || (grab && !k.grab) || (shape && !k.shape) || turning
+  k.far = forward && (k.far || !!busy)
+  k.near = back && (k.near || !!busy)
+  const want = busy ? 0 : forward && !k.far ? 1 : back && !k.near ? -1 : 0
+  me.dive = want < 0 ? me.dive + dt : back ? me.dive : 0
+  me.reach += (want - me.reach) * ease(REACH_OF.soon, dt)
+}
+// How heavy that makes them. The air only carries whoever is fast.
+const weight = ({ reach }, speed) => (reach > 0 ? 1 - REACH_OF.far * reach * smooth(3, 10, speed) : 1 - REACH_OF.near * reach)
+// How hard a landing feels. Whoever comes down sooner on purpose is ready for it, so it is never what makes them fall.
+const felt = (me, hit) => hit / Math.sqrt(Math.max(1, weight(me, 0)))
 const axis = () => ({ at: 0, rate: 0, way: 0, goal: 0, fast: 0 })
 function fly(me, input, world, dt, emit) {
   const { turn, forward, back, tuck, grab, shape, about } = input,
@@ -527,6 +551,7 @@ function floats(me, world, speed, dt, emit) {
 }
 // `input` holds turn (from -1 to 1, left is positive), forward, back, tuck and `quick`, which is what `tapped` answered. A
 // little turn is a carve, and more of it is a skid.
+// In the air forward flies further and back comes down sooner, see `reaches`.
 // `about` is a wish to turn half round in the air. `grab` and `shape` are what tricks.js explains.
 // `sprint` skates off as hard as they can. `face` is the way to turn the skis to while they push on without steering, and it is left
 // out where the run says which way to go.
@@ -540,7 +565,10 @@ export function step(me, input, world, dt, tell = () => {}) {
     quick = k.flicks ? input.quick : ''
   me.time += dt
   me.wobble = Math.max(0, me.wobble - dt / 0.9)
-  const { turn, forward, back, tuck } = input
+  // Back brings them down in the air and is no brake there, nor for a moment on the snow.
+  if (!input.back || (!me.air && me.time - me.landed > HUSH)) me.dive = 0
+  const { turn, forward, tuck } = input,
+    back = input.back && !(me.dive > 0.2 || (me.air && me.dive))
   const { p, v, since } = me
   since.side = Math.abs(turn) > 0.2 ? since.side + dt : 0
   since.forward = forward ? since.forward + dt : 0
@@ -645,7 +673,10 @@ export function step(me, input, world, dt, tell = () => {}) {
       back: me.since.back > EARLY,
       grab: input.grab,
       shape: input.shape,
+      far: forward,
+      near: input.back,
     }
+    if (!me.airTime) me.dive = 0 // the last jump is over
     const before = me.airTime,
       yaw = me.yaw
     me.airTime += dt
@@ -662,15 +693,17 @@ export function step(me, input, world, dt, tell = () => {}) {
       me.spin = turn * 1.6
       me.yaw += me.spin * dt
     }
+    reaches(me, input, dt)
     me.veered += me.yaw - yaw
     if (input.grab && !me.kept.grab) me.gripped = true
     me.over = me.flick = me.light = me.pace = 0
     me.sprint -= me.sprint * ease(6, dt)
     me.edge += (turn * 0.3 - me.edge) * ease(4, dt)
-    v.y -= G * dt
+    v.y -= G * weight(me, speed) * dt
     v.multiplyScalar(1 - (tuck ? 0.0012 : 0.0032) * speed * dt)
   } else {
     me.kept = null
+    me.reach = 0
     me.veered = 0
     me.hopped = false
     if (me.fakie && speed < SLOW) comeRound()
@@ -698,8 +731,8 @@ export function step(me, input, world, dt, tell = () => {}) {
     p.y = over[0]
     if (over[1].track) return emit('crash', Math.max(hit, speed * 0.6), 'track')
     if (hit > 0) {
-      if (hit > 12.5) return emit('crash', hit, 'fall')
-      const made = me.trick && judge(me.trick, me.yaw, v, hit)
+      if (felt(me, hit) > 12.5) return emit('crash', hit, 'fall')
+      const made = me.trick && judge(me.trick, me.yaw, v, felt(me, hit))
       if (made?.landing === 'crash') return emit('crash', Math.max(hit, speed * 0.6), 'trick')
       me.turned = !!(made && (made.flips || made.halves))
       v.addScaledVector(m, hit)
@@ -752,7 +785,8 @@ export function step(me, input, world, dt, tell = () => {}) {
     else if (p.y + (tuck ? 0.5 : 0) <= y) {
       p.y = y
       // Deep snow takes a landing more kindly, and lets you down into it.
-      if (hit > k.hard * mix(1, 1.2, me.deep)) return emit('crash', hit, 'fall')
+      const hard = felt(me, hit)
+      if (hard > k.hard * mix(1, 1.2, me.deep)) return emit('crash', hit, 'fall')
       me.rise -= hit * 0.3 * me.deep
       // The snow may come before they have turned right round, and then the tails swing over the rest of the way.
       const rest = me.trick?.about || 0
@@ -760,12 +794,12 @@ export function step(me, input, world, dt, tell = () => {}) {
         me.trick.spin.at += rest
         me.veered += rest
       }
-      const made = me.trick && judge(me.trick, me.yaw + rest, v, hit, me.piste < 0.5 && rocky(world, p.x, p.z))
+      const made = me.trick && judge(me.trick, me.yaw + rest, v, hard, me.piste < 0.5 && rocky(world, p.x, p.z))
       if (made?.landing === 'crash') return emit('crash', Math.max(hit, speed * 0.6), 'trick')
       const at = Math.hypot(v.x, v.z),
         aside = Math.abs(wrap(me.yaw + rest - Math.atan2(v.x, v.z)))
       // Whoever has steered themselves across the way that they fly catches an edge, unless they mean to stop like that.
-      if (!me.halt && !back && me.airTime > 0.5 && at > 7 && Math.abs(me.veered) > VEERED && Math.min(aside, Math.PI - aside) > EDGE)
+      if (!me.halt && !input.back && me.airTime > 0.5 && at > 7 && Math.abs(me.veered) > VEERED && Math.min(aside, Math.PI - aside) > EDGE)
         return emit('crash', Math.max(hit, speed * 0.6), 'edge')
       // Backwards they stay backwards, until they turn round in the air again. A bump on its own changes nothing.
       if (at <= SLOW) me.fakie = false
@@ -773,7 +807,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       v.addScaledVector(m, hit)
       // Knees that are only pulled up before the snow comes are ordinary skiing, and land as they always did.
       me.turned = !!(made && (made.flips || made.halves))
-      v.multiplyScalar(1 - clamp(hit * mix(0.018, 0.012, me.deep), 0, 0.25) * (me.turned && made.landing === 'clean' ? 0.4 : 1))
+      v.multiplyScalar(1 - clamp(hard * mix(0.018, 0.012, me.deep), 0, 0.25) * (me.turned && made.landing === 'clean' ? 0.4 : 1))
       me.air = false
       jumped(true, made ? landed(made) : 0)
       me.trick = null

@@ -56,6 +56,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Press forward and go faster | hold W when you are fast |
 | Crouch to soak up bumps, or tuck your knees in the air | hold space |
 | Jump, wherever you are, and speed up as well on the far side of a bump | let go of space |
+| Spread your skis in the air to fly further, or tuck to land sooner | hold W or S, once you are off the snow |
 | Turn round in the air to ski backwards, or to the front again | tap W twice |
 | Do a trick in the air | press space again, see [Tricks](#tricks) |
 | Move the camera | the mouse, or the arrow keys. Escape gives you the pointer back |
@@ -109,6 +110,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
+| Spread your skis in the air to fly further, or tuck to land sooner | the left stick up or down |
 | Turn round in the air to ski backwards, or to the front again | push the left stick up twice |
 | Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
 | Move the camera, or turn the globe and the model | the right stick, and the triggers bring them nearer |
@@ -333,6 +335,10 @@ Crouch, let go two to four metres before the lip of a jump, and press again in t
 | right | Right 180, 360, 540, 720 | Japan | Spread eagle |
 | back and to the side | Rodeo 540, cork 720 | Stalefish | Backscratcher |
 | forward and to the side | Misty 540 or 720 | Truck driver | Daffy |
+
+Without a button, forward and back choose how far you go. Hold forward and you spread out on the air and fly about a fifth further. Hold back and
+you tuck in and land about a fifth sooner, for a landing that you would have jumped over. A key that you have held since the snow does nothing until you
+press it again, so a jump that you leave alone is the same as ever.
 
 A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again if there is air
 for it. If you let go of a flip early you still come round, but more slowly, so begin early. A spin that you let go of may stop half way. While you hold a
