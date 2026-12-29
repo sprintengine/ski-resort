@@ -795,7 +795,7 @@ let playing = false, // until then the title or the model is in front
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0 },
   fov = 60
 // Puts on something else. Whoever is in the air or on the ground changes what they ride when they are back on their feet.
 const bodies = { [hero.kind]: hero } // one for each kind that has been ridden
@@ -810,7 +810,7 @@ function wear(next) {
     hero.visible = true // it may have been put away while it held the camera
     scene.add(hero)
     calm(me)
-    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, grab: 0, brake: 0, glance: 0 })
+    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, brake: 0, glance: 0 })
   }
   worn = next
   equip(me, hero.kind, worn.skis)
@@ -951,7 +951,7 @@ function heard(what, how, cause) {
     if (cause.landing === 'sketchy') puff(me.p, v, 30, 4)
   } else if (what === 'jump') {
     score.jump(how, cause)
-    const more = cause.landed && !lessons && score.hint(cause.air)
+    const more = cause.landed && !lessons && (score.hint(cause.air) || score.reachHint(cause.air))
     if (more) tell(more(input.how, pad.names))
   } else if (what === 'shot') faceShot(how, v)
   else if (what === 'pole') tread(0.35)
@@ -1168,7 +1168,7 @@ function put(x, z, yaw = 0, speed = 0) {
   clash.peace.came(clash.t)
   path = newTrail()
   me.v.set(speed * Math.sin(yaw), 0, speed * Math.cos(yaw))
-  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0, glance: 0 })
+  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, reach: 0, grab: 0, glance: 0 })
 }
 // Puts a skier down where they were when the page had to be loaded again.
 function goOn() {
@@ -1694,7 +1694,7 @@ function report(now) {
           (balls.mine.full && !doll ? BALL : 0) |
           (clash.mayFall() ? OPEN : 0) |
           (clash.mayBall() ? OPENBALL : 0) |
-          (me.plough > 0.35 && !doll && !ride && !wait && !rides?.on ? PLOUGH : 0) |
+          ((me.air ? me.reach > 0.35 : me.plough > 0.35) && !doll && !ride && !wait && !rides?.on ? PLOUGH : 0) |
           (ride || wait || rides?.on || me.trick || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
       ),
   )
@@ -1742,6 +1742,7 @@ function showFriends(now, dt) {
       f.v = (f.v || V()).lerp(pace(p.clone().sub(last), dt), ease(13, dt))
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.spread = (f.spread || 0) + ((flags & PLOUGH && !(flags & AIR) ? 0.8 : 0) - (f.spread || 0)) * ease(8, dt)
+      f.reach = (f.reach || 0) + ((flags & PLOUGH && flags & AIR && !(flags & TRICK) ? 1 : 0) - (f.reach || 0)) * ease(8, dt)
       const back = f.v.lengthSq() > 9 && f.v.x * Math.sin(yaw) + f.v.z * Math.cos(yaw) < 0
       f.glance = (f.glance || 0) + ((back && !(flags & (AIR | TRICK)) ? 1 : 0) - (f.glance || 0)) * ease(5, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
@@ -1780,6 +1781,7 @@ function showFriends(now, dt) {
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
                 spread: back ? -f.spread : f.spread,
+                reach: f.reach,
                 glance: f.glance < 0.01 ? 0 : f.glance,
                 brake: f.o.kind === 'board' ? clamp(Math.abs(Math.sin(f.skid)) * 1.5 - 0.7, 0, 1) : 0,
               },
@@ -3442,8 +3444,10 @@ function frame(now) {
     look.skid += (face - look.skid) * ease(me.flick ? 20 : me.fakie ? 4 : 8, dt)
     look.over += (Math.max(me.over, me.drive * (me.fakie ? 0.3 : 1)) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
+    look.reach += (Math.max(0, me.reach) * (1 - look.grab) - look.reach) * ease(14, dt)
+    if (me.reach > 0.7) score.reached()
     const crouch = clamp(
-      (me.tuck ? 0.95 : 0.2 + 0.42 * me.drive + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
+      (me.tuck ? 0.95 : me.reach < 0 ? mix(0.2, 0.95, -me.reach) : 0.2 + 0.42 * me.drive + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
         look.squash * 0.6 -
         (me.time - me.released < 0.25 ? 0.2 : 0) -
         0.25 * me.light -
@@ -3470,6 +3474,7 @@ function frame(now) {
     )
     hero.pose({
       arm: me.trick || look.grab > 0.02 ? undefined : balls.arm(),
+      reach: look.reach,
       grab: look.grab,
       grip: look.grip,
       crouch: look.crouch,

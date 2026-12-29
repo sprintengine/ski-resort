@@ -598,13 +598,21 @@ export const TRICKS = {
   tryKeys: 'Press <b>Space</b> again in the air and hold <b>S</b> to do a back flip',
   tryPad: 'Press <b>{button}</b> again in the air and pull the <b>stick down</b> to do a back flip',
   tryTouch: 'Press <b>Trick</b> in the air and pull the stick <b>down</b> to do a back flip',
+  // How to choose how far a jump goes, for players who have not found it yet.
+  reachKeys: 'In the air, hold <b>W</b> to fly further, or <b>S</b> to land sooner',
+  reachStick: 'In the air, push the stick <b>up</b> to fly further, or <b>down</b> to land sooner',
 
   // The page with all of them in the menu.
   pages: {
+    reach: { title: 'How far you jump', note: 'Press these after you leave the snow. They give no points, and they do not work during a trick.' },
     turns: { title: 'Flips and spins', note: 'Hold the button to keep turning, and let go before you land. Point your skis the way you are going, or you will fall.' },
     grabs: { title: 'Grabs', note: 'You can do a grab during a flip or a spin.' },
     shapes: { title: 'Poses', note: 'These are easiest on a big, straight jump.' },
     points: { title: 'Points', note: 'Each flip, spin, grab or pose in one jump multiplies your points, up to {most} times. If you fall, you get no points for that jump.' },
+  },
+  reach: {
+    far: ['Fly further', 'Spread your skis and lean forward.'],
+    near: ['Land sooner', 'Tuck in to come down faster.'],
   },
   turns: {
     'back-flip': ['Back flip', 'Turn over backwards.'],
