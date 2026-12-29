@@ -46,7 +46,8 @@ PARTS = dict(
     fuego=cut(-71.6, -64.6, -56.2, -53, 0.8),
     japan=cut(135.8, 144.4, 34.8, 45.4, 0.9),
     korea=cut(125.8, 131.2, 36, 46.4, 0.9),
-    kashmir=cut(71.8, 77, 31.8, 36.4, 0.8),
+    kashmir=cut(71.8, 78.6, 31.8, 37.6, 0.8),  # with K2
+    everest=cut(83.9, 89.9, 26, 30, 0.77),
     tianshan=cut(74.4, 79.8, 41.2, 45.2, 0.8),
     snowy=cut(144.4, 150.4, -38.9, -34.7, 0.6),
     southern=cut(166.4, 173, -46.6, -42, 0.6),
@@ -54,8 +55,9 @@ PARTS = dict(
     atlas=cut(-10.4, -5, 29.2, 33.2, 0.8),
     lesotho=cut(26.2, 31.2, -31, -26.8, 0.8),
 )
-# The hills there would hardly show between the Alps and the Rockies, so they stand higher than they are.
-TALLER = dict(ireland=2.6, fuego=1.9, japan=1.5, korea=1.9, snowy=1.6)
+# The hills there would hardly show between the Alps and the Rockies, so they stand higher than they are. The highest mountains
+# on earth would be needles, because globe.js squares the heights, so they are a little lower. They are still the highest.
+TALLER = dict(ireland=2.6, fuego=1.9, japan=1.5, korea=1.9, snowy=1.6, kashmir=0.77, everest=0.77)
 FRONTIERS = 'alps', 'andes'  # the maps on which the frontiers are drawn
 ISLE = (-23.9, -18.1, 43, 47, 480, 480)  # the island of Fresh Paint Mountain, which is on no map
 WORLD = (-180, 180, -90, 90, 3072, 1536)

@@ -4,6 +4,7 @@ A mountain made of brush strokes, and a day to ski it with your friends.
 
 First you choose a mountain on a painted globe, where gold shimmers over every place that you can ski. Press the Alps to come near to them, and
 then one of the places there. Drag to turn the globe, because Whistler is on the other side, and zoom with the wheel, two fingers or + and -.
+**Helicopter mountains** at the top shows the ones without lifts in place of the resorts, in the blue of a glacier.
 **All places** is a list of them, for whoever knows the name.
 Fresh Paint Mountain is on no map, so it has an island in the Atlantic. Press a mountain and you come down to it, with the names of the places
 where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
@@ -304,9 +305,13 @@ goes up and **Shift** comes down. On a gamepad that is the left stick and the tr
 whatever is in front of it by itself. Come down onto the snow anywhere to get out, or press **E** and it lands on the best snow below. When you stop
 well below the place that it brought you to, **E** calls it, and you fly from there. It needs open snow to land on. **M** in the air opens the model again.
 
-**Slieve Donard** has no lifts at all, so there the helicopter is the only way up. It is the Mourne Mountains in Northern Ireland under more
+Some mountains have no lifts and no runs at all, so the helicopter is the only way up. They are a group of their own on the globe.
+**Slieve Donard** is the Mourne Mountains in Northern Ireland under more
 snow than they have ever had, from Slieve Meelmore down to Newcastle and the Irish Sea. The coloured lines on its map are ways down that were
 worked out for the game between real places. Nobody grooms them, and nothing on the mountain marks them.
+
+**Mount Everest** has its summit, the South Col, Lhotse, the Western Cwm and the glaciers on both sides, and **K2** has Broad Peak across the glacier.
+The real faces are steeper in places than anybody could ski, so more snow lies on the ways down than there ever is. The rest is as steep as it is.
 
 ## Skis, a snowboard or a sledge
 

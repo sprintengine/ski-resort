@@ -174,6 +174,37 @@ const LIST = {
     { id: 'moon', need: { moon: true }, draw: 'moon' },
     { id: 'friend', need: see('friend', { air: true }), draw: 'jump', together: true },
   ],
+  everest: [
+    { id: 'everest', need: { peak: 'Mount Everest' }, draw: 'eiger' },
+    { id: 'everest-dawn', need: { peak: 'Mount Everest', hour: DAWN }, draw: 'eiger sun' },
+    { id: 'everest-evening', need: { peak: 'Mount Everest', hour: EVENING }, draw: 'eiger dusk' },
+    { id: 'lhotse', need: { peak: 'Lhotse' }, draw: 'wetterhorn' },
+    { id: 'nuptse', need: { peak: 'Nuptse' }, draw: 'silver' },
+    { id: 'changtse', need: { peak: 'Changtse' }, draw: 'tschuggen' },
+    { id: 'pumori', need: { peak: 'Pumori' }, draw: 'schilthorn' },
+    { id: 'both', need: { peak: ['Mount Everest', 'Lhotse'] }, draw: 'three' },
+    { id: 'dawn', need: { sun: true, hour: DAWN }, draw: 'three sun' },
+    { id: 'heli', need: see('helicopter'), draw: 'heli' },
+    { id: 'heli-evening', need: { ...see('helicopter'), hour: EVENING }, draw: 'heli dusk' },
+    { id: 'lights', need: { ...see('village', { id: 'gorak' }), hour: [17.3, 6] }, draw: 'lights' },
+    { id: 'moon', need: { moon: true }, draw: 'moon' },
+    { id: 'friend', need: see('friend', { air: true }), draw: 'jump', together: true },
+  ],
+  k2: [
+    { id: 'k2', need: { peak: 'K2' }, draw: 'eiger' },
+    { id: 'k2-dawn', need: { peak: 'K2', hour: DAWN }, draw: 'eiger sun' },
+    { id: 'k2-evening', need: { peak: 'K2', hour: EVENING }, draw: 'eiger dusk' },
+    { id: 'broad', need: { peak: 'Broad Peak' }, draw: 'wetterhorn' },
+    { id: 'broad-north', need: { peak: 'Broad Peak North' }, draw: 'silver' },
+    { id: 'angelus', need: { peak: 'Angelus' }, draw: 'schilthorn' },
+    { id: 'both', need: { peak: ['K2', 'Angelus'] }, draw: 'three' },
+    { id: 'dawn', need: { sun: true, hour: DAWN }, draw: 'three sun' },
+    { id: 'heli', need: see('helicopter'), draw: 'heli' },
+    { id: 'heli-evening', need: { ...see('helicopter'), hour: EVENING }, draw: 'heli dusk' },
+    { id: 'ibex', need: see('animal', { id: 'ibex' }), draw: 'ibex' },
+    { id: 'moon', need: { moon: true }, draw: 'moon' },
+    { id: 'friend', need: see('friend', { air: true }), draw: 'jump', together: true },
+  ],
 }
 // With their titles and hints, which are in text.js.
 const worded = (area, c) => {
@@ -197,6 +228,7 @@ export const SPOTS = {
   ],
   mayrhofen: [{ kind: 'village', id: 'mayrhofen', name: 'Mayrhofen', x: 5396, z: 393, y: 14, tall: 25, wide: 90, most: 3500 }],
   donard: [{ kind: 'village', id: 'newcastle', name: 'Newcastle', x: 3567, z: -4145, y: 14, tall: 25, wide: 90, most: 4500 }],
+  everest: [{ kind: 'village', id: 'gorak', name: 'Gorak Shep', x: -5324, z: 428, y: 5, tall: 10, wide: 40, most: 3000 }],
 }
 // The mountains that have a name in a photo, how much of each one you know it by in metres, and where the survey does not say it, where
 // it is and which area has it.
@@ -259,6 +291,15 @@ export const PEAKS = [
   { id: 'Slieve Bearnagh', name: 'Slieve Bearnagh', tall: 300 },
   { id: 'Slieve Binnian', name: 'Slieve Binnian', tall: 300 },
   { id: 'Slievelamagan', name: 'Slievelamagan', tall: 250 },
+  { id: 'Mount Everest', name: 'Mount Everest', tall: 1500 },
+  { id: 'Lhotse', name: 'Lhotse', tall: 1300 },
+  { id: 'Nuptse', name: 'Nuptse', tall: 1200 },
+  { id: 'Changtse', name: 'Changtse', tall: 900 },
+  { id: 'Pumori', name: 'Pumori', tall: 1100 },
+  { id: 'K2', name: 'K2', tall: 2000 },
+  { id: 'Broad Peak', name: 'Broad Peak', tall: 1500 },
+  { id: 'Broad Peak North', name: 'Broad Peak North', tall: 900 },
+  { id: 'Angelus', name: 'The Angelus', tall: 700 },
   { id: 'Madrisahorn', name: 'The Madrisahorn', tall: 700, x: 2242, z: -11906, area: 'davos' },
 ]
 // What the file of a mountain says about its own, see local.js. An hour is two numbers there, or one of these names. A page without words has

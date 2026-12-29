@@ -160,6 +160,36 @@ const LIST = {
     ],
     without: [],
   },
+  everest: {
+    spots: [
+      { id: 'balcony', x: 4609, z: 220 },
+      { id: 'step', x: 4521, z: -807 },
+      { id: 'geneva', x: 4275, z: 1206 },
+      { id: 'rongbuk', x: 2187, z: -3287 },
+      { id: 'lake', x: -5221, z: 231 },
+      { id: 'changri', x: -6402, z: -2650 },
+      { id: 'nup', x: 1147, z: 4414 },
+      { id: 'lhotse', x: 3115, z: 5190 },
+      { id: 'kongma', x: -3843, z: 5796 },
+      { id: 'lingtren', x: -3783, z: -3979 },
+    ],
+    without: [],
+  },
+  k2: {
+    spots: [
+      { id: 'west', x: -4367, z: -2594 },
+      { id: 'filippi', x: -3529, z: -938 },
+      { id: 'head', x: 4988, z: -6172 },
+      { id: 'north', x: -3722, z: -6316 },
+      { id: 'cirque', x: 4090, z: 1058 },
+      { id: 'falchan', x: 5313, z: 5676 },
+      { id: 'col', x: 3221, z: 3696 },
+      { id: 'angel', x: -3440, z: 1290 },
+      { id: 'savoia', x: -5349, z: 2902 },
+      { id: 'spur', x: 363, z: -1052 },
+    ],
+    without: [],
+  },
 }
 // With their names and what there is to say about them, which are in text.js.
 export const HIDDEN = Object.fromEntries(
