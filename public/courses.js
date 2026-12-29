@@ -85,6 +85,12 @@ export const COURSES = {
   donard: [
 
   ],
+  everest: [
+
+  ],
+  k2: [
+
+  ],
 }
 // `a` and `b` are the two beams, 30 m apart, and `w` is half of how wide they are.
 // prettier-ignore
@@ -141,6 +147,12 @@ export const TRAPS = {
     { id: 'madrisa', name: 'Madrisa', a: [4156, -9281.8], b: [4172.1, -9256.8], yaw: 0.57, w: 8, board: [4201.3, -9290.2, 2.68] },
   ],
   donard: [
+
+  ],
+  everest: [
+
+  ],
+  k2: [
 
   ],
 }
