@@ -17,7 +17,8 @@ export const RIDING = 1, // on the chairlift
   OPEN = 262144, // may be knocked over by others right now
   OPENBALL = 524288, // may be hit by a snowball right now
   PLOUGH = 1048576, // going down in a snowplough, and in the air spread out to fly further
-  FOOT = 2097152 // walking, with what they ride in their hands
+  FOOT = 2097152, // walking, with what they ride in their hands
+  ROPE = 4194304 // going down a wall on a rope. The numbers for how they crouch, lean and roll say where it is tied and how far off the wall they are
 // What they ride, by its number in KINDS of loadout.js.
 export const kindBits = (kind) => (kind === 1 ? BOARD : kind === 2 ? SLEDGE : 0)
 export const kindOf = (flags) => (flags & BOARD ? 1 : flags & SLEDGE ? 2 : 0)

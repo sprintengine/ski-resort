@@ -32,8 +32,8 @@ import { BUTTONS, KEYS } from './text.js'
 // that: E also chooses a station from a list. `touch` is the place of its button: `big`, `second` and `third` are
 // the thumbs, `top` is the small one in the corner, and what is under `menu` is only in there, so that the mountain has the screen to itself. `pad` has its buttons in each state of the skier, by the names that `read` in pads.js
 // gives them. `own` marks what the game can do by itself, without anybody adding it. The states are
-//   snow, foot (with their skis off), air, queue (for a lift), ride, fly (the helicopter), fallen, dead (over a cliff, or on the way), countdown (of a race) and photo.
-const ALL = 'snow foot air queue ride fly fallen countdown'.split(' ')
+//   snow, foot (with their skis off), rope (going down a wall on it), air, queue (for a lift), ride, fly (the helicopter), fallen, dead (over a cliff, or on the way), countdown (of a race) and photo.
+const ALL = 'snow foot rope air queue ride fly fallen countdown'.split(' ')
 const all = (button) => Object.fromEntries(ALL.map((s) => [s, button]))
 export const TABLE = {
   crouch: { own: true, code: 'Space', touch: 'big', icon: 'crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
@@ -43,6 +43,7 @@ export const TABLE = {
   skip: { own: true, code: 'KeyE', touch: 'big', icon: 'skip', pad: { ride: 'a x', countdown: 'a x' } },
   rise: { own: true, code: 'Space', touch: 'big', icon: 'top', pad: { fly: 'rt' } },
   sink: { own: true, code: 'ShiftLeft', touch: 'second', icon: 'sink', pad: { fly: 'lt' } },
+  bound: { own: true, code: 'Space', touch: 'big', icon: 'jump', pad: { rope: 'a' } },
   land: { own: true, code: 'KeyE', touch: 'third', icon: 'heli', pad: { fly: 'a x' } },
   leave: { code: 'KeyE', sends: 'Leave', touch: 'big', icon: 'leave', pad: { queue: 'b' } },
   use: { code: 'KeyE', touch: 'third', pad: { snow: 'x', foot: 'x' } },
@@ -59,7 +60,7 @@ export const TABLE = {
   photo: {
     code: 'KeyP',
     touch: 'menu',
-    pad: { snow: 'up', foot: 'up', ride: 'up', photo: 'up' },
+    pad: { snow: 'up', foot: 'up', rope: 'up', ride: 'up', photo: 'up' },
     icon: 'camera',
   },
   map: {
@@ -77,7 +78,7 @@ export const TABLE = {
     icon: 'menu',
   },
   mark: { code: 'KeyB', touch: 'menu', pad: { snow: 'down', foot: 'down' }, icon: 'game' },
-  retry: { code: 'KeyG', touch: 'third', pad: { snow: 'left', foot: 'left', air: 'left', fallen: 'x left' } },
+  retry: { code: 'KeyG', touch: 'third', pad: { snow: 'left', foot: 'left', rope: 'left', air: 'left', fallen: 'x left' } },
   slope: { code: 'KeyR', touch: 'menu', pad: {}, icon: 'runs' },
   records: { code: 'Tab', touch: 'menu', pad: {} }, // the browser owns Tab, so nobody can move it
   take: { own: true, code: 'Space', touch: 'big', pad: { photo: 'a' } },
@@ -192,6 +193,7 @@ export function offers({ mode, rise = false, kept = false, rock = false }) {
     put('take')
     put('close')
   } else if (mode === 'fly') ['rise', 'sink', 'land'].forEach((name) => put(name))
+  else if (mode === 'rope') put('bound')
   else if (mode === 'countdown' || mode === 'ride') put('skip')
   else if (mode === 'fallen') {
     if (rise) put('crouch', BUTTONS.up, 'jump')

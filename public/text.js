@@ -310,6 +310,7 @@ export const BUTTONS = {
   rise: 'Up',
   sink: 'Down',
   land: 'Land',
+  bound: 'Kick off',
   leave: 'Leave',
   use: 'Use',
   walk: 'Walk',
@@ -478,6 +479,15 @@ export const HINTS = {
   },
   stopToWalk: 'Stop first, and then press <b>X</b> to walk',
   noSnow: 'There is no snow here. Walk on until you are standing on snow.',
+  // On a rope, down a wall that is too steep to walk.
+  rope: {
+    keys: 'Hold <b>S</b> to go down and <b>W</b> to climb back up. Press <b>Space</b> to kick off from the rock.',
+    pad: 'Pull {lsDown} to go down and push {lsUp} to climb back up. Press {a} to kick off from the rock.',
+    touch: 'Pull the stick down to go down. Press Kick off to jump away from the rock.',
+  },
+  orWalk: ', or <b>X</b> to walk', // after "Press E to go down on a rope"
+  ropeEnds: 'That is all of the rope. You tie a new one here.',
+  ropeDown: 'You came down {m} m on the rope',
   train: 'You were hit by a train. Watch out for trains when you cross the railway.',
   rails: 'You tripped on the railway. Only cross it at a crossing.',
   retryInstead: 'Go back to a marker',
@@ -534,6 +544,8 @@ export const ACTIONS = {
   helicopterButton: 'Helicopter',
   slope: 'go back to the nearest slope', // when you are stuck
   slopeButton: 'Back to the slope',
+  abseil: 'go down on a rope',
+  abseilButton: 'Rope down',
   // The button that ends a walk, for each thing that people ride.
   rideOn: { ski: 'Skis on', board: 'Board on', sledge: 'Sledge on' },
 }

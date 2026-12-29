@@ -44,7 +44,7 @@ export function clashes(game) {
   const news = queued((m) => shared()?.tell(m))
   const shared = () => (game.net()?.can >= ALIKE ? game.net() : null),
     may = () => game.free() && !game.away() && mine.over(t) && !game.calm(me.p.x, me.p.z, CALM),
-    mayFall = () => settings.get('game.crash') === 'all' && !mine.still && may(),
+    mayFall = () => settings.get('game.crash') === 'all' && !mine.still && !me.rope && may(),
     mayBall = () => settings.get('game.snowballs') && may(),
     tellBrush = (who, much) => {
       if (t - (seen.get(who) ?? -9) < 0.6) return

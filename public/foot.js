@@ -39,7 +39,7 @@ export function takeOff(me) {
 }
 export const putOn = (me) => void (me.afoot = false)
 // Whatever takes somebody along finds them with their skis on.
-export const back = (me) => Object.assign(me, { afoot: false, foot: 0, poling: 0 })
+export const back = (me) => Object.assign(me, { afoot: false, foot: 0, poling: 0, rope: null })
 
 // Whether there is rock close by that is worth walking over: under them, or in the next metres ahead and down the hill.
 export function byRock(me, world) {
@@ -75,10 +75,9 @@ export function footing(world, x, z, yaw) {
   return least
 }
 
-// One step of the time. `go` is { yaw, much } for whoever wants to walk, or nothing, and `run` whether they are in a hurry. `emit` hears
-// of each foot that comes down, and of a crash as `step` in ski.js tells it.
-export function walk(me, { go, run }, world, dt, emit = () => {}) {
-  const { p, v } = me
+// Whoever has their boots on the ground does nothing that skis do. Only how deep they stand in the snow is left.
+export function settle(me, world, dt) {
+  const { p } = me
   me.time += dt
   Object.assign(me, { mode: 'glide', air: false, airTime: 0, tuck: false, charge: 0, plough: 0, sprint: 0, drive: 0, edge: 0, slide: 0, slip: 0, side: 0, drift: 0, over: 0 })
   Object.assign(me, { flick: 0, sharp: 0, tight: 0, light: 0, lost: 0, strain: 0, halt: 0, pace: 0, spin: 0, astern: false, bare: 0, below: 0, ground: null, ice: 0, slush: 0, rise: 0 })
@@ -86,6 +85,12 @@ export function walk(me, { go, run }, world, dt, emit = () => {}) {
   me.road = world.road?.(p.x, p.z) || 0
   me.deep += (deepAt(world, p.x, p.z) - me.deep) * ease(4, dt)
   me.sink += (sunk(me.deep, 0) * 0.6 - me.sink) * ease(4, dt)
+}
+// One step of the time. `go` is { yaw, much } for whoever wants to walk, or nothing, and `run` whether they are in a hurry. `emit` hears
+// of each foot that comes down, and of a crash as `step` in ski.js tells it.
+export function walk(me, { go, run }, world, dt, emit = () => {}) {
+  const { p, v } = me
+  settle(me, world, dt)
   me.foot = clamp(me.foot + (me.afoot ? dt : -dt) / GEAR, 0, 1)
 
   let speed = hypot(v.x, v.z)
