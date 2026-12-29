@@ -13,6 +13,7 @@ import { facts, lastTime, more, titles } from './picker.js'
 import { continents, land, many, regions } from './regions.js'
 import { bristles, sample, THICK } from './relief.js'
 import { grow, spread, touch } from './spread.js'
+import { signed } from './buttons.js'
 import { fill as filled, GLOBE } from './text.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -536,7 +537,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     wake()
   }
   function say(text) {
-    hint.textContent = text || ''
+    hint.innerHTML = text || ''
     hint.classList.toggle('on', !!text)
   }
   // Which region you are near to. A big one gives its names up from further away than a small one.
@@ -1344,7 +1345,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     show() {
       open = true
       size()
-      say(filled(GLOBE[pad.on ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'], pad.names))
+      say(pad.on ? signed(GLOBE.pad, pad.names) : GLOBE[matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'])
       // It comes round from the west, so that everybody sees that it turns.
       if (!calm.matches) Object.assign(view, { lon: home().lon - 75, lat: 30, z: 0 })
       fly(home(), 2.6, () => pad.on && aim())

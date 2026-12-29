@@ -44,11 +44,11 @@ export function tripCard({ facts, go, fly }) {
   }
 }
 
-// Nobody walks away from a cliff, but they may say where they come round. `choices` are [text, what it does], and the first of them is
+// Nobody walks away from a cliff, but they may say where they come round. `choices` are [text, what it does, its picture in glyphs.js], and the first of them is
 // for whoever only wants to ski on: it has the focus, so the space bar, Enter and the first button of a pad all take it. `more` is what
 // the other buttons of a pad do here, see `screen` in pads.js.
 export function after(title, choices, more = {}) {
-  const all = choices.map(([text, f]) => make('button', { type: 'button', textContent: text, onclick: f })),
+  const all = choices.map(([text, f, icon]) => make('button', { type: 'button', onclick: f }, icon && drawn(icon), text)),
     row = make('div', {}, ...all),
     el = make('div', { id: 'after' }, make('h2', { textContent: title }), row)
   el.setAttribute('role', 'dialog')

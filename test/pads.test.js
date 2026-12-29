@@ -50,12 +50,13 @@ test('a menu moves with the stick and with the cross', () => {
   assert.equal(way(read(made([0.3, 0, 0, 0]))), 0)
 })
 test('the words name the button that is on the pad', () => {
-  assert.equal(labels('DualSense Wireless Controller (Vendor: 054c Product: 0ce6)').act, 'Cross')
-  assert.equal(labels('Pro Controller (Vendor: 057e Product: 2009)').act, 'B')
+  assert.equal(labels('DualSense Wireless Controller (Vendor: 054c Product: 0ce6)').a, 'Cross')
+  assert.equal(labels('Pro Controller (Vendor: 057e Product: 2009)').a, 'B')
   assert.equal(labels('Pro Controller Extended Gamepad').x, 'Y')
   assert.equal(labels('Backbone One').y, 'Y')
+  assert.deepEqual(['DualSense', 'Pro Controller', 'Backbone One', ''].map((id) => labels(id).kind), ['playstation', 'nintendo', 'xbox', 'xbox'])
   assert.deepEqual([labels('DualSense').x, labels('DualSense').lb], ['Square', 'L1'])
-  assert.equal(labels('Xbox Wireless Controller').act, 'A')
+  assert.equal(labels('Xbox Wireless Controller').a, 'A')
   assert.deepEqual([labels('Xbox Wireless Controller').x, labels('Xbox Wireless Controller').rt], ['X', 'RT'])
 })
 test('the triggers zoom, one in and one out', () => {
