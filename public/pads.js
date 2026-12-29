@@ -56,6 +56,19 @@ export const updown = ({ x, y, held }) =>
   held.up ? -1 : held.down ? 1 : Math.abs(y) > 0.6 && Math.abs(y) >= Math.abs(x) ? Math.sign(y) : 0
 export const sideways = ({ x, y, held }) =>
   held.left ? -1 : held.right ? 1 : Math.abs(x) > 0.6 && Math.abs(x) > Math.abs(y) ? Math.sign(x) : 0
+// One push of the stick is one step in a menu. A thumb is never quite still, so a stick that only just counts would count again and again.
+// Once it has been pushed it has to come well back, or go clearly to another side, before it counts anew.
+export function pushes(out = 0.6, back = 0.35) {
+  let to = { x: 0, y: 0 }
+  return (x, y) => {
+    const along = x * to.x + y * to.y,
+      across = Math.abs(x * to.y) + Math.abs(y * to.x)
+    if (along > back && across < along * 1.3) return to
+    const side = Math.abs(x) > Math.abs(y),
+      far = side ? x : y
+    return (to = Math.abs(far) > out ? { x: side ? Math.sign(far) : 0, y: side ? 0 : Math.sign(far) } : { x: 0, y: 0 })
+  }
+}
 // Answers how often something that is held counts now: once, and after a moment again and again.
 export function repeater(first = 400, then = 90) {
   let held = 0,
@@ -83,6 +96,25 @@ export function toward(from, all, dx, dy) {
     if (on < 4 || off > on * 2) return
     // What stands in the same row or column comes before what is a little nearer but not in line.
     const far = off < 12 ? on * 0.6 : on + off * 2
+    if (far < near) [best, near] = [i, far]
+  })
+  return best
+}
+
+// The same for buttons of any width that stand in rows, each as [left, top, width, height]. Up and down goes to the next row and never
+// past one, and to the side stays in the row. Their middles say little: a long name has its middle far from that of a short one below it.
+export function nextRow(from, all, dx, dy) {
+  let best = -1,
+    near = Infinity
+  const [x, y, w, h] = from
+  all.forEach(([x2, y2, w2, h2], i) => {
+    const gapX = Math.max(x2 - x - w, x - x2 - w2),
+      gapY = Math.max(y2 - y - h, y - y2 - h2),
+      on = (x2 + w2 / 2 - x - w / 2) * dx + (y2 + h2 / 2 - y - h / 2) * dy
+    // It has to lie beyond where you are, and to the side also beside it.
+    if (on < 4 || (dx ? gapX < -4 || gapY > -4 : gapY < -4)) return
+    // Between two in the same row it is the one that is over or under where you are, and then the one that begins where this does.
+    const far = dx ? gapX + Math.abs(y2 - y) * 0.1 : gapY + Math.max(0, gapX) * 0.15 + Math.abs(x2 - x) * 0.01
     if (far < near) [best, near] = [i, far]
   })
   return best
@@ -117,7 +149,8 @@ input.names = pad.names
 //   pull      B is the same as pulling the stick back in play, which leaves a station
 //   back()    what B does, and close() what Menu does, which is the same as `back` when it is left out
 //   turn(by)  what LB and RB do, which is to go to the page before and the one after
-//   walk      the buttons stand all over the screen, so the stick goes to the nearest one that way, and not to the next one
+//   walk      the buttons stand all over the screen, so the stick goes to the nearest one that way, and not to the next one.
+//             With 'rows' they stand in rows and are of any width, and up and down goes from row to row.
 //   jump(x, y)   there are places on it besides the buttons, as on a map. The stick goes from one to the next, and back up to the
 //             buttons when there is none that way. The answer says whether there was one.
 //   look(x, y, nearer)   the right stick, and the triggers, on every frame, from -1 to 1
@@ -139,12 +172,14 @@ const front = () => {
 
 let was = {}, // the buttons that were down the last time
   moved = '', // the way that the stick was pushed
+  far = false, // whether it is pushed out on a map
   sprint = false,
   rim = 0, // when the stick reached its edge
   pressed = {}, // the codes of the buttons that are down
   running = false
 const nudge = repeater(),
   hop = repeater(420, 200),
+  push = pushes(),
   gone = []
 // Whoever wants to know that the pad which you are using has gone.
 pad.gone = (f) => void gone.push(f)
@@ -159,7 +194,8 @@ function drop() {
   front()?.roam?.(0, 0)
 }
 const wayOf = way // `work` has a way of its own
-function work(s, now, hit, fresh) {
+function work(s, pushed, hit, fresh) {
+  const now = { ...pushed, ...push(pushed.x, pushed.y) } // for what goes step by step
   const list = s.stops(),
     i = list.indexOf(document.activeElement),
     go = (o) => o?.focus({ preventScroll: true, focusVisible: true }),
@@ -167,15 +203,15 @@ function work(s, now, hit, fresh) {
   let way = '',
     there = i >= 0 // whether something is chosen
   // A pad that the browser does not know has no cross, so there the stick has to go on choosing.
-  const roams = s.roam && (now.known || !s.walk) && s.roam(now.x, now.y) !== false
+  const roams = s.roam && (now.known || !s.walk) && s.roam(pushed.x, pushed.y) !== false
   if (roams && !s.walk) {
     const to = (held.right || held.down ? 1 : 0) - (held.left || held.up ? 1 : 0)
     way = to ? String(to) : ''
     if (i >= 0 && to && way !== moved) go(list[(i + to + list.length) % list.length])
   } else if (s.jump) {
-    const far = Math.hypot(now.x, now.y) > 0.6,
-      x = (far && now.x) || (held.right ? 1 : 0) - (held.left ? 1 : 0),
-      y = (far && now.y) || (held.down ? 1 : 0) - (held.up ? 1 : 0),
+    far = Math.hypot(pushed.x, pushed.y) > (far ? 0.35 : 0.6)
+    const x = (far && pushed.x) || (held.right ? 1 : 0) - (held.left ? 1 : 0),
+      y = (far && pushed.y) || (held.down ? 1 : 0) - (held.up ? 1 : 0),
       goes = hop(x || y ? 10 + Math.round((Math.atan2(y, x) / Math.PI) * 4) : 0, performance.now()),
       to = wayOf(now)
     there ||= !!document.activeElement?.matches('.node')
@@ -189,16 +225,22 @@ function work(s, now, hit, fresh) {
       }
     } else if (i >= 0 && to && way !== moved) go(list[(i + to + list.length) % list.length])
   } else if (s.walk) {
-    const x = (held.right ? 1 : 0) - (held.left ? 1 : 0) || (!roams && Math.abs(now.x) > 0.6 ? now.x : 0),
-      y = (held.down ? 1 : 0) - (held.up ? 1 : 0) || (!roams && Math.abs(now.y) > 0.6 ? now.y : 0)
+    const x = (held.right ? 1 : 0) - (held.left ? 1 : 0) || (roams ? 0 : now.x),
+      y = (held.down ? 1 : 0) - (held.up ? 1 : 0) || (roams ? 0 : now.y)
     way = x || y ? (Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up') : ''
     if (i >= 0 && way && way !== moved) {
-      const mid = (o) => {
-          const b = o.getBoundingClientRect()
-          return [b.x + b.width / 2, b.y + b.height / 2]
+      const box = (o) => {
+          const { x, y, width, height } = o.getBoundingClientRect()
+          return [x, y, width, height]
         },
+        mid = (o) => {
+          const [x, y, w, h] = box(o)
+          return [x + w / 2, y + h / 2]
+        },
+        rows = s.walk === 'rows',
+        place = rows ? box : mid,
         [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[way]
-      go(list[toward(mid(list[i]), list.map(mid), dx, dy)])
+      go(list[(rows ? nextRow : toward)(place(list[i]), list.map(place), dx, dy)])
     }
   } else {
     const sides = list[i]?.adjust,

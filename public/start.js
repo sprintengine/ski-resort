@@ -113,8 +113,8 @@ const how = () =>
 // A game pad works everything before the game as well. It leaves out the name, which nobody can write with it.
 const buttonsOf = (o) => () => [...o.querySelectorAll('button:not(:disabled, .behind)')].filter((b) => !b.closest('[hidden]')),
   shown = (o) => () => !o.hidden && !o.inert
-pad.screen({ on: shown(title), stops: () => buttonsOf(title)().filter((b) => b.offsetParent && !b.closest('[inert]')), get back() { return back } })
-pad.screen({ on: () => glass.on, first: true, stops: () => [...document.querySelectorAll('#zoomed button')] })
+pad.screen({ on: shown(title), stops: () => buttonsOf(title)().filter((b) => b.offsetParent && !b.closest('[inert]')), walk: 'rows', get back() { return back } })
+pad.screen({ on: () => glass.on, first: true, stops: () => [...document.querySelectorAll('#zoomed button')], walk: 'rows' })
 let off = null // takes the model away from the pad
 
 // The title comes first, and the rest is fetched while it is being read.
