@@ -61,7 +61,9 @@ digits.
 ```
 
 - `area` is an entry of `public/areas.js`, without `size`, `cell` and `data`. `summit` is one of the `starts`.
-- `known` is a station or a place of `area.json` and how high it really is. A test holds the map against it.
+- `known` is a station or a place of `area.json` and how high it really is. A test holds the map against it. It has to be right to 4 m, or to `within` metres. A spot
+  that is not on the map has its `x` and `z` here.
+- `treeless` is for a resort above the last trees, or where none grow.
 - `courses` and `traps` have the shape of the lists in `tools/courses.js`, where `runs` are places in the list of `area.json`. Leave them out, and the
   tool lays out up to 8 runs and 4 traps by itself. An empty list means none.
 

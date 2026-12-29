@@ -49,6 +49,8 @@ def element(row, **tags):
     # What is written in other letters has an English name on the map as well, more often than not.
     if not latin(tags.get('name', '')):
         others = [tags.get('name:en'), dict(names.get('common') or []).get('en'), tags.get('int_name'), tags.get('name:ja_rm'), tags.get('name:ja-Latn'), tags.get('piste:name:en')]
+        # Some have it in two or three scripts, one after the other.
+        others.append(' '.join(w for w in tags['name'].split() if latin(w) and re.search('[a-z]', w)))
         tags['name'] = next((n for n in others if n and latin(n)), tags['name'])
     # The number of the element on the map, as in w29710303@20.
     ids = [s['record_id'] for s in row['sources'] or [] if s['dataset'] == 'OpenStreetMap' and s['record_id']]

@@ -71,6 +71,7 @@ export async function cliffs(id, folder) {
       lip = null,
       last = height(x, z)
     for (let d = 0; d < SIGNED + 120; d += STEP) {
+      if (![-8, 8].every((o) => chunk(x + o, z + o) && chunk(x + o, z - o))) return null // the end of the map
       const u = (height(x - 6, z) - height(x + 6, z)) / 12,
         v = (height(x, z - 6) - height(x, z + 6)) / 12
       ox = ox * 0.8 + u * 0.5
