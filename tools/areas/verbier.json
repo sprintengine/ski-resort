@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Verbier",
+  "where": "Valais, Switzerland",
+  "globe": [
+   7.32,
+   46.08
+  ],
+  "west": -7680,
+  "north": -7168,
+  "model": { "x": -7680, "z": -7168, "size": 14336, "wide": 15360, "turned": true },
+  "summit": "jumbo",
+  "peaks": [
+   { "name": "Rosablanche", "x": 6501, "z": 5184 },
+   { "name": "Mont Fort", "x": 3798, "z": 2854 },
+   { "name": "Le Parrain", "x": 6243, "z": 6809 },
+   { "name": "Bec des Etagnes", "x": 3646, "z": 1927 },
+   { "name": "Le Métailler", "x": 7074, "z": 362 }
+  ],
+  "starts": [
+   { "id": "jumbo", "name": "Jumbo", "x": 2442, "z": 2403, "yaw": 1.09 },
+   { "id": "pasay", "name": "Pasay", "x": -6718, "z": 5996, "yaw": -1.23 },
+   { "id": "les-chottes", "name": "Les Chottes", "x": 6480, "z": -4453, "yaw": 0.56 },
+   { "id": "savoleyres", "name": "Savoleyres", "x": -3784, "z": -1969, "yaw": 1.93 },
+   { "id": "prarion", "name": "Prarion", "x": 1225, "z": -6095, "yaw": -0.55 },
+   { "id": "medran", "name": "Médran", "x": -1282, "z": 1640, "yaw": -0.21 },
+   { "id": "chassoure", "name": "Chassoure", "x": 827, "z": 221, "yaw": 0.49 },
+   { "id": "lourtier", "name": "Lourtier", "x": -287, "z": 6219, "yaw": -1.37 },
+   { "id": "verbier", "name": "Verbier", "x": -2669, "z": 1376, "yaw": -0.98 },
+   { "id": "la-tzoumaz", "name": "La Tzoumaz", "x": -2658, "z": -4303, "yaw": 2.97 }
+  ]
+ },
+ "known": { "name": "Le Fou", "height": 2609 }
+}

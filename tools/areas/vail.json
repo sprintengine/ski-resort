@@ -1,0 +1,32 @@
+{
+ "area": {
+  "name": "Vail",
+  "where": "Colorado, USA",
+  "globe": [
+   -106.31,
+   39.57
+  ],
+  "west": -5120,
+  "north": -5120,
+  "model": { "x": -5120, "z": -5120, "size": 10240, "turned": true },
+  "summit": "battle-mountain",
+  "peaks": [
+   { "name": "Battle Mountain", "x": 1880, "z": 4398 },
+   { "name": "Vail Mountain", "x": -483, "z": -355 },
+   { "name": "Ptarmigan Point", "x": -2227, "z": 301 }
+  ],
+  "starts": [
+   { "id": "battle-mountain", "name": "Battle Mountain", "x": 1832, "z": 4376, "yaw": -3.01 },
+   { "id": "cascade-village", "name": "Cascade Village", "x": -3685, "z": -3182, "yaw": 1.16 },
+   { "id": "highline", "name": "Highline", "x": 1262, "z": -961, "yaw": -1.25 },
+   { "id": "sun-down", "name": "Sun Down", "x": -1706, "z": -233, "yaw": -2.66 },
+   { "id": "pete-s", "name": "Pete's", "x": 3618, "z": 3387, "yaw": -2.26 },
+   { "id": "orient", "name": "Orient", "x": 2471, "z": -223, "yaw": -0.96 },
+   { "id": "high-noon", "name": "High Noon", "x": -484, "z": -188, "yaw": 2.4 },
+   { "id": "vail-base", "name": "Vail base", "x": -4294, "z": -4027, "yaw": -0.26 },
+   { "id": "vail", "name": "Vail", "x": -3170, "z": -4463, "yaw": 2.47 },
+   { "id": "village-base", "name": "Village base", "x": -1913, "z": -4040, "yaw": -3.14 }
+  ]
+ },
+ "known": { "name": "Battle Mountain", "height": 3502 }
+}

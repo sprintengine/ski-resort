@@ -1,0 +1,315 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 1611,
+   "z": -1207
+  },
+  {
+   "kind": "deer",
+   "x": -188,
+   "z": 1722
+  },
+  {
+   "kind": "deer",
+   "x": -1696,
+   "z": 577
+  },
+  {
+   "kind": "deer",
+   "x": 1257,
+   "z": 753
+  },
+  {
+   "kind": "deer",
+   "x": 430,
+   "z": -259
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Wide Open",
+    "x": 645,
+    "z": -852
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Nez Perce Traverse",
+    "x": -449,
+    "z": 0
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Union Pass Traverse",
+    "x": -139,
+    "z": 1938
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Big Horn",
+    "x": 1647,
+    "z": -982
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Upper Hanna",
+    "x": 1395,
+    "z": -436
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside St John's",
+    "x": 1926,
+    "z": -37
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Rendezvous Trail",
+    "x": -1499,
+    "z": 1072
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Union Pass Connection",
+    "x": 800,
+    "z": 976
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside East Ridge Traverse",
+    "x": -1719,
+    "z": 106
+   }
+  ],
+  "without": [
+   "Shot 7@51,-1124"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "No-Name Peak"
+   },
+   "draw": "eiger",
+   "text": "No-Name Peak"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Rendezvous Mountain"
+   },
+   "draw": "schilthorn",
+   "text": "Rendezvous Mountain"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Apres Vous Mountain"
+   },
+   "draw": "wetterhorn",
+   "text": "Apres Vous Mountain"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Apres Vous Peak"
+   },
+   "draw": "tschuggen",
+   "text": "Apres Vous Peak"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "No-Name Peak",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "No-Name Peak in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Teton Village at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Teton Village",
+   "x": 1924,
+   "z": 692,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "No-Name Peak",
+   "name": "No-Name Peak",
+   "tall": 400
+  },
+  {
+   "id": "Rendezvous Mountain",
+   "name": "Rendezvous Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Apres Vous Mountain",
+   "name": "Apres Vous Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Apres Vous Peak",
+   "name": "Apres Vous Peak",
+   "tall": 400
+  }
+ ]
+}
