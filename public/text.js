@@ -131,7 +131,7 @@ export const SETTINGS = {
     'controls.photo': { label: 'Take a photo' },
     'controls.map': { label: 'Open the map' },
     'controls.mark': { label: 'Drop a marker' },
-    'controls.retry': { label: 'Go back to your marker' },
+    'controls.retry': { label: 'Go back to a marker' },
     'controls.slope': { label: 'Go back to the nearest slope' },
     'controls.mute': { label: 'Turn sound on or off' },
     'controls.voice': { label: 'Talk to nearby players' },
@@ -186,8 +186,7 @@ export const MENU = {
   backTo: 'Go back to {place}',
   slope: 'Back to the slope', // for when you are stuck
   mark: 'Drop a marker',
-  moveMark: 'Move your marker here',
-  retry: 'Back to your marker',
+  retry: 'Go back to a marker',
   walk: { ski: 'Take skis off and walk', board: 'Take board off and walk', sledge: 'Carry sledge and walk' },
   gotOff: 'where you got off', // the {place} when it has no name
   helicopter: 'Helicopter',
@@ -209,6 +208,15 @@ export const MENU = {
   mountains: 'Choose another mountain',
   credits: 'Credits',
   quit: 'Quit the game',
+}
+
+// The page that asks which marker to go back to. The last one that was dropped is at the top.
+export const MARKERS = {
+  name: 'Marker {n}',
+  higher: '{far} away, {up} m higher',
+  lower: '{far} away, {up} m lower',
+  level: '{far} away',
+  stay: 'Stay here',
 }
 
 // The page of the helicopter.
@@ -482,12 +490,12 @@ export const HINTS = {
   ropeDown: 'You came down {m} m on the rope',
   train: 'You were hit by a train. Watch out for trains when you cross the railway.',
   rails: 'You tripped on the railway. Only cross it at a crossing.',
-  retryInstead: 'Try again from your marker',
+  retryInstead: 'Go back to a marker',
   slopeInstead: 'Back to the slope',
   mapInstead: 'Choose on the map',
 
   // The marker that you drop to try a bit again.
-  marked: 'Marker dropped. Press <b>G</b> to come back here.',
+  marked: 'Marker {n} dropped. Press <b>G</b> to choose a marker to go back to.',
   markOnSnow: 'You can drop a marker when you are standing on the snow',
 
   // The helicopter.
