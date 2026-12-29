@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { AREAS } from '../public/areas.js'
 import { at, BEGINNER, course, EXPERT, LEVELS, past, person, populate, swerve } from '../public/crowd.js'
 import { readVillage, solids } from '../public/houses.js'
 import { coarse } from '../public/maps.js'
@@ -13,6 +12,7 @@ import { runOf } from '../public/stream.js'
 import { trace, unpackFar } from '../public/unpack.js'
 import { known } from '../public/ways.js'
 import { build, obstacles } from '../public/world.js'
+import { REAL } from './tested.js'
 
 const { cos, floor, hypot, min, sin } = Math
 const nearest = (line, x, z) => min(...line.map(([u, v]) => hypot(u - x, v - z)))
@@ -32,7 +32,7 @@ function through(folk, queues) {
   return [...new Set(out)]
 }
 
-for (const { id, data, stops } of AREAS.filter((a) => a.data && !a.hidden && !a.wild))
+for (const { id, data, stops } of REAL.filter((a) => !a.hidden && !a.wild))
   test(`in ${id} the queues keep off the runs, and nobody of the crowd skis through one`, async () => {
     const file = (name) => readFileSync(new URL(`../public/${data}${name}`, import.meta.url)),
       about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },

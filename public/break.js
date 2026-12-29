@@ -2,7 +2,7 @@
 // were. main.js lets the time pass, and nothing here knows about the skier.
 import * as clock from './clock.js'
 import { drawn } from './glyphs.js'
-import { eveningWords } from './night.js'
+import { eveningWords, goesOn } from './night.js'
 import { BREAK, fill } from './text.js'
 
 const ROUND = clock.DAY + clock.NIGHT,
@@ -34,7 +34,7 @@ export const breaks =
     const no = not()
     if (no) return [make('p', { textContent: no })]
     const notes = {
-        [BREAK.evening]: fill(BREAK.eveningNote, { open: eveningWords() }),
+        [BREAK.evening]: goesOn() ? fill(BREAK.eveningNote, { open: eveningWords() }) : `${eveningWords()}.`,
         [BREAK.tonight]: BREAK.tonightNote,
       },
       all = [],

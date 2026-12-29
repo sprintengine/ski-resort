@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { AREAS } from '../public/areas.js'
 import { EDGE, nearest, pieces, SIDE, SIZE, unpack, unpackFar } from '../public/unpack.js'
+import { about as small } from '../tools/resorts.js'
+import { REAL } from './tested.js'
 const WIDE = SIDE + 2 * EDGE,
-  // A station of each place, or a village or a summit where there is no railway, and how high it is.
+  // A station of each place, or a village or a summit where there is no railway, and how high it is. A resort with a small file says it there.
   KNOWN = { wengen: ['Kleine Scheidegg', 2061], stanton: ['St. Anton', 1301], whistler: ['Whistler Village', 675], valleys: ['Val Thorens', 2317], mayrhofen: ['Mayrhofen', 630], davos: ['Davos Platz', 1540], donard: ['Slieve Donard', 850] }
-for (const place of AREAS.filter((a) => a.data)) {
+for (const place of REAL) {
   const folder = new URL(`../public/${place.data}`, import.meta.url),
     area = JSON.parse(readFileSync(new URL('area.json', folder))),
     names = new Set(readdirSync(folder)),
@@ -18,7 +19,7 @@ for (const place of AREAS.filter((a) => a.data)) {
     some = Array.from({ length: 12 }, (_, i) => all[Math.floor(((i + 0.5) / 12) * all.length)])
   const named = (what) => `${place.name}: ${what}`
   test(named('every station stands on the ground, and the houses do too'), async () => {
-    const [known, high] = KNOWN[place.id]
+    const { name: known, height: high } = small(place.id)?.known || { name: KNOWN[place.id][0], height: KNOWN[place.id][1] }
     assert.ok(Math.abs([...area.rail.stations, ...area.places].find((s) => s.name === known).y + area.base - high) < 4)
     for (const { name, x, y, z } of area.rail.stations) {
       const chunk = await load(Math.floor((x - west) / SIZE), Math.floor((z - north) / SIZE))
