@@ -155,12 +155,14 @@ export function thumbs({ press, release }) {
 }
 
 // The words beside a round button, with the key that does the same. The key may change, so it is asked for whenever somebody points at it.
-export function tip(text, key) {
+// `sign` is the picture of a button of a pad instead, from buttons.js.
+export function tip(text, key, sign) {
   const o = document.createElement('span'),
     cap = document.createElement('kbd')
   o.className = 'tip'
   o.ariaHidden = 'true'
   o.append(text, ...(key ? [cap] : []))
+  if (sign) o.insertAdjacentHTML('beforeend', sign)
   if (key) queueMicrotask(() => ['pointerenter', 'focus'].forEach((on) => o.parentElement?.addEventListener(on, () => (cap.textContent = key()))))
   return o
 }

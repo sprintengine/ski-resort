@@ -34,16 +34,17 @@ export function read({ axes, buttons, mapping }) {
     held: Object.fromEntries(BUTTONS.map((name, i) => [name, (known || !i) && down(buttons[i])])),
   }
 }
-// What is written on the buttons. `act`, `flick` and `sprint` are the lowest one, the right one and the
-// left stick, short enough for a picture of it, which the lessons and the list of tricks name.
+// What is written on the buttons, and which `kind` of pad it is. buttons.js draws them.
 export function labels(id = '') {
   const { up, down, left, right } = KEYS.cross,
-    [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] = /playstation|dualshock|dualsense|054c/i.test(id)
-      ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
-      : /nintendo|joy-con|pro controller|057e/i.test(id)
-        ? ['B', 'A', 'Y', 'X', 'L', 'R', KEYS.leftStick, KEYS.rightStick, '−', '+', 'ZL', 'ZR']
-        : ['A', 'B', 'X', 'Y', 'LB', 'RB', KEYS.leftStick, KEYS.rightStick, 'View', 'Menu', 'LT', 'RT']
-  return { a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, up, down, left, right, act: a, flick: b, sprint: l3 !== KEYS.leftStick ? l3 : b === 'A' ? 'L stick' : 'LS' }
+    kind = /playstation|dualshock|dualsense|054c/i.test(id) ? 'playstation' : /nintendo|joy-con|pro controller|057e/i.test(id) ? 'nintendo' : 'xbox',
+    [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] =
+      kind === 'playstation'
+        ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
+        : kind === 'nintendo'
+          ? ['B', 'A', 'Y', 'X', 'L', 'R', KEYS.leftStick, KEYS.rightStick, '−', '+', 'ZL', 'ZR']
+          : ['A', 'B', 'X', 'Y', 'LB', 'RB', KEYS.leftStick, KEYS.rightStick, 'View', 'Menu', 'LT', 'RT']
+  return { kind, a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, up, down, left, right }
 }
 // Which way a menu is moved: back for up and left, and on for down and right.
 export function way({ x, y, held }) {
@@ -175,6 +176,7 @@ const front = () => {
 }
 
 let was = {}, // the buttons that were down the last time
+  crossed = false, // whether the cross was last used in the game itself
   moved = '', // the way that the stick was pushed
   far = false, // whether it is pushed out on a map
   sprint = false,
@@ -320,9 +322,16 @@ function poll() {
     hit = (k) => now.held[k] && !before[k],
     s = front()
   was = now.held
+  // What opened a list with the cross is still down in the next picture, and must not go through the list as well.
+  let seen = now
+  if (!s) crossed = true
+  else if (crossed) {
+    if (['up', 'down', 'left', 'right'].some((k) => now.held[k])) seen = { ...now, held: { ...now.held, up: false, down: false, left: false, right: false } }
+    else crossed = false
+  }
   if (s) {
     if (Object.keys(pressed).length || pad.x || pad.y || pad.forward || pad.back) drop()
-    work(s, now, hit, fresh)
+    work(s, seen, hit, fresh)
   } else if (pad.game) play(now, hit)
 }
 // A browser only tells of a pad once one of its buttons has been pressed.

@@ -4,6 +4,7 @@
 import { label, safe, stamp } from './keys.js'
 import { begin, finished, follow, lessonFor, LESSONS, words } from './lessons.js'
 import { stroke } from './strokes.js'
+import { mark, sign, signed } from './buttons.js'
 import { BUTTONS, MENU } from './text.js'
 
 const mix = (a, b, t) => a + (b - a) * t
@@ -313,10 +314,10 @@ function control(by, press, names) {
         return key(to, safe(text), text.length > 2 ? 'bar' : '')
       })
       .join('')
-  if (used.has('act')) return key('act', by === 'pad' ? names.act : BUTTONS.crouch, 'round')
-  if (used.has('flick')) return key('flick', names.flick, 'round')
-  if (used.has('dash')) return key('dash', names.sprint, 'round')
-  return '<i class="stick"><s></s></i>'
+  if (used.has('act')) return key('act', by === 'pad' ? mark('a', names) : BUTTONS.crouch, 'round')
+  if (used.has('flick')) return key('flick', mark('b', names), 'round')
+  if (used.has('dash')) return key('dash', sign('l3', names), 'round')
+  return `<i class="stick"><s>${by === 'pad' ? 'L' : ''}</s></i>`
 }
 // How far something is held at a moment. A stick takes longer to get there than a key does.
 const down = (p, t, soon) => swell(t, p.from, p.from + soon, p.until, p.until + soon)
@@ -344,7 +345,7 @@ export function card(lesson, by, names, still, kind = 'ski') {
       ${`<i class="ski ${kind}">${PICTURE[kind]}</i>`.repeat(all[0].skis.length)}
       ${score.poles && kind === 'ski' ? `<i class="pole">${pole}</i><i class="pole">${pole}</i>` : ''}
     </div>
-    <p role="status">${words(lesson, by)}</p></div>`
+    <p role="status">${by === 'pad' ? signed(words(lesson, by), names) : words(lesson, by)}</p></div>`
   const move = (e, look) => {
     if (!e) return
     const frame = (p) => {
@@ -468,7 +469,7 @@ export function teacher(end) {
     const off = document.createElement('button')
     off.className = 'off'
     off.ariaLabel = MENU.skipTutorial
-    off.innerHTML = `${by === 'pad' ? '<svg viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg>' : ''}<svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`
+    off.innerHTML = `${by === 'pad' ? sign('menu', names) : ''}<svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`
     // Picking up the mouse after a game pad draws the card again, so a click would come too late. The keyboard still clicks.
     off.onpointerdown = off.onclick = close
     now.o.append(off)
@@ -510,7 +511,7 @@ export function teacher(end) {
       if (phase === 'over') return close()
       const want =
         phase === 'show'
-          ? `${i} ${me.kind} ${by} ${by === 'pad' ? names.act + names.flick : by === 'keys' ? stamp() : ''}`
+          ? `${i} ${me.kind} ${by} ${by === 'pad' ? names.kind : by === 'keys' ? stamp() : ''}`
           : phase === 'cheer'
             ? `${i} cheer`
             : ''
