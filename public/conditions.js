@@ -1,9 +1,9 @@
 // What the snow is like today. It follows from the shared clock alone, so friends who ski together have the same snow. Nothing here draws
-// or makes a sound. `fresh` is how much new snow lies on everything, `hard` how far it has frozen, and `soft` how far the sun has melted it, all from 0 to 1.
+// or makes a sound. `fresh` is how much new snow lies on everything, `hard` how far it has frozen, and `soft` how far the sun has melted it to slush, all from 0 to 1.
 import { DAY, hourAt, NIGHT } from './clock.js'
 import { settings } from './settings.js'
 import { SNOW as WORDS } from './text.js'
-export { freeze } from './frost.js'
+export { freeze, thaw } from './frost.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 

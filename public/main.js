@@ -11,7 +11,7 @@ import { choice, EASED, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, shar
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
 import { breaks } from './break.js'
-import { freeze, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
+import { freeze, thaw, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
 import {
   calm,
   cliffAhead,
@@ -992,9 +992,10 @@ function trails(dt) {
   // Much of it is a lot to paint close to the eye.
   const less = quality.close ? 1 : 0.5,
     dug = clamp(me.sink / 0.35, 0, 1) // how far a turn has pressed them down into deep snow, which is when the most of it flies
+  // Slush is too heavy to hang in the air, and flies in lumps.
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
-  puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (bite * 170 + carve * 5)
+  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
+  puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -3044,6 +3045,9 @@ function weather(sec, dt) {
   // What has frozen is painted with the ground, which has to be painted again if that is not what it shows.
   if (Math.abs(U.freeze.value - world.freeze) > 0.05) flat.again()
   U.freeze.value = world.freeze
+  world.thaw = thaw(world.snow)
+  if (Math.abs(U.thaw.value - world.thaw) > 0.05) flat.again()
+  U.thaw.value = world.thaw
   flat.snow.combed = 1 - 0.75 * world.snow.fresh
 }
 const written = {}
@@ -3367,6 +3371,7 @@ function frame(now) {
       rise: me.rise,
       slip: me.slip,
       ice: me.ice,
+      slush: me.slush,
       lost: me.lost,
       hard: world.snow.hard,
       side: me.side,
