@@ -4,7 +4,6 @@
 import { until } from './clock.js'
 import { SNOW } from './conditions.js'
 import { apart, BEGIN, BUMPS, degrees, levels, LIMITS, RUNS, SHAPES, START as TOP, SURFACES, surfaceAt, tidy } from './slope.js'
-import { LOOKS } from './splash.js'
 import { fill } from './text.js'
 import { open } from './world.js'
 const { abs, max, min, round } = Math
@@ -12,13 +11,13 @@ const { abs, max, min, round } = Math
 // What it says is here and not in text.js, because none of it goes on the public site.
 export const TEST = {
   title: 'Test slope',
-  hint: 'Press <b>L</b> for the next kind of spray, <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
+  hint: 'Press <b>L</b> to change between the wall of paint and the old spray, <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
   change: 'Change',
   close: 'Close',
   again: 'Restart',
   menu: 'Change the test slope',
   // What stands in the panel while you ski.
-  now: { spray: 'Spray', surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
+  now: { spray: 'Spray', high: 'Snow thrown up', surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
   onIce: 'On ice',
   inSlush: 'In slush',
   beside: 'Beside the slope',
@@ -26,12 +25,9 @@ export const TEST = {
 
   spray: 'Spray',
   look: 'Kind',
-  looks: { powder: 'Powder (now)', mountain: 'Mountain paint', snow: 'White paint', jacket: 'Jacket paint', box: 'Paintbox' },
+  looks: { paint: 'Wall of paint', powder: 'As in the game' },
   next: 'Spray: {name}',
-  much: 'How much paint',
-  thick: 'How thick it is',
-  marks: 'Splats on the snow',
-  stay: { on: 'On', off: 'Off' },
+  much: 'Size of the wall',
 
   hill: 'Slope',
   slope: 'Steepness',
@@ -88,6 +84,7 @@ const KINDS = [...new Set(Object.values(SNOW).flatMap(Object.keys))], // fresh, 
   // The good snow of the game leaves it to the hour how much a run has been skied. Here the hour does nothing to the snow, so it is a groomed run.
   DAYS = Object.keys(SNOW).filter((name, i, all) => !all.slice(i + 1).some((other) => same(SNOW[name], SNOW[other]))),
   FASTEST = 100, // km/h to begin with
+  LOOKS = Object.keys(TEST.looks),
   HOURS = [8, 20.9]
 // What an address asks for, besides what slope.js knows. The snow is in percent there.
 function read(asked) {
@@ -102,9 +99,7 @@ function read(asked) {
     hour: number('hour', ...HOURS, 9.5),
     spray: {
       look: LOOKS.includes(asked.get('spray')) ? asked.get('spray') : LOOKS[0],
-      much: number('much', 10, 100, 70) / 100,
-      thick: number('thick', 50, 180, 100) / 100,
-      marks: asked.get('marks') !== 'off',
+      size: number('wall', 50, 200, 100) / 100,
     },
   }
 }
@@ -116,9 +111,7 @@ function write({ set, snow, speed, hour, spray }) {
   put('speed', speed, 0)
   put('hour', hour, 9.5)
   put('spray', spray.look, LOOKS[0])
-  put('much', round(spray.much * 100), 70)
-  put('thick', round(spray.thick * 100), 100)
-  put('marks', spray.marks ? 'on' : 'off', 'on')
+  put('wall', round(spray.size * 100), 100)
   history.replaceState(history.state, '', url)
 }
 
@@ -302,9 +295,7 @@ export async function testbed() {
     body.append(
       el('h3', { textContent: TEST.spray }),
       looks,
-      slider(TEST.much, [10, 100], 1, now.spray.much * 100, whole('%'), (v) => paintWith('much', v / 100), true),
-      slider(TEST.thick, [50, 180], 1, now.spray.thick * 100, whole('%'), (v) => paintWith('thick', v / 100), true),
-      choice(TEST.marks, TEST.stay, ['on', 'off'], now.spray.marks ? 'on' : 'off', (v) => paintWith('marks', v === 'on')),
+      slider(TEST.much, [50, 200], 5, now.spray.size * 100, whole('%'), (v) => paintWith('size', v / 100), true),
       el('h3', { textContent: TEST.hill }),
       slider(TEST.slope, LIMITS.slope, 1, set.slope, grade, hill('slope')),
       choice(TEST.shape, TEST.shapes, SHAPES, set.shape, hill('shape')),
@@ -367,7 +358,7 @@ export async function testbed() {
       return true
     }
     // For every picture. The numbers change a few times a second, or nobody could read them.
-    api.step = (dt, down) => {
+    api.step = (dt, down, high = 0) => {
       const v = me.v.length() * 3.6
       if (!api.open && !down) {
         if (v > 2) since += dt
@@ -378,6 +369,7 @@ export async function testbed() {
       const surface = surfaceAt(set, me.p.x),
         text = {
           spray: TEST.looks[now.spray.look],
+          high: now.spray.look === 'paint' ? `${round(high * 100)} cm` : '–',
           surface: me.ice > 0.5 ? TEST.onIce : me.slush > 0.5 ? TEST.inSlush : TEST.surfaces[surface] || TEST.beside,
           slope: `${round(degrees(height, me.p.x, me.p.z))}°`,
           speed: `${round(v)} km/h`,

@@ -539,12 +539,12 @@ and open <http://localhost:8080/?area=test>. **T** opens the panel, **R** starts
 - **Snow**: groomed, deep, slush, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or
   a number that is added there appears in the panel by itself. Give it a name in `TEST` of `public/testbed.js`.
 - **Run**: how fast you set off, and the time of day.
-- **Spray**: whether the snow flies as powder, as it does in the game, or like splashing paint, in which colours, how much of it there is, how
-  thick it is, and whether it leaves splats on the snow. **L** goes on to the next kind while you ski, and with a game pad it is in the pause menu.
-  `public/splash.js` makes the paint, and nothing but the test slope uses it.
+- **Spray**: whether the skis push up a wall of brush strokes or throw the powder of the game, and how big the wall is. **L** changes between the
+  two while you ski, and with a game pad it is in the pause menu. `public/bank.js` says how high the wall gets from the speed, the turn, the
+  skid and the snow, and `public/splash.js` paints it. Nothing but the test slope uses them.
 
 The panel shows the slope, the speed, how far the skis are on edge and how far they slide while you ski. The address always has what is chosen, so
-`?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill again, and `?area=test&surface=deep&spray=mountain` has paint in deep snow.
+`?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill again, and `?area=test&surface=deep&spray=powder` has the spray of the game in deep snow.
 
 `public/.assetsignore` keeps its files off the public site, and `areaOf` in `public/areas.js` knows it only on your own computer or network.
 
@@ -597,7 +597,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/daylight.js` has what the richest pictures do with the sun: paint that stands up from the canvas, beams in the haze, and shadows
   with the shape of what throws them. An address with `?area=home&sandbox` opens `public/sandbox.js`, where each of them can be switched on
   and off, and measured.
-- `public/testbed.js` is the panel of the test slope, `public/splash.js` is the paint that can fly there, `public/slope.js` makes its ground and `public/slopemaker.js` is the worker that does so.
+- `public/testbed.js` is the panel of the test slope, `public/splash.js` and `public/bank.js` are the wall of paint that the skis push up there, `public/slope.js` makes its ground and `public/slopemaker.js` is the worker that does so.
 - `public/fresco.js` paints the ground and the sky as one coat. The colours of the snow are worked out once,
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
   where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in

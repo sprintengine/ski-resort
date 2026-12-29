@@ -891,14 +891,14 @@ const rig = newRig(),
 const MOST = 3600,
   spray = paint.dabs(scene, MOST, 40),
   // On the test slope the snow can fly like paint instead.
-  splash = TEST ? (await import('./splash.js')).splash(scene, { world, asked: bed.spray, colours: () => worn.colours }) : null
+  splash = TEST ? (await import('./splash.js')).splash(scene, { world, asked: bed.spray, less: () => (quality.close ? 1 : 0.5) }) : null
 mine = paint.tracks(scene, 3200, 22)
 mine.limit(quality.tracks)
 let loose = false, // away from the runs, where you go the way that you look
   steers = 0 // which way you last steered
 // One bit of snow in the air. The `soft` ones are clouds, and the others flecks that fly on and fall. A `tone` near 0 is stone.
 function fling(p, d, size, life, soft, tone) {
-  if (splash?.on && !(tone < 0.3)) return soft ? undefined : splash.put(p, d, size)
+  if (soft && splash?.on) return // the wall of paint stands in for the clouds
   spray.put(p, d, size, life, soft ? 1 : 0, tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25))
 }
 function puff(p, v, n, spread, size = 1, life = 1) {
@@ -917,7 +917,7 @@ function puff(p, v, n, spread, size = 1, life = 1) {
 function drift(dt) {
   spray.seen.value.set(me.p.x, me.p.y + 1.1, me.p.z)
   spray.step(dt)
-  splash?.step(dt, me.p)
+  splash?.step(dt)
 }
 let dead = 0
 function heard(what, how, cause) {
@@ -931,6 +931,7 @@ function heard(what, how, cause) {
   } else if (what === 'crash') {
     const bumped = cause === 'body' || cause === 'ball' // by somebody, and there is snow in the air already
     if (!bumped) puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
+    if (splash?.on && !bumped) splash.land(me.p, V(0, 0, 0), 0.6 * v.length(), me)
     thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world, false, me.tumble, bumped ? clamp((how - 6) / 14, 0, 1) : 0)
     me.v.set(0, 0, 0)
@@ -942,6 +943,7 @@ function heard(what, how, cause) {
     if (cause === 'track') doll.over = { x: v.x, z: v.z }
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
+    if (splash?.on) splash.land(me.p, me.v, how, me)
     look.squash = clamp(how / 9, 0, 1)
     tread(clamp(how / 9, 0.25, 1))
     if (how > 5) thud(how / 40)
@@ -1030,6 +1032,7 @@ function boom(dt) {
 // A turn in deep snow throws it up over the tips, past the head and into the camera.
 function faceShot(much, v) {
   tread(0.5 * much)
+  if (splash?.on) return
   const ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
     any = () => Math.random() - 0.5,
     n = (quality.close ? 70 : 30) * much
@@ -1042,8 +1045,7 @@ function faceShot(much, v) {
         .clone()
         .multiplyScalar(0.65 + 0.35 * Math.random())
         .add(V(any() * 5, 2.6 + 3 * Math.random() * much, any() * 5))
-    if (splash?.on) splash.put(from, d, 0.03 + 0.06 * Math.random())
-    else spray.put(from, d, i % 5 ? 0.3 + 0.35 * Math.random() : 0.4 + 0.3 * Math.random(), 0.6 + 0.6 * Math.random(), i % 5 ? 2 : 1, Math.random())
+    spray.put(from, d, i % 5 ? 0.3 + 0.35 * Math.random() : 0.4 + 0.3 * Math.random(), 0.6 + 0.6 * Math.random(), i % 5 ? 2 : 1, Math.random())
   }
 }
 // Powder. It leaves the skis in two sheets, one to each side, which fold outwards like the wave at the bow of a boat. In a turn nearly all of it
@@ -1103,7 +1105,7 @@ function trails(dt) {
     dug = clamp(me.sink / 0.35, 0, 1) // how far a turn has pressed them down into deep snow, which is when the most of it flies
   // Slush is too heavy to hang in the air, and flies in lumps.
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  if (splash?.on) splash.skis(dt, { p: me.p, v: me.v, speed, deep, ice: me.ice, fast, front: ahead, right, way, turn: clamp(carve * 1.3 + bite, 0, 1), less })
+  if (splash?.on) splash.skis(dt, { p: me.p, v: me.v, speed, front: ahead, right, slide: Math.max(me.side, 0.26 * me.plough * speed), both: me.plough > 0.4, way, snow: me })
   else {
     flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
     puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
@@ -3900,7 +3902,7 @@ function frame(now) {
   if (!playing) return // a test can ask for frames before play begins
   if (heli.hands) write('#speed', !settings.get('game.speed') ? '' : `${Math.round(heli.hands.speed * 3.6)}<small>km/h</small>`)
   else write('#speed', !settings.get('game.speed') || heli.on || ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
-  bed?.step(dt, !!doll || waits())
+  bed?.step(dt, !!doll || waits(), splash?.high)
   // A moment to say what has been discovered: on the snow and in nobody's way.
   if (!TEST) trek.step(
     dt,
@@ -4139,7 +4141,6 @@ function draw(still) {
   icefall?.(cam.position)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
-  splash?.draw(gl, cam)
   paths.lifts(inflow?.list, outflow?.list)
   old.draw(cam, snowTime)
   flat.draw(cam) // it paints those shadows
@@ -4251,6 +4252,7 @@ window.G = {
   friends,
   begin,
   heard,
+  splash,
   seconds,
   look,
   score,
