@@ -19,7 +19,7 @@ export function blocks(world, column, row) {
         k2 = (k * 971) % 1,
         x = column * PLOT + (i + k) * APART,
         z = row * PLOT + (j + k2) * APART
-      if (k2 < 0.2 || world.piste(x, z) > 0.02 || !rocky(world, x, z)) continue
+      if (k2 < 0.2 || world.piste(x, z) > 0.02 || !rocky(world, x, z) || (world.fluted && !world.stone?.(x, z))) continue // no block lies on a wall of snow
       const size = 0.3 + 1.7 * ((k * 313) % 1) ** 2, // most of them are small
         [a, b, c] = world.normal(x, z),
         deep = size * 0.35 // a third of it is under the snow

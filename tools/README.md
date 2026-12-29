@@ -27,7 +27,7 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    in `public/areas.js` itself.
 7. **Put the trees and the streams where they are**, for an area in Switzerland, with `python3 -I tools/scenery.py fetch <area> <folder>` and then `make` in place of
    `fetch`. See below. It has to be done again after every time that the area has been made.
-   For an area with a glacier in `tools/glacier.js`, run `node tools/glacier.js <area>` now. See below.
+   For an area with a glacier in `tools/glacier.js`, run `node tools/glacier.js <area>` now. For Everest, run `node tools/ridge.js everest`. See below.
 8. **Fetch the real buildings** with `python3 -I tools/area.py buildings <area> <folder>`. It takes about a minute and needs pyarrow and shapely. It
    does not need what `make` has made, and only has to be done again to get a newer map. `flat` in the settings names the places where flat
    roofs are usual, such as a town of apartment blocks. See below.
@@ -214,6 +214,13 @@ them, out to 260 km and with the bend of the earth. The land up to where that be
 `node tools/drops.js` finds where the helicopter lands on all the other mountains, and writes `public/drops/<area>.js` for each. It takes level snow near a
 named top or pass, away from the lifts and the runs, and only if there is a way down from there beside the runs that is not too steep.
 Run it again after the map of a place has changed.
+
+## A sharp ridge
+
+`node tools/ridge.js everest` makes the last 1,200 m of the ridge of Everest as sharp as it is. The survey has a height every 30 m, and a ridge that is a few metres wide becomes a
+round hill in it. The tool cuts the Kangshung side into a wall with flutes, makes the other side a steep slope that can be skied, and writes the edges with overhanging
+snow into `area.json`, as `cornices`. It changes the chunks, `far.bin` and `rock.bin`, and refuses to do it twice. To change its numbers, take the files of an area that has just been
+made, or the ones from before the ridge, and give their folder: `node tools/ridge.js everest <folder>`.
 
 ## A glacier
 

@@ -23,6 +23,7 @@ const here = area(),
   facts = E.survey(here, { runs: downs, places: spots, planned, hidden: HIDDEN[id] }),
   { cos, hypot, max, min, sin } = Math
 if (bare) world.bare = bare
+world.fluted = here.fluted
 world.stone = stone({ ...world, piste: () => 0 }, drifts(), true)
 
 // The heights above the sea that everybody knows.
