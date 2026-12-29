@@ -4,8 +4,8 @@ They were trimmed, made mono and levelled for the game. None of them is slowed d
 - `glide.mp3` comes from [Snowboard Slide Loop 02](https://freesound.org/people/Nox_Sound/sounds/612664/) by Nox_Sound.
 - `powder.mp3` comes from [Snowboard Slide Loop 03](https://freesound.org/people/Nox_Sound/sounds/612663/) by Nox_Sound.
 - `carve.mp3` joins twelve turns from [Alpine ski POV](https://freesound.org/people/Lydmakeren/sounds/567839/) by Lydmakeren.
-- `ice.mp3` is made from the same recording as `carve.mp3`, [Alpine ski POV](https://freesound.org/people/Lydmakeren/sounds/567839/) by Lydmakeren.
-  Its hiss is harder and higher, and it is cut into the chatter of an edge that finds no hold. It is no recording of ice.
+- `slush.mp3` is made from the same recording as `carve.mp3`, [Alpine ski POV](https://freesound.org/people/Lydmakeren/sounds/567839/) by Lydmakeren.
+  Its hiss is cut into short bursts. It is no recording of slush. The scraping on ice is no recording either: `public/scrape.js` makes it.
 - `step.mp3` holds eight steps from [Mountain Boots, Snow Walk](https://freesound.org/people/Nox_Sound/sounds/613849/) by Nox_Sound.
 - `fall.mp3` holds four falls from [Body falls in hard snow](https://freesound.org/people/craigsmith/sounds/675895/) by craigsmith.
 - `wind.mp3` comes from [Mountain wind, heavy strong gusts, Swiss Alps](https://freesound.org/people/kyles/sounds/454092/) by kyles.

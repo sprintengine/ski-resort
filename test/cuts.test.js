@@ -56,3 +56,14 @@ test('two changes in a row blink once and end at the last one', () => {
   assert.equal(c.dark, 0)
   assert.equal(c.key, 'skier')
 })
+
+test('where it never glides, it goes dark even for a view that looks the same way', () => {
+  const c = newCuts()
+  let dark = 0
+  for (let i = 0; i < 120; i++) {
+    cross(c, i < 60 ? 'near' : 'cabin', shot(0), body, 1 / 60, false, false)
+    dark = Math.max(dark, c.dark)
+    assert.notEqual(c.how, 'glide')
+  }
+  assert.equal(dark, 1)
+})
