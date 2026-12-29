@@ -463,6 +463,8 @@ export function worth(made) {
     held = made.held.reduce((sum, { shape, time }) => sum + SHAPES_OF[made.kind || 'ski'][shape].base + 30 * Math.min(2, time), 0)
   return Math.round(((turns * (f && h && made.off ? 1.3 : 1) + held) * timesOf(made)) / 5) * 5
 }
+// What is left of it after the landing, because a rough one takes half.
+export const pointsOf = (made) => Math.round((worth(made) * (made.landing === 'clean' ? 1 : 0.5)) / 5) * 5
 
 // The list for the players, as data, so that a page can show it. `pad` is what is written on the buttons of the pad in use.
 const WAYS = {

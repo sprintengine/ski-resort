@@ -11,7 +11,7 @@ const HOLD = 400 // milliseconds. Whoever holds the key for longer than this wan
 export function value(c, v) {
   if (low(c)) return clockOf(v)
   if (c === 'jump') return `${v.toFixed(1)} m`
-  if (c === 'trick') return fill(RECORDS.points, { n: Math.round(v).toLocaleString('en') })
+  if (c === 'trick' || c.startsWith('tricks:')) return fill(RECORDS.points, { n: Math.round(v).toLocaleString('en') })
   return `${(v * 3.6).toFixed(1)} km/h`
 }
 const make = (tag, props = {}, ...inside) => {
@@ -19,7 +19,7 @@ const make = (tag, props = {}, ...inside) => {
   o.append(...inside)
   return o
 }
-const HEADS = { run: RECORDS.runs, trap: RECORDS.traps, '': RECORDS.everywhere }
+const HEADS = { run: RECORDS.runs, tricks: RECORDS.tricks, trap: RECORDS.traps, '': RECORDS.everywhere }
 
 // `records` is records.js, `where()` is [x, z] of the skier, and `closed` is called when it goes.
 export function ledger(area, { records, where = () => [0, 0], closed = () => {} }) {
@@ -36,7 +36,7 @@ export function ledger(area, { records, where = () => [0, 0], closed = () => {} 
     const [x, z] = where(),
       far = (o) => Math.hypot(o.at[0] - x, o.at[1] - z),
       kind = (o) => (o.c.includes(':') ? o.c.split(':')[0] : '')
-    return ['', 'run', 'trap'].map((k) => ({ k, list: all.filter((o) => kind(o) === k).sort((a, b) => (k ? far(a) - far(b) : 0)) }))
+    return ['', 'run', 'tricks', 'trap'].map((k) => ({ k, list: all.filter((o) => kind(o) === k).sort((a, b) => (k ? far(a) - far(b) : 0)) }))
   }
   let order = []
   const line = (o) => {

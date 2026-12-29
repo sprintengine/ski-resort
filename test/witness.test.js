@@ -4,7 +4,7 @@ import { beam } from '../public/course.js'
 import { COURSES, TRAPS, VERSION } from '../public/courses.js'
 import { AIR, FALLEN, RIDING, TRICK } from '../public/flags.js'
 import { nameOf, worth } from '../public/tricks.js'
-import { tidy, Witness } from '../witness.js'
+import { dearest, tidy, Witness } from '../witness.js'
 
 const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 // Skis from gate to gate at one speed, and reports it as a game does: 15 times a second, with a delay that changes and is now and then
@@ -147,4 +147,35 @@ test('a trick keeps the names of whatever it was done on', () => {
   assert.equal(nameOf(tidy({ ...made, kind: 'board' })), 'Indy grab')
   assert.equal(nameOf(tidy({ ...made, kind: 'sledge' })), nameOf({ ...made, kind: 'sledge' }))
   for (const kind of ['constructor', '__proto__', 7, {}]) assert.equal(nameOf(tidy({ ...made, kind })), 'Safety grab')
+})
+
+test('the points of a trick run have to fit with the jumps that were seen on it', () => {
+  const [, c] = all.find(([, c]) => c.id === 'lauberhorn'),
+    id = 'tricks:lauberhorn',
+    // A jump of 1.2 seconds in the middle of the run, `flags` is what the last report of it says.
+    jumps = (flags) => {
+      const w = new Witness('wengen'),
+        hear = w.hear.bind(w)
+      let from = 0
+      w.hear = (t, s) => {
+        from ||= t + 20
+        hear(t, [...s.slice(0, 9), t > from && t < from + 1.2 ? AIR | TRICK : t >= from + 1.2 && t < from + 1.4 ? flags : 0])
+      }
+      return { w, ...ski(w, c.gates) }
+    },
+    flip = worth({ flips: 1, halves: 0, off: false, held: [{ shape: 1, time: 0.5 }] })
+  let { w, now } = jumps(0)
+  assert.equal(w.doubt(now, id, 1e6, VERSION), 'points')
+  assert.equal(w.doubt(now, id, flip, VERSION + 1), 'version')
+  assert.equal(w.doubt(now, id, flip, VERSION), '')
+  assert.equal(w.doubt(now, id, flip, VERSION), 'unseen', 'one run counts once')
+  ;({ w, now } = jumps(FALLEN))
+  assert.equal(w.doubt(now, id, flip, VERSION), 'points', 'they fell')
+  assert.equal(new Witness('wengen').doubt(10, id, flip, VERSION), 'unseen')
+  for (const [air, made] of [
+    [0.6, { flips: 1, halves: 0, held: [] }],
+    [1.9, { flips: 2, halves: 2, off: true, held: [1, 2].map((shape) => ({ shape, time: 0.5 })) }],
+    [2, { flips: 0, halves: 7, held: [{ shape: 7, time: 1.5 }] }],
+  ])
+    assert.ok(dearest(air) > worth(made), `${air}`)
 })

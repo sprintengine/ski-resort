@@ -876,6 +876,7 @@
     #race b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
     #race time { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.4em; text-align: right }
     #race small { grid-column: 1 / -1; text-align: center; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.85 }
+    #race small.open { color: #ffd257; opacity: 1 }
     #race small.split { font-size: 22px; font-weight: 700; opacity: 1 }
     .ahead { color: #8ff0a4 }
     .behind { color: #ffab8f }
@@ -891,7 +892,14 @@
     #result time { font-size: 58px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums }
     #result span { font-weight: 600 }
     #result ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; font-variant-numeric: tabular-nums }
-    #result ol:empty, #result small:empty { display: none }
+    #result ol:empty, #result ul:empty, #result small:empty { display: none }
+    #result.tricks time { font-size: 44px }
+    .goals { display: grid; gap: 3px; justify-content: start; margin: 8px 0 0; padding: 0; list-style: none; font-size: 16px; font-weight: 600; text-align: left }
+    .goals li::before { content: '☆'; display: inline-block; width: 1.4em; font-family: system-ui, sans-serif; opacity: 0.6 }
+    .goals .done::before { content: '★'; color: #ffd257; opacity: 1 }
+    .goals .new { color: #ffd257 }
+    #talk .goals { position: relative; margin-top: 12px; font-size: 18px }
+    #talk .goals .done::before { color: #d9480f }
     #result small { font-size: 15px; max-width: 24em; color: #ffd257 }
     #news { position: fixed; left: 50%; top: 22px; translate: -50% -140%; display: grid; justify-items: center; padding: 9px 26px 11px; max-width: 80vw; background: linear-gradient(100deg, #1b1850f2, #12103aee 45%, #17144af2); border-radius: 14px 18px 12px 20px / 18px 12px 20px 14px; pointer-events: none; text-align: center; transition: translate 0.35s cubic-bezier(0.4, 0, 1, 1), opacity 0.35s; opacity: 0; line-height: 1.2 }
     #news.on { translate: -50% 0; opacity: 1; transition: translate 0.4s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s }
@@ -1138,7 +1146,7 @@
   <div id="told" class="unseen" role="status"></div>
   <div id="say" role="status"></div>
   <div id="grand" aria-hidden="true"><b></b><span></span></div>
-  <div id="result" role="status" hidden><b></b><time></time><span></span><ol></ol><small></small></div>
+  <div id="result" role="status" hidden><b></b><time></time><span></span><ol></ol><ul class="goals"></ul><small></small></div>
   <div id="flash"></div>
   <div id="thumbs" hidden>
     <div id="steer"><div id="stick"><i></i></div></div>

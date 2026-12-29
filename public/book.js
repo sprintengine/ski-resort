@@ -10,6 +10,8 @@ export const dayOf = (now) => new Date(now).toLocaleDateString('sv', { timeZone:
 
 // What there are records of. A run is won by the lowest number, and everything else by the highest.
 export const low = (c) => c.startsWith('run:')
+// What is skied from a sign to its finish, on time or for tricks.
+export const onCourse = (c) => /^(run|tricks):/.test(c)
 export function categories(area) {
   return [
     { c: 'jump', title: RECORDS.jump },
@@ -17,6 +19,7 @@ export function categories(area) {
     { c: 'trick', title: RECORDS.trick },
     ...(TRAPS[area] || []).map((t) => ({ c: `trap:${t.id}`, title: fill(RECORDS.trap, { name: t.name }), at: t.a })),
     ...(COURSES[area] || []).map((o) => ({ c: `run:${o.id}`, title: o.name, at: o.gates[0], colour: o.colour })),
+    ...(COURSES[area] || []).map((o) => ({ c: `tricks:${o.id}`, title: o.name, at: o.gates[0], colour: o.colour })),
   ]
 }
 const better = (c, a, b) => (low(c) ? a < b : a > b)
@@ -30,7 +33,7 @@ export class Book {
     this.all = d.all && typeof d.all === 'object' ? d.all : {}
     this.day = d.day && typeof d.day === 'object' ? d.day : { date: '', lists: {} }
   }
-  name = (c) => (low(c) ? `${c}@${VERSION}` : c)
+  name = (c) => (onCourse(c) ? `${c}@${VERSION}` : c)
   turn(now) {
     const date = dayOf(now)
     if (this.day.date !== date) this.day = { date, lists: {} }

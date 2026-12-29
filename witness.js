@@ -4,13 +4,21 @@
 import { AIR, ELSEWHERE, FALLEN, QUEUE, RIDING, TRICK } from './public/flags.js'
 import { COURSES, TRAPS, VERSION } from './public/courses.js'
 import { beam, through } from './public/course.js'
-import { SHAPES_OF, worth } from './public/tricks.js'
+import { MOST, SHAPES_OF, worth } from './public/tricks.js'
 
 const FAST = 60, // metres a second, which nobody reaches
   HOP = 8, // metres more than that between two reports, because they do not come at an even pace
   QUIET = 3, // seconds without a report, after which nobody has seen the rest
   AGE = 12 // seconds for which it remembers a jump, a trap or a fast second
 const CARRIED = RIDING | ELSEWHERE | QUEUE
+
+// The most that somebody can make of a jump of so many seconds: as many turns as there is time for, all on a slant, with grabs.
+export function dearest(air) {
+  const turns = (air + 0.3) / 0.55,
+    round = Math.max(120 * turns, 40 * turns * (1 + turns)),
+    grabs = Math.min(MOST, 1 + air / 0.25)
+  return (round * 1.3 + grabs * 60 + 30 * (air + 0.3)) * MOST
+}
 
 export class Witness {
   constructor(area) {
@@ -26,6 +34,7 @@ export class Witness {
     // of another, and nobody here knows which of them the player means.
     this.runs = new Map()
     this.done = new Map() // and the time of each that they came to the end of
+    this.most = new Map() // the most points that their jumps on it can have been worth: { points, end }
     this.air = null
     this.jumps = []
     this.fast = [] // the best second in each second
@@ -42,9 +51,9 @@ export class Witness {
     const dt = t - was.t,
       d = Math.hypot(x - was.x, z - was.z)
     if (flags & CARRIED || dt > QUIET || d > HOP + FAST * Math.max(0.066, dt)) {
-      const done = this.done // whoever has finished may take a lift before the answer comes
+      const { done, most } = this // whoever has finished may take a lift before the answer comes
       this.forget()
-      this.done = done
+      Object.assign(this, { done, most })
       this.last = { t, x, z }
       return
     }
@@ -69,12 +78,13 @@ export class Witness {
       if (f === false) this.runs.delete(id)
       else if (f !== null && ++run.next === run.course.gates.length) {
         this.done.set(id, was.t + dt * f - run.from)
+        this.most.set(id, { points: run.points, end: t })
         this.runs.delete(id)
       }
     }
     for (const course of this.courses) {
       const f = cross(course.gates[0])
-      if (typeof f === 'number') this.runs.set(course.id, { course, next: 1, from: was.t + dt * f })
+      if (typeof f === 'number') this.runs.set(course.id, { course, next: 1, from: was.t + dt * f, points: 0 })
     }
   }
   flight(t, was, flags) {
@@ -86,6 +96,12 @@ export class Witness {
         a = this.air
       this.air = null
       this.jumps.push({ t, long: Math.hypot(x - a.x, z - a.z), air: t - a.t, trick: a.trick, fell: !!(flags & FALLEN) })
+      if (a.trick && !(flags & FALLEN)) {
+        const points = dearest(t - a.t)
+        for (const run of this.runs.values()) run.points += points
+        // A trick that was begun before the finish counts as well.
+        for (const o of this.most.values()) if (t - o.end < 5) o.points += points
+      }
     } else if (flags & FALLEN) for (const j of this.jumps) if (t - j.t < 1.5) j.fell = true
     this.jumps = this.jumps.filter((j) => t - j.t < AGE)
   }
@@ -111,6 +127,14 @@ export class Witness {
       if (!seen) return 'unseen'
       if (Math.abs(v - seen) > Math.max(1.5, seen * 0.01) || v < course.floor * 0.6) return 'time'
       this.done.delete(id) // one run is one time
+      return ''
+    }
+    if (kind === 'tricks') {
+      if (!this.courses.some((o) => o.id === id)) return 'what'
+      if (ver !== VERSION) return 'version'
+      if (!this.done.has(id)) return 'unseen'
+      if (v > this.most.get(id).points) return 'points'
+      this.done.delete(id)
       return ''
     }
     if (kind === 'trap') {

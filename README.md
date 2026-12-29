@@ -86,7 +86,7 @@ faces down the run.
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
 where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
-something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Race at the sign of a timed run. The small button in the corner opens the menu, which has
+something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Start run at the sign of a timed run. The small button in the corner opens the menu, which has
 everything else: the map, the camera, where two fingers zoom, and the other views.
 
 Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
@@ -350,11 +350,18 @@ keys, and the menu shows those of what you ride.
 
 ## Timed runs and records
 
-Beside the top of many runs stands a sign that says Timed run. Stop at it, or ski past it slowly, and press E. You are brought to the start, and after
-three, two, one the clock runs. E goes past the countdown. Ski between the two flags of every gate until you are under the banner. The time is
+Beside the top of many runs stands a sign that says Timed run. Stop at it, or ski past it slowly, and press E. A card shows the goals of the run and
+asks whether you want a timed run or a trick run. You are brought to the start, and after three, two, one the clock runs. E goes past the countdown. Ski between the two flags of every gate until you are under the banner. The time is
 shown on the way at some of the gates, with how far you are ahead of your best run or behind it. The run is over if you miss a gate, leave
 the run, stand still for too long, or take a lift. A fall only costs time. For a few seconds after the end E starts the same run again,
 and the menu can give one up.
+
+Every timed run has three goals, each with a star: two times to beat, and to finish without a fall. You need not reach them all at once. The first
+time is for whoever skis well, and the second for whoever hardly brakes. `public/goals.js` works them out from the length of the run and how steep
+it is. The stars are on the sign as well, once you have a time.
+
+On a trick run the points count and not the time. Whatever you land waits until you ski through the next gate, and then it is yours. If you fall
+before that, it is lost. The same trick again is worth half as much each time, so do different ones. A trick that you begin before the finish still counts.
 
 A pale skier shows your best run while you race. The settings can put them away.
 

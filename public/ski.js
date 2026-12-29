@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { pieces } from './along.js'
 import { SKIS } from './skis.js'
-import { shapeFor, tally, timesOf, worth } from './tricks.js'
+import { pointsOf, shapeFor, tally, timesOf, worth } from './tricks.js'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
@@ -799,7 +799,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       v.multiplyScalar(0.8)
       me.wobble = 1
     }
-    const points = Math.round((worth(made) * (clean ? 1 : 0.5)) / 5) * 5
+    const points = pointsOf(made)
     emit('trick', points, { ...made, times: timesOf(made) })
     return points
   }
