@@ -296,7 +296,7 @@ export const RUN = 1.1,
   BITS = 1024,
   LAMP = 1.9
 export const runOf = (bits) => RUN + (bits / BITS) * 0.3
-// `leads` is from facts.json, see tools/facts.js.
+// `leads` is from facts/<id>.json, see tools/facts.js.
 function strokes(blocks, b, sky, { per, runs, lifts, rails, trees, houses }, leads = []) {
   const paint = pot(blocks, sky),
     area = 4 * b.half * b.deep,
@@ -537,7 +537,7 @@ export function carve(maps, tall, facts = {}) {
     table: table(blocks),
     mountains: blocks.map((b, i) => {
       const sky = skies(blocks, b)
-      return { surface: carved(blocks, b, sky), strokes: strokes(blocks, b, sky, maps[i], facts[b.id]?.leads), fields: b.fields }
+      return { surface: carved(blocks, b, sky), strokes: strokes(blocks, b, sky, maps[i], facts.leads), fields: b.fields }
     }),
   }
 }
@@ -551,7 +551,7 @@ async function answer({ id, tall, lights, text }) {
   }
   // Without the facts the model only loses that.
   const facts = lights
-      ? await fetch('facts.json')
+      ? await fetch(`facts/${id}.json`)
           .then((r) => (r.ok ? r.json() : {}))
           .catch(() => ({}))
       : {},

@@ -5,7 +5,8 @@ globalThis.location ??= new URL('http://x/')
 const { AREAS } = await import('../public/areas.js'),
   { offBlock, onBlock } = await import('../public/carve.js'),
   { alight, called, downhill, steep } = await import('../public/land.js'),
-  { chunks, openArea } = await import('../tools/open.js')
+  { chunks, openArea } = await import('../tools/open.js'),
+  { REAL } = await import('./tested.js')
 const { abs, hypot } = Math
 
 test('it stays where it was asked to if the snow is level', () => {
@@ -42,7 +43,7 @@ test('a spot of the model and its place on the map belong together', () => {
     assert.ok(hypot(p.x - q.x, p.z - q.z) < 1e-6, id)
   }
 })
-for (const a of AREAS.filter((a) => a.data))
+for (const a of REAL)
   test(`it comes to the summits of ${a.name}`, async () => {
     const open = await openArea(a.id),
       { about } = open,

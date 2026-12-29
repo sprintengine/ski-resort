@@ -1,5 +1,5 @@
 // The places where you can ski. One is loaded for each time that the page is, so it is chosen before main.js is. The servers read
-// this list too, so it knows nothing about the page and loads nothing but text.js.
+// this list too, so it knows nothing about the page and loads nothing but text.js and resorts.js.
 // `size` is how many heights lie along each side of the ground that is kept ready, and `cell` is how many metres lie between
 // two of them. A place with `data` is bigger than that. Its ground is fetched from there in pieces, as you come near them, and
 // column 0 and row 0 of them begin at `west` and `north`. Trains go to its `stops` from every station.
@@ -10,6 +10,9 @@
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
 // Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
+// An `extra` one has a file of its own with what there is to find there, see local.js. The resorts after these come from resorts.js, which
+// a tool writes. Everything in this list is loaded for every mountain, so whatever only one of them needs belongs into local.js.
+import { RESORTS } from './resorts.js'
 import { MAP } from './text.js'
 
 export const AREAS = [
@@ -205,6 +208,7 @@ export const AREAS = [
       { id: 'meelmore', name: 'Slieve Meelmore', x: -3750, z: -1972, yaw: -2.6 },
     ],
   },
+  ...RESORTS,
 ]
 // The test slope, see testbed.js. It is not a mountain, so it is not on the list: only an address with ?area=test leads there, and nobody
 // can meet anybody on it. It is for whoever works on the game, on their own computer, so the public site neither has its files nor knows it.

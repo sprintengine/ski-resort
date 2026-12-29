@@ -19,7 +19,8 @@ export const STAMPS = [
 export const stampsOf = (area, filled) => {
   const all = needed(area),
     n = all.filter((c) => filled(c.id)).length
-  return STAMPS.map((s) => ({ ...s, need: Math.min(s.at, all.length), n, has: n >= Math.min(s.at, all.length) }))
+  // A mountain that has no pages has no stamps for them.
+  return !all.length ? [] : STAMPS.map((s) => ({ ...s, need: Math.min(s.at, all.length), n, has: n >= Math.min(s.at, all.length) }))
 }
 
 // `about()` lists what is near you and moves, `places(x, z)` names a place, `runs` are those of the world, `survey` has the summits and

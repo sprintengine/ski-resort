@@ -1,9 +1,8 @@
 // Rides every lift and every train of a real place, from the queue to skiing away at the other end.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import './here.js'
 import { LIFTS } from '../public/text.js'
-// Only one place can be loaded at a time, so each of the others has a file of its own that names it and then loads this one.
-globalThis.location ??= new URL('http://x/?area=wengen')
 // Just enough of a page for the names of the stations.
 let names = []
 const element = () => ({
@@ -138,7 +137,7 @@ test('whoever comes up behind you in a queue waits there, and does not walk thro
       }
       api.drop()
     }
-  assert.ok(many > 1000, `${many}`)
+  assert.ok(many > (1000 / 12) * Math.min(12, planned.lifts.filter((l) => l.loop).length), `${many}`)
 })
 test('nothing on the map is too near its edge, and a lift that stands twice in the survey is there once', () => {
   assert.deepEqual(planned.without, [])
@@ -315,7 +314,7 @@ test('every train goes where you choose, within a few seconds, however long you 
     }
 })
 test('you can always leave a platform, also after you have chosen, and the train that was called leaves too', TRAIN, async () => {
-  const s = stations.find((s) => s.name === stops[1])
+  const s = (stations.find((s) => s.name === stops[1]) || stations[0])
   await bring(...mouth(s.lane))
   let t = noon
   while (!needed(planned.trains.due(s.i, t))) t++
@@ -340,7 +339,7 @@ test('you can always leave a platform, also after you have chosen, and the train
   assert.equal(api.hum, quiet.hum)
 })
 test('whoever leaves a platform and goes back in gets the train that they had called, and not a second one', TRAIN, async () => {
-  const s = stations.find((s) => s.name === stops[1])
+  const s = (stations.find((s) => s.name === stops[1]) || stations[0])
   await bring(...mouth(s.lane))
   let t = noon
   while (!needed(planned.trains.due(s.i, t))) t++
@@ -383,7 +382,7 @@ test('nobody gets on when nothing leaves any more, and whoever waits then can sk
   if (cable) assert.ok(gone(cable, DAY + 60) && !gone(cable, noon) && TRIPS > 1)
 })
 test('when the ground at the other end does not come, you are back where you left', TRAIN, async () => {
-  const s = stations.find((s) => s.name === stops[1]),
+  const s = (stations.find((s) => s.name === stops[1]) || stations[0]),
     lift = planned.lifts.find((l) => l.loop)
   let asked = 0
   const r = open(async (x, z) => {
