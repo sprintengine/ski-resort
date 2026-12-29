@@ -22,21 +22,59 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    `<folder>/osm/nodes.json` has the names, and the tracks in `valley.json` have the numbers for `refs`.
 5. **Make it** with `python3 -I tools/area.py make <area> <folder>`. It takes two minutes and says a lot. Read all of it, because it is
    where most mistakes can be seen. The next part says what to look for.
-6. **Tell the game** in `public/areas.js`. `west` and `north` are in `area.json`. Give it `hidden: true` until it is ready for everybody, so
-   that only an address with `?area=<area>` finds it.
+6. **Tell the game** in `tools/areas/<area>.json`, as in the next part, and run `node tools/resorts.js`. `west` and `north` are in `area.json`. Give
+   it `hidden: true` until it is ready for everybody, so that only an address with `?area=<area>` finds it. The older areas are written down
+   in `public/areas.js` itself.
 7. **Put the trees and the streams where they are**, for an area in Switzerland, with `python3 -I tools/scenery.py fetch <area> <folder>` and then `make` in place of
    `fetch`. See below. It has to be done again after every time that the area has been made.
 8. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
    that the area has been made:
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
 9. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
-   while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in `public/areas.js`.
-   Say where it is on the globe with `globe` in `public/areas.js`, as its longitude and latitude.
-10. **Choose the places to start**, and the timed runs and speed traps in `tools/courses.js`, which go by the place of a run in the list of
-   `area.json`. Then run `node tools/courses.js` and `node tools/facts.js`.
-11. **Give it people and things to find**: `people.js`, `jobs.js`, `hidden.js`, `challenges.js` and `HERDS` in `wildlife.js`, all in `public`.
-12. **Build its snow parks**, if the real place has any, with `node tools/parks.js <area>`. See [Snow parks](#snow-parks). It has to be done again after every time that the area has been made.
+   while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in the small file.
+   Say where it is on the globe with `globe` there, as its longitude and latitude, and then run `python3 -I tools/globe.py places`,
+   which needs no downloads.
+10. **Choose the places to start**, and the timed runs and speed traps if the ones that the tool finds are not good enough. Then run
+   `node tools/courses.js <area> && node tools/drops.js <area> && node tools/facts.js <area>`.
+11. **Give it things to find** in `public/<area>/extra.json`, as in the next part, and run `node tools/without.js <area>` and
+   `node tools/resorts.js`. A plain resort needs none of it. People and jobs go into `people.js` and `jobs.js` in `public`, pubs into `pubs.js` and
+   lit runs into `night.js`.
+12. **Build its snow parks**, if the real place has any, with `node tools/parks.js <area>`. See [Snow parks](#snow-parks). It has to be done again after every time that
+   the area has been made.
 13. **Check the area**, as below.
+
+## The small file of a resort
+
+`tools/areas/<area>.json` is all that has to be written by hand for a plain resort. Only the tools read it. The name of the area is made of small letters and
+digits.
+
+```json
+{
+  "area": {
+    "name": "Vail", "where": "Colorado, USA", "globe": [-106.36, 39.62], "west": -5120, "north": -5120,
+    "model": { "x": -5120, "z": -5120, "size": 10240, "turned": true },
+    "summit": "top", "peaks": [{ "name": "Vail Mountain", "x": 0, "z": 0 }],
+    "starts": [{ "id": "top", "name": "Eagle's Nest", "x": 10, "z": 20, "yaw": 0.5 }]
+  },
+  "known": { "name": "Vail Mountain", "height": 3527 },
+  "courses": [{ "id": "born-free", "name": "Born Free", "runs": [12, 14] }],
+  "traps": [{ "id": "born-free", "name": "Born Free", "runs": [12], "at": 560 }]
+}
+```
+
+- `area` is an entry of `public/areas.js`, without `size`, `cell` and `data`. `summit` is one of the `starts`.
+- `known` is a station or a place of `area.json` and how high it really is. A test holds the map against it.
+- `courses` and `traps` have the shape of the lists in `tools/courses.js`, where `runs` are places in the list of `area.json`. Leave them out, and the
+  tool lays out up to 8 runs and 4 traps by itself. An empty list means none.
+
+`public/<area>/extra.json` is for whoever skis there. All of it may be left out, and so may the file.
+
+- `herds`: `kind` (ibex, chamois or deer), `x` and `z`, on open ground 40 to 200 m from a run.
+- `hidden`: `spots`, the easels to find, each with `id`, `name`, `x` and `z`, and `without`, what nobody can get to, which `tools/without.js` writes.
+- `challenges`: the pages of the sketchbook, in the shape of those in `public/challenges.js`, with the `spots` and `peaks` that they are about.
+
+`tools/resorts.js` writes `public/resorts.js`, and `courses.js` beside `server.js`. Never change these two by hand. After a conflict in one of them,
+run the tool again.
 
 ## Snow parks
 
@@ -49,7 +87,7 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    `down` and `rainbow` are things to slide on. With a `+` between them they stand side by side. `L@118` puts the lip of a jump 118 m down the line, where the real mound is. For a
    halfpipe there is `pipe` instead, which is the height of its walls in metres.
 3. Run the tool. It says how steep each line is and what is in the way: a house or a pylon, a run, or too little room. 10 to 18 degrees are good. Move the line until nothing stands on it.
-4. Add `test/parks-<area>.test.js`, which is three lines like the others. It skis down every line, over every jump, along every rail and through every halfpipe.
+4. `AREAS=<area> npm test -- parks` skis down every line, over every jump, along every rail and through every halfpipe. Nothing has to be added to the tests.
 
 ## What usually needs a hand
 
@@ -85,8 +123,8 @@ The map was not made for a game, so every area has some of these. The settings a
 
 ## Checks before it goes live
 
-- `npm test` rides every lift and every train and skis every run of every area. An area needs one more file for its lifts and trains,
-  like `test/rides-<area>.test.js`, because only one area can be loaded at a time. The other tests find it in `public/areas.js`.
+- `AREAS=<area> npm test` rides every lift and every train of the area and skis every run. Nothing has to be added to the tests: `test/run.js` finds
+  the area on the list and starts each test that goes through the areas once more. `npm test` does it for all of them.
 - Look at it in a browser: each village, each top and the valley, by day and at night. Stand at every place to start, and make sure that
   nothing is in the way and that you face down a run.
 - Ski the main runs, and ride a lift of each kind and a train.
@@ -134,7 +172,7 @@ These settings are for a place like the Mourne Mountains:
 - `summits` puts the height of a summit right where a coarse survey has cut it off.
 - `streams = True` writes `water.bin` without `scenery.py`.
 
-`node tools/drops.js` finds where the helicopter lands on all the other mountains, and writes `public/drops.js`. It takes level snow near a
+`node tools/drops.js` finds where the helicopter lands on all the other mountains, and writes `public/drops/<area>.js` for each. It takes level snow near a
 named top or pass, away from the lifts and the runs, and only if there is a way down from there beside the runs that is not too steep.
 Run it again after the map of a place has changed.
 
@@ -299,7 +337,7 @@ reads what the ones before it have written:
     node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>
     node tools/courses.js && node tools/facts.js
 
-With `--dry` the first one only says what it would do. The last two are for all the areas at once.
+With `--dry` the first one only says what it would do. The last two do all the areas, unless `courses.js` is given the names of some.
 
 ## Trees and streams
 
@@ -343,16 +381,32 @@ Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the 
 
 ## The globe
 
-`python3 -I tools/globe.py fetch <folder>` and then `make` in place of `fetch` write `public/globe`, the earth that you choose a mountain
-from. They need rasterio, and 900 MB of room in the folder. There are heights of the whole world in cells of 13 km, of the Alps in cells of
-770 m, of the west of Canada in cells of 750 m, of Ireland, and of the island of Fresh Paint Mountain, which the tool makes up. They are pictures: a cell is
-`(brightness / 255)² × most` metres high, and the upper half of its alpha says how much of it is land. `colours.webp` has the colours of the land
-above and the depth of the sea below. `globe.json` says where each map lies, how high the mountains are that can be chosen, and where the
-frontiers run in the Alps. `public/earth.js` squares the heights, and `FAR_TALL` and `NEAR_TALL` in `public/globe.js` say how high they stand.
-Make it again if there is a new place to ski. If that is far from the others, give it a finer map of its own in `PARTS`, and `boxes` in
-`public/globe.js` one more place.
+`public/globe` is the earth that you choose a mountain from. A new place to ski usually needs one command, which reads the maps that are there
+and fetches nothing:
+
+    python3 -I tools/globe.py places
+
+It says in `globe.json` how high each mountain in `public/areas.js` stands. If it says that a place is on no finer map, give it one in `PARTS`,
+which is one line with its box and the size of its cells in kilometres, and make that map alone. It needs rasterio, and some 4 MB of room for
+each square degree. With no names both of them do everything, which takes 3 GB:
+
+    python3 -I tools/globe.py fetch <folder> <map>
+    python3 -I tools/globe.py make <folder> <map>
+
+There are heights of the whole world in cells of 13 km, and of the mountains with somewhere to ski in cells of 600 to 900 m. The island of Fresh
+Paint Mountain is made up by the tool. They are pictures: a cell is `(brightness / 255)² × most` metres high, and the upper half of its alpha
+says how much of it is land. `colours.webp` has the colours of the land above and the depth of the sea below. `globe.json` also says where each
+map lies, and where the frontiers run on those in `FRONTIERS`. Low mountains are made higher in `TALLER`. `public/earth.js` squares the heights,
+and `FAR_TALL` and `NEAR_TALL` in `public/globe.js` say how high they stand.
+
+The globe begins with the map of the world and the one of the Alps. The others come when you look at them, and the graphics card keeps the last
+`HELD` of them. The shader finds out by itself how many there are.
+
+`public/regions.js` says which mountains share a name from far away, such as the Alps. A region is one line there and a name in `public/text.js`.
+One with a single place in it is not shown, and the place stands alone. `public/spread.js` finds room for the names.
 
 ## Timed runs
 
-`node tools/courses.js` lays out the gates, the signs and the speed traps of every mountain and writes `public/courses.js`. It reads the runs in
-`area.json`, the heights, the woods and the houses. Run it again after the map of a place has changed.
+`node tools/courses.js` lays out the gates, the signs and the speed traps of every mountain and writes `public/courses/<area>.js`. It reads the runs in
+`area.json`, the heights, the woods and the houses. Run it again after the map of a place has changed. It takes the names of areas, to do no
+more than those, and so does `tools/drops.js`.

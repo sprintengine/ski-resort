@@ -9,24 +9,27 @@ import { beside } from '../public/model.js'
 import { sums, way } from '../public/picker.js'
 import { facts } from '../tools/facts.js'
 import { reach } from '../tools/reach.js'
+import { TESTED } from './tested.js'
 import { fill, MOUNTAIN } from '../public/text.js'
 
 const file = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8'),
-  stored = JSON.parse(file('facts.json'))
+  stored = JSON.parse(file('facts.json')),
+  long = Object.fromEntries(AREAS.map(({ id }) => [id, JSON.parse(file(`facts/${id}.json`))]))
 
 test('the numbers about the mountains are those of the mountains', async () => {
-  assert.deepEqual(stored, await facts(), 'run node tools/facts.js')
-  assert.ok(file('facts.json').length < 10000, 'everybody loads them')
+  for (const a of TESTED) assert.deepEqual({ short: stored[a.id], long: long[a.id] }, await facts(a), `run node tools/facts.js ${a.id}`)
+  assert.deepEqual(Object.keys(stored), AREAS.map((a) => a.id))
+  assert.ok(file('facts.json').length < 100 * AREAS.length, 'everybody loads them')
 })
 test('every place to start has its numbers, and the runs of the model know where they can be skied to from', () => {
-  for (const { id, starts } of AREAS) {
+  for (const { id, starts } of TESTED) {
     assert.deepEqual(
-      Object.keys(stored[id].starts),
+      Object.keys(long[id].starts),
       starts.map((s) => s.id),
     )
     assert.ok(starts.length <= 10, 'one bit each')
     const { runs } = JSON.parse(file(`relief/${id}.json`))
-    stored[id].leads.forEach((l, i) => {
+    long[id].leads.forEach((l, i) => {
       assert.equal(
         l.reduce((sum, v, k) => sum + (k % 2 ? v : 0), 0),
         (runs[i].length - 1) / 2,
@@ -35,7 +38,7 @@ test('every place to start has its numbers, and the runs of the model know where
     })
   }
   assert.ok(
-    stored.wengen.leads.flat().some((v, k) => k % 2 === 0 && v & 1),
+    long.wengen.leads.flat().some((v, k) => k % 2 === 0 && v & 1),
     'the Lauberhorn has runs',
   )
   assert.ok(runOf(1023) < 1.45 && runOf(0) === RUN)
@@ -50,7 +53,7 @@ test('you only come to the runs that lie below you', () => {
   assert.ok(been[1].at(-1) && !been[2].some(Boolean))
 })
 test('what is written under the names', () => {
-  assert.deepEqual(sums({ km: [2, 2.4, 1.9], lifts: 1, starts: { a: 0, b: 0 } }), [fill(MOUNTAIN.runs, { km: 6 }), MOUNTAIN.lift, fill(MOUNTAIN.starts, { n: 2 })])
+  assert.deepEqual(sums({ km: [2, 2.4, 1.9], lifts: 1, starts: 2 }), [fill(MOUNTAIN.runs, { km: 6 }), MOUNTAIN.lift, fill(MOUNTAIN.starts, { n: 2 })])
   assert.deepEqual(way({ m: 2390, by: 'train and lift' }), ['2,390 m', MOUNTAIN.by['train and lift']])
   assert.deepEqual(way({ by: '' }), [])
 })

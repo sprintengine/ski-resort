@@ -1,5 +1,5 @@
 // The snow parks: that everybody gets down every line of them on their feet, that the rails hold whoever comes onto them, and that the walls of a
-// halfpipe bring people back in. This is Mürren, and the other mountains have files of their own.
+// halfpipe bring people back in. run.js does this once for every mountain that has one.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'

@@ -155,3 +155,5 @@ const LIST = {
 export const HIDDEN = Object.fromEntries(
   Object.entries(LIST).map(([area, { spots, without }]) => [area, { spots: spots.map((s) => ({ ...s, name: SPOTS[area][s.id] })), without }]),
 )
+// What the file of a mountain says about its own, see local.js.
+export const enter = (id, { hidden }) => hidden && (HIDDEN[id] = { spots: hidden.spots, without: hidden.without || [] })

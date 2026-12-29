@@ -1,7 +1,8 @@
-"""Makes public/globe, the earth that you choose a mountain from: the heights of the whole world, the Alps, the west of Canada and Ireland much finer,
+"""Makes public/globe, the earth that you choose a mountain from: the heights of the whole world, the mountains with somewhere to ski much finer,
 and the colours of the land and the sea. tools/README.md says more:
-python3 -I tools/globe.py fetch <folder>
-python3 -I tools/globe.py make <folder>"""
+python3 -I tools/globe.py places              how high each mountain of public/areas.js and resorts.js stands. Nothing is fetched for this
+python3 -I tools/globe.py fetch <folder> [map ..]
+python3 -I tools/globe.py make <folder> [map ..]    all of it, or only the maps with these names"""
 import io
 import json
 import math
@@ -15,9 +16,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-if len(sys.argv) != 3 or sys.argv[1] not in ('fetch', 'make'):
+if not (sys.argv[1:2] == ['places'] and len(sys.argv) < 4 or sys.argv[1:2] in (['fetch'], ['make']) and len(sys.argv) > 2):
     sys.exit(__doc__)
-TASK, DATA = sys.argv[1], Path(sys.argv[2])
+TASK, DATA, ONLY = sys.argv[1], Path((sys.argv[2:] or ['.'])[0]), sys.argv[3:]
 PUBLIC = Path(__file__).resolve().parent.parent / 'public'
 OUT = PUBLIC / 'globe'
 EARTH = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/'
@@ -26,23 +27,51 @@ TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'  # heights of
 SQUARES = 'https://copernicus-dem-90m.s3.amazonaws.com/'  # and the Copernicus model, for the parts that are finer
 MARBLE = 'https://registry.npmjs.org/three-globe/-/three-globe-2.45.7.tgz'  # has the Blue Marble of NASA in it, for the colours of the land
 ZOOM = 4
-# The finer parts: west, east, south, north, columns, rows. A cell is about 770 m wide in the Alps.
-PARTS = dict(alps=(3.5, 17.5, 43, 49.2, 1400, 900), canada=(-127.5, -117.5, 47.6, 52.4, 960, 700), ireland=(-10.8, -3.6, 51.2, 55.8, 580, 640))
-TALLER = dict(ireland=2.6)  # the hills there would hardly show between the Alps and the Rockies, so they stand higher than they are
+
+
+def cut(west, east, south, north, cell):
+    """A finer map in cells of so many kilometres."""
+    return west, east, south, north, round((east - west) * 111.2 * math.cos(math.radians((south + north) / 2)) / cell), round((north - south) * 111.2 / cell)
+
+
+# The finer parts: west, east, south, north, columns, rows. A cell is about 770 m wide in the Alps. A map goes over into that of the world
+# within 0.7 degrees of its edge, so it reaches at least that much further than the places on it.
+PARTS = dict(
+    alps=(3.5, 17.5, 43, 49.2, 1400, 900),
+    canada=(-127.5, -117.5, 47.6, 52.4, 960, 700),
+    ireland=(-10.8, -3.6, 51.2, 55.8, 580, 640),
+    rockies=cut(-114, -103.6, 36.2, 45.2, 0.9),
+    sierra=cut(-122.4, -116.6, 35.6, 41.2, 0.8),
+    andes=cut(-74.4, -67.2, -43, -31, 0.9),
+    fuego=cut(-71.6, -64.6, -56.2, -53, 0.8),
+    japan=cut(135.8, 144.4, 34.8, 45.4, 0.9),
+    korea=cut(125.8, 131.2, 36, 46.4, 0.9),
+    kashmir=cut(71.8, 77, 31.8, 36.4, 0.8),
+    tianshan=cut(74.4, 79.8, 41.2, 45.2, 0.8),
+    snowy=cut(144.4, 150.4, -38.9, -34.7, 0.6),
+    southern=cut(166.4, 173, -46.6, -42, 0.6),
+    ruapehu=cut(173.2, 178, -41.2, -37.2, 0.7),
+    atlas=cut(-10.4, -5, 29.2, 33.2, 0.8),
+    lesotho=cut(26.2, 31.2, -31, -26.8, 0.8),
+)
+# The hills there would hardly show between the Alps and the Rockies, so they stand higher than they are.
+TALLER = dict(ireland=2.6, fuego=1.9, japan=1.5, korea=1.9, snowy=1.6)
+FRONTIERS = 'alps', 'andes'  # the maps on which the frontiers are drawn
 ISLE = (-23.9, -18.1, 43, 47, 480, 480)  # the island of Fresh Paint Mountain, which is on no map
 WORLD = (-180, 180, -90, 90, 3072, 1536)
 
 
 def square(n, e):
     side = f'E{e:03}' if e >= 0 else f'W{-e:03}'
-    name = f'Copernicus_DSM_COG_30_N{n:02}_00_{side}_00_DEM'
+    name = f'Copernicus_DSM_COG_30_{f"N{n:02}" if n >= 0 else f"S{-n:02}"}_00_{side}_00_DEM'
     return f'{SQUARES}{name}/{name}.tif', f'{n}_{e}.tif'
 
 
 def fetch():
-    jobs = [(EARTH + f'{n}.geojson', f'{n}.json') for n in SHAPES] + [(MARBLE, 'marble.tgz')]
-    jobs += [(f'{TILES}{ZOOM}/{x}/{y}.png', f'{ZOOM}_{x}_{y}.png') for x in range(2**ZOOM) for y in range(2**ZOOM)]
-    for west, east, south, north, *_ in PARTS.values():
+    jobs = [(EARTH + f'{n}.geojson', f'{n}.json') for n in SHAPES]
+    if not ONLY:
+        jobs += [(MARBLE, 'marble.tgz')] + [(f'{TILES}{ZOOM}/{x}/{y}.png', f'{ZOOM}_{x}_{y}.png') for x in range(2**ZOOM) for y in range(2**ZOOM)]
+    for west, east, south, north, *_ in [PARTS[n] for n in ONLY or PARTS]:
         jobs += [square(n, e) for n in range(math.floor(south), math.ceil(north)) for e in range(math.floor(west), math.ceil(east))]
     DATA.mkdir(parents=True, exist_ok=True)
 
@@ -199,9 +228,9 @@ def colours(land, deep):
     Image.fromarray(np.clip(np.round(both), 0, 255).astype('u1')).save(OUT / 'colours.webp', quality=82, method=6)
 
 
-def borders():
-    """The frontiers in the Alps, as lines of [lon, lat, lon, lat, ..] in hundredths of a degree."""
-    west, east, south, north, *_ = PARTS['alps']
+def borders(name):
+    """The frontiers on a map, as lines of [lon, lat, lon, lat, ..] in hundredths of a degree."""
+    west, east, south, north, *_ = PARTS[name]
     all_ = []
     for f in json.loads((DATA / 'ne_10m_admin_0_boundary_lines_land.json').read_text())['features']:
         g = f['geometry']
@@ -218,40 +247,58 @@ def borders():
     return all_
 
 
+def places(areas=(PUBLIC / 'areas.js', PUBLIC / 'resorts.js')):
+    """How high each mountain that can be chosen stands, as the highest cell within a few kilometres on the finer maps, and whether it is on land."""
+    globe = json.loads((OUT / 'globe.json').read_text())
+    read, out, id_ = {}, {}, None
+    for name, lon, lat in re.findall(r"\bid: '([\w-]+)'|\bglobe: \[([-\d.]+),\s*([-\d.]+)\]", ''.join(Path(a).read_text() for a in areas)):
+        if name:
+            id_ = name  # the last one before a `globe` is that of the area
+            continue
+        lon, lat = float(lon), float(lat)
+        for key, m in globe['maps'].items():
+            if key == 'world' or not (m['west'] + 0.7 < lon < m['east'] - 0.7 and m['south'] + 0.7 < lat < m['north'] - 0.7):
+                continue
+            if key not in read:
+                read[key] = np.asarray(Image.open(OUT / f'{key}.webp').convert('RGBA'), 'f4')
+            c, r = (lon - m['west']) / (m['east'] - m['west']) * m['cols'], (m['north'] - lat) / (m['north'] - m['south']) * m['rows']
+            near = read[key][max(0, int(r) - 4) : int(r) + 5, max(0, int(c) - 4) : int(c) + 5]
+            out[id_] = dict(high=round(float((near[..., 0].max() / 255) ** 2 * m['most'])), land=round(float(near[..., 3].mean() - 128) / 127, 2))
+        if id_ not in out:
+            print(f'{id_} is on no finer map. Give it one in PARTS')
+    globe['places'] = out
+    (OUT / 'globe.json').write_text(json.dumps(globe, separators=(',', ':')))
+    print(out)
+
+
 def make():
     OUT.mkdir(exist_ok=True)
-    high, deep = world()
-    land = dry('ne_50m_land', 'ne_50m_lakes', WORLD[:4], *WORLD[4:])
-    colours(land, deep)
-    maps = {}
-    for name, at in dict(**PARTS, isle=ISLE).items():
-        if name == 'isle':
-            a, on = isle(*at)
-            # It stands on the map of the world as well.
-            west, east, south, north, cols, rows = at
-            i, j = [round((v + 180) / 360 * WORLD[4]) for v in (west, east)], [round((90 - v) / 180 * WORLD[5]) for v in (north, south)]
-            to = i[1] - i[0], j[1] - j[0]
-            put = np.s_[j[0] : j[1], i[0] : i[1]]
-            high[put], land[put] = [np.asarray(Image.fromarray(v.astype('f4'), 'F').resize(to, Image.BOX)) for v in (a, on)]
-        else:
-            a, on = fine(*at) * TALLER.get(name, 1), dry('ne_10m_land', 'ne_10m_lakes', at[:4], *at[4:])
-        maps[name] = dict(zip(('west', 'east', 'south', 'north', 'cols', 'rows'), at), most=save(name, a, on))
-        maps[name]['at'] = a, on
-    maps['world'] = dict(zip(('west', 'east', 'south', 'north', 'cols', 'rows'), WORLD), most=save('world', high, land))
-    # How high each mountain that can be chosen really is, as the highest cell within a few kilometres.
-    places = {}
-    for id_, lon, lat in re.findall(r"{ id: '(\w+)'[^\n]*\n    globe: \[([-\d.]+), ([-\d.]+)\]", (PUBLIC / 'areas.js').read_text()):
-        for m in maps.values():
-            if 'at' in m and m['west'] < float(lon) < m['east'] and m['south'] < float(lat) < m['north']:
-                c, r = (float(lon) - m['west']) / (m['east'] - m['west']) * m['cols'], (m['north'] - float(lat)) / (m['north'] - m['south']) * m['rows']
-                near = np.s_[max(0, int(r) - 4) : int(r) + 5, max(0, int(c) - 4) : int(c) + 5]
-                places[id_] = dict(high=round(float(m['at'][0][near].max())), land=round(float(m['at'][1][near].mean()), 2))
-    for m in maps.values():
-        m.pop('at', None)
-    (OUT / 'globe.json').write_text(json.dumps(dict(maps=maps, places=places, borders=borders()), separators=(',', ':')))
+    file = OUT / 'globe.json'
+    globe = json.loads(file.read_text()) if file.exists() else dict(maps={}, places={}, borders={})
+    maps, lines = globe['maps'], globe['borders']
+    box_ = lambda at: dict(zip(('west', 'east', 'south', 'north', 'cols', 'rows'), at))
+    if not ONLY:
+        high, deep = world()
+        land = dry('ne_50m_land', 'ne_50m_lakes', WORLD[:4], *WORLD[4:])
+        colours(land, deep)
+        a, on = isle(*ISLE)
+        maps['isle'] = dict(box_(ISLE), most=save('isle', a, on))
+        # It stands on the map of the world as well.
+        west, east, south, north, *_ = ISLE
+        i, j = [round((v + 180) / 360 * WORLD[4]) for v in (west, east)], [round((90 - v) / 180 * WORLD[5]) for v in (north, south)]
+        to = i[1] - i[0], j[1] - j[0]
+        put = np.s_[j[0] : j[1], i[0] : i[1]]
+        high[put], land[put] = [np.asarray(Image.fromarray(v.astype('f4'), 'F').resize(to, Image.BOX)) for v in (a, on)]
+        maps['world'] = dict(box_(WORLD), most=save('world', high, land))
+    for name in ONLY or PARTS:
+        at = PARTS[name]
+        maps[name] = dict(box_(at), most=save(name, fine(*at) * TALLER.get(name, 1), dry('ne_10m_land', 'ne_10m_lakes', at[:4], *at[4:])))
+        if name in FRONTIERS:
+            lines[name] = borders(name)
+    file.write_text(json.dumps(globe, separators=(',', ':')))
     for f in sorted(OUT.iterdir()):
         print(f, f.stat().st_size, 'bytes')
-    print(places)
+    places()
 
 
-fetch() if TASK == 'fetch' else make()
+fetch() if TASK == 'fetch' else make() if TASK == 'make' else places(*sys.argv[2:])

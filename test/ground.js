@@ -1,6 +1,6 @@
 // The fine ground of a real place, as the worker makes it, with only the pieces near by in memory. Shared by the tests that need it.
 import { existsSync, readFileSync } from 'node:fs'
-globalThis.location ??= new URL('http://x/?area=wengen')
+import './here.js'
 const { area, AREAS } = await import('../public/areas.js'),
   { atlas, inside, readVillage, solids } = await import('../public/houses.js'),
   { coarse } = await import('../public/maps.js'),

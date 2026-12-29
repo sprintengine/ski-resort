@@ -268,6 +268,7 @@ export function wants(jobs, book, who, hour, shut = false) {
 }
 // The stamps that go into the sketchbook for it.
 export function stamps(jobs, book) {
+  if (!jobs.length) return []
   const done = (list) => list.filter((j) => isDone(book, j.id)).length,
     carries = jobs.filter((j) => j.kind === 'carry'),
     hat = jobs.find((j) => j.gives === 'hat'),

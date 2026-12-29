@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Book, categories, dayOf, ROWS } from '../public/book.js'
+import '../courses.js'
 import { clean } from '../names.js'
 import { TITLE } from '../public/text.js'
 
