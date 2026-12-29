@@ -43,10 +43,20 @@ test('the thumbs offer what makes sense in each state', () => {
   assert.deepEqual(at('queue'), { big: BUTTONS.leave, second: null, third: null })
   assert.deepEqual(at('ride'), { big: BUTTONS.skip, second: null, third: null })
   assert.deepEqual(at('countdown'), { big: BUTTONS.skip, second: null, third: null })
-  assert.deepEqual(at('fallen'), { big: null, second: null, third: null })
-  assert.deepEqual(at('fallen', { rise: true }), { big: BUTTONS.up, second: null, third: null })
+  assert.deepEqual(at('fallen'), { big: null, second: null, third: BUTTONS.retry })
+  assert.deepEqual(at('fallen', { rise: true }), { big: BUTTONS.up, second: null, third: BUTTONS.retry })
   assert.deepEqual(at('dead'), { big: null, second: null, third: null })
   assert.deepEqual(at('photo'), { big: BUTTONS.take, second: null, third: BUTTONS.close })
+})
+test('the way back to the marker gives way to whatever is near', () => {
+  let near = true
+  input.add('use', { does() {}, when: () => near, text: 'Talk' })
+  input.add('retry', { does() {} })
+  assert.equal(offers({ mode: 'snow' }).third.name, 'use')
+  near = false
+  assert.equal(offers({ mode: 'snow' }).third.name, 'retry')
+  assert.equal(input.button('x', 'fallen'), 'retry')
+  assert.ok(input.run('KeyG', 'snow') && input.run('KeyG', 'air') && input.run('KeyG', 'fallen'))
 })
 test('something new needs one call, and gets a key, a button and a place on the pad', () => {
   let near = null,

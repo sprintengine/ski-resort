@@ -73,6 +73,9 @@ export const TABLE = {
     pad: { ...all('menu'), dead: 'menu' },
     icon: 'menu',
   },
+  mark: { code: 'KeyB', touch: 'menu', pad: {}, icon: 'game' },
+  // On the snow a pad has no button left for it, so there it is in the menu. The key works there all the same.
+  retry: { code: 'KeyG', touch: 'third', pad: { snow: '', air: '', fallen: 'x' } },
   slope: { code: 'KeyR', touch: 'menu', pad: {}, icon: 'runs' },
   records: { code: 'Tab', touch: 'menu', pad: {} }, // the browser owns Tab, so nobody can move it
   take: { own: true, code: 'Space', touch: 'big', pad: { photo: 'a' } },
@@ -183,7 +186,10 @@ export function offers({ mode, rise = false, kept = false }) {
     put('close')
   } else if (mode === 'fly') ['rise', 'sink', 'land'].forEach((name) => put(name))
   else if (mode === 'countdown' || mode === 'ride') put('skip')
-  else if (mode === 'fallen') rise && put('crouch', BUTTONS.up, 'jump')
+  else if (mode === 'fallen') {
+    if (rise) put('crouch', BUTTONS.up, 'jump')
+    maybe('retry')
+  }
   else if (mode === 'queue') maybe('leave')
   else if (mode === 'air') {
     put('crouch', ...(kept ? [] : [BUTTONS.trick, 'tricks']))
@@ -191,7 +197,7 @@ export function offers({ mode, rise = false, kept = false }) {
   } else if (mode === 'snow') {
     put('crouch')
     maybe('ball')
-    maybe('use')
+    maybe('use') || maybe('retry')
   }
   return o
 }
