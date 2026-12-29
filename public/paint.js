@@ -429,6 +429,12 @@ function narrow(world, pictures) {
   U.bT.value = handOver(b)
   U.lane.value = handOver(picture(pictures.lane, S, S, THREE.RedFormat, THREE.HalfFloatType))
 }
+// Other ground in the place of the old one, for the test slope. `world` has its H, T and B, and `lane` and `trodden` are the pictures of it.
+export function reground(world, lane, trodden) {
+  for (const k of ['hT', 'tall', 'bT', 'lane', 'trk']) U[k].value.dispose()
+  narrow(world, { lane })
+  setTracks(trodden)
+}
 // A field on the graphics card that starts out empty, and is filled in pieces. `sizes` is how many smaller copies it has room for.
 const field = (format, type, sizes = 1) => {
   const t = new THREE.DataTexture(null, S, S, format, type)
@@ -885,10 +891,16 @@ function boulders(scene, world) {
     }),
     all = heaps.flat(),
     plots = new Map() // the blocks of each plot near by, by its name
-  let was = ''
+  let was = '',
+    ground = world.made // another number each time that the test slope is made anew
   return (cam) => {
     for (const h of all) h.o.visible = RICH.close && h.g.instanceCount > 0
     if (!RICH.close) return
+    if (ground !== world.made) {
+      ground = world.made
+      plots.clear()
+      was = ''
+    }
     const c = Math.floor(cam.position.x / PLOT),
       r = Math.floor(cam.position.z / PLOT)
     let made = 0

@@ -1,25 +1,31 @@
 // Where the helicopter lands: on snow that is level enough, with nothing in the way, and with a way down from there.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 globalThis.location ??= new URL('http://x/')
 const { AREAS } = await import('../public/areas.js'),
-  { DROPS } = await import('../public/drops.js'),
   { pad } = await import('../public/flight.js'),
   { places, runsFrom } = await import('../public/places.js'),
-  { chunks, openArea } = await import('../tools/open.js')
-const { hypot } = Math
+  { chunks, openArea } = await import('../tools/open.js'),
+  { made } = await import('../tools/drops.js'),
+  { REAL, small, TESTED } = await import('./tested.js')
+const { hypot } = Math,
+  // The helicopter comes to the places to start where nothing else goes up.
+  landings = async (a) => (a.wild ? a.starts : (await import(`../public/drops/${a.id}.js`)).drops)
 
-test('every mountain has the helicopter', () => {
-  for (const a of AREAS) {
-    const all = a.wild ? a.starts : DROPS[a.id]
-    assert.ok(all?.length, a.id)
+test('every mountain has the helicopter', async () => {
+  for (const a of TESTED) {
+    const all = await landings(a)
+    // A small resort may have no summit without a lift, and then the tool has to say so too.
+    if (small(a.id) && !a.wild) assert.equal(readFileSync(new URL(`../public/drops/${a.id}.js`, import.meta.url), 'utf8'), await made(a), `run node tools/drops.js ${a.id}`)
+    else assert.ok(all?.length, a.id)
     assert.equal(new Set(all.map((d) => d.name)).size, all.length)
     for (const [i, d] of all.entries()) for (const o of all.slice(0, i)) assert.ok(hypot(d.x - o.x, d.z - o.z) > 500, `${d.name} and ${o.name}`)
   }
 })
-for (const a of AREAS.filter((a) => a.data))
+for (const a of REAL)
   test(`it can land everywhere that it goes to at ${a.name}`, async () => {
-    const all = a.wild ? a.starts : DROPS[a.id],
+    const all = await landings(a),
       open = await openArea(a.id),
       { west, north, about } = { ...a, ...open },
       near = new Set(all.flatMap((d) => [-60, 60].flatMap((u) => [-60, 60].map((v) => `${Math.floor((d.x + u - west) / 512)}_${Math.floor((d.z + v - north) / 512)}`)))),

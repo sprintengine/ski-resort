@@ -166,7 +166,7 @@ export async function model(el, map, pick) {
     keys = new Set(),
     push = { x: 0, y: 0, in: 0 }, // the same from the stick and the triggers of a game pad, from -1 to 1
     finger = hand()
-  const words = map ? null : await picker(el, { back: pick.back, go: () => go(close, chosen) }),
+  const words = map ? null : await picker(el, { id: pick.id, back: pick.back, go: () => go(close, chosen) }),
     lately = map ? null : lastTime()
   let paints = map?.news ? { t: -0.35 } : null, // the paint that is new on a map, and how far it has come
     close = map ? null : blocks[0], // the mountain that you have come close to
