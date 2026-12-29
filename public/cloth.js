@@ -28,7 +28,7 @@ void blocked(vec3 a,vec3 b,float r){vec3 ab=b-a,ap=here-a;float s=dot(ap,toSun),
  float miss=length(ap+toSun*along-ab*on)-r,soft=.012+.22*along;hold.x*=1.-(1.-smoothstep(-soft,soft,miss))*smoothstep(-.01,.035,far-r)*step(1e-4,along);
  hold.y*=1.-.8*clamp(.25-dot(out_,c)/far,0.,1.)*min(1.,r*r/(far*far)*1.1);}
 void drape(int limb,mat3 r){vec3 a=joint(limb),d=joint(limb+1)-a;float l=length(d);d/=l;float m=dot(here-a,d);vec3 o=here-a-d*max(0.,m),top=r[1]+r[2];top=normalize(top-d*dot(top,d));
- float thick=mix(.125,.119,clamp(m/l,0.,1.)),far=length(o),in_=smoothstep(thick,thick*.5,far);if(far>=thick)return;vec3 way=normalize(o+top*thick*in_);here+=way*thick-o;out_=normalize(mix(out_,way,.6*smoothstep(thick,thick*.85,far)));}
+ float thick=mix(.12,.115,clamp(m/l,0.,1.)),far=length(o),in_=smoothstep(thick,thick*.5,far);if(far>=thick)return;vec3 way=normalize(o+top*thick*in_);here+=way*thick-o;out_=normalize(mix(out_,way,.6*smoothstep(thick,thick*.85,far)));}
 void body(){int b=int(col.w+.5),d=int(col.x+.5);mat4 own=bone(b);mat3 r=mat3(own);float bend=0.;
  #ifndef FAR
  if(b==${HIPS}||b==${bone(SHIN, 0)}||b==${bone(SHIN, 1)}||b==${bone(FORE, 0)}||b==${bone(FORE, 1)}){mat3 o=mat3(bone(b==${HIPS}?${TORSO}:b-1));bend=1.-dot(r[1],o[1]);
@@ -85,14 +85,14 @@ void main(){
   float much=id==${id.LEGS}?1.:id==${id.JACKET}?.85:.35,close=0.,ends=0.;
   if(part==${SHIN}){close=exp(-q.y*q.y/.013);ends=smoothstep(.16,.34,q.y);much*=.55+.45*close+.5*ends;}
   else if(part==${FORE}){close=exp(-q.y*q.y/.009);ends=smoothstep(.08,.2,q.y);much*=.6+.5*close+.4*ends;}
-  else if(part==${HIPS}){close=exp(-pow((q.y-.05)/.1,2.));much*=.6+.4*close;}
+  else if(part==${HIPS}){close=exp(-pow((q.y-.05)/.1,2.));much*=1.+.5*close;}
   vec3 s=part==${HIPS}?vec3(7.,11.,7.):vec3(9.,15.,9.),z=q*s+float(part)*3.7+side*1.9;z.y+=(q.x-q.z)*9.;vec4 a=lump(z),b=lump(z*2.3+7.);
   vec3 da=a.yzw*s+vec3(a.z*9.,0.,-a.z*9.);float t=2.*a.x-1.,e=sqrt(t*t+.05);slope+=much*.017*(t/e)*-2.*da;low+=much*(1.-e);
   slope+=much*.005*b.yzw*s*2.3;low+=much*.2*(b.x-.5);
   // The creases run round the limb, and are deepest where the cloth is pushed together.
   float press=(close*smoothstep(.02,.7,how.w)*(part==${HIPS}?smoothstep(-.1,.12,q.z):part==${SHIN}?smoothstep(.05,-.07,q.z):smoothstep(-.06,.05,q.z))+ends*.42)*(coat?1.:0.);
   if(press>.01){float p=q.y*92.+5.*a.x+q.x*8.,c=cos(p),h=sin(p);slope+=press*.0085*c*(vec3(8.,92.,0.)+5.*da);low+=press*.35*h;}
-  slope*=deep;n=normalize(n-(slope-n*dot(slope,n)));ao*=1.+deep*.42*min(0.,low-.35);}
+  slope*=deep*1.7;n=normalize(n-(slope-n*dot(slope,n)));ao*=1.+deep*.75*min(0.,low-.35);}
  // What is sewn and printed on it. Lines that are thinner than a dot of the screen fade away.
  float tone=1.,mark=0.;vec3 ink=c_lit;
  #ifndef FAR
