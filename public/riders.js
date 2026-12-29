@@ -778,6 +778,70 @@ function climbing({ rope = 0, wave = 0, gaze = 0, time = 0, ...o }) {
   k.look = V(Math.sin(gaze), -0.12 * pole, Math.cos(gaze)).normalize()
   return limbs(k)
 }
+// Somebody who goes down a wall on a rope, with their face to it. They lean back until their legs stand square on the rock, one hand holds the rope in
+// front of them and the other one lets it run at their hip. What they ride is on their back. `rope` has how steep the wall is as `rise`, in metres up for
+// each metre ahead, `on`, which is how far they have leant back, `off`, how far they are off the wall in metres, and `to`, the way to the stake.
+const harness = (rise) => {
+  const l = Math.hypot(1, rise)
+  return V(0, 0.16 + 0.68 / l + 0.03, (-0.68 * rise) / l + 0.14)
+}
+// The same for whoever draws the rope, who wants to know where it is tied to them.
+export const tiedAt = (rise) => harness(clamp(rise, 0, 4))
+function hangs(o, k, pack) {
+  const { rope, stride = 0, pole = 0 } = o,
+    rise = clamp(rope.rise, 0, 4),
+    l = Math.hypot(1, rise),
+    along = V(0, rise / l, 1 / l), // up the wall
+    out = V(0, 1 / l, -rise / l), // and away from it
+    tied = harness(rise),
+    hip = copy(tied).add(V(0, -0.03, -0.14)),
+    bent = rises(0, 0.35, rope.off) * (1 - 0.5 * rises(0.35, 0.8, rope.off)),
+    dir = V(0, 1, 0).addScaledVector(out, 0.42).normalize(),
+    to = V(...rope.to).normalize(),
+    foot = SIDES.map((s) => {
+      const t = Math.sin((stride + (s > 0 ? 0 : 0.5)) * Math.PI * 2)
+      return V(s * 0.17, 0, 0)
+        .addScaledVector(along, 0.05 + s * 0.05 + 0.15 * t * pole)
+        .addScaledVector(out, 0.085 + 0.07 * Math.max(0, Math.cos((stride + (s > 0 ? 0 : 0.5)) * Math.PI * 2)) * pole)
+        .lerp(V(s * 0.15, hip.y - 0.42, hip.z + 0.36), 0.62 * bent)
+    }),
+    [across, thick] = pack,
+    back = copy(hip).addScaledVector(dir, 0.3).add(V(0, 0, -0.27))
+  return blend(
+    k,
+    {
+      ...{ hip, dir, turn: 0.16, foot, toe: SIDES.map((s) => copy(along).add(V(s * 0.12, 0, 0)).normalize()), sole: out },
+      look: V(0.45, -0.35, 0.8).normalize(), // over their shoulder, to where they are going
+      hand: [copy(tied).addScaledVector(to, 0.42).add(V(-0.03, 0, 0)), copy(hip).add(V(0.3, -0.02, -0.02))],
+      hold: [V(-0.1, -1, -0.25), V(0.15, -1, -0.2)],
+      ...{ at: back, along: copy(dir).add(V(across, 0, 0)).normalize(), up: V(...thick) },
+      ...(k.rope && { rope: V(0, -1, 0) }),
+    },
+    Math.min(rope.on, 0.9999),
+  )
+}
+// How each of them lies on a back: how far to the side its tip leans, and which way its top looks.
+const PACKS = { ski: [0.22, [-1, 0, 0]], board: [0.16, [0, 0, -1]], sledge: [0, [0, 0, -1]] }
+function roped(o, kind) {
+  // Whoever has their right foot in front carries their board on the other side.
+  const other = kind === 'board' && o.goofy,
+    left = other ? -1 : 1,
+    mine = { pole: o.pole, stride: o.stride, ground: o.ground && { ...o.ground, left: left * (o.ground.left || 0) } },
+    rope = { ...o.rope, to: [left * o.rope.to[0], o.rope.to[1], o.rope.to[2]] },
+    [held, borne] = kind === 'ski' ? [UPRIGHT, SHOULDERED] : kind === 'board' ? [BESIDE, UNDER_ARM] : [ON_END, HELD],
+    k = afoot(mine, held, borne)
+  if (kind === 'sledge') k.rope = V(0.1, -1, 0).normalize()
+  const how = hangs({ ...o, rope }, k, PACKS[kind]),
+    J = limbs(other ? mirrored(how) : how)
+  if (kind !== 'ski') return J
+  // Two skis, with their undersides together.
+  const [at, up, along] = [copy(J.skiAt[0]), copy(J.skiUp[0]), copy(J.skiDir[0])]
+  return Object.assign(J, {
+    skiAt: SIDES.map((s) => copy(at).addScaledVector(up, -s * 0.012)),
+    skiUp: SIDES.map((s) => copy(up).multiplyScalar(-s)),
+    skiDir: SIDES.map(() => copy(along)),
+  })
+}
 function standing({ stance = 'hips', time = 0, wave = 0, gaze = 0, nod = 0, ...o }) {
   if (stance === 'climbing') return climbing({ time, wave, gaze, ...o })
   const sway = Math.sin(time * 0.43) * 0.022,
@@ -905,6 +969,7 @@ function glances(J, much, kind) {
   J.look = turnedTo(mix(ahead, J.twist + side * NECK, Math.min(1, Math.abs(much))), -0.05).normalize()
 }
 function posed(o, kind) {
+  if (o.rope?.on > 0 && kind !== 'foot') return roped(o, kind)
   if (o.arm) return armed(RIDERS[kind].joints(bent(o, kind)), o.arm, kind === 'board' && o.goofy ? 1 : 0)
   if (kind !== 'ski' || !(o.sit > 0 && o.sit < 1)) return RIDERS[kind].joints(o)
   // Somebody who gets up from a chair on skis is between the two.

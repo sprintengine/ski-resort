@@ -32,6 +32,9 @@ import {
   light,
   way,
 } from './ski.js'
+import { descend, LONG, overEdge, tie } from './abseil.js'
+import { ropework } from './ropework.js'
+import { tiedAt } from './riders.js'
 import { back as skisOn, byRock, gait, mayPutOn, mayTakeOff, onFoot as walks, putOn, slopes, takeOff, walk } from './foot.js'
 import { shape } from './body.js'
 import { dyes, KINDS, load as lastLook, save as keepLook, nearest as likest, pack as packed, PALETTE, PRESETS, STRANGERS as LOOKS, stranger, unpack } from './loadout.js'
@@ -51,7 +54,7 @@ import { newPlants, plant } from './plants.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
-import { AIR, BALL, ELSEWHERE, FALLEN, FOOT, HIT, kindBits, kindOf, LEFT, OPEN, OPENBALL, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
+import { AIR, BALL, ELSEWHERE, FALLEN, FOOT, HIT, kindBits, kindOf, LEFT, OPEN, OPENBALL, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, ROPE, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
 import { enter as herdsOf, HERDS, wildlife } from './wildlife.js'
 import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
@@ -247,6 +250,7 @@ loaded(0.55)
 // The ropes and the signs in front of the cliffs. Without them it is only less safe. The short cut at home is meant to be open, so
 // there is only a sign where it begins.
 const EDGE = [73.5, -128, 0]
+const strings = ropework(scene, world) // and those that people go down on
 let ropes = null
 Promise.all([
   import('./ropes.js'),
@@ -271,7 +275,7 @@ function lookAhead(now) {
     looked = now
     if (cliffAhead(world, me.p, me.v)) ahead = now + 900
   }
-  if (!free) ahead = 0
+  if (!free || walks(me)) ahead = 0
   const shows = now < ahead ? 1 : 0
   if (written.ahead !== shows) $('#ahead').style.opacity = written.ahead = shows
 }
@@ -952,7 +956,20 @@ function heard(what, how, cause) {
     if (more) tell(more(input.how, pad.names))
   } else if (what === 'shot') faceShot(how, v)
   else if (what === 'pole') tread(0.35)
-  else if (what === 'foot') tread(how ? 0.12 : 0.28)
+  else if (what === 'kick') {
+    tread(0.9)
+    whoosh()
+    puff(me.p, V(0, 1, 0), 14, 3)
+  } else if (what === 'touch') {
+    tread(1)
+    puff(me.p, V(0, -1, 0), 22, 3)
+  } else if (what === 'tied') {
+    clatter(0.2)
+    tell(HINTS.ropeEnds, 3000)
+  } else if (what === 'down') {
+    clatter(0.15)
+    if (how > 3) tell(fill(HINTS.ropeDown, { m: Math.round(how) }), 4000)
+  } else if (what === 'foot') tread(how ? 0.12 : 0.28)
   else if (what === 'slip') tread(0.9)
   else if (what === 'scrape') {
     tread(0.6)
@@ -1721,9 +1738,7 @@ function report(now) {
       ...(rides?.on
         ? rides.report()
         : [
-            look.crouch,
-            look.lean,
-            look.roll + look.slant,
+            ...(me.rope ? [me.rope.x - p.x, me.rope.z - p.z, me.rope.off] : [look.crouch, look.lean, look.roll + look.slant]),
             ride ? ride.i : wait ? wait.ticket || 0 : me.trick ? me.trick.flip.at : me.stride,
             ride
               ? ride.seat
@@ -1751,6 +1766,7 @@ function report(now) {
           (clash.mayFall() ? OPEN : 0) |
           (clash.mayBall() ? OPENBALL : 0) |
           (me.afoot && !doll && !ride && !wait && !rides?.on ? FOOT : 0) |
+          (me.rope?.on && !doll && !ride && !wait && !rides?.on ? ROPE : 0) |
           ((me.air ? me.reach > 0.35 : me.plough > 0.35) && !doll && !ride && !wait && !rides?.on ? PLOUGH : 0) |
           (ride || wait || rides?.on || me.trick || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
       ),
@@ -1773,6 +1789,24 @@ function strolls(o, p, n, yaw, { foot, stride, pole, speed, plumb }) {
   const [ahead, left] = slopes([n.x, n.y, n.z], yaw)
   stand(o, p, V(0, 1, 0), yaw)
   o.pose({ crouch: 0.1, carry: foot, stride, pole, plumb: mix(Math.max(0.8, plumb), 1, smooth(0, 0.1, foot)), ground: { ahead, left, long: gait(ahead, speed) } })
+}
+// Somebody on a rope faces the wall that they go down. `n` is how the ground lies under them, `stake` where the rope is tied, `on` how far they have leant
+// back into it and `off` how far they are off the wall. Whoever draws the ropes hears of this one.
+const hanging = []
+function dangles(o, p, n, yaw, { stake: [x, z], on, off, rise, stride, pole, long = LONG }) {
+  const [ahead, left] = slopes([n.x, n.y, n.z], yaw)
+  rise ??= clamp(ahead, 0, 4)
+  const out = off / Math.hypot(1, rise),
+    f = V(Math.sin(yaw), 0, Math.cos(yaw)),
+    at = p.clone().addScaledVector(f, -out * rise).setY(p.y + out),
+    tied = tiedAt(rise),
+    from = at.clone().addScaledVector(f, tied.z).setY(at.y + tied.y),
+    to = V(x, world.height(x, z) + 0.4, z).sub(from),
+    away = to.length()
+  if (away < 1) to.set(0, 1, 0).addScaledVector(f, 0.6) // it hangs loose beside the stake
+  stand(o, at, V(0, 1, 0), yaw)
+  o.pose({ carry: 1, stride, pole, ground: { ahead: clamp(ahead, -1, 1), left: clamp(left, -1, 1), long: 1 }, rope: { on, off, rise, to: [to.x * f.z - to.z * f.x, to.y, to.x * f.x + to.z * f.z] } })
+  if (on > 0.3) hanging.push({ stake: [x, z], tied: from.toArray(), below: long - away, yaw: yaw + Math.PI })
 }
 // Whoever stands still on their skis is upright too, and not square to the snow. Across the hill their `roll` sees to that already, so then only
 // what goes up or down in front of them is left.
@@ -1827,7 +1861,9 @@ function showFriends(now, dt) {
       // Everybody takes as long for it, so it is enough to know that they do.
       f.gear = clamp((f.gear || 0) + (flags & FOOT ? dt : -dt) / W.GEAR, 0, 1)
       f.still = mix(f.still ?? 1, flags & (AIR | QUEUE | TRICK) || pole > 0.3 ? 0 : 1 - smooth(0.2, 0.9, f.v.length()), ease(3, dt))
-      if (f.gear && !chair) strolls(f.o, p.clone().add(V(0, -f.sink, 0)), V(...world.normal(x, z)), yaw, { foot: f.gear, stride, pole: flags & FOOT ? pole : 0, speed: f.v.length(), plumb: f.still })
+      f.hangs = clamp((f.hangs || 0) + (flags & ROPE ? dt : -9 * dt), 0, 1)
+      if (flags & ROPE && f.gear === 1 && !chair) dangles(f.o, p, V(...world.normal(x, z)), yaw, { stake: [x + crouch, z + lean], on: f.hangs, off: roll, stride, pole })
+      else if (f.gear && !chair) strolls(f.o, p.clone().add(V(0, -f.sink, 0)), V(...world.normal(x, z)), yaw, { foot: f.gear, stride, pole: flags & FOOT ? pole : 0, speed: f.v.length(), plumb: f.still })
       else if (chair) {
         f.o.position.copy(p)
         f.o.rotation.set(0, Math.PI, 0)
@@ -2032,7 +2068,12 @@ function hint(sec) {
   if (race.on || (race.told && touch.on)) return '' // the card with the time is where the words would be
   if (inGap()) return `${HINTS.crevasse} ${touch.on ? '' : press}`
   // The helicopter can be called from anywhere, so what is right in front of them comes before it.
-  if (!(o?.rank >= 0)) {
+  if (me.rope) {
+    if (me.rope.on < 1 || ropeSaid > 14) return ''
+    return touch.on ? HINTS.rope.touch : pad.on ? signed(HINTS.rope.pad, pad.names) : HINTS.rope.keys
+  }
+  if (o?.id === 'rope' && !me.afoot && !touch.on) return `${press}${HINTS.orWalk}`
+  if (!(o?.rank >= 0) && o?.id !== 'rope') {
     if (me.afoot && me.foot === 1 && mayPutOn(me, world)) return touch.on ? '' : HINTS.rideOn[hero.kind]
     if (rocks()) return HINTS.walk[hero.kind]
   }
@@ -2052,7 +2093,54 @@ function rocks() {
   return stands.is
 }
 // Beside rock the button of a pad that uses things does it as well, unless there is something to use.
-const padWalks = () => pad.on && rocks() && !(offered()?.rank >= 0)
+const padWalks = () => pad.on && rocks() && !(offered()?.rank >= 0) && offered()?.id !== 'rope'
+// Going down on a rope, where nobody could walk. It is looked for now and then, and only while they stand still or walk.
+let edge = { at: -1e9, wall: null }
+function wallHere() {
+  if (!onSkis() || waits() || race.on || inAir() || me.rope || (walks(me) ? me.foot < 1 : !mayTakeOff(me))) return null
+  const now = performance.now()
+  if (now - edge.at > 300) edge = { at: now, wall: overEdge(me, world) }
+  return edge.wall
+}
+use.offer('rope', {
+  ...{ fast: 3, rank: -0.2, when: () => !!wallHere(), words: ACTIONS.abseil, label: ACTIONS.abseilButton },
+  act() {
+    const wall = wallHere()
+    if (!wall) return
+    tie(me, wall)
+    edge.at = -1e9
+  },
+})
+let ropeSaid = 0 // for how long they have been told how it works
+// What the keys, the stick or a thumb ask of somebody on a rope. Down on the screen is down the wall, and to the side is as they see it.
+function lowering() {
+  if (waits()) return {}
+  const by = pad.on ? pad : touch.on ? touch : null,
+    x = (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0) || by?.x || 0,
+    y = (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0) || (Math.abs(by?.y || 0) > 0.25 ? by.y : 0) || (pad.on ? (pad.forward ? 1 : 0) - (pad.back ? 1 : 0) : 0), // the right trigger is always the one that goes on
+    view = seenFrom(),
+    right = -Math.cos(view - me.rope.way) // whether the right of the screen is to the left of whoever looks down the wall
+  return { down: clamp(y, -1, 1), side: Math.abs(x) < 0.25 ? 0 : clamp(x, -1, 1) * Math.sign(right || 1), kick: !!key.Space }
+}
+// The view comes round to look along the wall, or they would only see the top of their own head. It is another camera, so cuts.js hides the change.
+let onRope = false,
+  beside = 1 // the side of them that it is seen from
+function ropeView() {
+  const on = !!me.rope && me.foot === 1
+  if (on === onRope) return
+  onRope = on
+  const { rope, p } = me,
+    low = (yaw) => world.height(p.x - 7 * Math.sin(yaw), p.z - 7 * Math.cos(yaw))
+  // From the side where the ground is lower, and more of the mountain can be seen.
+  if (on) {
+    const wall = rope.way + Math.PI
+    beside = low(wall + 0.95) < low(wall - 0.95) ? 1 : -1
+    rig.yaw = wall + 0.95 * beside
+    // At the foot of it they see along it and a little out from it. With the wall behind the camera there would be no room for it.
+  } else if (walks(me)) rig.yaw = me.yaw + 1.75 * beside
+  Object.assign(rig, { on: false, turn: 0, gather: 0 })
+  Object.assign(rig.look, { yaw: 0, up: 0 })
+}
 function stepOut() {
   if (walks(me)) {
     // Whoever has only just begun with either of them may think again.
@@ -2140,7 +2228,7 @@ const inAir = () => me.air && me.airTime > 0.12 && !doll && !ride && !wait && !r
 // What the skier is doing, by the names in input.js, where the buttons for each of them are.
 const mode = () =>
   input.taken?.mode ??
-  (ride || rides?.skips ? 'ride' : race.holds ? 'countdown' : dead ? 'dead' : wait || rides?.on ? 'queue' : doll ? 'fallen' : inAir() ? 'air' : walks(me) ? 'foot' : 'snow')
+  (ride || rides?.skips ? 'ride' : race.holds ? 'countdown' : dead ? 'dead' : wait || rides?.on ? 'queue' : doll ? 'fallen' : inAir() ? 'air' : me.rope ? 'rope' : walks(me) ? 'foot' : 'snow')
 const doing = () => ({ mode: mode(), rise: canRise(), kept: !!me.kept?.tuck, rock: touch.on && rocks() })
 input.now = doing
 // Whoever picks up something else lets go of what they had.
@@ -3553,10 +3641,11 @@ function frame(now) {
         { yaw } = me
       tip.copy(me.n)
       const on = walks(me),
-        input = on ? strolling() : asked(1 / 120)
+        input = me.rope ? lowering() : on ? strolling() : asked(1 / 120)
       steers = input.turn || 0
-      striving = on ? !!input.go : input.forward || input.sprint || !!input.round
-      if (on) walk(me, input, world, 1 / 120, heard)
+      striving = me.rope ? false : on ? !!input.go : input.forward || input.sprint || !!input.round
+      if (me.rope) descend(me, input, world, 1 / 120, heard)
+      else if (on) walk(me, input, world, 1 / 120, heard)
       else step(me, input, world, 1 / 120, heard)
       veer = Math.atan2(Math.sin(me.yaw - yaw), Math.cos(me.yaw - yaw)) * 120
       tip.subVectors(me.n, tip).multiplyScalar(120)
@@ -3595,6 +3684,9 @@ function frame(now) {
     queues = wait || rides?.on
   // They get off a chair and a drag lift as they sat there, and walk out of a cabin.
   if (ride || queues?.mode === 'ride') look.walk = ride || /chair|drag/.test(queues.lift.kind) ? 0 : 1
+  hanging.length = 0
+  if (me.rope) ropeSaid += dt
+  ropeView()
   if (doll) doll.draw(acc * 120)
   else if (heli.pose(hero)) {
     // It has you in its door.
@@ -3694,7 +3786,8 @@ function frame(now) {
       // What is left over between two steps counts here too. A spin is in the way that the skis point already.
       me.trick ? { flip: me.trick.flip.at + me.trick.flip.rate * acc } : undefined,
     )
-    if (walks(me)) strolls(hero, shown().add(V(0, -me.sink, 0)), lying(), pointed(), { foot: me.foot, stride: me.stride, pole: me.poling, speed, plumb: look.idle })
+    if (me.rope && me.foot === 1) dangles(hero, shown(), lying(), pointed(), { ...me.rope, stake: [me.rope.x, me.rope.z], stride: me.stride, pole: me.poling })
+    else if (walks(me)) strolls(hero, shown().add(V(0, -me.sink, 0)), lying(), pointed(), { foot: me.foot, stride: me.stride, pole: me.poling, speed, plumb: look.idle })
     else hero.pose({
       arm: me.trick || look.grab > 0.02 ? undefined : balls.arm(),
       reach: look.reach,
@@ -3752,6 +3845,7 @@ function frame(now) {
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${atSeat(s.seat).i}`)))
   showFriends(now, dt)
+  strings.draw(hanging)
   ascent?.step(cam.position, { x: body.x, y: body.y, z: body.z, speed }, seconds(), dt)
   balls.show(dt)
   report(now)
@@ -3971,7 +4065,7 @@ function aim(body, speed, dt) {
   // begins and ends as the one behind the skier.
   if (photo || shot) forget(cuts)
   else {
-    const key = held ? `still ${held}` : errands.with ? `with ${errands.with.id}` : carried || (ride ? 'chair' : seen.flown ? 'drone' : rig.beside ? 'seat' : 'skier')
+    const key = me.rope && me.foot === 1 ? 'rope' : held ? `still ${held}` : errands.with ? `with ${errands.with.id}` : carried || (ride ? 'chair' : seen.flown ? 'drone' : rig.beside ? 'seat' : 'skier')
     cross(cuts, key, seen, body, dt, rides?.dark > 0.9 || !!leaving, !held)
     cam.position.copy(eye)
     cam.lookAt(at)

@@ -77,6 +77,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Talk to somebody, or use what is in front of you, such as the sign of a timed run | E |
 | Take your skis off to walk, and put them on again | X, once you have stopped. It is in the menu as well |
 | Walk, with your skis off | W A S D, the way that you look, and hold shift to hurry |
+| Go down a wall of rock on a rope | E, at the edge of it. S goes down and W back up, A and D go to the side, and space kicks off from the rock |
 | Pick up a snowball, and throw it at whatever the dot is on | F, and F again or a click |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
@@ -128,6 +129,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Take a lift, talk to somebody, or use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
 | Take your skis off to walk | the cross (D-pad) to the right, or the left button beside rock. Then the left stick walks, and the cross to the right or the lowest button puts them on again |
+| Go down a wall of rock on a rope | the left button, at the edge of it. Then the left stick down, and the lowest button to kick off |
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
@@ -218,6 +220,11 @@ Where rock lies in the way, stop above it, take your skis off and walk down. You
 you stand on snow again and put them back on. On foot you do not slide or fall off anything: you go slowly where it is steep, down as much as 60 degrees and
 up as much as 50, and stop at the edge of whatever is steeper, or go along it. The view stays the way that you point it all the while. On a phone **Walk** is a button beside
 rock. Walking a run in a resort does not count as skiing it. Your friends see you walk, and `public/foot.js` is how it goes.
+
+Where the rock is too steep to walk you can go down it on a rope. Stand near the edge, on foot or on your skis, and the game offers it wherever
+there is a wall of 6 metres or more. You tie the rope to a stake, turn to the wall and lean back into it. Then you walk down, or kick off and drop a few
+metres at a time, which is much faster. The rope is 60 metres long, and on a higher wall you tie another one. You cannot fall off it, and you let go of it by yourself
+where you can stand again. Your friends see you and your rope. `public/abseil.js` is how it goes, and `public/ropework.js` draws the rope.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
@@ -675,7 +682,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/climb.js` knows the path that people climb Everest by, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
   draws them. `public/cornice.js` draws the snow that hangs over the ridge, and `tools/ridge.js` says where. The signposts of the way down are in `public/landmarks.js`, and
   their words are `SIGNPOSTS` in `public/text.js`. Whoever comes to the sign at the top has done a deed, see `TOPS` in `public/deeds.js`.
-- `public/foot.js` is how somebody walks who has taken their skis off, and where they can.
+- `public/foot.js` is how somebody walks who has taken their skis off, and where they can. `public/abseil.js` is how they go down a wall on a rope, and
+  `public/ropework.js` draws it.
 - `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new

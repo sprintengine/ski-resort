@@ -6,7 +6,7 @@ import { settings } from '../public/settings.js'
 import { sign } from '../public/buttons.js'
 import { labels } from '../public/pads.js'
 
-const STATES = ['snow', 'foot', 'air', 'queue', 'ride', 'fly', 'fallen', 'dead', 'countdown', 'photo'],
+const STATES = ['snow', 'foot', 'rope', 'air', 'queue', 'ride', 'fly', 'fallen', 'dead', 'countdown', 'photo'],
   slots = Object.keys(TABLE).filter((n) => !TABLE[n].own),
   codes = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && v.text]))
 afterEach(() => {
