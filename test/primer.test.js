@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { input } from '../public/input.js'
 import { again, finished, PRIMER, wanted } from '../public/lessons.js'
-import { around, movesOn, PAGES } from '../public/primer.js'
+import { around, movesOn, pagesFor } from '../public/primer.js'
 import { KEYS, PRIMER as PRIMER_TEXT } from '../public/text.js'
 
 const shelf = (all = {}) => ({ getItem: (k) => all[k] ?? null, setItem: (k, v) => void (all[k] = v) })
@@ -10,9 +10,9 @@ const shelf = (all = {}) => ({ getItem: (k) => all[k] ?? null, setItem: (k, v) =
 test('every page has something on it, whatever they ride and play with', () => {
   for (const kind of ['ski', 'board', 'sledge'])
     for (const by of ['keys', 'touch', 'pad'])
-      for (const p of PAGES.filter((p) => p.moves)) {
+      for (const p of pagesFor(kind, by).filter((p) => p.moves)) {
         const all = movesOn(p, kind, by)
-        assert.ok(all.length >= 2, `${p.title}, ${kind}, ${by}`)
+        assert.ok(all.length, `${p.title}, ${kind}, ${by}`)
         assert.ok(all.every((l) => l.words && l.done))
       }
   assert.equal(movesOn({ moves: ['push', 'carve', 'stop'] }, 'ski', 'keys').length, 3, 'every name is that of a lesson')

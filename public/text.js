@@ -489,7 +489,7 @@ export const SNOWBALLS = {
 /* ---------- the tutorial ---------- */
 // The pages before the first run.
 export const PRIMER = {
-  pages: ['How to ski', 'Speed and jumps', 'On the mountain'],
+  pages: ['How to ski', 'Speed and jumps', 'Sharper turns', 'On the mountain'],
   page: 'Page {n} of {of}',
   skip: 'Skip',
   back: 'Back',
@@ -524,9 +524,16 @@ export const LESSONS = {
   },
   skid: { keys: '<b>Hold</b> longer to turn harder and skid.', stick: 'Push <b>further</b> to turn harder and skid.', touch: 'Push <b>all the way to the side</b> to turn hard.' },
   skidSledge: { keys: '<b>Hold</b> longer to turn harder.', stick: 'Push <b>further</b> to turn harder.' },
-  flick: { keys: 'Tap <b>twice</b> quickly to make a sharp turn.', stick: 'Push <b>twice</b> quickly to make a sharp turn.', pad: '<b>Press</b> to make a sharp turn.' },
+  flick: { keys: 'Tap <b>twice</b> quickly to make a quick turn.', stick: 'Push <b>twice</b> quickly to make a quick turn.', pad: '<b>Press</b> to make a quick turn.' },
+  sharp: {
+    keys: 'Tap <b>three times</b> quickly to turn very sharply.',
+    stick: 'Push <b>three times</b> quickly to turn very sharply.',
+    touch: 'Push to one side <b>three times</b> quickly to turn very sharply.',
+    pad: 'Press <b>twice</b> quickly to turn very sharply.',
+  },
   jump: { keys: 'Hold to crouch, then <b>let go</b> to jump.' },
   stop: { keys: 'Slow down and <b>turn</b> at the same time to stop.', touch: 'Pull <b>down</b> to stop.' },
+  tight: { keys: 'Brake <b>for a moment</b> while you turn to turn tighter.', stick: 'Pull back <b>for a moment</b> while you turn to turn tighter.' },
   stopBoard: { keys: '<b>Hold</b> to slide sideways and stop.' },
   stopSledge: { keys: '<b>Hold</b> to brake with your heels.' },
 }

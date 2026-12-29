@@ -1868,6 +1868,7 @@ pad.gone(() => {
 })
 // What the keys, and the thumbs or a game pad, ask for between them.
 let flick = '' // what a game pad has asked for with its button
+const again = { side: 0, at: -9 } // and which way that was, because the same button soon after it makes more of the turn
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 const NO_WISH = steer(0, 0),
@@ -1940,7 +1941,8 @@ function asked(dt = 0) {
     shape: !!key.KeyQ,
     quick:
       (touch.on
-        ? '' // a thumb that comes back for another push does not mean a flick
+        ? // A thumb that comes back for another push does not mean a flick, but nobody pushes three times without meaning it.
+          tapped(tap, -touch.x, touch.y, dt, SOON.stick).match(/^hard.*/)?.[0]
         : pad.on
         ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
         : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys)) || now,
@@ -2492,7 +2494,12 @@ async function begin(name) {
     mode,
     // With the stick in the middle, it goes to the other side from last time.
     flick(side) {
-      if (!wait && !ride && !doll && !rides?.on) flick = (side || -me.last) > 0 ? 'left' : 'right'
+      if (wait || ride || doll || rides?.on) return
+      const soon = me.time - again.at < SOON.stick,
+        to = side || (soon ? again.side : -me.last),
+        more = soon && to === again.side
+      flick = (more ? 'hard ' : '') + (to > 0 ? 'left' : 'right')
+      Object.assign(again, { side: to, at: more ? -9 : me.time })
     },
     away: () => lessons?.dismiss() || press('Escape'),
     map: toggleMap,
