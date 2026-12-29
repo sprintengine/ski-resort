@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAY, EVENING, hourAt, NIGHT } from '../public/clock.js'
 import { settleTo, snowAt, wordFor } from '../public/conditions.js'
-import { freeze, frozenBy } from '../public/frost.js'
+import { freeze, frozenBy, thaw } from '../public/frost.js'
 import { glaze } from '../public/glaze.js'
+import { scrape } from '../public/scrape.js'
 import { newSkier, step } from '../public/ski.js'
 
 const at = (day, hour) => day * (DAY + NIGHT) + ((hour - 8) / 9) * DAY
@@ -65,4 +66,38 @@ test('icy snow is faster and turns and brakes less, and new snow is slower', () 
   assert.ok(speed(icy, { back: true }, 1) > speed(good, { back: true }, 1))
   const round = (s) => goes(s, { turn: 0.45 }, 1.5).p.x
   assert.ok(round(icy) < 0.95 * round(good), `${round(icy)} and ${round(good)}`)
+})
+test('slush lies where ice does on a cold day, and never on good, new or frozen snow', () => {
+  const lies = (snow) => frozenBy(0.8, thaw(snow))
+  assert.ok(lies({ soft: 1 }) > 0.99 && frozenBy(0, thaw({ soft: 1 })) === 0)
+  for (const s of [good, fresh, icy]) assert.equal(lies(s), 0)
+})
+test('slush slows you down and takes longer to turn in, and nobody gets stuck in it', () => {
+  const world = (on) => ({ ...slope({ fresh: 0, hard: 0, soft: on }), slush: () => on }),
+    goes = (on, input, seconds, v = 12) => {
+      const me = newSkier(0, 0, world(on))
+      me.v.set(0, -v / 4, v)
+      for (let t = 0; t < seconds; t += 1 / 120) step(me, { turn: 0, ...input }, world(on), 1 / 120)
+      return me
+    }
+  assert.ok(goes(1, {}, 3).v.length() < goes(0, {}, 3).v.length() - 0.8)
+  const [wet, dry] = [1, 0].map((on) => Math.abs(goes(on, { turn: 0.45 }, 1).yaw))
+  assert.ok(wet < 0.75 * dry && wet > 0.3 * dry, `${wet} and ${dry}`)
+  const flat = { height: () => 0, normal: () => [0, 1, 0], piste: () => 1, wall: () => null, snow: { fresh: 0, hard: 0, soft: 1 }, slush: () => 1 },
+    me = newSkier(0, 0, flat)
+  for (let t = 0; t < 6; t += 1 / 120) step(me, { turn: 0, forward: true }, flat, 1 / 120)
+  assert.ok(me.v.length() > 2, `${me.v.length()} on the flat`)
+})
+test('the scraping on ice is hard and high, and stays within bounds', () => {
+  const d = scrape(24000)
+  let loud = 0,
+    low = 0,
+    slow = 0
+  for (const v of d) {
+    assert.ok(Math.abs(v) <= 1)
+    slow += (v - slow) * 0.12 // what is left below about 500 hertz
+    loud += v * v
+    low += slow * slow
+  }
+  assert.ok(low < 0.1 * loud, `${low / loud} of it is dull`)
 })

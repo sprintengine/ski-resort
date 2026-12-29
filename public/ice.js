@@ -1,5 +1,5 @@
 // Clear ice, for fresco.js to lay over the ground wherever that is frozen. The colour of the ground is what you see through it, so shadows and
-// the lamps of the night come through as well. The thicker the ice, the more of the red it swallows. Cracks go down into it like panes, so they are
+// the lamps of the night come through as well. The thicker the ice, the darker it gets, and a little bluer. Cracks go down into it like panes, so they are
 // looked up at a few depths along the way that your eye takes in there, and slide past each other as you move. On top lie the sky and the sun.
 import * as THREE from 'three'
 
@@ -26,8 +26,8 @@ vec3 iced(vec3 c,float icy,highp vec2 p,float own){
  vec4 a=texture2D(frozen,q/${f1(WIDE)}),b=texture2D(frozen,(q+go*.05)/${f1(WIDE)},1.5),d=texture2D(frozen,(q+go*.12)/${f1(WIDE)},2.5),e=texture2D(frozen,(q.yx+go.yx*.5)/${f1(WIDE * 1.7)});
  // Further down a pane gets soft, so that the looks at it run into each other.
  float panes=a.r*.55+b.r*.4+d.r*.35,fine=a.g*.3*smoothstep(.45,.65,big.w),milk=e.b*.55+d.a*.7*near,light=dot(c,vec3(.3,.55,.15));
- vec3 body=c*exp(-thick*vec3(1.25,.62,.4)*(1.+.35*e.b));body=mix(body,vec3(light)*vec3(.72,.98,1.08),milk*.32);
- body=mix(body,min(vec3(1.),light*vec3(1.08,1.22,1.27)+.02),min(.62,panes*.6+fine));
+ vec3 body=c*exp(-thick*vec3(.5,.45,.39)*(1.+.35*e.b));body=mix(body,vec3(light)*vec3(.88,.99,1.04),milk*.4);
+ body=mix(body,min(vec3(1.),light*vec3(1.15,1.21,1.24)+.02),min(.62,panes*.6+fine));
  // The top of it is almost flat. Each stroke tilts a little its own way, so the sky lies in it as if it were painted.
  vec3 m=normalize(n+vec3(big.x-.5,0.,big.y-.5)*.16+vec3(own,0.,-own)*.05),s=reflect(v,m);s.y=max(s.y,.02);s=normalize(s);
  float f=1.-steep,skin=(.05+.75*f*f*f*f)*(1.-.5*panes);
