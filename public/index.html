@@ -690,7 +690,7 @@
     body.touch:has(#found:not([hidden])) #say { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 44vw }
     /* On a phone the list of stations comes to lie over the last line of it. */
     @media (max-height: 480px) { body:has(#where:not([hidden])) #found span { visibility: hidden } }
-    /* After a cliff it is dark, and there are two ways back. */
+    /* After a cliff it is dark, and there are three ways back. */
     #after { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; padding: 20px; animation: dawn 0.5s both }
     body:has(#after) #thumbs { visibility: hidden }
     #after h2 { margin: 0; font-size: 38px; font-weight: 600; letter-spacing: -0.02em; text-align: center }

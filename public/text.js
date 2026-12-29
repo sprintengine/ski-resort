@@ -128,6 +128,7 @@ export const SETTINGS = {
     'controls.view': { label: 'Change the camera view' },
     'controls.photo': { label: 'Take a photo' },
     'controls.map': { label: 'Open the map' },
+    'controls.slope': { label: 'Go back to the nearest slope' },
     'controls.mute': { label: 'Turn sound on or off' },
     'controls.voice': { label: 'Talk to nearby players' },
 
@@ -179,6 +180,7 @@ export const MENU = {
   resume: 'Back to skiing',
   quitRun: 'Quit this timed run',
   backTo: 'Go back to {place}',
+  slope: 'Back to the slope', // for when you are stuck
   gotOff: 'where you got off', // the {place} when it has no name
   helicopter: 'Helicopter',
   map: 'Map',
@@ -299,6 +301,7 @@ export const BUTTONS = {
   map: 'Map',
   menu: 'Menu',
   records: 'Records',
+  slope: 'Back to the slope',
   take: 'Take photo',
   close: 'Back',
   mute: 'Sound',
@@ -409,6 +412,7 @@ export const HINTS = {
   rock: 'You can’t ski on bare rock',
   train: 'You were hit by a train. Watch out for trains when you cross the railway.',
   rails: 'You tripped on the railway. Only cross it at a crossing.',
+  slopeInstead: 'Back to the slope',
   mapInstead: 'Choose on the map',
 
   // The helicopter.
@@ -455,6 +459,8 @@ export const ACTIONS = {
   againButton: 'Again',
   helicopter: 'call the helicopter',
   helicopterButton: 'Helicopter',
+  slope: 'go back to the nearest slope', // when you are stuck
+  slopeButton: 'Back to the slope',
 }
 // The buttons at the edge of the map.
 export const MAP = {

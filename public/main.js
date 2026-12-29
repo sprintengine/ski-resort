@@ -104,6 +104,7 @@ import * as night from './night.js'
 import { floodlights } from './floodlights.js'
 import { helicopter } from './heli.js'
 import { alight, called, steep } from './land.js'
+import { nearestSlope, struggle } from './rescue.js'
 import { BESIDE, wants } from './flight.js'
 import { DROPS } from './drops.js'
 import { loaded } from './loading.js'
@@ -1202,6 +1203,29 @@ const goTo = (place) =>
         cameTo(place)
         if (place.kind === 'heli') flyIn(place)
       })
+/* ---------- back to the slope ---------- */
+// For whoever is in a hole, or somewhere that is hard to get out of. It is no place on the map, so the last lift top stays what it was.
+const effort = struggle()
+let putBack = null, // where that was the last time
+  pushes = false // whether they are trying to get on
+const canSlope = () => playing && !(ride || wait || rides?.on || heli.on || race.holds || resting || travelling || leaving)
+function toSlope() {
+  if (!canSlope()) return Promise.resolve(false)
+  const { x, z } = here(),
+    find = () => nearestSlope(world, { x, z }, { inside: inPlay, last: putBack }),
+    to = find()
+  return carry(to.x, to.z, () => {
+    // Only now is it known what stands there.
+    const place = find()
+    standAt(place)
+    putBack = place
+    effort.over()
+  })
+}
+use.offer('slope', {
+  ...{ fast: 3, rank: -0.5, when: () => canSlope() && (effort.stuck || !!world.lip?.(me.p.x, me.p.z)) },
+  ...{ words: ACTIONS.slope, label: ACTIONS.slopeButton, act: toSlope },
+})
 /* ---------- the helicopter ---------- */
 const heli = helicopter(scene, world, { puff })
 // It brings you to a place that you are at already.
@@ -1307,6 +1331,7 @@ function swim() {
   fate = after(
     fill(HINTS.sea, { sea: area().sea }),
     [
+      [HINTS.slopeInstead, toSlope],
       [toLastTop(), () => goTo(lastTop())],
       [HINTS.mapInstead, toggleMap],
     ],
@@ -2318,6 +2343,7 @@ const pause = menu({
     [
       { text: MENU.resume, place: 'big' },
       race.on && { text: MENU.quitRun, place: 'big', does: () => race.end('gone') },
+      canSlope() && { text: MENU.slope, place: 'big', does: toSlope },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
       { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
       { text: MENU.map, place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
@@ -2982,6 +3008,7 @@ input.add('sprint', {})
 input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
 input.add('view', { does: nextView })
 input.add('photo', { does: togglePhoto, when: canPhoto })
+input.add('slope', { does: toSlope, when: canSlope })
 input.add('records', { does: () => board.open() })
 input.during('photo', {
   when: () => !!photo,
@@ -3162,6 +3189,7 @@ function frame(now) {
       // It waits for the map and the menu, or it would lie on top of them.
       if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
         fate = after(wet ? fill(HINTS.sea, { sea: area().sea }) : HINTS.cliff, [
+          [HINTS.slopeInstead, toSlope],
           [toLastTop(), () => goTo(lastTop())],
           [HINTS.mapInstead, toggleMap],
         ], { close: () => pause.open(), also: { view: toggleMap } })
@@ -3186,6 +3214,7 @@ function frame(now) {
       tip.copy(me.n)
       const input = asked(1 / 120)
       steers = input.turn
+      pushes = input.forward || input.sprint || !!input.round
       step(me, input, world, 1 / 120, heard)
       veer = Math.atan2(Math.sin(me.yaw - yaw), Math.cos(me.yaw - yaw)) * 120
       tip.subVectors(me.n, tip).multiplyScalar(120)
@@ -3200,6 +3229,8 @@ function frame(now) {
       acc -= 1 / 120
     }
   }
+  if (onSkis() && !waits()) effort.step(dt, me.p, pushes)
+  else if (!onSkis()) effort.over()
   if (area().sea && !doll && !me.air && !fate && !leaving && me.p.y < WET) swim()
   if (!pause.on && !primer) {
     heli.step(dt, cam.position)

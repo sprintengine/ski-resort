@@ -73,6 +73,7 @@ export const TABLE = {
     pad: { ...all('menu'), dead: 'menu' },
     icon: 'menu',
   },
+  slope: { code: 'KeyR', touch: 'menu', pad: {}, icon: 'runs' },
   records: { code: 'Tab', touch: 'menu', pad: {} }, // the browser owns Tab, so nobody can move it
   take: { own: true, code: 'Space', touch: 'big', pad: { photo: 'a' } },
   close: { own: true, code: 'Escape', touch: 'third', pad: { photo: 'b menu' } },
