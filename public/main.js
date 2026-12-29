@@ -224,7 +224,7 @@ await breathe()
 const snow = paint.terrain(scene, world),
   flat = fresco(gl, scene, WIDE)
 await breathe()
-const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
+const forest = paint.forest(scene, world.trees || [], WIDE ? 12000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 // The houses, the poles and the signposts of a place that is made from a map.
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))

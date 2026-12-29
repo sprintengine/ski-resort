@@ -1908,6 +1908,7 @@ export const CREDITS = [
         'Trees of Wengen',
         'Canopy Height Maps v2 by Meta and World Resources Institute, 2026, CC BY 4.0, changed for the game. Source imagery © 2016 Vantor. Contains modified Copernicus Sentinel data 2022 and 2025',
       ],
+      ['Woods that those maps of trees miss, on all real mountains', '© ESA WorldCover project 2021, CC BY 4.0. Contains modified Copernicus Sentinel data 2021, 2023, 2024 and 2025'],
       [
         'Heights of the Mourne Mountains, and the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',

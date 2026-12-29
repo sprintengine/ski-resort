@@ -33,6 +33,8 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
 9. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
    that the area has been made:
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
+   Then fill the woods with `python3 -I tools/woods.py fetch <area> <folder>` and `make` in place of `fetch`. It comes last, because it keeps
+   trees out of the queues, the roads and the ways to the lifts. See below.
 10. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
    while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in the small file.
    Say where it is on the globe with `globe` there, as its longitude and latitude, and then run `python3 -I tools/globe.py places`,
@@ -380,6 +382,23 @@ pyarrow, takes about a minute, and only knows the Swiss grid so far.
 1/10 m, and x and z in 1/8 m, each value as how far it is from the last. The lines come from OpenStreetMap and are moved to the bottom of the bed
 that the survey has. What runs only after rain, or in a pipe, is left out. The water is only painted, and skis go over it as over snow.
 
+## Fuller woods
+
+`tools/woods.py` works on any real area that is made, and does not need the survey. It needs numpy, scipy, rasterio and Node, and takes less than a
+minute. Every tree that is there stays where it is. Run it once after the area has been made, because it adds a few more each time.
+
+- **Closed woods** get up to 8 trees in each 24 m square, or 14 where the trees are low. From above, crowns that touch look like one tree.
+- **Holes** in the map of the canopy, mostly in the shade of a mountain, get trees where ESA WorldCover has a wood and Sentinel-2 still sees green at
+  the end of winter. WorldCover alone also counts bushes that lie under the snow. It takes the clearest picture of March or April, or of August
+  or September in the south. Without one, or below 1000 m, OpenStreetMap has to show a wood there as well.
+- **The far map** has woods wherever there are enough trees, so that a slope looks the same from across the valley as from near by. Round the area
+  they come from WorldCover.
+- The canopy lies some metres off in places. The tool finds out how far from the trees that are there.
+- `node tools/spots.js <area>` lists the places that stay clear although no map shows them: people, pubs, animals, hidden things, places to start and
+  walks. If any of those moves into a wood, start from the chunks without the new trees and run it again.
+
+`wood` in `public/quality.js` says how many of the trees far away a weak card draws, and `plainer` in `public/paint.js` gives more than half of all trees fewer strokes from 40 m on.
+
 ## `cliffs.json`
 
 `node tools/cliffs.js <area>` makes this file in a few seconds. It lets somebody slide down the hill from every 6 m of the edge of every run, and
@@ -412,6 +431,8 @@ which of them are worth a look, or what they look like, so read about each one b
 - Trees: Meta and World Resources Institute, 2026,
   [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/), CC BY 4.0. Source imagery © 2016 Vantor. Which of them
   are bare: contains modified Copernicus Sentinel data 2022 and 2025.
+- Where a wood is that the canopy maps miss: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
+  WorldCover consortium, CC BY 4.0, and modified Copernicus Sentinel data 2023 to 2025.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
 

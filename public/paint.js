@@ -93,11 +93,11 @@ const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze 
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0, deep: false, aniso: 2, ice: false }
-export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0, deep = false, aniso = 2, ice = false }) {
+export const RICH = { close: true, trees: 45, wood: 1, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0, deep: false, aniso: 2, ice: false }
+export function rich({ grain, close, trees, wood = 1, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0, deep = false, aniso = 2, ice = false }) {
   U.grain.value = grain
   U.impasto.value = thick
-  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds, deep, aniso, ice })
+  Object.assign(RICH, { close, trees, wood, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds, deep, aniso, ice })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -1485,14 +1485,19 @@ export function forest(scene, trees, most = trees.length) {
         if (near && !view.intersectsSphere(ball.set(spot.set(a, b + h / 2, c), h * 0.62))) continue
         const far = hypot(a - x, b - y, c - z)
         if (WRAPS && far > TREES) continue
+        // Where there is little to spare, a wood gets thinner further away. Its trees go one by one, and nobody can run into those.
+        if (WRAPS && RICH.wood < 1 && sd > 1 - (1 - RICH.wood) * Math.min(1, Math.max(0, far - 60) / 120)) continue
         // They become marks one by one, and not all along a line.
         const end = RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)),
           shapes = kinds[trees[j + 5]],
           i = (j / 6) * 4,
+          // More than half of the trees are a little plainer than the others, from 40 m on. The richest picture can spare the most,
+          // and gives them none beyond 260 m, where the other pictures have none at all.
+          plainer = !WRAPS || sd < 0.4 || far < 40 ? 0 : RICH.many > 1 ? 3 : 1,
           at = (far) => {
             if (far > end) return PLAIN + 1
             const k = FAR.findIndex((d) => far < d)
-            return k < 0 ? PLAIN : k
+            return k < 0 ? PLAIN : k < 4 ? Math.min(4, k + plainer) : plainer > 1 && far > 260 ? PLAIN - 1 : k
           }
         // It gets plainer a little later than it would get finer, or one right on the line would go to and fro.
         let level = at(far)
