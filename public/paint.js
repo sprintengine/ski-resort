@@ -2080,7 +2080,8 @@ export function tracks(scene, max, order) {
    vec3 blue=mix(c_deep,c_shade,.4+.4*n),low=mix(blue,c_lit,clamp(sun1*(mix(.52,.3,soft)-tilt*.9+(streak-.5)*.7*skid),0.,1.)),up=mix(mix(c_deep,c_shade,.85),c_lit,clamp(sun1*(.88-tilt*1.1+(n-.5)*.3),0.,1.));up=mix(up,c_warm,.15*sun1*n);low=mix(low,c_deep,dark*.45*soft);
    float side=clamp(abs(tilt)*.9,0.,.6)*(1.-lo)*(1.-hi),a=max(max(lo*mix(.62,.9,soft),hi*mix(.8,.95,soft)),max(side,dark*.7*soft));
    // Far away the bands are thinner than a dot of the screen, and only their tone is left.
-   float thin=smoothstep(5.,2.2,wide/px);a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft),thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
+   // A single line is far thinner than what it is painted on.
+   float thin=smoothstep(5.,2.2,wide/px),only=s.x<.05?smoothstep(s.y+max(.05,1.3*px),s.y,abs(q)):1.;a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft)*only,thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
    a*=on*smoothstep(1.,.86,abs(q)/max(s.y+.1+.16*wide+1.05*s.z,1.3*px));if(a<.01)discard;gl_FragColor=vec4(fogc(c,vec3(w.x,cameraPosition.y,w.y)),a);}`,
       { u: { now, ring }, p: { transparent: true } },
     ),

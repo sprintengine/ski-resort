@@ -43,7 +43,7 @@ import { clashes } from './clash.js'
 import { atMost } from './contact.js'
 import { dolls, strays } from './dolls.js'
 import { PUSH, snowballs } from './snowballs.js'
-import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
+import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newPushes, newTrail, noPushes, pushes } from './tracks.js'
 import { facing, ragdoll, skier, stand, towardsView } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
@@ -988,9 +988,10 @@ function faceShot(much, v) {
 let flecks = 0,
   puffs = 0,
   smoke = 0,
-  path = newTrail() // your own
+  path = newTrail(), // your own
+  steps = newPushes()
 function trails(dt) {
-  if (me.air || me.v.lengthSq() < 0.5) return offSnow(path)
+  if (me.air || me.v.lengthSq() < 0.5) return offSnow(path), noPushes(steps)
   const speed = me.v.length(),
     { deep } = me,
     ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
@@ -1056,8 +1057,12 @@ function trails(dt) {
   // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
   const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
     spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep })
-  const { last } = path
-  imprint(path, spot, Math.max(0.4, speed * 0.06), mine.put, snowTime, mix(MINE.piste, MINE.powder, deep), true)
+  const { last } = path,
+    piece = Math.max(0.4, speed * 0.06),
+    life = mix(MINE.piste, MINE.powder, deep),
+    off = { x: me.p.x, z: me.p.z, way: [me.v.x, me.v.z], stride: me.stride, pole: me.poling, kick: Math.max(kicks(speed), me.sprint), sprint: me.sprint, slide, goofy: me.goofy, snow: { deep } }
+  if (pushes(steps, hero.kind, off, piece, mine.put, snowTime, life, (from, to) => old.keep(from, to, true))) return offSnow(path)
+  imprint(path, spot, piece, mine.put, snowTime, life, true)
   imprinted(path, last, true)
 }
 
@@ -1126,6 +1131,7 @@ function put(x, z, yaw = 0, speed = 0) {
   Object.assign(me, newSkier(x, z, world), { yaw })
   clash.peace.came(clash.t)
   path = newTrail()
+  steps = newPushes()
   me.v.set(speed * Math.sin(yaw), 0, speed * Math.cos(yaw))
   Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0, glance: 0 })
 }
@@ -1254,6 +1260,7 @@ function touchDown(down = false) {
   Object.assign(me, newSkier(spot.x, spot.z, world), { yaw: spot.yaw })
   rig.mid.copy(me.p)
   path = newTrail()
+  steps = newPushes()
   letGo()
 }
 // Your own place is where it is, so that the ground comes along.
@@ -1360,7 +1367,7 @@ const welcome = (f) => {
   const o = skier(f.outfit)
   o.visible = false
   scene.add(o)
-  friends.set(f.id, { ...f, o, wears: PRESETS[f.outfit] || PRESETS[0], pages: [], reports: [], tag: tag(f.name), lift: 0, skid: 0, sink: 0, steps: 0, trail: newTrail() })
+  friends.set(f.id, { ...f, o, wears: PRESETS[f.outfit] || PRESETS[0], pages: [], reports: [], tag: tag(f.name), lift: 0, skid: 0, sink: 0, steps: 0, trail: newTrail(), pushes: newPushes() })
 }
 // Every report of a friend says what they ride, and has a third of what they wear. An older game sends none of that, and then they
 // are in the preset that came with their name.
@@ -1641,10 +1648,14 @@ function showFriends(now, dt) {
     }
     f.taking = !!(flags & PHOTO)
     f.air = !!(flags & AIR)
-    if (chair || flags & (AIR | FALLEN | QUEUE | ELSEWHERE) || p.distanceTo(cam.position) > 200) offSnow(f.trail)
+    if (chair || flags & (AIR | FALLEN | QUEUE | ELSEWHERE) || p.distanceTo(cam.position) > 200) offSnow(f.trail), noPushes(f.pushes)
     else if (f.v.lengthSq() > 1) {
-      const heading = Math.atan2(f.v.x, f.v.z)
-      track(f.trail, f.o.kind, x, z, f.v.x, f.v.z, Math.atan2(Math.sin(yaw - heading), Math.cos(yaw - heading)), f.spread, -lean, snowTime, true)
+      const heading = Math.atan2(f.v.x, f.v.z),
+        slide = Math.atan2(Math.sin(yaw - heading), Math.cos(yaw - heading)),
+        deep = deepAt(world, x, z),
+        off = { x, z, way: [f.v.x, f.v.z], stride, pole: flags & (LEFT | RIGHT) ? 0 : pole, kick: kicks(f.v.length()), slide, goofy: f.o.goofy, snow: { deep } }
+      if (pushes(f.pushes, f.o.kind, off, PIECE / 2, others.put, snowTime, mix(LASTS.piste, LASTS.powder, deep))) offSnow(f.trail)
+      else track(f.trail, f.o.kind, x, z, f.v.x, f.v.z, slide, f.spread, -lean, snowTime, true)
     }
     f.p = p
     f.at = p.clone().add(V(0, 2.3, 0))
