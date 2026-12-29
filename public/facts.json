@@ -26,6 +26,7 @@
 "cortina":{"km":[40,28,8.6],"lifts":28,"starts":10},
 "fallscreek":{"km":[6.4,21,11],"lifts":11,"starts":4},
 "furano":{"km":[14,11,1.1],"lifts":9,"starts":5},
+"gulmarg":{"km":[3,6.6,4.6],"lifts":3,"starts":3},
 "hakuba":{"km":[60,42,23],"lifts":72,"starts":10},
 "hotham":{"km":[1.9,21,12],"lifts":10,"starts":5},
 "hutt":{"km":[2.3,6,4.9],"lifts":3,"starts":3},
@@ -44,12 +45,14 @@
 "ruapehu":{"km":[8.8,25,13],"lifts":13,"starts":9},
 "rusutsu":{"km":[9.7,17,3.6],"lifts":17,"starts":9},
 "shiga":{"km":[54,39,19],"lifts":59,"starts":9},
+"shymbulak":{"km":[3.3,7.2,0],"lifts":6,"starts":3},
 "tahoe":{"km":[12,56,42],"lifts":36,"starts":10},
 "telluride":{"km":[26,42,29],"lifts":17,"starts":8},
 "thredbo":{"km":[12,24,5.4],"lifts":12,"starts":5},
 "vail":{"km":[53,79,87],"lifts":26,"starts":10},
 "valdisere":{"km":[108,63,22],"lifts":62,"starts":10},
 "verbier":{"km":[47,64,13],"lifts":48,"starts":10},
+"yabuli":{"km":[6.6,10,3.6],"lifts":5,"starts":4},
 "yongpyong":{"km":[2,14,9.9],"lifts":12,"starts":7},
 "zermatt":{"km":[29,119,11],"lifts":34,"starts":10}
 }
