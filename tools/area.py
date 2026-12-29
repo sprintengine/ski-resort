@@ -56,12 +56,12 @@ SETTINGS = dict(
     renamed_runs={},  # the same for runs alone, where a lift keeps the name
     nameless=(),  # how the names begin that are none, such as those of timed stretches
     widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
-    left_out=(),  # names of lifts to leave out, or where one of their ends is, as (x, z)
+    left_out=(),  # names of lifts to leave out, or where one of their ends is, as (x, z), or both, as (x, z, x, z)
     working=(),  # names of lifts to build although the map says that they are shut for now, such as one that is being renewed
     no_pylon=(),  # where the map has a pylon in the middle of a run, as (x, z). The ones beside it carry the rope, or a new one does
     more_lifts={},  # other kinds of lift on the map, and what the game builds for them, such as {'drag_lift': 'drag'}
     tallest={},  # metres that the pylons of a lift may be tall, by its name, where they have to be taller than those of others
-    moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name, or by (kind, name) where two lifts have the same, or by where its low end is on the map, as (x, z): lifts that share a house need one each in the game
+    moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name, or by (kind, name) where two lifts have the same, or by where its low end is on the map, as (x, z), and its top end too, as (x, z, x, z), where two begin together: lifts that share a house need one each in the game
     wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
     flat=(),  # the places where flat roofs are usual: the latitude and longitude of each, how many metres it goes, and how usual they are, from 0 to 1
     source='overpass',  # where to ask for the map: the servers of OpenStreetMap, or 'overture' for the copy that Overture Maps keeps
@@ -968,7 +968,7 @@ def find_lifts(H):
         if tag(e, 'name') in A.left_out:
             continue
         q = line_of(e['geometry'])
-        if any(math.dist(at_, q[i]) < 9 for at_ in A.left_out if not isinstance(at_, str) for i in (0, -1)):
+        if any((math.dist(at_, q[i]) < 9 if len(at_) == 2 else math.dist(at_[:2], q[i]) + math.dist(at_[2:], q[-1 - i]) < 18) for at_ in A.left_out if not isinstance(at_, str) for i in (0, -1)):
             continue
         real = np.array([(round(g['lat'], 7), round(g['lon'], 7)) in pylon for g in e['geometry']])
         if length(q) < A.shortest:
@@ -979,7 +979,7 @@ def find_lifts(H):
         y = at(H, *q.T)
         if y[0] > y[-1]:
             q, y, real = q[::-1], y[::-1], real[::-1]
-        there = next((to for key, to in A.moved.items() if isinstance(key[0], (int, float)) and math.dist(key, q[0]) < 9), None)
+        there = next((to for key, to in A.moved.items() if isinstance(key[0], (int, float)) and math.dist(key[:2], q[0]) < 9 and (len(key) == 2 or math.dist(key[2:], q[-1]) < 9)), None)
         for end, to in zip((0, -1), there or A.moved.get((kind, tag(e, 'name')), A.moved.get(tag(e, 'name'), ()))):
             if to:
                 q[end], y[end] = to, at(H, *to)
