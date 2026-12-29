@@ -24,6 +24,21 @@ test('a house takes a shape that is near to it in size, and is stretched to its 
     assert.ok(size.every((v) => v > 0.6 && v < 1.6))
   }
 })
+test('a block of flats has as many storeys as it should, and a flat roof', () => {
+  for (const floors of [1, 2, 3, 4, 6, 8])
+    for (const [w, d] of [
+      [18, 12],
+      [55, 13],
+      [24, 21],
+    ]) {
+      const { shape, size } = choose({ w, d, wall: floors * 2.85, a: 0, kind: 5 }),
+        s = SHAPES[shape]
+      assert.equal(s.style, 'block')
+      assert.equal(s.floors, floors)
+      assert.ok(Math.abs(size[1] - 1) < 0.01 && size[3] === 1)
+    }
+  for (const s of SHAPES) if (s.style === 'block') assert.ok(Math.max(s.w, s.d) < 32) // bake writes down how long a wall is, up to 32 m
+})
 test('a church gets a church, a barn gets a barn, and nobody else does', () => {
   const style = (kind) => SHAPES[choose({ w: 12, d: 18, wall: 6, a: 0, kind }).shape].style
   assert.equal(style(2), 'church')
@@ -64,7 +79,7 @@ test('what a wall is made of is kept on its corners, and a window knows how big 
 test('the lantern hangs beside the door, in front of the wall', () => {
   for (const [i, s] of SHAPES.entries()) {
     const l = lantern(s)
-    if (['barn', 'church'].includes(s.style)) {
+    if (['barn', 'church', 'block'].includes(s.style)) {
       assert.equal(l, undefined)
       continue
     }
@@ -111,7 +126,7 @@ test('both halves of a gable face the same way as the wall under them', () => {
 test('no boards show through the snow on a roof, however big it is', () => {
   const down = new THREE.Raycaster()
   for (const [i, s] of SHAPES.entries()) {
-    if (s.style === 'church') continue // its tower stands in the way
+    if (['church', 'block'].includes(s.style)) continue // the tower stands in the way, and a flat roof has no boards
     const meshes = pieces(i, 0).map((g) => Object.assign(new THREE.Mesh(g, both), { kind: g.attributes.col.getW(0) % 8 })),
       over = s.d / 2 + (s.style === 'barn' ? 0.6 : 1.1)
     for (const end of [-1, 1])

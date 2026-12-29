@@ -1,7 +1,7 @@
 # How a ski area is made
 
 An area is a real place that is made from open data: the heights of a national survey, and the runs, lifts, railways, woods and houses of
-OpenStreetMap. `area.py` makes the ground in `public/<area>`, the tools in step 7 add what stands on it, and one small file in `tools/areas` says what is special about each area.
+OpenStreetMap. `area.py` makes the ground in `public/<area>`, the tools in steps 7 to 9 add what stands on it, and one small file in `tools/areas` says what is special about each area.
 This page is the way from an empty folder to a new area, and after that it describes the files.
 
 ## From start to finish
@@ -27,19 +27,22 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    in `public/areas.js` itself.
 7. **Put the trees and the streams where they are**, for an area in Switzerland, with `python3 -I tools/scenery.py fetch <area> <folder>` and then `make` in place of
    `fetch`. See below. It has to be done again after every time that the area has been made.
-8. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
+8. **Fetch the real buildings** with `python3 -I tools/area.py buildings <area> <folder>`. It takes about a minute and needs pyarrow and shapely. It
+   does not need what `make` has made, and only has to be done again to get a newer map. `flat` in the settings names the places where flat
+   roofs are usual, such as a town of apartment blocks. See below.
+9. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
    that the area has been made:
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
-9. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
+10. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
    while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in the small file.
    Say where it is on the globe with `globe` there, as its longitude and latitude, and then run `python3 -I tools/globe.py places`,
    which needs no downloads.
-10. **Choose the places to start**, and the timed runs and speed traps if the ones that the tool finds are not good enough. Then run
+11. **Choose the places to start**, and the timed runs and speed traps if the ones that the tool finds are not good enough. Then run
    `node tools/courses.js <area> && node tools/drops.js <area> && node tools/facts.js <area>`.
-11. **Give it things to find** in `public/<area>/extra.json`, as in the next part, and run `node tools/without.js <area>` and
+12. **Give it things to find** in `public/<area>/extra.json`, as in the next part, and run `node tools/without.js <area>` and
    `node tools/resorts.js`. A plain resort needs none of it. People and jobs go into `people.js` and `jobs.js` in `public`, pubs into `pubs.js` and
    lit runs into `night.js`.
-12. **Check the area**, as below.
+13. **Check the area**, as below.
 
 ## The small file of a resort
 
@@ -182,6 +185,21 @@ What the script does to the ground, apart from levelling the runs:
   part follows the slope and has its own roof.
 - A house is left out if it stands on a run or where a lift ends, because the game builds its own stations. A house under a rope is made
   lower, or left out, so that there are 7 m from the rope to the roof.
+
+## The real buildings
+
+`tools/buildings/<area>.bin` has every building of the area as one or more boxes, from which `village.js` builds the villages. Without that
+file it takes the houses in the chunks, which are one box each. `ways.js` goes by the houses in the chunks either way.
+
+- **The outlines** are those of OpenStreetMap, by way of Overture Maps. A plain house is one box. A house with wings gets one for each,
+  up to ten, so that together they cover about 96 % of the outline.
+- **The storeys** come from the map where it has them. For about half of the houses in the Alps Overture has a height that Microsoft measured in satellite
+  pictures. Those are about half of what they should be, so `storeys` puts them right with the 468 houses of which both are known.
+  That is right to within one storey for most. The rest go by the size of the house.
+- **Flat roofs** are on the map for very few houses. A garage, a shop or a hall always has one. Others only get one in the
+  places that `flat` in the settings names, and there by how big and how tall they are, so a single house may well have the wrong roof.
+- `village.js` still moves a house that is in the way of a road, a run or a lift by up to 3 m, and leaves it out if that does not help.
+- `tools/landmarks.js` names the buildings that are drawn in their own shape. No house is built there.
 
 ## Where things are
 

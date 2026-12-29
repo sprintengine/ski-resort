@@ -1841,7 +1841,7 @@ export const CREDITS = [
       ['Trees of St. Anton, Mayrhofen, Davos, Whistler, Courchevel, Méribel, Val Thorens and the Mourne Mountains', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
       [
         'Runs, lifts, railways, roads, streams, woods, houses and names',
-        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright. Some data from Overture Maps Foundation, overturemaps.org',
+        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright. Some data from Overture Maps Foundation, overturemaps.org. Heights of buildings from Microsoft, ODbL',
       ],
       [
         'Trees of Wengen',

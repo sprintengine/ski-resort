@@ -142,7 +142,7 @@ const LIST = {
       look: dressed([7, 25, 24, 20, 1, 2, 25, 19], 0, { hat: true }),
     },
     {
-      ...{ id: 'flurina', x: 1669, z: -8689, yaw: 2.59, stance: 'wide', prop: 'cones' },
+      ...{ id: 'flurina', x: 1674, z: -8689, yaw: 2.59, stance: 'wide', prop: 'cones' },
       look: dressed([16, 21, 8, 2, 1, 2, 21, 0], 3, { hat: true }),
     },
     {
