@@ -1,5 +1,5 @@
 // The camera stays behind the skier and looks along the run, or beside the runs the way that they are going. Turning the skis does not
-// turn it. It only comes round, slowly, when the run does, and it can be dragged to look anywhere.
+// turn it, and nor does a bend. It only comes round, slowly, once the run goes a very different way, and it can be dragged to look anywhere.
 import * as THREE from 'three'
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const UP = V(0, 1, 0)
@@ -51,6 +51,11 @@ export const newRig = () => ({
   eye: V(),
   at: V(),
   aims: 0, // how far it has gone over to aiming a snowball
+  still: '', // while `holdStill` has it, what it holds on to
+  off: V(), // and how far it still is from that
+  fall: 0, // how fast that goes up or down
+  was: 0, // and how high it was
+  past: 0, // for how many seconds the run has gone a very different way, see `comes`
   look: { yaw: 0, up: 0, held: false, idle: 9 },
 })
 // Someone has dragged the view by this much, in radians.
@@ -87,7 +92,7 @@ export function clear(rig, head, dt, sight, height, eye = rig.eye) {
   rig.tight = free < 0.6 ? rig.tight + dt : 0
   const from = (yaw) => sight(head, eye.clone().sub(head).applyAxisAngle(UP, yaw).add(head))
   let want = rig.goal
-  if (look.held || look.idle < 1.2) want = 0
+  if (rig.still || look.held || look.idle < 1.2) want = 0
   else if (!want && rig.tight > 0.4) {
     const [left, right] = [from(ROUND), from(-ROUND)]
     if (Math.max(left, right) > free + 0.25) want = left > right ? ROUND : -ROUND
@@ -98,6 +103,19 @@ export function clear(rig, head, dt, sight, height, eye = rig.eye) {
   eye.lerpVectors(head, eye, Math.max(0.12, rig.close))
   // Right behind a head there is nothing to see but the head.
   eye.y = Math.max(eye.y + 0.8 * clamp(1 - rig.close / 0.35, 0, 1), height(eye.x, eye.z) + 0.4)
+}
+// The way for it to look when the run, or whoever is off the runs, goes along `yaw`. A view that comes round at every bend makes people feel
+// sick, so it stays as it is until the two are far apart, and have been for a moment. Then it comes most of the way round in one go.
+export const APART = Math.PI / 3
+const NEARLY = 0.2, // radians that are left when it stops
+  SURE = 0.4 // seconds
+export function comes(rig, yaw, dt) {
+  if (!rig.on) return yaw
+  const off = Math.abs(wrap(yaw - rig.yaw)),
+    turning = rig.past >= SURE
+  if (rig.look.held || rig.look.idle < 1.2) rig.past = 0
+  else rig.past = off > (turning ? NEARLY : APART) ? rig.past + dt : 0
+  return rig.past >= SURE ? yaw : rig.yaw
 }
 // `yaw` is the way to look. `height` gives the height of the snow. `over` lifts the view above people's heads, and `room` is how long the
 // arm may be where something stands behind them. Where the view is `free`, it stays the way that it has been dragged to.
@@ -193,4 +211,63 @@ export function chase(
   // Where the snow holds the camera up it cannot go down round you, and looks up from the start. Else dragging it would do nothing there.
   lookUp(rig, LOW * (1 - clamp(rig.rise, 0, 1)))
   return rig
+}
+
+// For whoever feels sick when the view moves by itself: it goes along with you, and nothing but the player ever turns it, tilts it or brings
+// it nearer. `tie` names what you are on. A chair or a cabin takes it along exactly, and on your own feet ('') bumps and quick turns
+// do not shake it. `yaw` is the way to look for somebody who has just been brought somewhere else.
+export const KEPT = {
+  near: { long: 7.5, high: 4.2 },
+  far: { long: 13, high: 6.2 },
+  drone: { long: 20, high: 9 },
+  cabin: { long: 17, high: 7 }, // and round a helicopter, where the others would be inside
+  house: { long: 2.6, high: 2.2 },
+}
+const DOWN = 0.3 // how far down it looks, in radians, until somebody drags it
+export function holdStill(rig, body, yaw, dt, height, { long, high } = KEPT.near, tie = '') {
+  const { mid, eye, at, look, off } = rig,
+    key = tie || 'snow'
+  if (!rig.still || mid.distanceTo(body) > 12) {
+    Object.assign(rig, { still: key, yaw, was: body.y, fall: 0, rise: 0, close: 1, tight: 0, aside: 0, goal: 0, beside: 0, aims: 0 })
+    look.yaw = 0
+    mid.copy(body)
+    off.set(0, 0, 0)
+  }
+  if (key !== rig.still) {
+    rig.still = key
+    off.copy(mid).sub(body)
+  }
+  rig.on = true
+  rig.turn = rig.gather = 0
+  // The way that it was dragged to is the way that it looks from now on.
+  rig.yaw = wrap(rig.yaw + look.yaw)
+  look.yaw = 0
+  look.idle = look.held ? 0 : look.idle + dt
+  const d = V(Math.sin(rig.yaw), 0, Math.cos(rig.yaw))
+  rig.fall += ((dt ? (body.y - rig.was) / dt : 0) - rig.fall) * ease(4, dt)
+  rig.was = body.y
+  if (tie) mid.copy(body).add(off.multiplyScalar(1 - ease(3, dt)))
+  else {
+    const gap = body.clone().sub(mid),
+      on = gap.dot(d),
+      aside = gap.clone().addScaledVector(d, -on).setY(0)
+    mid.addScaledVector(d, on * ease(20, dt)).addScaledVector(aside, ease(slack(aside.length()), dt))
+    mid.y += rig.fall * dt + gap.y * ease(5, dt)
+  }
+  const up = clamp(look.up, LOW, 1.1),
+    tilt = DOWN + up
+  eye.copy(mid).addScaledVector(d, -long * Math.cos(up))
+  eye.y += high + long * Math.sin(up)
+  // Only the snow may lift it, and then it goes on looking the same way.
+  const hill = [-2.5, 0, 2.5].reduce((s, a) => s + height(eye.x + d.x * a, eye.z + d.z * a) / 3, 0)
+  rig.rise += (Math.max(0, hill + 1.5 - eye.y) - rig.rise) * ease(3, dt || 9)
+  eye.y = Math.max(eye.y + rig.rise, height(eye.x, eye.z) + 0.6)
+  at.copy(eye).addScaledVector(d, 10 * Math.cos(tilt))
+  at.y -= 10 * Math.sin(tilt)
+  lookUp(rig)
+  return rig
+}
+// Lets go of it again.
+export const letsGo = (rig) => {
+  if (rig.still) Object.assign(rig, { still: '', on: false })
 }

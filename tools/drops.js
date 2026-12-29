@@ -1,6 +1,7 @@
 // Finds where the helicopter sets people down on each mountain: on level snow near a summit that no lift goes to, from where there is a way
-// down beside the runs that somebody can ski. It reads the finished maps, and writes public/drops.js:
+// down beside the runs that somebody can ski. It reads the finished maps, and writes a file for each into public/drops:
 //   node tools/drops.js
+// It takes the names of mountains, to do no more than those.
 // The mountains that only have the helicopter need no list, because their places to start are where it lands.
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -164,16 +165,21 @@ function home(place) {
     })
   return landings(world, peaks, place.starts)
 }
+// What stands in the file of one mountain, which is a list of nothing where the helicopter lands at the places to start.
+const text = (list) =>
+  `// Where the helicopter sets people down, besides the places where a day begins. tools/drops.js has written it.\nexport const drops = [${list
+    .map(({ name, x, z, yaw }) => `\n  { name: ${name.includes("'") ? JSON.stringify(name) : `'${name}'`}, x: ${x}, z: ${z}, yaw: ${yaw} },`)
+    .join('')}${list.length ? '\n' : ''}]\n`
+const find = (a) => (a.wild ? [] : a.data ? real(a) : home(a))
+export const made = async (a) => text(await find(a))
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const lines = []
+  const asked = process.argv.slice(2),
+    wrong = asked.filter((id) => !AREAS.some((a) => a.id === id))
+  if (wrong.length) throw new Error(`public/areas.js has no ${wrong.join(' and no ')}`)
   for (const a of AREAS) {
-    if (a.wild) continue
-    const list = a.data ? await real(a) : home(a)
+    if (asked.length && !asked.includes(a.id)) continue
+    const list = await find(a)
     for (const l of list) console.log(a.id, l.name, `${round(l.drop)} m down, ${round(l.off)} m of it beside the runs`)
-    lines.push(`  ${a.id}: [\n${list.map(({ name, x, z, yaw }) => `    { name: ${name.includes("'") ? JSON.stringify(name) : `'${name}'`}, x: ${x}, z: ${z}, yaw: ${yaw} },\n`).join('')}  ],\n`)
+    writeFileSync(new URL(`../public/drops/${a.id}.js`, import.meta.url), text(list))
   }
-  writeFileSync(
-    new URL('../public/drops.js', import.meta.url),
-    `// Where the helicopter sets people down, besides the places where a day begins. tools/drops.js has written it.\nexport const DROPS = {\n${lines.join('')}}\n`,
-  )
 }

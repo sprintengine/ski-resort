@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { beam } from '../public/course.js'
+import '../courses.js'
 import { COURSES, TRAPS, VERSION } from '../public/courses.js'
 import { AIR, FALLEN, RIDING, TRICK } from '../public/flags.js'
 import { nameOf, worth } from '../public/tricks.js'

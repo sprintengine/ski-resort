@@ -104,7 +104,7 @@ export const SETTINGS = {
     // Camera
     'camera.view': { label: 'Camera view', hint: 'How close the camera is. The drone films you from the air.', options: { near: 'Close', far: 'Far', drone: 'Drone' } },
     'camera.wide': { label: 'Field of view', hint: 'A higher number shows more around you and makes you feel faster.' },
-    'camera.calm': { label: 'Reduce camera movement', hint: 'For anyone who feels sick when they play or watch. The view stays the same width at any speed, and the edges get darker when you go fast.' },
+    'camera.calm': { label: 'Reduce camera movement', hint: 'For anyone who feels sick when they play or watch. The camera goes along with you, but only turns, tilts or zooms when you move it yourself.' },
     'camera.speed': { label: 'Camera speed', hint: 'How fast the camera turns when you look around.' },
     'camera.mouse': { label: 'Look around by moving the mouse', hint: 'When this is off, hold the mouse button and drag to look around.' },
     'camera.invert': { label: 'Invert vertical', hint: 'Swaps looking up and looking down.' },
@@ -150,7 +150,7 @@ export const SETTINGS = {
     'game.snow': {
       label: 'Snow conditions',
       hint: 'Timed runs always have good snow, so that times are fair.',
-      options: { auto: 'Change through the day', good: 'Good snow', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy snow' },
+      options: { auto: 'Change through the day', good: 'Good snow', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy snow' },
     },
     'game.board': { label: 'Share my records online', hint: 'When you ski together, everyone can see your name, best times and longest jumps.' },
     'game.ghost': { label: 'Race against yourself', hint: 'On timed runs, a pale skier shows your best run so far.' },
@@ -311,7 +311,7 @@ export const BUTTONS = {
 export const KEYS = { space: 'space', shift: 'shift', rightShift: 'right shift', escape: 'Escape', tab: 'Tab', none: 'no key', leftStick: 'the left stick', rightStick: 'the right stick' }
 
 /* ---------- the snow ---------- */
-export const SNOW = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy', ice: 'On ice' }
+export const SNOW = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', ice: 'On ice' }
 
 /* ---------- the title screen ---------- */
 export const TITLE = {
@@ -342,10 +342,26 @@ export const GLOBE = {
   mouse: 'Choose a glowing place. Drag to turn the globe and see more places.',
   touch: 'Tap a glowing place. Drag to turn the globe and see more places.',
   pad: 'Choose a glowing place with the left stick. Turn the globe with the right stick.',
-  countries: { ch: 'Switzerland', at: 'Austria', fr: 'France', it: 'Italy', de: 'Germany' },
-  alps: 'The Alps',
+  countries: { ch: 'Switzerland', at: 'Austria', fr: 'France', it: 'Italy', de: 'Germany', cl: 'Chile', ar: 'Argentina' },
+  // Places that are close together share one of these names while you are far away.
+  regions: {
+    alps: 'The Alps',
+    andes: 'The Andes',
+    rockies: 'Rocky Mountains',
+    sierra: 'Sierra Nevada',
+    japan: 'Japan',
+    korea: 'Korea and north-east China',
+    snowy: 'Australian Alps',
+    southern: 'Southern Alps',
+  },
   places: '{n} places in {countries} and {last}',
+  oneLand: '{n} places in {last}',
+  only: '{n} places', // in Japan, which says so already
+  the: { USA: 'the USA' }, // countries that need more than their name in a sentence
   whole: 'Whole globe',
+  all: 'All places', // the button that opens a list of them, under the names of the continents
+  close: 'Close',
+  continents: { atlantic: 'Atlantic', northAmerica: 'North America', southAmerica: 'South America', europe: 'Europe', africa: 'Africa', asia: 'Asia', oceania: 'Oceania' },
   failed: 'This mountain did not load. Please try again in a moment.',
   noGlobe: 'The globe did not load',
 }
@@ -1770,7 +1786,7 @@ export const CREDITS = [
         'Heights of the Mourne Mountains, and the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
-      ['The globe', 'Made with Natural Earth. The Alps, Ireland and the west of Canada from Copernicus GLO-90, as above, the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles, and the colours from the Blue Marble by NASA'],
+      ['The globe', 'Made with Natural Earth. The mountains with places to ski from Copernicus GLO-90, as above, the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles, and the colours from the Blue Marble by NASA'],
     ],
     note: 'The mountains in the game are not exact. Do not use the game to find your way on the real mountains.',
   },

@@ -11,7 +11,7 @@ import { choice, EASED, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, shar
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
 import { breaks } from './break.js'
-import { freeze, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
+import { freeze, thaw, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
 import {
   calm,
   cliffAhead,
@@ -50,7 +50,7 @@ import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
 import { AIR, BALL, ELSEWHERE, FALLEN, HIT, kindBits, kindOf, LEFT, OPEN, OPENBALL, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
-import { HERDS, wildlife } from './wildlife.js'
+import { enter as herdsOf, HERDS, wildlife } from './wildlife.js'
 import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
@@ -66,7 +66,7 @@ import { ACTIONS, BREAK, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHO
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
-import { chase, clear, climbs, drag, lookUp, newRig, SEATS, SIDES } from './camera.js'
+import { chase, clear, climbs, comes, drag, holdStill, KEPT, letsGo, lookUp, newRig, SEATS, SIDES } from './camera.js'
 import { cross, forget, newCuts } from './cuts.js'
 import { summits } from './drone.js'
 import { look as through, view } from './views.js'
@@ -82,7 +82,7 @@ import { frame as frameAt } from './ropeway.js'
 import * as W from './ways.js'
 import * as deeds from './deeds.js'
 import { use } from './use.js'
-import { COURSES, TRAPS } from './courses.js'
+import { COURSES, enter as coursesOf, TRAPS } from './courses.js'
 import { clockOf } from './course.js'
 import { gates } from './gates.js'
 import { nth, racing } from './race.js'
@@ -105,7 +105,9 @@ import { floodlights } from './floodlights.js'
 import { helicopter } from './heli.js'
 import { alight, called, steep } from './land.js'
 import { BESIDE, wants } from './flight.js'
-import { DROPS } from './drops.js'
+import { local } from './local.js'
+import { enter as hiddenOf } from './hidden.js'
+import { enter as pagesFor } from './challenges.js'
 import { loaded } from './loading.js'
 import { stone } from './stone.js'
 
@@ -117,11 +119,32 @@ const mix = (a, b, t) => a + (b - a) * t
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 // Lets the page draw and listen between two pieces of work, once they have taken long enough to be noticed.
 loaded(0.12) // all of its files have come
+// What only this mountain needs. It has been on its way since somebody looked at the model, and goes on coming beside the ground.
+const brought = local(area().id).then(({ course, drops, extra }) => {
+  coursesOf(area().id, course)
+  for (const f of [herdsOf, hiddenOf, pagesFor]) f(area().id, extra)
+  return { drops }
+})
+brought.catch(() => {}) // whoever waits for it hears of it
 const rest = () => new Promise((r) => setTimeout(r))
-let rested = performance.now()
+// A browser holds a timer back for 4 ms, which added up to a second of doing nothing. A message to ourselves comes back at once, and lets
+// the page draw and listen as well. A timer is still used now and then, so that other timers are not kept waiting.
+const post = new MessageChannel(),
+  turns = []
+post.port1.onmessage = () => turns.shift()()
+let rested = performance.now(),
+  timed = rested
 const breathe = async () => {
-  if (performance.now() - rested < 6) return
-  await rest()
+  const now = performance.now()
+  if (now - rested < 6) return
+  if (now - timed > 60) {
+    await rest()
+    timed = performance.now()
+  } else
+    await new Promise((r) => {
+      turns.push(r)
+      post.port2.postMessage(0)
+    })
   rested = performance.now()
 }
 
@@ -146,6 +169,18 @@ async function atHome() {
   world.B = world.T = null // only the painter needs them, and it lets go of them as well
   drawOn(drawn)
   return { world, built, lines, beams, masts }
+}
+// The test slope has a worker of its own, which goes on making it anew. `bed` is what testbed.js has made, and nothing on every mountain.
+let bed = null
+async function onTestSlope() {
+  bed = await (await import('./testbed.js')).testbed()
+  const { world, pictures } = bed
+  paint.setup(world, pictures)
+  world.stone = stone(world, pictures.drifts, false)
+  paint.setTracks(bed.trodden)
+  world.B = world.T = null
+  drawOn(bed.drawn)
+  return { world, built: null, lines: [], beams: [], masts: [] }
 }
 async function elsewhere() {
   const place = await stream.fetchPlace(),
@@ -173,9 +208,11 @@ const gl = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: !(known?.held <
 gl.outputColorSpace = THREE.LinearSRGBColorSpace
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
+  TEST = !!area().test, // or the test slope, where there is nobody and nothing besides the snow
   cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
 scene.matrixAutoUpdate = false // or everything in it would be placed again for every picture, whether it had moved or not
-const { world, built, lines, planned, homes, beams, masts } = await (WIDE ? elsewhere() : atHome())
+const { world, built, lines, planned, homes, beams, masts } = await (WIDE ? elsewhere() : TEST ? onTestSlope() : atHome()),
+  { drops: DROPS } = await brought
 loaded(0.4)
 await breathe()
 await breathe()
@@ -193,7 +230,7 @@ const EDGE = [73.5, -128, 0]
 let ropes = null
 Promise.all([
   import('./ropes.js'),
-  WIDE ? fetch(`${area().data}cliffs.json`).then((r) => (r.ok ? r.json() : {})) : { signs: [EDGE] },
+  WIDE ? fetch(`${area().data}cliffs.json`).then((r) => (r.ok ? r.json() : {})) : TEST ? {} : { signs: [EDGE] },
 ])
   .then(([{ hang }, found]) => {
     ropes = hang(scene, found, () => {
@@ -312,7 +349,7 @@ let worn = lastLook(), // what you wear and what you ride
 scene.add(hero)
 // The other skiers follow the shared clock, so that friends see the same people in the same places.
 // A few are out at eight, the hill is busiest after lunch, and they drift home before the lift shuts. Nobody is out where there are no runs.
-const CROWD = !world.runs.length ? 0 : WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
+const CROWD = TEST || !world.runs.length ? 0 : WIDE ? 2400 : 800, // friends would not see the same people if this were not the same for all
   people = Array.from({ length: LOOKS }, (_, i) => stranger(i)), // the ways of being dressed that there are among them
   GHOST = LOOKS, // and two more, for the pale skier who shows your best run and for whoever follows you down
   GUEST = LOOKS + 1,
@@ -714,7 +751,7 @@ let snowTime = 0, // seconds that this game has been moving, by which tracks fad
 others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tracks)), 21.5)
 others.limit(quality.tracks)
 // And what the whole day has left there, see worn.js. Of the tracks that somebody really leaves, all of yours stay, and some of the others'.
-const paths = wornBy({ runs: world.runs, clear: world.clear, height: world.coarse || world.height })
+const paths = wornBy({ runs: TEST ? [] : world.runs, clear: world.clear, height: world.coarse || world.height })
 old = wearing(gl, paths, !WIDE)
 old.size(quality.worn)
 const SOME = 6 // one person in so many
@@ -906,7 +943,7 @@ function heard(what, how, cause) {
   } else if (what === 'whirl') whoosh()
   else if (what === 'trick') {
     score.trick(how, cause)
-    if (cause.flips && cause.landing !== 'crash') deeds.deed('flip')
+    if (cause.flips && cause.landing !== 'crash' && !TEST) deeds.deed('flip')
     if (cause.landing === 'clean') tread(0.8)
     if (cause.landing === 'sketchy') puff(me.p, v, 30, 4)
   } else if (what === 'jump') {
@@ -1002,11 +1039,12 @@ function trails(dt) {
   // Much of it is a lot to paint close to the eye.
   const less = quality.close ? 1 : 0.5,
     dug = clamp(me.sink / 0.35, 0, 1) // how far a turn has pressed them down into deep snow, which is when the most of it flies
+  // Slush is too heavy to hang in the air, and flies in lumps.
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (bite * 1200 + carve * 130) + deep * less * (170 * fast + bite * 1000 + carve * 700))
+  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (170 * fast + bite * 1000 + carve * 700))
   // In deep snow both shins push a bow wave in front of them, the more the deeper they are.
   const bow = 40 * deep * less * Math.max(0, me.sink)
-  puffs += dt * (fast * (me.piste * (1 - 0.7 * me.ice) * (bite * 170 + carve * 5) + deep * less * (70 * fast + bite * 210 + carve * 190 * (0.4 + dug))) + bow * speed)
+  puffs += dt * (fast * (me.piste * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5) + deep * less * (70 * fast + bite * 210 + carve * 190 * (0.4 + dug))) + bow * speed)
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -1065,7 +1103,7 @@ function trails(dt) {
 // Everywhere that the map can take you.
 const spots = places(area(), world.about, planned),
   // The helicopter also lands where no lift goes. Nobody has to find those places first, and they do not count as found.
-  beyond = (DROPS[area().id] || []).map((d) => ({ ...d, id: `heli:${d.x}:${d.z}`, kind: 'heli', of: [] })),
+  beyond = DROPS.map((d) => ({ ...d, id: `heli:${d.x}:${d.z}`, kind: 'heli', of: [] })),
   lonely = !!area().wild,
   // On the map of the helicopter they are the first, and all other summits come after them.
   tops = (lonely ? spots : beyond).map((p) => ({ ...p, kind: 'heli' }))
@@ -1080,7 +1118,7 @@ const dropAt = (x, z, top) => {
   if (top?.kind === 'heli') return { ...top, of: [], free: true, chosen: true }
   return { id: `heli:${Math.round(x)}:${Math.round(z)}`, name: top?.name || called(tops, { x, z }), x, z, kind: 'heli', of: [], free: true }
 }
-if (!WIDE) {
+if (!WIDE && !TEST) {
   const [x, z] = world.runs[1].pts[6] // clear of the signs at the top
   Object.assign(
     spots.find((p) => p.from === 'top'),
@@ -1090,7 +1128,7 @@ if (!WIDE) {
 const here = () => (doll ? doll.hip : me.p)
 // The map begins blank, and only what is on it can be gone to, unless somebody has switched on that they can go anywhere.
 const trek = explorer({
-  ...{ area: area(), scene, world, runs: world.named || world.runs, places: spots, planned },
+  ...{ area: area(), scene, world, runs: TEST ? [] : world.named || world.runs, places: spots, planned },
   lift: built && [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }],
   heard: () => $('#icons').classList.add('new'),
 })
@@ -1215,9 +1253,19 @@ function steering() {
   const by = (a, b) => (key[a] ? 1 : 0) - (key[b] ? 1 : 0),
     stick = pad.on ? pad : touch.on ? touch : { x: 0, y: 0 },
     clean = (v) => (Math.abs(v) < 0.15 ? 0 : clamp(v, -1, 1))
+  let ahead = clean(by('KeyW', 'KeyS') - stick.y),
+    turn = clean(by('KeyA', 'KeyD') - stick.x)
+  if (settings.get('camera.calm') && heli.hands && (ahead || turn)) {
+    // The view does not come round with it, so it goes the way that you push it in the picture.
+    const off = rig.yaw + rig.look.yaw + Math.atan2(turn, ahead) - heli.hands.now.yaw,
+      much = Math.min(1, Math.hypot(ahead, turn)),
+      round = Math.atan2(Math.sin(off), Math.cos(off))
+    turn = clamp(round * 1.5, -1, 1)
+    ahead = much * Math.max(0, Math.cos(round))
+  }
   return {
-    ahead: clean(by('KeyW', 'KeyS') - stick.y),
-    turn: clean(by('KeyA', 'KeyD') - stick.x),
+    ahead,
+    turn,
     up: clean((key.Space ? 1 : 0) - (key.ShiftLeft || key.ShiftRight ? 1 : 0) + (pad.on ? pad.zoom : 0)),
   }
 }
@@ -1252,7 +1300,7 @@ function touchDown(down = false) {
     cameTo(place)
   })
   Object.assign(me, newSkier(spot.x, spot.z, world), { yaw: spot.yaw })
-  rig.mid.copy(me.p)
+  if (!rig.still) rig.mid.copy(me.p)
   path = newTrail()
   letGo()
 }
@@ -1281,6 +1329,57 @@ use.offer('helicopter', {
   ...{ fast: 1, rank: -1, when: canCall, words: ACTIONS.helicopter, label: ACTIONS.helicopterButton },
   act: callIn,
 })
+/* ---------- the test slope ---------- */
+// Paints the hill that has just been made, with nobody's tracks on it. `lost` says that the graphics card has lost everything else as well.
+async function newHill(lost = false) {
+  const next = await bed.remake(lost)
+  forest.fell(world.trees)
+  next.trees.forEach((t, i) => (world.trees[i][1] = t[1]))
+  forest.plant(world.trees)
+  Object.assign(world, { T: next.T, B: next.B, made: (world.made || 0) + 1 })
+  if (lost) {
+    paint.setup(world, { ...next.pictures, lane: next.lane })
+    paint.setTracks(next.trodden)
+    drawOn(next.drawn)
+  } else paint.reground(world, next.lane, next.trodden)
+  world.B = world.T = null
+  smoothed()
+}
+function smoothed() {
+  mine.wipe(() => true)
+  old.wipe()
+  path = newTrail()
+}
+function toTop() {
+  heli.drop()
+  fate?.remove()
+  fate = null
+  const { x, z, yaw } = bed.start
+  put(x, z, yaw, Math.max(2, bed.speed))
+  rig.on = false
+  document.querySelector('#dark').style.opacity = 0
+}
+if (TEST)
+  bed.panel({
+    ...{ me, height: world.height, again: toTop, smooth: smoothed },
+    async rebuild() {
+      travelling = true // nothing else may paint the light meanwhile
+      try {
+        await newHill()
+        await paint.develop(gl, rest)
+        flat.again()
+        toTop()
+      } finally {
+        travelling = false
+        last = performance.now()
+      }
+    },
+    hour: () => (frames = 0),
+    opened(on) {
+      if (on) letGo()
+      else if (!hand) mouselook.take()
+    },
+  })
 // A run that is being timed ends when the skier is taken away.
 function leave() {
   race.end('')
@@ -1730,7 +1829,7 @@ async function introduce() {
 }
 const noLessons = (e) => console.warn('The game is playing without its lessons:', e.message)
 const teach = async () => {
-  if (lessons || !wanted()) return
+  if (TEST || lessons || !wanted()) return
   const { teacher } = await import('./teacher.js')
   lessons = teacher(() => {
     lessons = null
@@ -1782,13 +1881,14 @@ function hint(sec) {
   if (atLift() && !clock.liftOpen(sec, HOURS)) return night.shutWords(sec, HOURS)
   if (other) return other
   if (pad.on && silent() && performance.now() < intro) return hand ? HINTS.soundTouch : HINTS.soundClick
-  return night.lastCall(sec)
+  return TEST ? '' : night.lastCall(sec)
 }
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
   // The menu and the records listen for themselves, and say so when they have used a key.
   if (!playing || pause.on || primer || glass.on || errands.on || board.holds || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
+  if (!photo && bed?.key(code, e.repeat)) return
   if (photo) return photoKey(e, code)
   if (fate && !map) {
     if (code === 'KeyM' && !e.repeat) toggleMap()
@@ -1882,11 +1982,13 @@ function byThumb() {
   took = { x: touch.x, y: touch.y }
   return towards(touch)
 }
-const gazes = new THREE.Vector3()
+const gazes = new THREE.Vector3(),
+  // The drone looks where it likes, so nobody has one whose view is to stay as it is.
+  droning = () => view.now === 'drone' && !settings.get('camera.calm')
 function towards({ x, y }) {
   // The drone has a view of its own.
-  if (view.now === 'drone') cam.getWorldDirection(gazes)
-  return thumbTo(x, y, view.now === 'drone' ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, leads(me))
+  if (droning()) cam.getWorldDirection(gazes)
+  return thumbTo(x, y, droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, leads(me))
 }
 // The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
 // moved, and they do what they always do.
@@ -1930,7 +2032,7 @@ function asked(dt = 0) {
   return {
     turn: keyed ? keyed.turn : thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
     sprint,
-    face: loose && view.now !== 'drone' ? rig.yaw + rig.look.yaw : undefined,
+    face: loose && !droning() ? rig.yaw + rig.look.yaw : undefined,
     forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
     back,
     round: !!thumb.round,
@@ -2000,6 +2102,7 @@ function dropMap() {
   dropping = false
 }
 function toggleMap() {
+  if (TEST) return // there is none
   if (map) {
     const { el, model, shut } = map
     map = null
@@ -2127,10 +2230,10 @@ let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
 let resting = false // during a break
-const waits = (starts = race.holds) => !!(map || pause.on || primer || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
+const waits = (starts = race.holds) => !!(map || bed?.open || pause.on || primer || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
 const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
-settings.on('camera.view', () => document.body.classList.toggle('drone', view.now === 'drone'))
+settings.on(['camera.view', 'camera.calm'], () => document.body.classList.toggle('drone', droning()))
 // What you sit in or stand on. From inside a cabin there is little to see but its walls, so there the camera of the ride keeps its place.
 const seat = () =>
   ride
@@ -2211,7 +2314,7 @@ function takePhoto() {
         { n, of } = journal.count
       glass.show(b, page && { head: fill(CAMERA.filled, { n, of }), text: more > 0 ? fill(CAMERA.more, { photo: page.text, n: more }) : page.text })
       if (page) banked(stamp ? 5 : 2)
-      deeds.deed('photo')
+      if (!TEST) deeds.deed('photo')
       const room = await kept
       if (stamp) glass.say(fill(CAMERA.stamp, { name: stamp.name }), 5000)
       else if (!room) glass.say(CAMERA.full, 4000)
@@ -2307,21 +2410,22 @@ const pause = menu({
       { text: MENU.resume, place: 'big' },
       race.on && { text: MENU.quitRun, place: 'big', does: () => race.end('gone') },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
-      { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
-      { text: MENU.map, place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
+      TEST && { text: bed.menu, place: 'big', does: () => bed.toggle(true) },
+      !TEST && { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
+      !TEST && { text: MENU.map, place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       { text: MENU.settings, place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: MENU.photo, icon: 'camera', does: togglePhoto },
       { text: MENU.view, icon: 'view', does: nextView },
       { text: MENU.character, icon: 'rider', does: dressUp, stays: true },
-      { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
+      !TEST && { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
       { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(pad.names, hero.kind)), stays: true },
-      { text: MENU.jobs, icon: 'jobs', does: () => pause.show(MENU.jobs, errands.page()), stays: true },
-      { text: MENU.progress, icon: 'explore', does: () => pause.page(MENU.progress, trek.page(cleanSheet)), stays: true },
-      { text: MENU.records, icon: 'records', does: () => board.open(true) },
+      !TEST && { text: MENU.jobs, icon: 'jobs', does: () => pause.show(MENU.jobs, errands.page()), stays: true },
+      !TEST && { text: MENU.progress, icon: 'explore', does: () => pause.page(MENU.progress, trek.page(cleanSheet)), stays: true },
+      !TEST && { text: MENU.records, icon: 'records', does: () => board.open(true) },
       globalThis.desktop
         ? { text: MENU.together, icon: 'together', does: meet, stays: true }
-        : alone() && { text: MENU.together, icon: 'together', does: invite },
-      {
+        : !TEST && alone() && { text: MENU.together, icon: 'together', does: invite },
+      !TEST && {
         ...{ text: MENU.rest, icon: 'rest', stays: true },
         does: () => pause.page(MENU.rest, breaks({ seconds, not: noBreak, take: (hour) => (pause.close(), takeBreak(hour)) })),
       },
@@ -2460,7 +2564,7 @@ document.addEventListener('fullscreenchange', () => {
 if (globalThis.desktop) addEventListener('blur', () => playing && !net && !waits(false) && pause.open())
 // Where a chairlift ends, the day begins on it, just before you get off, and where there are no lifts in the helicopter.
 const comesUp = () => (lonely ? flyIn(first) : rides?.arrive(me, seconds())),
-  introduces = () => wanted(undefined, undefined, PRIMER),
+  introduces = () => !TEST && wanted(undefined, undefined, PRIMER),
   setOff = () => {
     if (delayed) comesUp()
     delayed = false
@@ -2479,7 +2583,8 @@ async function begin(name) {
   }
   glass.awake(true)
   intro = performance.now() + 8e3
-  const hello = lonely ? HINTS.offPiste : !free() && trek.welcome(first)
+  if (TEST) toTop()
+  const hello = TEST ? !touch.on && bed.hint : lonely ? HINTS.offPiste : !free() && trek.welcome(first)
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()
@@ -2548,7 +2653,7 @@ function drawAll() {
 export async function play({ name, together: company }) {
   if (introduces()) await import('./primer.js').catch(() => {}) // nobody waits for it once the day has begun
   baseAt = performance.now() // the day begins now, however long the title was up
-  if (company) await together(name)
+  if (company && !TEST) await together(name)
   await begin(name)
   intro = Math.max(intro, notice.until + 8e3)
 }
@@ -2886,7 +2991,7 @@ function passed(dt, x, z, at) {
 /* ---------- running into people, and snowballs ---------- */
 const QUIET = [
     ...spots,
-    ...(planned ? [...planned.lifts.flatMap((l) => l.ends), ...planned.trains.stations] : [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }]),
+    ...(planned ? [...planned.lifts.flatMap((l) => l.ends), ...planned.trains.stations] : built ? [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }] : []),
   ],
   onSkis = () => !doll && !ride && !wait && !rides?.on && !dead && !travelling && !leaving,
   // You go down, whatever you were doing, and lose what you had made of the jump.
@@ -2934,8 +3039,8 @@ const QUIET = [
     ice: () => me.lost > 0,
     has: () => !doll && !dead && !leaving,
     says: ({ name, splat }) => tell(`${name}: ${splat}`, 4000),
-    points: () => input.how === 'keys' && mouselook.on && view.now !== 'drone', // the drone looks at the mountains
-    look: () => (view.now === 'drone' ? leads(me) : rig.yaw + rig.look.yaw),
+    points: () => input.how === 'keys' && mouselook.on && !droning(), // the drone looks at the mountains
+    look: () => (droning() ? leads(me) : rig.yaw + rig.look.yaw),
     splash(p, v) {
       if (p.distanceTo(cam.position) > 160) return
       for (let i = 0; i < 72; i++) {
@@ -2954,7 +3059,7 @@ const QUIET = [
       tread(1)
     },
   })
-machines = await nightshift(scene, world, { planned, ends: QUIET, lit: night.lit, breathe })
+machines = TEST ? null : await nightshift(scene, world, { planned, ends: QUIET, lit: night.lit, breathe })
 /* ---------- what can be pressed besides ---------- */
 input.add('leave', {
   does: () => wait && leaveQueue(),
@@ -3001,7 +3106,7 @@ input.during('ride', {
 pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], walk: true, pull: true })
 
 /* ---------- each frame ---------- */
-const remember = deeds.watcher(area().id, WIDE ? [] : world.runs)
+const remember = deeds.watcher(area().id, WIDE || TEST ? [] : world.runs)
 let last = performance.now(),
   acc = 0,
   shot = null,
@@ -3049,7 +3154,7 @@ function turned(x, z, yaw, speed, free = false) {
 }
 // How much they kick off from their skis, and do not only push with the poles.
 const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
-const herd = WIDE ? wildlife(scene, world, HERDS[area().id] || [], hand ? 2 : 3) : wildlife(scene, world)
+const herd = WIDE ? wildlife(scene, world, HERDS[area().id] || [], hand ? 2 : 3) : wildlife(scene, world, ...(TEST ? [[]] : []))
 // The page only has to lay itself out again when a number has changed.
 // The snow of this hour. It changes slowly, and at once only for whoever is carried to another hour or to the start of a timed run.
 world.snow = { ...SNOW.good }
@@ -3059,12 +3164,17 @@ function weather(sec, dt) {
   const set = settings.get('game.snow'),
     asked = race.on ? 'race' : set,
     now = Math.abs(sec - snowed.sec) > 20 || (asked !== snowed.asked && snowed.asked !== 'race')
-  settleTo(world.snow, race.on ? SNOW.good : SNOW[set] || snowAt(sec, net ? 0 : today), dt, now)
+  if (bed) Object.assign(world.snow, bed.snow)
+  else settleTo(world.snow, race.on ? SNOW.good : SNOW[set] || snowAt(sec, net ? 0 : today), dt, now)
   snowed = { sec, asked }
-  world.freeze = freeze(world.snow)
+  const { cold, warm } = bed ? bed.levels(world.snow) : { cold: freeze(world.snow), warm: thaw(world.snow) }
+  world.freeze = cold
   // What has frozen is painted with the ground, which has to be painted again if that is not what it shows.
   if (Math.abs(U.freeze.value - world.freeze) > 0.05) flat.again()
   U.freeze.value = world.freeze
+  world.thaw = warm
+  if (Math.abs(U.thaw.value - world.thaw) > 0.05) flat.again()
+  U.thaw.value = world.thaw
   flat.snow.combed = 1 - 0.75 * world.snow.fresh
 }
 const written = {}
@@ -3072,6 +3182,10 @@ const write = (where, text) => {
   if (written[where] !== text) $(where).innerHTML = written[where] = text
 }
 function frame(now) {
+  if (bed) {
+    base = bed.sec
+    baseAt = now
+  }
   const dt = clamp((now - last) / 1000, 0, 0.05),
     gone = clamp((now - last) / 1000, 0, 0.25) // how long it really was, unless something else held it up
   last = now
@@ -3250,7 +3364,7 @@ function frame(now) {
         ? 0
         : me.fakie
           ? OVER * peeks
-          : view.now !== 'drone'
+          : !droning()
             ? towardsView(me.yaw, rig.yaw + rig.look.yaw)
             : me.air
               ? 0
@@ -3343,8 +3457,9 @@ function frame(now) {
   if (!playing) return // a test can ask for frames before play begins
   if (heli.hands) write('#speed', !settings.get('game.speed') ? '' : `${Math.round(heli.hands.speed * 3.6)}<small>km/h</small>`)
   else write('#speed', !settings.get('game.speed') || heli.on || ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
+  bed?.step(dt, !!doll || waits())
   // A moment to say what has been discovered: on the snow and in nobody's way.
-  trek.step(
+  if (!TEST) trek.step(
     dt,
     {
       ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
@@ -3355,7 +3470,7 @@ function frame(now) {
     },
     cam.position,
   )
-  remember(dt, {
+  if (!TEST) remember(dt, {
     p: me.p,
     speed,
     hour,
@@ -3369,7 +3484,7 @@ function frame(now) {
   lessons?.step(
     me,
     dt,
-    !!(waits() || view.now === 'drone' || race.on || words || doll || ride || wait || rides?.on),
+    !!(waits() || droning() || race.on || words || doll || ride || wait || rides?.on),
     input.how,
     pad.names,
   )
@@ -3388,13 +3503,14 @@ function frame(now) {
       rise: me.rise,
       slip: me.slip,
       ice: me.ice,
+      slush: me.slush,
       lost: me.lost,
       hard: world.snow.hard,
       side: me.side,
       edge: Math.abs(me.edge),
       liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec, HOURS) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
       pubNear: chatter(pubs, body),
-      machineNear: machines.hum,
+      machineNear: machines?.hum || 0,
       heliNear: heli.near,
       riding: !!ride || !!rides?.riding,
     })
@@ -3402,12 +3518,14 @@ function frame(now) {
 const pan = { yaw: 0, up: 0 },
   cuts = newCuts(),
   blink = $('#blink'),
-  edges = $('#calm'),
   head = V(),
   inHand = { eye: V(), at: V(), fov: 0 } // where the camera in your hand is
-let blinked = 0, // how dark the page is for that now
-  shade = 0, // how dark its edges are to be, and how dark they are
-  shaded = 0
+let blinked = 0 // how dark the page is for that now
+// The way that the picture looks now, whichever camera it comes from.
+const seenFrom = () => {
+  cam.getWorldDirection(gazes)
+  return Math.atan2(gazes.x, gazes.z)
+}
 function aim(body, speed, dt) {
   // The arrow keys move the camera round you and up and down, and it starts and stops gently.
   const want = {
@@ -3424,9 +3542,28 @@ function aim(body, speed, dt) {
   if (turns && photo)
     lens.turn(photo.lens, pan.yaw * 1.1 * lens.steady(photo.lens) * dt, pan.up * 0.9 * lens.steady(photo.lens) * dt)
   else if (turns) turnView(pan.yaw * 1.5 * dt, pan.up * 0.8 * dt)
-  let chased = false
-  const carried = rides?.view(rig, me, dt)
-  if (carried) {
+  let chased = false,
+    held = '' // which of its places the camera has while nothing but the player turns it
+  const calm = settings.get('camera.calm')
+  if (!calm) letsGo(rig)
+  const carried = !calm && rides?.view(rig, me, dt)
+  if (calm) {
+    const on = rides?.on,
+      riding = !!ride || !!rides?.riding,
+      flies = heli.on,
+      who = flies ? hero.position : body
+    held = flies || (riding && /cable|gondola/.test(on?.lift?.kind)) ? 'cabin' : on && !riding && rides.room < 1e3 ? 'house' : view.now
+    let yaw = seenFrom()
+    if (rig.mid.distanceTo(who) > 12) {
+      // They have been brought somewhere else, so it has to choose a way to look, once.
+      Object.assign(course, newCourse())
+      const along = follow(course, world, who.x, who.z, dt, me.yaw).view
+      yaw = heli.gaze ?? (riding ? rides?.beyond : on ? (rides.gaze ?? rides.yaw) : undefined) ?? along
+    }
+    // The keys and a stick go by the way that it looks, on a run as well as beside it.
+    loose = !doll && !wait && !on
+    holdStill(rig, who, yaw, dt, world.height, KEPT[held], flies ? 'helicopter' : riding ? 'lift' : on || wait ? 'queue' : '')
+  } else if (carried) {
     // It has moved the camera.
   } else if (ride) {
     // The view is from behind you and a little to the side of the chair, and can be dragged round it. This one goes up towards negative z.
@@ -3471,13 +3608,11 @@ function aim(body, speed, dt) {
             ? wait.mode === 'quit'
               ? 0
               : Math.PI
-            : stays
-              ? rig.yaw
-              : walking
-                ? leads(me)
-                : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on
-                  ? ahead
-                  : rig.yaw,
+            : comes(
+                rig,
+                stays ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
+                dt,
+              ),
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
       queues = wait || (rides?.on?.lift?.loop && rides.on),
       soon = queues?.mode === 'lane' && queues.s < 6 && (wait ? 'chair' : queues.lift.kind), // how they are about to go up
@@ -3486,13 +3621,10 @@ function aim(body, speed, dt) {
         : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
     if (heli.gaze !== undefined) Object.assign(rig, { yaw: heli.gaze, turn: 0, gather: 0 })
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
-    else chase(rig, body, heli.gaze ?? yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: loose, aims })
+    else chase(rig, body, heli.gaze ?? yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: !off && !wait && !race.holds && gaze === undefined, aims })
   }
-  loose &&= chased
-  const calm = settings.get('camera.calm')
-  fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * ease(3, dt)
-  shade += ((calm && !photo && !ride && !rides?.riding ? THREE.MathUtils.smoothstep(speed, 6, 20) : 0) - shade) * ease(1.5, dt)
-  if (Math.abs(shade - shaded) > 0.01 || (!calm && shaded)) edges.style.opacity = shaded = calm ? shade : 0
+  loose &&= chased || calm
+  fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * (calm ? 1 : ease(3, dt))
   const seen = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased && !heli.on),
     { eye, at } = seen
   if (photo) {
@@ -3509,10 +3641,16 @@ function aim(body, speed, dt) {
   U.zoom.value = photo ? lens.finer(seen.fov) : 1
   // Here the place of the eye is settled, whichever camera it is. The one behind you comes in front of the walls that would hide you.
   // The drone flies round them by itself, and what is in your hand or belongs to a ride stays where it is.
-  if (chased && !photo && view.now !== 'drone')
+  if (chased && !photo && !droning())
     clear(rig, head.set(body.x, body.y + 1.5, body.z), dt, world.sight, world.height, eye)
-  if (!photo) errands.view(eye, at)
-  if (!photo) heli.view(eye, at)
+  if (calm && !photo && held !== 'cabin') {
+    // It may come nearer, but it goes on looking the same way.
+    const { x, y, z } = eye
+    clear(rig, head.set(rig.mid.x, rig.mid.y + 1.5, rig.mid.z), dt, world.sight, world.height, eye)
+    at.add(eye).sub(head.set(x, y, z))
+  }
+  if (!photo && !calm) errands.view(eye, at)
+  if (!photo && !calm) heli.view(eye, at)
   cam.position.copy(eye)
   cam.lookAt(at)
   cam.fov = seen.fov
@@ -3520,8 +3658,8 @@ function aim(body, speed, dt) {
   // begins and ends as the one behind the skier.
   if (photo || shot) forget(cuts)
   else {
-    const key = errands.with ? `with ${errands.with.id}` : carried || (ride ? 'chair' : seen.flown ? 'drone' : rig.beside ? 'seat' : 'skier')
-    cross(cuts, key, seen, body, dt, rides?.dark > 0.9 || !!leaving)
+    const key = held ? `still ${held}` : errands.with ? `with ${errands.with.id}` : carried || (ride ? 'chair' : seen.flown ? 'drone' : rig.beside ? 'seat' : 'skier')
+    cross(cuts, key, seen, body, dt, rides?.dark > 0.9 || !!leaving, !held)
     cam.position.copy(eye)
     cam.lookAt(at)
     cam.fov = seen.fov
@@ -3616,7 +3754,7 @@ $('#c').addEventListener('webglcontextrestored', async () => {
     while (travelling) await rest()
     await travel(here().x, here().z)
   } else {
-    await atHome()
+    await (TEST ? newHill(true) : atHome())
     stage.again()
     await paint.develop(gl, rest)
   }
@@ -3634,6 +3772,7 @@ window.G = {
   },
   travel,
   goTo,
+  flyTo,
   lastTop,
   spots,
   trek,
@@ -3654,6 +3793,7 @@ window.G = {
   score,
   wear,
   worn: () => worn,
+  bed,
   hero: () => hero,
   dress,
   touch,

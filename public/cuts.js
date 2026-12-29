@@ -17,8 +17,9 @@ export const forget = (c) => Object.assign(c, { key: null, how: null, dark: 0 })
 const [a, b] = [V(), V()]
 const between = (from, eye, at) => a.subVectors(from.at, from.eye).angleTo(b.subVectors(at, eye))
 // `key` names the camera that `view` belongs to, with its `eye`, `at` and `fov`, and `body` is where the skier is. Changes `view` to what is to be
-// seen now, and `dark` in `c` to how dark it is. Where the picture is `hidden` already, nobody sees a jump.
-export function cross(c, key, view, body, dt, hidden = false) {
+// seen now, and `dark` in `c` to how dark it is. Where the picture is `hidden` already, nobody sees a jump. Where it
+// never `glides`, it goes dark for every change.
+export function cross(c, key, view, body, dt, hidden = false, glides = true) {
   const { was, from } = c,
     { eye, at } = view
   if (c.key === null || hidden || c.body.distanceTo(body) > AWAY) Object.assign(c, { key, how: null, dark: 0 })
@@ -29,7 +30,7 @@ export function cross(c, key, view, body, dt, hidden = false) {
       from.eye.copy(was.eye)
       from.at.copy(was.at)
       from.fov = was.fov
-      if (between(from, eye, at) > TURN) c.how = 'shut'
+      if (!glides || between(from, eye, at) > TURN) c.how = 'shut'
       else Object.assign(c, { how: 'glide', left: GLIDE })
     }
   }

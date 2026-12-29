@@ -164,6 +164,14 @@ export function wear(gl, tracks, home) {
       was.x = 1e9
     },
     pictures,
+    // Takes away everything that somebody has really left.
+    wipe() {
+      kept.array.fill(0)
+      kept.clearUpdateRanges()
+      kept.needsUpdate = fresh = true
+      counts.fill(0)
+      real.instanceCount = 0
+    },
     // A piece of a track that stays, from one spot of tracks.js to the next one.
     keep(from, to, own) {
       const k = own ? 0 : 1,
@@ -181,13 +189,7 @@ export function wear(gl, tracks, home) {
       const { x, z } = cam.position,
         h = U.trkH.value
       // It has snowed, or the clock has been put back.
-      if (h < hour - 0.01) {
-        kept.array.fill(0)
-        kept.clearUpdateRanges()
-        kept.needsUpdate = true
-        counts.fill(0)
-        real.instanceCount = 0
-      }
+      if (h < hour - 0.01) this.wipe()
       const anew = was.distanceTo(cam.position) > 60 || Math.abs(h - hour) > 0.05
       was.copy(cam.position)
       hour = h
