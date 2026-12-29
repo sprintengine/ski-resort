@@ -1,7 +1,7 @@
 // Draws what climb.js knows: the path of boot prints up the highest mountain, the blue rope that is fixed beside it, and the people on it. Those who
 // are near are whole people, and the others are dots of paint, so that from far away one sees a line of them on the ridge.
 import * as THREE from 'three'
-import { climb, climbers as everybody, roped, whereabouts } from './climb.js'
+import { climb, climbers as everybody, pass, roped, whereabouts } from './climb.js'
 import { COMMON, mat } from './paint.js'
 import { skier } from './skier.js'
 
@@ -69,15 +69,15 @@ const START = `attribute vec4 ab,way;attribute vec2 far;varying vec2 w;varying v
 void main(){float u=position.x;vec2 p=mix(ab.xy,ab.zw,u),d=normalize(mix(way.xy,way.zw,u)),r=vec2(-d.y,d.x);float h=hgt(p);vz=max(.5,-(viewMatrix*vec4(p.x,h,p.y,1.)).z);
  if(length(p-cameraPosition.xz)>${FAR}.||vz<=.5&&length(p-cameraPosition.xz)>12.){gl_Position=vec4(2.,2.,2.,1.);return;}float px=vz/foc,s=mix(far.x,far.y,u);vec4 gd=ground(p,0.);lit=gd.z*smoothstep(.05,.42,dot(vec3(gd.x,sqrt(max(.02,1.-dot(gd.xy,gd.xy))),gd.y),sun));`
 // A trench that many boots have trodden, with the prints of the last ones in it and what they threw up along its sides. Far away it is one line,
-// which never gets thinner than the eye can follow.
+// which never gets thinner than the eye can follow. It is a little wider on the side away from the rope, where people pass each other.
 const path = (line) =>
   new THREE.Mesh(
     along(line, 4, () => true),
     mat(
-      `${START}float wide=max(1.05,1.15*px);q=vec3(position.y*wide,s,wide);w=p+r*q.x;gl_Position=place(vec3(w.x,hgt(w)+.04,w.y),vec2(0.),.12+.006*vz);}`,
+      `${START}float wide=max(1.25,1.15*px);q=vec3(position.y*wide,s,wide);w=p+r*q.x;gl_Position=place(vec3(w.x,hgt(w)+.04,w.y),vec2(0.),.12+.006*vz);}`,
       COMMON +
         `varying vec2 w;varying vec3 q;varying float lit,vz;
-void main(){float px=vz/foc,near=smoothstep(70.,14.,vz),mid=smoothstep(420.,60.,vz),n=vn(w*2.1),f=vn(w*9.),a=abs(q.x+(vn(vec2(q.y*.4,3.))-.5)*.2*mid),e=.07+.8*px;
+void main(){float px=vz/foc,near=smoothstep(70.,14.,vz),mid=smoothstep(420.,60.,vz),n=vn(w*2.1),f=vn(w*9.),a=abs(q.x+.1+(vn(vec2(q.y*.4,3.))-.5)*.2*mid)-.15,e=.07+.8*px;
  float floor_=1.-smoothstep(.4+.12*(n-.5)-e,.4+.12*(n-.5)+e,a),bank=smoothstep(.36,.5,a)*(1.-smoothstep(.55,.8+.3*(n-.5),a));
  // One print after the other, left and right, each a little out of line.
  float dark=0.,rim=0.;for(int side=0;side<2;side++){float o=float(side),k=q.y/.62+o*.5,i=floor(k);vec2 j=h4(vec2(i,o*7.+3.)).xy-.5;vec2 c=vec2((fract(k)-.5)*.62+j.x*.16,q.x-(o-.5)*.32-j.y*.12);float l=length(c/vec2(.17,.075));dark=max(dark,smoothstep(1.12,.72,l));rim=max(rim,smoothstep(1.7,1.25,l)*smoothstep(.95,1.2,l));}
@@ -155,6 +155,7 @@ export async function climbers(scene, world, id, breathe = async () => {}) {
   const parts = [path(line), rope(line), stakes(line)],
     all = everybody(line).map((who) => ({ who, look: lookOf(who.n), at: {}, shaken: 0, wave: 0, waves: 0, met: false, gaze: 0, body: null, yaw: null })),
     far = dots(all.length),
+    places = all.map((o) => o.at),
     bodies = []
   parts.push(far.o)
   parts.forEach((o, i) => {
@@ -176,8 +177,9 @@ export async function climbers(scene, world, id, breathe = async () => {}) {
     step(eye, you, sec, dt) {
       near.length = 0
       let n = 0
+      for (const o of all) whereabouts(line, o.who, sec, o.at)
+      pass(places)
       for (const o of all) {
-        whereabouts(line, o.who, sec, o.at)
         const { at } = o
         o.d = hypot(at.x - eye.x, at.z - eye.z)
         if (o.d > 3300) continue

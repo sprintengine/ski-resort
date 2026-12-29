@@ -29,7 +29,7 @@ export const CLIMBS = {
 const STEP = 3, // metres between two points of the path
   PARTY = 3, // so many go together
   BEHIND = 9, // seconds between two of them
-  PASS = 0.75 // metres to the side for whoever comes down, on the side away from the rope
+  PASS = { down: 0.4, up: 0.22, from: 9, to: 4 } // metres to the side for two who meet, each to their own, and how near they are when they begin and when they are there
 
 // The path as points of { x, z, s, dx, dz }: `s` is how many metres it is from the bottom, and `dx`, `dz` the way up. `downs` are the ways down
 // of the mountain, each with `name` and `pts`.
@@ -121,10 +121,7 @@ export function whereabouts(line, who, sec, out = {}) {
   out.gone = s * (way || 1)
   out.going = way ? 1 : 0
   out.yaw = atan2(dx * (way || 1), dz * (way || 1))
-  // Whoever comes down lets the others keep the path.
-  const aside = way < 0 ? PASS * smooth(0, 12, leg.to - s) * smooth(0, 12, s - leg.from) : 0
-  out.x += dz * aside
-  out.z -= dx * aside
+  out.way = way
   if (!way) {
     const stays = t - up,
       k = smooth(0, HOLD, min(stays, leg.stay - stays)),
@@ -138,4 +135,17 @@ export function whereabouts(line, who, sec, out = {}) {
   // Nobody is seen to turn up out of nothing: at the bottom they come out of their tent and go back into it.
   out.there = smooth(0, 6, abs(s - leg.from))
   return out
+}
+// Everybody keeps to the middle of the path. Only where two meet do they make room, and both of them still have their boots on it: whoever comes down goes
+// to the side away from the rope, and whoever goes up goes nearer to it. `all` are the answers of `whereabouts` for one second.
+export function pass(all) {
+  const ways = [1, -1].map((way) => all.filter((a) => a.way === way)),
+    much = ways.map((mine, k) => mine.map((a) => smooth(PASS.from, PASS.to, ways[1 - k].reduce((d, b) => min(d, abs(a.s - b.s)), PASS.from))))
+  ways.forEach((mine, k) =>
+    mine.forEach((a, i) => {
+      const aside = much[k][i] * (k ? PASS.down : -PASS.up)
+      a.x += a.dz * aside
+      a.z -= a.dx * aside
+    }),
+  )
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 globalThis.location = new URL('http://localhost/?area=everest')
 const { about, bring, height } = await import('./ground.js'),
-  { climb, climbers, roped, whereabouts } = await import('../public/climb.js'),
+  { climb, climbers, pass, roped, spot, whereabouts } = await import('../public/climb.js'),
   { LANDMARKS } = await import('../public/landmarks.js'),
   { pitch } = await import('../public/ski.js'),
   { SIGNPOSTS } = await import('../public/text.js'),
@@ -39,6 +39,27 @@ test('climbers walk on the path, never jump, and are always there on the last ri
     }
     assert.ok(ridge > 5, `${ridge} on the ridge at ${sec}`)
   }
+})
+test('whoever walks has their boots on the trodden path, and nobody walks through somebody else', () => {
+  let met = 0
+  for (let sec = 0; sec < 40000; sec += 97) {
+    const now = all.map((who) => whereabouts(line, who, sec))
+    pass(now)
+    const walk = now.filter((a) => a.going === 1)
+    for (const a of walk) {
+      const p = spot(line, a.s),
+        side = (a.z - p.z) * p.dx - (a.x - p.x) * p.dz
+      assert.ok(side > -0.45 && side < 0.3, `${side.toFixed(2)} m beside the middle at ${sec}`)
+    }
+    const [up, down] = [1, -1].map((way) => walk.filter((a) => a.way === way && a.there > 0.9))
+    for (const a of up)
+      for (const b of down)
+        if (abs(a.s - b.s) < 1) {
+          met++
+          assert.ok(hypot(a.x - b.x, a.z - b.z) > 0.55, `they bump into each other at ${sec}`)
+        }
+  }
+  assert.ok(met > 20, `only ${met} met`)
 })
 test('the ridge below the summit is a knife edge with a wall on one side only', async () => {
   for (let back = 30; back < 330; back += 30) {
