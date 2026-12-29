@@ -1,0 +1,23 @@
+{
+ "area": {
+  "name": "Oukaïmeden",
+  "where": "High Atlas, Morocco",
+  "globe": [
+   -7.86,
+   31.18
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "top-lift",
+  "peaks": [
+   { "name": "Adrar n'Oukaïmeden", "x": -312, "z": 895 }
+  ],
+  "starts": [
+   { "id": "top-lift", "name": "Top lift", "x": -621, "z": 1104, "yaw": 2.77 },
+   { "id": "adrar-n-oukaimeden", "name": "Adrar n'Oukaïmeden", "x": -350, "z": 773, "yaw": -2.72 },
+   { "id": "top-of-the-third-run", "name": "Top of the third run", "x": -558, "z": 2, "yaw": 1.87 }
+  ]
+ },
+ "known": { "name": "Adrar n'Oukaïmeden", "height": 3255, "within": 12 }
+}

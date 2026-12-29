@@ -194,6 +194,8 @@ def shift(tall, trees, up):
         x, z = (t[:, 0] - LEFT).astype(int), (t[:, 1] - NORTH).astype(int)
         fit = lambda d: tall[(z + d[1]).clip(0, HIGH - 1), (x + d[0]).clip(0, WIDE - 1)].mean()
         out[b] = max(((a, c) for a in range(-14, 15) for c in range(-14, 15)), key=fit)
+    if not out:  # hardly a tree on the map, so there is nothing to go by
+        out[0] = (0, 0)
     bands = np.array(sorted(out))
     print('the canopy lies off by', {int(b) * 200 + BASE: out[b] for b in bands})
     return lambda y: np.array([out[b] for b in bands])[np.abs(np.floor(y / 200)[..., None] - bands).argmin(-1)]

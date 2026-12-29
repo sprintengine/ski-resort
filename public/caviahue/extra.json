@@ -1,0 +1,220 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -1380,
+   "z": 64
+  },
+  {
+   "kind": "deer",
+   "x": 1338,
+   "z": 528
+  },
+  {
+   "kind": "deer",
+   "x": -816,
+   "z": -841
+  },
+  {
+   "kind": "deer",
+   "x": -4,
+   "z": 773
+  },
+  {
+   "kind": "deer",
+   "x": -1740,
+   "z": -825
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Zorro",
+    "x": -329,
+    "z": -118
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Ñandú",
+    "x": -1418,
+    "z": -394
+   },
+   {
+    "id": "s3",
+    "name": "The quiet shelf beside Del Grand",
+    "x": 1131,
+    "z": 1000
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Del Jara",
+    "x": 498,
+    "z": 1049
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Del Ciervo",
+    "x": 242,
+    "z": 487
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Cóndor",
+    "x": 1549,
+    "z": 485
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Águila",
+    "x": -1562,
+    "z": -1063
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Búho",
+    "x": -832,
+    "z": -386
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Cerro Las Máquinas"
+   },
+   "draw": "eiger",
+   "text": "Cerro Las Máquinas"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Cerro Las Máquinas",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Cerro Las Máquinas in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [],
+ "peaks": [
+  {
+   "id": "Cerro Las Máquinas",
+   "name": "Cerro Las Máquinas",
+   "tall": 400
+  }
+ ]
+}

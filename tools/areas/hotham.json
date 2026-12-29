@@ -1,0 +1,29 @@
+{
+ "area": {
+  "name": "Mount Hotham",
+  "where": "Victoria, Australia",
+  "globe": [
+   147.13,
+   -36.98
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "the-summit",
+  "peaks": [
+   { "name": "Mount Loch", "x": 784, "z": -2280 },
+   { "name": "Mount Hotham", "x": -1720, "z": -191 },
+   { "name": "Mount Higginbotham", "x": -265, "z": 974 },
+   { "name": "Little Mount Higginbotham", "x": 955, "z": 1902 },
+   { "name": "Little Mount Baldy", "x": -2606, "z": 841 }
+  ],
+  "starts": [
+   { "id": "the-summit", "name": "The Summit", "x": -1005, "z": 26, "yaw": -2.31 },
+   { "id": "the-orchard", "name": "The Orchard", "x": 595, "z": -1655, "yaw": -1.63 },
+   { "id": "big-d", "name": "Big D", "x": -149, "z": 1313, "yaw": 0.17 },
+   { "id": "gotcha", "name": "Gotcha", "x": -131, "z": -1141, "yaw": -2.68 },
+   { "id": "hotham-village", "name": "Hotham Village", "x": 774, "z": 1000, "yaw": -0.31 }
+  ]
+ },
+ "known": { "name": "Mount Hotham", "height": 1860.687 }
+}

@@ -1,0 +1,28 @@
+{
+ "area": {
+  "name": "Mount Buller",
+  "where": "Victoria, Australia",
+  "globe": [
+   146.43,
+   -37.14
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "grimus",
+  "peaks": [
+   { "name": "Mount Buller", "x": -1185, "z": -414 },
+   { "name": "Baldy", "x": -501, "z": -115 },
+   { "name": "Corn Hill", "x": 2899, "z": 377 },
+   { "name": "One Tree Hill", "x": 1516, "z": -62 },
+   { "name": "Little Buller", "x": -623, "z": 1795 }
+  ],
+  "starts": [
+   { "id": "grimus", "name": "Grimus", "x": -963, "z": -463, "yaw": 1.98 },
+   { "id": "cow-camp", "name": "Cow Camp", "x": 1074, "z": -185, "yaw": 0.23 },
+   { "id": "bull-run", "name": "Bull Run", "x": -180, "z": -106, "yaw": 1.29 },
+   { "id": "mount-buller-base", "name": "Mount Buller base", "x": -662, "z": 1131, "yaw": -2.34 }
+  ]
+ },
+ "known": { "name": "Little Buller", "height": 1558 }
+}

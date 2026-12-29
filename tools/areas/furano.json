@@ -1,0 +1,25 @@
+{
+ "area": {
+  "name": "Furano",
+  "where": "Hokkaido, Japan",
+  "globe": [
+   142.32,
+   43.32
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "kitanomine",
+  "peaks": [
+   { "name": "Mt. Furano-Nishi", "x": -2224, "z": 2706 }
+  ],
+  "starts": [
+   { "id": "kitanomine", "name": "Kitanomine", "x": -1070, "z": -422, "yaw": 2.28 },
+   { "id": "downhill-romance", "name": "Downhill Romance", "x": -1645, "z": 1002, "yaw": 2.33 },
+   { "id": "furano-downhill-swift", "name": "Furano Downhill Swift", "x": -624, "z": 762, "yaw": 1.9 },
+   { "id": "kitanomine-romance", "name": "Kitanomine Romance", "x": -214, "z": -900, "yaw": -2.03 },
+   { "id": "furano-base", "name": "Furano base", "x": 1589, "z": -1185, "yaw": 1.82 }
+  ]
+ },
+ "known": { "name": "Mt. Furano-Nishi", "height": 1330.9, "within": 15 }
+}

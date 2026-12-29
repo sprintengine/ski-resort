@@ -1,0 +1,24 @@
+{
+ "area": {
+  "name": "Chapelco",
+  "where": "Neuquén, Argentina",
+  "globe": [
+   -71.3,
+   -40.22
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "mallin",
+  "peaks": [
+   { "name": "Mallín", "x": 640, "z": 971 }
+  ],
+  "starts": [
+   { "id": "mallin", "name": "Mallín", "x": 640, "z": 971, "yaw": 2.2 },
+   { "id": "chapelco", "name": "Chapelco", "x": -207, "z": -218, "yaw": -2.04 },
+   { "id": "rancho-grande", "name": "Rancho Grande", "x": 27, "z": 466, "yaw": -2.83 },
+   { "id": "villa-mahuida", "name": "Villa Mahuida", "x": -1254, "z": -818, "yaw": -2.75 }
+  ]
+ },
+ "known": { "name": "the foot of the Villa Mahuida lift", "height": 1250, "within": 12, "x": -1543, "z": -1217 }
+}

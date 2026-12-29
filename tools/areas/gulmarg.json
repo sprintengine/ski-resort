@@ -1,0 +1,25 @@
+{
+ "area": {
+  "name": "Gulmarg",
+  "where": "Jammu and Kashmir, India",
+  "globe": [
+   74.35,
+   34.02
+  ],
+  "west": -4096,
+  "north": -3584,
+  "model": { "x": -4096, "z": -3584, "size": 7168, "wide": 8192, "turned": true },
+  "summit": "apharwat",
+  "peaks": [
+   { "name": "Shark's Fin", "x": -3393, "z": 1360 },
+   { "name": "Apharwat", "x": -2842, "z": 859 },
+   { "name": "Monkey Hills", "x": 2195, "z": -1784 }
+  ],
+  "starts": [
+   { "id": "apharwat", "name": "Apharwat", "x": -1997, "z": 1107, "yaw": 2.72 },
+   { "id": "gulmarg", "name": "Gulmarg", "x": -57, "z": -479, "yaw": 0.74 },
+   { "id": "kongdoori", "name": "Kongdoori", "x": -1238, "z": 466, "yaw": 2.25 }
+  ]
+ },
+ "known": { "name": "Shark's Fin", "height": 4218 }
+}

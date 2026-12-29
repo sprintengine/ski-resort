@@ -1,0 +1,230 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 1384,
+   "z": 586
+  },
+  {
+   "kind": "deer",
+   "x": -2205,
+   "z": -41
+  },
+  {
+   "kind": "deer",
+   "x": -148,
+   "z": 918
+  },
+  {
+   "kind": "deer",
+   "x": -1497,
+   "z": -1334
+  },
+  {
+   "kind": "deer",
+   "x": 716,
+   "z": 1519
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Jupiter 1",
+    "x": -1792,
+    "z": -525
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Neptuno II",
+    "x": 52,
+    "z": 1087
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Var Jupiter II",
+    "x": -1465,
+    "z": -1284
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Vulcanito",
+    "x": 694,
+    "z": -338
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Minerva II",
+    "x": 1101,
+    "z": 505
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Jupiter",
+    "x": -1605,
+    "z": 474
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Urano - Vesta",
+    "x": 1473,
+    "z": -73
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Vesta - Minerva",
+    "x": 1781,
+    "z": 477
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Venus I",
+    "x": 666,
+    "z": 1323
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Las Leñas at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Las Leñas",
+   "x": 1925,
+   "z": 1116,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": []
+}

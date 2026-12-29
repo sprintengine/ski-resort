@@ -1,0 +1,197 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 1079,
+   "z": 377
+  },
+  {
+   "kind": "deer",
+   "x": -223,
+   "z": -916
+  },
+  {
+   "kind": "deer",
+   "x": 807,
+   "z": -1013
+  },
+  {
+   "kind": "deer",
+   "x": 498,
+   "z": -2052
+  },
+  {
+   "kind": "deer",
+   "x": 1423,
+   "z": 1575
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Mirador Navidad",
+    "x": 34,
+    "z": -1693
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Liebres Este",
+    "x": 689,
+    "z": -68
+   },
+   {
+    "id": "s3",
+    "name": "The quiet shelf beside Águilas",
+    "x": 911,
+    "z": -1248
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Pumas Oeste",
+    "x": 337,
+    "z": -811
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Cóndor Oeste",
+    "x": -771,
+    "z": -1834
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Chucao",
+    "x": 1435,
+    "z": 1568
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Bandurrias",
+    "x": 1058,
+    "z": 425
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Zorros Bajo",
+    "x": 861,
+    "z": -594
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [],
+ "peaks": []
+}

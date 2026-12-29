@@ -1,0 +1,291 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 595,
+   "z": -856
+  },
+  {
+   "kind": "deer",
+   "x": -1035,
+   "z": 1854
+  },
+  {
+   "kind": "deer",
+   "x": 1337,
+   "z": -240
+  },
+  {
+   "kind": "deer",
+   "x": -469,
+   "z": -1833
+  },
+  {
+   "kind": "deer",
+   "x": -12,
+   "z": 2429
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Gold Fantastic",
+    "x": 963,
+    "z": 972
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Gold Paradise",
+    "x": 646,
+    "z": -9
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Alpha",
+    "x": -638,
+    "z": -2110
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Rainbow Paradise",
+    "x": 128,
+    "z": 279
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside New Yellow",
+    "x": 231,
+    "z": -744
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Eco",
+    "x": -69,
+    "z": -2148
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Rainbow IV",
+    "x": -1223,
+    "z": 1672
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Rainbow I",
+    "x": -595,
+    "z": 1663
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Silver",
+    "x": -102,
+    "z": -288
+   }
+  ],
+  "without": [
+   "Alpha@-611,-1964",
+   "Bravo@-327,-1770",
+   "Charlie@-313,-1805",
+   "Delta@-266,-1785",
+   "Eco@-268,-1773",
+   "Foxtrot@-226,-1775",
+   "lift:-150:-2440",
+   "lift:-280:-2450",
+   "lift:-370:-2480",
+   "lift:-650:-1970",
+   "s3",
+   "s6",
+   "start:-260:-1790"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Balwangsan"
+   },
+   "draw": "eiger",
+   "text": "Balwangsan"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Yongsan"
+   },
+   "draw": "schilthorn",
+   "text": "Yongsan"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Balwangsan",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Balwangsan in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Yongsan-ri at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Yongsan-ri",
+   "x": -922,
+   "z": -2675,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Balwangsan",
+   "name": "Balwangsan",
+   "tall": 400
+  },
+  {
+   "id": "Yongsan",
+   "name": "Yongsan",
+   "tall": 400
+  }
+ ]
+}

@@ -1,0 +1,413 @@
+{
+ "herds": [
+  {
+   "kind": "chamois",
+   "x": 284,
+   "z": -1580
+  },
+  {
+   "kind": "deer",
+   "x": -28,
+   "z": 2789
+  },
+  {
+   "kind": "chamois",
+   "x": 966,
+   "z": -3525
+  },
+  {
+   "kind": "chamois",
+   "x": -1209,
+   "z": 3259
+  },
+  {
+   "kind": "deer",
+   "x": 1436,
+   "z": -1566
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Barrel Run",
+    "x": 1470,
+    "z": -1853
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Downhill Easy",
+    "x": 744,
+    "z": -1908
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Home Run",
+    "x": -1342,
+    "z": 3164
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Upper Freeway",
+    "x": -385,
+    "z": 3400
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Old Track",
+    "x": -1199,
+    "z": 3816
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Main Trunk",
+    "x": -71,
+    "z": 2429
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Dreamer",
+    "x": 785,
+    "z": -1159
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Angus' Face",
+    "x": 620,
+    "z": -2659
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Wizards",
+    "x": 312,
+    "z": -1523
+   }
+  ],
+  "without": [
+   "-@1349,-2058",
+   "13 Milk Run@350,-1776",
+   "17 Dreamer@773,-1000",
+   "3rd Waterfall@1170,-2550",
+   "4 Rockgarden@999,-3178",
+   "5 Tennants Valley@999,-3178",
+   "7 Home Run@204,-2551",
+   "Aeroplane Gully@937,-2131",
+   "Amphitheatre@933,-2157",
+   "Angus' Face@884,-2496",
+   "Barrel Run@1763,-1602",
+   "Big Mistake@1045,-2484",
+   "Black Magic@741,-985",
+   "Broken Leg Gully@1414,-2326",
+   "Cindertrack@1368,-2128",
+   "Cirque@1114,-1525",
+   "Cornice Bowl@1001,-1561",
+   "Couloirs@1186,-2594",
+   "Dark Gully@1768,-1604",
+   "Delta Trail East@713,-1721",
+   "Delta Trail West@1193,-1827",
+   "Downhill Easy@698,-1702",
+   "Far West Trail@698,-1702",
+   "Front Stage@1691,-2076",
+   "Goomie Bowl@506,-1834",
+   "Haensil Face@1114,-1525",
+   "Happy Valley@710,-3794",
+   "High Traverse@1191,-2368",
+   "Honeymoon Valley@1130,-2720",
+   "Hut Flat@940,-2902",
+   "K Road@1193,-1827",
+   "Knoll Face@1361,-1269",
+   "Murphie's Schuss@498,-2292",
+   "Pinnacle Traverse@1808,-1739",
+   "Pinnacle Valley@1763,-1602",
+   "Riviera Paradise@602,-1787",
+   "Rockgarden@790,-3586",
+   "S Bends@1011,-1371",
+   "Screamer@1001,-1561",
+   "Shirt Front@1354,-1317",
+   "Showcase@952,-3256",
+   "Staircase@1181,-2609",
+   "Stebbings@973,-1563",
+   "Steve's Bowl@1032,-2323",
+   "Tennant's Headwall@898,-2759",
+   "Tennants Valley@784,-3384",
+   "The Gut@1354,-1317",
+   "The Terraces@1236,-2299",
+   "The Terraces@1327,-2431",
+   "The Terraces@1341,-2464",
+   "Three Pin Ridge@940,-1295",
+   "Traverse of Fear@1289,-1213",
+   "Turn-Pipe@773,-1000",
+   "Turner's Gully@520,-1758",
+   "Turtle Run@1193,-1827",
+   "Twin Rocks@773,-1000",
+   "Valley Exit@1397,-2107",
+   "Valley Highway@1311,-1925",
+   "Valley Highway@1424,-1836",
+   "Valley Traverse@1383,-1349",
+   "Wizards@765,-991",
+   "Yankee Face@951,-2812",
+   "Yankee Slalom@1124,-1830",
+   "lift:1190:-1840",
+   "lift:1200:-2350",
+   "lift:1230:-2160",
+   "lift:1370:-2180",
+   "lift:1760:-1600",
+   "lift:210:-2540",
+   "lift:360:-1770",
+   "lift:580:-4070",
+   "lift:720:-3720",
+   "lift:720:-3790",
+   "lift:760:-3740",
+   "s1",
+   "s2",
+   "s7",
+   "s8",
+   "s9",
+   "start:1040:-3100",
+   "start:1340:-2060",
+   "start:1380:-1280",
+   "start:180:-2480",
+   "start:720:-1720",
+   "start:810:-950"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Tahurangi"
+   },
+   "draw": "eiger",
+   "text": "Tahurangi"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Te Ataahua"
+   },
+   "draw": "schilthorn",
+   "text": "Te Ataahua"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Paretetaitonga"
+   },
+   "draw": "wetterhorn",
+   "text": "Paretetaitonga"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Te Heuheu"
+   },
+   "draw": "tschuggen",
+   "text": "Te Heuheu"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Tukino Peak"
+   },
+   "draw": "silver",
+   "text": "Tukino Peak"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Tahurangi",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Tahurangi in the evening sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Mount Ruapehu at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Mount Ruapehu",
+   "x": 494,
+   "z": -3698,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Tahurangi",
+   "name": "Tahurangi",
+   "tall": 400
+  },
+  {
+   "id": "Te Ataahua",
+   "name": "Te Ataahua",
+   "tall": 400
+  },
+  {
+   "id": "Paretetaitonga",
+   "name": "Paretetaitonga",
+   "tall": 400
+  },
+  {
+   "id": "Te Heuheu",
+   "name": "Te Heuheu",
+   "tall": 400
+  },
+  {
+   "id": "Tukino Peak",
+   "name": "Tukino Peak",
+   "tall": 400
+  }
+ ]
+}

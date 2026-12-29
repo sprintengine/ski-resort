@@ -1,0 +1,235 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -242,
+   "z": -538
+  },
+  {
+   "kind": "deer",
+   "x": 1222,
+   "z": 306
+  },
+  {
+   "kind": "deer",
+   "x": -963,
+   "z": -1196
+  },
+  {
+   "kind": "deer",
+   "x": 322,
+   "z": 625
+  },
+  {
+   "kind": "deer",
+   "x": 177,
+   "z": -1604
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Panamericana",
+    "x": 569,
+    "z": 262
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Pioneros",
+    "x": -1007,
+    "z": -374
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Balcones",
+    "x": -954,
+    "z": -1160
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Camino",
+    "x": -91,
+    "z": 180
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Perímetro",
+    "x": 1330,
+    "z": 325
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Del Filo",
+    "x": -33,
+    "z": 979
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Doña Berta",
+    "x": -458,
+    "z": -248
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Norte",
+    "x": 755,
+    "z": 898
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Chapelco at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Chapelco",
+   "x": -1649,
+   "z": -1331,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": []
+}
