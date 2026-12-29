@@ -613,6 +613,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   person or job is one more entry in its list, and the tests look whether everybody stands clear on the real ground.
   `public/guest.js` is how Tim follows you, `public/folk.js` draws the people and what is carried or lost, `public/talk.js`
   is the card that somebody speaks on, and `public/errands.js` joins all of that with the game.
+- `public/goeson.js` makes the next picture come also when one goes wrong, and gets a player out of whatever keeps going wrong.
 - `public/night.js` says which runs have floodlights and which lifts stay open for them, and finds room for the masts. Another lit run is one more
   line there. `public/floodlights.js` draws the masts and their lamps, and the light on the snow is in the shaders of `public/paint.js`.
 - `public/pubs.js` has the pubs, and `public/bars.js` draws them. Another one is one more line there, and a test looks for room.
