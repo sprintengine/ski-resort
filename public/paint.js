@@ -78,6 +78,7 @@ const AREA = area()
 export const WRAPS = !!AREA.data
 const SEEN = !!AREA.seen, // whether satellites have seen what is rock
   EDGE = HALF - 64,
+  GAP = 64, // dots between the two maps of the rock
   f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`),
   // Where a place lies in the fields, counted in heights.
   GRID = WRAPS ? (p) => `(${p}*${1 / CELL}+vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))` : (p) => `(${p}+${HALF}.)`,
@@ -127,8 +128,8 @@ export const U = {
   lane: { value: null },
   mT: { value: null },
   mAt: { value: new THREE.Vector2() },
-  rock0: { value: null },
-  rock1: { value: null },
+  rocks: { value: null }, // where rock is bare: the map, and below it the land round it
+  rockIn: { value: new THREE.Vector4() }, // how wide and high the two are
   rockAt0: { value: new THREE.Vector4() },
   rockAt1: { value: new THREE.Vector4() },
   brush: { value: null },
@@ -275,7 +276,8 @@ vec4 hanging(vec2 p,vec2 g){vec2 a=abs(g)/max(.01,abs(g.x)+abs(g.y));float y=hgt
 // The floodlights of the runs that are open in the evening. Whatever has its colour already is lit up here, on its way into the haze: snow
 // gets a warm light of its own, which keeps its strokes and its shadows, and everything else only gets brighter. From far away the light is
 // stronger and more golden, so that a run which is only a few metres wide is still a ribbon across the valley.
-const FLOOD = `float lamplight(vec2 p){if(power<=0.)return 0.;vec2 q=(p-lampsAt.xy)*lampsAt.zw;if(min(q.x,q.y)<0.||max(q.x,q.y)>1.)return 0.;return textureLod(lamps,q,0.).r*power;}
+// There are no floodlights on the highest mountains, and their rock needs the room.
+const FLOOD = `float lamplight(vec2 p){${SEEN ? 'return 0.;' : 'if(power<=0.)return 0.;vec2 q=(p-lampsAt.xy)*lampsAt.zw;if(min(q.x,q.y)<0.||max(q.x,q.y)>1.)return 0.;return textureLod(lamps,q,0.).r*power;'}}
 vec3 flooded(vec3 c,vec2 p){float f=lamplight(p);if(f<=0.)return c;if(snowy<.5)return c*mix(vec3(1.),vec3(1.9,1.75,1.15),f);
  float v=dot(c,vec3(.35,.5,.15))/dot(c_lit,vec3(.35,.5,.15)),far=smoothstep(300.,1300.,distance(p,cameraPosition.xz));return mix(c,mix(vec3(.6,.5,.61),mix(vec3(1.,.95,.83),vec3(1.,.87,.58),far),smoothstep(.15,.85,v*.75+.4*f+.3*far)),min(1.,f*(1.+far)));}
 `
@@ -289,7 +291,7 @@ const SEA = AREA.sea
   : ''
 export const COMMON = `precision highp float;precision highp int;
 uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,trk,nT;uniform mediump sampler2DArray shades;uniform float trkH,trkF,freeze,thaw,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
-uniform sampler2D lamps;uniform vec4 lampsAt;uniform float power;
+${SEEN ? '' : 'uniform sampler2D lamps;'}uniform vec4 lampsAt;uniform float power;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
@@ -308,9 +310,9 @@ vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l$
 // Then what the rock there looks like, and how much snow lies on it.
 ${
   SEEN
-    ? `uniform sampler2D rock0,rock1;uniform vec4 rockAt0,rockAt1;vec2 onRock(vec2 p,vec4 at,vec2 n){return ((p-at.xy)*at.z+.5)/n;}
-float bare(vec2 p,vec2 g,float wide){vec2 n=vec2(textureSize(rock0,0)),a=p-rockAt0.xy,b=rockAt0.xy+(n-1.)/rockAt0.z-p;float k=clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.),
- m=mix(k<1.?textureLod(rock1,onRock(p,rockAt1,vec2(textureSize(rock1,0))),max(0.,faint-6.)).r:0.,k>0.?textureLod(rock0,onRock(p,rockAt0,n),max(0.,faint-3.)).r:0.,k);
+    ? `uniform sampler2D rocks;uniform vec4 rockAt0,rockAt1,rockIn;vec2 onRock(vec2 p,vec4 at,vec2 n){return clamp((p-at.xy)*at.z,vec2(0.),n-1.)+.5;}
+float bare(vec2 p,vec2 g,float wide){vec2 a=p-rockAt0.xy,b=rockAt0.xy+(rockIn.xy-1.)/rockAt0.z-p,all=vec2(textureSize(rocks,0));float k=clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.),
+ m=mix(k<1.?textureLod(rocks,(onRock(p,rockAt1,rockIn.zw)+vec2(0.,rockIn.y+${GAP}.))/all,clamp(faint-6.,0.,5.)).r:0.,k>0.?textureLod(rocks,onRock(p,rockAt0,rockIn.xy)/all,clamp(faint-3.,0.,5.)).r:0.,k);
  return max(smoothstep(.4,.56,m+(wide-.5)*.12+(nz.w-.5)*.24),smoothstep(.47,.53,1.-sqrt(max(.02,1.-dot(g,g)))));}`
     : 'float bare(vec2 p,vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}'
 }
@@ -486,13 +488,25 @@ function wide({ far, rock, corners }) {
     U['fN' + n].value.generateMipmaps = true
     U['fAt' + n].value.set(x, z, 1 / cell, 0)
   })
-  rock?.forEach(({ w, h, x, z, cell, H }, n) => {
-    const seen = (U['rock' + n].value = picture(H, w, h, THREE.RedFormat))
+  if (rock) {
+    // Both in one picture, because a shader may only look at sixteen. What lies between them is like the edge beside it, for the small copies.
+    const [a, b] = rock,
+      w = Math.max(a.w, b.w + GAP),
+      h = a.h + GAP + b.h,
+      all = new Uint8Array(w * h)
+    for (let y = 0; y < h; y++) {
+      const m = y < a.h + GAP / 2 ? a : b,
+        row = Math.max(0, Math.min(m.h - 1, m === a ? y : y - a.h - GAP)) * m.w
+      all.set(m.H.subarray(row, row + m.w), y * w)
+      all.fill(m.H[row + m.w - 1], y * w + m.w, (y + 1) * w)
+    }
+    const seen = (U.rocks.value = picture(all, w, h, THREE.RedFormat))
     seen.minFilter = THREE.LinearMipmapLinearFilter
     seen.generateMipmaps = true
     seen.unpackAlignment = 1
-    U['rockAt' + n].value.set(x, z, 1 / cell, 0)
-  })
+    U.rockIn.value.set(a.w, a.h, b.w, b.h)
+    rock.forEach(({ x, z, cell }, n) => U['rockAt' + n].value.set(x, z, 1 / cell, 0))
+  }
   U.corner.value = picture(corners, S / 256, S / 256, THREE.RedFormat)
   U.corner.value.wrapS = U.corner.value.wrapT = THREE.RepeatWrapping
 }
