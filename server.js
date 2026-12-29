@@ -177,5 +177,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         .filter((a) => a.family === 'IPv4' && !a.internal && /^(10|172|192)\./.test(a.address))
     : []
   if (near.length) console.log(`Everybody on this network can ski at\n${near.map((a) => `  http://${a.address}:${port}`).join('\n')}`)
-  else console.log(`Fresh Paint is open at http://localhost:${port}`)
+  else console.log(`Fresh Paint is open at http://localhost:${port}\nThe test slope is at http://localhost:${port}/?area=test`)
 }
