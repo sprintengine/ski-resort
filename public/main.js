@@ -11,7 +11,7 @@ import { choice, EASED, guess, heavy, judge, LOOK, PARTS, picksOf, QUALITY, shar
 import * as headroom from './headroom.js'
 import * as clock from './clock.js'
 import { breaks } from './break.js'
-import { freeze, thaw, settleTo, SNOW, snowAt, wordFor, WORDS } from './conditions.js'
+import { freeze, gives, hourOf, settleTo, SNOW, snowAt, thaw, wordFor, WORDS } from './conditions.js'
 import {
   calm,
   cliffAhead,
@@ -43,7 +43,7 @@ import { clashes } from './clash.js'
 import { atMost } from './contact.js'
 import { dolls, strays } from './dolls.js'
 import { PUSH, snowballs } from './snowballs.js'
-import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newTrail } from './tracks.js'
+import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newPushes, newTrail, noPushes, pushes } from './tracks.js'
 import { facing, ragdoll, skier, stand, towardsView } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
 import * as score from './score.js'
@@ -88,7 +88,8 @@ import { gates } from './gates.js'
 import { nth, racing } from './race.js'
 import { crier, feats } from './feats.js'
 import { ledger, value } from './ledger.js'
-import { categories } from './book.js'
+import { categories, onCourse } from './book.js'
+import { goalsOf, isClean, stars } from './goals.js'
 import * as records from './records.js'
 import { load, save } from './progress.js'
 import { hypot } from './sums.js'
@@ -104,6 +105,8 @@ import * as night from './night.js'
 import { floodlights } from './floodlights.js'
 import { helicopter } from './heli.js'
 import { alight, called, steep } from './land.js'
+import { nearestSlope, struggle } from './rescue.js'
+import { marker } from './marker.js'
 import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
 import { enter as hiddenOf } from './hidden.js'
@@ -765,10 +768,12 @@ function follows(o, p, when, live, d) {
   const way = p.yaw - p.skid
   track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
+// Cars have packed the snow of a road harder than any machine packs a run.
+const givesAt = (x, z) => gives(world.snow) * (1 - 0.5 * (world.road?.(x, z) || 0))
 function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece = PIECE) {
   const deep = deepAt(world, x, z)
   const { last } = trail
-  imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+  imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep, firm: givesAt(x, z) }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
   if ((trail.luck ??= Math.floor(Math.random() * SOME)) === 0) imprinted(trail, last)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
@@ -792,7 +797,7 @@ let playing = false, // until then the title or the model is in front
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0 },
   fov = 60
 // Puts on something else. Whoever is in the air or on the ground changes what they ride when they are back on their feet.
 const bodies = { [hero.kind]: hero } // one for each kind that has been ridden
@@ -807,7 +812,7 @@ function wear(next) {
     hero.visible = true // it may have been put away while it held the camera
     scene.add(hero)
     calm(me)
-    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, grab: 0, brake: 0, glance: 0 })
+    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, brake: 0, glance: 0 })
   }
   worn = next
   equip(me, hero.kind, worn.skis)
@@ -845,22 +850,14 @@ const rig = newRig(),
   peaks = summits(area().peaks, world.height),
   held = new Set() // the places that players have had, see `pass` in queue.js
 const MOST = 3600,
-  spray = paint.dabs(scene, MOST, 40),
-  bits = Array(MOST).fill(null)
+  spray = paint.dabs(scene, MOST, 40)
 mine = paint.tracks(scene, 3200, 22)
 mine.limit(quality.tracks)
-let flying = 0,
-  loose = false, // away from the runs, where you go the way that you look
+let loose = false, // away from the runs, where you go the way that you look
   steers = 0 // which way you last steered
-// One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall. A `tone` near 0 is stone.
+// One bit of snow in the air. The `soft` ones are clouds, and the others flecks that fly on and fall. A `tone` near 0 is stone.
 function fling(p, d, size, life, soft, tone) {
-  const k = spray.put(
-    [p.x, p.y, p.z],
-    [d.x, d.y, d.z],
-    tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25),
-  )
-  if (!bits[k]) flying++
-  bits[k] = { d, life, age: 0, soft, z: size }
+  spray.put(p, d, size, life, soft ? 1 : 0, tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25))
 }
 function puff(p, v, n, spread, size = 1, life = 1) {
   const any = () => Math.random() - 0.5
@@ -875,41 +872,9 @@ function puff(p, v, n, spread, size = 1, life = 1) {
     )
   }
 }
-// How much of a cloud at a place is painted. Those between the eye and whoever plays are thin, or a turn in deep snow would hide them.
-const sightline = V(),
-  cloudAt = V()
-function thins(x, y, z) {
-  const far = sightline.length(),
-    along = cloudAt.set(x, y, z).sub(cam.position).dot(sightline) / (far || 1)
-  if (along < 0 || along > far + 0.3) return 1
-  const beside = Math.sqrt(Math.max(0, cloudAt.lengthSq() - along * along)) * (far / Math.max(along, 1))
-  return mix(0.22, 1, clamp((beside - 0.5) / 1.1, 0, 1))
-}
 function drift(dt) {
-  if (!flying) return
-  const { P, D, Z, C } = spray
-  sightline.copy(me.p).sub(cam.position)
-  sightline.y += 1.1
-  for (let i = 0; i < MOST; i++) {
-    const b = bits[i]
-    if (!b) continue
-    b.age += dt
-    if (b.age > b.life) {
-      bits[i] = null
-      flying--
-      C.setY(i, 0)
-      continue
-    }
-    b.d.y -= (b.soft ? 1.6 : 8) * dt
-    b.d.multiplyScalar(1 - (b.soft ? 2.6 : 1.3) * dt)
-    const f = b.age / b.life,
-      wide = b.z * (b.soft ? 1 + f * 2.2 : 1 - f * 0.4)
-    P.setXYZ(i, P.getX(i) + b.d.x * dt, P.getY(i) + b.d.y * dt, P.getZ(i) + b.d.z * dt)
-    D.setXYZ(i, b.d.x, b.d.y, b.d.z)
-    Z.setXY(i, b.soft ? wide : wide * 1.5 + b.d.length() * 0.008, wide * (b.soft ? 1 : 0.8))
-    C.setY(i, b.soft ? 0.6 * (1 - f) * Math.min(1, f * 8) * thins(P.getX(i), P.getY(i), P.getZ(i)) : 0.95 * (1 - f ** 4))
-  }
-  spray.flush()
+  spray.seen.value.set(me.p.x, me.p.y + 1.1, me.p.z)
+  spray.step(dt)
 }
 let dead = 0
 function heard(what, how, cause) {
@@ -948,7 +913,7 @@ function heard(what, how, cause) {
     if (cause.landing === 'sketchy') puff(me.p, v, 30, 4)
   } else if (what === 'jump') {
     score.jump(how, cause)
-    const more = cause.landed && !lessons && score.hint(cause.air)
+    const more = cause.landed && !lessons && (score.hint(cause.air) || score.reachHint(cause.air))
     if (more) tell(more(input.how, pad.names))
   } else if (what === 'shot') faceShot(how, v)
   else if (what === 'pole') tread(0.35)
@@ -1009,25 +974,56 @@ function faceShot(much, v) {
   tread(0.5 * much)
   const ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
     any = () => Math.random() - 0.5,
-    n = (quality.close ? 60 : 26) * much
+    n = (quality.close ? 70 : 30) * much
   for (let i = 0; i < n; i++) {
     const from = me.p
         .clone()
         .addScaledVector(ahead, 0.4 + 0.9 * Math.random())
-        .add(V(any() * 0.7, 0.1, any() * 0.7)),
+        .add(V(any() * 0.9, 0.1, any() * 0.9)),
       d = v
         .clone()
-        .multiplyScalar(0.6 + 0.25 * Math.random())
-        .add(V(any() * 2.4, 2.4 + 2.6 * Math.random() * much, any() * 2.4))
-    fling(from, d, i % 12 ? 0.12 + 0.24 * Math.random() : 0.55, 0.6 + 0.5 * Math.random(), true)
+        .multiplyScalar(0.65 + 0.35 * Math.random())
+        .add(V(any() * 5, 2.6 + 3 * Math.random() * much, any() * 5))
+    spray.put(from, d, i % 5 ? 0.3 + 0.35 * Math.random() : 0.4 + 0.3 * Math.random(), 0.6 + 0.6 * Math.random(), i % 5 ? 2 : 1, Math.random())
+  }
+}
+// Powder. It leaves the skis in two sheets, one to each side, which fold outwards like the wave at the bow of a boat. In a turn nearly all of it
+// goes to the outside, high and wide, and the finest of it stays behind in the air as a long veil over the track. It comes in gusts,
+// because no snow is quite even. It is thrown sideways and hardly forwards, so it stays where it was and does not follow the skier.
+let sheet = 0,
+  veil = 0
+function powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less }) {
+  const fast = clamp((speed - 1.5) / 11, 0, 1.4),
+    gust = 0.55 + 0.45 * Math.sin(me.time * 9.1) * Math.sin(me.time * 23.7 + 1) + 0.35 * Math.sin(me.time * 5.3),
+    turn = clamp(carve * 1.3 + bite, 0, 1.2),
+    big = less < 1 ? 1.3 : 1
+  sheet += dt * deep * less * fast * Math.max(0.25, gust) * (260 + 460 * turn * (0.4 + dug))
+  veil += dt * deep * less * fast * (26 + 55 * turn)
+  while (sheet > 1 || veil > 1) {
+    const fine = sheet <= 1
+    fine ? veil-- : sheet--
+    const side = Math.random() < 0.5 + 0.46 * Math.min(1, turn * 1.4) ? way : -way,
+      main = side === way ? turn : 0, // the wave on the outside of a turn
+      along = Math.random(),
+      out = (1 + 0.13 * speed) * (0.5 + 0.8 * Math.random()) * (1 + 1.5 * main),
+      up = (0.7 + 0.09 * speed) * (0.35 + 0.9 * Math.random()) * (1 + 1.3 * main * (0.5 + dug)),
+      from = me.p
+        .clone()
+        .addScaledVector(ahead, 0.7 - 1.5 * along - speed * dt * Math.random())
+        .addScaledVector(right, side * (0.16 + 0.2 * along))
+    from.y = world.height(from.x, from.z) + 0.04
+    const d = me.v.clone().multiplyScalar(fine ? 0.12 + 0.3 * Math.random() : 0.3 + 0.35 * Math.random())
+    d.addScaledVector(right, side * out).y += up * (fine ? 0.9 : 1.15)
+    if (fine) spray.put(from, d, (0.42 + 0.4 * Math.random()) * big * (1 + 0.3 * main), 0.9 + 1.3 * Math.random(), 1, Math.random())
+    else spray.put(from, d, (0.16 + 0.3 * Math.random()) * big * (1 + 0.5 * main), 0.4 + 0.55 * Math.random() * (1 + 0.4 * main), 2, Math.random())
   }
 }
 let flecks = 0,
   puffs = 0,
-  smoke = 0,
-  path = newTrail() // your own
+  path = newTrail(), // your own
+  steps = newPushes()
 function trails(dt) {
-  if (me.air || me.v.lengthSq() < 0.5) return offSnow(path)
+  if (me.air || me.v.lengthSq() < 0.5) return offSnow(path), noPushes(steps)
   const speed = me.v.length(),
     { deep } = me,
     ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
@@ -1041,20 +1037,17 @@ function trails(dt) {
     dug = clamp(me.sink / 0.35, 0, 1) // how far a turn has pressed them down into deep snow, which is when the most of it flies
   // Slush is too heavy to hang in the air, and flies in lumps.
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (170 * fast + bite * 1000 + carve * 700))
-  // In deep snow both shins push a bow wave in front of them, the more the deeper they are.
-  const bow = 40 * deep * less * Math.max(0, me.sink)
-  puffs += dt * (fast * (me.piste * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5) + deep * less * (70 * fast + bite * 210 + carve * 190 * (0.4 + dug))) + bow * speed)
+  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
+  puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
-    const first = soft && Math.random() < bow / (bow + 6)
     // It leaves the edge anywhere along the ski, and fans out to the outside of the turn.
-    const out = first || me.plough > 0.4 || (bite + carve < 0.1 && deep > 0.5) ? (Math.random() < 0.5 ? -1 : 1) : way,
+    const out = me.plough > 0.4 || (bite + carve < 0.1 && deep > 0.5) ? (Math.random() < 0.5 ? -1 : 1) : way,
       from = me.p
         .clone()
         .addScaledVector(right, out * (0.2 + 0.1 * Math.random()) * (Math.random() < 0.7 ? 1 : -1))
-        .addScaledVector(ahead, first ? 0.35 + 0.5 * Math.random() : Math.random() * 1.3 - 0.75),
+        .addScaledVector(ahead, Math.random() * 1.3 - 0.75),
       rise = 0.15 + 0.95 * Math.random(),
       push = (0.6 + speed * (0.06 + 0.42 * Math.min(1, bite) + 0.14 * carve)) * (0.25 + 0.75 * Math.random()) * (soft ? 0.7 : 1) * (1 + 0.8 * deep * carve * dug)
     from.y = world.height(from.x, from.z) + 0.03
@@ -1070,32 +1063,17 @@ function trails(dt) {
       soft,
     )
   }
-  // Behind them hangs a cloud of the finest of it, which hardly moves and spreads out slowly. In a turn it is thrown wide and high.
-  smoke += dt * deep * less * fast * (26 + 60 * Math.abs(me.edge) * dug)
-  for (; smoke > 1; smoke--) {
-    const any = () => Math.random() - 0.5
-    fling(
-      me.p
-        .clone()
-        .addScaledVector(ahead, -0.5 - 1.2 * Math.random())
-        .addScaledVector(right, any() * 0.9)
-        .add(V(0, 0.25 + 0.3 * Math.random(), 0)),
-      me.v
-        .clone()
-        .multiplyScalar(0.12 + 0.25 * Math.random())
-        .addScaledVector(right, way * carve * (0.5 + 3 * Math.random()) + any())
-        .add(V(0, 0.9 + 1.5 * Math.random() * (0.5 + dug), 0)),
-      0.4 + 0.35 * Math.random() + 0.25 * dug,
-      1 + 1.1 * Math.random(),
-      true,
-      Math.random() < 0.35 ? 0.36 + 0.16 * Math.random() : 0.7 + 0.3 * Math.random(), // some of it in the shade, or it would not show in front of snow
-    )
-  }
+  if (deep > 0.02) powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less: quality.close ? 1 : 0.34 })
   // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
   const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
-    spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep })
-  const { last } = path
-  imprint(path, spot, Math.max(0.4, speed * 0.06), mine.put, snowTime, mix(MINE.piste, MINE.powder, deep), true)
+    firm = givesAt(me.p.x, me.p.z),
+    spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep, firm })
+  const { last } = path,
+    piece = Math.max(0.4, speed * 0.06),
+    life = mix(MINE.piste, MINE.powder, deep),
+    off = { x: me.p.x, z: me.p.z, way: [me.v.x, me.v.z], stride: me.stride, pole: me.poling, kick: Math.max(kicks(speed), me.sprint), sprint: me.sprint, slide, goofy: me.goofy, snow: { deep, firm } }
+  if (pushes(steps, hero.kind, off, piece, mine.put, snowTime, life, (from, to) => old.keep(from, to, true))) return offSnow(path)
+  imprint(path, spot, piece, mine.put, snowTime, life, true)
   imprinted(path, last, true)
 }
 
@@ -1164,8 +1142,9 @@ function put(x, z, yaw = 0, speed = 0) {
   Object.assign(me, newSkier(x, z, world), { yaw })
   clash.peace.came(clash.t)
   path = newTrail()
+  steps = newPushes()
   me.v.set(speed * Math.sin(yaw), 0, speed * Math.cos(yaw))
-  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, grab: 0, glance: 0 })
+  Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, reach: 0, grab: 0, glance: 0 })
 }
 // Puts a skier down where they were when the page had to be loaded again.
 function goOn() {
@@ -1240,6 +1219,49 @@ const goTo = (place) =>
         cameTo(place)
         if (place.kind === 'heli') flyIn(place)
       })
+/* ---------- back to the slope ---------- */
+// For whoever is in a hole, or somewhere that is hard to get out of. It is no place on the map, so the last lift top stays what it was.
+const effort = struggle()
+let putBack = null, // where that was the last time
+  striving = false // whether they are trying to get on
+const canSlope = () => playing && !(ride || wait || rides?.on || heli.on || race.holds || resting || travelling || leaving)
+function toSlope() {
+  if (!canSlope()) return Promise.resolve(false)
+  const { x, z } = here(),
+    find = () => nearestSlope(world, { x, z }, { inside: inPlay, last: putBack }),
+    to = find()
+  return carry(to.x, to.z, () => {
+    // Only now is it known what stands there.
+    const place = find()
+    standAt(place)
+    putBack = place
+    effort.over()
+  })
+}
+use.offer('slope', {
+  ...{ fast: 3, rank: -0.5, when: () => canSlope() && (effort.stuck || !!world.lip?.(me.p.x, me.p.z)) },
+  ...{ words: ACTIONS.slope, label: ACTIONS.slopeButton, act: toSlope },
+})
+/* ---------- the marker ---------- */
+// Somebody drops it where they stand, and comes back to it to try that bit again.
+const flagged = marker(scene, world),
+  // Whoever stands beside it has no use for it.
+  canRetry = () => !!flagged.at && canSlope() && Math.hypot(here().x - flagged.at.x, here().z - flagged.at.z) > 3
+function dropMark() {
+  if (!canSlope()) return
+  if (doll || dead || inAir()) return tell(HINTS.markOnSnow)
+  flagged.drop({ x: me.p.x, z: me.p.z, yaw: me.yaw })
+  tell(pad.on ? HINTS.markedPad : HINTS.marked)
+}
+function toMark() {
+  if (!flagged.at || !canSlope()) return
+  const { at } = flagged
+  carry(at.x, at.z, () => {
+    standAt(at)
+    me.v.set(0, 0, 0)
+    effort.over()
+  })
+}
 /* ---------- the helicopter ---------- */
 const heli = helicopter(scene, world, { puff })
 // It brings you to a place that you are at already.
@@ -1302,6 +1324,7 @@ function touchDown(down = false) {
   Object.assign(me, newSkier(spot.x, spot.z, world), { yaw: spot.yaw })
   if (!rig.still) rig.mid.copy(me.p)
   path = newTrail()
+  steps = newPushes()
   letGo()
 }
 // Your own place is where it is, so that the ground comes along.
@@ -1396,6 +1419,8 @@ function swim() {
   fate = after(
     fill(HINTS.sea, { sea: area().sea }),
     [
+      ...(flagged.at ? [[HINTS.retryInstead, toMark]] : []),
+      [HINTS.slopeInstead, toSlope],
       [toLastTop(), () => goTo(lastTop())],
       [HINTS.mapInstead, toggleMap],
     ],
@@ -1459,7 +1484,7 @@ const welcome = (f) => {
   const o = skier(f.outfit)
   o.visible = false
   scene.add(o)
-  friends.set(f.id, { ...f, o, wears: PRESETS[f.outfit] || PRESETS[0], pages: [], reports: [], tag: tag(f.name), lift: 0, skid: 0, sink: 0, steps: 0, trail: newTrail() })
+  friends.set(f.id, { ...f, o, wears: PRESETS[f.outfit] || PRESETS[0], pages: [], reports: [], tag: tag(f.name), lift: 0, skid: 0, sink: 0, steps: 0, trail: newTrail(), pushes: newPushes() })
 }
 // Every report of a friend says what they ride, and has a third of what they wear. An older game sends none of that, and then they
 // are in the preset that came with their name.
@@ -1646,7 +1671,7 @@ function report(now) {
           (balls.mine.full && !doll ? BALL : 0) |
           (clash.mayFall() ? OPEN : 0) |
           (clash.mayBall() ? OPENBALL : 0) |
-          (me.plough > 0.35 && !doll && !ride && !wait && !rides?.on ? PLOUGH : 0) |
+          ((me.air ? me.reach > 0.35 : me.plough > 0.35) && !doll && !ride && !wait && !rides?.on ? PLOUGH : 0) |
           (ride || wait || rides?.on || me.trick || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
       ),
   )
@@ -1694,6 +1719,7 @@ function showFriends(now, dt) {
       f.v = (f.v || V()).lerp(pace(p.clone().sub(last), dt), ease(13, dt))
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.spread = (f.spread || 0) + ((flags & PLOUGH && !(flags & AIR) ? 0.8 : 0) - (f.spread || 0)) * ease(8, dt)
+      f.reach = (f.reach || 0) + ((flags & PLOUGH && flags & AIR && !(flags & TRICK) ? 1 : 0) - (f.reach || 0)) * ease(8, dt)
       const back = f.v.lengthSq() > 9 && f.v.x * Math.sin(yaw) + f.v.z * Math.cos(yaw) < 0
       f.glance = (f.glance || 0) + ((back && !(flags & (AIR | TRICK)) ? 1 : 0) - (f.glance || 0)) * ease(5, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
@@ -1732,6 +1758,7 @@ function showFriends(now, dt) {
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
                 spread: back ? -f.spread : f.spread,
+                reach: f.reach,
                 glance: f.glance < 0.01 ? 0 : f.glance,
                 brake: f.o.kind === 'board' ? clamp(Math.abs(Math.sin(f.skid)) * 1.5 - 0.7, 0, 1) : 0,
               },
@@ -1740,10 +1767,14 @@ function showFriends(now, dt) {
     }
     f.taking = !!(flags & PHOTO)
     f.air = !!(flags & AIR)
-    if (chair || flags & (AIR | FALLEN | QUEUE | ELSEWHERE) || p.distanceTo(cam.position) > 200) offSnow(f.trail)
+    if (chair || flags & (AIR | FALLEN | QUEUE | ELSEWHERE) || p.distanceTo(cam.position) > 200) offSnow(f.trail), noPushes(f.pushes)
     else if (f.v.lengthSq() > 1) {
-      const heading = Math.atan2(f.v.x, f.v.z)
-      track(f.trail, f.o.kind, x, z, f.v.x, f.v.z, Math.atan2(Math.sin(yaw - heading), Math.cos(yaw - heading)), f.spread, -lean, snowTime, true)
+      const heading = Math.atan2(f.v.x, f.v.z),
+        slide = Math.atan2(Math.sin(yaw - heading), Math.cos(yaw - heading)),
+        deep = deepAt(world, x, z),
+        off = { x, z, way: [f.v.x, f.v.z], stride, pole: flags & (LEFT | RIGHT) ? 0 : pole, kick: kicks(f.v.length()), slide, goofy: f.o.goofy, snow: { deep, firm: givesAt(x, z) } }
+      if (pushes(f.pushes, f.o.kind, off, PIECE / 2, others.put, snowTime, mix(LASTS.piste, LASTS.powder, deep))) offSnow(f.trail)
+      else track(f.trail, f.o.kind, x, z, f.v.x, f.v.z, slide, f.spread, -lean, snowTime, true)
     }
     f.p = p
     f.at = p.clone().add(V(0, 2.3, 0))
@@ -1968,6 +1999,7 @@ pad.gone(() => {
 })
 // What the keys, and the thumbs or a game pad, ask for between them.
 let flick = '' // what a game pad has asked for with its button
+const again = { side: 0, at: -1e9 } // and which way that was and when, because the same button soon after it makes more of the turn
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 const NO_WISH = steer(0, 0),
@@ -2042,7 +2074,8 @@ function asked(dt = 0) {
     shape: !!key.KeyQ,
     quick:
       (touch.on
-        ? '' // a thumb that comes back for another push does not mean a flick
+        ? // A thumb that comes back for another push does not mean a flick, but nobody pushes three times without meaning it.
+          tapped(tap, -touch.x, touch.y, dt, SOON.stick).match(/^hard.*/)?.[0]
         : pad.on
         ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
         : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys)) || now,
@@ -2409,6 +2442,7 @@ const pause = menu({
     [
       { text: MENU.resume, place: 'big' },
       race.on && { text: MENU.quitRun, place: 'big', does: () => race.end('gone') },
+      canSlope() && { text: MENU.slope, place: 'big', does: toSlope },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
       TEST && { text: bed.menu, place: 'big', does: () => bed.toggle(true) },
       !TEST && { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
@@ -2416,6 +2450,8 @@ const pause = menu({
       { text: MENU.settings, place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: MENU.photo, icon: 'camera', does: togglePhoto },
       { text: MENU.view, icon: 'view', does: nextView },
+      canSlope() && !doll && !dead && !inAir() && { text: flagged.at ? MENU.moveMark : MENU.mark, icon: 'game', does: dropMark },
+      canRetry() && { text: MENU.retry, icon: 'back', does: toMark },
       { text: MENU.character, icon: 'rider', does: dressUp, stays: true },
       !TEST && { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
       { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(pad.names, hero.kind)), stays: true },
@@ -2597,7 +2633,13 @@ async function begin(name) {
     mode,
     // With the stick in the middle, it goes to the other side from last time.
     flick(side) {
-      if (!wait && !ride && !doll && !rides?.on) flick = (side || -me.last) > 0 ? 'left' : 'right'
+      if (wait || ride || doll || rides?.on) return
+      const now = performance.now(), // `me.time` begins again whenever they are put somewhere
+        soon = now - again.at < SOON.stick * 1000,
+        to = side || (soon ? again.side : -me.last),
+        more = soon && to === again.side
+      flick = (more ? 'hard ' : '') + (to > 0 ? 'left' : 'right')
+      Object.assign(again, { side: to, at: more ? -1e9 : now })
     },
     away: () => lessons?.dismiss() || press('Escape'),
     map: toggleMap,
@@ -2903,9 +2945,12 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
     const b = book.best(`run:${course.id}`)
     return b && clockOf(b.v)
   },
-  stage = await gates(scene, world, { courses, traps }, bestOf, breathe),
+  doneOn = (course) => ({ best: book.best(`run:${course.id}`)?.v, clean: isClean(area().id, course) }),
+  stage = await gates(scene, world, { courses, traps }, bestOf, breathe, (course) => stars(goalsOf(course, doneOn(course)))),
   race = racing(area().id, courses, stage, {
     me,
+    doneOn,
+    onTrick: score.onTrick,
     records: book,
     height: world.height,
     busy: () => !!(ride || wait || doll || rides?.on),
@@ -2923,7 +2968,7 @@ function heardOf(r) {
   if (r.mine || r.no) race.place(r)
   if (r.no) return
   if (!r.mine) news.news(r.all === 1 || r.day === 1 ? fill(r.all === 1 ? RECORDS.bestEver : RECORDS.bestToday, r) : r.name, value(r.c, r.v), titles.get(r.c))
-  else if (!r.c.startsWith('run:') && (r.all || r.day))
+  else if (!onCourse(r.c) && (r.all || r.day))
     news.news(RECORDS.onBoard, value(r.c, r.v), fill(r.all ? RECORDS.rankEver : RECORDS.rankToday, { what: titles.get(r.c), rank: nth(r.all || r.day) }))
 }
 /* ---------- the people who are always there ---------- */
@@ -2985,7 +3030,7 @@ let missing = 0 // for how long there has been no ground in front of them
 function passed(dt, x, z, at) {
   const from = [x, z],
     to = [at.x, at.z]
-  race.step(dt, from, to)
+  race.step(dt, from, to, !!doll)
   feat.step(dt, from, to, { air: me.air, speed: me.v.length(), off: !!doll })
 }
 /* ---------- running into people, and snowballs ---------- */
@@ -3075,6 +3120,9 @@ input.add('sprint', {})
 input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
 input.add('view', { does: nextView })
 input.add('photo', { does: togglePhoto, when: canPhoto })
+input.add('mark', { does: dropMark })
+input.add('retry', { does: toMark, when: canRetry })
+input.add('slope', { does: toSlope, when: canSlope })
 input.add('records', { does: () => board.open() })
 input.during('photo', {
   when: () => !!photo,
@@ -3157,7 +3205,7 @@ const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
 const herd = WIDE ? wildlife(scene, world, HERDS[area().id] || [], hand ? 2 : 3) : wildlife(scene, world, ...(TEST ? [[]] : []))
 // The page only has to lay itself out again when a number has changed.
 // The snow of this hour. It changes slowly, and at once only for whoever is carried to another hour or to the start of a timed run.
-world.snow = { ...SNOW.good }
+world.snow = { ...SNOW.groomed }
 const today = Math.floor(Date.now() / 864e5)
 let snowed = { sec: -1e9, asked: '' }
 function weather(sec, dt) {
@@ -3165,7 +3213,7 @@ function weather(sec, dt) {
     asked = race.on ? 'race' : set,
     now = Math.abs(sec - snowed.sec) > 20 || (asked !== snowed.asked && snowed.asked !== 'race')
   if (bed) Object.assign(world.snow, bed.snow)
-  else settleTo(world.snow, race.on ? SNOW.good : SNOW[set] || snowAt(sec, net ? 0 : today), dt, now)
+  else settleTo(world.snow, race.on ? SNOW.groomed : { ...snowAt(sec, net ? 0 : today), ...SNOW[set] }, dt, now)
   snowed = { sec, asked }
   const { cold, warm } = bed ? bed.levels(world.snow) : { cold: freeze(world.snow), warm: thaw(world.snow) }
   world.freeze = cold
@@ -3175,7 +3223,14 @@ function weather(sec, dt) {
   world.thaw = warm
   if (Math.abs(U.thaw.value - world.thaw) > 0.05) flat.again()
   U.thaw.value = world.thaw
-  flat.snow.combed = 1 - 0.75 * world.snow.fresh
+  U.combed.value = flat.snow.combed = 1 - 0.9 * world.snow.fresh
+}
+// Whoever has chosen how much the runs have been skied sees the tracks of that, and not those of the hour.
+function trodden() {
+  const { skied } = SNOW[settings.get('game.snow')] || {}
+  if (skied === undefined || race.on) return
+  U.trkH.value = hourOf(skied)
+  U.trkF.value = 1
 }
 const written = {}
 const write = (where, text) => {
@@ -3200,6 +3255,7 @@ function frame(now) {
   weather(sec, dt)
   peopled()
   paint.light(hour)
+  trodden()
   // The shadows creep on by a strip at a time, and need no more strips on a fast screen.
   if (frames === 1 || shadowNow(now, hand ? 30 : 60)) paint.follow(gl, now, frames === 1)
   if (map?.covers && (rides?.riding || ride || (friends.size && palsNow(now, 10)))) map.model?.wake()
@@ -3264,6 +3320,8 @@ function frame(now) {
       // It waits for the map and the menu, or it would lie on top of them.
       if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
         fate = after(wet ? fill(HINTS.sea, { sea: area().sea }) : HINTS.cliff, [
+          ...(flagged.at ? [[HINTS.retryInstead, toMark]] : []),
+          [HINTS.slopeInstead, toSlope],
           [toLastTop(), () => goTo(lastTop())],
           [HINTS.mapInstead, toggleMap],
         ], { close: () => pause.open(), also: { view: toggleMap } })
@@ -3288,6 +3346,7 @@ function frame(now) {
       tip.copy(me.n)
       const input = asked(1 / 120)
       steers = input.turn
+      striving = input.forward || input.sprint || !!input.round
       step(me, input, world, 1 / 120, heard)
       veer = Math.atan2(Math.sin(me.yaw - yaw), Math.cos(me.yaw - yaw)) * 120
       tip.subVectors(me.n, tip).multiplyScalar(120)
@@ -3302,6 +3361,8 @@ function frame(now) {
       acc -= 1 / 120
     }
   }
+  if (onSkis() && !waits()) effort.step(dt, me.p, striving)
+  else if (!onSkis()) effort.over()
   if (area().sea && !doll && !me.air && !fate && !leaving && me.p.y < WET) swim()
   if (!pause.on && !primer) {
     heli.step(dt, cam.position)
@@ -3372,8 +3433,10 @@ function frame(now) {
     look.skid += (face - look.skid) * ease(me.flick ? 20 : me.fakie ? 4 : 8, dt)
     look.over += (Math.max(me.over, me.drive * (me.fakie ? 0.3 : 1)) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
+    look.reach += (Math.max(0, me.reach) * (1 - look.grab) - look.reach) * ease(14, dt)
+    if (me.reach > 0.7) score.reached()
     const crouch = clamp(
-      (me.tuck ? 0.95 : 0.2 + 0.42 * me.drive + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
+      (me.tuck ? 0.95 : me.reach < 0 ? mix(0.2, 0.95, -me.reach) : 0.2 + 0.42 * me.drive + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
         look.squash * 0.6 -
         (me.time - me.released < 0.25 ? 0.2 : 0) -
         0.25 * me.light -
@@ -3400,6 +3463,7 @@ function frame(now) {
     )
     hero.pose({
       arm: me.trick || look.grab > 0.02 ? undefined : balls.arm(),
+      reach: look.reach,
       grab: look.grab,
       grip: look.grip,
       crouch: look.crouch,
@@ -3434,6 +3498,7 @@ function frame(now) {
     paint.move(world.origin)
   }
   herd.step(body, now / 1000, dt)
+  flagged.show()
   errands.step(body, cam.position, dt, tumbling.draws)
   inns.step(body, cam.position, dt, tumbling.draws)
   lamps.step(cam.position, dt)
@@ -3872,6 +3937,7 @@ window.G = {
   herd,
   onPhoto: lens.onPhoto,
   use,
+  flagged,
   clash,
   balls,
   burst,

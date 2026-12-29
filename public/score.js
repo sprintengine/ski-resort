@@ -11,7 +11,7 @@ import { banked, lostAll } from './sound.js'
 const KEY = 'tricks',
   // A browser that has been told to keep nothing does not even let it be touched, so that only happens where it is caught.
   store = { getItem: (k) => globalThis.localStorage.getItem(k), setItem: (k, v) => globalThis.localStorage.setItem(k, v) }
-const kept = { best: null, landed: false, hints: 0 }
+const kept = { best: null, landed: false, hints: 0, reached: false, reaches: 0 }
 try {
   Object.assign(kept, JSON.parse(store.getItem(KEY)))
 } catch {} // a private window may not remember anything
@@ -250,4 +250,16 @@ export function hint(air) {
       pad: fill(TRICKS.tryPad, { button: names.act }),
       touch: TRICKS.tryTouch,
     })[by]
+}
+// The same for how far a jump goes. It waits until the one about tricks has had its turn, and never comes again once they have done it.
+export function reached() {
+  if (kept.reached) return
+  kept.reached = true
+  keep()
+}
+export function reachHint(air) {
+  if (kept.reached || kept.reaches >= 3 || air < 0.9) return null
+  kept.reaches++
+  keep()
+  return (by) => (by === 'keys' ? TRICKS.reachKeys : TRICKS.reachStick)
 }
