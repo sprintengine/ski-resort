@@ -1879,7 +1879,7 @@ pad.gone(() => {
 })
 // What the keys, and the thumbs or a game pad, ask for between them.
 let flick = '' // what a game pad has asked for with its button
-const again = { side: 0, at: -9 } // and which way that was, because the same button soon after it makes more of the turn
+const again = { side: 0, at: -1e9 } // and which way that was and when, because the same button soon after it makes more of the turn
 const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 const NO_WISH = steer(0, 0),
@@ -2508,11 +2508,12 @@ async function begin(name) {
     // With the stick in the middle, it goes to the other side from last time.
     flick(side) {
       if (wait || ride || doll || rides?.on) return
-      const soon = me.time - again.at < SOON.stick,
+      const now = performance.now(), // `me.time` begins again whenever they are put somewhere
+        soon = now - again.at < SOON.stick * 1000,
         to = side || (soon ? again.side : -me.last),
         more = soon && to === again.side
       flick = (more ? 'hard ' : '') + (to > 0 ? 'left' : 'right')
-      Object.assign(again, { side: to, at: more ? -9 : me.time })
+      Object.assign(again, { side: to, at: more ? -1e9 : now })
     },
     away: () => lessons?.dismiss() || press('Escape'),
     map: toggleMap,
