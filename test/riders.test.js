@@ -221,6 +221,42 @@ test('whoever is on foot has their boots on the ground and what they ride off it
       }
     }
 })
+test('on a steep slope they are upright and not square to the snow, while they stand on what they ride, take it off and carry it', () => {
+  const up = new THREE.Vector3(0, 1, 0)
+  for (const kind of KINDS)
+    for (const goofy of [false, true])
+      for (const [ahead, left] of [[0, 1], [0, -1], [-1, 0], [1, 0], [-1, 0.5]]) {
+        const ground = { ahead, left, long: 1 },
+          snow = new THREE.Vector3(-left, 1, -ahead).normalize(),
+          how = (carry) => `${kind} at ${ahead}, ${left}, ${carry}`
+        let was = null
+        for (let carry = 0.01; carry <= 1.0001; carry += 0.01) {
+          const J = joints({ crouch: 0.1, carry: Math.min(1, carry), plumb: 1, ground, goofy }, kind),
+            // Across the slope nothing makes them lean. Up or down it they bend over what they pick up.
+            [lowest, highest] = [Math.min(...J.foot.map((f) => f.dot(snow))), Math.max(...J.foot.map((f) => f.dot(snow)))],
+            flat = joints({ crouch: 0.1, carry: Math.min(1, carry), goofy }, kind)
+          assert.ok(numbers(J).every(Number.isFinite), how(carry))
+          const leans = (B) => B.chest.clone().sub(B.hip).angleTo(up)
+          assert.ok(leans(J) < leans(flat) + 0.25, `${how(carry)}: leans ${leans(J).toFixed(2)}, and ${leans(flat).toFixed(2)} on level snow`)
+          assert.ok(lowest > -0.02 && highest < 0.62, `${how(carry)}: boots at ${lowest.toFixed(2)} and ${highest.toFixed(2)}`)
+          for (const i of [0, 1]) assert.ok(J.hipSide[i].distanceTo(J.foot[i]) < 0.935, `${how(carry)}: a leg is too long`)
+          if (was) for (const k of ['hip', 'hand', 'foot', 'skiAt']) for (const v of [].concat(J[k]).map((p, i) => p.distanceTo([].concat(was[k])[i]))) assert.ok(v < 0.12, `${how(carry)}: ${k} jumps ${v.toFixed(2)}`)
+          was = J
+        }
+      }
+})
+test('whoever only stands on their skis on a steep slope is upright, and their skis lie on the snow', () => {
+  for (const kind of KINDS) {
+    const ground = { ahead: 0, left: 1 },
+      // Their space is square to the snow, so up is to the side.
+      up = new THREE.Vector3(1, 1, 0).normalize(),
+      [J, was] = [1, 0].map((plumb) => joints({ crouch: 0.16, idle: 1, plumb, ground }, kind))
+    const leans = ({ hip, chest }) => Math.abs(chest.clone().sub(hip).dot(new THREE.Vector3(1, -1, 0).normalize()))
+    assert.ok(leans(J) < 0.12 && leans(was) > 0.25, `${kind}: ${leans(J)}, ${leans(was)}`)
+    assert.ok(J.chest.dot(up) > J.hip.dot(up) + 0.3)
+    assert.ok(J.skiUp[0].distanceTo(was.skiUp[0]) < 1e-6 && J.skiAt[0].distanceTo(was.skiAt[0]) < 1e-6)
+  }
+})
 test('whoever skis backwards turns their head to look back, and stays upright', () => {
   for (const kind of ['ski', 'board', 'sledge'])
     for (const glance of [1, -1]) {

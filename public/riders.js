@@ -53,6 +53,8 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 //                                               off and pick it up. It stands beside them, and with `pole` and `stride` they walk with it
 //   ground                                      for whoever walks over steep ground, as { ahead, left, long }: how much it goes up in front of them and
 //                                               to their left, and how long their steps are, as `gait` in foot.js says
+//   plumb                                       with `ground`, how much the body is upright and not square to the snow, from 0 to 1, for whoever
+//                                               still has on what they ride. With `carry` y is straight up, and without it y is square to the snow
 //   rest                                        sitting in the snow behind a board
 //   arm                                         what one hand does with a snowball, as { how, t }: 'scoop', 'hold' or 'throw'
 //   plants                                      the poles that they plant for a turn, the right one first, as plants.js gives them
@@ -259,16 +261,73 @@ function plantsPole(J, i, t, much, face, roll) {
   J.elbow[i].copy(bend(shoulder, hand, ARMS, ARMS, V(s * 0.7, -0.8, -0.2).applyAxisAngle(UP, face)))
   J.tip[i].copy(was.lerp(pole, on).setLength(POLE)).add(hand)
 }
+// On steep ground what they ride lies along the snow, but nobody stands square to a mountain: from the boots up they are upright.
+// `LIES` turns whatever is on the snow, and `STANDS` the body over it.
+const [LIES, STANDS, BENT] = Array.from({ length: 3 }, () => new THREE.Quaternion())
+const [ACROSS, SQUARE, FORTH, TURNED] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4()]
+function lie({ carry = 0, plumb = 0, ground }) {
+  // The same as `stand` in skier.js does for somebody who faces z.
+  SQUARE.set(-ground.left, 1, -ground.ahead).normalize()
+  FORTH.set(0, 0, 1).addScaledVector(SQUARE, -SQUARE.z).normalize()
+  BENT.setFromRotationMatrix(TURNED.makeBasis(ACROSS.crossVectors(SQUARE, FORTH), SQUARE, FORTH))
+  LIES.identity()
+  STANDS.identity()
+  if (carry) {
+    LIES.copy(BENT)
+    STANDS.slerp(BENT, 1 - plumb)
+  } else STANDS.slerp(BENT.invert(), plumb)
+}
+// How much higher the snow is at a place beside them, for whoever is upright.
+const hill = ({ ahead = 0, left = 0 } = {}, x, z) => clamp(z * ahead + x * left, -0.5, 0.5)
+// For skis, where every joint is known already.
+function upright(J, o) {
+  lie(o)
+  for (const v of [J.hip, J.chest, J.head, J.dir, ...J.hipSide, ...J.shoulder, ...J.elbow, ...J.hand, ...J.tip]) v.applyQuaternion(STANDS)
+  for (const v of [...J.foot, ...J.skiAt, ...J.skiDir, ...J.skiUp]) v.applyQuaternion(LIES)
+  J.look = turnedTo(J.twist).applyQuaternion(STANDS)
+  // One boot is lower than the other, and they come down until they can reach it.
+  for (let k = 0; k < 2; k++)
+    J.foot.forEach((f, i) => {
+      const d = copy(f).sub(J.hipSide[i]),
+        far = d.length() - THIGHS * 1.95
+      if (far <= 0) return
+      d.setLength(far)
+      for (const v of [J.hip, J.chest, J.head, ...J.hipSide, ...J.shoulder, ...J.elbow, ...J.hand, ...J.tip]) v.add(d)
+    })
+  J.foot.forEach((f, i) => J.knee[i].copy(bend(J.hipSide[i], f, THIGHS, THIGHS, V(SIDES[i] * 0.15, 0.2, 1).applyQuaternion(STANDS))))
+  // A pole stands on the snow and not in it.
+  const up = flat(o.carry ? 0 : o.roll || 0, 0, 1, 0).applyQuaternion(LIES)
+  J.tip.forEach((t, i) => {
+    const pole = copy(t).sub(J.hand[i]),
+      long = pole.length()
+    for (let k = 0; k < 3; k++) {
+      const low = 0.02 - up.dot(copy(J.hand[i]).add(pole))
+      if (low > 0) pole.addScaledVector(up, low).setLength(long)
+    }
+    t.copy(J.hand[i]).add(pole)
+  })
+  return J
+}
+// And for the other kinds. Whoever sits on a sledge goes with it, and only holds their back upright.
+function level(k, o, sits = false) {
+  lie(o)
+  const on = [k.at, k.along, k.up, ...k.foot, ...k.toe, ...(k.rope ? [k.rope] : []), ...(sits ? [k.hip, ...k.hand, ...k.hold] : [])]
+  for (const v of on) v.applyQuaternion(LIES)
+  for (const v of [k.dir, k.look, ...(sits ? [] : [k.hip, ...k.hand, ...k.hold])]) v.applyQuaternion(STANDS)
+  return k
+}
 // On foot two skis are held as one, sole to sole: upright beside somebody who waits, and on the shoulder of somebody who walks.
 const UPRIGHT = [[-0.4, 0.72, 0.1], [0, 1, 0], [-1, 0, 0], [-0.38, 1.2, 0.12], [0, -1, 0.1]], // prettier-ignore
   SHOULDERED = [[-0.28, 1.57, -0.22], [0.03, -0.14, 1], [0, 1, 0.14], [-0.28, 1.47, 0.33], [0, 0.12, -1]] // prettier-ignore
 function skis(o) {
   const { carry = 0 } = o
-  if (!carry) return onSkis(o)
-  const J = onSkis(o),
+  const J = onSkis(o)
+  if (o.ground) upright(J, o)
+  if (!carry) return J
+  const
     k = {
       ...{ hip: J.hip, dir: J.dir, turn: J.twist, foot: J.foot, hand: J.hand, toe: J.skiDir.map(copy) },
-      look: turnedTo(J.twist),
+      look: J.look || turnedTo(J.twist),
       hold: J.tip.map((t, i) => copy(t).sub(J.hand[i])),
       ...{ at: copy(J.skiAt[0]), along: copy(J.skiDir[0]), up: copy(J.skiUp[0]) },
     },
@@ -277,7 +336,7 @@ function skis(o) {
     pair = SIDES.map((s) => ({ at: copy(walks.at).addScaledVector(walks.up, -s * 0.012), up: copy(walks.up).multiplyScalar(-s) })),
     along = copy(walks.along),
     much = rises(0.62, 0.96, carry),
-    body = limbs(stepsOut(k, walks, stands, carry))
+    body = limbs(stepsOut(k, walks, stands, carry, o.ground))
   body.skiAt = J.skiAt.map((v, i) => v.lerp(pair[i].at, much))
   body.skiDir = J.skiDir.map((v) => v.lerp(along, much).normalize())
   body.skiUp = J.skiUp.map((v, i) => {
@@ -469,7 +528,7 @@ function step(t) {
 // It stays on the snow until their hands are down there, and comes up with them.
 const lifted = (carry) => rises(0.4, 1, carry)
 // Between riding, `k`, and walking with it, `to`, they go down in their knees and reach for their boots.
-function picksUp(k, to, carry) {
+function picksUp(k, to, carry, ground) {
   const down = Math.sin(Math.PI * clamp(carry, 0, 1)) ** 2
   k = blend(k, to, lifted(carry))
   if (!down) return k
@@ -477,13 +536,13 @@ function picksUp(k, to, carry) {
   k.hip.z -= 0.16 * down
   k.dir.lerp(V(0, 0.5, 0.85), down).normalize()
   k.look.lerp(V(0, -0.7, 0.7), down * 0.7).normalize()
-  k.hand.forEach((h, i) => h.lerp(V(SIDES[i] * 0.2, 0.36, 0.2), down * (i ? 1 : 1 - lifted(carry))))
+  k.hand.forEach((h, i) => h.lerp(V(SIDES[i] * 0.2, 0.36 + hill(ground, SIDES[i] * 0.2, 0.2), 0.2), down * (i ? 1 : 1 - lifted(carry))))
   return k
 }
 // Skis come off one at a time: they push the binding down with the tip of a pole and step out of it to the side, first with one foot and then with
 // the other. With both beside the skis they bend down, put them together, and come up with them. `k` is how they stand on them, `to` how they
 // carry them, and `stands` how their legs are then.
-function stepsOut(k, to, stands, carry) {
+function stepsOut(k, to, stands, carry, ground) {
   const out = [rises(0.13, 0.28, carry), rises(0.33, 0.48, carry)],
     press = [rises(0, 0.13, carry) * (1 - rises(0.15, 0.28, carry)), rises(0.19, 0.32, carry) * (1 - rises(0.35, 0.48, carry))],
     down = rises(0.41, 0.64, carry) * (1 - rises(0.67, 0.95, carry)),
@@ -496,12 +555,14 @@ function stepsOut(k, to, stands, carry) {
   blend(k, to, Math.min(up, 0.9999)) // `blend` would give back the other one when it is all of it
   SIDES.forEach((s, i) => {
     // Beside the ski, and in again once it is gone.
-    const aside = V(s * 0.33, 0.085, -0.05).lerp(stands.foot[i], up),
+    // The steeper it is across the skis, the closer to them.
+    const x = s * mix(0.33, 0.24, Math.min(1, Math.abs(ground?.left || 0))),
+      aside = V(x, 0.085 + hill(ground, x, -0.05), -0.05).lerp(stands.foot[i], up),
       t = out[i]
     k.foot[i].copy(from.foot[i]).lerp(aside, t)
     k.foot[i].y += 0.15 * Math.sin(Math.PI * t) + 0.07 * Math.sin(Math.PI * up) * (i ? 1 : 0)
     k.toe[i].copy(from.toe[i]).lerp(stands.toe[i], t).normalize()
-    k.hand[i].lerp(V(s * 0.24, 1.03, -0.15), press[i])
+    k.hand[i].lerp(V(s * 0.24, 1.03 + hill(ground, s * 0.19, -0.26), -0.15), press[i])
     k.hold[i].lerp(V(-s * 0.05, -0.92, -0.11), press[i])
     k.hip.x += s * 0.05 * press[i] - s * 0.07 * Math.sin(Math.PI * t)
   })
@@ -515,7 +576,7 @@ function stepsOut(k, to, stands, carry) {
   k.hip.z -= 0.24 * down
   k.dir.lerp(V(0, 0.42, 0.9), down).normalize()
   k.look.lerp(V(0, -0.75, 0.65), down * 0.8).normalize()
-  k.hand.forEach((h, i) => h.lerp(V(SIDES[i] * 0.13, 0.2, 0.18), down * (1 - (i ? 0.6 : 1) * up)))
+  k.hand.forEach((h, i) => h.lerp(V(SIDES[i] * 0.13, 0.2 + hill(ground, SIDES[i] * 0.13, 0.18), 0.18), down * (1 - (i ? 0.6 : 1) * up)))
   return k
 }
 // On the way to a rest they sit down in the snow behind their board.
@@ -568,14 +629,15 @@ function boarder(o) {
   const { goofy, sit = 0, pole = 0, grab = 0, grip = 0, lean = 0, roll = 0, skid = 0, pace = 0, carry = 0, rest = 0 } = o,
     held = grab && SHAPES_OF.board[grip],
     // Everything is worked out for the left foot in front. For the other one the mountain is the other way round, and then the body is.
-    mine = goofy ? { ...o, lean: -lean, roll: -roll, skid: -skid, pace: -pace } : o
+    mine = goofy ? { ...o, lean: -lean, roll: -roll, skid: -skid, pace: -pace, ground: o.ground && { ...o.ground, left: -o.ground.left } } : o
   let k = riding(held ? { ...mine, crouch: mix(o.crouch || 0, held.crouch, grab) } : mine)
   k = blend(k, scooting(mine), pole)
   if (rest) k = blend(k, resting(), rest)
   if (o.reach) k = wide(k, o.reach)
   if (held) k = blend(k, gripping(riding({ ...mine, crouch: held.crouch, lean: 0, roll: 0 }), held), grab)
   if (sit) k = blend(k, onChair(), sit)
-  if (carry) k = picksUp(k, afoot(mine, BESIDE, UNDER_ARM), carry)
+  if (mine.ground) k = level(k, mine)
+  if (carry) k = picksUp(k, afoot(mine, BESIDE, UNDER_ARM), carry, mine.ground)
   return limbs(goofy ? mirrored(k) : k)
 }
 
@@ -668,11 +730,12 @@ function sledger(o) {
   }
   if (held) k = blend(k, gripping(sitting({ crouch: held.crouch, air: 1 }), held), grab)
   if (sit) k = blend(k, lapful(), sit)
+  if (o.ground) k = level(k, o, true)
   if (carry) {
     // They pull it behind them when they walk, and stand it up beside them when they wait.
     // Over rock it cannot be pulled, so there it goes under an arm.
     const c = Object.assign(afoot(o.ground ? o : { stride: o.stride }, ON_END, o.ground ? HELD : ON_END), { rope: V(0.1, -1, 0).normalize() })
-    k = picksUp(k, o.ground ? c : blend(c, towing({ ...o, pole }), pole), carry)
+    k = picksUp(k, o.ground ? c : blend(c, towing({ ...o, pole }), pole), carry, o.ground)
   }
   return limbs(k)
 }
