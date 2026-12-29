@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { area, areaOf, AREAS, choose, roomOf } from '../public/areas.js'
+import { readFileSync } from 'node:fs'
+import { area, areaOf, AREAS, choose, own, roomOf } from '../public/areas.js'
 import { SNOW } from '../public/conditions.js'
-import { freeze } from '../public/frost.js'
 import { newSkier, step } from '../public/ski.js'
-import { TEST } from '../public/text.js'
 
 choose('test')
-const { BEGIN, BUMPS, cold, degrees, END, LIMITS, make, RUNS, SHAPES, START, steepness, SURFACES, surfaceAt, tidy, TOP } = await import('../public/slope.js')
+const { apart, BEGIN, BUMPS, degrees, END, levels, LIMITS, make, RUNS, SHAPES, START, steepness, SURFACES, surfaceAt, tidy, TOP } = await import('../public/slope.js')
 const { open } = await import('../public/world.js')
-const build = (set) => open({ ...make(set), runs: RUNS })
+const { TEST } = await import('../public/testbed.js')
+const build = (set) => apart(open({ ...make(set), runs: RUNS }))
 
 test('the test slope can only be reached by its address, and has no room on the server', () => {
   assert.equal(area().id, 'test')
@@ -18,6 +18,18 @@ test('the test slope can only be reached by its address, and has no room on the 
   assert.equal(roomOf('/play?area=test'), undefined)
   const [{ x, z, yaw }] = area().starts
   assert.deepEqual({ x, z, yaw }, START)
+})
+test('it stays off the public site', () => {
+  for (const host of ['freshpaint.gamedog.dev', 'fresh-paint.example.workers.dev', 'localhost.example.com', '10.example.com']) {
+    assert.ok(!own(host), host)
+    assert.equal(areaOf('test', host), undefined)
+  }
+  for (const host of ['localhost', '127.0.0.1', '192.168.1.20', '10.0.0.4', '172.20.3.4']) assert.equal(areaOf('test', host).id, 'test', host)
+  const kept = readFileSync(new URL('../public/.assetsignore', import.meta.url), 'utf8').split('\n')
+  for (const file of ['slope.js', 'slopemaker.js', 'testbed.js']) {
+    assert.ok(readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8'))
+    assert.ok(kept.includes(file), file)
+  }
 })
 test('an address may say anything', () => {
   assert.deepEqual(tidy(), BEGIN)
@@ -45,15 +57,18 @@ test('a hill that is tilted falls to that side', () => {
 test('side by side there is every surface, and the ice is there on any day', () => {
   const set = tidy({ surface: 'all' }),
     w = build(set)
-  assert.deepEqual([66, 0, -66].map((x) => surfaceAt(set, x)), SURFACES)
+  assert.deepEqual([75, 25, -25, -75].map((x) => surfaceAt(set, x)), SURFACES)
   assert.equal(surfaceAt(set, 150), undefined)
-  assert.ok(w.piste(66, 0) > 0.95 && w.piste(0, 0) < 0.05 && w.piste(-66, 0) > 0.95)
+  assert.ok(w.piste(75, 0) > 0.95 && w.piste(25, 0) < 0.05 && w.piste(-25, 0) > 0.95 && w.piste(-75, 0) > 0.95)
   for (const snow of Object.values(SNOW)) {
-    w.freeze = cold(set, freeze(snow))
-    assert.ok(w.ice(-66, 0) > 0.9, 'the ice lane')
+    Object.assign(w, { freeze: levels(set, snow).cold, thaw: levels(set, snow).warm })
+    assert.ok(w.ice(-75, 0) > 0.9 && w.ice(-25, 0) < 0.05 && w.ice(75, 0) < 0.05, 'only the ice lane is ice')
+    assert.ok(w.slush(-25, 0) > 0.9 && w.slush(75, 0) < 0.05 && w.slush(-75, 0) < 0.05, 'only the slush lane is slush')
   }
-  w.freeze = cold(set, freeze(SNOW.good))
-  assert.ok(w.ice(66, 0) < 0.05, 'the groomed lane on a good day')
+  const ice = tidy({ surface: 'ice' }),
+    one = build(ice)
+  one.freeze = levels(ice, SNOW.good).cold
+  assert.ok(one.ice(0, 0) > 0.9, 'ice alone')
 })
 test('everything that can be chosen has a name, and can be skied down', () => {
   for (const s of SHAPES) assert.ok(TEST.shapes[s], s)
@@ -62,7 +77,7 @@ test('everything that can be chosen has a name, and can be skied down', () => {
     assert.ok(TEST.bumpsOf[b], b)
     const w = build({ slope: 22, bumps: b, shape: SHAPES[BUMPS.indexOf(b) % SHAPES.length] })
     w.snow = { ...SNOW.good }
-    w.freeze = freeze(w.snow)
+    w.freeze = levels(tidy(), w.snow).cold
     assert.ok(w.H.every(Number.isFinite), b)
     const me = Object.assign(newSkier(START.x, START.z, w), { yaw: 0 })
     me.v.set(0, 0, 3)

@@ -1,12 +1,59 @@
-// The test slope: a hill of its own for trying how skiing feels, at an address with `?area=test`. Nothing in the game leads there. The panel sets how
+// The test slope: a hill of its own for trying how skiing feels, at an address with `?area=test`. Nothing in the game leads there, and it only works on your own computer: .assetsignore keeps it off the public site. The panel sets how
 // steep the hill is, its shape, its bumps and its snow, and shows what the skis are doing meanwhile. Whatever is chosen is written into the address,
 // so that a link brings somebody else to the same hill. slope.js makes the ground and slopemaker.js is its worker. main.js calls this.
 import { until } from './clock.js'
 import { SNOW } from './conditions.js'
-import { BEGIN, BUMPS, cold, degrees, LIMITS, RUNS, SHAPES, START as TOP, SURFACES, surfaceAt, tidy } from './slope.js'
-import { fill, TEST } from './text.js'
+import { apart, BEGIN, BUMPS, degrees, levels, LIMITS, RUNS, SHAPES, START as TOP, SURFACES, surfaceAt, tidy } from './slope.js'
+import { fill } from './text.js'
 import { open } from './world.js'
 const { abs, max, min, round } = Math
+
+// What it says is here and not in text.js, because none of it goes on the public site.
+export const TEST = {
+  title: 'Test slope',
+  hint: 'Press <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
+  change: 'Change',
+  close: 'Close',
+  again: 'Restart',
+  menu: 'Change the test slope',
+  // What stands in the panel while you ski.
+  now: { surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
+  onIce: 'On ice',
+  inSlush: 'In slush',
+  beside: 'Beside the slope',
+  air: 'In the air',
+
+  hill: 'Slope',
+  slope: 'Steepness',
+  grades: ['(green)', '(blue)', '(red)', '(black)'],
+  shape: 'Shape',
+  shapes: { even: 'Even', steeper: 'Gets steeper', steps: 'Four steps', waves: 'Steep and flat' },
+  bumps: 'Bumps',
+  bumpsOf: { none: 'None', moguls: 'Moguls', rollers: 'Rollers', jumps: 'Jumps', pipe: 'Half-pipe' },
+  size: 'Bump height',
+  tilt: 'Sideways tilt',
+  left: '{n}° to the left',
+  right: '{n}° to the right',
+  none: 'None',
+
+  snow: 'Snow',
+  surface: 'Surface',
+  surfaces: { groomed: 'Groomed', deep: 'Deep snow', slush: 'Slush', ice: 'Ice', all: 'All side by side' },
+  rock: 'Some of this is too steep for deep snow, so bare rock shows through, as it does on the mountains.',
+  day: 'Conditions',
+  days: { good: 'Good', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', own: 'Custom' },
+  kinds: { fresh: 'New snow', hard: 'Frozen', soft: 'Melted' },
+
+  run: 'Run',
+  speed: 'Starting speed',
+  hour: 'Time of day',
+  smooth: 'Clear all tracks',
+  copy: 'Copy link to this setup',
+  copied: 'Link copied',
+  notCopied: 'Copy the address of this page instead',
+  building: 'Building the slope…',
+  failed: 'The slope could not be built. Reload the page.',
+}
 
 const el = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
@@ -85,7 +132,9 @@ export async function testbed() {
       get snow() {
         return now.snow
       },
-      level: (from) => cold(now.set, from),
+      levels: (snow) => levels(now.set, snow),
+      hint: TEST.hint,
+      menu: TEST.menu,
       // The clock stands still at the hour that was chosen.
       get sec() {
         return until(0, now.hour)
@@ -102,6 +151,7 @@ export async function testbed() {
       },
     }
   let rock = first.rock
+  apart(world)
 
   // `me` is the skier. `rebuild()` paints another hill and brings them to its top, `again()` only brings them there, `smooth()` takes all tracks
   // away, `hour()` says that the clock has been put to another one, and `opened(on)` that the panel wants the pointer or gives it back.
@@ -286,7 +336,7 @@ export async function testbed() {
       shown = 0.12
       const surface = surfaceAt(set, me.p.x),
         text = {
-          surface: me.ice > 0.5 ? TEST.onIce : TEST.surfaces[surface] || TEST.beside,
+          surface: me.ice > 0.5 ? TEST.onIce : me.slush > 0.5 ? TEST.inSlush : TEST.surfaces[surface] || TEST.beside,
           slope: `${round(degrees(height, me.p.x, me.p.z))}°`,
           speed: `${round(v)} km/h`,
           top: `${round(top)} km/h`,

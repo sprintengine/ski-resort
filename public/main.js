@@ -62,7 +62,7 @@ import './options.js'
 import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
-import { ACTIONS, BREAK, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, RECORDS, TEST as WORDS_TEST } from './text.js'
+import { ACTIONS, BREAK, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, RECORDS } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
@@ -2386,7 +2386,7 @@ const pause = menu({
       { text: MENU.resume, place: 'big' },
       race.on && { text: MENU.quitRun, place: 'big', does: () => race.end('gone') },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
-      TEST && { text: WORDS_TEST.menu, place: 'big', does: () => bed.toggle(true) },
+      TEST && { text: bed.menu, place: 'big', does: () => bed.toggle(true) },
       !TEST && { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
       !TEST && { text: MENU.map, place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       { text: MENU.settings, place: 'big', does: () => pause.open('last'), stays: true },
@@ -2560,7 +2560,7 @@ async function begin(name) {
   glass.awake(true)
   intro = performance.now() + 8e3
   if (TEST) toTop()
-  const hello = TEST ? !touch.on && WORDS_TEST.hint : lonely ? HINTS.offPiste : !free() && trek.welcome(first)
+  const hello = TEST ? !touch.on && bed.hint : lonely ? HINTS.offPiste : !free() && trek.welcome(first)
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()
@@ -3143,11 +3143,12 @@ function weather(sec, dt) {
   if (bed) Object.assign(world.snow, bed.snow)
   else settleTo(world.snow, race.on ? SNOW.good : SNOW[set] || snowAt(sec, net ? 0 : today), dt, now)
   snowed = { sec, asked }
-  world.freeze = bed ? bed.level(freeze(world.snow)) : freeze(world.snow)
+  const { cold, warm } = bed ? bed.levels(world.snow) : { cold: freeze(world.snow), warm: thaw(world.snow) }
+  world.freeze = cold
   // What has frozen is painted with the ground, which has to be painted again if that is not what it shows.
   if (Math.abs(U.freeze.value - world.freeze) > 0.05) flat.again()
   U.freeze.value = world.freeze
-  world.thaw = thaw(world.snow)
+  world.thaw = warm
   if (Math.abs(U.thaw.value - world.thaw) > 0.05) flat.again()
   U.thaw.value = world.thaw
   flat.snow.combed = 1 - 0.75 * world.snow.fresh

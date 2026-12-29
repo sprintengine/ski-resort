@@ -10,7 +10,7 @@
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
 // Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
-import { MAP, TEST as TOP } from './text.js'
+import { MAP } from './text.js'
 
 export const AREAS = [
   {
@@ -207,18 +207,20 @@ export const AREAS = [
   },
 ]
 // The test slope, see testbed.js. It is not a mountain, so it is not on the list: only an address with ?area=test leads there, and nobody
-// can meet anybody on it.
+// can meet anybody on it. It is for whoever works on the game, on their own computer, so the public site neither has its files nor knows it.
 const TEST = {
   ...{ id: 'test', name: 'Test slope', size: 2048, cell: 1, test: true },
   stops: [],
   model: { x: -960, z: -960, size: 1920 },
   summit: 'top',
   peaks: [{ yaw: 0 }, { yaw: 1.9 }, { yaw: -1.9 }],
-  starts: [{ id: 'top', name: TOP.top, x: 0, z: -704, yaw: 0 }],
+  starts: [{ id: 'top', name: 'the top of the test slope', x: 0, z: -704, yaw: 0 }],
 }
 const find = (id) => AREAS.find((a) => a.id === id)
-// The same with the test slope.
-export const areaOf = (id) => (id === TEST.id ? TEST : find(id))
+// Whether a page from there is from somebody's own computer or their network at home.
+export const own = (host) => host === undefined || /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2})$/.test(host)
+// The same with the test slope, where there is one.
+export const areaOf = (id, host = globalThis.location?.hostname) => (id === TEST.id && own(host) ? TEST : find(id))
 // An address that ends in ?area=wengen has chosen already, so that friends can share it. It can add &from=murren.
 const asked = new URLSearchParams(globalThis.location?.search)
 export const linked = areaOf(asked.get('area'))

@@ -1,5 +1,6 @@
 // The ground of the test slope, see testbed.js: one straight hill that falls just as it is told to, with woods on both sides. A worker makes it, and
 // the tests do, so nothing here may need three.js.
+import { freeze, thaw } from './frost.js'
 import { glaze } from './glaze.js'
 import { carve } from './maps.js'
 import { CELL, HALF, noise, S } from './world.js'
@@ -14,12 +15,16 @@ export const TOP = -720, // where it begins to fall, and where that ends. Down t
   START = { x: 0, z: -704, yaw: 0 } // on the hill already, so that you see it and roll by yourself
 const LANE = 20, // half the width of what a groomer combs in one go
   MOST = 0.68, // the most that a groomed run has of the ice in frost.js
-  LEVEL = 0.85 // and up to where the ice lane is still frozen through
+  // The ice lane is frozen and the slush lane is melted on every day. They have these numbers in the map of the ice, and what has more than `cold` is
+  // ice there and what has more than `warm` is slush.
+  FROZEN = 1,
+  WET = 0.52,
+  ALWAYS = { cold: 0.75, warm: 0.25 }
 // What there is to choose. `slope` and `tilt` are degrees, and `size` is how high the bumps are, where 1 is as high as on the mountains. The first
 // one of each list is what an address gets that names something else.
 export const SHAPES = ['even', 'steeper', 'steps', 'waves'],
   BUMPS = ['none', 'moguls', 'rollers', 'jumps', 'pipe'],
-  SURFACES = ['groomed', 'deep', 'ice'],
+  SURFACES = ['groomed', 'deep', 'slush', 'ice'],
   LIMITS = { slope: [0, 45], tilt: [-20, 20], size: [0.5, 1.5] },
   BEGIN = { slope: 20, tilt: 0, size: 1, shape: 'even', bumps: 'none', surface: 'groomed' }
 const LISTS = { shape: SHAPES, bumps: BUMPS, surface: [...SURFACES, 'all'] }
@@ -127,7 +132,8 @@ export function make(asked) {
     lean = tan((set.tilt * PI) / 180),
     [H, M, NX, NZ] = Array.from({ length: 4 }, () => new Float32Array(S * S)),
     I = new Uint8Array(S * S),
-    all = strips(set.surface)
+    all = strips(set.surface),
+    wet = all.includes('slush')
   // How much of each kind there is across the hill. One goes over into the next within 2 m.
   const across = Array.from({ length: S }, (_, k) => {
     const x = k - HALF,
@@ -138,7 +144,8 @@ export function make(asked) {
             right = left - (2 * WIDE) / all.length
           return sum + ss(right - 1, right + 1, x) * (1 - ss(left - 1, left + 1, x))
         }, 0)
-    return { ice: share('ice'), firm: min(1, share('ice') + share('groomed')) }
+    const own = FROZEN * share('ice') + WET * share('slush')
+    return { own, firm: min(1, share('ice') + share('slush') + share('groomed')) }
   })
   for (let j = 0, i = 0; j < S; j++) {
     const z = j - HALF,
@@ -171,8 +178,8 @@ export function make(asked) {
       if (M[i] < 0.05) continue
       const R = 12,
         slope = j < R || j >= S - R ? 0 : hypot(H[i - R] - H[i + R], H[i - R * S] - H[i + R * S]) / (2 * R)
-      // A groomed run freezes on a cold day as it does anywhere else. `cold` below keeps the ice of the ice lane on every day.
-      I[i] = 255 * max(across[x + HALF].ice * M[i], min(MOST, glaze(x, z, slope, M[i], 0)))
+      // A groomed run freezes and melts with the day as it does anywhere else, but not beside slush, where the day says nothing.
+      I[i] = 255 * max(across[x + HALF].own * M[i], wet ? 0 : min(MOST, glaze(x, z, slope, M[i], 0)))
     }
   for (let i = 0; i < S * S; i++) {
     B[i * 4] = NX[i] * 127 + 128
@@ -191,8 +198,18 @@ export function make(asked) {
   const lane = carve({ H, B, runs: set.bumps === 'moguls' || set.bumps === 'pipe' ? [] : RUNS })
   return { H, M, I, NX, NZ, T, B, trees, patches: [], lane, set, rock: deep ? rock / deep : 0 }
 }
-// From which number on there is ice, given what the day says. Where there is an ice lane it is always frozen.
-export const cold = ({ surface }, level) => (surface === 'ice' || surface === 'all' ? min(level, LEVEL) : level)
+// From which number in the map on there is ice, and slush. The day says so, except where a lane is always the same.
+export function levels({ surface }, snow) {
+  const all = strips(surface)
+  if (all.includes('slush')) return ALWAYS
+  return { cold: all.includes('ice') ? min(freeze(snow), ALWAYS.cold) : freeze(snow), warm: thaw(snow) }
+}
 // The slope of the ground at a place in degrees, without the bump that somebody stands on.
 export const degrees = (height, x, z, r = 6) => (atan(hypot(height(x - r, z) - height(x + r, z), height(x, z - r) - height(x, z + r)) / (2 * r)) * 180) / PI
 if (CELL !== 1) console.warn('The test slope needs an area whose cells are one metre wide')
+// The number of the ice lane is high enough for slush as well, but where there is ice there is none.
+export function apart(world) {
+  const { slush, ice } = world
+  world.slush = (x, z) => slush(x, z) * (1 - ice(x, z))
+  return world
+}

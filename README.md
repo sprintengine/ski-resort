@@ -415,16 +415,25 @@ gate moves, `VERSION` in that tool has to grow, and the times of all runs start 
 
 ## The test slope
 
-`https://<your address>/?area=test` opens a hill for trying how skiing feels. Nothing in the game leads there, and nobody else is on it. **T** opens
-the panel and **R** starts again from the top. On a touch screen both are buttons.
+A hill for trying how skiing feels on different slopes and snow. It only works on your own computer, and the public site doesn't have it. In this
+folder, run
+
+```sh
+npm install
+npm start
+```
+
+and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** starts again from the top. On a touch screen both are buttons.
 
 - **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.
-- **Snow**: groomed, deep, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or a number
-  that is added there appears in the panel by itself. Give it a name in `TEST` of `public/text.js`.
+- **Snow**: groomed, deep, slush, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or
+  a number that is added there appears in the panel by itself. Give it a name in `TEST` of `public/testbed.js`.
 - **Run**: how fast you set off, and the time of day.
 
-The panel shows the slope, the speed, how far the skis are on edge and how far they slide while you ski. The address always has what is chosen, so a
-link such as `?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill for somebody else.
+The panel shows the slope, the speed, how far the skis are on edge and how far they slide while you ski. The address always has what is chosen, so
+`?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill again.
+
+`public/.assetsignore` keeps its files off the public site, and `areaOf` in `public/areas.js` knows it only on your own computer or network.
 
 ## How it is painted
 
