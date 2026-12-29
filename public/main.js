@@ -127,10 +127,24 @@ const brought = local(area().id).then(({ course, drops, extra }) => {
 })
 brought.catch(() => {}) // whoever waits for it hears of it
 const rest = () => new Promise((r) => setTimeout(r))
-let rested = performance.now()
+// A browser holds a timer back for 4 ms, which added up to a second of doing nothing. A message to ourselves comes back at once, and lets
+// the page draw and listen as well. A timer is still used now and then, so that other timers are not kept waiting.
+const post = new MessageChannel(),
+  turns = []
+post.port1.onmessage = () => turns.shift()()
+let rested = performance.now(),
+  timed = rested
 const breathe = async () => {
-  if (performance.now() - rested < 6) return
-  await rest()
+  const now = performance.now()
+  if (now - rested < 6) return
+  if (now - timed > 60) {
+    await rest()
+    timed = performance.now()
+  } else
+    await new Promise((r) => {
+      turns.push(r)
+      post.port2.postMessage(0)
+    })
   rested = performance.now()
 }
 

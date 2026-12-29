@@ -319,11 +319,13 @@ function atHome() {
     traps: HOME_TRAPS.map((t) => trap({ ...t, name: world.runs[t.run].title, pts: run(t.run) }, place)),
   }
 }
+// The gates of these were laid out before the queues at the lifts were written down in ways.json, and would move with them.
+const GUESSED = ['mayrhofen', 'whistler']
 async function real(id) {
   const opened = await openArea(id),
     { place: area, about, maps, read } = opened,
     { runs, west, north } = about,
-    { list, level } = rooms({ ...about, ways: undefined }, maps, area.stops),
+    { list, level } = rooms({ ...about, ways: GUESSED.includes(id) ? undefined : JSON.parse(read('ways.json')) }, maps, area.stops),
     { houses, signs } = await readVillage(read('village.bin')),
     spots = dots(runs, 2),
     wide = atlas(spots, 32, (p) => p.w + 10),

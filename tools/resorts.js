@@ -5,6 +5,7 @@
 // tools/README.md says what else may stand there. A test says so when this was forgotten.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { deflateSync } from 'node:zlib'
 
 const FOLDER = new URL('./areas/', import.meta.url),
   PUBLIC = new URL('../public/', import.meta.url),
@@ -59,6 +60,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const file = new URL(`${kind}/${id}.js`, PUBLIC)
       if (!existsSync(file)) writeFileSync(file, empty)
     }
+  // The game asks for the streams of every real place, and a file that is not there would stand in the console as a mistake.
+  for (const { data } of AREAS)
+    if (data && existsSync(new URL(data, PUBLIC)) && !existsSync(new URL(`${data}water.bin`, PUBLIC))) writeFileSync(new URL(`${data}water.bin`, PUBLIC), deflateSync('{"streams":[]}'))
   writeFileSync(new URL('../courses.js', import.meta.url), courses(ids))
   console.log(`${ids.length} areas, ${text.length} bytes of resorts`)
 }

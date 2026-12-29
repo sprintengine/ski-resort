@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { AREAS, choose } from '../public/areas.js'
-const REAL = AREAS.filter((a) => a.data)
-choose(REAL[0].id) // the size of the ground is settled when the modules load, and it is the same for all of them
+import { choose } from '../public/areas.js'
+import { REAL } from './tested.js'
+choose(REAL[0]?.id) // the size of the ground is settled when the modules load, and it is the same for all of them
 const { coarse } = await import('../public/maps.js'),
   { plan, stand } = await import('../public/rides.js'),
   { level } = await import('../public/ropeway.js'),

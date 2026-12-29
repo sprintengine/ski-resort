@@ -170,13 +170,15 @@ const text = (list) =>
   `// Where the helicopter sets people down, besides the places where a day begins. tools/drops.js has written it.\nexport const drops = [${list
     .map(({ name, x, z, yaw }) => `\n  { name: ${name.includes("'") ? JSON.stringify(name) : `'${name}'`}, x: ${x}, z: ${z}, yaw: ${yaw} },`)
     .join('')}${list.length ? '\n' : ''}]\n`
+const find = (a) => (a.wild ? [] : a.data ? real(a) : home(a))
+export const made = async (a) => text(await find(a))
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const asked = process.argv.slice(2),
     wrong = asked.filter((id) => !AREAS.some((a) => a.id === id))
   if (wrong.length) throw new Error(`public/areas.js has no ${wrong.join(' and no ')}`)
   for (const a of AREAS) {
     if (asked.length && !asked.includes(a.id)) continue
-    const list = a.wild ? [] : a.data ? await real(a) : home(a)
+    const list = await find(a)
     for (const l of list) console.log(a.id, l.name, `${round(l.drop)} m down, ${round(l.off)} m of it beside the runs`)
     writeFileSync(new URL(`../public/drops/${a.id}.js`, import.meta.url), text(list))
   }

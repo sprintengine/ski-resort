@@ -61,8 +61,8 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
     sheets = chunk(journal.pages).map((list) => ({ title: name, cells: list.map((page) => ({ page, photo: journal.pictureOf(photos, page.id) })) }))
     const stamps = [...journal.stamps(), ...more]
     // They go under the last things if there is room.
-    if (each > 4 && sheets.at(-1).cells.length < 3) sheets.at(-1).stamps = stamps
-    else sheets.push({ title: SKETCHBOOK.stamps, stamps })
+    if (each > 4 && sheets.at(-1)?.cells.length < 3) sheets.at(-1).stamps = stamps
+    else if (stamps.length) sheets.push({ title: SKETCHBOOK.stamps, stamps })
     if (sheets.length % 2) sheets.push({ title: '', blank: true })
     if (free.length) sheets.push(...chunk(free.map((photo) => ({ photo }))).map((cells) => ({ title: SKETCHBOOK.others, cells })))
     else sheets.push({ title: SKETCHBOOK.others, note: SKETCHBOOK.othersNote })
