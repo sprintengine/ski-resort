@@ -261,6 +261,19 @@ test('poles push you uphill, slowly', () => {
   assert.ok(me.p.z > 5 && me.p.z < 30, String(me.p.z))
   assert.ok(ski(slope(-0.2), {}, 4, 0).p.z > -4, 'the skis should hold when nothing is pressed')
 })
+test('up a hill they slide on every push, and never stop pushing while the key is down', () => {
+  const me = newSkier(0, 0, slope(-0.18)),
+    speeds = []
+  me.v.set(0, 0, 1)
+  for (let i = 0; i < 1200; i++) {
+    step(me, { ...still, forward: true }, slope(-0.18), 1 / 120)
+    if (i < 400) continue
+    speeds.push(me.v.length())
+    assert.ok(me.poling > 0.9, String(me.poling))
+  }
+  const mean = speeds.reduce((a, b) => a + b) / speeds.length
+  assert.ok(Math.max(...speeds) - Math.min(...speeds) > 0.4 && mean > 2.2 && mean < 2.6, String(mean))
+})
 test('holding forward kicks you up to a good speed on the flat, and then helps no more', () => {
   const flat = ski(slope(0.01), { forward: true }, 25, 1).v.length()
   assert.ok(flat > 5.5 && flat < 9, String(flat))

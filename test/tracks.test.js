@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { KINDS } from '../public/loadout.js'
 import { joints } from '../public/riders.js'
-import { leave, lift, mark, newPushes, newTrail, pushes, skating } from '../public/tracks.js'
+import { leave, lift, mark, newPushes, newTrail, pushes, skating, strides } from '../public/tracks.js'
 const [X, Z, INNER, OUTER, ACROSS_X, ACROSS_Z, DEEP, LOP] = Array(8).keys()
 
 test('every mark is a pair of bands that can be drawn', () => {
@@ -101,11 +101,25 @@ test('a board has footprints on one side of it and a sledge has them behind it o
   assert.equal(pushing('sledge', {}).lines.length, 0, 'who sits on it leaves none')
 })
 test('the skis of somebody who skates are where their lines are', () => {
-  for (let stride = 0; stride < 1; stride += 0.05)
-    [-1, 1].forEach((side, i) => {
-      const { aside, down } = skating(stride, side),
-        at = joints({ pole: 1, kick: 1, stride }).skiAt[i]
-      assert.ok(Math.abs(at.x - side * aside) < 0.01)
-      assert.ok(!down || at.y < 0.05, 'and on the snow')
-    })
+  for (const climb of [0, 0.5, 1])
+    for (let stride = 0; stride < 1; stride += 0.05)
+      [-1, 1].forEach((side, i) => {
+        const { aside, ahead, down } = skating(stride, side, climb),
+          at = joints({ pole: 1, kick: 1, stride, climb, fan: 0.4 }).skiAt[i]
+        assert.ok(Math.abs(at.x - side * aside) < 0.01 && Math.abs(at.z - ahead) < 0.01)
+        assert.ok(!down || at.y < 0.06, 'and on the snow')
+      })
+})
+test('up a steep hill each ski is set down in front and stands still until it is lifted, and on the flat it glides', () => {
+  const slides = (speed, rise) => {
+    const { climb } = strides(speed, rise),
+      seconds = 1.25 * 0.7
+    return speed * seconds + skating(0.699, 1, climb).ahead - skating(0, 1, climb).ahead
+  }
+  assert.ok(Math.abs(slides(1, 0.36)) < 0.25, String(slides(1, 0.36)))
+  assert.ok(slides(2.4, 0.18) > 1.2, 'half way up to that it still does')
+  assert.ok(strides(1, 0.36).fan > strides(6, 0).fan * 2, 'and its tip points further outwards')
+  assert.equal(strides(1, 0).kick, 0, 'on the flat they begin with their poles alone')
+  assert.equal(strides(1, 0.2).kick, 1)
+  assert.equal(strides(1, -0.2).climb, 0)
 })

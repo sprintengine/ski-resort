@@ -13,6 +13,10 @@ const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5]
     { sit: 1 },
     { pole: 1, stride: 0.5 },
     { pole: 1, stride: 0.25, kick: 1 },
+    ...[0, 0.2, 0.45, 0.6, 0.9].flatMap((stride) => [0, 0.5, 1].map((climb) => ({ pole: 1, kick: 1, stride, climb, fan: 0.4, rise: climb * 0.4 }))),
+    { pole: 1, stride: 0.4, astern: 1 },
+    { land: 1, crouch: 0.6 },
+    { idle: 1, time: 3 },
     { pace: 1, stride: 0.3 },
     { spread: 1 },
     { brake: 1, skid: 1.2, lean: -0.5 },
@@ -55,6 +59,22 @@ test('whoever pushes with their poles pulls with their elbows beside them, until
   const [plant, end] = [at(0), at(0.5)]
   assert.ok(plant.hand[0].z > plant.chest.z + 0.3 && end.hand[0].z < end.chest.z - 0.3)
   assert.ok(plant.hand[0].distanceTo(plant.shoulder[0]) < 0.48 && end.hand[0].distanceTo(end.shoulder[0]) > 0.5)
+})
+test('up a hill the chest leans into it and the weight goes from one ski to the other', () => {
+  const hill = { pole: 1, kick: 1, climb: 0.5, fan: 0.4 },
+    lean = (o) => Math.atan2(o.chest.z - o.hip.z, o.chest.y - o.hip.y)
+  assert.ok(lean(joints({ ...hill, stride: 0.3, rise: 0.3 })) > lean(joints({ ...hill, stride: 0.3 })) + 0.15)
+  const [left, right] = [0.25, 0.75].map((stride) => joints({ ...hill, stride }))
+  assert.ok(left.hip.x > 0.08 && right.hip.x < -0.08 && Math.abs(left.hip.x - left.foot[1].x) < 0.12, 'over the ski that glides')
+  // Where it is steep each pole goes with the ski on the other side.
+  const steps = joints({ ...hill, climb: 1, stride: 0 })
+  assert.ok(steps.foot[1].z > steps.foot[0].z + 0.3 && steps.hand[0].z > steps.hand[1].z + 0.3)
+})
+test('whoever pushes themselves backwards has their poles in the snow in front of them', () => {
+  for (const stride of [0.1, 0.3, 0.45]) {
+    const J = joints({ pole: 1, stride, astern: 1 })
+    for (const i of [0, 1]) assert.ok(J.tip[i].z > J.hand[i].z + 0.2 && Math.abs(J.tip[i].y) < 0.15, `${stride}: ${J.tip[i].y}`)
+  }
 })
 test('a pose that uses its points again is the same pose, and one that does not can be kept', () => {
   const kept = {}

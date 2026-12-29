@@ -166,6 +166,8 @@ export function press(key, dir, forward, dt) {
 // first, so a long first push does not count, and neither does a long pause. A push begins well out and ends well in, so a
 // thumb that trembles half way does nothing. While one way is held, the others do not count.
 const ASTERN = 1.8 // how fast people go backwards
+// Up a hill: seconds for a pair of pushes, which part of the time a leg pushes, and how much of their speed they may lose while they slide on it.
+const UPWARD = { stride: 1.25, push: 0.36, fades: 0.35 }
 export const SOON = { keys: 0.28, stick: 0.4 }
 export function tapped(tap, x, y, dt, soon) {
   tap.time += dt
@@ -1205,16 +1207,25 @@ export function step(me, input, world, dt, tell = () => {}) {
       top = k.sprint[0] * mix(0.8, 1, me.piste) * (1 - 0.8 * smooth(0, 0.4, uphill)),
       fade = dash ? 1 - smooth(top * 0.45, top, going) : 0
     me.sprint += ((dash ? 1 : 0) - me.sprint) * ease(6, dt)
+    // Up a hill nobody is pushed all the time. Each push of a leg makes them faster, and then they slide on it for as long as it lasts, a little
+    // slower all the while, until the next one. On average that is just as fast as `cruise`.
+    const hilly = uphill > 1 / 12 && going < cruise * 1.5
     if (fade * climb > 0.01) {
       stroke(mix(1.05, 0.62, me.sprint))
-      const push = k.sprint[1] * lined * (a > 0.3 ? 0.7 : 1) * (0.75 + 0.5 * Math.abs(Math.sin(me.stride * Math.PI * 2)))
+      const push = k.sprint[1] * lined * (a > 0.3 ? 0.7 : 1) * (0.75 + 0.5 * Math.abs(Math.cos(me.stride * Math.PI * 2)))
       v.addScaledVector(f, (push + 0.85 * G * uphill) * fade * climb * dt)
+    } else if (forward && !me.fakie && !dash && hilly && climb > 0.02) {
+      stroke(UPWARD.stride)
+      const legs = (me.stride * (me.kind === 'board' ? 1 : 2) + UPWARD.push) % 1, // the push ends as the other ski comes down
+        coasts = (1 - UPWARD.push) * (UPWARD.stride / (me.kind === 'board' ? 1 : 2)),
+        fades = Math.min(G * uphill * coasts, UPWARD.fades * cruise),
+        goal = cruise + fades * (legs < UPWARD.push ? legs / UPWARD.push - 0.5 : 0.5 - (legs - UPWARD.push) / (1 - UPWARD.push))
+      if (going < goal) v.addScaledVector(f, Math.min(goal - going, (G * uphill + ((me.kind || 'ski') === 'ski' ? 3.5 : 2.2)) * climb * lined * dt))
     } else if (forward && !me.fakie && !dash && help * climb > 0.02) {
       stroke(1.05)
-      v.addScaledVector(
-        f,
-        help * climb * lined * (G * uphill + 0.4 + 5 * Math.max(0, Math.sin((me.stride % 1) * Math.PI * 2))) * dt,
-      )
+      const kicks = (me.kind || 'ski') !== 'ski' ? 0 : smooth(2, 4, going), // from poles, which push once, to skis, which do it twice
+        [once, twice] = [Math.max(0, Math.sin((me.stride % 1) * Math.PI * 2)), 0.5 * Math.abs(Math.cos(me.stride * Math.PI * 2))]
+      v.addScaledVector(f, help * climb * lined * (G * uphill + 0.4 + 5 * mix(once, twice, kicks)) * dt)
     }
 
     if (me.astern) {

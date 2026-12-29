@@ -43,7 +43,7 @@ import { clashes } from './clash.js'
 import { atMost } from './contact.js'
 import { dolls, strays } from './dolls.js'
 import { PUSH, snowballs } from './snowballs.js'
-import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newPushes, newTrail, noPushes, pushes } from './tracks.js'
+import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newPushes, newTrail, noPushes, pushes, strides } from './tracks.js'
 import { facing, ragdoll, skier, stand, towardsView } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
 import { newPlants, plant } from './plants.js'
@@ -122,6 +122,7 @@ const $ = (s) => document.querySelector(s)
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
+const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 // Lets the page draw and listen between two pieces of work, once they have taken long enough to be noticed.
 loaded(0.12) // all of its files have come
@@ -803,7 +804,7 @@ let playing = false, // until then the title or the model is in front
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0, plants: newPlants() },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0, air: 0, astern: 0, land: 0, idle: 0, plants: newPlants() },
   fov = 60
 // Puts on something else. Whoever is in the air or on the ground changes what they ride when they are back on their feet.
 const bodies = { [hero.kind]: hero } // one for each kind that has been ridden
@@ -818,7 +819,7 @@ function wear(next) {
     hero.visible = true // it may have been put away while it held the camera
     scene.add(hero)
     calm(me)
-    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, brake: 0, glance: 0 })
+    Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, brake: 0, glance: 0, air: 0, astern: 0, land: 0, idle: 0 })
   }
   worn = next
   equip(me, hero.kind, worn.skis)
@@ -1078,7 +1079,7 @@ function trails(dt) {
   const { last } = path,
     piece = Math.max(0.4, speed * 0.06),
     life = mix(MINE.piste, MINE.powder, deep),
-    off = { x: me.p.x, z: me.p.z, way: [me.v.x, me.v.z], stride: me.stride, pole: me.poling, kick: Math.max(kicks(speed), me.sprint), sprint: me.sprint, slide, goofy: me.goofy, snow: { deep, firm } }
+    off = { x: me.p.x, z: me.p.z, way: [me.v.x, me.v.z], stride: me.stride, pole: me.poling, ...skis(me.n, me.yaw, speed, me.sprint), sprint: me.sprint, slide, goofy: me.goofy, snow: { deep, firm } }
   if (pushes(steps, hero.kind, off, piece, mine.put, snowTime, life, (from, to) => old.keep(from, to, true))) return offSnow(path)
   imprint(path, spot, piece, mine.put, snowTime, life, true)
   imprinted(path, last, true)
@@ -1711,6 +1712,7 @@ function showFriends(now, dt) {
     const [x, y, z, yaw, crouch, lean, roll, stride, pole, flags] = between(f.reports, now),
       p = V(x, y, z),
       last = f.p || p
+    let pushing
     const chair = onChair(f)
     const place = chair && onSeat(lift.chairs[chair.i], chair.seat)
     if (chair) p.copy(place.p)
@@ -1732,6 +1734,7 @@ function showFriends(now, dt) {
       f.skid += ((flags & AIR ? 0 : turned(x, z, yaw, f.v.length())) - f.skid) * ease(8, dt)
       f.spread = (f.spread || 0) + ((flags & PLOUGH && !(flags & AIR) ? 0.8 : 0) - (f.spread || 0)) * ease(8, dt)
       f.reach = (f.reach || 0) + ((flags & PLOUGH && flags & AIR && !(flags & TRICK) ? 1 : 0) - (f.reach || 0)) * ease(8, dt)
+      pushing = skis(V(...world.normal(x, z)), yaw, f.v.length(), 0)
       const back = f.v.lengthSq() > 9 && f.v.x * Math.sin(yaw) + f.v.z * Math.cos(yaw) < 0
       f.glance = (f.glance || 0) + ((back && !(flags & (AIR | TRICK)) ? 1 : 0) - (f.glance || 0)) * ease(5, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
@@ -1766,7 +1769,9 @@ function showFriends(now, dt) {
                 air: flags & AIR ? 1 : 0,
                 stride,
                 pole: flags & (LEFT | RIGHT) ? 0 : pole,
-                kick: kicks(f.v.length()),
+                ...pushing,
+                astern: pole && !back && f.v.x * Math.sin(yaw) + f.v.z * Math.cos(yaw) < -0.5 ? 1 : 0,
+                time: now / 1000,
                 ...f.look,
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
                 skid: f.skid,
@@ -1785,7 +1790,7 @@ function showFriends(now, dt) {
       const heading = Math.atan2(f.v.x, f.v.z),
         slide = Math.atan2(Math.sin(yaw - heading), Math.cos(yaw - heading)),
         deep = deepAt(world, x, z),
-        off = { x, z, way: [f.v.x, f.v.z], stride, pole: flags & (LEFT | RIGHT) ? 0 : pole, kick: kicks(f.v.length()), slide, goofy: f.o.goofy, snow: { deep, firm: givesAt(x, z) } }
+        off = { x, z, way: [f.v.x, f.v.z], stride, pole: flags & (LEFT | RIGHT) ? 0 : pole, ...pushing, slide, goofy: f.o.goofy, snow: { deep, firm: givesAt(x, z) } }
       if (pushes(f.pushes, f.o.kind, off, PIECE / 2, others.put, snowTime, mix(LASTS.piste, LASTS.powder, deep))) offSnow(f.trail)
       else track(f.trail, f.o.kind, x, z, f.v.x, f.v.z, slide, f.spread, -lean, snowTime, true)
     }
@@ -2470,6 +2475,7 @@ const pause = menu({
       !TEST && { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
       { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(pad.names, hero.kind)), stays: true },
       !TEST && { text: MENU.jobs, icon: 'jobs', does: () => pause.show(MENU.jobs, errands.page()), stays: true },
+      !TEST && trek.black && { text: MENU.black, icon: 'ski', does: () => pause.page(MENU.black, trek.blackPage()), stays: true },
       !TEST && { text: MENU.progress, icon: 'explore', does: () => pause.page(MENU.progress, trek.page(cleanSheet)), stays: true },
       !TEST && { text: MENU.records, icon: 'records', does: () => board.open(true) },
       globalThis.desktop
@@ -3216,7 +3222,11 @@ function turned(x, z, yaw, speed, free = false) {
   return much && facing(yaw, way(free ? wild : world, x, z)) * much
 }
 // How much they kick off from their skis, and do not only push with the poles.
-const kicks = (speed) => clamp((speed - 2) / 2, 0, 1)
+// How somebody who faces `yaw` pushes off from their skis, on snow that is square to `n`.
+const skis = (n, yaw, speed, sprint) => {
+  const rise = -(n.x * Math.sin(yaw) + n.z * Math.cos(yaw)) / Math.max(n.y, 0.3)
+  return { ...strides(speed, rise, sprint), rise }
+}
 const herd = WIDE ? wildlife(scene, world, HERDS[area().id] || [], hand ? 2 : 3) : wildlife(scene, world, ...(TEST ? [[]] : []))
 // The page only has to lay itself out again when a number has changed.
 // The snow of this hour. It changes slowly, and at once only for whoever is carried to another hour or to the start of a timed run.
@@ -3458,10 +3468,20 @@ function frame(now) {
     look.skid += (face - look.skid) * ease(me.flick ? 20 : me.fakie ? 4 : 8, dt)
     look.over += (Math.max(me.over, me.drive * (me.fakie ? 0.3 : 1)) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
+    look.land += (Math.min(1, look.squash) - look.land) * ease(16, dt) // the arms and the chest go down after the legs
+    look.air += ((me.air && !me.rail ? smooth(0.05, 0.25, me.airTime) : 0) - look.air) * ease(12, dt)
+    look.astern += ((me.astern ? 1 : 0) - look.astern) * ease(8, dt)
+    look.idle += ((me.air ? 0 : 1 - smooth(0.2, 0.9, speed)) * (1 - me.poling) * (1 - Math.abs(me.pace)) - look.idle) * ease(3, dt)
+    // Off a jump they stretch, draw their legs up under them, and reach for the snow again just before it comes.
+    const flies = me.air && !me.trick && !me.rail ? smooth(0.15, 0.45, me.airTime) : 0,
+      lands = flies && me.p.y + me.v.y * 0.28 < world.height(me.p.x + me.v.x * 0.28, me.p.z + me.v.z * 0.28),
+      // The snow is never quite smooth, and it is the knees that take it up.
+      gone = me.p.x + me.p.z,
+      hums = me.air ? 0 : 0.035 * smooth(3, 12, speed) * Math.sin(gone * 0.83) * Math.sin(gone * 0.31 + 1)
     look.reach += (Math.max(0, me.reach) * (1 - look.grab) - look.reach) * ease(14, dt)
     if (me.reach > 0.7) score.reached()
     const crouch = clamp(
-      (me.tuck ? 0.95 : me.reach < 0 ? mix(0.2, 0.95, -me.reach) : 0.2 + 0.42 * me.drive + 0.1 * Math.abs(look.lean) + 0.15 * me.slip) +
+      (me.tuck ? 0.95 : me.reach < 0 ? mix(0.2, 0.95, -me.reach) : mix(0.16, lands ? 0.02 : 0.42, flies) + 0.42 * me.drive + 0.24 * Math.abs(look.lean) + 0.15 * me.slip + hums) +
         look.squash * 0.6 -
         (me.time - me.released < 0.25 ? 0.2 : 0) -
         0.25 * me.light -
@@ -3493,7 +3513,7 @@ function frame(now) {
       grip: look.grip,
       crouch: look.crouch,
       lean: look.lean,
-      air: me.air && !me.rail ? 1 : 0,
+      air: look.air,
       spread: me.fakie ? -me.plough : me.plough, // backwards the tails are together
       brake: look.brake,
       sprint: me.sprint * me.poling, // whoever is as fast as they can be sits down on their sledge
@@ -3504,7 +3524,11 @@ function frame(now) {
       skid: look.skid,
       glance: Math.abs(look.glance) < 0.01 ? 0 : look.glance,
       pole: me.poling,
-      kick: Math.max(kicks(speed), me.sprint),
+      ...skis(me.n, me.yaw, speed, me.sprint),
+      astern: look.astern,
+      land: look.land,
+      idle: look.idle,
+      time: me.time,
       over: look.over * (1 - Math.abs(me.pace)),
       plants: hero.kind === 'ski' ? planted : undefined,
       pace: me.pace,
@@ -3554,7 +3578,7 @@ function frame(now) {
   if (!TEST) trek.step(
     dt,
     {
-      ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
+      ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding || heli.on, fell: !!doll, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
       away: leaving,
       talks: errands.on,
       races: race.on || race.told,

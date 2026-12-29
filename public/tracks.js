@@ -2,6 +2,7 @@
 import { hypot } from './sums.js'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
+const smooth = (a, b, v) => ((v = clamp((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v))
 export const LASTS = { piste: 26, powder: 60 }, // seconds that the tracks of others stay
   MINE = { piste: 90, powder: 240 } // and your own
 const GAP = 5 // metres. Two spots that are further apart than this have nothing to do with each other.
@@ -72,14 +73,39 @@ export const lift = (trail) => (trail.last = null)
 // the middle it is, in metres, `down` whether it is on the snow, `high` how far it is lifted, from 0 to 1, and `far` how much of its glide is over.
 const GLIDE = 0.7, // how much of the time a ski is on the snow, so for a moment both of them are
   NEAR = 0.07,
-  WIDE = 0.6
-export function skating(stride, side) {
+  WIDE = 0.6,
+  // Up a steep hill the skis do not glide. Each one is set down in front, stands there on its edge, and is left behind: a herringbone.
+  STEPS = [0.17, 0.34],
+  LONG = [0.09, 0.34]
+// How somebody pushes off from their skis, by how fast they go in metres a second and how steep it is ahead of them, which is less than 0 down a hill.
+//   kick   how much of the pushing comes from the skis, and not from the poles alone
+//   climb  from 0, where the skis glide, to 1, where they only step
+//   fan    how far the tips point outwards, in radians. Where a ski glides that is the way that it goes over the snow
+export function strides(speed, rise = 0, sprint = 0) {
+  const climb = smooth(0.08, 0.32, rise),
+    seconds = GLIDE * mix(1.15, 0.62, Math.max(sprint, smooth(3.5, 7, speed))),
+    on = Math.max(0.3, speed * seconds - 2 * mix(...LONG, climb))
+  return {
+    kick: Math.max(Math.min(1, Math.max(0, (speed - 2) / 2)), smooth(0.03, 0.1, rise), sprint),
+    climb,
+    fan: mix(Math.min(0.42, Math.max(0.13, Math.atan((WIDE - NEAR) / on))), 0.5, climb),
+  }
+}
+// `ahead` is how far in front of the middle it is.
+export function skating(stride, side, climb = 0) {
   const t = stride + (side > 0 ? 0 : 0.5),
     at = t - Math.floor(t),
     down = at < GLIDE,
     far = down ? at / GLIDE : 1,
-    back = down ? 0 : (at - GLIDE) / (1 - GLIDE)
-  return { down, far, aside: down ? mix(NEAR, WIDE, far ** 1.4) : mix(WIDE, NEAR, back * back * (3 - 2 * back)), high: Math.sin(Math.PI * back) }
+    back = down ? 0 : (at - GLIDE) / (1 - GLIDE),
+    home = back * back * (3 - 2 * back),
+    [near, wide] = [mix(NEAR, STEPS[0], climb), mix(WIDE, STEPS[1], climb)],
+    long = mix(...LONG, climb)
+  return {
+    ...{ down, far, high: Math.sin(Math.PI * back) },
+    aside: down ? mix(near, wide, far ** 1.4) : mix(wide, near, home),
+    ahead: down ? mix(long, -long, far) : mix(-long, long, home),
+  }
 }
 // The feet that push a board or a sledge along: how far beside the middle and in front of it each one comes down, and when in the stride.
 const FEET = {
@@ -93,11 +119,12 @@ const FEET = {
 // true for as long as those are there in place of the two straight lines. Beside a board and behind a sledge it is footprints.
 //   way      which way they move, as [x, z] of any length
 //   pole     how much they push at all, and `kick` how much of that comes from their skis, both from 0 to 1
+//   climb    how much they step up a hill, and `fan` how far the tips point outwards, as `strides` gives them
 //   sprint   how much somebody with a sledge runs behind it
 //   snow     what `mark` wants to know about the snow, which says how deep all of it is
 // `kept` hears of each whole piece of a line.
 export const newPushes = () => ({ on: false, skis: [newTrail(), newTrail()], was: null })
-export function pushes(steps, kind, { x, z, way: [dx, dz], stride, pole, kick = 0, sprint = 0, slide = 0, goofy = false, snow }, piece, put, born, life, kept) {
+export function pushes(steps, kind, { x, z, way: [dx, dz], stride, pole, kick = 0, climb = 0, fan = 0, sprint = 0, slide = 0, goofy = false, snow }, piece, put, born, life, kept) {
   const l = hypot(dx, dz) || 1
   dx /= l
   dz /= l
@@ -106,13 +133,16 @@ export function pushes(steps, kind, { x, z, way: [dx, dz], stride, pole, kick = 
   steps.on = kind === 'ski' && Math.abs(slide) < 0.5 && much > (steps.on ? 0.35 : 0.6)
   steps.skis.forEach((trail, i) => {
     const side = i ? 1 : -1,
-      { down, far, aside } = skating(stride, side)
+      { down, far, aside, ahead } = skating(stride, side, climb)
     if (!steps.on || !down) return lift(trail)
-    const out = side * mix(0.15, aside, much),
+    // A ski that hardly glides still leaves all of its length behind, from the tail to the tip.
+    const along = climb * mix(-0.7, 0.85, Math.min(1, far * 2.5)),
+      out = side * (mix(0.15, aside, much) + along * Math.sin(fan)),
+      on = ahead * much + along * Math.cos(fan),
       { last } = trail,
       depth = dent * (1 + far),
       thick = 0.055 * (1 - 0.8 * Math.max(0, far * 5 - 4)) // it ends on the edge
-    leave(trail, [x + dz * out, z - dx * out, 0, thick, dz, -dx, depth, side * 0.8], piece, put, born, life, true)
+    leave(trail, [x + dz * out + dx * on, z - dx * out + dz * on, 0, thick, dz, -dx, depth, side * 0.8], piece, put, born, life, true)
     if (last && trail.last !== last) kept?.(last, trail.last)
   })
   const { was } = steps
