@@ -535,6 +535,10 @@ npm start
 
 and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** starts again from the top. On a touch screen both are buttons.
 
+- **Controls**: how the skis answer you. The first style is the game as it is, two are quicker ones of our own, and the others imitate what people write about
+  Snow Riders, SSX, Steep and Grand Mountain Adventure. They are not copies, because nobody outside those studios knows the numbers. **1** to **7** choose one while you ski. On a game
+  pad a touch of L1 (LB) is the next one, and holding it starts again from the top. A slider makes the turns sharper or softer, and **Last turn, 45°** is how long it took from
+  when you pushed the stick until you went 45° further round. The styles are in `public/feels.js`, and `me.feel` in `public/ski.js` is what they change.
 - **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.
 - **Snow**: groomed, deep, slush, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or
   a number that is added there appears in the panel by itself. Give it a name in `TEST` of `public/testbed.js`.
@@ -542,6 +546,9 @@ and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** sta
 
 The panel shows the slope, the speed, how far the skis are on edge and how far they slide while you ski. The address always has what is chosen, so
 `?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill again.
+
+`node tools/turns.js` does the same moves with every style on a plain slope and prints how long each takes: a turn with the stick held, half held and in a crouch, from side to
+side, with a dab of the brake, and stopping, leaning forward and crouching. `--slope`, `--snow` and `--speeds` change the slope, the snow and how fast they go.
 
 `public/.assetsignore` keeps its files off the public site, and `areaOf` in `public/areas.js` knows it only on your own computer or network.
 
