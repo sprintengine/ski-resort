@@ -1319,7 +1319,7 @@ function dropMark() {
   if (!canSlope()) return
   if (doll || dead || inAir()) return tell(HINTS.markOnSnow)
   flagged.drop({ x: me.p.x, z: me.p.z, yaw: me.yaw })
-  tell(pad.on ? HINTS.markedPad : HINTS.marked)
+  tell(HINTS.marked)
 }
 function toMark() {
   if (!flagged.at || !canSlope()) return
@@ -2003,7 +2003,7 @@ function hint(sec) {
   if (ride) return touch.on ? '' : HINTS.skipLift
   if (dead) return ''
   if (doll?.iced) return HINTS.ice
-  if (doll?.rock && doll.age < 4) return withPad(HINTS.rock)
+  if (doll?.rock && doll.age < 4) return HINTS.rock
   if (doll?.railed && doll.age < 4) return doll.railed === 'train' ? HINTS.train : HINTS.rails
   if (doll?.words && doll.age < 2.6) return doll.words
   if (doll) return canRise() && !touch.on ? HINTS.getUp : ''
@@ -2019,7 +2019,7 @@ function hint(sec) {
   // The helicopter can be called from anywhere, so what is right in front of them comes before it.
   if (!(o?.rank >= 0)) {
     if (me.afoot && me.foot === 1 && mayPutOn(me, world)) return touch.on ? '' : HINTS.rideOn[hero.kind]
-    if (rocks()) return withPad(HINTS.walk[hero.kind])
+    if (rocks()) return HINTS.walk[hero.kind]
   }
   if (o && !touch.on) return press
   if (atLift() && !clock.liftOpen(sec, HOURS)) return night.shutWords(sec, HOURS)
@@ -2036,9 +2036,8 @@ function rocks() {
   if (now - stands.at > 400) stands = { at: now, is: byRock(me, world) }
   return stands.is
 }
-// A pad has no button of its own for it, so beside rock it is the one that uses things, unless there is something to use.
-const padWalks = () => pad.on && rocks() && !(offered()?.rank >= 0),
-  withPad = (text) => (pad.on ? text.replace('<b>X</b>', '<b>E</b>') : text)
+// Beside rock the button of a pad that uses things does it as well, unless there is something to use.
+const padWalks = () => pad.on && rocks() && !(offered()?.rank >= 0)
 function stepOut() {
   if (walks(me)) {
     // Whoever has only just begun with either of them may think again.
