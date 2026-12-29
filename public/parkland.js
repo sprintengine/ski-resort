@@ -37,10 +37,10 @@ function jib(kind, w, pts, colour) {
   parts.forEach(([a, b], i) => {
     const paint = kind === 'rainbow' ? PAINTS[i % PAINTS.length] : colour,
       put = (x, y, wide, tall, c, ...how) => out.push(brushed(beam([x, a[1] + y, a[0]], [x, b[1] + y, b[0]], wide, tall, c), ...how))
-    put(0, -0.05, w, 0.1, SNOW, 0.7, 0.09, 3) // what the skis slide on
+    put(0, -0.05, w, 0.1, SNOW, 0.7, 0.09, 4, true) // what the skis slide on
     for (const k of [-1, 1]) {
-      put(k * (w / 2), -0.045, 0.07, 0.13, STEEL, 0.6, 0.05, 2)
-      put(k * (w / 2 - 0.05), -0.75, 0.08, 1.32, paint, 0.8, 0.11, 3)
+      put(k * (w / 2), -0.045, 0.07, 0.13, STEEL, 0.6, 0.05, 2, true)
+      put(k * (w / 2 - 0.05), -0.8, 0.08, 1.3, paint, 0.8, 0.11, 3)
     }
   })
   for (const [[s, y], k] of [[pts[0], 0.03], [pts.at(-1), -0.03]]) out.push(beam([0, y - 1.4, s + k], [0, y - 0.1, s + k], w - 0.06, 0.08, colour))
@@ -100,9 +100,9 @@ export function parkland(scene, world) {
       y0 = world.height(x0, z0),
       bits = Array.from({ length: Math.ceil(half * 2) + 1 }, (_, i) => {
         const [x, z] = at(lat - half + (i * half * 2) / Math.ceil(half * 2))
-        return [x - x0, world.height(x, z) - y0 + 0.02, z - z0]
+        return [x - x0, world.height(x, z) - y0, z - z0]
       })
-    return place(model(bits.slice(1).map((b, i) => brushed(beam(bits[i], b, 0.24, 0.07, DYE), 0.5, 0.12, 2)), 0.5, 0.12, 2), 25)
+    return place(model(bits.slice(1).map((b, i) => brushed(beam(bits[i], b, 0.3, 0.05, DYE), 0.5, 0.12, 2)), 0.5, 0.12, 2), 25)
   }
   for (const park of parks) {
     const [x, z, yaw] = park.sign
