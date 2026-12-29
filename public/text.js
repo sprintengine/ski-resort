@@ -1778,6 +1778,8 @@ export const SPOTS = {
     lhotse: 'The Lhotse Glacier',
     kongma: 'The lakes below the Kongma La',
     lingtren: 'The glacier below Lingtren',
+    basecamp: 'The boulder at Everest Base Camp',
+    advanced: 'Advanced Base Camp',
   },
   k2: {
     west: 'Below the west face of K2',
@@ -1790,6 +1792,8 @@ export const SPOTS = {
     angel: 'The ridge of the Angelus',
     savoia: 'The Savoia Glacier',
     spur: 'The foot of the Abruzzi Spur',
+    gilkey: 'The Gilkey Memorial',
+    basecamp: 'K2 Base Camp',
   },
 }
 // What is said about some of them when they are found, below the name. Each one is a landmark that stands there. All of it is true, except on
@@ -1827,6 +1831,14 @@ export const FACTS = {
     'lesser-cairn': 'Somebody was buried here in the Bronze Age, about 4,000 years ago.',
     tower: 'The Mourne Wall was built by hand from 1904 to 1922. It crosses 15 mountains.',
     'ice-house': 'A big house kept its ice in here from about 1840, long before fridges.',
+  },
+  everest: {
+    basecamp: 'The colours of prayer flags stand for sky, air, fire, water and earth.',
+    advanced: 'The last big camp on the north side, before the steep snow up to the North Col.',
+  },
+  k2: {
+    gilkey: 'It remembers Art Gilkey, who died here in 1953, and others whom K2 has kept.',
+    basecamp: 'The first people to reach the top of K2 set off near here in 1954.',
   },
 }
 

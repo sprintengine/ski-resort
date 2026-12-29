@@ -290,7 +290,8 @@ in the settings, under **Game**, changes between the two in the middle of the ga
 What people come to see on a mountain stands where it really does. The Mourne Wall goes 21 km over the mountains round Slieve Donard, past three
 towers, two old graves and an ice house. There are Piz Gloria, the Sphinx on the Jungfraujoch and the Staubbach Falls near Wengen, the twisted spire
 of Davos, the garnet chapel above Mayrhofen, the ski jumps of Le Praz, a bridge that hangs from the peak of Whistler Mountain, and more. A jump
-takes you over the Mourne Wall, and where people ski a lot the snow has drifted over it. On Fresh Paint Mountain somebody has left their things.
+takes you over the Mourne Wall, and where people ski a lot the snow has drifted over it. There are prayer flags on
+the summit of Everest and tents at its camps, and the Gilkey Memorial stands above K2 Base Camp. On Fresh Paint Mountain somebody has left their things.
 
 ## The glacier
 
