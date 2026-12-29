@@ -91,6 +91,10 @@ On skis you plant a pole as a turn begins: the hand on the inside reaches forwar
 forward over the skis with it. It shows the most on steep runs, among moguls and when you tap two or three times. On gentle runs and in long carves there
 is little of it or none. It is only how you move, and changes nothing about how the skis turn.
 
+Uphill you go from one ski to the other: you fall forward onto it, slide on it for as long as it lasts, and push off from its edge onto the next one, while
+your poles push as well. So you are faster after each push and slower at the end of each slide, and on average as fast as if you were pushed all the time.
+The steeper it is, the shorter the slide and the further out the tips, until you only step up in a herringbone.
+
 Your upper body faces wherever you look, as far round as a back can turn, while the skis go their own way under it. With the drone it
 faces down the run.
 
@@ -202,7 +206,7 @@ over the boards between the crosses, or under a bridge.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
-Whoever sprints on skis leaves a line for each push, now to the left and now to the right. A snowboarder who pushes leaves footprints beside the
+Whoever sprints on skis, or skates up a hill, leaves a line for each push, now to the left and now to the right. A snowboarder who pushes leaves footprints beside the
 board, and whoever runs with a sledge leaves them behind it.
 Your own stay longest.
 
