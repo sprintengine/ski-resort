@@ -76,7 +76,8 @@ export const LOOKS = [
 // A place that is bigger than the ground kept ready has its ground in fields that wrap round, and a coarse map beyond them.
 const AREA = area()
 export const WRAPS = !!AREA.data
-const EDGE = HALF - 64,
+const CLINGS = AREA.clings || 0, // how much steeper than elsewhere the snow holds on, see areas.js
+  EDGE = HALF - 64,
   f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`),
   // Where a place lies in the fields, counted in heights.
   GRID = WRAPS ? (p) => `(${p}*${1 / CELL}+vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))` : (p) => `(${p}+${HALF}.)`,
@@ -93,11 +94,11 @@ const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze 
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 45, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0, deep: false, aniso: 2, ice: false }
-export function rich({ grain, close, trees, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0, deep = false, aniso = 2, ice = false }) {
+export const RICH = { close: true, trees: 45, wood: 1, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0, deep: false, aniso: 2, ice: false }
+export function rich({ grain, close, trees, wood = 1, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0, deep = false, aniso = 2, ice = false }) {
   U.grain.value = grain
   U.impasto.value = thick
-  Object.assign(RICH, { close, trees, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds, deep, aniso, ice })
+  Object.assign(RICH, { close, trees, wood, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds, deep, aniso, ice })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -249,7 +250,7 @@ vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,
 `
 // The snow of a road is trodden and a little dirty, with two ruts along the middle and a bright bank on either side.
 const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*3.4,bank=road*(1.-road)*4.;
-  float seen=smoothstep(40.,160.,gone);c=mix(c,mix(c*mix(vec3(.68,.77,.93),vec3(.5,.6,.83),seen),c_shade,.18+.12*seen),road*(.72+.28*nz.w));c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(.96,.965,1.03),.45*road);c=mix(c,mix(c_deep,c_shade,.55+.3*l),road*.5*exp(-rut*rut)*smoothstep(110.,40.,gone));c=mix(c,c*vec3(.86,.77,.7),road*.5*smoothstep(.56,.7,nz.z+touch*.2));c=mix(c,c_lit,.4*bank*l);}icy=smoothstep(.3,.7,k.b+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.b);`
+  float seen=smoothstep(40.,160.,gone);c=mix(c,mix(c*mix(vec3(.68,.77,.93),vec3(.5,.6,.83),seen),c_shade,.18+.12*seen),road*(.72+.28*nz.w));c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(.96,.965,1.03),.45*road);c=mix(c,mix(c_deep,c_shade,.55+.3*l),road*.5*exp(-rut*rut)*smoothstep(110.,40.,gone));c=mix(c,c*vec3(.86,.77,.7),road*.5*smoothstep(.56,.7,nz.z+touch*.2));c=mix(c,c_lit,.4*bank*l);}icy=smoothstep(.3,.7,k.b+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.b);float gap=smoothstep(.3,.5,k.b)*smoothstep(.5,.95,off);if(gap>0.){icy*=1.-gap;float low=clamp(k.b*2.-1.,0.,1.);gap*=max(smoothstep(.02,.2,low),smoothstep(.05,.2,1.-sqrt(max(.02,1.-dot(g.xy,g.xy)))));vec3 blue=mix(mix(c_lit,c_top,.35)*vec3(.62,.93,1.02),mix(c_deep,c_top,.3)*vec3(.35,.8,1.1),smoothstep(0.,1.,low+(nz.z-.5)*.35))*(.72+.35*l+.25*touch);c=mix(c,blue,gap);k.b=0.;}`
 // Slush: snow that is half water. It is grey and has no sparkle, and the water stands in its hollows and shows a little of the sky. `map` is
 // where it freezes.
 const SLUSH = (map) => `float mush=thaw<1.3?smoothstep(.3,.7,${map}+.5-thaw+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,${map}):0.;if(mush>0.){vec4 lump=textureLod(nT,p/23.,${WRAPS ? 'max(0.,faint+2.4)' : '0.'});float pool=smoothstep(.5,.68,lump.z+touch*.25);
@@ -300,7 +301,7 @@ ${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);if(k<1.||d
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shades,vec3(st,0.),l${LESS}).r,textureLod(shades,vec3(st,1.),l${LESS}).r,shMix),l);}
 // How much of a slope is rock, from the way that it faces. stone.js does the same sum for whoever skis there, so change both.
 // Then what the rock there looks like, and how much snow lies on it.
-float bare(vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
+float bare(vec2 g,float wide){return smoothstep(${f1(0.26 + CLINGS)},${f1(0.31 + CLINGS)},1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}
 vec4 face(vec2 p,vec2 g){${WRAPS ? 'float up=wall(g);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g),up);k.z-=.13*up;' : ''}return k;}
 float lying(vec4 k,float more){return smoothstep(.55,.6,k.z+more);}
 float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2 big=${WRAPS ? 'farslope(p,6.).xy' : '(textureLod(bT,st,5.).xy*255.-128.)/127.'};vec4 wide=textureLod(nT,p/431.,${WRAPS ? 'max(0.,faint+.2)' : '0.'});
@@ -852,7 +853,7 @@ vec4 frost=textureLod(trk,st,0.);
  // Glints. Their grains get bigger further away, and none are left where one size takes over from the next, so that they do not all change there.
  float far=smoothstep(34.,12.,d)*clear*(1.-.8*paved);if(far*l>0.){float step_=max(0.,log2(px*1.6/.014)),part=fract(step_),cell=.014*exp2(floor(step_)),calm=step_>0.?smoothstep(0.,.2,part)*smoothstep(1.,.8,part):1.;vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
   float hit=smoothstep(.93,.99,dot(reflect(v,normalize(n1+(h.xyz-.5)*1.7)),sun))*smoothstep(.6,.85,n.y)*smoothstep(1.3,.5,length(inverse(mat2(dFdx(p),dFdy(p)))*(fract(q)-.5)*cell))*step(.6,h.w);o.rgb+=c_lit*hit*calm*far*l*.6;}
- float r=dot(g.xy,g.xy)*off>.27?bare(g.xy,textureLod(nT,p/431.,0.).w)*off:0.;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
+ float r=dot(g.xy,g.xy)*off>.27?bare(g.xy,textureLod(nT,p/431.,0.).w)*off${WRAPS ? '*(1.-smoothstep(.3,.5,textureLod(trk,st,0.).b*nearby(p)))' : ''}:0.;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
  gl_FragColor=vec4(o.rgb,o.a);}`
 // The loose blocks round you. blocks.js knows where they lie.
 function boulders(scene, world) {
@@ -1485,14 +1486,19 @@ export function forest(scene, trees, most = trees.length) {
         if (near && !view.intersectsSphere(ball.set(spot.set(a, b + h / 2, c), h * 0.62))) continue
         const far = hypot(a - x, b - y, c - z)
         if (WRAPS && far > TREES) continue
+        // Where there is little to spare, a wood gets thinner further away. Its trees go one by one, and nobody can run into those.
+        if (WRAPS && RICH.wood < 1 && sd > 1 - (1 - RICH.wood) * Math.min(1, Math.max(0, far - 60) / 120)) continue
         // They become marks one by one, and not all along a line.
         const end = RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)),
           shapes = kinds[trees[j + 5]],
           i = (j / 6) * 4,
+          // More than half of the trees are a little plainer than the others, from 40 m on. The richest picture can spare the most,
+          // and gives them none beyond 260 m, where the other pictures have none at all.
+          plainer = !WRAPS || sd < 0.4 || far < 40 ? 0 : RICH.many > 1 ? 3 : 1,
           at = (far) => {
             if (far > end) return PLAIN + 1
             const k = FAR.findIndex((d) => far < d)
-            return k < 0 ? PLAIN : k
+            return k < 0 ? PLAIN : k < 4 ? Math.min(4, k + plainer) : plainer > 1 && far > 260 ? PLAIN - 1 : k
           }
         // It gets plainer a little later than it would get finer, or one right on the line would go to and fro.
         let level = at(far)

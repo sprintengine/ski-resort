@@ -4,6 +4,8 @@ grid, source, canopy = 'utm32', 'overture', 'EPSG:25832'
 # From Saint-Martin to Courchevel 1650, and from La Tania to the back of Val Thorens. Brides, Valmorel and Champagny lie outside.
 middle = 311057, 5023299
 columns, rows = 26, 43
+# Les Menuires, Val Thorens and Mottaret were built as blocks of flats. The villages below them, and most of Courchevel, look like chalets.
+flat = (45.3240, 6.5370, 1300, 0.85), (45.2975, 6.5810, 1000, 0.65), (45.3750, 6.5890, 700, 0.35)
 rim = 6400, 6400, 6400, 6400
 
 # The survey has some holes where its parts meet.

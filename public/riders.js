@@ -49,6 +49,7 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 //                                               off and pick it up. It stands beside them, and with `pole` and `stride` they walk with it
 //   rest                                        sitting in the snow behind a board
 //   arm                                         what one hand does with a snowball, as { how, t }: 'scoop', 'hold' or 'throw'
+//   plants                                      the poles that they plant for a turn, the right one first, as plants.js gives them
 //   grab, grip                                  how far the body has got into what is held in the air, and its number in tricks.js
 // The answer has a point for each joint: hip, chest, head, and one for each side of hipSide, shoulder, knee, foot, elbow, hand, tip,
 // skiAt, skiDir and skiUp. The right side comes first. A board or a sledge is the first runner, and the second one is the rope of the sledge. `twist` is how far the body is turned. `look` is where the head points and `toe` where the boots do, if that
@@ -70,12 +71,18 @@ function onSkis({
   reach = 0,
   grab = 0,
   grip = 0,
+  plants,
 }) {
   const held = grab ? SHAPES_OF.ski[grip] : null
+  // Whoever plants a pole comes forward with it, over the front of the boots, and a little to that side.
+  const free = plants ? (1 - pole) * (1 - sit) * (1 - grab) * (1 - reach) * (1 - rises(0.6, 1.3, Math.abs(turn * 0.3 + skid))) : 0,
+    ahead = SIDES.map((_, i) => (free ? free * plants[i].much * rises(0, 0.9, plants[i].t) * (1 - rises(1.7, 3, plants[i].t)) : 0)),
+    forward = Math.max(...ahead),
+    aside = ahead[1] - ahead[0]
   if (held) crouch = mix(crouch, held.crouch, grab)
   const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
   crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
-  const hip = sit ? V(0, 0.5, -0.17) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch) + over * 0.16)
+  const hip = sit ? V(0, 0.5, -0.17) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch) + over * 0.16 + forward * 0.13)
   // Stepping round on the spot, the ski on the inside opens first, and the other one closes up to it.
   const at = (stride - Math.floor(stride)) * 2,
     much = Math.abs(pace),
@@ -92,12 +99,12 @@ function onSkis({
   // Spread out they lie on the air like a ski jumper: over their tips, with the skis in a V and the arms wide.
   hip.y -= 0.03 * reach
   hip.z += 0.2 * reach
-  const tilt = sit ? 0.05 : mix(mix(0.32, 1.15, crouch), 0.85, reach)
+  const tilt = sit ? 0.05 : mix(mix(0.32, 1.15, crouch), 0.85, reach) + 0.14 * forward
   // The body can face another way than the skis, and turns over the hips.
-  const face = -turn * 0.3 - skid,
+  const face = -turn * 0.3 - skid - aside * 0.16, // the shoulder on that side goes along with the arm
     round = (v, by = face) => v.applyAxisAngle(UP, by)
   const dir = round(V(0, Math.cos(tilt), Math.sin(tilt)))
-    .add(V(lean * 0.4, 0, 0))
+    .add(V(lean * 0.4 + aside * 0.07, 0, 0))
     .normalize()
   const chest = copy(hip).addScaledVector(dir, BACK)
   const J = {
@@ -164,6 +171,8 @@ function onSkis({
     const down = clamp((hand.y - 0.02 - 0.16 * back) / 1.1, 0.25, 0.97)
     const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(V(s * 0.06, -down, -Math.sqrt(1 - down * down)), arms)
     J.tip.push(copy(hand).add(sit ? V(0, -0.95, 0.2) : round(lie.setLength(1.1))))
+    const i = (s + 1) / 2
+    if (free && plants[i].t < 3) plantsPole(J, i, plants[i].t, free * plants[i].much, face, roll)
   }
   if (held) {
     held.skis.forEach(([x, y, z, out, up], i) => {
@@ -185,6 +194,29 @@ function onSkis({
     })
   }
   return J
+}
+// Swings a pole forward from the wrist, stands it in the snow beside the front of the skis, and lets the skier go past it. `t` is as in plants.js.
+const POLE = 1.1
+function plantsPole(J, i, t, much, face, roll) {
+  const s = SIDES[i],
+    shoulder = J.shoulder[i],
+    was = copy(J.tip[i]).sub(J.hand[i]).setLength(1),
+    on = Math.min(1, much * 2.2) * rises(0, 0.8, t) * (1 - rises(2, 3, t)),
+    // How far the tip is in front of the hand, as an angle: it swings through under the hand, and stays behind as they ski on.
+    past = clamp(t - 1, 0, 1),
+    angle = t < 1 ? mix(-0.9, 0.36, rises(0.1, 1, t)) : mix(0.36, -0.62, past),
+    // It is carried over the snow until it touches, and again once it is out of it.
+    over = t < 1 ? 0.09 * (1 - rises(0.6, 1, t)) : 0.16 * rises(2, 2.5, t),
+    out = 0.16,
+    down = Math.cos(angle) * Math.cos(out),
+    to = V(s * 0.3, 0, mix(0.44, 0.5, much) - 0.16 * past).applyAxisAngle(UP, face).add(J.chest)
+  const pole = V(s * Math.sin(out) * Math.cos(angle), -down, Math.sin(angle)).applyAxisAngle(UP, face)
+  // The snow is not level where the whole body is tipped over, and the hand is as high as the pole makes it.
+  to.y = -(to.x + pole.x * POLE) * Math.tan(roll) + POLE * down + over
+  to.sub(shoulder).clampLength(0.1, ARMS * 1.96).add(shoulder)
+  const hand = J.hand[i].lerp(to, on)
+  J.elbow[i].copy(bend(shoulder, hand, ARMS, ARMS, V(s * 0.7, -0.8, -0.2).applyAxisAngle(UP, face)))
+  J.tip[i].copy(was.lerp(pole, on).setLength(POLE)).add(hand)
 }
 // On foot two skis are held as one, sole to sole: upright beside somebody who waits, and on the shoulder of somebody who walks.
 const UPRIGHT = [[-0.4, 0.72, 0.1], [0, 1, 0], [-1, 0, 0], [-0.38, 1.2, 0.12], [0, -1, 0.1]], // prettier-ignore

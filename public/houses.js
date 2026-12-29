@@ -2,7 +2,7 @@
 // survey, and shipped in village.bin, so that a whole village is known from the start and nothing has to be fitted during play.
 // Nothing here needs a page or three.js.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
-export const KIND = { house: 0, station: 1, church: 2, hotel: 3, barn: 4 }
+export const KIND = { house: 0, station: 1, church: 2, hotel: 3, barn: 4, block: 5 } // a block has a flat roof
 
 // Whether a spot is inside a turned box, or within `r` of it. The box is turned as three.js does it.
 export function inside(b, x, z, r = 0) {
@@ -62,9 +62,12 @@ export function fit(b, height) {
     v = height(b.x, b.z - e) - height(b.x, b.z + e)
   let best = -1e9,
     turn = 0
+  const block = b.kind === KIND.block
   // The front is at -z. A church keeps its long side as it is, because its door is at one end.
   for (let k = 0; k < 4; k++) {
     if (b.kind === KIND.church && (k % 2 === 1) !== b.w > b.d) continue
+    // The balconies of a block are on a long side.
+    if (block && (k % 2 === 1) !== b.d > b.w) continue
     const a = b.a + (k * Math.PI) / 2,
       down = -Math.sin(a) * u - Math.cos(a) * v
     if (down > best + 1e-6) [best, turn] = [down, k]
@@ -81,7 +84,7 @@ export function fit(b, height) {
         q = (j / 8) * d
       low = Math.min(low, height(b.x + p * c + q * s, b.z - p * s + q * c) - y)
     }
-  return { x: b.x, z: b.z, y, w, d, a, wall: Math.max(2.4, b.h * 0.75), low: 0.7 - low, kind: b.kind }
+  return { x: b.x, z: b.z, y, w, d, a, wall: Math.max(2.4, block ? b.h : b.h * 0.75), low: 0.7 - low, kind: b.kind }
 }
 
 // The poles down both edges of the runs. Where runs lie side by side, only the outer edges get any. `busy(x, z, r)` says whether a
@@ -285,14 +288,14 @@ export function town(houses, cell = 64, west = 0, north = 0) {
 }
 
 // What skiers run into. The roof is as good as solid up to half its height, so that nobody stands inside it.
-export const rise = (h) => clamp(Math.min(h.w, h.d) * 0.36, 1.2, 6)
+export const rise = (h) => h.kind === KIND.block ? 0.9 : clamp(Math.min(h.w, h.d) * 0.36, 1.2, 6)
 const body = (h) => ({
   x: h.x,
   z: h.z,
   w: h.w,
   d: h.d,
   a: h.a,
-  top: h.y + h.wall + rise(h) * 0.6,
+  top: h.y + h.wall + rise(h) * (h.kind === KIND.block ? 1 : 0.6),
   reach: Math.hypot(h.w, h.d) / 2 + 1,
 })
 function tower(h) {

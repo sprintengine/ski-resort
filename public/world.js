@@ -3,6 +3,7 @@
 import { area } from './areas.js'
 import { frozenBy } from './frost.js'
 import { glaze } from './glaze.js'
+import { apart } from './houses.js'
 import { solidity } from './solids.js'
 export const S = area().size, // how many heights lie along each side of the ground that is kept ready
   HALF = S / 2,
@@ -534,6 +535,7 @@ export function make() {
 }
 export const build = () => open(make())
 
+const BESIDE = 4 // metres from a wall that nobody asks about
 // Everything that you can run into. Trees are [x, y, z, height, a number of its own]. A building has a place, a size, a turn, a `top`
 // and a `reach`, which is how far it goes from its middle. It may also have `parts`, which say more closely what is solid: see solids.js.
 export function obstacles() {
@@ -593,7 +595,9 @@ export function obstacles() {
           for (const t of hash.get(square((x >> 3) + a, (z >> 3) + b)) || [])
             if (Math.hypot(x - t[0], z - t[2]) < r) return false
       walls()
-      return !hits(x, z, r, (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r)
+      // The circle around a block of flats 190 m long would take the whole village with it, so nothing further than BESIDE from the walls counts.
+      // A landmark only says how far it reaches.
+      return !hits(x, z, r, (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r && (b.w === undefined || apart(b, x, z) < BESIDE + r))
     },
     // Whether a point in the air is inside a building or within `r` of one, or in the crown of a tree if the `trees` count.
     within(x, y, z, r = 1, trees = true) {

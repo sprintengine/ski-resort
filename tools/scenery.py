@@ -18,12 +18,14 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates, uniform_filter
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))  # python -I looks nowhere else
+from tiles import Chunk
 if len(sys.argv) != 4 or sys.argv[1] not in ('fetch', 'make'):
     sys.exit(__doc__)
 TASK, NAME, DATA = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 OUT = HERE.parent / 'public' / NAME
 AREA = json.loads((OUT / 'area.json').read_text())
-SIZE, CELL, EDGE, BASE = AREA['chunk'], AREA['cell'], 4, AREA['base']
+SIZE, CELL, BASE = AREA['chunk'], AREA['cell'], AREA['base']
 WEST, NORTH, FIRST, COLUMNS, ROWS, DEEP = (AREA[k] for k in ('west', 'north', 'first', 'columns', 'rows', 'deep'))
 LEFT, WIDE, HIGH = WEST + FIRST * SIZE, (COLUMNS - FIRST) * SIZE, ROWS * SIZE
 SETTINGS = runpy.run_path(str(HERE / 'areas' / f'{NAME}.py'))
@@ -119,38 +121,6 @@ def wkb_line(b):
 
 
 # ---------- the map as it is ----------
-class Chunk:
-    """One file of the map. Only the cover and the trees can change, and all the other bytes stay as they were."""
-
-    def __init__(self, column, row):
-        self.file, self.i, self.j = OUT / f'{column}_{row}.bin', row * SIZE // CELL, (column - FIRST) * SIZE // CELL
-        self.x, self.z = WEST + column * SIZE, NORTH + row * SIZE
-        b = self.bytes = zlib.decompress(self.file.read_bytes())
-        self.side, self.wide, self.low, self.step, self.many, built = struct.unpack_from('<HHffHH', b, 4)
-        self.at = 32 + 2 * self.side**2  # where the cover begins
-        self.end = self.at + self.wide**2 + 6 * self.many  # and the houses
-        self.houses = np.frombuffer(b, '<u2', 8 * built, self.end).reshape(-1, 8)
-
-    @property
-    def cover(self):
-        return np.frombuffer(self.bytes, 'u1', self.wide**2, self.at).reshape(self.wide, -1)
-
-    @property
-    def heights(self):
-        n = self.side**2
-        v = np.frombuffer(self.bytes, 'u1', 2 * n, 32).astype('i8')
-        v = v[:n] | v[n:] << 8
-        q = np.cumsum(np.cumsum((v >> 1 ^ -(v & 1)).reshape(self.side, -1), 0), 1)
-        return (q * self.step + self.low)[EDGE:-EDGE, EDGE:-EDGE]
-
-    def write(self, cover, trees):
-        u16 = lambda v: np.clip(np.round(v), 0, 65535).astype('<u2').tobytes()
-        x, z, high, bare = trees.T
-        body = cover.tobytes() + u16((x - self.x) * 128) + u16((z - self.z) * 128) + np.round(high * 4).astype('u1').tobytes() + bare.astype('u1').tobytes()
-        head = self.bytes[:16] + struct.pack('<H', len(trees)) + self.bytes[18 : self.at]
-        self.file.write_bytes(zlib.compress(head + body + self.bytes[self.end :], 9))
-
-
 def beside(shape, line, metres):
     """Which cells of the map lie within so many metres of a line."""
     out = np.zeros(shape, bool)
@@ -205,7 +175,6 @@ def leafless(x, z, up):
 
 
 def plant(H, cover, houses, streams):
-    sys.path.insert(0, str(HERE))
     import canopy
 
     tall = np.load(DATA / 'canopy.npy')
@@ -352,7 +321,7 @@ def write_far(wood):
 
 
 def make():
-    chunks = [Chunk(c, r) for r in range(ROWS) for c in range(FIRST, COLUMNS) if c >= 0 or r < DEEP]
+    chunks = [Chunk(OUT, AREA, c, r) for r in range(ROWS) for c in range(FIRST, COLUMNS) if c >= 0 or r < DEEP]
     H, cover = np.zeros((HIGH // CELL, WIDE // CELL), 'f4'), np.zeros((HIGH // CELL, WIDE // CELL), 'u1')
     n = SIZE // CELL
     for c in chunks:

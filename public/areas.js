@@ -8,7 +8,8 @@
 // land that the model shows, from its north-west corner, and it may be as `wide` as it says. A `turned` one has the south at its back. The `peaks` are for the camera that
 // keeps a mountain in the picture. Where the mountains are only painted on the sky, they are the ways to look at them.
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
-// Where there is a `sea`, everything below 0 m is under it.
+// Snow `clings` to the walls of the Himalaya and the Karakoram, so rock only shows where it is this much steeper than elsewhere. See stone.js.
+// Where there is a wall over the mountains, `walls` says that its line is in walls.json. Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
 // An `extra` one has a file of its own with what there is to find there, see local.js. The resorts after these come from resorts.js, which
 // a tool writes. Everything in this list is loaded for every mountain, so whatever only one of them needs belongs into local.js.
@@ -30,7 +31,9 @@ export const AREAS = [
   {
     ...{ id: 'wengen', name: 'Lauterbrunnen', where: 'Wengen and Mürren, Switzerland', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
     globe: [7.97, 46.57],
-    stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Grindelwald', 'Mürren', 'Allmendhubel'],
+    stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Jungfraujoch', 'Grindelwald', 'Mürren', 'Allmendhubel'],
+    // No lift goes back up from there, so the helicopter also comes for whoever has skied down from this station.
+    fetched: ['Jungfraujoch'],
     model: { x: -11008, z: -6912, size: 13824, wide: 17408, turned: true },
     summit: 'schilthorn',
     peaks: [
@@ -45,6 +48,7 @@ export const AREAS = [
       { id: 'lauberhorn', name: 'Lauberhorn', x: -1419, z: -2036, yaw: -0.21 },
       { id: 'kleine-scheidegg', name: 'Kleine Scheidegg', x: -440, z: -1409, yaw: -2.59 },
       { id: 'eigergletscher', name: 'Eigergletscher', x: 619, z: -376, yaw: -1.72 },
+      { id: 'jungfraujoch', name: 'Jungfraujoch', x: 1800, z: 2680, yaw: 0 },
       { id: 'mannlichen', name: 'Männlichen', x: -1894, z: -4507, yaw: 0.36 },
       { id: 'wengen', name: 'Wengen', x: -3400, z: -3692, yaw: -2.62 },
       { id: 'grindelwald', name: 'Grindelwald', x: 3913, z: -5842, yaw: 2.21 },
@@ -187,6 +191,7 @@ export const AREAS = [
     ...{ id: 'donard', name: 'Slieve Donard', where: 'Mourne Mountains, Northern Ireland', size: 2048, cell: 2, data: 'donard/', west: -5120, north: -5120 },
     globe: [-5.95, 54.17],
     wild: true,
+    walls: true,
     sea: 'the Irish Sea',
     stops: [],
     model: { x: -5120, z: -5120, size: 10240 },
@@ -206,6 +211,60 @@ export const AREAS = [
       { id: 'bearnagh', name: 'Slieve Bearnagh', x: -3064, z: -1386, yaw: 0.4 },
       { id: 'meelbeg', name: 'Slieve Meelbeg', x: -4285, z: -1333, yaw: 0.6 },
       { id: 'meelmore', name: 'Slieve Meelmore', x: -3750, z: -1972, yaw: -2.6 },
+    ],
+  },
+  {
+    ...{ id: 'everest', name: 'Mount Everest', where: 'Himalaya, Nepal and Tibet', size: 2048, cell: 2, data: 'everest/', west: -7168, north: -6656 },
+    globe: [86.92, 27.99],
+    wild: true,
+    clings: 0.08,
+    stops: [],
+    model: { x: -7168, z: -6656, size: 13312, wide: 14336 },
+    summit: 'everest',
+    peaks: [
+      { name: 'Mount Everest', x: 4178, z: -472 },
+      { name: 'Lhotse', x: 4870, z: 2544 },
+      { name: 'Nuptse', x: 388, z: 1910 },
+      { name: 'Changtse', x: 3152, z: -4394 },
+      { name: 'Pumori', x: -5474, z: -3469 },
+    ],
+    starts: [
+      { id: 'everest', name: 'Mount Everest', x: 4178, z: -472, yaw: 2.36 },
+      { id: 'southcol', name: 'South Col', x: 4802, z: 1155, yaw: -1.43 },
+      { id: 'lhotse', name: 'Lhotse', x: 4878, z: 2536, yaw: -2.95 },
+      { id: 'camp2', name: 'Camp II', x: 1763, z: 566, yaw: -1.62 },
+      { id: 'camp1', name: 'Camp I', x: -645, z: -290, yaw: -2.63 },
+      { id: 'northcol', name: 'North Col', x: 3965, z: -3508, yaw: 2.95 },
+      { id: 'westshoulder', name: 'West Shoulder', x: 1095, z: -1242, yaw: -0.79 },
+      { id: 'pumori', name: 'Pumori', x: -5452, z: -3461, yaw: 1.18 },
+      { id: 'kalapatthar', name: 'Kala Patthar', x: -5370, z: -1276, yaw: 2.16 },
+      { id: 'chukhung', name: 'Chukhung Tse', x: -798, z: 5031, yaw: 1.96 },
+    ],
+  },
+  {
+    ...{ id: 'k2', name: 'K2', where: 'Karakoram, Pakistan and China', size: 2048, cell: 2, data: 'k2/', west: -6144, north: -7168 },
+    globe: [76.51, 35.88],
+    wild: true,
+    clings: 0.08,
+    stops: [],
+    model: { x: -6144, z: -7168, size: 14336, wide: 12288 },
+    summit: 'k2',
+    peaks: [
+      { name: 'K2', x: -1716, z: -3288 },
+      { name: 'Broad Peak', x: 3142, z: 4170 },
+      { name: 'Broad Peak North', x: 2226, z: 2030 },
+      { name: 'Angelus', x: -3644, z: 266 },
+      { name: 'Kharut Kangri', x: 5086, z: 493 },
+    ],
+    starts: [
+      { id: 'k2', name: 'K2', x: -1716, z: -3288, yaw: 1.38 },
+      { id: 'shoulder', name: 'The Shoulder', x: -753, z: -2670, yaw: 1.18 },
+      { id: 'broad', name: 'Broad Peak', x: 3142, z: 4170, yaw: 3.13 },
+      { id: 'broadnorth', name: 'Broad Peak North', x: 2218, z: 2030, yaw: 0.59 },
+      { id: 'godwin', name: 'Godwin-Austen Glacier', x: 4100, z: -5497, yaw: -0.46 },
+      { id: 'sella', name: 'Sella Pass', x: 3743, z: -2120, yaw: 0.2 },
+      { id: 'savoia', name: 'Savoia Saddle', x: -4929, z: -4221, yaw: 0.79 },
+      { id: 'negrotto', name: 'Negrotto Pass', x: -2544, z: -1183, yaw: -1.77 },
     ],
   },
   ...RESORTS,

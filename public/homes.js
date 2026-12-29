@@ -5,7 +5,7 @@ import { beam, blend, box, brushed, dice, dye, mix, model, pillow, sheet, spin }
 import { tint } from './paint.js'
 import { mark } from './facade.js'
 import { gable, icicles, LAMP, pile, PILE, stack, threshold, timber } from './trim.js'
-import { NAVE, roof, TOWER } from './houses.js'
+import { KIND, NAVE, roof, TOWER } from './houses.js'
 import { placed, shell } from './solids.js'
 const { PI, abs, floor, max, min, round, sign, sin, sqrt } = Math
 const STONE = ['b9aeb4', 'a097aa', 'cbbdba', '9088a0', 'bcb1b0'],
@@ -253,7 +253,7 @@ export function home({ w, d, h, floors, front = 0, style = 'chalet', rows = [2, 
 }
 // Where that lantern is on the house, as the shape was made. A barn and a church have none.
 export function lantern({ w, d, front = 0, style, rows = [2, 2] }) {
-  if (style === 'barn' || style === 'church') return undefined
+  if (['barn', 'church', 'block'].includes(style)) return undefined
   const k = front ? 0 : 1,
     n = rows[k],
     W = k ? d : w,
@@ -418,6 +418,86 @@ export const lamps = ({ w, d, h }) => [
   [-w / 2 - 0.1, h * 0.5, d * 0.15, -1, 0],
   [w * 0.1, h * 0.6, d / 2 + 0.1, 0, 1],
 ]
+// A block of flats, as they stand in the towns: plain walls in a pale colour, a flat roof with snow on it, and a balcony along each
+// storey of the side that looks over the valley. facade.js puts the windows in the walls, so there are as many as the real wall
+// has room for, however far a block is stretched. The colour of the walls is the tone of the house.
+const FACE = 'ffffff'
+export function block({ w, d, h, floors }, level) {
+  const out = [],
+    add = (kind, g, over, id) => out.push(of(kind, g, over, id)),
+    plain = (g) => brushed(g, 1, 1, 0),
+    tall = h / floors,
+    near = level < 2
+  for (let k = 0; k < 4; k++) {
+    const W = k % 2 ? d : w,
+      D = (k % 2 ? w : d) / 2,
+      on = (kind, g, over, i) => {
+        const { brush } = g
+        add(kind, Object.assign(spin(g.translate(0, 0, -D), (k * PI) / 2), { brush }), over, i)
+      },
+      open = k === 0 && floors > 1
+    on('board', plain(tile(-W / 2, W / 2, -FOOT, 0, 0, FACE)))
+    for (let f = 0; f < floors; f++) {
+      const y = f * tall
+      if (near) {
+        // Under a balcony it is darker.
+        const g = tile(-W / 2, W / 2, y, y + tall, 0, FACE)
+        if (open) dye(g, (_, at) => blend(FACE, 'a49fc4', f < floors - 1 && at > y + 0.1 ? 0.75 : 0))
+        on('board', mark(g, open && f ? 'doors' : floors > 2 && !f && k === 0 ? 'shops' : 'flats', [W, tall], 0), 0, f * 4 + k)
+      } else {
+        const n = max(1, round(W / (level === 2 ? 3.6 : 5))),
+          gap = W / n,
+          wide = gap * (open && f ? 0.6 : 0.42),
+          [lo, hi] = open && f ? [0.15, 2.2] : [0.9, 2.2]
+        for (let i = 0; i < n; i++) {
+          const u = (i - (n - 1) / 2) * gap
+          on('glass', plain(tile(u - wide / 2, u + wide / 2, y + lo, y + hi, 0.06, 'ffc65a')), 1, (f * 7 + i * 3 + k) % 16)
+        }
+      }
+      if (!open || !f || level > 2) continue
+      const half = W * 0.47,
+        deep = 1.4,
+        rail = y + 1
+      if (!near) {
+        on('board', plain(box3(-half, half, y - 0.1, rail, deep, 'dcd6e2')))
+        continue
+      }
+      on('plain', mark(plain(tint(box(half * 2, 0.18, deep, 0, y - 0.02, -deep / 2), 'cfc8d2', 0, [1, 0, 0])), 'snow'))
+      on('wood', mark(tile(-half, half, y + 0.07, rail, deep, 'b98158'), 'planks'))
+      on('wood', mark(tint(new THREE.PlaneGeometry(half * 2, rail - y - 0.07).translate(0, (y + 0.07 + rail) / 2, -deep + 0.04), '7d5a48', 0, [1, 0, 0]), 'planks'))
+      for (const s of [-1, 1]) on('board', plain(tint(box(0.14, tall - 0.2, deep, s * half, y + tall / 2, -deep / 2), 'e6e0ea', 0, [0, 1, 0])))
+      on('snow', mark(brushed(beam([-half, rail + 0.05, -deep], [half, rail + 0.05, -deep], 0.22, 0.14, SNOW), 0.7, 0.14, level ? 0 : 0.5), 'snow'))
+    }
+    if (!near) on('board', plain(tile(-W / 2, W / 2, 0, h, 0, FACE)))
+    // The edge of the roof goes up a little higher than the roof itself.
+    on('board', plain(tint(box(W + 0.3, 0.55, 0.3, 0, h + 0.16, 0), 'e2dde6', 0, [1, 0, 0])))
+  }
+  // The snow on the roof, and the little house on it where the lift ends.
+  const cap = (W, D, y, deep, x = 0, z = 0) => {
+    const g = tint(box(W, deep, D, x, y + deep / 2, z), SNOW, 0, [1, 0, 0])
+    if (!near) return add('snow', plain(g))
+    const n = level ? 8 : 14,
+      soft = sheet(
+        n,
+        n,
+        (u, v) => {
+          const ease = (t) => sin(((t * 2 - 1) * PI) / 2),
+            [a, b] = [ease(u), ease(v)],
+            full = sqrt(max(0, 1 - abs(a) ** 12)) * sqrt(max(0, 1 - abs(b) ** 12))
+          return [x + (a * W) / 2, y + deep * full * (0.86 + 0.14 * sin(a * 7 + b * 3) * sin(b * 8 + 1)), z + (b * D) / 2, [0, -1, 0]]
+        },
+        SNOW,
+      )
+    add('snow', mark(brushed(soft, 0.75, 0.26, level ? 0.35 : 0.45), 'snow'))
+  }
+  cap(w + 0.5, d + 0.5, h + 0.3, 0.6)
+  if (floors < 3) return out
+  const [x, z] = [w * 0.18, d * 0.12]
+  add('board', plain(tint(box(3.4, 2.3, 3.2, x, h + 1.3, z), 'd6d0dc', 0, [1, 0, 0])))
+  cap(3.7, 3.5, h + 2.4, 0.4, x, z)
+  return out
+}
+
 // The church: a white nave, and a tower with a steep pointed roof beside its door.
 export function church({ w, d, h }, level) {
   const r = w * 0.55,
@@ -497,6 +577,7 @@ export function church({ w, d, h }, level) {
   return out
 }
 
+const STOREY = 2.85 // metres, as in tools/buildings.py
 // The shapes that there are. A house takes the one that has to be stretched the least.
 export const SHAPES = [
   { w: 5.5, d: 5.5, h: 2.9, floors: 1, style: 'barn' },
@@ -510,6 +591,12 @@ export const SHAPES = [
   { w: 15, d: 32, h: 10.5, floors: 4, front: 1, style: 'hotel', rows: [4, 9] },
   { w: 26, d: 27, h: 7.1, floors: 3, rows: [8, 8] },
   { w: 15, d: 30, h: 3.4, floors: 1, front: 1, rows: [4, 9] },
+  // The blocks of flats, by how many storeys they have. No side may be 32 m long, or `bake` cannot write down how long it is.
+  { w: 14, d: 11, h: 2.85, floors: 1, style: 'block' },
+  ...[2, 3, 4, 6, 8].flatMap((floors) => [
+    { w: 16, d: 12, h: floors * STOREY, floors, style: 'block' },
+    { w: 30, d: 14, h: floors * STOREY, floors, style: 'block' },
+  ]),
   { ...NAVE, style: 'church' },
 ]
 export const CHURCH = SHAPES.length - 1
@@ -517,14 +604,16 @@ export const CHURCH = SHAPES.length - 1
 export function choose({ w, d, wall, a, kind }) {
   let best = null
   SHAPES.forEach((s, i) => {
+    if ((kind === KIND.block) !== (s.style === 'block')) return
     if ((kind === 2) !== (s.style === 'church') || (kind === 4) !== (s.style === 'barn') || (kind === 3 && s.floors < 3)) return
     if (s.style === 'hotel' && kind !== 3 && w * d < 420) return
     const [span, long] = s.front ? [d, w] : [w, d],
       of = [span / s.w, long / s.d, wall / s.h],
       // The ridge of a big house runs the long way, or its gable would be as wide as a street.
-      cost = of.reduce((n, v) => n + Math.log(v) ** 2, 0) + (span > 17 && span > long ? 9 : 0)
+      // How long a block is shows less than how many storeys it has.
+      cost = of.reduce((n, v, i) => n + Math.log(v) ** 2 * (kind === KIND.block && i === 2 ? 20 : 1), 0) + (span > 17 && span > long && kind !== KIND.block ? 9 : 0)
     if (!best || cost < best.cost)
-      best = { cost, shape: i, size: [of[0], of[2], of[1], roof(span) / roof(s.w)], turn: s.front ? a - PI / 2 : a }
+      best = { cost, shape: i, size: [of[0], of[2], of[1], kind === KIND.block ? 1 : roof(span) / roof(s.w)], turn: s.front ? a - PI / 2 : a }
   })
   return best
 }
@@ -532,8 +621,14 @@ export function choose({ w, d, wall, a, kind }) {
 export function parts(h) {
   const { shape, size, turn } = choose(h),
     s = SHAPES[shape],
-    [across, up, along, rise] = size,
-    church = s.style === 'church',
+    [across, up, along, rise] = size
+  if (s.style === 'block') {
+    const list = [{ u: 0, v: 0, w: h.w + 0.5, d: h.d + 0.5, low: -Infinity, top: h.wall + 0.8 }]
+    for (let f = 1; f < s.floors; f++)
+      list.push({ u: 0, v: -h.d / 2 - 0.7, w: h.w * 0.94, d: 1.4, low: (f * h.wall) / s.floors - 0.15, top: (f * h.wall) / s.floors + 1.1 })
+    return placed(list, { x: h.x, y: h.y, z: h.z, a: turn, low: h.y - h.low })
+  }
+  const church = s.style === 'church',
     barn = church || s.style === 'barn',
     tall = s.h / s.floors,
     half = (s.front ? s.d * along : s.w * across) * (s.style === 'hotel' ? 0.47 : 0.45),
@@ -557,7 +652,7 @@ export function parts(h) {
     })
   return placed(list, { x: h.x, y: h.y, z: h.z, a: turn, low: h.y - h.low })
 }
-export const pieces = (shape, level) => (shape === CHURCH ? church(SHAPES[shape], level) : home(SHAPES[shape], level))
+export const pieces = (shape, level) => ({ church, block })[SHAPES[shape].style]?.(SHAPES[shape], level) ?? home(SHAPES[shape], level)
 
 // All the corners of a shape and of the strokes on it, in one list that many copies can share.
 // `broad` makes every stroke so many times as big, for a shape that is seen from further away. `lamps` are lights that are too far

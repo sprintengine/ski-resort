@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
 import { byPiece, mark, readStreams, shows, WET } from '../public/streams.js'
-import { REAL, small } from './tested.js'
+import { HIGH, REAL, small } from './tested.js'
 
 test('a river is marked where it flows, and not where something crosses it', () => {
   const parts = byPiece([{ w: 4, points: [[-20, 50], [120, 50]] }], 100, 0, 0) // prettier-ignore
@@ -32,7 +32,7 @@ for (const place of REAL) {
     const about = JSON.parse(fs.readFileSync(new URL('area.json', folder))),
       [x0, z0] = [about.west + about.first * 512, about.north],
       [x1, z1] = [about.west + about.columns * 512, about.north + about.rows * 512]
-    assert.ok(streams.length > (small(place.id) ? 0 : 100))
+    assert.ok(streams.length > (small(place.id) || HIGH.includes(place.id) ? 0 : 100))
     for (const { w, points } of streams) {
       assert.ok(w >= 0.8 && w < 20)
       points.forEach(([x, z], i) => {

@@ -4,6 +4,7 @@ A mountain made of brush strokes, and a day to ski it with your friends.
 
 First you choose a mountain on a painted globe, where gold shimmers over every place that you can ski. Press the Alps to come near to them, and
 then one of the places there. Drag to turn the globe, because Whistler is on the other side, and zoom with the wheel, two fingers or + and -.
+**Helicopter mountains** at the top shows the ones without lifts in place of the resorts, in the blue of a glacier.
 **All places** is a list of them, for whoever knows the name.
 Fresh Paint Mountain is on no map, so it has an island in the Atlantic. Press a mountain and you come down to it, with the names of the places
 where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
@@ -86,6 +87,10 @@ skis have worn grooves. Everywhere else beside the runs it is deep.
 
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
 **Left and right keys** to **The skier’s left**, under Controls in the settings, to turn to your own left and right instead.
+
+On skis you plant a pole as a turn begins: the hand on the inside reaches forward and down the hill, the tip touches the snow, and your weight comes
+forward over the skis with it. It shows the most on steep runs, among moguls and when you tap two or three times. On gentle runs and in long carves there
+is little of it or none. It is only how you move, and changes nothing about how the skis turn.
 
 Your upper body faces wherever you look, as far round as a back can turn, while the skis go their own way under it. With the drone it
 faces down the run.
@@ -275,10 +280,24 @@ without falling. After a fall you have to begin again at the top. A run that for
 of game, and what you had completed before counts too. Runs without a name or a number are left out. `public/black.js` goes by the runs of each mountain.
 
 **Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
-trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
+trains and skis. Some of them are at a landmark, and tell you a line about it. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
 With **Start anywhere** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
+
+### Landmarks
+
+What people come to see on a mountain stands where it really does. The Mourne Wall goes 21 km over the mountains round Slieve Donard, past three
+towers, two old graves and an ice house. There are Piz Gloria, the Sphinx on the Jungfraujoch and the Staubbach Falls near Wengen, the twisted spire
+of Davos, the garnet chapel above Mayrhofen, the ski jumps of Le Praz, a bridge that hangs from the peak of Whistler Mountain, and more. A jump
+takes you over the Mourne Wall, and where people ski a lot the snow has drifted over it. On Fresh Paint Mountain somebody has left their things.
+
+## The glacier
+
+Above Wengen the train goes on from Eigergletscher through the Eiger to the **Jungfraujoch**, at 3,460 m. From there the **Aletsch Glacier** goes
+down for five and a half kilometres. A trodden track shows the safe way, and it is on the map. Beside it are crevasses, blue and up to 15 m deep. You can
+jump over a narrow one if you are fast enough. Whoever falls in lives, and **R** or **E** brings them out onto the snow below it. No lift goes back up, so call the
+helicopter with **E** on the way down or at the end.
 
 ## The helicopter
 
@@ -294,9 +313,13 @@ goes up and **Shift** comes down. On a gamepad that is the left stick and the tr
 whatever is in front of it by itself. Come down onto the snow anywhere to get out, or press **E** and it lands on the best snow below. When you stop
 well below the place that it brought you to, **E** calls it, and you fly from there. It needs open snow to land on. **M** in the air opens the model again.
 
-**Slieve Donard** has no lifts at all, so there the helicopter is the only way up. It is the Mourne Mountains in Northern Ireland under more
+Some mountains have no lifts and no runs at all, so the helicopter is the only way up. They are a group of their own on the globe.
+**Slieve Donard** is the Mourne Mountains in Northern Ireland under more
 snow than they have ever had, from Slieve Meelmore down to Newcastle and the Irish Sea. The coloured lines on its map are ways down that were
 worked out for the game between real places. Nobody grooms them, and nothing on the mountain marks them.
+
+**Mount Everest** has its summit, the South Col, Lhotse, the Western Cwm and the glaciers on both sides, and **K2** has Broad Peak across the glacier.
+The real faces are steeper in places than anybody could ski, so more snow lies on the ways down than there ever is. The rest is as steep as it is.
 
 ## Skis, a snowboard or a sledge
 
@@ -370,6 +393,16 @@ that you fly, you catch an edge and fall, and they are all gone.
 If you land backwards, you ski on backwards. You steer as you always do, and look over your shoulder. Push forward twice in the air, without the
 trick button, to turn round to the front again, or from the front to the back. You cannot push yourself along backwards, and when you get slow
 you come round to the front by yourself.
+
+### Snow parks
+
+Davos, St. Anton, Mayrhofen, Whistler, the Three Valleys and Mürren have snow parks where the real ones are. They are on the map under their names, and a sign at the top of each says what is in it.
+
+- **Jumps**: ski straight at the red flags. They throw you up by themselves, and a hop at the blue line takes you higher. Land beyond the second blue line.
+- **Rails and boxes**: ski up the little ramp, or land on one from the air. Steer to lay your skis across it, and steer back to straighten them. Let go of space to hop off.
+- **Halfpipes**: ski up a wall at an angle, and you come down onto it again facing back into the pipe. Let go of space on the way up to go higher.
+
+Skiing into the side of a rail at speed is a fall.
 
 The menu has the whole list, with the keys that you have chosen. A board and a sledge have grabs and shapes of their own, on the same
 keys, and the menu shows those of what you ride.
@@ -563,6 +596,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tow.js` makes the track under a drag lift firm and level, with ramps where it would be too steep, and `grooves` in `paint.js` draws what skis have worn into it.
 - `public/yards.js` says where the snow is combed besides the runs: round the lifts and stations, and on the ways between lifts that `tools/links.js` finds.
+- `public/parks.js` knows the snow parks: how their jumps and halfpipes are built into the snow, where the lips and rails are, and who is on them. `tools/parks.js` lays them out from the list in `tools/parks.json`, and `public/parkland.js` draws the rails, boxes, flags and signs. `onRail` in `public/ski.js` is how a slide goes.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/worn.js` lists the tracks that the whole day leaves on the runs and round the lifts, and `public/wear.js` draws them into three small pictures of the ground, which `fresco.js` looks at.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
@@ -597,9 +631,13 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/mode.js` keeps the choice and the maps. The spots that no map shows are in `public/hidden.js`, with an easel from
   `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
   of reach. An address with `?area=wengen&explore` begins like that at once.
+- `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
 - `public/marker.js` is the flag that somebody drops to come back to.
 - `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
+- `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
+  one is a line in that list, with a `kind` that has a shape already or gets one there. What is said about it when it is found is in `FACTS` in
+  `public/text.js`. Piz Gloria is in `public/machines.js`, because a cable car ends in it.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
 - `public/conditions.js` says from that clock how fresh and how frozen the snow is, how much the runs have been skied and how deep a ski sinks into them, `public/glaze.js` where it can freeze, and
@@ -652,3 +690,5 @@ the Blue Marble of NASA for the colours of the land.
 The letters are [Federo](https://fonts.google.com/specimen/Federo) by Cyreal and [Inter](https://rsms.me/inter) by the Inter Project Authors, both under the SIL Open
 Font License in `public/fonts`.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.
+On all real mountains, woods that these maps miss come from [ESA WorldCover](https://esa-worldcover.org) 2021 (CC BY 4.0), checked against modified
+Copernicus Sentinel data 2023 to 2025.

@@ -29,5 +29,5 @@ test('a way between two lifts is firm over its whole width, also from one piece 
 test('every lift and every station has a yard, and the ways between the lifts are known', () => {
   assert.equal(yards(planned).length, planned.lifts.length * 2 + planned.trains.stations.length + planned.lodges.length)
   assert.ok(Object.keys(about.ways.links).length > 20)
-  assert.equal(planned.stands.ways.length, Object.keys(about.ways.links).length)
+  assert.equal(planned.stands.ways.length, Object.keys(about.ways.links).length + (about.downs || []).length) // and the track down the glacier
 })
