@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
+import '../courses.js'
 import { COURSES } from '../public/courses.js'
 import { find } from '../public/course.js'
 import { forgetClean, goalsOf, isClean, keepClean, stars, target, timesFor, tricksOf } from '../public/goals.js'

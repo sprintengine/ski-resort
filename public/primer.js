@@ -82,7 +82,7 @@ export function primer({ kind = 'ski', end }) {
     const by = input.how,
       pages = pagesFor(kind, by)
     at = Math.min(at, pages.length - 1) // a thumb has fewer moves than the keys
-    const       now = `${at} ${by} ${by === 'pad' ? JSON.stringify(input.names) : stamp()}`
+    const now = `${at} ${by} ${by === 'pad' ? JSON.stringify(input.names) : stamp()}`
     if (now === drawn) return
     drawn = now
     rest()
