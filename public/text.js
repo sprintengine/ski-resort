@@ -481,9 +481,9 @@ export const ACTIONS = {
   backToLift: 'Go back',
   talk: 'talk to {name}',
   talkButton: 'Talk',
-  race: 'race the {run}',
-  raceFrom: 'race from {run}', // for a run with a name such as "Wengen to Lauterbrunnen"
-  raceButton: 'Race',
+  race: 'race or do tricks on the {run}',
+  raceFrom: 'race or do tricks from {run}', // for a run with a name such as "Wengen to Lauterbrunnen"
+  raceButton: 'Start run',
   again: 'start again',
   againButton: 'Again',
   helicopter: 'call the helicopter',
@@ -682,6 +682,36 @@ export const RACE = {
   trapBest: 'km/h     best today {speed}',
   trapAhead: 'SPEED TRAP',
   trapNote: 'ahead, steep slope',
+  // At the sign, where you choose what to do on the run.
+  about: '{long} long and {drop} m down.',
+  aboutBest: 'Your best time is {time}.',
+  aboutTricks: 'Your best trick run is {points} points.',
+  timed: 'Timed run',
+  tricks: 'Trick run',
+  notNow: 'Not now',
+  // While you ski.
+  gates: 'Gate {n} of {all}',
+  gatesTo: 'Gate {n} of {all}, beat {time}',
+}
+// The goals of a timed run, with a star for each.
+export const GOALS = {
+  time: 'Finish in under {time}',
+  clean: 'Finish without falling',
+}
+// A trick run: points for every trick from the top to the bottom.
+export const TRICK_RUN = {
+  how: 'Land tricks, then ski through a gate to keep the points',
+  open: '{points} points to keep at the next gate',
+  again: 'Same trick again, only {points} points',
+  kept: '{points} points kept',
+  lost: 'You fell and lost {points} points',
+  // On the card after the finish.
+  points: '{points} points',
+  first: 'Your first trick run here',
+  newBest: 'New best, {points} points more',
+  behind: '{points} points less than your best',
+  same: 'The same as your best',
+  none: 'No points this time. Land a trick, then ski through a gate.',
 }
 export const RECORDS = {
   title: 'Records',
@@ -689,6 +719,7 @@ export const RECORDS = {
   close: 'Close',
   everywhere: 'Whole mountain',
   runs: 'Timed runs',
+  tricks: 'Trick runs',
   traps: 'Speed traps',
   jump: 'Longest jump',
   speed: 'Top speed',

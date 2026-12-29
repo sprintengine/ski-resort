@@ -88,7 +88,8 @@ import { gates } from './gates.js'
 import { nth, racing } from './race.js'
 import { crier, feats } from './feats.js'
 import { ledger, value } from './ledger.js'
-import { categories } from './book.js'
+import { categories, onCourse } from './book.js'
+import { goalsOf, isClean, stars } from './goals.js'
 import * as records from './records.js'
 import { load, save } from './progress.js'
 import { hypot } from './sums.js'
@@ -2953,9 +2954,12 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
     const b = book.best(`run:${course.id}`)
     return b && clockOf(b.v)
   },
-  stage = await gates(scene, world, { courses, traps }, bestOf, breathe),
+  doneOn = (course) => ({ best: book.best(`run:${course.id}`)?.v, clean: isClean(area().id, course) }),
+  stage = await gates(scene, world, { courses, traps }, bestOf, breathe, (course) => stars(goalsOf(course, doneOn(course)))),
   race = racing(area().id, courses, stage, {
     me,
+    doneOn,
+    onTrick: score.onTrick,
     records: book,
     height: world.height,
     busy: () => !!(ride || wait || doll || rides?.on),
@@ -2973,7 +2977,7 @@ function heardOf(r) {
   if (r.mine || r.no) race.place(r)
   if (r.no) return
   if (!r.mine) news.news(r.all === 1 || r.day === 1 ? fill(r.all === 1 ? RECORDS.bestEver : RECORDS.bestToday, r) : r.name, value(r.c, r.v), titles.get(r.c))
-  else if (!r.c.startsWith('run:') && (r.all || r.day))
+  else if (!onCourse(r.c) && (r.all || r.day))
     news.news(RECORDS.onBoard, value(r.c, r.v), fill(r.all ? RECORDS.rankEver : RECORDS.rankToday, { what: titles.get(r.c), rank: nth(r.all || r.day) }))
 }
 /* ---------- the people who are always there ---------- */
@@ -3035,7 +3039,7 @@ let missing = 0 // for how long there has been no ground in front of them
 function passed(dt, x, z, at) {
   const from = [x, z],
     to = [at.x, at.z]
-  race.step(dt, from, to)
+  race.step(dt, from, to, !!doll)
   feat.step(dt, from, to, { air: me.air, speed: me.v.length(), off: !!doll })
 }
 /* ---------- running into people, and snowballs ---------- */
