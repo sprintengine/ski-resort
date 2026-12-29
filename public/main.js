@@ -2470,6 +2470,7 @@ const pause = menu({
       !TEST && { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
       { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(pad.names, hero.kind)), stays: true },
       !TEST && { text: MENU.jobs, icon: 'jobs', does: () => pause.show(MENU.jobs, errands.page()), stays: true },
+      !TEST && trek.black && { text: MENU.black, icon: 'ski', does: () => pause.page(MENU.black, trek.blackPage()), stays: true },
       !TEST && { text: MENU.progress, icon: 'explore', does: () => pause.page(MENU.progress, trek.page(cleanSheet)), stays: true },
       !TEST && { text: MENU.records, icon: 'records', does: () => board.open(true) },
       globalThis.desktop
@@ -3554,7 +3555,7 @@ function frame(now) {
   if (!TEST) trek.step(
     dt,
     {
-      ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
+      ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding || heli.on, fell: !!doll, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving) },
       away: leaving,
       talks: errands.on,
       races: race.on || race.told,

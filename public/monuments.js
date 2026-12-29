@@ -2,7 +2,7 @@
 // towards negative z. The long walls are laid piece by piece as somebody comes near, and are one line of strokes from further away.
 import * as THREE from 'three'
 import { casement, masonry, pick, STONE } from './chalet.js'
-import { LANDMARKS, JUMP, keeps, pieces, partsOf, runIn, SPHINX, SPIRE, stiles, turned, WALL, wallKeeps, wallParts } from './landmarks.js'
+import { camp, LANDMARKS, JUMP, keeps, pieces, partsOf, runIn, SPHINX, SPIRE, stiles, turned, WALL, wallKeeps, wallParts } from './landmarks.js'
 import { coatOnly, fromRows, inShade, tint } from './paint.js'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
 const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, sin, sqrt } = Math
@@ -17,6 +17,12 @@ const SNOW = 'fdf4e8',
   GOLD = 'e0a63a',
   ORANGE = 'f06a2c',
   SHADE = '3b2247'
+const PRAYERS = ['3f73d8', 'fbf4ea', 'd9382f', '3f9a55', 'f4c430']
+// Letters as lines from [across 0 to 2, up 0 to 4] to the same.
+const LETTERS = {
+  ...{ E: '0004 0424 0222 0020', V: '0410 1024', R: '0004 0424 2422 2202 0220', S: '2404 0402 0222 2220 2000', T: '0424 1410' },
+  ...{ B: '0004 0414 1413 1302 0222 2220 2000', A: '0014 1420 0222', C: '2404 0400 0020', M: '0004 0412 1224 2420', P: '0004 0424 2422 2202' },
+}
 const snowy = (g, much = 0.5) => dye(g, (_, __, ___, n) => blend(SNOW, BLUE, max(0, much - n)))
 const moved = (list, x, y, z) => list.map((g) => g.translate(x, y, z))
 const turnedBy = (list, a) => list.map((g) => spin(g, a))
@@ -539,6 +545,105 @@ export const SHAPES = {
     all.push(beam([-0.5, 1.36, 0], [0.5, 1.36, 0], 0.5, 0.08, 'b27a4a'), snowy(pillow(0.9, 0.12, 0.46, SNOW, 0.6).translate(0, 1.44, 0)))
     return [all, 0.3, 0.07, 1.9]
   },
+  // Prayer flags on strings, from a pole down to the snow all round. The five colours always come in the same order.
+  flags({ x, z, n, h = 2 }, ground) {
+    const roll = dice(n * 41 + 7),
+      all = [beam([0, -1, 0], [0, h + 0.1, 0], 0.09, 0.09, TIMBER)]
+    for (let i = 0; i < 7; i++) all.push(block(0.5, 0.35, 0.45, roll).translate(cos(i * 0.9) * 0.36, 0.08 + 0.1 * roll(), sin(i * 0.9) * 0.36))
+    for (let k = 0; k < n; k++) {
+      const a = ((k + 0.5 * roll()) / n) * 2 * PI,
+        long = h * (1.9 + 0.7 * roll()),
+        [u, v] = [cos(a) * long, sin(a) * long],
+        foot = ground(x + u, z + v) - ground(x, z),
+        at = (t) => [u * t, mix(h, foot, t) - 0.9 * h * 0.35 * t * (1 - t), v * t],
+        many = Math.round(long / 0.36)
+      all.push(pipe([0, 0.25, 0.5, 0.75, 1].map(at), 0.018, 'efe6da', { sides: 3, steps: 8 }))
+      for (let i = 1; i < many - 1; i++) {
+        const [p, q, r] = at(i / many),
+          g = tint(box(0.3, 0.3, 0.02, 0, -0.17, 0), PRAYERS[i % 5], 0, [1, 0, 0])
+        all.push(brushed(spin(g.rotateX(0.5 * (roll() - 0.5)), -a).translate(p, q, r), 0.26, 0.09, 2.4))
+      }
+    }
+    return [all, 0.25, 0.07, 1.8]
+  },
+  // The weather is measured here: a mast on three legs, with a cross arm for the wind, a box, and a panel that makes power from the sun.
+  station() {
+    const all = [beam([0, -0.5, 0], [0, 2.3, 0], 0.09, 0.09, SILVER), beam([-0.85, 2, 0], [0.85, 2, 0], 0.06, 0.06, SILVER)]
+    for (let i = 0; i < 3; i++) all.push(beam([0, 1.3, 0], [cos(i * 2.09) * 0.9, -0.4, sin(i * 2.09) * 0.9], 0.07, 0.07, SILVER))
+    for (const s of [-1, 1]) {
+      all.push(beam([s * 0.8, 2, 0], [s * 0.8, 2.3, 0], 0.05, 0.05, DARK))
+      for (let i = 0; i < 3; i++) all.push(pillow(0.13, 0.13, 0.13, DARK, 1).translate(s * 0.8 + cos(i * 2.09) * 0.14, 2.32, sin(i * 2.09) * 0.14))
+    }
+    all.push(brushed(tint(box(0.42, 0.5, 0.26, 0, 1, -0.16), 'f4f1f6', 0, [1, 0, 0]), 0.24, 0.08, 2))
+    all.push(brushed(tint(box(0.7, 0.5, 0.05, 0, 0, 0), '34458c', 0, [1, 0, 0]).rotateX(0.5).translate(0, 1.55, 0.22), 0.3, 0.08, 2.2))
+    all.push(snowy(pillow(1.5, 0.3, 1.5, SNOW, 0.8).translate(0, 0, 0)))
+    return [all, 0.22, 0.06, 2]
+  },
+  // The tents of a camp, each on the snow where it stands.
+  tents(m, ground) {
+    const all = []
+    camp(m).forEach(({ u, v, a, r, h }, i) => {
+      const c = i < (m.mess || 0) ? ['f2b632', '3f73d8'][i % 2] : ['f08a24', 'f2b632', 'e2503a', 'f5a02c'][i % 4],
+        y = ground(m.x + u, m.z + v) - ground(m.x, m.z),
+        one = [brushed(dye(lathe([[r, -0.5], [r, 0.02], ...dome(r, 0.05, (h - 0.05) / r, 7)], c, 18), (p, q) => blend(c, SHADE, max(0, 0.3 - q * 0.4))), 0.5, 0.15, 2)]
+      // Its poles, which cross at the top, and the way in.
+      for (const s of [-1, 1]) {
+        const pole = Array.from({ length: 9 }, (_, k) => [cos((k / 8) * PI) * r * 0.72, 0.06 + sin((k / 8) * PI) * (h - 0.03), s * cos((k / 8) * PI) * r * 0.72])
+        one.push(pipe(pole, 0.035, blend(c, SHADE, 0.55), { sides: 4, steps: 14 }))
+      }
+      one.push(brushed(pillow(r * 0.8, h * 0.66, 0.16, SHADE, 0.8).rotateX(0.35).translate(0, h * 0.3, -r * 0.98), 0.3, 0.1, 2.4))
+      one.push(snowy(brushed(lathe([[r * 1.3, -0.2], [r * 1.12, 0.12], [r * 0.98, 0.16]], SNOW, 16, (t) => 0.06 * sin(t * 3)), 0.5, 0.18, 1.4)))
+      all.push(...moved(turnedBy(one, a), u, y, v))
+    })
+    return [all, 0.4, 0.12, 1.8]
+  },
+  // The boulder at Everest Base Camp, with its name on it in red paint.
+  boulder() {
+    const roll = dice(53),
+      all = [brushed(pillow(5.4, 5, 3.1, STONE[1], 0.85, [1, 0, 0], 16).translate(0, 0.1, 0), 0.8, 0.24, 1.8), snowy(pillow(3.2, 0.6, 1.9, SNOW, 0.9).translate(0, 2.4, 0.15))]
+    ;['EVEREST', 'BASE CAMP'].forEach((line, row) => {
+      const s = row ? 0.36 : 0.44
+      ;[...line].forEach((l, i) => {
+        // Seen from in front, the first letter is on the side of positive x.
+        const [x, y] = [((line.length - 1) / 2 - i) * s * 0.92, row ? 0.75 : 1.4]
+        for (let k = 0, w = LETTERS[l] || ''; k + 3 < w.length; k += 5) {
+          const [a, b, c, d] = [...w.slice(k, k + 4)].map(Number)
+          all.push(brushed(beam([x - (a / 2 - 0.5) * s * 0.6, y + (b / 4) * s, -1.62], [x - (c / 2 - 0.5) * s * 0.6, y + (d / 4) * s, -1.62], 0.06, 0.06, 'd0342c'), 0.16, 0.06, 2.4))
+        }
+      })
+    })
+    for (const [x, z, w] of [[2.6, -0.8, 1.3], [-2.5, 0.3, 1.5], [1.4, 1.6, 1.2], [-1.7, -1.5, 0.8]]) all.push(block(w, w * 0.7, w, roll, 0.5).translate(x, 0.1, z))
+    return [all, 0.4, 0.12, 1.8]
+  },
+  // The Gilkey Memorial: a cairn of loose stones, with plates of metal on it that friends have made.
+  plates() {
+    const roll = dice(1953),
+      line = [[1.9, -0.6], [1.7, 0.1], [1.22, 0.7], [0.92, 1.4], [0.66, 2], [0.36, 2.4], [0.01, 2.6]],
+      out = (y) => {
+        const i = max(1, line.findIndex(([, h]) => h >= y)),
+          [[a, p], [b, q]] = [line[i - 1], line[i]]
+        return mix(a, b, (y - p) / (q - p))
+      },
+      all = [lathe(line, '7f7890', 18)]
+    for (let y = 0; y < 2.4; y += 0.3) {
+      const n = floor((2 * PI * out(y)) / 0.46)
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.5 * roll()) / n) * 2 * PI
+        const r = out(y) * (0.9 + 0.2 * roll())
+        all.push(spin(block(0.36 + 0.34 * roll(), 0.24 + 0.2 * roll(), 0.44, roll, 0.6).rotateZ(0.5 * (roll() - 0.5)), PI / 2 - a).translate(cos(a) * r, y + 0.16 * roll(), sin(a) * r))
+      }
+    }
+    for (let i = 0; i < 22; i++) {
+      const a = i * 2.4,
+        y = 0.4 + 1.6 * ((i * 0.29) % 1),
+        w = 0.34 + 0.2 * roll(),
+        g = i % 3 ? tint(box(w, w * 0.7, 0.03, 0, 0, 0), ['f1eef4', SILVER, 'dfe3ee', BRONZE][i % 4], 0, [1, 0, 0]) : lathe([[w / 2, -0.015], [w / 2, 0.015], [0.01, 0.02]], 'd9d4de', 12).rotateX(-PI / 2),
+        r = out(y) + 0.36
+      all.push(brushed(spin(g.rotateX(0.3), -PI / 2 - a).translate(cos(a) * r, y, sin(a) * r), 0.18, 0.06, 2.2))
+    }
+    all.push(block(0.6, 0.45, 0.5, roll).translate(0, 2.5, 0), snowy(pillow(0.55, 0.16, 0.45, SNOW, 0.7, [1, 0, 0], 8).translate(0, 2.74, 0)))
+    return [all, 0.35, 0.1, 1.7]
+  },
 }
 export const shapeOf = (m, ground) => {
   const [parts, ...paint] = SHAPES[m.kind](m, ground)
@@ -704,7 +809,7 @@ function wall(scene, world, list) {
 }
 
 /* ---------- all of it ---------- */
-const LIES = new Set(['bridge', 'jump', 'cairn'])
+const LIES = new Set(['bridge', 'jump', 'cairn', 'flags', 'tents'])
 // Makes everything before play begins. `starts` are the places where somebody sets off, `lines` is what is in walls.json, if the place has
 // any, and `breathe` lets the page draw between two pieces of work. The answer is called on every frame with the place of the eye.
 export async function monuments(scene, world, { id, starts = [] }, lines, breathe = () => {}) {

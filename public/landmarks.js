@@ -60,6 +60,28 @@ export const LANDMARKS = {
     { id: 'radar', kind: 'dome', x: -3578, z: -1165, r: 3.6, h: 13 },
     { id: 'small-radar', kind: 'dome', x: -3593, z: -1187, r: 2.2, h: 5 },
   ],
+  everest: [
+    { id: 'summit-flags', kind: 'flags', x: 4167, z: -480, n: 5 },
+    // Bishop Rock is 39 m below the summit. The highest weather station in the world has stood there since 2022.
+    { id: 'bishop-rock', kind: 'station', x: 4157, z: -345, yaw: 0.4 },
+    { id: 'col-station', kind: 'station', x: 4824, z: 1139, yaw: 1.2 },
+    { id: 'col-tents', kind: 'tents', x: 4829, z: 1163, n: 5 },
+    { id: 'camp-1', kind: 'tents', x: -620, z: -302, n: 6 },
+    { id: 'camp-2', kind: 'tents', x: 1782, z: 530, n: 8, mess: 1 },
+    { id: 'advanced-camp', kind: 'tents', x: 5606, z: -4160, n: 9, mess: 1 },
+    { id: 'base-rock', kind: 'boulder', x: -2527, z: -2216, yaw: 0.7 },
+    { id: 'base-flags', kind: 'flags', x: -2521, z: -2208, n: 6, h: 3.4 },
+    { id: 'base-camp', kind: 'tents', x: -2502, z: -2176, n: 16, mess: 3 },
+    { id: 'kala-flags', kind: 'flags', x: -5377, z: -1252, n: 6, h: 2.6 },
+  ],
+  k2: [
+    // No map has the memorial. It is on the spur north-west of the base camp, above the place where two glaciers meet.
+    { id: 'gilkey', kind: 'plates', x: -1990, z: 940, yaw: 2.6 },
+    { id: 'base-camp', kind: 'tents', x: -1350, z: 2152, n: 12, mess: 2 },
+    { id: 'broad-camp', kind: 'tents', x: -458, z: 3696, n: 7, mess: 1 },
+    { id: 'advanced-camp', kind: 'tents', x: 543, z: -545, n: 5 },
+    { id: 'shoulder-camp', kind: 'tents', x: -697, z: -2673, n: 3 },
+  ],
 }
 // What the file of a mountain says about its own, see local.js.
 export const enter = (id, { landmarks }) => landmarks && (LANDMARKS[id] = landmarks)
@@ -76,6 +98,13 @@ const sloping = (m, ground) => {
     drop = ground(...m.to) - ground(m.x, m.z)
   return { long, drop }
 }
+// Where the tents of a camp stand round its middle, how large each is and how it is turned. The first ones are those that people eat in.
+export const camp = ({ n, mess = 0 }) =>
+  Array.from({ length: n }, (_, i) => {
+    const r = 4 * Math.sqrt(i + 0.4),
+      big = i < mess
+    return { u: r * cos(i * 2.4), v: r * sin(i * 2.4), a: 0.5 * sin(i * 3.1), r: big ? 1.9 : 1.25 + 0.15 * sin(i * 5), h: big ? 2.3 : 1.25 }
+  })
 const SOLID = {
   tower: (m) => [part(0, 0, 3.8, 3.8, m.pillar ? 4 : 4.6)],
   cairn: ({ r, h }) => [part(0, 0, r * 1.5, r * 1.5, h * 0.35), part(0, 0, r, r, h * 0.65), part(0, 0, r * 0.5, r * 0.5, h * 0.95)],
@@ -112,6 +141,11 @@ const SOLID = {
   brush: () => [part(0, 0, 1.5, 1.5, 3), part(0, 0.8, 0.8, 1.6, 9)],
   frame: () => [-1, 1].map((s) => part(s * 4.6, 0, 1.1, 0.8, 7.4)),
   tube: () => [part(0, 0, 2.3, 5, 1.5)],
+  flags: ({ h = 2 }) => [part(0, 0, 0.6, 0.6, h)],
+  station: () => [part(0, 0, 1.2, 1.2, 2.3)],
+  tents: (m, ground) => camp(m).map(({ u, v, r, h }) => part(u, v, r * 1.6, r * 1.6, ground(m.x + u, m.z + v) - ground(m.x, m.z) + h * 0.8)),
+  boulder: () => [part(0, 0, 4.4, 2.4, 2.3)],
+  plates: () => [part(0, 0, 2.6, 2.6, 1.2), part(0, 0, 1.4, 1.4, 2.4)],
   falls: () => [],
   stile: () => [],
 }
