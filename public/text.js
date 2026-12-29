@@ -801,6 +801,7 @@ export const EXPLORE = {
   topOf: 'The top of {lift}.',
   summit: ['You reached a new summit', 'Added to your map'],
   spot: ['You found a hidden spot', '{n} of {of} hidden spots found'],
+  landmark: 'You found hidden spot {n} of {of}', // above the name, where a line about a landmark stands below it
   foot: ['You found a new lift', 'Ride it to the top to unlock a new starting point'],
   ride: ['You rode a new lift', 'Added to your map'],
   run: ['Run completed', '{far}, added to your map'],
@@ -1600,7 +1601,7 @@ export const SPOTS = {
     'last-house': 'The last house',
   },
   wengen: {
-    lookout: 'The Schilthorn lookout',
+    lookout: 'Piz Gloria',
     lodge: 'The lodge at Birg',
     schilthoren: 'Chlys Schilthoren',
     seewlifura: 'Seewlifura',
@@ -1613,6 +1614,8 @@ export const SPOTS = {
     lauberhorn: 'The summit of the Lauberhorn',
     brandegg: 'The hill above Brandegg',
     fallbodenhubel: 'Fallbodenhubel',
+    crown: 'The crown on the Männlichen',
+    lunn: 'Sir Arnold Lunn’s stone',
   },
   stanton: {
     schindlergrat: 'The old top station of the Schindlergrat',
@@ -1627,6 +1630,7 @@ export const SPOTS = {
     zurs: 'The church of Zürs',
     seekopf: 'Seekopf',
     madloch: 'Madlochjoch',
+    schneider: 'Hannes Schneider in bronze',
   },
   whistler: {
     summit: 'The summit of Whistler Mountain',
@@ -1642,6 +1646,7 @@ export const SPOTS = {
     wood: 'The forest above the villages',
     knoll: 'The hill above the Upper Village',
     between: 'The hill between the two villages',
+    inukshuk: 'The stone figure on the peak',
   },
   valleys: {
     'saint-martin': 'The church of Saint-Martin',
@@ -1657,6 +1662,8 @@ export const SPOTS = {
     chambre: 'Col de la Chambre',
     snows: 'Our Lady of the Snows in Val Thorens',
     rosael: 'Brèche de Rosaël',
+    flame: 'The Olympic flame',
+    jumps: 'The ski jumps of Le Praz',
   },
   mayrhofen: {
     chapel: 'The garnet chapel',
@@ -1686,6 +1693,7 @@ export const SPOTS = {
     spina: 'The barns at Spina',
     klosters: 'The church of Klosters',
     schlappin: 'The hamlet of Schlappin',
+    spire: 'The twisted spire of Davos',
   },
   donard: {
     tor: 'The North Tor of Binnian',
@@ -1698,6 +1706,47 @@ export const SPOTS = {
     crossone: 'Crossone',
     bridge: 'The Bloody Bridge',
     shore: 'The shore below the mountains',
+    'great-cairn': 'The Great Cairn',
+    'lesser-cairn': 'The Lesser Cairn',
+    tower: 'The tower on Commedagh',
+    'ice-house': 'The ice house',
+  },
+}
+// What is said about some of them when they are found, below the name. Each one is a landmark that stands there. All of it is true, except on
+// the first mountain. A line has to be short enough to read before it goes.
+export const FACTS = {
+  home: {
+    shelf: 'A gold frame for the view. You can ski right through it.',
+    knoll: 'Somebody was painting here, and left a brush behind.',
+    'last-house': 'Whoever painted this mountain has left a tube of paint here.',
+  },
+  wengen: {
+    lookout: 'The restaurant turns once an hour. A James Bond film made it famous in 1969.',
+    crown: 'The Royal Walk leads up to this crown, for a view fit for a king.',
+    lunn: 'He set the first modern slalom here in Mürren, in 1922.',
+  },
+  stanton: {
+    schneider: 'He came from this village, and his way of skiing went round the world.',
+  },
+  whistler: {
+    inukshuk: 'It is called an inukshuk. In the Arctic, stones like these show people the way.',
+  },
+  valleys: {
+    flame: 'The slalom of the 1992 Winter Olympics was skied here in Les Menuires.',
+    jumps: 'The ski jumpers of the 1992 Winter Olympics took off here.',
+  },
+  mayrhofen: {
+    chapel: 'It has the shape of a garnet, a gemstone that is found in these mountains.',
+  },
+  davos: {
+    weissfluh: 'The white ball is a weather radar. It sees snow coming from far away.',
+    spire: 'The weather has slowly twisted its wooden spire.',
+  },
+  donard: {
+    'great-cairn': 'A tomb about 5,000 years old, the highest of its kind in Britain and Ireland.',
+    'lesser-cairn': 'Somebody was buried here in the Bronze Age, about 4,000 years ago.',
+    tower: 'The Mourne Wall was built by hand from 1904 to 1922. It crosses 15 mountains.',
+    'ice-house': 'A big house kept its ice in here from about 1840, long before fridges.',
   },
 }
 

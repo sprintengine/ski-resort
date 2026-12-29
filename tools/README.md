@@ -42,9 +42,11 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
 12. **Give it things to find** in `public/<area>/extra.json`, as in the next part, and run `node tools/without.js <area>` and
    `node tools/resorts.js`. A plain resort needs none of it. People and jobs go into `people.js` and `jobs.js` in `public`, pubs into `pubs.js` and
    lit runs into `night.js`.
-13. **Build its snow parks**, if the real place has any, with `node tools/parks.js <area>`. See [Snow parks](#snow-parks). It has to be done again after every time that
+13. **Give it its landmarks**, as `landmarks` in the same `extra.json` or in `public/landmarks.js`. `python3 -I tools/landmarks.py list <area>`
+   prints what the map knows, see below.
+14. **Build its snow parks**, if the real place has any, with `node tools/parks.js <area>`. See [Snow parks](#snow-parks). It has to be done again after every time that
    the area has been made.
-14. **Check the area**, as below.
+15. **Check the area**, as below.
 
 ## The small file of a resort
 
@@ -74,6 +76,8 @@ digits.
 
 - `herds`: `kind` (ibex, chamois or deer), `x` and `z`, on open ground 40 to 200 m from a run.
 - `hidden`: `spots`, the easels to find, each with `id`, `name`, `x` and `z`, and `without`, what nobody can get to, which `tools/without.js` writes.
+  A `fact` is a short line that is said when somebody finds it.
+- `landmarks`: what stands there to be seen, as in `public/landmarks.js`: `id`, `kind`, `x`, `z` and, for most of them, `yaw`.
 - `challenges`: the pages of the sketchbook, in the shape of those in `public/challenges.js`, with the `spots` and `peaks` that they are about.
 
 `tools/resorts.js` writes `public/resorts.js`, and `courses.js` beside `server.js`. Never change these two by hand. After a conflict in one of them,
@@ -385,6 +389,20 @@ notes where they come to a wall that kills. `public/ropes.js` puts it up. Withou
 - `signs` are `[x, z, yaw]`, where yaw is the way towards the cliff.
 
 Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the houses or the signs have changed. A test fails until you do.
+
+## Landmarks
+
+`python3 -I tools/landmarks.py list <area>` prints the statues, crosses, towers, chapels, caves and waterfalls that the map has in an area, with
+x and z as `public/landmarks.js` wants them. It asks [Overture Maps](https://overturemaps.org), which has them from OpenStreetMap. The map does not say
+which of them are worth a look, or what they look like, so read about each one before you draw it. A landmark that has a house in
+`village.bin` needs that house to go, or it stands inside the other.
+
+`python3 -I tools/landmarks.py walls <area> "<name>"` writes `walls.json`, the line of a long wall, for an area with `walls: true` in
+`public/areas.js`. Run it again when a run or a way down has changed, because the wall is open where they cross it.
+
+- `walls` are lists with a `name` and the `points` `[x, z, x, z, ..]`, one every 6 m at the most.
+- `drifts` are the places `[x, z, x, z, ..]` where the snow lies over the wall, for `open` metres to each side.
+- `stiles` are the places of the ladders over it.
 
 ## Sources
 

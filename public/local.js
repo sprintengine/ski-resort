@@ -6,6 +6,7 @@ import { AREAS } from './areas.js'
 // The file of an `extra` area holds any of these, in the shapes that the lists in the files have which are named here:
 //   herds                        wildlife.js
 //   hidden                       hidden.js, with the names of the spots
+//   landmarks                    landmarks.js
 //   challenges, spots, peaks     challenges.js, with the words of the pages
 async function extraOf({ id, extra }) {
   if (!extra) return {}

@@ -111,6 +111,7 @@ import { marker } from './marker.js'
 import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
 import { enter as hiddenOf } from './hidden.js'
+import { enter as landmarksOf } from './landmarks.js'
 import { enter as pagesFor } from './challenges.js'
 import { loaded } from './loading.js'
 import { stone } from './stone.js'
@@ -126,7 +127,7 @@ loaded(0.12) // all of its files have come
 // What only this mountain needs. It has been on its way since somebody looked at the model, and goes on coming beside the ground.
 const brought = local(area().id).then(({ course, drops, extra }) => {
   coursesOf(area().id, course)
-  for (const f of [herdsOf, hiddenOf, pagesFor]) f(area().id, extra)
+  for (const f of [herdsOf, hiddenOf, landmarksOf, pagesFor]) f(area().id, extra)
   return { drops }
 })
 brought.catch(() => {}) // whoever waits for it hears of it
@@ -227,6 +228,9 @@ const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 // The houses, the poles and the signposts of a place that is made from a map.
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
+// The wall, the towers and whatever else people come to see here. Without the line of a wall it is only not drawn.
+const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
+  sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe)
 loaded(0.55)
 // The ropes and the signs in front of the cliffs. Without them it is only less safe. The short cut at home is meant to be open, so
 // there is only a sign where it begins.
@@ -3748,6 +3752,7 @@ function draw(still) {
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
   around?.draw(cam, U.stars.value)
+  sights(cam.position)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
   paths.lifts(inflow?.list, outflow?.list)

@@ -271,10 +271,17 @@ took you to. A dotted ring on the map is a lift that you have seen and not taken
 
 Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
 **Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
-trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
+trains and skis. Some of them are at a landmark, and tell you a line about it. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
 With **Start anywhere** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
+
+### Landmarks
+
+What people come to see on a mountain stands where it really does. The Mourne Wall goes 21 km over the mountains round Slieve Donard, past three
+towers, two old graves and an ice house. There are Piz Gloria, the Sphinx on the Jungfraujoch and the Staubbach Falls near Wengen, the twisted spire
+of Davos, the garnet chapel above Mayrhofen, the ski jumps of Le Praz, a bridge that hangs from the peak of Whistler Mountain, and more. A jump
+takes you over the Mourne Wall, and where people ski a lot the snow has drifted over it. On Fresh Paint Mountain somebody has left their things.
 
 ## The helicopter
 
@@ -607,6 +614,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/marker.js` is the flag that somebody drops to come back to.
 - `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
+- `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
+  one is a line in that list, with a `kind` that has a shape already or gets one there. What is said about it when it is found is in `FACTS` in
+  `public/text.js`. Piz Gloria is in `public/machines.js`, because a cable car ends in it.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
 - `public/conditions.js` says from that clock how fresh and how frozen the snow is, how much the runs have been skied and how deep a ski sinks into them, `public/glaze.js` where it can freeze, and
