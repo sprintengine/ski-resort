@@ -5,6 +5,7 @@
 import { take } from './ahead.js'
 import { area } from './areas.js'
 import { coarse } from './maps.js'
+import { crevasses } from './crevasse.js'
 import { frozenBy } from './frost.js'
 import { hypot } from './sums.js'
 import { nearest } from './unpack.js'
@@ -113,6 +114,7 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
     const h = read(H, x, z)
     return k < 1 ? farAt(x, z) + (h - farAt(x, z)) * k : h
   }
+  const cracks = crevasses(about.crevasses)
   const world = {
     ...things,
     about,
@@ -132,6 +134,10 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
     freeze: 0.5, // how much of `icing` it takes to be ice now, see conditions.js
     icing: (x, z) => (read(I, x, z) / 255) * near(x, z),
     ice: (x, z) => frozenBy(world.icing(x, z), world.freeze),
+    // Whether a place is down in a crevasse, and the firm snow beside it for whoever has to get out of there.
+    gap: (x, z) => cracks.depth(x, z) > 1.5,
+    brink: cracks.any && cracks.brink,
+    lip: (x, z) => cracks.lip(x, z, farAt),
     normal(x, z) {
       let u, v
       if (near(x, z) >= 1) {

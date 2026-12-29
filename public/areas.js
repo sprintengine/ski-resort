@@ -27,7 +27,9 @@ export const AREAS = [
   {
     ...{ id: 'wengen', name: 'Lauterbrunnen', where: 'Wengen and Mürren, Switzerland', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
     globe: [7.97, 46.57],
-    stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Grindelwald', 'Mürren', 'Allmendhubel'],
+    stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Jungfraujoch', 'Grindelwald', 'Mürren', 'Allmendhubel'],
+    // No lift goes back up from there, so the helicopter also comes for whoever has skied down from this station.
+    fetched: ['Jungfraujoch'],
     model: { x: -11008, z: -6912, size: 13824, wide: 17408, turned: true },
     summit: 'schilthorn',
     peaks: [
@@ -42,6 +44,7 @@ export const AREAS = [
       { id: 'lauberhorn', name: 'Lauberhorn', x: -1419, z: -2036, yaw: -0.21 },
       { id: 'kleine-scheidegg', name: 'Kleine Scheidegg', x: -440, z: -1409, yaw: -2.59 },
       { id: 'eigergletscher', name: 'Eigergletscher', x: 619, z: -376, yaw: -1.72 },
+      { id: 'jungfraujoch', name: 'Jungfraujoch', x: 1800, z: 2680, yaw: 0 },
       { id: 'mannlichen', name: 'Männlichen', x: -1894, z: -4507, yaw: 0.36 },
       { id: 'wengen', name: 'Wengen', x: -3400, z: -3692, yaw: -2.62 },
       { id: 'grindelwald', name: 'Grindelwald', x: 3913, z: -5842, yaw: 2.21 },

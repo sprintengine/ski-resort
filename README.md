@@ -256,6 +256,13 @@ trains and skis. Every mountain has a map of its own, which stays in the browser
 With **Start anywhere** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
 
+## The glacier
+
+Above Wengen the train goes on from Eigergletscher through the Eiger to the **Jungfraujoch**, at 3,460 m. From there the **Aletsch Glacier** goes
+down for five and a half kilometres. A trodden track shows the safe way, and it is on the map. Beside it are crevasses, blue and up to 15 m deep. You can
+jump over a narrow one if you are fast enough. Whoever falls in lives, and **E** brings them out onto the snow below it. No lift goes back up, so call the
+helicopter with **E** on the way down or at the end.
+
 ## The helicopter
 
 **Helicopter** in the menu opens the model of the mountains with a helicopter on it. Click anywhere, drag it, or move it with **W A S D** or the
@@ -531,6 +538,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/mode.js` keeps the choice and the maps. The spots that no map shows are in `public/hidden.js`, with an easel from
   `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
   of reach. An address with `?area=wengen&explore` begins like that at once.
+- `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
 - `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and

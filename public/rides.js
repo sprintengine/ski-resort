@@ -64,7 +64,7 @@ const YARD = 24 // metres from the end of the rope to the back of the snow that 
 // tools/ways.js has worked out on the fine ground: the queues and the ways off, by the name of the place. Whatever is not in it is
 // worked out here from `ground` and the `runs`. When it is false there are none, which is for whoever works them out. `snow` is where a
 // rope has to be higher than `ground` says, see `route`.
-export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], ways: known, snow = known?.snow } = {}, ground) {
+export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], downs = [], ways: known, snow = known?.snow } = {}, ground) {
   const boxes = [],
     pads = []
   const add = (put, a, foot, u, v, w, d, top, stops = true) => {
@@ -233,7 +233,8 @@ export function plan({ lifts = [], rail, lodges = [], stops, edge, runs = [], wa
   for (const { pts, ramps } of tows)
     for (const [from, ...ys] of ramps) path([0, ys.length - 1].map((k) => pts.slice((from + k) * 2, (from + k) * 2 + 2)), 11)
   // Nor on the ways between the lifts, which are combed.
-  const links = Object.values((known && known.links) || {})
+  // So is the way down a glacier, by everybody who has skied it before.
+  const links = [...Object.values((known && known.links) || {}), ...(lifts.length ? downs : []).map((r) => r.points.flatMap(([x, z]) => [x, z]))]
   for (const p of links) for (let i = 2; i < p.length; i += 2) clear.push(R.strip([p[i - 2], p[i - 1]], [p[i], p[i + 1]], HALF + 1))
   const flat = boxes.map(({ x, z, w, d, a, top }) => ({ x, z, w, d, a, top }))
   return { lifts: all, trains, lodges, boxes, pads, without, stands: { pads, boxes: flat, clear, tows, ways: links, yards: yards({ lifts: all, trains, lodges }) } }
@@ -1171,7 +1172,7 @@ export function rides(
     if (!choice || (on?.mode !== 'off' && (sec > choice.until || sec < choice.until - TELLS))) return (choice = null) || ''
     if (!choice.text) {
       const { to, gaze } = choice.from,
-        go = W.begins(W.around(world.runs, ...to), ...to, world.height(...to), world.height)
+        go = W.begins(W.around([...world.runs, ...(world.downs || [])], ...to), ...to, world.height(...to), world.height)
       choice.text = W.say(W.choices(go, gaze))
     }
     return choice.text

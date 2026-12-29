@@ -5,6 +5,7 @@ import { brush, coarse, drifts, half, range } from './maps.js'
 import { CELL, drawn } from './world.js'
 import { atlas, inside as covers, readVillage, solids, town } from './houses.js'
 import { glaze } from './glaze.js'
+import { crevasses } from './crevasse.js'
 import { BANK, lay, paved, readRoads, traced } from './roads.js'
 import { byPiece, mark, readStreams } from './streams.js'
 import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
@@ -70,6 +71,7 @@ const chance = (x, z) => {
 }
 let wet = new Map() // the streams, by the piece that they touch
 let lived = null // where the villages are
+let cracks = crevasses() // of the glaciers
 let built = null // the houses of the whole valley, by the piece that they touch
 // Where the lifts and the stations stand: the snow that is level for them, what throws a shadow, and where no tree may be.
 let stands = { pads: [], boxes: [], clear: [], tows: [], ways: [], yards: [] }
@@ -111,6 +113,7 @@ function piece(key, { H: heights, trees }) {
   if (pads.length)
     for (let i = 0; i < heights.length; i++)
       heights[i] = level(pads, x0 + ((i % W) - PAD) * CELL, z0 + (Math.floor(i / W) - PAD) * CELL, heights[i])
+  const gaps = cracks.any && cracks.carve(heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
   // The track of a drag lift is combed like a run, and goes up to its stations on ramps.
   const towed = tread(stands.tows, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
   for (let k = 0; k < near.length; k += 2) {
@@ -268,6 +271,12 @@ function piece(key, { H: heights, trees }) {
       walked = Math.max(street[id], trod ? trod[id] : 0) >= M[id]
     track[id * 4 + 2] = I[id] = 255 * glaze(x0 + i * CELL, z0 + j * CELL, slope, walked ? 0 : M[id] / 255, walked ? M[id] / 255 : 0)
   }
+  // The wall of a crevasse is blue ice in the picture, and the bluer the deeper it is. Beside it only what is steep is blue. Nobody has to know that who skis there, so it is not in `I`.
+  if (gaps)
+    for (const [k, down] of gaps) {
+      const [i, j] = [(k % W) - PAD, Math.floor(k / W) - PAD]
+      if (i >= 0 && j >= 0 && i < N && j < N && !M[j * N + i]) track[(j * N + i) * 4 + 2] = 128 + 127 * Math.min(1, down / 12)
+    }
   return {
     key,
     H,
@@ -323,6 +332,7 @@ async function begin() {
   about.ways = ways ? read(ways) : undefined // the page can do without it, but less well
   lines = about.runs.map((r) => trace(r.points))
   index(roads)
+  cracks = crevasses(about.crevasses)
   if (water) wet = byPiece(await readStreams(water), LONG, west, north)
   const village = await readVillage(homes)
   lived = town(village.houses, LONG, west, north)
