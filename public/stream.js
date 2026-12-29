@@ -138,6 +138,8 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
     gap: (x, z) => cracks.depth(x, z) > 1.5,
     brink: cracks.any && cracks.brink,
     lip: (x, z) => cracks.lip(x, z, farAt),
+    thaw: 1.35, // and to be slush
+    slush: (x, z) => frozenBy(world.icing(x, z), world.thaw),
     normal(x, z) {
       let u, v
       if (near(x, z) >= 1) {

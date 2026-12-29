@@ -1,7 +1,7 @@
 // The sheet of paper that a map of explorer mode is painted on, as two small pictures for the model in relief.js: which land has been
 // seen, and which runs have been skied. They lie as the block of the model does, so a `turned` mountain is turned here.
 import * as THREE from 'three'
-import { AREAS } from './areas.js'
+import { areaOf } from './areas.js'
 
 const FINE = 512, // dots from one side to the other in the picture of the runs
   EDGE = 0.3, // how much of the way the wet edge is wide while something is painted
@@ -17,7 +17,7 @@ const picture = (data, w, h) => {
 }
 // `id` is the mountain, and `cols` is how many cells its sheet has from west to east, as in explore.js.
 export function sheet(id, cols = 128) {
-  const { x: x0, z: z0, size, wide = size, turned } = AREAS.find((a) => a.id === id).model,
+  const { x: x0, z: z0, size, wide = size, turned } = areaOf(id).model,
     rows = round((size / wide) * cols),
     cell = wide / cols,
     fine = round((size / wide) * FINE),

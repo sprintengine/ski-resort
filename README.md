@@ -133,6 +133,8 @@ how the picture is drawn, how loud everything is, how the camera turns, and whic
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
 **Custom**, under Graphics, lists every effect by its usual name, from anti-aliasing to vignette, and each can be switched on or off.
 **Field of view** is under Camera.
+**Reduce camera movement**, under Camera, is for whoever feels sick. The camera goes along with you, and nothing but you turns, tilts or zooms it,
+on the snow, on a lift and in the helicopter. The view from the drone then only looks on from further away.
 **Other skiers**, under Game, says how many people are on the runs and at the lifts: none, a few, some or a crowd. When you ski together, the
 lifts are equally busy for everybody, and only the runs follow your own choice.
 **Show frames per second**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
@@ -147,8 +149,8 @@ After that, short lessons show these moves one at a time, with the control that 
 you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. **Replay the tutorial** in the settings
 shows the pages and the lessons again, and so does an address with `?lessons` in it.
 
-The camera looks along the run by itself, and along the road in a village. If you turn it to the side, it comes back once you are moving.
-Off the runs it stays where you point it, and pushing on takes you there. If you go another way for a while, it follows you. Trees that
+The camera looks along the run, and along the road in a village, but it does not turn at every bend. It comes round by itself only when the
+way on is more than 60 degrees away from where it looks. Otherwise it stays where you point it, and pushing on takes you there. Trees that
 hide you give way, and behind a house it comes closer, or swings round, so that you always see yourself. The drone keeps a mountain
 behind you, and turning it chooses another one. When you talk to somebody or take a lift, the view glides there if it looks the same way, and
 otherwise the picture goes dark for a moment instead of swinging round.
@@ -223,14 +225,15 @@ lift and any other place on the map. Yellow and black ropes hang where a run goe
 at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
-light blue patches are ice. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
+smooth grey-blue patches are ice. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
 the side until you straighten up. If you go on forcing a hard turn or a hard stop there, you fall.
 
 Ice is snow that has melted and frozen again. It lies on the steepest parts of the runs, and at the bottom, on the roads and between the houses
 of the villages. The menu says what the snow is like, beside the time of day:
 
 - **Good snow** is as you know it.
-- **Soft snow** is a mild day around noon. The sun melts it, and it holds you back a little.
+- **Slush** is a mild day around noon. The runs are wet, and grey slush lies where ice lies on a cold day. It is heavy: it slows you down, and turns
+  take longer to begin.
 - **Icy** is after such a day: from late in the afternoon through the evening, and most of all first thing in the morning, until the sun has been on
   it. Runs are faster and edges and brakes hold less. A day that stays cold melts nothing, so it hardly gets icy.
 - **Fresh snow** lies on everything after a snowfall, and covers the ice. It is a little slower. By noon it is skied in.
@@ -417,6 +420,28 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN" 'https://<your address>/play?ar
 Without that secret nobody can. The gates, the signs and the speed traps are in `public/courses.js`, which `node tools/courses.js` makes. When a
 gate moves, `VERSION` in that tool has to grow, and the times of all runs start afresh.
 
+## The test slope
+
+A hill for trying how skiing feels on different slopes and snow. It only works on your own computer, and the public site doesn't have it. In this
+folder, run
+
+```sh
+npm install
+npm start
+```
+
+and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** starts again from the top. On a touch screen both are buttons.
+
+- **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.
+- **Snow**: groomed, deep, slush, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or
+  a number that is added there appears in the panel by itself. Give it a name in `TEST` of `public/testbed.js`.
+- **Run**: how fast you set off, and the time of day.
+
+The panel shows the slope, the speed, how far the skis are on edge and how far they slide while you ski. The address always has what is chosen, so
+`?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill again.
+
+`public/.assetsignore` keeps its files off the public site, and `areaOf` in `public/areas.js` knows it only on your own computer or network.
+
 ## How it is painted
 
 There is no filter over the picture. Every stroke belongs to something in the world: a patch of snow, a
@@ -458,6 +483,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/daylight.js` has what the richest pictures do with the sun: paint that stands up from the canvas, beams in the haze, and shadows
   with the shape of what throws them. An address with `?area=home&sandbox` opens `public/sandbox.js`, where each of them can be switched on
   and off, and measured.
+- `public/testbed.js` is the panel of the test slope, `public/slope.js` makes its ground and `public/slopemaker.js` is the worker that does so.
 - `public/fresco.js` paints the ground and the sky as one coat. The colours of the snow are worked out once,
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
   where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in

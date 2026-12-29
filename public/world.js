@@ -642,6 +642,8 @@ export function open({ H, M, I, NX, NZ, T, B, trees, runs, patches }) {
     icing: (x, z) => Math.max(frozen(patches, x, z), at(I, x, z) / 255),
     freeze: 0.5, // how much of that it takes to be ice now, see conditions.js
     ice: (x, z) => frozenBy(world.icing(x, z), world.freeze),
+    thaw: 1.35, // and to be slush
+    slush: (x, z) => frozenBy(world.icing(x, z), world.thaw),
     height: (x, z) => at(H, x, z),
     piste: (x, z) => at(M, x, z),
     normal: (x, z) => {
