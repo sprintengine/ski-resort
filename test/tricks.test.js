@@ -243,7 +243,7 @@ test('the list names every trick once, with what to press', () => {
   const all = moves({ act: 'Cross', flick: 'Circle' }).flatMap((g) => g.moves)
   assert.equal(new Set(all.map((m) => m.id)).size, all.length)
   for (const m of all)
-    assert.ok(m.name && m.what && m.points > 0 && m.keys.length && m.pad.length && m.touch.length, JSON.stringify(m))
+    assert.ok(m.name && m.what && (m.points > 0 || ['far', 'near'].includes(m.id)) && m.keys.length && m.pad.length && m.touch.length, JSON.stringify(m))
   assert.deepEqual(all.find((m) => m.name === SHAPES[2].name).pad, ['Circle', TRICKS.stick.forward])
   for (const s of SHAPES.slice(1)) assert.ok(all.some((m) => m.name === s.name))
   for (const g of [true, false])

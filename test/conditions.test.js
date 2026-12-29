@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAY, EVENING, hourAt, NIGHT } from '../public/clock.js'
-import { settleTo, snowAt, wordFor } from '../public/conditions.js'
+import { gives, settleTo, skiedAt, SNOW, snowAt, wordFor } from '../public/conditions.js'
 import { freeze, frozenBy, thaw } from '../public/frost.js'
 import { glaze } from '../public/glaze.js'
 import { scrape } from '../public/scrape.js'
@@ -10,17 +10,17 @@ import { newSkier, step } from '../public/ski.js'
 const at = (day, hour) => day * (DAY + NIGHT) + ((hour - 8) / 9) * DAY
 test('what has melted on a mild day freezes again, and is ice until the next morning is over', () => {
   const words = (d) => [8.5, 13.5, 16.9, 19].map((h) => wordFor(snowAt(h > 17 ? at(d, 17) + ((h - 17) / 4) * EVENING : at(d, h))))
-  assert.deepEqual(words(0), ['good', 'soft', 'icy', 'icy'])
+  assert.deepEqual(words(0), ['groomed', 'soft', 'icy', 'icy'])
   assert.deepEqual(words(1), ['icy', 'soft', 'icy', 'icy'])
-  assert.deepEqual(words(2), ['icy', 'good', 'good', 'good'], 'a day that stays cold hardly freezes again')
-  assert.deepEqual(words(3), ['fresh', 'good', 'good', 'good'], 'and new snow covers it')
+  assert.deepEqual(words(2), ['icy', 'good', 'skied', 'skied'], 'a day that stays cold hardly freezes again')
+  assert.deepEqual(words(3), ['fresh', 'good', 'skied', 'skied'], 'and new snow covers it')
   assert.equal(wordFor(snowAt(at(0, 8.5), 1)), 'icy', 'somebody alone may begin on another day')
 })
 test('the snow never changes at once, not even at midnight or at the end of the night', () => {
   let last = snowAt(0)
   for (let s = 5; s < 5 * (DAY + NIGHT); s += 5) {
     const now = snowAt(s)
-    for (const k of ['fresh', 'hard', 'soft']) {
+    for (const k of ['fresh', 'hard', 'soft', 'skied']) {
       assert.ok(now[k] >= 0 && now[k] <= 1)
       assert.ok(Math.abs(now[k] - last[k]) < 0.06, `${k} at ${hourAt(s)}`)
     }
@@ -100,4 +100,16 @@ test('the scraping on ice is hard and high, and stays within bounds', () => {
     low += slow * slow
   }
   assert.ok(low < 0.1 * loud, `${low / loud} of it is dull`)
+})
+test('runs are groomed in the morning, skied out by the evening, and groomed again after the night', () => {
+  const day = [8, 10, 13, 16.6, 22].map(skiedAt)
+  assert.ok(day[0] === 0 && day[1] > 0.05 && day[1] < day[2] && day[2] < day[3] && day[3] === 1 && day[4] === 1, `${day}`)
+  assert.equal(skiedAt(31.5), 0)
+})
+test('a skied out run is a little slower and holds less than a groomed one, and gives way more under the skis', () => {
+  const speed = (s) => goes(s, {}, 4).v.length(),
+    round = (s) => goes(s, { turn: 0.45 }, 1.5).p.x
+  assert.ok(speed(SNOW.skied) < speed(SNOW.groomed) - 0.1 && speed(SNOW.skied) > speed(SNOW.groomed) * 0.9, `${speed(SNOW.skied)} and ${speed(SNOW.groomed)}`)
+  assert.ok(round(SNOW.skied) < round(SNOW.groomed) && round(SNOW.skied) > 0.85 * round(SNOW.groomed), `${round(SNOW.skied)} and ${round(SNOW.groomed)}`)
+  assert.ok(gives(SNOW.icy) < gives(SNOW.groomed) && gives(SNOW.groomed) < gives(SNOW.skied) && gives(SNOW.skied) < 0.02)
 })

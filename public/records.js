@@ -2,6 +2,7 @@
 // the first of the two is there, and nothing is asked of anybody.
 import { Book, dayOf, low } from './book.js'
 import { VERSION } from './courses.js'
+import { forgetClean } from './goals.js'
 import { load, save } from './progress.js'
 import { settings } from './settings.js'
 
@@ -76,6 +77,7 @@ export function open(area, { line = () => null, heard = () => {}, now = Date.now
     // Takes away everything that is known here, and on the shared mountain when it can be reached. Answers whether it was.
     forget() {
       book.forget(ME)
+      forgetClean(area)
       save('records', { ...load('records'), [area]: book.dump(now()) })
       const there = live()
       // The secret goes with it, because whoever does not want to be on the board has not told it yet.

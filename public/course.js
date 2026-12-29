@@ -100,4 +100,5 @@ export function clockOf(t, digits = 2) {
     rest = digits ? `.${String(n % k).padStart(digits, '0')}` : ''
   return s < 60 ? `${s}${rest}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${rest}`
 }
+export const KM = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`)
 export const gap = (d) => `${d < 0 ? '−' : '+'}${clockOf(Math.abs(d))}`

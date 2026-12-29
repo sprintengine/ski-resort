@@ -41,8 +41,8 @@ export const TEST = {
   surfaces: { groomed: 'Groomed', deep: 'Deep snow', slush: 'Slush', ice: 'Ice', all: 'All side by side' },
   rock: 'Some of this is too steep for deep snow, so bare rock shows through, as it does on the mountains.',
   day: 'Conditions',
-  days: { good: 'Good', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', own: 'Custom' },
-  kinds: { fresh: 'New snow', hard: 'Frozen', soft: 'Melted' },
+  days: { good: 'Good', groomed: 'Freshly groomed', skied: 'Skied out', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', own: 'Custom' },
+  kinds: { fresh: 'New snow', hard: 'Frozen', soft: 'Melted', skied: 'Skied by others' },
 
   run: 'Run',
   speed: 'Starting speed',
@@ -73,8 +73,10 @@ const STYLE = `
 .touch #bed.shut :is(dt,dd):nth-of-type(n+5),.touch #bed:not(.shut) dl,.touch #speed{display:none}.touch #score{left:calc(var(--l) + 216px)!important;top:var(--t)!important}
 body:has(#menu) #bed,body:has(#start:not([hidden])) #bed,.photo #bed{visibility:hidden}`
 
-const DAYS = Object.keys(SNOW).filter((name) => Object.values(SNOW[name]).every(Number.isFinite)),
-  KINDS = [...new Set(DAYS.flatMap((name) => Object.keys(SNOW[name])))], // fresh, hard and so on, whatever conditions.js has
+const KINDS = [...new Set(Object.values(SNOW).flatMap(Object.keys))], // fresh, hard and so on, whatever conditions.js has
+  same = (a, b) => KINDS.every((k) => abs((a[k] || 0) - (b[k] || 0)) < 0.005),
+  // The good snow of the game leaves it to the hour how much a run has been skied. Here the hour does nothing to the snow, so it is a groomed run.
+  DAYS = Object.keys(SNOW).filter((name, i, all) => !all.slice(i + 1).some((other) => same(SNOW[name], SNOW[other]))),
   FASTEST = 100, // km/h to begin with
   HOURS = [8, 20.9]
 // What an address asks for, besides what slope.js knows. The snow is in percent there.
@@ -228,7 +230,7 @@ export async function testbed() {
       grade = (v) => `${v}° ${TEST.grades[v < 14 ? 0 : v < 22 ? 1 : v < 31 ? 2 : 3]}`,
       size = slider(TEST.size, LIMITS.size, 0.1, set.size, (v) => `${round(v * 100)}%`, hill('size')),
       // Which of the named days this is, or none of them.
-      day = () => DAYS.find((d) => KINDS.every((k) => abs((SNOW[d][k] || 0) - now.snow[k]) < 0.005)) || 'own',
+      day = () => DAYS.find((d) => same(SNOW[d], now.snow)) || 'own',
       days = choice(TEST.day, TEST.days, [...DAYS, 'own'], day(), (d) => {
         if (d === 'own') return
         for (const k of KINDS) {

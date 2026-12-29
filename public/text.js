@@ -128,6 +128,9 @@ export const SETTINGS = {
     'controls.view': { label: 'Change the camera view' },
     'controls.photo': { label: 'Take a photo' },
     'controls.map': { label: 'Open the map' },
+    'controls.mark': { label: 'Drop a marker' },
+    'controls.retry': { label: 'Go back to your marker' },
+    'controls.slope': { label: 'Go back to the nearest slope' },
     'controls.mute': { label: 'Turn sound on or off' },
     'controls.voice': { label: 'Talk to nearby players' },
 
@@ -150,7 +153,7 @@ export const SETTINGS = {
     'game.snow': {
       label: 'Snow conditions',
       hint: 'Timed runs always have good snow, so that times are fair.',
-      options: { auto: 'Change through the day', good: 'Good snow', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy snow' },
+      options: { auto: 'Change through the day', good: 'Good snow', groomed: 'Freshly groomed', skied: 'Skied out', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy snow' },
     },
     'game.board': { label: 'Share my records online', hint: 'When you ski together, everyone can see your name, best times and longest jumps.' },
     'game.ghost': { label: 'Race against yourself', hint: 'On timed runs, a pale skier shows your best run so far.' },
@@ -179,6 +182,10 @@ export const MENU = {
   resume: 'Back to skiing',
   quitRun: 'Quit this timed run',
   backTo: 'Go back to {place}',
+  slope: 'Back to the slope', // for when you are stuck
+  mark: 'Drop a marker',
+  moveMark: 'Move your marker here',
+  retry: 'Back to your marker',
   gotOff: 'where you got off', // the {place} when it has no name
   helicopter: 'Helicopter',
   map: 'Map',
@@ -299,6 +306,9 @@ export const BUTTONS = {
   map: 'Map',
   menu: 'Menu',
   records: 'Records',
+  slope: 'Back to the slope',
+  mark: 'Marker',
+  retry: 'Try again',
   take: 'Take photo',
   close: 'Back',
   mute: 'Sound',
@@ -311,7 +321,7 @@ export const BUTTONS = {
 export const KEYS = { space: 'space', shift: 'shift', rightShift: 'right shift', escape: 'Escape', tab: 'Tab', none: 'no key', leftStick: 'the left stick', rightStick: 'the right stick' }
 
 /* ---------- the snow ---------- */
-export const SNOW = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', ice: 'On ice' }
+export const SNOW = { good: 'Good snow', groomed: 'Freshly groomed', skied: 'Skied out', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', ice: 'On ice' }
 
 /* ---------- the title screen ---------- */
 export const TITLE = {
@@ -425,7 +435,14 @@ export const HINTS = {
   rock: 'You can’t ski on bare rock',
   train: 'You were hit by a train. Watch out for trains when you cross the railway.',
   rails: 'You tripped on the railway. Only cross it at a crossing.',
+  retryInstead: 'Try again from your marker',
+  slopeInstead: 'Back to the slope',
   mapInstead: 'Choose on the map',
+
+  // The marker that you drop to try a bit again.
+  marked: 'Marker dropped. Press <b>G</b> to come back here.',
+  markedPad: 'Marker dropped. Choose Back to your marker in the menu to come back here.',
+  markOnSnow: 'You can drop a marker when you are standing on the snow',
 
   // The helicopter.
   noLanding: 'The helicopter can’t land here. Move to a more open place.',
@@ -464,13 +481,15 @@ export const ACTIONS = {
   backToLift: 'Go back',
   talk: 'talk to {name}',
   talkButton: 'Talk',
-  race: 'race the {run}',
-  raceFrom: 'race from {run}', // for a run with a name such as "Wengen to Lauterbrunnen"
-  raceButton: 'Race',
+  race: 'race or do tricks on the {run}',
+  raceFrom: 'race or do tricks from {run}', // for a run with a name such as "Wengen to Lauterbrunnen"
+  raceButton: 'Start run',
   again: 'start again',
   againButton: 'Again',
   helicopter: 'call the helicopter',
   helicopterButton: 'Helicopter',
+  slope: 'go back to the nearest slope', // when you are stuck
+  slopeButton: 'Back to the slope',
 }
 // The buttons at the edge of the map.
 export const MAP = {
@@ -505,7 +524,7 @@ export const SNOWBALLS = {
 /* ---------- the tutorial ---------- */
 // The pages before the first run.
 export const PRIMER = {
-  pages: ['How to ski', 'Speed and jumps', 'On the mountain'],
+  pages: ['How to ski', 'Speed and jumps', 'Sharper turns', 'On the mountain'],
   page: 'Page {n} of {of}',
   skip: 'Skip',
   back: 'Back',
@@ -540,9 +559,16 @@ export const LESSONS = {
   },
   skid: { keys: '<b>Hold</b> longer to turn harder and skid.', stick: 'Push <b>further</b> to turn harder and skid.', touch: 'Push <b>all the way to the side</b> to turn hard.' },
   skidSledge: { keys: '<b>Hold</b> longer to turn harder.', stick: 'Push <b>further</b> to turn harder.' },
-  flick: { keys: 'Tap <b>twice</b> quickly to make a sharp turn.', stick: 'Push <b>twice</b> quickly to make a sharp turn.', pad: '<b>Press</b> to make a sharp turn.' },
+  flick: { keys: 'Tap <b>twice</b> quickly to make a quick turn.', stick: 'Push <b>twice</b> quickly to make a quick turn.', pad: '<b>Press</b> to make a quick turn.' },
+  sharp: {
+    keys: 'Tap <b>three times</b> quickly to turn very sharply.',
+    stick: 'Push <b>three times</b> quickly to turn very sharply.',
+    touch: 'Push to one side <b>three times</b> quickly to turn very sharply.',
+    pad: 'Press <b>twice</b> quickly to turn very sharply.',
+  },
   jump: { keys: 'Hold to crouch, then <b>let go</b> to jump.' },
   stop: { keys: 'Slow down and <b>turn</b> at the same time to stop.', touch: 'Pull <b>down</b> to stop.' },
+  tight: { keys: 'Brake <b>for a moment</b> while you turn to turn tighter.', stick: 'Pull back <b>for a moment</b> while you turn to turn tighter.' },
   stopBoard: { keys: '<b>Hold</b> to slide sideways and stop.' },
   stopSledge: { keys: '<b>Hold</b> to brake with your heels.' },
 }
@@ -572,13 +598,21 @@ export const TRICKS = {
   tryKeys: 'Press <b>Space</b> again in the air and hold <b>S</b> to do a back flip',
   tryPad: 'Press <b>{button}</b> again in the air and pull the <b>stick down</b> to do a back flip',
   tryTouch: 'Press <b>Trick</b> in the air and pull the stick <b>down</b> to do a back flip',
+  // How to choose how far a jump goes, for players who have not found it yet.
+  reachKeys: 'In the air, hold <b>W</b> to fly further, or <b>S</b> to land sooner',
+  reachStick: 'In the air, push the stick <b>up</b> to fly further, or <b>down</b> to land sooner',
 
   // The page with all of them in the menu.
   pages: {
+    reach: { title: 'How far you jump', note: 'Press these after you leave the snow. They give no points, and they do not work during a trick.' },
     turns: { title: 'Flips and spins', note: 'Hold the button to keep turning, and let go before you land. Point your skis the way you are going, or you will fall.' },
     grabs: { title: 'Grabs', note: 'You can do a grab during a flip or a spin.' },
     shapes: { title: 'Poses', note: 'These are easiest on a big, straight jump.' },
     points: { title: 'Points', note: 'Each flip, spin, grab or pose in one jump multiplies your points, up to {most} times. If you fall, you get no points for that jump.' },
+  },
+  reach: {
+    far: ['Fly further', 'Spread your skis and lean forward.'],
+    near: ['Land sooner', 'Tuck in to come down faster.'],
   },
   turns: {
     'back-flip': ['Back flip', 'Turn over backwards.'],
@@ -663,6 +697,36 @@ export const RACE = {
   trapBest: 'km/h     best today {speed}',
   trapAhead: 'SPEED TRAP',
   trapNote: 'ahead, steep slope',
+  // At the sign, where you choose what to do on the run.
+  about: '{long} long and {drop} m down.',
+  aboutBest: 'Your best time is {time}.',
+  aboutTricks: 'Your best trick run is {points} points.',
+  timed: 'Timed run',
+  tricks: 'Trick run',
+  notNow: 'Not now',
+  // While you ski.
+  gates: 'Gate {n} of {all}',
+  gatesTo: 'Gate {n} of {all}, beat {time}',
+}
+// The goals of a timed run, with a star for each.
+export const GOALS = {
+  time: 'Finish in under {time}',
+  clean: 'Finish without falling',
+}
+// A trick run: points for every trick from the top to the bottom.
+export const TRICK_RUN = {
+  how: 'Land tricks, then ski through a gate to keep the points',
+  open: '{points} points to keep at the next gate',
+  again: 'Same trick again, only {points} points',
+  kept: '{points} points kept',
+  lost: 'You fell and lost {points} points',
+  // On the card after the finish.
+  points: '{points} points',
+  first: 'Your first trick run here',
+  newBest: 'New best, {points} points more',
+  behind: '{points} points less than your best',
+  same: 'The same as your best',
+  none: 'No points this time. Land a trick, then ski through a gate.',
 }
 export const RECORDS = {
   title: 'Records',
@@ -670,6 +734,7 @@ export const RECORDS = {
   close: 'Close',
   everywhere: 'Whole mountain',
   runs: 'Timed runs',
+  tricks: 'Trick runs',
   traps: 'Speed traps',
   jump: 'Longest jump',
   speed: 'Top speed',

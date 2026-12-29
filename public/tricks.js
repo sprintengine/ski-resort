@@ -463,6 +463,8 @@ export function worth(made) {
     held = made.held.reduce((sum, { shape, time }) => sum + SHAPES_OF[made.kind || 'ski'][shape].base + 30 * Math.min(2, time), 0)
   return Math.round(((turns * (f && h && made.off ? 1.3 : 1) + held) * timesOf(made)) / 5) * 5
 }
+// What is left of it after the landing, because a rough one takes half.
+export const pointsOf = (made) => Math.round((worth(made) * (made.landing === 'clean' ? 1 : 0.5)) / 5) * 5
 
 // The list for the players, as data, so that a page can show it. `pad` is what is written on the buttons of the pad in use.
 const WAYS = {
@@ -493,8 +495,11 @@ export function moves(pad, kind = 'ski') {
     { pages, turns, stick } = TRICKS,
     turn = (id, way, made) => row(id, turns[id], 'turn', way, worth({ ...base, ...made }), pad),
     held = (how) => SHAPES_OF[kind].flatMap((s, i) => (s?.how === how ? [row(`${how}-${i}`, [s.name, s.what], how, s.way, s.base, pad)] : [])),
-    [name, what] = turns.switch
+    [name, what] = turns.switch,
+    // No button goes with these two, only the way.
+    reach = (id, way) => ({ id, name: TRICKS.reach[id][0], what: TRICKS.reach[id][1], points: '', keys: WAYS[way], pad: [stick[way]], touch: [stick[way]] })
   return [
+    { ...pages.reach, moves: [reach('far', 'forward'), reach('near', 'back')] },
     {
       ...pages.turns,
       moves: [
