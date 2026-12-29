@@ -124,6 +124,7 @@ export const SETTINGS = {
     'controls.grab': { label: 'Sprint, and grab your skis in the air' },
     'controls.shape': { label: 'Do a pose in the air' },
     'controls.use': { label: 'Talk, use something or skip a lift ride' },
+    'controls.walk': { label: 'Take your skis off to walk, and put them on again' },
     'controls.ball': { label: 'Pick up and throw a snowball' },
     'controls.view': { label: 'Change the camera view' },
     'controls.photo': { label: 'Take a photo' },
@@ -186,6 +187,7 @@ export const MENU = {
   mark: 'Drop a marker',
   moveMark: 'Move your marker here',
   retry: 'Back to your marker',
+  walk: { ski: 'Take skis off and walk', board: 'Take board off and walk', sledge: 'Carry sledge and walk' },
   gotOff: 'where you got off', // the {place} when it has no name
   helicopter: 'Helicopter',
   map: 'Map',
@@ -301,6 +303,7 @@ export const BUTTONS = {
   land: 'Land',
   leave: 'Leave',
   use: 'Use',
+  walk: 'Walk',
   ball: 'Snowball',
   view: 'View',
   photo: 'Camera',
@@ -438,7 +441,21 @@ export const HINTS = {
   crevasse: 'You fell into a crevasse.',
   edge: 'You fell because your skis were sideways when you landed. Point them the way you are going.',
   ice: 'Ice is slippery. Turn gently, or wait until you are past it.',
-  rock: 'You can’t ski on bare rock',
+  rock: 'You can’t ski on bare rock. Stop above it and press <b>X</b> to walk.',
+
+  // Walking, for each thing that people ride.
+  walk: {
+    ski: 'There is rock here. Press <b>X</b> to take your skis off and walk.',
+    board: 'There is rock here. Press <b>X</b> to take your board off and walk.',
+    sledge: 'There is rock here. Press <b>X</b> to carry your sledge and walk.',
+  },
+  rideOn: {
+    ski: 'Press <b>X</b> to put your skis on',
+    board: 'Press <b>X</b> to put your board on',
+    sledge: 'Press <b>X</b> to sit on your sledge',
+  },
+  stopToWalk: 'Stop first, and then press <b>X</b> to walk',
+  noSnow: 'There is no snow here. Walk on until you are standing on snow.',
   train: 'You were hit by a train. Watch out for trains when you cross the railway.',
   rails: 'You tripped on the railway. Only cross it at a crossing.',
   retryInstead: 'Try again from your marker',
@@ -496,6 +513,8 @@ export const ACTIONS = {
   helicopterButton: 'Helicopter',
   slope: 'go back to the nearest slope', // when you are stuck
   slopeButton: 'Back to the slope',
+  // The button that ends a walk, for each thing that people ride.
+  rideOn: { ski: 'Skis on', board: 'Board on', sledge: 'Sledge on' },
 }
 // The buttons at the edge of the map.
 export const MAP = {
