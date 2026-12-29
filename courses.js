@@ -39,6 +39,7 @@ import * as nevado from './public/courses/nevado.js'
 import * as niseko from './public/courses/niseko.js'
 import * as nozawa from './public/courses/nozawa.js'
 import * as okaimeden from './public/courses/okaimeden.js'
+import * as parkcity from './public/courses/parkcity.js'
 import * as perisher from './public/courses/perisher.js'
 import * as portillo from './public/courses/portillo.js'
 import * as pucon from './public/courses/pucon.js'
@@ -57,4 +58,4 @@ import * as yabuli from './public/courses/yabuli.js'
 import * as yongpyong from './public/courses/yongpyong.js'
 import * as zermatt from './public/courses/zermatt.js'
 
-for (const [id, all] of Object.entries({ home, wengen, stanton, whistler, valleys, mayrhofen, davos, donard, everest, k2, afriski, alta, aspen, breckenridge, buller, cardrona, castor, catedral, caviahue, chamonix, chapelco, chillan, coronet, corralco, cortina, fallscreek, furano, gulmarg, hakuba, hotham, hutt, jackson, kitz, lenas, mammoth, nevado, niseko, nozawa, okaimeden, perisher, portillo, pucon, remarkables, ruapehu, rusutsu, shiga, shymbulak, tahoe, telluride, thredbo, vail, valdisere, verbier, yabuli, yongpyong, zermatt })) enter(id, all)
+for (const [id, all] of Object.entries({ home, wengen, stanton, whistler, valleys, mayrhofen, davos, donard, everest, k2, afriski, alta, aspen, breckenridge, buller, cardrona, castor, catedral, caviahue, chamonix, chapelco, chillan, coronet, corralco, cortina, fallscreek, furano, gulmarg, hakuba, hotham, hutt, jackson, kitz, lenas, mammoth, nevado, niseko, nozawa, okaimeden, parkcity, perisher, portillo, pucon, remarkables, ruapehu, rusutsu, shiga, shymbulak, tahoe, telluride, thredbo, vail, valdisere, verbier, yabuli, yongpyong, zermatt })) enter(id, all)

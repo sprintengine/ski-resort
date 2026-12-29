@@ -141,10 +141,11 @@ export function search(facts, trains, height, start, from, routes = [], walks = 
 export async function cutOff(facts, { trains, far, height, bring, start, routes = [] }) {
   const ways = new Map(),
     dots = facts.pieces.flatMap((p) => p.dots),
-    close = (o, list = dots) => list.filter((d) => hypot(d.x - o.x, d.z - o.z) < FIND + 10),
+    close = (o) => dots.filter((d) => hypot(d.x - o.x, d.z - o.z) < FIND + 10),
     best = facts.pieces.map(() => Infinity),
     got = { lifts: new Set(), places: new Set(), spots: new Set() },
-    came = (d) => best[d.piece.i] <= d.piece.dots.indexOf(d),
+    nth = new Map(facts.pieces.flatMap((p) => p.dots.map((d, k) => [d, k]))),
+    came = (d) => best[d.piece.i] <= nth.get(d),
     late = (p) => !(best[p.i] < 0.15 * p.dots.length || p.dots[best[p.i]]?.s < 60),
     round = async (o) => {
       for (const u of [-420, -140, 140, 420]) for (const v of [-420, -140, 140, 420]) await bring(o.x + u, o.z + v)
@@ -166,7 +167,7 @@ export async function cutOff(facts, { trains, far, height, bring, start, routes 
     for (const p of facts.pieces.filter(late)) {
       const [top] = p.dots
       await round(top)
-      if (!approaches(height, top, close(top, dots.filter((d) => d.piece !== p && came(d)))).length) continue
+      if (!approaches(height, top, close(top).filter((d) => d.piece !== p && came(d))).length) continue
       from(top)
       best[p.i] = 0
       on = true
