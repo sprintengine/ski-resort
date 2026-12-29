@@ -1,0 +1,25 @@
+{
+ "area": {
+  "name": "Cardrona",
+  "where": "Otago, New Zealand",
+  "globe": [
+   168.94,
+   -44.86
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "soho",
+  "peaks": [
+   { "name": "Mount Cardrona", "x": -535, "z": -1520 }
+  ],
+  "starts": [
+   { "id": "soho", "name": "Soho", "x": -103, "z": -957, "yaw": -1.57 },
+   { "id": "willows", "name": "Willows", "x": -59, "z": 853, "yaw": 0.81 },
+   { "id": "whitestar", "name": "Whitestar", "x": 8, "z": -47, "yaw": 1.73 },
+   { "id": "valley-view", "name": "Valley View", "x": 861, "z": 629, "yaw": 0.28 },
+   { "id": "cardrona-base", "name": "Cardrona base", "x": -1185, "z": -304, "yaw": 1.4 }
+  ]
+ },
+ "known": { "name": "Mount Cardrona", "height": 1936, "within": 7 }
+}

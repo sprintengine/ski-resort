@@ -1,0 +1,33 @@
+{
+ "area": {
+  "name": "Perisher",
+  "where": "New South Wales, Australia",
+  "globe": [
+   148.39,
+   -36.41
+  ],
+  "west": -3584,
+  "north": -3072,
+  "model": { "x": -3584, "z": -3072, "size": 6144, "wide": 7168 },
+  "summit": "mt-perisher",
+  "peaks": [
+   { "name": "Mt Perisher", "x": -1231, "z": 1556 },
+   { "name": "Back Perisher Mountain", "x": -742, "z": 425 },
+   { "name": "Blue Cow Mountain", "x": -511, "z": -1889 },
+   { "name": "The Paralyser", "x": -3451, "z": 2108 },
+   { "name": "Rocky Knob", "x": -197, "z": -164 }
+  ],
+  "starts": [
+   { "id": "mt-perisher", "name": "Mt Perisher", "x": -1192, "z": 1559, "yaw": 0.98 },
+   { "id": "ridge", "name": "Ridge", "x": -319, "z": -2003, "yaw": 2.22 },
+   { "id": "interceptor", "name": "Interceptor", "x": 14, "z": -258, "yaw": -2.48 },
+   { "id": "perisher", "name": "Perisher", "x": -621, "z": 578, "yaw": 1.47 },
+   { "id": "freedom", "name": "Freedom", "x": -1227, "z": -1559, "yaw": 3.12 },
+   { "id": "kaaten", "name": "Kaaten", "x": 2012, "z": -620, "yaw": 1.05 },
+   { "id": "perisher-base", "name": "Perisher base", "x": 684, "z": -1722, "yaw": 2.39 },
+   { "id": "guthega", "name": "Guthega", "x": -2175, "z": -1903, "yaw": 2.21 },
+   { "id": "perisher-valley", "name": "Perisher Valley", "x": 873, "z": 1058, "yaw": 0.87 }
+  ]
+ },
+ "known": { "name": "Mt Perisher", "height": 2054 }
+}

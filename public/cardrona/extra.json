@@ -1,0 +1,239 @@
+{
+ "herds": [
+  {
+   "kind": "chamois",
+   "x": 818,
+   "z": -898
+  },
+  {
+   "kind": "deer",
+   "x": 513,
+   "z": 740
+  },
+  {
+   "kind": "chamois",
+   "x": -1191,
+   "z": -757
+  },
+  {
+   "kind": "chamois",
+   "x": -551,
+   "z": 1490
+  },
+  {
+   "kind": "deer",
+   "x": 1532,
+   "z": 931
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Outer Limits",
+    "x": 1328,
+    "z": 1133
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Ridge Rider",
+    "x": 607,
+    "z": 415
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Pioneers",
+    "x": -473,
+    "z": -622
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Skyline",
+    "x": -184,
+    "z": 583
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Gecko's Chase",
+    "x": 190,
+    "z": 1362
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Paradise",
+    "x": 228,
+    "z": -796
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Weston's Trail",
+    "x": -206,
+    "z": 32
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Big Willow's",
+    "x": -449,
+    "z": 1508
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Road to Nowhere",
+    "x": 643,
+    "z": -232
+   }
+  ],
+  "without": [
+   "Anderson@-530,-1448"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mount Cardrona"
+   },
+   "draw": "eiger",
+   "text": "Mount Cardrona"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mount Cardrona",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mount Cardrona in the evening sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [],
+ "peaks": [
+  {
+   "id": "Mount Cardrona",
+   "name": "Mount Cardrona",
+   "tall": 400
+  }
+ ]
+}
