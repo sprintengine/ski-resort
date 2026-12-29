@@ -434,7 +434,7 @@ export const tally = ({ flip, spin, off, held, kind }) => ({
   held: held.filter((h) => h.time > LONG).map((h) => ({ ...h })),
 })
 // The parts that a jump is made of, in words. A slanted trick is named by all of its half turns together, as skiers do.
-export function partsOf({ flips, halves, off, held, kind = 'ski' }) {
+export function partsOf({ flips, halves, off, held, rail, kind = 'ski' }) {
   const f = Math.abs(flips),
     h = Math.abs(halves),
     words = []
@@ -444,12 +444,13 @@ export function partsOf({ flips, halves, off, held, kind = 'ski' }) {
     if (f) words.push(times(f, flips > 0 ? WORDS.back : WORDS.front))
     if (h) words.push(fill(halves > 0 ? WORDS.left : WORDS.right, { n: h * 180 }))
   }
+  if (rail) words.push(fill(rail.across ? TRICKS.rails.across : TRICKS.rails.along, { thing: TRICKS.rails.things[rail.kind] }))
   for (const { shape } of held) words.push(SHAPES_OF[kind][shape].name.toLowerCase())
   return words.map(upper)
 }
 export const nameOf = (made) => {
   const parts = partsOf(made),
-    only = parts.length === 1 && !made.flips && !made.halves && SHAPES_OF[made.kind || 'ski'][made.held[0].shape]
+    only = parts.length === 1 && !made.flips && !made.halves && !made.rail && SHAPES_OF[made.kind || 'ski'][made.held[0].shape]
   return only && only.how === 'grab' && !only.name.endsWith('grab') ? fill(TRICKS.grab, { name: only.name }) : upper(parts.join(' + ').toLowerCase())
 }
 // How many tricks went into one jump, and so how many times over it counts: every flip, the spin, and each thing that was held.
@@ -461,7 +462,9 @@ export function worth(made) {
     h = Math.abs(made.halves),
     turns = f * (made.flips < 0 ? 120 : 100) + h * (20 + 10 * h),
     held = made.held.reduce((sum, { shape, time }) => sum + SHAPES_OF[made.kind || 'ski'][shape].base + 30 * Math.min(2, time), 0)
-  return Math.round(((turns * (f && h && made.off ? 1.3 : 1) + held) * timesOf(made)) / 5) * 5
+  // Skis that lie across a rail are worth more than skis that run along it.
+  const rail = made.rail ? made.rail.long * (made.rail.across ? 8 : 5) : 0
+  return Math.round(((turns * (f && h && made.off ? 1.3 : 1) + held + rail) * timesOf(made)) / 5) * 5
 }
 
 // The list for the players, as data, so that a page can show it. `pad` is what is written on the buttons of the pad in use.

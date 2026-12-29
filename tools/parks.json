@@ -1,0 +1,57 @@
+{
+  "davos": [
+    {"name": "Jatz Snow Park", "lines": [
+      {"from": [765, 6322], "to": [492, 6230], "put": "M@48 L@118 XL@212", "hard": "red"},
+      {"from": [728, 6329], "to": [490, 6264], "put": "S box+rail S kink rainbow", "hard": "blue"}
+    ]},
+    {"name": "Bolgen Halfpipe", "lines": [
+      {"from": [-1226, 3886], "to": [-1306, 3838], "pipe": 3.5, "hard": "red"}
+    ]}
+  ],
+  "stanton": [
+    {"name": "Rendl Snow Park", "lines": [
+      {"from": [4880, 3927], "to": [4612, 4010], "put": "M@56 L@138 M@230", "hard": "red"},
+      {"from": [4872, 3961], "to": [4668, 4025], "put": "box+rail S kink+down rainbow", "hard": "blue"}
+    ]}
+  ],
+  "mayrhofen": [
+    {"name": "Penken Snow Park", "lines": [
+      {"from": [-10, -1090], "to": [178, -745], "put": "L L XL XL", "hard": "black"},
+      {"from": [-32, -1085], "to": [110, -825], "put": "M M L", "hard": "red"},
+      {"from": [38, -1045], "to": [205, -738], "put": "box+rail kink+down S rainbow floor+rail", "hard": "blue"}
+    ]}
+  ],
+  "whistler": [
+    {"name": "Blackcomb Snow Park", "lines": [
+      {"from": [1645, -2057], "to": [1360, -2160], "put": "L XL XL", "hard": "black"}
+    ]},
+    {"name": "Blackcomb Halfpipe", "lines": [
+      {"from": [1294, -2326], "to": [1240, -2460], "pipe": 5, "hard": "black"}
+    ]},
+    {"name": "Whistler Beginner Park", "lines": [
+      {"from": [-908, 930], "to": [-908, 768], "put": "S box floor S", "hard": "blue"}
+    ]}
+  ],
+  "valleys": [
+    {"name": "Val Thorens Snow Park", "lines": [
+      {"from": [-960, 6760], "to": [-1400, 6440], "put": "M L L XL XL", "hard": "red"},
+      {"from": [-990, 6763], "to": [-1290, 6545], "put": "S box+rail S kink+down rainbow", "hard": "blue"}
+    ]},
+    {"name": "Mottaret Snow Park", "lines": [
+      {"from": [-655, -625], "to": [-600, -880], "put": "M M M", "hard": "red"},
+      {"from": [-606, -900], "to": [-600, -1100], "put": "box+rail S kink rainbow", "hard": "blue"}
+    ]},
+    {"name": "Courchevel Snow Park", "lines": [
+      {"from": [2694, -6595], "to": [2910, -6857], "put": "S M M M", "hard": "blue"}
+    ]},
+    {"name": "Les Menuires Snow Park", "lines": [
+      {"from": [-1640, 1215], "to": [-1818, 1215], "put": "S box M", "hard": "blue"}
+    ]}
+  ],
+  "wengen": [
+    {"name": "Mürren Snow Park", "lines": [
+      {"from": [-5954, 464], "to": [-5908, 604], "put": "M L", "hard": "red"},
+      {"from": [-5936, 450], "to": [-5899, 562], "put": "S rail", "hard": "blue"}
+    ]}
+  ]
+}

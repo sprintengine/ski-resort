@@ -14,7 +14,7 @@ const SEEN = 600 // metres
 const FLAG = 1.4, // how much bigger than a real one a flag is
   GROWS = 32 // metres. The next gate may be 400 m off, so from here on its flags grow, and look as big as they do at this distance
 // A board on two posts, `wide` and `tall`, whose lower edge is 1.5 m up. The posts go deep, because the ground may fall away.
-function board(wide, tall, colour, frame = PLANK) {
+export function board(wide, tall, colour, frame = PLANK) {
   const up = 1.5,
     W = wide / 2,
     out = []
@@ -30,9 +30,9 @@ function board(wide, tall, colour, frame = PLANK) {
   out.push(pillow(wide + 0.1, 0.2, 0.34, SNOW, 0.45).translate(0, up + tall + 0.1, 0.02))
   return model(out, 0.4, 0.08, 2)
 }
-const paper = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
+export const paper = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
 // Letters as big as they can be in the room that they have.
-function fit(g, text, x, y, room, size, weight = 700) {
+export function fit(g, text, x, y, room, size, weight = 700) {
   g.font = `${weight} ${size}px ${FONT}`
   const wide = g.measureText(text).width
   if (wide > room) g.font = `${weight} ${Math.floor((size * room) / wide)}px ${FONT}`
@@ -48,13 +48,13 @@ function stand(world, parts, x, z, a) {
   return o
 }
 // The words face those who come down the hill, who look the way that `a` points.
-function words(canvas, w, h, up) {
+export function words(canvas, w, h, up) {
   const o = poster(canvas, w, h)
   o.position.set(0, up, -0.09)
   o.rotation.y = Math.PI
   return o
 }
-const fresh = (o) => (o.material.uniforms.map.value.needsUpdate = true)
+export const fresh = (o) => (o.material.uniforms.map.value.needsUpdate = true)
 
 const WIDE = 3.5,
   TALL = 1.75,

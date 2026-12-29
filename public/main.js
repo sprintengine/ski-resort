@@ -85,6 +85,7 @@ import { use } from './use.js'
 import { COURSES, TRAPS } from './courses.js'
 import { clockOf } from './course.js'
 import { gates } from './gates.js'
+import { parkland } from './parkland.js'
 import { nth, racing } from './race.js'
 import { crier, feats } from './feats.js'
 import { ledger, value } from './ledger.js'
@@ -904,6 +905,7 @@ function heard(what, how, cause) {
     puff(me.p, v.multiplyScalar(0.5), 26, 4)
     tread(0.6)
   } else if (what === 'whirl') whoosh()
+  else if (what === 'grind') how ? clatter(0.35) : tread(0.5)
   else if (what === 'trick') {
     score.trick(how, cause)
     if (cause.flips && cause.landing !== 'crash') deeds.deed('flip')
@@ -2811,6 +2813,7 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
     return b && clockOf(b.v)
   },
   stage = await gates(scene, world, { courses, traps }, bestOf, breathe),
+  park = parkland(scene, world),
   race = racing(area().id, courses, stage, {
     me,
     records: book,
@@ -3283,7 +3286,7 @@ function frame(now) {
     // On foot as far as the lift, but not on the way into the queue and on the way off, which is much faster than anybody walks.
     look.walk += ((queues && queues.mode !== 'glide' && queues.mode !== 'off' ? 1 : 0) - look.walk) * ease(6, dt)
     look.crouch += (crouch - look.crouch) * ease(13, dt)
-    look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
+    look.lift += ((me.air && !me.rail && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
     holds(look, me.trick?.shape || 0, dt)
     look.slant += (slant(me.trick) - look.slant) * ease(12, dt)
     look.roll += 0.1 * me.wobble * Math.sin(me.time * 13) * dt * 60
@@ -3302,7 +3305,7 @@ function frame(now) {
       grip: look.grip,
       crouch: look.crouch,
       lean: look.lean,
-      air: me.air ? 1 : 0,
+      air: me.air && !me.rail ? 1 : 0,
       spread: me.fakie ? -me.plough : me.plough, // backwards the tails are together
       brake: look.brake,
       sprint: me.sprint * me.poling, // whoever is as fast as they can be sits down on their sledge
@@ -3348,6 +3351,7 @@ function frame(now) {
   balls.show(dt)
   report(now)
   stage.show(cam.position, now)
+  park.show(cam.position, now)
   race.show()
   feat.show(now)
   news.show(now, race.told)
@@ -3646,12 +3650,14 @@ $('#c').addEventListener('webglcontextrestored', async () => {
     world.forget()
     around?.again()
     stage.again()
+    park.again()
     // Somebody may be on their way already, and two at a time would each wait for ground that the other one has given up.
     while (travelling) await rest()
     await travel(here().x, here().z)
   } else {
     await atHome()
     stage.again()
+    park.again()
     await paint.develop(gl, rest)
   }
   redraw()

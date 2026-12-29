@@ -2,6 +2,7 @@
 // size that wrap round, so that a piece of ground that comes into the square takes the place of the one that has left it, and
 // nothing ever has to be moved or made bigger. Beyond the square lies the coarse map of the far mountains, and the one gives way
 // to the other over a whole piece, so that there is never a step or a hole.
+import { open as parksOf } from './parks.js'
 import { take } from './ahead.js'
 import { area } from './areas.js'
 import { coarse } from './maps.js'
@@ -115,6 +116,7 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
   }
   const world = {
     ...things,
+    parks: about.parks?.length ? parksOf(about.parks) : null,
     about,
     far,
     corners,

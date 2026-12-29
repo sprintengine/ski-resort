@@ -345,6 +345,16 @@ If you land backwards, you ski on backwards. You steer as you always do, and loo
 trick button, to turn round to the front again, or from the front to the back. You cannot push yourself along backwards, and when you get slow
 you come round to the front by yourself.
 
+### Snow parks
+
+Davos, St. Anton, Mayrhofen, Whistler, the Three Valleys and Mürren have snow parks where the real ones are. They are on the map under their names, and a sign at the top of each says what is in it.
+
+- **Jumps**: ski straight at the red flags. They throw you up by themselves, and a hop at the blue line takes you higher. Land beyond the second blue line.
+- **Rails and boxes**: ski up the little ramp, or land on one from the air. Steer to lay your skis across it, and steer back to straighten them. Let go of space to hop off.
+- **Halfpipes**: ski up a wall at an angle, and you come down onto it again facing back into the pipe. Let go of space on the way up to go higher.
+
+Skiing into the side of a rail at speed is a fall.
+
 The menu has the whole list, with the keys that you have chosen. A board and a sledge have grabs and shapes of their own, on the same
 keys, and the menu shows those of what you ride.
 
@@ -499,6 +509,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/ball.js` is how a snowball is aimed and flies, and `public/snowballs.js` puts it in your hand and draws it, the ring and the dot.
 - `public/tow.js` makes the track under a drag lift firm and level, with ramps where it would be too steep, and `grooves` in `paint.js` draws what skis have worn into it.
 - `public/yards.js` says where the snow is combed besides the runs: round the lifts and stations, and on the ways between lifts that `tools/links.js` finds.
+- `public/parks.js` knows the snow parks: how their jumps and halfpipes are built into the snow, where the lips and rails are, and who is on them. `tools/parks.js` lays them out from the list in `tools/parks.json`, and `public/parkland.js` draws the rails, boxes, flags and signs. `onRail` in `public/ski.js` is how a slide goes.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
 - `public/worn.js` lists the tracks that the whole day leaves on the runs and round the lifts, and `public/wear.js` draws them into three small pictures of the ground, which `fresco.js` looks at.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:

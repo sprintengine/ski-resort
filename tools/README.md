@@ -35,7 +35,21 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
 10. **Choose the places to start**, and the timed runs and speed traps in `tools/courses.js`, which go by the place of a run in the list of
    `area.json`. Then run `node tools/courses.js` and `node tools/facts.js`.
 11. **Give it people and things to find**: `people.js`, `jobs.js`, `hidden.js`, `challenges.js` and `HERDS` in `wildlife.js`, all in `public`.
-12. **Check the area**, as below.
+12. **Build its snow parks**, if the real place has any, with `node tools/parks.js <area>`. See [Snow parks](#snow-parks). It has to be done again after every time that the area has been made.
+13. **Check the area**, as below.
+
+## Snow parks
+
+`parks.json` in this folder lists the parks of every area, and `node tools/parks.js <area>` makes `public/<area>/parks.json` from it. An area without a park has no entry and no file. To add one:
+
+1. Find out where the real park is and what is in it. OpenStreetMap often has its outline, as `piste:type=snow_park`, and the page of the resort says the rest.
+   Jumps that are built of earth show in the heights as mounds of 1 to 4 m in a row.
+2. Add it to the list with its `name`, without any sponsor, and its `lines`. A line goes straight down the hill `from` one place `to` another, in the metres of the game: x to the
+   east and z to the south. `hard` is its colour, and `put` names what stands on it, from the top: `S`, `M`, `L` and `XL` are jumps, and `box`, `floor`, `kink`, `rail`,
+   `down` and `rainbow` are things to slide on. With a `+` between them they stand side by side. `L@118` puts the lip of a jump 118 m down the line, where the real mound is. For a
+   halfpipe there is `pipe` instead, which is the height of its walls in metres.
+3. Run the tool. It says how steep each line is and what is in the way: a house or a pylon, a run, or too little room. 10 to 18 degrees are good. Move the line until nothing stands on it.
+4. Add `test/parks-<area>.test.js`, which is three lines like the others. It skis down every line, over every jump, along every rail and through every halfpipe.
 
 ## What usually needs a hand
 
