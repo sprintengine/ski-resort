@@ -1767,12 +1767,19 @@ function onFoot(f, p, last, dt, gear = 0) {
   f.foot = mix(f.foot ?? 1, glides ? 0 : 1, 0.12)
   return { crouch: 0.08, walk: f.foot, pole: f.push, stride: f.steps, carry: gear }
 }
-// Somebody who has taken off what they ride, or is about to: `foot` is how much of it is in their hands. They stand upright, however steep it is.
-function strolls(o, p, n, yaw, { foot, stride, pole, speed }) {
-  const up = smooth(0.55, 1, foot),
-    [ahead, left] = slopes([n.x, n.y, n.z], yaw)
-  stand(o, p, n.lerp(V(0, 1, 0), up).normalize(), yaw)
-  o.pose({ crouch: 0.1, carry: foot, stride, pole, ground: { ahead: ahead * up, left: left * up, long: gait(ahead, speed) } })
+// Somebody who has taken off what they ride, or is about to: `foot` is how much of it is in their hands. They are upright, however steep it is.
+// `plumb` is how upright they were on their skis, which across a hill is never less than 0.8.
+function strolls(o, p, n, yaw, { foot, stride, pole, speed, plumb }) {
+  const [ahead, left] = slopes([n.x, n.y, n.z], yaw)
+  stand(o, p, V(0, 1, 0), yaw)
+  o.pose({ crouch: 0.1, carry: foot, stride, pole, plumb: mix(Math.max(0.8, plumb), 1, smooth(0, 0.1, foot)), ground: { ahead, left, long: gait(ahead, speed) } })
+}
+// Whoever stands still on their skis is upright too, and not square to the snow. Across the hill their `roll` sees to that already, so then only
+// what goes up or down in front of them is left.
+function plumbed(n, yaw, plumb, rolled = true) {
+  if (plumb < 0.01) return
+  const [ahead, left] = slopes([n.x, n.y, n.z], yaw)
+  return { plumb, ground: { ahead, left: rolled ? 0 : left } }
 }
 // How fast a friend goes who has come this far since the last picture. Whoever was put elsewhere, or whose reports were held up for a
 // moment, has not skied there, and must not run into anybody with that speed.
@@ -1819,14 +1826,15 @@ function showFriends(now, dt) {
       f.sink += ((flags & (AIR | QUEUE) || chair ? 0 : sunk(deepAt(world, x, z), flags & FOOT ? 0 : f.v.length()) * (flags & FOOT ? 0.6 : 1)) - f.sink) * ease(5, dt)
       // Everybody takes as long for it, so it is enough to know that they do.
       f.gear = clamp((f.gear || 0) + (flags & FOOT ? dt : -dt) / W.GEAR, 0, 1)
-      if (f.gear && !chair) strolls(f.o, p.clone().add(V(0, -f.sink, 0)), V(...world.normal(x, z)), yaw, { foot: f.gear, stride, pole: flags & FOOT ? pole : 0, speed: f.v.length() })
+      f.still = mix(f.still ?? 1, flags & (AIR | QUEUE | TRICK) || pole > 0.3 ? 0 : 1 - smooth(0.2, 0.9, f.v.length()), ease(3, dt))
+      if (f.gear && !chair) strolls(f.o, p.clone().add(V(0, -f.sink, 0)), V(...world.normal(x, z)), yaw, { foot: f.gear, stride, pole: flags & FOOT ? pole : 0, speed: f.v.length(), plumb: f.still })
       else if (chair) {
         f.o.position.copy(p)
         f.o.rotation.set(0, Math.PI, 0)
         f.o.pose({ sit: place.sit })
       } else if (flags & PHOTO) {
         stand(f.o, p, V(...world.normal(x, z)), yaw)
-        f.o.pose({ crouch: 0.08 })
+        f.o.pose({ crouch: 0.08, ...plumbed(V(...world.normal(x, z)), yaw, 1, false) })
       } else {
         stand(
           f.o,
@@ -1854,6 +1862,7 @@ function showFriends(now, dt) {
                 time: now / 1000,
                 ...f.look,
                 pace: flags & LEFT ? pole : flags & RIGHT ? -pole : 0,
+                ...plumbed(V(...world.normal(x, z)), yaw, f.still),
                 skid: f.skid,
                 spread: back ? -f.spread : f.spread,
                 reach: f.reach,
@@ -3685,7 +3694,7 @@ function frame(now) {
       // What is left over between two steps counts here too. A spin is in the way that the skis point already.
       me.trick ? { flip: me.trick.flip.at + me.trick.flip.rate * acc } : undefined,
     )
-    if (walks(me)) strolls(hero, shown().add(V(0, -me.sink, 0)), lying(), pointed(), { foot: me.foot, stride: me.stride, pole: me.poling, speed })
+    if (walks(me)) strolls(hero, shown().add(V(0, -me.sink, 0)), lying(), pointed(), { foot: me.foot, stride: me.stride, pole: me.poling, speed, plumb: look.idle })
     else hero.pose({
       arm: me.trick || look.grab > 0.02 ? undefined : balls.arm(),
       reach: look.reach,
@@ -3713,6 +3722,7 @@ function frame(now) {
       plants: hero.kind === 'ski' ? planted : undefined,
       pace: me.pace,
       stride: me.stride,
+      ...(queues || me.rail ? null : plumbed(lying(), pointed(), look.idle)),
     })
   }
   // Whoever is carried off the lift, or knocked over, needs both hands.
