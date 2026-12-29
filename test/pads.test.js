@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { labels, nextRow, pushes, read, stick, toward, way } from '../public/pads.js'
+import { spot } from '../public/earth.js'
+import { labels, nextRow, pushes, read, rolled, stick, toward, way } from '../public/pads.js'
 import { steer } from '../public/touch.js'
 
 const made = (axes, down = [], mapping = 'standard') => ({
@@ -77,6 +78,19 @@ test('the stick goes to the nearest button that way', () => {
   assert.equal(toward(all[0], all, 0, 1), 3)
   assert.equal(toward(all[2], all, 1, 0), -1, 'and stays where it is at the edge')
   assert.equal(toward([650, 340], [[650, 340], [387, 297], [253, 340]], -1, 0), 2, 'along a row, past what lies over it')
+})
+test('the earth goes the way that the stick is pushed', () => {
+  // Where the place that you look at now is once the globe has turned a little, to the right and up as you see it.
+  const seen = (x, y) => {
+    const { lon, lat } = rolled(x, y)
+    return spot(-lon, -lat).slice(0, 2).map((v) => Math.sign(Math.round(v * 1e6)) || 0)
+  }
+  assert.deepEqual(seen(-1, 0), [-1, 0], 'left')
+  assert.deepEqual(seen(1, 0), [1, 0], 'right')
+  assert.deepEqual(seen(0, 1), [0, -1], 'down')
+  assert.deepEqual(seen(0, -1), [0, 1], 'up')
+  assert.deepEqual(seen(0, 0), [0, 0])
+  assert.ok(rolled(0.5, 0).lon === -0.25 && rolled(1, 1).lat <= 1, 'a small push is a slow one')
 })
 test('up and down in the menu goes through every row, however wide the buttons are', () => {
   // The menu while you ski, as [left, top, width, height] in a window of 1280 by 720: names on the left, then two columns, then a row.
