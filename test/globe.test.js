@@ -18,7 +18,7 @@ test('every mountain has its place on the globe, on a fine map', () => {
   for (const { id, globe } of AREAS) {
     assert.ok(globe?.length === 2, id)
     assert.ok(Object.values(fine).some((m) => inside(globe, m)), `${id} is on a fine map`)
-    assert.ok(places[id].high > 1500 && places[id].high < 4900, `${id} is as high as a mountain`)
+    assert.ok(places[id].high > 1500 && places[id].high < 7000, `${id} is as high as a mountain`)
     assert.equal(places[id].land, 1, id)
   }
   // Two of them on one spot could not be told apart.

@@ -117,7 +117,7 @@ export function railway({ stations: named = [], lines: pieces = [] } = {}, groun
     .filter((s) => s.name)
     .map((s) => {
       const stops = lines.map((line, i) => ({ line: i, ...line.nearest(s.x, s.z) })).filter((q) => q.off < BESIDE)
-      return { name: s.name, at: [s.x, s.z], stops }
+      return { name: s.name, at: [s.x, s.z], face: s.face, stops }
     })
     .filter((s) => s.stops.length)
   // Between each station and the next on a line, one train goes to and fro.
@@ -165,7 +165,8 @@ export function railway({ stations: named = [], lines: pieces = [] } = {}, groun
         )
       return max(...ys) - min(...ys) + (track ? 1e3 : 0)
     })
-    const side = rough[0] <= rough[1] + 0.5 ? 1 : -1
+    // `face` is a place that it has to look at, where only one side leads to the snow. `frame` puts what is beside the track at -fz, fx.
+    const side = s.face ? ((s.face[0] - x) * -fz + (s.face[1] - z) * fx > 0 ? 1 : -1) : rough[0] <= rough[1] + 0.5 ? 1 : -1
     Object.assign(s, {
       ...{ i, line: stop.line, d: stop.d, x, z, side, fx: fx * side, fz: fz * side },
       reach: stations.flatMap((_, k) =>

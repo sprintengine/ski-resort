@@ -1,7 +1,8 @@
 // What no map shows: the spots on each mountain that somebody has to find, where an easel stands with a small picture on it. `without` is
 // what cannot be got to with lifts, trains and skis, by its name in explore.js, so that nobody is asked for it. test/explore.test.js looks
-// for the way to all of that again, and says what has changed when this is no longer true.
-import { SPOTS } from './text.js'
+// for the way to all of that again, and says what has changed when this is no longer true. Some of them are at the landmarks of landmarks.js,
+// and those have a `fact`.
+import { FACTS, SPOTS } from './text.js'
 
 const LIST = {
   home: {
@@ -29,6 +30,8 @@ const LIST = {
       { id: 'lauberhorn', x: -1468, z: -2248 },
       { id: 'brandegg', x: 3808, z: -4068 },
       { id: 'fallbodenhubel', x: -53, z: -838 },
+      { id: 'crown', x: -1911, z: -4296 },
+      { id: 'lunn', x: -5357, z: 997 },
     ],
     without: [
       'lift:-5540:-5330',
@@ -37,8 +40,6 @@ const LIST = {
       'lift:5540:-6330',
       '20 Bort-Chapf@5784,-6872',
       'Bodmi@5548,-6330',
-      '-@1716,2652',
-      '-@1721,2660',
       '-@-10721,-6623',
     ],
   },
@@ -56,6 +57,7 @@ const LIST = {
       { id: 'zurs', x: -3175, z: -3152 },
       { id: 'seekopf', x: -4900, z: -3894 },
       { id: 'madloch', x: -6430, z: -4006 },
+      { id: 'schneider', x: -3531, z: 211 },
     ],
     without: [],
   },
@@ -74,6 +76,7 @@ const LIST = {
       { id: 'wood', x: -300, z: -3300 },
       { id: 'knoll', x: -676, z: -3748 },
       { id: 'between', x: -1292, z: -3642 },
+      { id: 'inukshuk', x: -1934, z: 2291 },
     ],
     without: [],
   },
@@ -92,6 +95,8 @@ const LIST = {
       { id: 'chambre', x: -658, z: 2596 },
       { id: 'snows', x: -510, z: 4391 },
       { id: 'rosael', x: -1238, z: 7924 },
+      { id: 'flame', x: -4166, z: 71 },
+      { id: 'jumps', x: 2376, z: -10316 },
     ],
     // These three begin above every other run and lift, so nobody can ski the whole of them.
     without: ['97 Lac Noir@-6615,3098', 'Creux Noirs@1953,-3871', 'Ibex@-832,-439'],
@@ -129,6 +134,7 @@ const LIST = {
       { id: 'spina', x: -4229, z: 9161 },
       { id: 'klosters', x: 3080, z: -5153 },
       { id: 'schlappin', x: 4366, z: -9676 },
+      { id: 'spire', x: -1431, z: 3458 },
     ],
     // Five runs begin above every lift, one on the way over from the next valley and four on the ridge beside the Strelapass. The others are
     // in the woods round Serneus and Conters, from where nothing goes back up.
@@ -147,13 +153,47 @@ const LIST = {
       { id: 'crossone', x: 2348, z: -355 },
       { id: 'bridge', x: 4395, z: -216 },
       { id: 'shore', x: 4440, z: -700 },
+      { id: 'great-cairn', x: 1352, z: -742 },
+      { id: 'lesser-cairn', x: 1536, z: -845 },
+      { id: 'tower', x: 73, z: -1547 },
+      { id: 'ice-house', x: 2146, z: -2525 },
+    ],
+    without: [],
+  },
+  everest: {
+    spots: [
+      { id: 'balcony', x: 4609, z: 220 },
+      { id: 'step', x: 4521, z: -807 },
+      { id: 'geneva', x: 4275, z: 1206 },
+      { id: 'rongbuk', x: 2187, z: -3287 },
+      { id: 'lake', x: -5221, z: 231 },
+      { id: 'changri', x: -6402, z: -2650 },
+      { id: 'nup', x: 1147, z: 4414 },
+      { id: 'lhotse', x: 3115, z: 5190 },
+      { id: 'kongma', x: -3843, z: 5796 },
+      { id: 'lingtren', x: -3783, z: -3979 },
+    ],
+    without: [],
+  },
+  k2: {
+    spots: [
+      { id: 'west', x: -4367, z: -2594 },
+      { id: 'filippi', x: -3529, z: -938 },
+      { id: 'head', x: 4988, z: -6172 },
+      { id: 'north', x: -3722, z: -6316 },
+      { id: 'cirque', x: 4090, z: 1058 },
+      { id: 'falchan', x: 5313, z: 5676 },
+      { id: 'col', x: 3221, z: 3696 },
+      { id: 'angel', x: -3440, z: 1290 },
+      { id: 'savoia', x: -5349, z: 2902 },
+      { id: 'spur', x: 363, z: -1052 },
     ],
     without: [],
   },
 }
-// With their names, which are in text.js.
+// With their names and what there is to say about them, which are in text.js.
 export const HIDDEN = Object.fromEntries(
-  Object.entries(LIST).map(([area, { spots, without }]) => [area, { spots: spots.map((s) => ({ ...s, name: SPOTS[area][s.id] })), without }]),
+  Object.entries(LIST).map(([area, { spots, without }]) => [area, { spots: spots.map((s) => ({ ...s, name: SPOTS[area][s.id], fact: FACTS[area]?.[s.id] })), without }]),
 )
 // What the file of a mountain says about its own, see local.js.
 export const enter = (id, { hidden }) => hidden && (HIDDEN[id] = { spots: hidden.spots, without: hidden.without || [] })

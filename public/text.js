@@ -364,6 +364,10 @@ export const GLOBE = {
     snowy: 'Australian Alps',
     southern: 'Southern Alps',
   },
+  kinds: 'What kind of mountain', // read out by screen readers, for the two buttons below
+  groups: { resorts: 'Ski resorts', wild: 'Helicopter mountains' },
+  // Shown for a moment after you press one of the two buttons.
+  about: { resorts: 'Mountains with lifts, trains and marked runs.', wild: 'No lifts and no runs. A helicopter takes you up, and you ski off-piste.' },
   places: '{n} places in {countries} and {last}',
   oneLand: '{n} places in {last}',
   only: '{n} places', // in Japan, which says so already
@@ -430,6 +434,7 @@ export const HINTS = {
   cliffSign: 'Cliff', // on a sign
   cliff: 'You fell off a cliff',
   sea: 'You fell into {sea}',
+  crevasse: 'You fell into a crevasse.',
   edge: 'You fell because your skis were sideways when you landed. Point them the way you are going.',
   ice: 'Ice is slippery. Turn gently, or wait until you are past it.',
   rock: 'You can’t ski on bare rock',
@@ -580,6 +585,12 @@ export const TRICKS = {
   more: '{n} × {trick}', // for more flips than that
   words: { back: 'back flip', front: 'front flip', left: 'left {n}', right: 'right {n}', misty: 'misty {n}', rodeo: 'rodeo {n}', cork: 'cork {n}' },
   grab: '{name} grab',
+  // What somebody slides along in a snow park.
+  rails: {
+    along: '{thing} slide',
+    across: 'sideways {thing} slide',
+    things: { box: 'box', floor: 'wide box', kink: 'bent box', rail: 'rail', down: 'bent rail', rainbow: 'rainbow box' },
+  },
 
   // What is on the screen while you do them.
   clean: 'Clean landing',
@@ -673,6 +684,12 @@ export const TRICKS = {
 }
 
 /* ---------- timed runs and records ---------- */
+// On the sign at the top of a snow park, for one of them and for more.
+export const PARKS = {
+  jumps: ['{n} jump', '{n} jumps'],
+  jibs: ['{n} rail or box', '{n} rails and boxes'],
+  pipes: ['Halfpipe', '{n} halfpipes'],
+}
 export const RACE = {
   best: 'Best {time}',
   noBest: 'No best time yet',
@@ -789,6 +806,7 @@ export const EXPLORE = {
   topOf: 'The top of {lift}.',
   summit: ['You reached a new summit', 'Added to your map'],
   spot: ['You found a hidden spot', '{n} of {of} hidden spots found'],
+  landmark: 'You found hidden spot {n} of {of}', // above the name, where a line about a landmark stands below it
   foot: ['You found a new lift', 'Ride it to the top to unlock a new starting point'],
   ride: ['You rode a new lift', 'Added to your map'],
   run: ['Run completed', '{far}, added to your map'],
@@ -1575,6 +1593,38 @@ export const PHOTOS = {
     deer: ['A deer', 'They live lower down, beside the Glen River and the Bloody Bridge River. Zoom in, because they run away if you get close.'],
     lights: ['Newcastle at night', 'The lights come on after sunset.'],
   },
+  everest: {
+    everest: ['Mount Everest', 'It is the highest mountain in the world. You can see it from Lhotse, Changtse and Kala Patthar.'],
+    'everest-dawn': ['Mount Everest in the early morning'],
+    'everest-evening': ['Mount Everest in the evening sun', 'Take the photo from Kala Patthar.'],
+    'everest-kala': ['Mount Everest from Kala Patthar', 'Fly to Kala Patthar and look east.'],
+    lhotse: ['Lhotse', 'It is south of the South Col, and the fourth highest mountain in the world.'],
+    nuptse: ['Nuptse', 'It stands on the south side of the Western Cwm.'],
+    changtse: ['Changtse', 'It is in the north, behind the North Col.'],
+    pumori: ['Pumori', 'It is in the west, above Everest Base Camp.'],
+    'pumori-evening': ['Pumori in the evening sun'],
+    both: ['Everest and Lhotse in one picture', 'Try it from Kala Patthar, or from the Western Cwm.'],
+    dawn: ['The sunrise', 'Fly up to a summit before the sun comes up.'],
+    heli: ['The helicopter', 'Take the photo quickly after it has dropped you off.'],
+    'heli-evening': ['The helicopter in the evening sun'],
+    lights: ['Gorak Shep at night', 'It is the small village below Kala Patthar. The lights come on after sunset.'],
+  },
+  k2: {
+    k2: ['K2', 'It is the second highest mountain in the world. You can see it from Broad Peak and from the glacier.'],
+    'k2-dawn': ['K2 in the early morning'],
+    'k2-evening': ['K2 in the evening sun'],
+    'k2-broad': ['K2 from Broad Peak', 'Fly to the summit of Broad Peak and look north-west.'],
+    broad: ['Broad Peak', 'It is on the other side of the Godwin-Austen Glacier from K2.'],
+    'broad-evening': ['Broad Peak in the evening sun'],
+    'broad-north': ['Broad Peak North', 'It is the lower summit at the north end of Broad Peak.'],
+    angelus: ['The Angelus', 'It is the sharp mountain in the south-west of K2.'],
+    both: ['K2 and the Angelus in one picture', 'Try it from the glacier near K2 Base Camp, or from Broad Peak.'],
+    dawn: ['The sunrise', 'Fly up to a summit before the sun comes up.'],
+    heli: ['The helicopter', 'Take the photo quickly after it has dropped you off.'],
+    'heli-evening': ['The helicopter in the evening sun'],
+    ibex: ['An ibex', 'They live low down, beside the glacier. Zoom in, because they run away if you get close.'],
+    'ibex-dawn': ['An ibex in the early morning', 'Look beside the glacier before 9:15.'],
+  },
 }
 
 /* ---------- the hidden spots ---------- */
@@ -1588,7 +1638,7 @@ export const SPOTS = {
     'last-house': 'The last house',
   },
   wengen: {
-    lookout: 'The Schilthorn lookout',
+    lookout: 'Piz Gloria',
     lodge: 'The lodge at Birg',
     schilthoren: 'Chlys Schilthoren',
     seewlifura: 'Seewlifura',
@@ -1601,6 +1651,8 @@ export const SPOTS = {
     lauberhorn: 'The summit of the Lauberhorn',
     brandegg: 'The hill above Brandegg',
     fallbodenhubel: 'Fallbodenhubel',
+    crown: 'The crown on the Männlichen',
+    lunn: 'Sir Arnold Lunn’s stone',
   },
   stanton: {
     schindlergrat: 'The old top station of the Schindlergrat',
@@ -1615,6 +1667,7 @@ export const SPOTS = {
     zurs: 'The church of Zürs',
     seekopf: 'Seekopf',
     madloch: 'Madlochjoch',
+    schneider: 'Hannes Schneider in bronze',
   },
   whistler: {
     summit: 'The summit of Whistler Mountain',
@@ -1630,6 +1683,7 @@ export const SPOTS = {
     wood: 'The forest above the villages',
     knoll: 'The hill above the Upper Village',
     between: 'The hill between the two villages',
+    inukshuk: 'The stone figure on the peak',
   },
   valleys: {
     'saint-martin': 'The church of Saint-Martin',
@@ -1645,6 +1699,8 @@ export const SPOTS = {
     chambre: 'Col de la Chambre',
     snows: 'Our Lady of the Snows in Val Thorens',
     rosael: 'Brèche de Rosaël',
+    flame: 'The Olympic flame',
+    jumps: 'The ski jumps of Le Praz',
   },
   mayrhofen: {
     chapel: 'The garnet chapel',
@@ -1674,6 +1730,7 @@ export const SPOTS = {
     spina: 'The barns at Spina',
     klosters: 'The church of Klosters',
     schlappin: 'The hamlet of Schlappin',
+    spire: 'The twisted spire of Davos',
   },
   donard: {
     tor: 'The North Tor of Binnian',
@@ -1686,6 +1743,71 @@ export const SPOTS = {
     crossone: 'Crossone',
     bridge: 'The Bloody Bridge',
     shore: 'The shore below the mountains',
+    'great-cairn': 'The Great Cairn',
+    'lesser-cairn': 'The Lesser Cairn',
+    tower: 'The tower on Commedagh',
+    'ice-house': 'The ice house',
+  },
+  everest: {
+    balcony: 'The Balcony',
+    step: 'The North-East Ridge',
+    geneva: 'The Geneva Spur',
+    rongbuk: 'The Central Rongbuk Glacier',
+    lake: 'The lake bed at Gorak Shep',
+    changri: 'The Changri Shar Glacier',
+    nup: 'The Lhotse Nup Glacier',
+    lhotse: 'The Lhotse Glacier',
+    kongma: 'The lakes below the Kongma La',
+    lingtren: 'The glacier below Lingtren',
+  },
+  k2: {
+    west: 'Below the west face of K2',
+    filippi: 'The De Filippi Glacier',
+    head: 'The top of the Godwin-Austen Glacier',
+    north: 'Below the north face of K2',
+    cirque: 'The glacier north of Broad Peak',
+    falchan: 'The far side of Broad Peak',
+    col: 'The col on Broad Peak',
+    angel: 'The ridge of the Angelus',
+    savoia: 'The Savoia Glacier',
+    spur: 'The foot of the Abruzzi Spur',
+  },
+}
+// What is said about some of them when they are found, below the name. Each one is a landmark that stands there. All of it is true, except on
+// the first mountain. A line has to be short enough to read before it goes.
+export const FACTS = {
+  home: {
+    shelf: 'A gold frame for the view. You can ski right through it.',
+    knoll: 'Somebody was painting here, and left a brush behind.',
+    'last-house': 'Whoever painted this mountain has left a tube of paint here.',
+  },
+  wengen: {
+    lookout: 'The restaurant turns once an hour. A James Bond film made it famous in 1969.',
+    crown: 'The Royal Walk leads up to this crown, for a view fit for a king.',
+    lunn: 'He set the first modern slalom here in Mürren, in 1922.',
+  },
+  stanton: {
+    schneider: 'He came from this village, and his way of skiing went round the world.',
+  },
+  whistler: {
+    inukshuk: 'It is called an inukshuk. In the Arctic, stones like these show people the way.',
+  },
+  valleys: {
+    flame: 'The slalom of the 1992 Winter Olympics was skied here in Les Menuires.',
+    jumps: 'The ski jumpers of the 1992 Winter Olympics took off here.',
+  },
+  mayrhofen: {
+    chapel: 'It has the shape of a garnet, a gemstone that is found in these mountains.',
+  },
+  davos: {
+    weissfluh: 'The white ball is a weather radar. It sees snow coming from far away.',
+    spire: 'The weather has slowly twisted its wooden spire.',
+  },
+  donard: {
+    'great-cairn': 'A tomb about 5,000 years old, the highest of its kind in Britain and Ireland.',
+    'lesser-cairn': 'Somebody was buried here in the Bronze Age, about 4,000 years ago.',
+    tower: 'The Mourne Wall was built by hand from 1904 to 1922. It crosses 15 mountains.',
+    'ice-house': 'A big house kept its ice in here from about 1840, long before fridges.',
   },
 }
 
@@ -1841,14 +1963,15 @@ export const CREDITS = [
       ['Trees of St. Anton, Mayrhofen, Davos, Whistler, Courchevel, Méribel, Val Thorens and the Mourne Mountains', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
       [
         'Runs, lifts, railways, roads, streams, woods, houses and names',
-        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright. Some data from Overture Maps Foundation, overturemaps.org',
+        '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright. Some data from Overture Maps Foundation, overturemaps.org. Heights of buildings from Microsoft, ODbL',
       ],
       [
         'Trees of Wengen',
         'Canopy Height Maps v2 by Meta and World Resources Institute, 2026, CC BY 4.0, changed for the game. Source imagery © 2016 Vantor. Contains modified Copernicus Sentinel data 2022 and 2025',
       ],
+      ['Woods that those maps of trees miss, on all real mountains', '© ESA WorldCover project 2021, CC BY 4.0. Contains modified Copernicus Sentinel data 2021, 2023, 2024 and 2025'],
       [
-        'Heights of the Mourne Mountains, and the land round every mountain',
+        'Heights of the Mourne Mountains, Everest and K2, and the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
       ['The globe', 'Made with Natural Earth. The mountains with places to ski from Copernicus GLO-90, as above, the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles, and the colours from the Blue Marble by NASA'],

@@ -1,7 +1,7 @@
 # How a ski area is made
 
 An area is a real place that is made from open data: the heights of a national survey, and the runs, lifts, railways, woods and houses of
-OpenStreetMap. `area.py` makes the ground in `public/<area>`, the tools in step 7 add what stands on it, and one small file in `tools/areas` says what is special about each area.
+OpenStreetMap. `area.py` makes the ground in `public/<area>`, the tools in steps 7 to 9 add what stands on it, and one small file in `tools/areas` says what is special about each area.
 This page is the way from an empty folder to a new area, and after that it describes the files.
 
 ## From start to finish
@@ -27,19 +27,29 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    in `public/areas.js` itself.
 7. **Put the trees and the streams where they are**, for an area in Switzerland, with `python3 -I tools/scenery.py fetch <area> <folder>` and then `make` in place of
    `fetch`. See below. It has to be done again after every time that the area has been made.
-8. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
+   For an area with a glacier in `tools/glacier.js`, run `node tools/glacier.js <area>` now. See below.
+8. **Fetch the real buildings** with `python3 -I tools/area.py buildings <area> <folder>`. It takes about a minute and needs pyarrow and shapely. It
+   does not need what `make` has made, and only has to be done again to get a newer map. `flat` in the settings names the places where flat
+   roofs are usual, such as a town of apartment blocks. See below.
+9. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
    that the area has been made:
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
-9. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
+   Then fill the woods with `python3 -I tools/woods.py fetch <area> <folder>` and `make` in place of `fetch`. It comes last, because it keeps
+   trees out of the queues, the roads and the ways to the lifts. See below.
+10. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
    while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in the small file.
    Say where it is on the globe with `globe` there, as its longitude and latitude, and then run `python3 -I tools/globe.py places`,
    which needs no downloads.
-10. **Choose the places to start**, and the timed runs and speed traps if the ones that the tool finds are not good enough. Then run
+11. **Choose the places to start**, and the timed runs and speed traps if the ones that the tool finds are not good enough. Then run
    `node tools/courses.js <area> && node tools/drops.js <area> && node tools/facts.js <area>`.
-11. **Give it things to find** in `public/<area>/extra.json`, as in the next part, and run `node tools/without.js <area>` and
+12. **Give it things to find** in `public/<area>/extra.json`, as in the next part, and run `node tools/without.js <area>` and
    `node tools/resorts.js`. A plain resort needs none of it. People and jobs go into `people.js` and `jobs.js` in `public`, pubs into `pubs.js` and
    lit runs into `night.js`.
-12. **Check the area**, as below.
+13. **Give it its landmarks**, as `landmarks` in the same `extra.json` or in `public/landmarks.js`. `python3 -I tools/landmarks.py list <area>`
+   prints what the map knows, see below.
+14. **Build its snow parks**, if the real place has any, with `node tools/parks.js <area>`. See [Snow parks](#snow-parks). It has to be done again after every time that
+   the area has been made.
+15. **Check the area**, as below.
 
 ## The small file of a resort
 
@@ -71,10 +81,25 @@ digits.
 
 - `herds`: `kind` (ibex, chamois or deer), `x` and `z`, on open ground 40 to 200 m from a run.
 - `hidden`: `spots`, the easels to find, each with `id`, `name`, `x` and `z`, and `without`, what nobody can get to, which `tools/without.js` writes.
+  A `fact` is a short line that is said when somebody finds it.
+- `landmarks`: what stands there to be seen, as in `public/landmarks.js`: `id`, `kind`, `x`, `z` and, for most of them, `yaw`.
 - `challenges`: the pages of the sketchbook, in the shape of those in `public/challenges.js`, with the `spots` and `peaks` that they are about.
 
 `tools/resorts.js` writes `public/resorts.js`, and `courses.js` beside `server.js`. Never change these two by hand. After a conflict in one of them,
 run the tool again.
+
+## Snow parks
+
+`parks.json` in this folder lists the parks of every area, and `node tools/parks.js <area>` makes `public/<area>/parks.json` from it. An area without a park has no entry and no file. To add one:
+
+1. Find out where the real park is and what is in it. OpenStreetMap often has its outline, as `piste:type=snow_park`, and the page of the resort says the rest.
+   Jumps that are built of earth show in the heights as mounds of 1 to 4 m in a row.
+2. Add it to the list with its `name`, without any sponsor, and its `lines`. A line goes straight down the hill `from` one place `to` another, in the metres of the game: x to the
+   east and z to the south. `hard` is its colour, and `put` names what stands on it, from the top: `S`, `M`, `L` and `XL` are jumps, and `box`, `floor`, `kink`, `rail`,
+   `down` and `rainbow` are things to slide on. With a `+` between them they stand side by side. `L@118` puts the lip of a jump 118 m down the line, where the real mound is. For a
+   halfpipe there is `pipe` instead, which is the height of its walls in metres.
+3. Run the tool. It says how steep each line is and what is in the way: a house or a pylon, a run, or too little room. 10 to 18 degrees are good. Move the line until nothing stands on it.
+4. `AREAS=<area> npm test -- parks` skis down every line, over every jump, along every rail and through every halfpipe. Nothing has to be added to the tests.
 
 ## What usually needs a hand
 
@@ -142,7 +167,7 @@ such an area says `wood: 1` in its `area.json`, so that the game draws all of th
 | Davos | swissALTI3D, © swisstopo, by way of Mapterhorn | the same |
 | Whistler | Natural Resources Canada, by way of Mapterhorn, Open Government Licence – Canada | the same |
 | The Three Valleys | LiDAR HD © IGN, by way of Mapterhorn, Licence Ouverte 2.0 | the same |
-| Slieve Donard | Copernicus GLO-30, one height every 30 m | the same |
+| Slieve Donard, Everest, K2 | Copernicus GLO-30, one height every 30 m | the same, but nothing grows on Everest and K2 |
 
 The maps of all of them are © OpenStreetMap contributors, ODbL. All of these may be used in a game that is sold, as long as they are named.
 
@@ -157,11 +182,31 @@ These settings are for a place like the Mourne Mountains:
 - `sea = True` makes everything at or below 0 m the sea, on the map and round it. `sea` in `public/areas.js` is what the game calls it.
 - `rough = True` adds small knolls and crags to a survey that is too coarse to have them. They are made up.
 - `summits` puts the height of a summit right where a coarse survey has cut it off.
+  A second number says how many metres round it are lifted with it, for the tops of which this survey has lost a hundred metres.
 - `streams = True` writes `water.bin` without `scenery.py`.
+
+And these are for the highest mountains on earth:
+
+- `eased` is how steep a way down may be, in degrees. Where the ground is steeper, snow fills it from below and covers the crags beside it.
+  People fall where it is steeper than 50. `clings` in `public/areas.js` is how much steeper than elsewhere the snow holds on before rock shows.
+- `titles` gives places on the map their English names, or `None` to leave one out, and `more_places` adds what the map does not have.
+
+A mountain has at most ten places to start, because the model has one bit for each of them.
 
 `node tools/drops.js` finds where the helicopter lands on all the other mountains, and writes `public/drops/<area>.js` for each. It takes level snow near a
 named top or pass, away from the lifts and the runs, and only if there is a way down from there beside the runs that is not too steep.
 Run it again after the map of a place has changed.
+
+## A glacier
+
+`node tools/glacier.js <area>` adds to `area.json` what the map does not have: the last stage of the railway that goes up to the glacier, the way
+down in `downs`, and `crevasses`. The way down is the easiest line over the ice, round whatever the survey shows as broken, and it is drawn on the small copy of
+the mountain as well. Each crevasse is a list: how wide and how deep it is in metres, x and z of its first point, and then how far each further point is from
+the one before. They lie where the survey shows the ice broken or bent over a step, across the way that it flows, but each single one is made up. None is
+within 24 m of the way down. Run it again after `make`, and before the tools of step 8.
+
+The Jungfrau railway runs in a tunnel all the way, so the bends in the tool are only roughly where the real ones are. The real station is inside the rock, and
+the one in the game stands outside on the snow.
 
 ## Making an area again
 
@@ -184,6 +229,21 @@ What the script does to the ground, apart from levelling the runs:
   part follows the slope and has its own roof.
 - A house is left out if it stands on a run or where a lift ends, because the game builds its own stations. A house under a rope is made
   lower, or left out, so that there are 7 m from the rope to the roof.
+
+## The real buildings
+
+`tools/buildings/<area>.bin` has every building of the area as one or more boxes, from which `village.js` builds the villages. Without that
+file it takes the houses in the chunks, which are one box each. `ways.js` goes by the houses in the chunks either way.
+
+- **The outlines** are those of OpenStreetMap, by way of Overture Maps. A plain house is one box. A house with wings gets one for each,
+  up to ten, so that together they cover about 96 % of the outline.
+- **The storeys** come from the map where it has them. For about half of the houses in the Alps Overture has a height that Microsoft measured in satellite
+  pictures. Those are about half of what they should be, so `storeys` puts them right with the 468 houses of which both are known.
+  That is right to within one storey for most. The rest go by the size of the house.
+- **Flat roofs** are on the map for very few houses. A garage, a shop or a hall always has one. Others only get one in the
+  places that `flat` in the settings names, and there by how big and how tall they are, so a single house may well have the wrong roof.
+- `village.js` still moves a house that is in the way of a road, a run or a lift by up to 3 m, and leaves it out if that does not help.
+- `tools/landmarks.js` names the buildings that are drawn in their own shape. No house is built there.
 
 ## Where things are
 
@@ -345,6 +405,23 @@ pyarrow, takes about a minute, and only knows the Swiss grid so far.
 1/10 m, and x and z in 1/8 m, each value as how far it is from the last. The lines come from OpenStreetMap and are moved to the bottom of the bed
 that the survey has. What runs only after rain, or in a pipe, is left out. The water is only painted, and skis go over it as over snow.
 
+## Fuller woods
+
+`tools/woods.py` works on any real area that is made, and does not need the survey. It needs numpy, scipy, rasterio and Node, and takes less than a
+minute. Every tree that is there stays where it is. Run it once after the area has been made, because it adds a few more each time.
+
+- **Closed woods** get up to 8 trees in each 24 m square, or 14 where the trees are low. From above, crowns that touch look like one tree.
+- **Holes** in the map of the canopy, mostly in the shade of a mountain, get trees where ESA WorldCover has a wood and Sentinel-2 still sees green at
+  the end of winter. WorldCover alone also counts bushes that lie under the snow. It takes the clearest picture of March or April, or of August
+  or September in the south. Without one, or below 1000 m, OpenStreetMap has to show a wood there as well.
+- **The far map** has woods wherever there are enough trees, so that a slope looks the same from across the valley as from near by. Round the area
+  they come from WorldCover.
+- The canopy lies some metres off in places. The tool finds out how far from the trees that are there.
+- `node tools/spots.js <area>` lists the places that stay clear although no map shows them: people, pubs, animals, hidden things, places to start and
+  walks. If any of those moves into a wood, start from the chunks without the new trees and run it again.
+
+`wood` in `public/quality.js` says how many of the trees far away a weak card draws, and `plainer` in `public/paint.js` gives more than half of all trees fewer strokes from 40 m on.
+
 ## `cliffs.json`
 
 `node tools/cliffs.js <area>` makes this file in a few seconds. It lets somebody slide down the hill from every 6 m of the edge of every run, and
@@ -355,6 +432,20 @@ notes where they come to a wall that kills. `public/ropes.js` puts it up. Withou
 
 Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the houses or the signs have changed. A test fails until you do.
 
+## Landmarks
+
+`python3 -I tools/landmarks.py list <area>` prints the statues, crosses, towers, chapels, caves and waterfalls that the map has in an area, with
+x and z as `public/landmarks.js` wants them. It asks [Overture Maps](https://overturemaps.org), which has them from OpenStreetMap. The map does not say
+which of them are worth a look, or what they look like, so read about each one before you draw it. A landmark that has a house in
+`village.bin` needs that house to go, or it stands inside the other.
+
+`python3 -I tools/landmarks.py walls <area> "<name>"` writes `walls.json`, the line of a long wall, for an area with `walls: true` in
+`public/areas.js`. Run it again when a run or a way down has changed, because the wall is open where they cross it.
+
+- `walls` are lists with a `name` and the `points` `[x, z, x, z, ..]`, one every 6 m at the most.
+- `drifts` are the places `[x, z, x, z, ..]` where the snow lies over the wall, for `open` metres to each side.
+- `stiles` are the places of the ladders over it.
+
 ## Sources
 
 - Heights: [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d), © swisstopo.
@@ -363,6 +454,8 @@ Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the 
 - Trees: Meta and World Resources Institute, 2026,
   [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/), CC BY 4.0. Source imagery © 2016 Vantor. Which of them
   are bare: contains modified Copernicus Sentinel data 2022 and 2025.
+- Where a wood is that the canopy maps miss: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
+  WorldCover consortium, CC BY 4.0, and modified Copernicus Sentinel data 2023 to 2025.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
 

@@ -10,6 +10,7 @@ const FAST = 60, // metres a second, which nobody reaches
   HOP = 8, // metres more than that between two reports, because they do not come at an even pace
   QUIET = 3, // seconds without a report, after which nobody has seen the rest
   AGE = 12 // seconds for which it remembers a jump, a trap or a fast second
+const SLIDE = 8 // the most points for a metre along a rail, see `worth` in tricks.js
 const CARRIED = RIDING | ELSEWHERE | QUEUE
 
 // The most that somebody can make of a jump of so many seconds: as many turns as there is time for, all on a slant, with grabs.
@@ -96,8 +97,9 @@ export class Witness {
         a = this.air
       this.air = null
       this.jumps.push({ t, long: Math.hypot(x - a.x, z - a.z), air: t - a.t, trick: a.trick, fell: !!(flags & FALLEN) })
-      if (a.trick && !(flags & FALLEN)) {
-        const points = dearest(t - a.t)
+      if (!(flags & FALLEN)) {
+        // Whoever slides along a rail is in the air for the server, which knows no rails, so every metre may have been one.
+        const points = (a.trick ? dearest(t - a.t) : 0) + SLIDE * Math.hypot(x - a.x, z - a.z)
         for (const run of this.runs.values()) run.points += points
         // A trick that was begun before the finish counts as well.
         for (const o of this.most.values()) if (t - o.end < 5) o.points += points
