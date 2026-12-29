@@ -46,6 +46,7 @@ import { PUSH, snowballs } from './snowballs.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newPushes, newTrail, noPushes, pushes } from './tracks.js'
 import { facing, ragdoll, skier, stand, towardsView } from './skier.js'
 import { hold as holds, moves } from './tricks.js'
+import { newPlants, plant } from './plants.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
@@ -802,7 +803,7 @@ let playing = false, // until then the title or the model is in front
   wait = null, // your place in the queue
   doll = null,
   down = 0,
-  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0 },
+  look = { crouch: 0, lift: 0, squash: 0, roll: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, grip: 1, slant: 0, brake: 0, walk: 0, glance: 0, plants: newPlants() },
   fov = 60
 // Puts on something else. Whoever is in the air or on the ground changes what they ride when they are back on their feet.
 const bodies = { [hero.kind]: hero } // one for each kind that has been ridden
@@ -1698,6 +1699,9 @@ function onFoot(f, p, last, dt, gear = 0) {
 // How fast a friend goes who has come this far since the last picture. Whoever was put elsewhere, or whose reports were held up for a
 // moment, has not skied there, and must not run into anybody with that speed.
 const pace = (way, dt) => (way.length() > 20 ? way.set(0, 0, 0) : way.divideScalar(Math.max(dt, 0.001)).clampLength(0, 40))
+// Nobody sends which keys they press, so their turns are seen from how they lean.
+const planting = (f, x, z, lean, flags, pole, dt) =>
+  plant((f.plants ??= newPlants()), { x, z, speed: f.v.length(), turn: -lean * 2.5, free: !(flags & (AIR | TRICK | TUCK | PLOUGH | LEFT | RIGHT)) && pole < 0.3 }, world.height, dt)
 function showFriends(now, dt) {
   for (const f of friends.values()) {
     if (!f.reports.length) {
@@ -1755,6 +1759,7 @@ function showFriends(now, dt) {
             ? onFoot(f, p, last, dt)
             : {
                 arm: flags & TRICK ? undefined : balls.armOf(f),
+                plants: f.o.kind === 'ski' ? planting(f, x, z, lean, flags, pole, dt) : undefined,
                 crouch,
                 lean,
                 roll: flags & TRICK ? 0 : roll,
@@ -3419,6 +3424,16 @@ function frame(now) {
     const pull = clamp(speed / 13, 0, 1) * (me.fakie ? -1 : 1), // backwards their left is on the other side
       lean = -(me.edge - 0.45 * me.slip * Math.sign(me.drift)) * pull
     look.lean += (lean - look.lean) * ease(9, dt)
+    const planted = plant(
+      look.plants,
+      {
+        ...{ x: me.p.x, z: me.p.z, speed, turn: steers, flick: me.flick, sharp: me.sharp, carves: me.since.forward > 0.3 && !me.flick },
+        // Off a bump they are in the air for a moment, and plant it as they come down.
+        free: !(me.fakie || me.trick || me.tuck || me.halt || me.plough > 0.3 || me.poling > 0.3 || me.sprint > 0.3 || queues || (me.air && me.airTime > 0.25)),
+      },
+      world.height,
+      dt,
+    )
     // Across a slope you stand up straight, not square to the snow, and that puts the uphill foot higher.
     const across = me.n.x * Math.cos(me.yaw) - me.n.z * Math.sin(me.yaw),
       upright = me.air ? 0 : Math.asin(clamp(across, -1, 1)) * 0.8
@@ -3491,6 +3506,7 @@ function frame(now) {
       pole: me.poling,
       kick: Math.max(kicks(speed), me.sprint),
       over: look.over * (1 - Math.abs(me.pace)),
+      plants: hero.kind === 'ski' ? planted : undefined,
       pace: me.pace,
       stride: me.stride,
     })
