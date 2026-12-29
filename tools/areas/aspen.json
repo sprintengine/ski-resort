@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Aspen Snowmass",
+  "where": "Colorado, USA",
+  "globe": [
+   -106.96,
+   39.16
+  ],
+  "west": -6656,
+  "north": -5120,
+  "model": { "x": -6656, "z": -5120, "size": 10240, "wide": 13312, "turned": true },
+  "summit": "sheer-bliss",
+  "peaks": [
+   { "name": "Baldy Mountain", "x": -4415, "z": 2970 },
+   { "name": "Loge Peak", "x": 3594, "z": 3764 },
+   { "name": "Burnt Mountain", "x": -610, "z": 504 },
+   { "name": "Sam's Knob", "x": -4877, "z": -1413 },
+   { "name": "Eagle Mountain", "x": -6283, "z": -4966 }
+  ],
+  "starts": [
+   { "id": "sheer-bliss", "name": "Sheer Bliss", "x": -4646, "z": 560, "yaw": -2.83 },
+   { "id": "loge-peak", "name": "Loge Peak", "x": 3674, "z": 3797, "yaw": 1.64 },
+   { "id": "elk-camp", "name": "Elk Camp", "x": -947, "z": 727, "yaw": -2.94 },
+   { "id": "east-summit", "name": "East Summit", "x": 3506, "z": -706, "yaw": -3.06 },
+   { "id": "assay-hill", "name": "Assay Hill", "x": -2433, "z": -3482, "yaw": 2.05 },
+   { "id": "high-alpine", "name": "High Alpine", "x": -3160, "z": 689, "yaw": 2.98 },
+   { "id": "campground", "name": "Campground", "x": -5129, "z": -2298, "yaw": 1.68 },
+   { "id": "aspen-snowmass-base", "name": "Aspen Snowmass base", "x": 4800, "z": -3149, "yaw": 2.02 },
+   { "id": "tiehack-base", "name": "Tiehack base", "x": 5277, "z": -1638, "yaw": 1.54 },
+   { "id": "exhibition-base", "name": "Exhibition base", "x": 5168, "z": -443, "yaw": 2.97 }
+  ]
+ },
+ "known": { "name": "Sam's Knob", "height": 3237.3 }
+}

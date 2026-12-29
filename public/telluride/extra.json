@@ -1,0 +1,316 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 388,
+   "z": 2010
+  },
+  {
+   "kind": "deer",
+   "x": 877,
+   "z": -1237
+  },
+  {
+   "kind": "deer",
+   "x": 203,
+   "z": 549
+  },
+  {
+   "kind": "deer",
+   "x": -1754,
+   "z": -455
+  },
+  {
+   "kind": "deer",
+   "x": -847,
+   "z": -67
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside May Girl",
+    "x": -276,
+    "z": 1292
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside The Plunge",
+    "x": 1362,
+    "z": -999
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Lower Woozley's Way",
+    "x": 571,
+    "z": 706
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Kid's Hill",
+    "x": 1777,
+    "z": -2619
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Rock & Roll",
+    "x": -143,
+    "z": 611
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Sundance",
+    "x": -1022,
+    "z": -1581
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Lower Galloping Goose",
+    "x": -2196,
+    "z": -2143
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Galloping Goose",
+    "x": -1490,
+    "z": 599
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Lower Boomerang",
+    "x": -431,
+    "z": -2142
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Palmyra Peak"
+   },
+   "draw": "eiger",
+   "text": "Palmyra Peak"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Gold Hill"
+   },
+   "draw": "schilthorn",
+   "text": "Gold Hill"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Bald Mountain"
+   },
+   "draw": "wetterhorn",
+   "text": "Bald Mountain"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Needle Rock"
+   },
+   "draw": "tschuggen",
+   "text": "Needle Rock"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Coonskin Mountain"
+   },
+   "draw": "silver",
+   "text": "Coonskin Mountain"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Palmyra Peak",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Palmyra Peak in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Telluride at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Telluride",
+   "x": 2109,
+   "z": -2705,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Palmyra Peak",
+   "name": "Palmyra Peak",
+   "tall": 400
+  },
+  {
+   "id": "Gold Hill",
+   "name": "Gold Hill",
+   "tall": 400
+  },
+  {
+   "id": "Bald Mountain",
+   "name": "Bald Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Needle Rock",
+   "name": "Needle Rock",
+   "tall": 400
+  },
+  {
+   "id": "Coonskin Mountain",
+   "name": "Coonskin Mountain",
+   "tall": 400
+  }
+ ]
+}

@@ -100,6 +100,7 @@ export async function work(id, folder) {
     if (all.length) out.tows[named(l.kind, l.low)] = all
   }
   for (const s of trains.stations) off(s, 'rail', s.name)
+  if (stuck.length) throw new Error(stuck.join('\n'))
   // Where people leave a lift, and where they come to one.
   const both = [...lifts.flatMap((l) => l.ends.map((e, i) => ({ e, own: l, off: l.cable || i, name: `${l.id} ${l.way.name}`, kind: l.kind }))), ...trains.stations.map((e) => ({ e, own: e, off: true, name: e.name, kind: 'rail' }))],
     from = both.filter((b) => b.off).map(({ e, own, name, kind }) => ({ x: out.offs[named(kind, e)].to[0], z: out.offs[named(kind, e)].to[1], own, name })),
@@ -111,7 +112,6 @@ export async function work(id, folder) {
     linked = links({ from, to, height, runs, free: (x, z, r) => !solid.at(x, z).some((b) => apart(b, x, z) < r) })
   linked.ways.forEach((p, i) => (out.links[i] = p))
   said.push(...linked.said)
-  if (stuck.length) throw new Error(stuck.join('\n'))
   return { out, said, dir }
 }
 // Where whatever hangs from a rope would be too near to the snow, away from the stations, and how high the rope has to be there.

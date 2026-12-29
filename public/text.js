@@ -336,7 +336,7 @@ export const TITLE = {
   exploreHint: 'Start at the top with a blank map. It fills in as you ski.',
   anywhere: 'Start anywhere',
   anywhereHint: 'See the whole map and choose where to start.',
-  mapData: 'Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV, IGN, Natural Resources Canada and Copernicus',
+  mapData: 'Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV, IGN, INGV, Natural Resources Canada, USGS, LINZ and Copernicus',
 }
 // When a phone is held upright, or the page is zoomed in.
 export const SCREEN = {
@@ -1991,11 +1991,14 @@ export const CREDITS = [
   {
     title: 'The mountains',
     lines: [
-      ['Heights of Wengen and Davos', 'swissALTI3D © swisstopo'],
-      ['Heights of St. Anton and Mayrhofen', '© BEV, Bundesamt für Eich- und Vermessungswesen, from Mapterhorn, CC BY 4.0'],
+      ['Heights of Wengen, Davos, Zermatt and Verbier', 'swissALTI3D © swisstopo. The Italian side of Zermatt: Digital terrain model (DTM) of the Regione Autonoma Valle d’Aosta, from Mapterhorn, CC BY 4.0'],
+      ['Heights of St. Anton, Mayrhofen and Kitzbühel', '© BEV, Bundesamt für Eich- und Vermessungswesen, and Land Salzburg, from Mapterhorn, CC BY 4.0'],
       ['Heights of Whistler', 'HRDEM by Natural Resources Canada, from Mapterhorn. Contains information licensed under the Open Government Licence – Canada'],
-      ['Heights of Courchevel, Méribel and Val Thorens', 'LiDAR HD and RGE ALTI © IGN, from Mapterhorn, Licence Ouverte 2.0'],
-      ['Trees of St. Anton, Mayrhofen, Davos, Whistler, Courchevel, Méribel, Val Thorens and the Mourne Mountains', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
+      ['Heights of Courchevel, Méribel, Val Thorens, Chamonix and Val d’Isère', 'LiDAR HD and RGE ALTI © IGN, from Mapterhorn, Licence Ouverte 2.0'],
+      ['Heights of Cortina d’Ampezzo', 'TINITALY 1.1 © INGV, Istituto Nazionale di Geofisica e Vulcanologia, CC BY 4.0, and Autonome Provinz Bozen, from Mapterhorn'],
+      ['Heights of the resorts in the USA', 'U.S. Geological Survey, 3D Elevation Program, from Mapterhorn'],
+      ['Heights of the resorts in New Zealand', 'Toitū Te Whenua Land Information New Zealand, from Mapterhorn, CC BY 4.0'],
+      ['Trees of all real mountains but Wengen', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
       [
         'Runs, lifts, railways, roads, streams, woods, houses and names',
         '© OpenStreetMap contributors, Open Database Licence (ODbL), openstreetmap.org/copyright. Some data from Overture Maps Foundation, overturemaps.org. Heights of buildings from Microsoft, ODbL',
@@ -2006,7 +2009,7 @@ export const CREDITS = [
       ],
       ['Woods that those maps of trees miss, on all real mountains', '© ESA WorldCover project 2021, CC BY 4.0. Contains modified Copernicus Sentinel data 2021, 2023, 2024 and 2025'],
       [
-        'Heights of the Mourne Mountains, Everest and K2, and the land round every mountain',
+        'Heights of the Mourne Mountains, Everest and K2, of the resorts in South America, Asia, Australia and Africa, and of the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
       ['The globe', 'Made with Natural Earth. The mountains with places to ski from Copernicus GLO-90, as above, the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles, and the colours from the Blue Marble by NASA'],

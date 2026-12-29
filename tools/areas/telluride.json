@@ -1,0 +1,32 @@
+{
+ "area": {
+  "name": "Telluride",
+  "where": "Colorado, USA",
+  "globe": [
+   -107.82,
+   37.9
+  ],
+  "west": -3072,
+  "north": -3584,
+  "model": { "x": -3072, "z": -3584, "size": 7168, "wide": 6144, "turned": true },
+  "summit": "gold-hill",
+  "peaks": [
+   { "name": "Palmyra Peak", "x": 745, "z": 3296 },
+   { "name": "Gold Hill", "x": 1294, "z": 2140 },
+   { "name": "Bald Mountain", "x": -751, "z": 1831 },
+   { "name": "Turkey Creek Mesa", "x": -2135, "z": 2313 },
+   { "name": "Needle Rock", "x": 2244, "z": -1402 }
+  ],
+  "starts": [
+   { "id": "gold-hill", "name": "Gold Hill", "x": 1297, "z": 1198, "yaw": 1.57 },
+   { "id": "coonskin-mountain", "name": "Coonskin Mountain", "x": 589, "z": -1999, "yaw": 2.7 },
+   { "id": "sunshine", "name": "Sunshine", "x": -864, "z": 249, "yaw": -1.99 },
+   { "id": "plunge", "name": "Plunge", "x": 1474, "z": -111, "yaw": -3.05 },
+   { "id": "prospect", "name": "Prospect", "x": -79, "z": 2357, "yaw": -2.89 },
+   { "id": "polar-queen", "name": "Polar Queen", "x": 814, "z": 363, "yaw": 2.66 },
+   { "id": "telluride", "name": "Telluride", "x": 1599, "z": -2616, "yaw": 1.93 },
+   { "id": "mountain-village", "name": "Mountain Village", "x": -1448, "z": -2933, "yaw": -2.46 }
+  ]
+ },
+ "known": { "name": "Coonskin Mountain", "height": 3222, "within": 6 }
+}

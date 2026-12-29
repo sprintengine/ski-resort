@@ -3,6 +3,7 @@ public bucket and is made again every month. It is for places from which the ser
 quicker. It needs pyarrow and shapely. The answers have the shape that the Overpass API gives them, so that nothing else has to know."""
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 
 import pyarrow.compute as pc
@@ -34,13 +35,23 @@ def tables(box):
 points = lambda line: [dict(lat=round(y, 7), lon=round(x, 7)) for x, y, *_ in line.coords]
 
 
+latin = lambda name: not re.search('[^\\W\\d_a-zA-Z\u00c0-\u024f\u1e00-\u1eff]', name)
+
+
 def element(row, **tags):
     """A row as an element of OpenStreetMap. A shape with holes, or one of several parts, is a relation, as it is there."""
     shape = shapely.from_wkb(row['geometry'])
     tags = {**dict(row.get('source_tags') or []), **{k: v for k, v in tags.items() if v}}
-    name = (row.get('names') or {}).get('primary')
+    names = row.get('names') or {}
+    name = names.get('primary')
     if name:
         tags.setdefault('name', name)
+    # What is written in other letters has an English name on the map as well, more often than not.
+    if not latin(tags.get('name', '')):
+        others = [tags.get('name:en'), dict(names.get('common') or []).get('en'), tags.get('int_name'), tags.get('name:ja_rm'), tags.get('name:ja-Latn'), tags.get('piste:name:en')]
+        # Some have it in two or three scripts, one after the other.
+        others.append(' '.join(w for w in tags['name'].split() if latin(w) and re.search('[a-z]', w)))
+        tags['name'] = next((n for n in others if n and latin(n)), tags['name'])
     # The number of the element on the map, as in w29710303@20.
     ids = [s['record_id'] for s in row['sources'] or [] if s['dataset'] == 'OpenStreetMap' and s['record_id']]
     out = dict(id=int(ids[0][1:].split('@')[0]) if ids else 0, tags=tags)

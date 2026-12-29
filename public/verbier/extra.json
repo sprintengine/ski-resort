@@ -1,0 +1,386 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": 5860,
+   "z": -4128
+  },
+  {
+   "kind": "chamois",
+   "x": 150,
+   "z": 2547
+  },
+  {
+   "kind": "ibex",
+   "x": -2408,
+   "z": -2590
+  },
+  {
+   "kind": "chamois",
+   "x": -3691,
+   "z": -2759
+  },
+  {
+   "kind": "deer",
+   "x": 2750,
+   "z": 2208
+  },
+  {
+   "kind": "ibex",
+   "x": -3012,
+   "z": -1408
+  },
+  {
+   "kind": "chamois",
+   "x": -1235,
+   "z": 1474
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Gentianes - La Chaux",
+    "x": 1449,
+    "z": 2551
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Greppon Blanc haut",
+    "x": 5860,
+    "z": -4101
+   },
+   {
+    "id": "s3",
+    "name": "The quiet shelf beside Cœur supérieur",
+    "x": -3173,
+    "z": -2344
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Route des Ruinettes",
+    "x": -1659,
+    "z": 369
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Mont-Fort",
+    "x": 3025,
+    "z": 2578
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Gentianes",
+    "x": 2654,
+    "z": 2022
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Plan du Fou - Siviez",
+    "x": 3262,
+    "z": -2177
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Grand Tsaï",
+    "x": -6794,
+    "z": 6160
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Tsa",
+    "x": 6976,
+    "z": -6267
+   }
+  ],
+  "without": [
+   "-@-5443,4768",
+   "-@-5552,5218",
+   "-@-5572,5154",
+   "-@-5608,5069",
+   "-@-5716,4952",
+   "-@-6121,6392",
+   "-@-6375,6778",
+   "-@-6404,6767",
+   "-@29,6034",
+   "Grand Tsaï@-6375,6778",
+   "Grand Tsaï@-6472,6440",
+   "Grand Tsaï@-6740,5998",
+   "La Pasay Bosses@-6755,5993",
+   "La Pasay@-5866,5421",
+   "La Pasay@-6740,5998",
+   "La Pasay@-6744,5829",
+   "Moay@-5528,5209",
+   "Moay@-5723,5070",
+   "Moay@-5842,4836",
+   "Moay@-5849,4807",
+   "Moneyeu@-5576,6276",
+   "Moneyeu@-5695,4973",
+   "Moneyeu@-6221,6304",
+   "Moneyeu@-6435,5698",
+   "Pisse Vache@-6740,5998",
+   "Pissevache@-5827,5485",
+   "Pissevache@-6148,6243",
+   "Pissevache@-6352,6786",
+   "Pissevache@-6375,6778",
+   "Sur le Six@-6114,6745",
+   "lift:-1560:4910",
+   "lift:-1780:5320",
+   "lift:-350:6220",
+   "lift:-4250:2930",
+   "lift:-4260:2950",
+   "lift:-5440:4840",
+   "lift:-5590:5190",
+   "lift:-5710:4930",
+   "lift:-5900:4800",
+   "lift:-6370:6780",
+   "lift:-6890:6510",
+   "lift:60:6020",
+   "s8",
+   "start:-290:6220",
+   "start:-6720:6000"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mont Fort"
+   },
+   "draw": "eiger",
+   "text": "Mont Fort"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Bec des Etagnes"
+   },
+   "draw": "schilthorn",
+   "text": "Bec des Etagnes"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Bec des Rosses"
+   },
+   "draw": "wetterhorn",
+   "text": "Bec des Rosses"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Bec Termin"
+   },
+   "draw": "tschuggen",
+   "text": "Bec Termin"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Mont Gelé"
+   },
+   "draw": "silver",
+   "text": "Mont Gelé"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mont Fort",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mont Fort in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Isérables at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Isérables",
+   "x": -1712,
+   "z": -6307,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mont Fort",
+   "name": "Mont Fort",
+   "tall": 400
+  },
+  {
+   "id": "Bec des Etagnes",
+   "name": "Bec des Etagnes",
+   "tall": 400
+  },
+  {
+   "id": "Bec des Rosses",
+   "name": "Bec des Rosses",
+   "tall": 400
+  },
+  {
+   "id": "Bec Termin",
+   "name": "Bec Termin",
+   "tall": 400
+  },
+  {
+   "id": "Mont Gelé",
+   "name": "Mont Gelé",
+   "tall": 400
+  }
+ ]
+}

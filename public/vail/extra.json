@@ -1,0 +1,290 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 2680,
+   "z": 2652
+  },
+  {
+   "kind": "deer",
+   "x": 867,
+   "z": -1791
+  },
+  {
+   "kind": "deer",
+   "x": -1819,
+   "z": 326
+  },
+  {
+   "kind": "deer",
+   "x": 2512,
+   "z": 1364
+  },
+  {
+   "kind": "deer",
+   "x": -199,
+   "z": 252
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Gitalong Road",
+    "x": -1752,
+    "z": -2259
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Ski School Ledges",
+    "x": -2513,
+    "z": -2661
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Vail Village Catwalk",
+    "x": -2769,
+    "z": -3886
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Lost Boy",
+    "x": -2589,
+    "z": 208
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Ramshorn",
+    "x": -1331,
+    "z": -735
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Sleepytime Road",
+    "x": 272,
+    "z": 1148
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Orient Express",
+    "x": 2434,
+    "z": 753
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Silk Road - East",
+    "x": 3894,
+    "z": 1525
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Ridge Route",
+    "x": -2070,
+    "z": -835
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Battle Mountain"
+   },
+   "draw": "eiger",
+   "text": "Battle Mountain"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Vail Mountain"
+   },
+   "draw": "schilthorn",
+   "text": "Vail Mountain"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Ptarmigan Point"
+   },
+   "draw": "wetterhorn",
+   "text": "Ptarmigan Point"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Battle Mountain",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Battle Mountain in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Bighorn at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Bighorn",
+   "x": 4501,
+   "z": -3713,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Battle Mountain",
+   "name": "Battle Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Vail Mountain",
+   "name": "Vail Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Ptarmigan Point",
+   "name": "Ptarmigan Point",
+   "tall": 400
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "area": {
+  "name": "Jackson Hole",
+  "where": "Wyoming, USA",
+  "globe": [
+   -110.87,
+   43.6
+  ],
+  "west": -3584,
+  "north": -3072,
+  "model": { "x": -3584, "z": -3072, "size": 6144, "wide": 7168 },
+  "summit": "rendezvous-mountain",
+  "peaks": [
+   { "name": "Cody Peak", "x": -3345, "z": 1287 },
+   { "name": "No-Name Peak", "x": -3514, "z": 2012 },
+   { "name": "Rendezvous Mountain", "x": -1777, "z": 0 },
+   { "name": "Apres Vous Mountain", "x": 114, "z": -1179 },
+   { "name": "Apres Vous Peak", "x": 1411, "z": -1334 }
+  ],
+  "starts": [
+   { "id": "rendezvous-mountain", "name": "Rendezvous Mountain", "x": -1747, "z": -6, "yaw": 0.14 },
+   { "id": "apres-vous-peak", "name": "Apres Vous Peak", "x": 1457, "z": -1297, "yaw": 0.06 },
+   { "id": "bridger", "name": "Bridger", "x": -383, "z": -496, "yaw": -0.09 },
+   { "id": "thunder", "name": "Thunder", "x": -930, "z": 238, "yaw": 1.31 },
+   { "id": "teton", "name": "Teton", "x": 548, "z": -1202, "yaw": 0.73 },
+   { "id": "sweetwater", "name": "Sweetwater", "x": 797, "z": -65, "yaw": -0.12 },
+   { "id": "teton-village", "name": "Teton Village", "x": 1572, "z": 1016, "yaw": 1.3 }
+  ]
+ },
+ "known": { "name": "Apres Vous Mountain", "height": 2898 }
+}

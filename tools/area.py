@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import math
+import re
 import runpy
 import struct
 import sys
@@ -51,16 +52,16 @@ SETTINGS = dict(
     not_groomed=(),  # words in the names of runs that are closed for good or that nobody grooms
     forget=(),  # words to take out of the names of runs, such as races and sponsors
     wild=(),  # how hard the runs are, as the map says it, that count only if it also says that they are groomed, such as 'expert'
-    renamed={},  # other names for runs and lifts that are called after a business, a race or a brand, by the one on the map
+    renamed={},  # other names for runs, lifts and places that are called after a business, a race or a brand, by the one on the map
     renamed_runs={},  # the same for runs alone, where a lift keeps the name
     nameless=(),  # how the names begin that are none, such as those of timed stretches
     widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
-    left_out=(),  # names of lifts to leave out
+    left_out=(),  # names of lifts to leave out, or where one of their ends is, as (x, z), or both, as (x, z, x, z)
     working=(),  # names of lifts to build although the map says that they are shut for now, such as one that is being renewed
     no_pylon=(),  # where the map has a pylon in the middle of a run, as (x, z). The ones beside it carry the rope, or a new one does
     more_lifts={},  # other kinds of lift on the map, and what the game builds for them, such as {'drag_lift': 'drag'}
     tallest={},  # metres that the pylons of a lift may be tall, by its name, where they have to be taller than those of others
-    moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name, or by (kind, name) where two lifts have the same: lifts that share a house need one each in the game
+    moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name, or by (kind, name) where two lifts have the same, or by where its low end is on the map, as (x, z), and its top end too, as (x, z, x, z), where two begin together: lifts that share a house need one each in the game
     wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
     flat=(),  # the places where flat roofs are usual: the latitude and longitude of each, how many metres it goes, and how usual they are, from 0 to 1
     source='overpass',  # where to ask for the map: the servers of OpenStreetMap, or 'overture' for the copy that Overture Maps keeps
@@ -75,6 +76,10 @@ SETTINGS = dict(
     relief={},  # what tools/relief.js needs: see for_the_model
     pictures=None,  # what tools/scenery.py tells the leafy trees by
     sea=False,  # whether a part of the map is the sea, which is wherever the survey is no higher than that
+    steepest=None,  # degrees over 8 m that a run may be steep. The groomers dig deeper where it is steeper, and a run where that is not enough is left out
+    shortest=0,  # metres. Lifts that are shorter than this are ropes for children, and are left out
+    no_run=(),  # where the runs begin that are left out for another reason, as (x, z)
+    broken=(),  # where a run cannot be passed, as (x, z): it ends a little before that, and what is left of it begins a little after
     rough=False,  # whether the survey is so coarse that small bumps and crags have to be made up between its heights
     summits={},  # metres above the sea of the summits that the survey has too low, by their latitude and longitude. (metres, 300) lifts the whole top of a mountain, up to a few hundred metres from its summit
     streams=False,  # whether to write the rivers and the streams as well, which tools/scenery.py does better where it can
@@ -193,12 +198,23 @@ class Utm:
         return Reader(get)
 
     @lru_cache(400)
-    def picture(x, y):
-        data = Utm.archive(x >> Utm.zoom - 6, y >> Utm.zoom - 6).get(Utm.zoom, x, y)
-        if not data:
-            raise ValueError(f'there are no fine heights for picture {x}, {y}')
-        r, g, b = np.asarray(Image.open(io.BytesIO(data)).convert('RGB'), 'f4').transpose(2, 0, 1)
-        return r * 256 + g + b / 256 - 32768
+    def picture(x, y, up=0):
+        """The heights of one picture. Where a country has no survey so fine, a part of a coarser picture stands for it, and at last the Copernicus model."""
+        zoom = Utm.zoom - up
+        data = Utm.archive(x >> zoom - 6, y >> zoom - 6).get(zoom, x, y)
+        if data:
+            r, g, b = np.asarray(Image.open(io.BytesIO(data)).convert('RGB'), 'f4').transpose(2, 0, 1)
+            return r * 256 + g + b / 256 - 32768
+        side = 512 << zoom
+        if zoom > 13:
+            whole = Utm.picture(x >> 1, y >> 1, up + 1)
+            i, j = np.mgrid[:512, :512] / 2 - 0.25
+            return map_coordinates(whole, [i + 256 * (y & 1), j + 256 * (x & 1)], order=1, mode='nearest')
+        Utm.coarse.add((x, y))
+        u, v = np.meshgrid(x * 512 + np.arange(512) + 0.5, y * 512 + np.arange(512) + 0.5)
+        return model_at(np.degrees(np.arctan(np.sinh(math.pi * (1 - 2 * v / side)))), u / side * 360 - 180)
+
+    coarse = set()  # the pictures that had to come from the Copernicus model
 
     def fetch(e, n, to):
         """Puts together a square kilometre, with a height every 2 m that is the mean of the ones round it."""
@@ -227,6 +243,12 @@ def whole_model():
     return top, left, down, right, all_
 
 
+def model_at(lat, lon):
+    """The heights of the Copernicus model at some places, which are the tops of the woods where there are any."""
+    top, left, down, right, all_ = whole_model()
+    return map_coordinates(all_, [(top - lat) * down - 0.5, (lon - left) * right - 0.5], order=1, mode='nearest')
+
+
 def from_space(e, n, to):
     """A square kilometre of the Copernicus model of the earth, for a country whose own survey cannot be had. It has a height every 30 m
     and shows the tops of the woods, which are taken off again as well as they are known. What lies between its heights is a smooth
@@ -249,7 +271,24 @@ def from_space(e, n, to):
 # The class for each grid, and what is different about it there. The heights of Canada stand 2 m apart, so its pictures end one size earlier.
 # Nobody has given Mapterhorn the survey of Northern Ireland, and those of the Himalaya and the Karakoram cannot be had either.
 GRIDS = dict(swiss=(Swiss, {}), utm32=(Utm, {}), utm10=(Utm, dict(zone=10, zoom=15)), utm30=(Utm, dict(zone=30, fetch=from_space)), utm43=(Utm, dict(zone=43, fetch=from_space)), utm45=(Utm, dict(zone=45, fetch=from_space)))
-GRID, special = GRIDS[A.grid]
+
+
+def grid(name):
+    """Any other zone of UTM, by its number, such as utm13. One in the south of the earth has an s behind it, utm19s, and counts from the south pole.
+    With an x at the end the heights come from the Copernicus model, because the country has no survey to give: utm19sx."""
+    if name in GRIDS:
+        return GRIDS[name]
+    zone, south, space = re.fullmatch(r'utm(\d+)(s?)(x?)', name).groups()
+    more, to, back = dict(zone=int(zone)), Utm.to, Utm.back
+    if south:
+        more['to'] = lambda lat, lon: (lambda e, n: (e, n + 1e7))(*to(lat, lon))
+        more['back'] = lambda e, n: back(e, np.asarray(n) - 1e7)
+    if space:
+        more['fetch'] = from_space
+    return Utm, more
+
+
+GRID, special = grid(A.grid)
 for key, value in special.items():
     setattr(GRID, key, value)
 
@@ -638,7 +677,17 @@ def find_runs(S, tracks):
             if b - a < len(p) and at(S, *p[a]) < at(S, *p[b - 1]) + 3:
                 print('left out, because the edge of the map cuts it off:', w['number'], w['name'], w['colour'])
                 continue
-            runs.append({**w, 'p': p[a:b]})
+            if any(math.dist(p[a], at_) < 9 for at_ in A.no_run):
+                continue
+            whole = np.ones(b - a, bool)
+            for at_ in A.broken:
+                d = np.hypot(*(p[a:b] - at_).T)
+                if d.min() < 12:
+                    whole &= np.abs(np.arange(b - a) - d.argmin()) * STEP > 14
+            bits = np.flatnonzero(np.diff(np.concatenate([[0], whole, [0]]).astype(int)))
+            for c, d in zip(bits[::2], bits[1::2]):
+                if whole.all() or (d - c) * STEP > 150:
+                    runs.append({**w, 'p': p[a:b][c:d]})
     # A run that lies on a longer one nearly all the way is the same run drawn twice.
     runs.sort(key=lambda r: -len(r['p']))
     kept, trees = [], []
@@ -787,6 +836,38 @@ def groom(S, runs):
     return H, off_
 
 
+def too_steep(H, run):
+    """Where a run is steeper than it may be, along it or across it, over 8 m in the middle and at its edges."""
+    p, out = run['p'], np.zeros(len(run['p']), bool)
+    side = tangents(p)[:, ::-1] * [-1, 1]
+    for m in (-0.5, 0, 0.5):
+        x, z = (p + side * (run['wide'] * m)[:, None]).T
+        out |= np.degrees(np.arctan(np.hypot(at(H, x + 4, z) - at(H, x - 4, z), at(H, x, z + 4) - at(H, x, z - 4)) / 8)) > (A.steepest if m == 0 else A.steepest + 3)
+    return out
+
+
+def tame(S, H, off, runs):
+    """Makes the runs as steep as they may be, and no steeper. Around such a place the groomers dig deeper and even the run out over a longer way."""
+    for deep, far in ((7, 12), (12, 30), (0, 0)):
+        bad = [(r, too_steep(H, r)) for r in runs]
+        bad = [(r, b) for r, b in bad if b.any()]
+        if not bad:
+            break
+        print(len(bad), 'runs are too steep somewhere')
+        if not deep:
+            for r, b in bad:
+                i = int(b.argmax())
+                print('left out, because it is too steep:', r['number'], r['name'], r['colour'], round(length(r['p'])), 'm, at', r['p'][i].round().tolist())
+            gone = [id(r) for r, _ in bad]
+            runs = [r for r in runs if id(r) not in gone]
+        for r, b in bad if deep else ():
+            near = np.clip(gaussian_filter1d(binary_dilation(b, iterations=30).astype('f8'), 8, mode='nearest'), 0, 1)
+            r['y'] = r['y'] + (gaussian_filter1d(r['y'], far, mode='nearest') - r['y']) * near
+            r['dig'] = np.maximum(r['dig'], deep * near)
+        H, off = groom(S, runs)
+    return H, off, runs
+
+
 # ---------- ways down that nobody grooms ----------
 def find_downs(H):
     """The way that somebody would ski between the places that a way down goes by: down the slope wherever there is one, seldom up, and
@@ -879,7 +960,7 @@ one = lambda v: round(float(v), 1)
 
 def find_lifts(H):
     pylon = {(round(e['lat'], 7), round(e['lon'], 7)) for e in read('pylons') if e['type'] == 'node' and tag(e, 'aerialway') == 'pylon'}
-    lifts = []
+    lifts, pairs = [], []
     for e in read('valley'):
         kind = KINDS.get(tag(e, 'aerialway'))
         if e['type'] != 'way' or not kind or (tag(e, 'planned', 'disused:aerialway', 'abandoned') and tag(e, 'name') not in A.working):
@@ -887,14 +968,24 @@ def find_lifts(H):
         if tag(e, 'name') in A.left_out:
             continue
         q = line_of(e['geometry'])
+        if any((math.dist(at_, q[i]) < 9 if len(at_) == 2 else math.dist(at_[:2], q[i]) + math.dist(at_[2:], q[-1 - i]) < 18) for at_ in A.left_out if not isinstance(at_, str) for i in (0, -1)):
+            continue
         real = np.array([(round(g['lat'], 7), round(g['lon'], 7)) in pylon for g in e['geometry']])
+        if length(q) < A.shortest:
+            continue
         if not inside(q, 10).all():
             print('left out, because it goes off the map:', kind, tag(e, 'name'))
             continue
         y = at(H, *q.T)
         if y[0] > y[-1]:
             q, y, real = q[::-1], y[::-1], real[::-1]
-        for end, to in zip((0, -1), A.moved.get((kind, tag(e, 'name')), A.moved.get(tag(e, 'name'), ()))):
+        if A.steepest:  # two drag lifts side by side are one in the game, because each needs a queue of its own
+            if any(k == kind and math.dist(a, q[0]) < 14 and math.dist(b, q[-1]) < 14 for k, a, b in pairs):
+                print('left out, because it stands beside another:', kind, tag(e, 'name'))
+                continue
+            pairs.append((kind, q[0].copy(), q[-1].copy()))
+        there = next((to for key, to in A.moved.items() if isinstance(key[0], (int, float)) and math.dist(key[:2], q[0]) < 9 and (len(key) == 2 or math.dist(key[2:], q[-1]) < 9)), None)
+        for end, to in zip((0, -1), there or A.moved.get((kind, tag(e, 'name')), A.moved.get(tag(e, 'name'), ()))):
             if to:
                 q[end], y[end] = to, at(H, *to)
         real &= ~np.array([any(math.dist(p, at_) < 6 for at_ in A.no_pylon) for p in q])
@@ -908,9 +999,12 @@ def find_lifts(H):
             n, rows, needs, spots = len(q), [], [], []
             for a in range(n - 1):
                 span = math.dist(q[a], q[a + 1])
+                sag = 0.015 * span
+                if A.steepest and kind != 'cable' and span > 300:  # as much as public/ropeway.js lets a long rope hang
+                    sag = span * span / 8 / max(900 if kind == 'gondola' else 500, 3 * span)
                 for t in np.linspace(0, 1, max(4, int(span / 5)))[1:-1]:
                     spot = q[a] + (q[a + 1] - q[a]) * t
-                    lowest = at(H, *spot) + air * min(1, min(t, 1 - t) * span / 40) + 0.015 * span * 4 * t * (1 - t)
+                    lowest = at(H, *spot) + air * min(1, min(t, 1 - t) * span / 40) + sag * 4 * t * (1 - t)
                     row = np.zeros(n + 1)
                     row[a], row[a + 1], row[n] = t - 1, -t, -1
                     rows.append(row)
@@ -974,7 +1068,7 @@ def rail_to_snow(H, off, points):
 def find_stops():
     stops = {}
     for e in read('nodes'):
-        if tag(e, 'railway') in ('station', 'halt') and tag(e, 'name'):
+        if e['type'] == 'node' and tag(e, 'railway') in ('station', 'halt') and tag(e, 'name'):
             stops.setdefault(tag(e, 'name'), []).append(np.array(place(e['lat'], e['lon'])))
     return stops
 
@@ -1525,6 +1619,8 @@ def make():
     runs = find_runs(S, tracks)
     print(len(runs), 'runs,', round(sum(length(r['p']) for r in runs) / 1000, 1), 'km')
     H, off = groom(S, runs)
+    if A.steepest:
+        H, off, runs = tame(S, H, off, runs)
     downs = find_downs(H) if A.downs else []
     report(S, H, runs)
     lifts, rail = find_lifts(H), find_rail(S, H, off, tracks)
@@ -1538,8 +1634,8 @@ def make():
     places, peaks = [], []
     for e in nodes:
         kind = tag(e, 'place') or tag(e, 'natural')
-        name = A.titles.get(tag(e, 'name'), tag(e, 'name'))
-        if kind not in ('village', 'hamlet', 'peak', 'saddle') or not name:
+        name = A.titles.get(tag(e, 'name'), A.renamed.get(tag(e, 'name'), tag(e, 'name')))
+        if e['type'] != 'node' or kind not in ('village', 'hamlet', 'peak', 'saddle') or not name:
             continue
         x, z = place(e['lat'], e['lon'])
         if not inside(np.array([[x, z]]), 20)[0]:
@@ -1560,7 +1656,7 @@ def make():
         if tag(e, 'building') in ('church', 'chapel') and tag(e, 'name'):
             x, z = next(shapes([e]))[0][0].mean(0)
             if inside(np.array([[x, z]]))[0]:
-                places.append(dict(name=tag(e, 'name'), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
+                places.append(dict(name=A.renamed.get(tag(e, 'name'), tag(e, 'name')), kind='church', x=one(x), y=one(at(H, x, z)), z=one(z)))
     for_the_model(S, np.vstack(list(planted.values())) if A.canopy else None)
     near, near_cover = far_grid(S, H, cover, peaks)
     write_far(near, near_cover, *rim_grid(near, near_cover))
@@ -1717,6 +1813,8 @@ def fetch():
 
     with ThreadPoolExecutor(8 if hasattr(GRID, 'fetch') else 1) as pool:
         list(pool.map(square_kilometre, [(e, n) for e in range(E0, E0 + TILES) for n in range(N0, N0 - DOWN, -1)]))
+    if getattr(GRID, 'coarse', None):
+        print(len(GRID.coarse), 'pictures of heights came from the Copernicus model')
     around = corners()
     if A.source == 'overture':
         import overture
