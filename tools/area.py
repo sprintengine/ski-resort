@@ -1761,7 +1761,7 @@ def make():
     planted = seen_trees(H, off, cover, clear) if A.canopy else plant(H, off, cover, wood, bush, clear)
     trees = {k: keep_trees(*k, t, off) for k, t in planted.items()}
     nodes = read('nodes') + [e for e in read('valley') if e['type'] == 'node']
-    nodes += [dict(tags={'name': name, 'place' if kind == 'hamlet' else 'natural': kind}, lat=lat, lon=lon) for name, kind, lat, lon in A.more_places]
+    nodes += [dict(type='node', tags={'name': name, 'place' if kind == 'hamlet' else 'natural': kind}, lat=lat, lon=lon) for name, kind, lat, lon in A.more_places]
     places, peaks = [], []
     for e in nodes:
         kind = tag(e, 'place') or tag(e, 'natural')
