@@ -13,5 +13,7 @@
 "jackson":{"km":[7.2,46,26],"lifts":14,"starts":7},
 "telluride":{"km":[26,42,29],"lifts":17,"starts":8},
 "vail":{"km":[53,79,87],"lifts":26,"starts":10},
-"verbier":{"km":[47,64,13],"lifts":48,"starts":10}
+"valdisere":{"km":[108,63,22],"lifts":62,"starts":10},
+"verbier":{"km":[47,64,13],"lifts":48,"starts":10},
+"zermatt":{"km":[29,119,11],"lifts":34,"starts":10}
 }

@@ -14,6 +14,8 @@ import * as aspen from './public/courses/aspen.js'
 import * as jackson from './public/courses/jackson.js'
 import * as telluride from './public/courses/telluride.js'
 import * as vail from './public/courses/vail.js'
+import * as valdisere from './public/courses/valdisere.js'
 import * as verbier from './public/courses/verbier.js'
+import * as zermatt from './public/courses/zermatt.js'
 
-for (const [id, all] of Object.entries({ home, wengen, stanton, whistler, valleys, mayrhofen, davos, donard, everest, k2, aspen, jackson, telluride, vail, verbier })) enter(id, all)
+for (const [id, all] of Object.entries({ home, wengen, stanton, whistler, valleys, mayrhofen, davos, donard, everest, k2, aspen, jackson, telluride, vail, valdisere, verbier, zermatt })) enter(id, all)

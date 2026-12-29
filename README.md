@@ -18,6 +18,9 @@ shut at 16:30. On Fresh Paint Mountain it is Watercolour. In Wengen it is Bodmi,
 Nassereinbahn stays open, and nearly four kilometres of easy runs are lit from its top down to Nasserein. Whistler, Courchevel,
 Mayrhofen and Davos have a lit slope each as well.
 
+Besides these, the best-known resorts of every continent are there as they really are, with their runs, lifts, villages, woods, timed runs, animals and hidden places. They have
+no people to talk to, jobs, pubs or lit slopes yet.
+
 At night the piste machines come out as well and comb the runs, and you can see their lamps from across the valley. They stop for
 whoever stands in front of them.
 
