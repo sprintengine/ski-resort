@@ -509,3 +509,5 @@ One with a single place in it is not shown, and the place stands alone. `public/
 `node tools/courses.js` lays out the gates, the signs and the speed traps of every mountain and writes `public/courses/<area>.js`. It reads the runs in
 `area.json`, the heights, the woods and the houses. Run it again after the map of a place has changed. It takes the names of areas, to do no
 more than those, and so does `tools/drops.js`.
+It also finds the way down for the race of the crowd. `event` in `tools/areas/<area>.json` can say where that begins and ends, as `{ from, to, place }`,
+and `false` leaves it out, as in Caviahue, whose way down is too flat.

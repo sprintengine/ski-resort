@@ -31,8 +31,12 @@ test('every racer has a name and something to say, and no two look the same', ()
   assert.deepEqual(lineup(7).map((r) => r.id), lineup(7).map((r) => r.id))
   assert.equal(new Set(lineup(7)).size, RIVALS.length)
 })
-test('there is a race wherever there are timed runs', () => {
-  for (const { id } of TESTED) assert.equal(EVENTS[id]?.length || 0, COURSES[id]?.length ? 1 : 0, id)
+test('there is a race wherever there are timed runs, and no more than one', () => {
+  for (const { id } of TESTED) {
+    const races = EVENTS[id]?.length || 0
+    // A small mountain may have a way down that is long enough for a race, and no run for a timed one.
+    assert.ok(COURSES[id]?.length ? races === 1 : races <= 1, `${id} has ${races}`)
+  }
 })
 for (const area of TESTED.filter(({ id }) => EVENTS[id]?.length))
   test(`the race in ${area.id} goes down through its gates, and everybody gets there`, async () => {

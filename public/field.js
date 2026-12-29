@@ -72,7 +72,10 @@ export function lay(event, { height, clear = () => true, lines = [] }) {
   }
   for (let i = 1; i < n; i++) lane.room[i] = Math.min(lane.room[i], lane.room[i - 1] + 0.5)
   for (let i = n - 2; i >= 0; i--) lane.room[i] = Math.min(lane.room[i], lane.room[i + 1] + 0.5)
-  return Object.assign(lane, { long: (n - 1) * D, start: event.start, finish: event.finish })
+  // The curve is a little longer than the line that the tool measured, so both ends are where their gates stand.
+  const [first, last] = [event.gates[0], event.gates.at(-1)],
+    [start, finish] = [along(lane, first[0], first[1], event.start).s, along(lane, last[0], last[1], event.finish).s]
+  return Object.assign(lane, { long: (n - 1) * D, start, finish })
 }
 // A place on it: `s` metres down and `w` metres to the left of the middle, as people ski.
 export function spot(lane, s, w, to = {}) {
