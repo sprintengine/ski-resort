@@ -157,6 +157,27 @@ export function range() {
   }
   return d
 }
+// The real mountains on the horizon, from horizon.bin, which tools/horizon.py has made for the highest summit. Each spot has the way that the land
+// slopes there, how far away it is, and in the last number whether there is any, which is less where no snow lies.
+export function horizon(buffer) {
+  const view = new DataView(buffer),
+    [w, h] = [view.getUint16(4, true), view.getUint16(6, true)],
+    kept = new Uint8Array(buffer, 16),
+    n = w * h,
+    d = new Uint8Array(n * 4)
+  for (let y = 0, i = 0; y < h; y++) {
+    let a = 0,
+      b = 0
+    for (let x = 0; x < w; x++, i++) {
+      a ^= kept[i]
+      b ^= kept[n + i]
+      // Above the last of the land its colour goes on, so that the edge has it too.
+      if (b >> 6 || !y) d.set([(a & 7) * 36, ((a >> 3) & 7) * 36, (b & 31) * 8, b >> 7 ? 255 : (b >> 6) * 200], i * 4)
+      else d.set([d[(i - w) * 4], d[(i - w) * 4 + 1], d[(i - w) * 4 + 2], 0], i * 4)
+    }
+  }
+  return { w, h, d, low: view.getFloat32(8, true), top: view.getFloat32(12, true) }
+}
 // The bristles of the brush. Its light is how thick the paint is, and its last part is where there is any.
 export function brush() {
   const w = 128,

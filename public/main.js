@@ -199,7 +199,7 @@ async function elsewhere() {
   planned.stands.clear.push(...night.felled(masts))
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
-  world.stone = stone(world, place.pictures.drifts, true, area().clings)
+  world.stone = stone(world, place.pictures.drifts, true)
   drawOn(place.drawn)
   return { world, built: null, lines: [], planned, homes: place.village, beams, masts }
 }
@@ -215,7 +215,7 @@ gl.outputColorSpace = THREE.LinearSRGBColorSpace
 const scene = new THREE.Scene(),
   WIDE = !!area().data, // a place whose ground is fetched as you come near it
   TEST = !!area().test, // or the test slope, where there is nobody and nothing besides the snow
-  cam = new THREE.PerspectiveCamera(62, 1, 0.3, WIDE ? 26000 : 7000)
+  cam = new THREE.PerspectiveCamera(62, 1, 0.3, area().seen ? 38000 : WIDE ? 26000 : 7000)
 scene.matrixAutoUpdate = false // or everything in it would be placed again for every picture, whether it had moved or not
 const { world, built, lines, planned, homes, beams, masts } = await (WIDE ? elsewhere() : TEST ? onTestSlope() : atHome()),
   { drops: DROPS } = await brought

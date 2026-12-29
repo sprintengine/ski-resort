@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
-const { about, bring, far, height, inHouse, planned, world } = await import('./ground.js'),
+const { about, bare, bring, far, height, inHouse, planned, world } = await import('./ground.js'),
   { area } = await import('../public/areas.js'),
   { CHALLENGES, PEAKS } = await import('../public/challenges.js'),
   E = await import('../public/explore.js'),
@@ -22,7 +22,8 @@ const here = area(),
   downs = about.downs.map((r) => ({ ...r, pts: r.points })), // the game gives a line its points as `pts`, see stream.js
   facts = E.survey(here, { runs: downs, places: spots, planned, hidden: HIDDEN[id] }),
   { cos, hypot, max, min, sin } = Math
-world.stone = stone(world, drifts(), true, here.clings)
+if (bare) world.bare = bare
+world.stone = stone({ ...world, piste: () => 0 }, drifts(), true)
 
 // The heights above the sea that everybody knows.
 export const summits = (known) =>
