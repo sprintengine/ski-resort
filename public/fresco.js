@@ -215,7 +215,7 @@ export function fresco(gl, scene, wraps) {
       lean=g.xyz;to=w-cameraPosition;
 #endif
       gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next,nT;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick,other;varying vec4 haze,ray;varying highp vec4 way;
+          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next,nT;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform highp float thaw;uniform sampler2D trk;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick,other;varying vec4 haze,ray;varying highp vec4 way;
 #ifdef ICE
 ${SKY}${ICE}
 #endif
@@ -243,7 +243,7 @@ ${SKY}${ICE}
        vec2 t=vec2(.5,0.);if(tracked!=2.)t+=(texture2D(wornB,b+.5).rg-t)*smoothstep(.49,.4,max(abs(b.x),abs(b.y)))*step(.0001,inB.z);
        if(tracked<2.5)t=mix(t,texture2D(wornA,a+.5).rg,smoothstep(.49,.42,max(abs(a.x),abs(a.y)))*step(.0001,inA.z));t.x=(t.x-.5)*2.;t*=wornF;trod=t.y;
        vec3 low=min(c*vec3(.78,.8,.98),mix(c_deep,c_shade,.8));c=mix(c,c*c_shade,.07*trod);c=mix(c,low,clamp(-t.x*1.15,0.,.8));c+=max(0.,t.x)*(.55*c*(1.02-c.g)+.07)*c_lit;}
-      float K=(length(way.xy)-.01)*(1.-.85*trod)*(1.-.9*o.a);if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
+      float K=(length(way.xy)-.01)*(1.-.85*trod)*(1.-.9*o.a);if(K*combs>0.&&thaw<1.3){float mush=textureLod(trk,${UV('way.zw+me.xz')},0.).${wraps ? 'b' : 'a'};K*=1.-.9*smoothstep(.3,.7,mush+.5-thaw)*smoothstep(.03,.15,mush);}if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
       highp float near=dot(way.zw,way.zw);if(near<20.){float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));}
 #ifdef ICE
       if(o.a>.02)c=iced(c,o.a,way.zw+me.xz,b.a-.5);

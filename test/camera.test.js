@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as THREE from 'three'
 import { downhill } from '../public/along.js'
-import { SIDES, chase, drag, FAR, NEAR, newRig, SEATS } from '../public/camera.js'
+import { APART, SIDES, chase, comes, drag, FAR, holdStill, KEPT, letsGo, NEAR, newRig, SEATS } from '../public/camera.js'
 
 const hill = (x, z) => -z * 0.35
 // Skis along a path at 60 frames a second, and says how the camera moved.
@@ -178,5 +178,71 @@ test('whoever is about to get on is seen from about the same side as on the ride
   for (const [kind, { eye, at }] of Object.entries(SEATS)) {
     const yaw = Math.atan2(eye[0] - at[0], at[1] - eye[1])
     assert.ok(Math.abs(yaw - SIDES[kind]) < 0.1, `${kind}: ${yaw}`)
+  }
+})
+
+// Skis for some seconds where the run goes along `yaw`, and gives how far the view turned.
+const bend = (rig, yaw, seconds, p = new THREE.Vector3()) => {
+  const from = rig.yaw
+  for (let i = 0; i < seconds * 60; i++) chase(rig, p, comes(rig, yaw, 1 / 60), 12, 1 / 60, () => 0, { free: true })
+  return Math.abs(rig.yaw - from)
+}
+test('the view stays as it is in a bend, and comes round when the run goes a very different way', () => {
+  const rig = newRig()
+  bend(rig, 0, 2)
+  assert.equal(bend(rig, 0.2, 5), 0)
+  assert.equal(bend(rig, APART - 0.02, 5), 0)
+  assert.equal(bend(rig, APART + 0.1, 0.3), 0) // only for a moment
+  bend(rig, 0, 1)
+  const turned = bend(rig, APART + 0.1, 12)
+  assert.ok(turned > APART - 0.2 && turned < APART + 0.1, `it turned ${turned}`)
+  assert.ok(Math.abs(rig.turn) < 0.01)
+})
+test('a view that the player has turned a little stays there, and does not come back to the run', () => {
+  const rig = newRig()
+  bend(rig, 0, 2)
+  drag(rig, 0.8, 0)
+  bend(rig, 0, 8)
+  assert.ok(Math.abs(rig.yaw + rig.look.yaw - 0.8) < 0.01)
+  drag(rig, 1, 0)
+  bend(rig, 0, 12)
+  assert.ok(Math.abs(rig.yaw) < 0.3)
+})
+test('whoever wants no movement of the camera gets none, unless they turn it', () => {
+  const way = ({ eye, at }) => at.clone().sub(eye).normalize(),
+    rough = (x, z) => -z * 0.4 + 0.5 * Math.sin(z * 0.6) - (z > 90 ? 0.5 * (z - 90) : 0)
+  for (const how of Object.values(KEPT)) {
+    const rig = newRig(),
+      p = new THREE.Vector3(0, rough(0, 0), 0),
+      go = (seconds, tie) => {
+        for (let i = 0; i < seconds * 60; i++) {
+          p.x += (12 * Math.sin(i / 20)) / 60
+          p.z += 14 / 60
+          p.y = rough(p.x, p.z) + (i % 200 > 140 ? 2 : 0) // and it goes up and down with a jolt
+          holdStill(rig, p, 1.5, 1 / 60, rough, how, tie)
+          assert.ok(way(rig).angleTo(first) < 1e-6, `it turned ${way(rig).angleTo(first)}`)
+          assert.ok(rig.eye.y > rough(rig.eye.x, rig.eye.z) + 0.55, 'it is in the snow')
+        }
+      }
+    holdStill(rig, p, 0.4, 1 / 60, rough, how)
+    let first = way(rig)
+    assert.ok(Math.abs(Math.atan2(first.x, first.z) - 0.4) < 1e-6)
+    go(8)
+    go(3, 'lift')
+    go(3)
+    drag(rig, 0.7, 0.2)
+    holdStill(rig, p, 0, 0, rough, how)
+    first = way(rig)
+    assert.ok(Math.abs(Math.atan2(first.x, first.z) - 1.1) < 1e-6)
+    go(8)
+    // Taken somewhere else, it chooses once.
+    p.x += 500
+    p.y = rough(p.x, p.z)
+    holdStill(rig, p, -1, 1 / 60, rough, how)
+    first = way(rig)
+    assert.ok(Math.abs(Math.atan2(first.x, first.z) + 1) < 1e-6)
+    go(2)
+    letsGo(rig)
+    assert.ok(!rig.on && !rig.still)
   }
 })
