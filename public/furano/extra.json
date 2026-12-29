@@ -1,0 +1,268 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 814,
+   "z": 1002
+  },
+  {
+   "kind": "deer",
+   "x": -655,
+   "z": 907
+  },
+  {
+   "kind": "deer",
+   "x": 762,
+   "z": -794
+  },
+  {
+   "kind": "deer",
+   "x": -911,
+   "z": -608
+  },
+  {
+   "kind": "deer",
+   "x": -1677,
+   "z": 897
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Steep Lane",
+    "x": -173,
+    "z": 903
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Link Run",
+    "x": -617,
+    "z": -44
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Lesson",
+    "x": 542,
+    "z": -1123
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Junior G",
+    "x": 1300,
+    "z": -899
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Long Downhill",
+    "x": -327,
+    "z": -759
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Upper Downhill",
+    "x": 799,
+    "z": 844
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Shirakaba",
+    "x": -903,
+    "z": 465
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Panorama",
+    "x": -1302,
+    "z": 911
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mt. Furano-Nishi"
+   },
+   "draw": "eiger",
+   "text": "Mt. Furano-Nishi"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mt. Furano-Nishi",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mt. Furano-Nishi in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Furano at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Furano",
+   "x": 2312,
+   "z": -1309,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mt. Furano-Nishi",
+   "name": "Mt. Furano-Nishi",
+   "tall": 400
+  }
+ ]
+}

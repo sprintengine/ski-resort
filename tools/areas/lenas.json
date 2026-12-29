@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Las Leñas",
+  "where": "Mendoza, Argentina",
+  "globe": [
+   -70.12,
+   -35.13
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "marte",
+  "peaks": [
+   { "name": "Marte", "x": -1084, "z": -611 }
+  ],
+  "starts": [
+   { "id": "marte", "name": "Marte", "x": -1084, "z": -611, "yaw": -0.59 },
+   { "id": "caris", "name": "Caris", "x": 562, "z": 817, "yaw": 1.83 },
+   { "id": "vulcano", "name": "Vulcano", "x": 348, "z": -786, "yaw": -2.44 },
+   { "id": "neptuno", "name": "Neptuno", "x": -890, "z": 882, "yaw": -2.85 },
+   { "id": "las-lenas", "name": "Las Leñas", "x": 2066, "z": -133, "yaw": 0.88 }
+  ]
+ },
+ "known": { "name": "Las Leñas", "height": 2240, "within": 5 },
+ "treeless": true
+}

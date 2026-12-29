@@ -1,0 +1,260 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -28,
+   "z": 1011
+  },
+  {
+   "kind": "deer",
+   "x": -746,
+   "z": -558
+  },
+  {
+   "kind": "deer",
+   "x": 707,
+   "z": -171
+  },
+  {
+   "kind": "deer",
+   "x": -1077,
+   "z": 701
+  },
+  {
+   "kind": "deer",
+   "x": 987,
+   "z": 928
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Wombat's Ramble",
+    "x": 894,
+    "z": 483
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside South Face",
+    "x": -965,
+    "z": 818
+   },
+   {
+    "id": "s3",
+    "name": "The quiet shelf beside Broadway",
+    "x": -114,
+    "z": -209
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Lower Denis",
+    "x": -16,
+    "z": 1025
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Last Hoot",
+    "x": 681,
+    "z": -121
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Wishing Well",
+    "x": -727,
+    "z": -682
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside To Ruined Castle",
+    "x": -444,
+    "z": 369
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Zipper",
+    "x": -190,
+    "z": -825
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mt McKay"
+   },
+   "draw": "eiger",
+   "text": "Mt McKay"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Rocky Knobs"
+   },
+   "draw": "schilthorn",
+   "text": "Rocky Knobs"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mt McKay",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mt McKay in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Falls Creek at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Falls Creek",
+   "x": 315,
+   "z": -496,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mt McKay",
+   "name": "Mt McKay",
+   "tall": 400
+  },
+  {
+   "id": "Rocky Knobs",
+   "name": "Rocky Knobs",
+   "tall": 400
+  }
+ ]
+}

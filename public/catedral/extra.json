@@ -1,0 +1,326 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 748,
+   "z": 643
+  },
+  {
+   "kind": "deer",
+   "x": 1298,
+   "z": -1381
+  },
+  {
+   "kind": "deer",
+   "x": -1245,
+   "z": 237
+  },
+  {
+   "kind": "deer",
+   "x": 520,
+   "z": -505
+  },
+  {
+   "kind": "deer",
+   "x": 3,
+   "z": -1365
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope near Nubes",
+    "x": -1673,
+    "z": 338
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Panorámica",
+    "x": -1439,
+    "z": -989
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside La Montura",
+    "x": -557,
+    "z": -1497
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Del Bosque",
+    "x": 717,
+    "z": 899
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Garganta",
+    "x": -998,
+    "z": 206
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Seis",
+    "x": 573,
+    "z": 13
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Sur",
+    "x": -379,
+    "z": 756
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside ABC Norte",
+    "x": 478,
+    "z": -609
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Cascada",
+    "x": 1180,
+    "z": -569
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Diente de Caballo"
+   },
+   "draw": "eiger",
+   "text": "Diente de Caballo"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Punta Princesa"
+   },
+   "draw": "schilthorn",
+   "text": "Punta Princesa"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Nubes"
+   },
+   "draw": "wetterhorn",
+   "text": "Nubes"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Punta Nevada"
+   },
+   "draw": "tschuggen",
+   "text": "Punta Nevada"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Piedra del Cóndor"
+   },
+   "draw": "silver",
+   "text": "Piedra del Cóndor"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Diente de Caballo",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Diente de Caballo in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Villa Catedral at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Villa Catedral",
+   "x": 2303,
+   "z": -92,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Diente de Caballo",
+   "name": "Diente de Caballo",
+   "tall": 400
+  },
+  {
+   "id": "Punta Princesa",
+   "name": "Punta Princesa",
+   "tall": 400
+  },
+  {
+   "id": "Nubes",
+   "name": "Nubes",
+   "tall": 400
+  },
+  {
+   "id": "Punta Nevada",
+   "name": "Punta Nevada",
+   "tall": 400
+  },
+  {
+   "id": "Piedra del Cóndor",
+   "name": "Piedra del Cóndor",
+   "tall": 400
+  }
+ ]
+}

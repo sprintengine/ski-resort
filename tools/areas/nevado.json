@@ -1,0 +1,35 @@
+{
+ "area": {
+  "name": "Valle Nevado and La Parva",
+  "where": "Santiago, Chile",
+  "globe": [
+   -70.23,
+   -33.32
+  ],
+  "west": -4608,
+  "north": -3584,
+  "model": { "x": -4608, "z": -3584, "size": 7168, "wide": 9216 },
+  "summit": "las-aguilas",
+  "peaks": [
+   { "name": "Cerro Falsa Parva", "x": 508, "z": -2628 },
+   { "name": "Tres Puntas", "x": 3736, "z": -1743 },
+   { "name": "Cerro Franciscano", "x": 952, "z": -1863 },
+   { "name": "Cima Andes", "x": 1660, "z": -501 },
+   { "name": "Cerro Colorado", "x": 202, "z": 1106 }
+  ],
+  "starts": [
+   { "id": "las-aguilas", "name": "Las Águilas", "x": 517, "z": -2111, "yaw": -3.11 },
+   { "id": "farellones", "name": "Farellones", "x": -3491, "z": 1884, "yaw": 0.3 },
+   { "id": "condor", "name": "Cóndor", "x": -61, "z": 1314, "yaw": -0.02 },
+   { "id": "tres-puntas", "name": "Tres Puntas", "x": 3694, "z": -1753, "yaw": -2.52 },
+   { "id": "cima-andes", "name": "Cima Andes", "x": 1662, "z": -469, "yaw": 1.92 },
+   { "id": "alpha", "name": "Alpha", "x": -329, "z": -679, "yaw": -0.56 },
+   { "id": "fabres", "name": "Fabres", "x": 844, "z": -89, "yaw": -1.14 },
+   { "id": "valle-nevado-and-la-parva-base", "name": "Valle Nevado and La Parva base", "x": -2578, "z": 2480, "yaw": -1.22 },
+   { "id": "la-parva", "name": "La Parva", "x": -2141, "z": -83, "yaw": -0.15 },
+   { "id": "el-colorado", "name": "El Colorado", "x": -1844, "z": 1607, "yaw": -1.59 }
+  ]
+ },
+ "known": { "name": "Cerro Colorado", "height": 3339 },
+ "treeless": true
+}

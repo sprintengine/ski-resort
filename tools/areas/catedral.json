@@ -1,0 +1,29 @@
+{
+ "area": {
+  "name": "Cerro Catedral",
+  "where": "Bariloche, Argentina",
+  "globe": [
+   -71.49,
+   -41.17
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "nubes",
+  "peaks": [
+   { "name": "Diente de Caballo", "x": -913, "z": 1147 },
+   { "name": "Punta Princesa", "x": -1605, "z": 842 },
+   { "name": "Nubes", "x": -1831, "z": 94 },
+   { "name": "Punta Nevada", "x": -1555, "z": -737 },
+   { "name": "Piedra del Cóndor", "x": -398, "z": -1389 }
+  ],
+  "starts": [
+   { "id": "nubes", "name": "Nubes", "x": -1848, "z": -4, "yaw": 0.63 },
+   { "id": "amancay", "name": "Amancay", "x": 54, "z": 657, "yaw": 0.82 },
+   { "id": "militares", "name": "Militares", "x": -983, "z": -1302, "yaw": 2.04 },
+   { "id": "bosque", "name": "Bosque", "x": -925, "z": 783, "yaw": 2.33 },
+   { "id": "villa-catedral", "name": "Villa Catedral", "x": 1633, "z": -655, "yaw": 1.15 }
+  ]
+ },
+ "known": { "name": "Cerro Catedral Norte", "height": 2092, "within": 9 }
+}

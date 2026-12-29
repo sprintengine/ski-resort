@@ -1,0 +1,277 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 1362,
+   "z": 1479
+  },
+  {
+   "kind": "deer",
+   "x": -1008,
+   "z": 828
+  },
+  {
+   "kind": "deer",
+   "x": 144,
+   "z": -1458
+  },
+  {
+   "kind": "deer",
+   "x": -760,
+   "z": -564
+  },
+  {
+   "kind": "deer",
+   "x": 217,
+   "z": -202
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Mizunashi A",
+    "x": 43,
+    "z": -389
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Karasawa",
+    "x": -1003,
+    "z": 1074
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Bunabayashi",
+    "x": 645,
+    "z": 273
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Kumataka",
+    "x": -1243,
+    "z": -121
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Kandahar West",
+    "x": -1276,
+    "z": -1498
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Yamabiko D",
+    "x": 1407,
+    "z": 1364
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Yamabiko A",
+    "x": 1932,
+    "z": 1779
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Karasawa Link",
+    "x": -1888,
+    "z": -291
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Paradise",
+    "x": 780,
+    "z": -701
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mt. Kenashi"
+   },
+   "draw": "eiger",
+   "text": "Mt. Kenashi"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Mt. Mizuo"
+   },
+   "draw": "schilthorn",
+   "text": "Mt. Mizuo"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mt. Kenashi",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mt. Kenashi in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Nozawa Onsen at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Nozawa Onsen",
+   "x": -1909,
+   "z": -895,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mt. Kenashi",
+   "name": "Mt. Kenashi",
+   "tall": 400
+  },
+  {
+   "id": "Mt. Mizuo",
+   "name": "Mt. Mizuo",
+   "tall": 400
+  }
+ ]
+}

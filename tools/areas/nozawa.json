@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Nozawa Onsen",
+  "where": "Nagano, Japan",
+  "globe": [
+   138.49,
+   36.9
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "mt-kenashi",
+  "peaks": [
+   { "name": "Mt. Kenashi", "x": 1534, "z": 2133 },
+   { "name": "Mt. Mizuo", "x": -464, "z": -2270 }
+  ],
+  "starts": [
+   { "id": "mt-kenashi", "name": "Mt. Kenashi", "x": 1476, "z": 2113, "yaw": -2.9 },
+   { "id": "kandahar", "name": "Kandahar", "x": -1062, "z": -2103, "yaw": -0.06 },
+   { "id": "hikage", "name": "Hikage", "x": 728, "z": -511, "yaw": 2.33 },
+   { "id": "nagasaka", "name": "Nagasaka", "x": 1126, "z": 1139, "yaw": -2.31 },
+   { "id": "nozawa-onsen-base", "name": "Nozawa Onsen base", "x": -2202, "z": 157, "yaw": -2.45 }
+  ]
+ },
+ "known": { "name": "Mt. Kenashi", "height": 1649.6 }
+}
