@@ -678,6 +678,9 @@ from the [canopy height maps](https://registry.opendata.aws/dataforgood-fb-fores
 Mayrhofen is made in the same way from the same survey, and Davos from swissALTI3D (© swisstopo). So are Whistler and the Three Valleys, with the heights of Natural Resources Canada (Contains information licensed under
 the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)) and of
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
+The other resorts are made by the same tools. Their heights come by way of Mapterhorn from the U.S. Geological Survey (3D Elevation Program), swisstopo, the Regione Autonoma Valle d'Aosta (CC BY 4.0),
+BEV and Land Salzburg (CC BY 4.0), IGN, INGV (TINITALY 1.1, CC BY 4.0), Autonome Provinz Bozen and Toitū Te Whenua Land Information New Zealand (CC BY 4.0). In South America, Asia,
+Australia and Africa they are from Copernicus GLO-30. The survey of Japan may only be used with the leave of its office, so the resorts there have those of Copernicus too.
 The heights of the Mourne Mountains are from Copernicus GLO-30, which has one every 30 metres, so the small bumps and crags there are made up.
 `tools/relief.js` makes the small model of it from the same survey and map.
 The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the mountains with places to
