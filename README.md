@@ -72,6 +72,8 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
 | Talk to somebody, or use what is in front of you, such as the sign of a timed run | E |
+| Take your skis off to walk, and put them on again | X, once you have stopped. It is in the menu as well |
+| Walk, with your skis off | W A S D, the way that you look, and hold shift to hurry |
 | Pick up a snowball, and throw it at whatever the dot is on | F, and F again or a click |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
@@ -122,6 +124,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Skip to the top of a lift | the lowest button or the left one |
 | Take a lift, talk to somebody, or use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
+| Take your skis off to walk | the left button beside rock, or the menu. Then the left stick walks, and the lowest button puts them on again |
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
@@ -204,6 +207,11 @@ rounder turn, which does not skid there. A jump goes highest on the way up. It i
 Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
 over the boards between the crosses, or under a bridge.
+
+Where rock lies in the way, stop above it, take your skis off and walk down. You carry them on your shoulder, a board or a sledge under your arm, until
+you stand on snow again and put them back on. On foot you do not slide or fall off anything: you go slowly where it is steep, down as much as 60 degrees and
+up as much as 50, and stop at the edge of whatever is steeper, or go along it. The view stays the way that you point it all the while. On a phone **Walk** is a button beside
+rock. Walking a run in a resort does not count as skiing it. Your friends see you walk, and `public/foot.js` is how it goes.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
@@ -638,6 +646,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
 - `public/marker.js` is the flag that somebody drops to come back to.
+- `public/foot.js` is how somebody walks who has taken their skis off, and where they can.
 - `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new

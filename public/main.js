@@ -1939,7 +1939,7 @@ function hint(sec) {
   if (ride) return touch.on ? '' : HINTS.skipLift
   if (dead) return ''
   if (doll?.iced) return HINTS.ice
-  if (doll?.rock && doll.age < 4) return HINTS.rock
+  if (doll?.rock && doll.age < 4) return withPad(HINTS.rock)
   if (doll?.railed && doll.age < 4) return doll.railed === 'train' ? HINTS.train : HINTS.rails
   if (doll?.words && doll.age < 2.6) return doll.words
   if (doll) return canRise() && !touch.on ? HINTS.getUp : ''
@@ -1955,7 +1955,7 @@ function hint(sec) {
   // The helicopter can be called from anywhere, so what is right in front of them comes before it.
   if (!(o?.rank >= 0)) {
     if (me.afoot && me.foot === 1 && mayPutOn(me, world)) return touch.on ? '' : HINTS.rideOn[hero.kind]
-    if (rocks()) return HINTS.walk[hero.kind]
+    if (rocks()) return withPad(HINTS.walk[hero.kind])
   }
   if (o && !touch.on) return press
   if (atLift() && !clock.liftOpen(sec, HOURS)) return night.shutWords(sec, HOURS)
@@ -1972,6 +1972,9 @@ function rocks() {
   if (now - stands.at > 400) stands = { at: now, is: byRock(me, world) }
   return stands.is
 }
+// A pad has no button of its own for it, so beside rock it is the one that uses things, unless there is something to use.
+const padWalks = () => pad.on && rocks() && !(offered()?.rank >= 0),
+  withPad = (text) => (pad.on ? text.replace('<b>X</b>', '<b>E</b>') : text)
 function stepOut() {
   if (walks(me)) {
     // Whoever has only just begun with either of them may think again.
@@ -1986,7 +1989,7 @@ function strolling() {
   if (waits()) return { go: null, run: false }
   const by = pad.on ? pad : touch.on ? touch : null,
     x = (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0) || by?.x || 0,
-    y = (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0) || by?.y || 0,
+    y = (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0) || by?.y || (pad.on ? (pad.back ? 1 : 0) - (pad.forward ? 1 : 0) : 0), // its triggers go on and back as well
     far = Math.hypot(x, y)
   if (droning()) cam.getWorldDirection(gazes)
   const view = droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw
@@ -3196,9 +3199,9 @@ input.add('leave', {
   text: () => (wait?.mode === 'quit' || rides?.quits ? ACTIONS.backToLift : ACTIONS.leaveLift),
 })
 input.add('use', {
-  does: () => use.press(me.p, me.v.length()),
-  when: () => !!offered(),
-  text: () => offered()?.label || ACTIONS.use,
+  does: () => (padWalks() ? stepOut() : use.press(me.p, me.v.length())),
+  when: () => !!offered() || padWalks(),
+  text: () => (padWalks() ? BUTTONS.walk : offered()?.label || ACTIONS.use),
 })
 input.add('walk', {
   does: stepOut,

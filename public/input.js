@@ -45,7 +45,8 @@ export const TABLE = {
   land: { own: true, code: 'KeyE', touch: 'third', icon: 'heli', pad: { fly: 'a x' } },
   leave: { code: 'KeyE', sends: 'Leave', touch: 'big', icon: 'leave', pad: { queue: 'b' } },
   use: { code: 'KeyE', touch: 'third', pad: { snow: 'x', foot: 'x' } },
-  walk: { code: 'KeyX', touch: 'third', icon: 'walk', pad: { snow: 'lt', foot: 'lt a' } },
+  // On the snow a pad has no button left for it either. Beside rock its `use` does it, and everywhere else the menu.
+  walk: { code: 'KeyX', touch: 'third', icon: 'walk', pad: { snow: '', foot: 'a' } },
   ball: { code: 'KeyF', touch: 'second', icon: 'ball', pad: { snow: 'rb' } },
   sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3', foot: 'l3' } },
   view: {
