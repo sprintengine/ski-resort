@@ -1,0 +1,479 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -3915,
+   "z": -451
+  },
+  {
+   "kind": "deer",
+   "x": -314,
+   "z": 386
+  },
+  {
+   "kind": "deer",
+   "x": -1835,
+   "z": -1491
+  },
+  {
+   "kind": "deer",
+   "x": -3493,
+   "z": -2540
+  },
+  {
+   "kind": "deer",
+   "x": 5064,
+   "z": -1696
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Spruce",
+    "x": 4581,
+    "z": -2785
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Funnel Bypass",
+    "x": -1541,
+    "z": -1468
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Sunnyside",
+    "x": -4414,
+    "z": -1446
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Long Shot",
+    "x": -817,
+    "z": -1922
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Homestead Road",
+    "x": 3196,
+    "z": -1177
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Sheer Bliss",
+    "x": -3938,
+    "z": -331
+   },
+   {
+    "id": "s7",
+    "name": "The clearing beside West Fork",
+    "x": -1691,
+    "z": -3122
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Turkey Trot",
+    "x": -2652,
+    "z": -869
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Lazy Catwalk",
+    "x": 4996,
+    "z": 1057
+   }
+  ],
+  "without": [
+   "-@3813,-855",
+   "Aces & Eights@3761,3141",
+   "Aeroble@3791,3072",
+   "Alpine Bowl Exit@3577,2944",
+   "Alps@3914,2781",
+   "Apple Strudel@4210,1915",
+   "Baby Doe@4337,-2289",
+   "Bear Hollow Road@4729,4159",
+   "Bear@4007,-1809",
+   "Big Face Hollow@3091,-394",
+   "Blue Grouse@3257,-1269",
+   "Bob's Glade@5013,703",
+   "Boomerang Woods@4175,2959",
+   "Boomerang@4208,2858",
+   "Broadway@3658,3751",
+   "Buckskin@3766,-1028",
+   "Buckskin@3793,-1221",
+   "Camp Bird@3320,-843",
+   "Columbine@4583,-2603",
+   "Deane's@4014,2410",
+   "Deane's@4091,2178",
+   "Deception@3818,3245",
+   "Eagle Hill@4888,-1610",
+   "Eagle Hill@5137,-1578",
+   "Eden@3732,3507",
+   "Epicure@5384,18",
+   "Exhibition@4357,1815",
+   "Face of Olly@3814,3324",
+   "Founders Run@3508,-741",
+   "Garmisch@3752,3513",
+   "Golden Barrel@4744,480",
+   "Golden Horn Woods@5159,499",
+   "Golden Horn@5049,676",
+   "Government@4466,-2682",
+   "Grand Reverse@4483,2764",
+   "Grand Traverse@4094,4218",
+   "Grand Traverse@4129,3805",
+   "Grand Way@3786,2606",
+   "Gunbarrel@3870,2917",
+   "Hayden@3809,3329",
+   "Heather-Bedlam@4089,2471",
+   "Homestead Road@3138,-461",
+   "Homestead Road@3332,-801",
+   "I-70@4285,2500",
+   "Jacob's Ladder@3947,-1855",
+   "Javelin@4357,-889",
+   "Jerome@5091,19",
+   "Jerome@5171,-12",
+   "Jerome@5200,-245",
+   "Kandahar@3836,3002",
+   "Kandahar@3989,3075",
+   "Lady Luck@4205,3921",
+   "Larkspur@3075,-404",
+   "Lazy Catwalk@4586,1834",
+   "Le Chamonix@4291,2452",
+   "Limelight@5351,-239",
+   "Little Teaser@3509,-1321",
+   "Lover's Lane@3922,-1451",
+   "Lower Alpine Bowl@3865,2926",
+   "Lower Larkspur@3022,-1476",
+   "Lower Savio@4040,-1813",
+   "Lower Savio@4309,-2169",
+   "Lower Steep@4823,264",
+   "Lucky Find@3669,4116",
+   "Lucky Find@3682,3955",
+   "Magic Carpet@4541,-1758",
+   "Meadows@3860,3278",
+   "Memory Lane@4334,1556",
+   "Midway Avenue@4000,-1798",
+   "Moment of Truth@4035,1970",
+   "Mousetrap@3655,3754",
+   "Mushroom@3636,4244",
+   "No Name (Highlands)@3809,3329",
+   "No Problem@3499,-704",
+   "Nugget@5031,709",
+   "Oregon Trail (To Tiehack)@4621,-2544",
+   "P-Chutes Road@4864,456",
+   "Panda Hill@4817,-2894",
+   "Park Avenue@4556,536",
+   "Powder Bowl@5579,-12",
+   "Prospector Gulch@4529,2001",
+   "Prospector@4460,2112",
+   "Ptarmigan Glade@3786,-755",
+   "Ptarmigan@3544,-687",
+   "Ptarmigan@4120,-1312",
+   "Pyramid Park@3786,2606",
+   "Rabbit Run@4939,-1610",
+   "Racer's Edge@4162,-825",
+   "Red Onion@4269,2087",
+   "Red's Rover@3075,-342",
+   "Ridge Trail@3467,-750",
+   "Riverside Drive@4342,1908",
+   "Robinson's Run@3831,2065",
+   "Savio@3549,-703",
+   "Scarlett's Run@3940,2680",
+   "Separator@5048,641",
+   "Sherwood Forest@4708,1363",
+   "Sherwood Forest@4713,1501",
+   "Sherwood Forest@4860,1190",
+   "Smuggler@5418,-336",
+   "Soddbuster@3715,3634",
+   "South Castle@3665,3798",
+   "South Castle@3864,3814",
+   "South Castle@4144,3818",
+   "Spring Time@3801,2735",
+   "Spruce Face@4541,-3005",
+   "Spruce@4466,-2682",
+   "St. Moritz@3794,3404",
+   "St. Moritz@3948,3204",
+   "Sterner Catwalk@4355,-1610",
+   "Sterner Gulch@4218,-1468",
+   "Sterner Gulch@4729,-1558",
+   "Sterner@3780,-749",
+   "Suzi Q@4900,1100",
+   "Teaser@3244,-1784",
+   "Teaser@3339,-757",
+   "The Pipe@4466,-2717",
+   "The Wall@4074,2523",
+   "Thunder Bowl@5358,169",
+   "Thunderbowl@5305,258",
+   "Thunderbowl@5596,-14",
+   "Tiehack Parkway@3617,-700",
+   "Tiehack Trail@4162,-825",
+   "Timber Doodle Glade@4001,-771",
+   "Tom's Thumb@3091,-398",
+   "Traverse@3734,4044",
+   "Troyer's Trail@4603,725",
+   "Uncle Chuck's Glades@3475,-1422",
+   "Upper Jerome@5061,137",
+   "Upper Robinson's@3733,2552",
+   "Upper Steep@5021,704",
+   "Westward Ho@3332,-801",
+   "Why Knot@3803,2748",
+   "Why@3825,2877",
+   "Wine Ridge@4186,2390",
+   "lift:-120:-3870",
+   "lift:-150:-3170",
+   "lift:3020:-2080",
+   "lift:3090:-370",
+   "lift:30:-3330",
+   "lift:3880:2910",
+   "lift:4300:1570",
+   "lift:4350:1980",
+   "lift:4450:1940",
+   "lift:4670:3830",
+   "lift:4810:-2900",
+   "lift:4900:-3200",
+   "lift:4940:-3190",
+   "lift:5020:700",
+   "lift:5200:-490",
+   "lift:5220:-460",
+   "lift:5350:-1620",
+   "lift:5600:-20",
+   "lift:5950:-1220",
+   "s1",
+   "s5",
+   "s9",
+   "start:3510:-710",
+   "start:3670:3800",
+   "start:4800:-3150",
+   "start:5170:-440",
+   "start:5280:-1640"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Baldy Mountain"
+   },
+   "draw": "eiger",
+   "text": "Baldy Mountain"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Loge Peak"
+   },
+   "draw": "schilthorn",
+   "text": "Loge Peak"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Burnt Mountain"
+   },
+   "draw": "wetterhorn",
+   "text": "Burnt Mountain"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Sam's Knob"
+   },
+   "draw": "tschuggen",
+   "text": "Sam's Knob"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Eagle Mountain"
+   },
+   "draw": "silver",
+   "text": "Eagle Mountain"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Baldy Mountain",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Baldy Mountain in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Aspen Snowmass at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Aspen Snowmass",
+   "x": 4930,
+   "z": -3731,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Baldy Mountain",
+   "name": "Baldy Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Loge Peak",
+   "name": "Loge Peak",
+   "tall": 400
+  },
+  {
+   "id": "Burnt Mountain",
+   "name": "Burnt Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Sam's Knob",
+   "name": "Sam's Knob",
+   "tall": 400
+  },
+  {
+   "id": "Eagle Mountain",
+   "name": "Eagle Mountain",
+   "tall": 400
+  }
+ ]
+}

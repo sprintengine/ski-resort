@@ -18,6 +18,9 @@ shut at 16:30. On Fresh Paint Mountain it is Watercolour. In Wengen it is Bodmi,
 Nassereinbahn stays open, and nearly four kilometres of easy runs are lit from its top down to Nasserein. Whistler, Courchevel,
 Mayrhofen and Davos have a lit slope each as well.
 
+Besides these, the best-known resorts of every continent are there as they really are, with their runs, lifts, villages, woods, timed runs, animals and hidden places. They have
+no people to talk to, jobs, pubs or lit slopes yet.
+
 At night the piste machines come out as well and comb the runs, and you can see their lamps from across the valley. They stop for
 whoever stands in front of them.
 
@@ -687,6 +690,9 @@ from the [canopy height maps](https://registry.opendata.aws/dataforgood-fb-fores
 Mayrhofen is made in the same way from the same survey, and Davos from swissALTI3D (© swisstopo). So are Whistler and the Three Valleys, with the heights of Natural Resources Canada (Contains information licensed under
 the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)) and of
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
+The other resorts are made by the same tools. Their heights come by way of Mapterhorn from the U.S. Geological Survey (3D Elevation Program), swisstopo, the Regione Autonoma Valle d'Aosta (CC BY 4.0),
+BEV and Land Salzburg (CC BY 4.0), IGN, INGV (TINITALY 1.1, CC BY 4.0), Autonome Provinz Bozen and Toitū Te Whenua Land Information New Zealand (CC BY 4.0). In South America, Asia,
+Australia and Africa they are from Copernicus GLO-30. The survey of Japan may only be used with the leave of its office, so the resorts there have those of Copernicus too.
 The heights of the Mourne Mountains are from Copernicus GLO-30, which has one every 30 metres, so the small bumps and crags there are made up.
 So are those of Everest and K2. Where rock is bare on them comes from modified Copernicus Sentinel data 2022 to 2024.
 `tools/relief.js` makes the small model of it from the same survey and map.

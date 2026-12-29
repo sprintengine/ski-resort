@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Val d'Isère and Tignes",
+  "where": "Savoie, France",
+  "globe": [
+   6.87,
+   45.41
+  ],
+  "west": -7168,
+  "north": -6144,
+  "model": { "x": -7168, "z": -6144, "size": 12288, "wide": 14336, "turned": true },
+  "summit": "grande-motte",
+  "peaks": [
+   { "name": "Aiguille de la Grande Sassière", "x": 3843, "z": -5072 },
+   { "name": "Aiguille de la Petite Sassière", "x": 4013, "z": -5868 },
+   { "name": "Grande Motte", "x": -6586, "z": 5132 },
+   { "name": "Dôme de la Sache", "x": -6270, "z": -5984 },
+   { "name": "Pointe du Santel", "x": 6924, "z": -1870 }
+  ],
+  "starts": [
+   { "id": "grande-motte", "name": "Grande Motte", "x": -6228, "z": 4857, "yaw": -0.04 },
+   { "id": "vallon-de-l-iseran", "name": "Vallon de l'Iseran", "x": 6222, "z": 4348, "yaw": 0.25 },
+   { "id": "brevieres", "name": "Brévières", "x": -2145, "z": -4484, "yaw": 2.03 },
+   { "id": "bellevarde", "name": "Bellevarde", "x": -115, "z": 1729, "yaw": -0.86 },
+   { "id": "grattalu", "name": "Grattalu", "x": -6392, "z": -488, "yaw": -2.01 },
+   { "id": "tete-du-solaise", "name": "Tête du Solaise", "x": 3153, "z": 3016, "yaw": -2.86 },
+   { "id": "l-aiguille-percee", "name": "L'Aiguille Percée", "x": -4867, "z": -2996, "yaw": 2.36 },
+   { "id": "la-daille", "name": "La Daille", "x": 892, "z": -154, "yaw": 2.61 },
+   { "id": "val-d-isere", "name": "Val d'Isère", "x": 1908, "z": 1338, "yaw": -0.43 },
+   { "id": "le-laisinant", "name": "Le Laisinant", "x": 3277, "z": 1349, "yaw": -2.62 }
+  ]
+ },
+ "known": { "name": "Pointe de la Bailletaz", "height": 3071 }
+}

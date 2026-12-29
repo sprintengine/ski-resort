@@ -75,7 +75,7 @@ for (const name of Object.keys(hills)) {
       }
     }
     console.log(`# ${name}: ${bad} of ${many} places are not clear`)
-    assert.ok(many > 1000 && bad <= many * 0.0005)
+    assert.ok(many > (small(name) ? 200 : 1000) && bad <= many * 0.0005)
   })
   test(`${name}: no two machines come into each other`, () => {
     for (let t = 60; t < NIGHT - 60; t += 7) {

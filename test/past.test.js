@@ -12,7 +12,7 @@ import { runOf } from '../public/stream.js'
 import { trace, unpackFar } from '../public/unpack.js'
 import { known } from '../public/ways.js'
 import { build, obstacles } from '../public/world.js'
-import { REAL } from './tested.js'
+import { REAL, small } from './tested.js'
 
 const { cos, floor, hypot, min, sin } = Math
 const nearest = (line, x, z) => min(...line.map(([u, v]) => hypot(u - x, v - z)))
@@ -64,8 +64,9 @@ for (const { id, data, stops } of REAL.filter((a) => !a.hidden && !a.wild))
         queue = Array.from({ length: floor(mouthAt(l)) + 1 }, (_, s) => [spot(l, s).x, spot(l, s).z])
       for (let s = mouthAt(l) + 9; s < l.far.at(-1); s++) assert.ok(nearest(queue, spot(l, s).x, spot(l, s).z) > 3.5, `${id} ${way.name}: the way to the queue goes through it`)
     }
-    // Some stations stand on a run themselves, and their queue has to begin there. In the largest places every fourth or fifth one does.
-    assert.ok(on.length <= loops.length * 0.25, `on a run: ${on}`)
+    // Some stations stand on a run themselves, and their queue has to begin there. In the largest places every fourth or fifth one does, and in a
+    // small one, where all runs come down to the same few lifts, it may be most of them.
+    assert.ok(on.length <= loops.length * (small(id) ? 0.7 : 0.25), `on a run: ${on}`)
     const things = obstacles()
     things.build((await readVillage(file('village.bin'))).houses.flatMap(solids))
     const queues = loops.map((l) => ({ name: l.way.name, line: filled(l.lanes) })),

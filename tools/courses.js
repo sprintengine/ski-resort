@@ -4,7 +4,7 @@
 // It takes the names of mountains, to do no more than those. When a gate moves, VERSION in public/courses.js has to grow.
 import fs from 'node:fs'
 import { AREAS } from '../public/areas.js'
-import { newRun, track } from '../public/course.js'
+import { newRun, through, track } from '../public/course.js'
 import { apart, atlas, dots, readVillage } from '../public/houses.js'
 import { nearest, SIZE } from '../public/unpack.js'
 import { build } from '../public/world.js'
@@ -430,6 +430,25 @@ const named = (r) => r.name || (r.number && `Run ${r.number}`),
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
+// Whether somebody who skis straight from gate to gate goes through all of them in turn, which is what the server believes. On a road that
+// turns back on itself the way to one gate may pass beside another.
+function plain(gates) {
+  const pts = [past(gates[0], -20), ...gates, past(gates.at(-1), 20)]
+  let next = 0
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]],
+      n = Math.ceil(hypot(b[0] - a[0], b[1] - a[1]))
+    // Whoever turns round right in a gate has not gone through it.
+    if ([a, b].some((g) => g[2] !== undefined && (b[0] - a[0]) * Math.sin(g[2]) + (b[1] - a[1]) * Math.cos(g[2]) < 0.25 * n)) return false
+    for (let k = 0; k < n && next < gates.length; k++) {
+      const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+        f = through(gates[next], ...at(k / n), ...at((k + 1) / n))
+      if (f === false) return false
+      if (f !== null) next++
+    }
+  }
+  return next === gates.length
+}
 // The best runs for a race: those that go down the furthest, black, red and blue in turn. `open(gates)` says whether nothing stands in
 // the way of one. Whatever would not pass the tests is passed over.
 function found(runs, place, open) {
@@ -459,6 +478,7 @@ function found(runs, place, open) {
         long(c.gates) / c.long > 0.91 &&
         hypot(c.sign[0] - c.gates[0][0], c.sign[1] - c.gates[0][1]) < 39 &&
         open(c.gates) &&
+        plain(c.gates) &&
         ways(c, lines).every((w) => (({ got }) => got.at(-1)?.finish && got.length === c.gates.length)(ride(c, w)))
       ) {
         out.push(c)

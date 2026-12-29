@@ -19,8 +19,11 @@ for (const place of REAL) {
     some = Array.from({ length: 12 }, (_, i) => all[Math.floor(((i + 0.5) / 12) * all.length)])
   const named = (what) => `${place.name}: ${what}`
   test(named('every station stands on the ground, and the houses do too'), async () => {
-    const { name: known, height: high } = small(place.id)?.known || { name: KNOWN[place.id][0], height: KNOWN[place.id][1] }
-    assert.ok(Math.abs([...area.rail.stations, ...area.places].find((s) => s.name === known).y + area.base - high) < 4)
+    // On a pointed summit the map and the survey may be some metres apart, so a small file can say `within` how many. Where nothing on the map has a height that is
+    // known, it says where on the ground it is.
+    const { name: known, height: high, within = 4, x: kx, z: kz } = small(place.id)?.known || { name: KNOWN[place.id][0], height: KNOWN[place.id][1] },
+      y = kx === undefined ? [...area.rail.stations, ...area.places].find((s) => s.name === known).y : (await load(Math.floor((kx - west) / SIZE), Math.floor((kz - north) / SIZE))).height(kx, kz)
+    assert.ok(within <= 15 && Math.abs(y + area.base - high) < within, `${known} is at ${y + area.base}`)
     for (const { name, x, y, z } of area.rail.stations) {
       const chunk = await load(Math.floor((x - west) / SIZE), Math.floor((z - north) / SIZE))
       assert.equal(chunk.H.length, WIDE * WIDE)
@@ -93,6 +96,7 @@ for (const place of REAL) {
       }
     }
     if (HIGH.includes(place.id)) assert.equal(many, 0, 'nothing grows up there')
+    else if (small(place.id)?.treeless) assert.ok(many < 200)
     else assert.ok(many > 0)
   })
   test(named('the far map agrees with the chunks'), async () => {

@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Zermatt",
+  "where": "Valais, Switzerland",
+  "globe": [
+   7.74,
+   45.92
+  ],
+  "west": -6656,
+  "north": -6656,
+  "model": { "x": -6656, "z": -6656, "size": 13312, "turned": true },
+  "summit": "klein-matterhorn",
+  "peaks": [
+   { "name": "Matterhorn", "x": -5808, "z": 298 },
+   { "name": "Castor Nordgipfel", "x": 4533, "z": 6511 },
+   { "name": "Western Breithorn", "x": 1034, "z": 4345 },
+   { "name": "Central Breithorn", "x": 1731, "z": 4605 },
+   { "name": "Eastern Breithorn", "x": 2530, "z": 4759 }
+  ],
+  "starts": [
+   { "id": "klein-matterhorn", "name": "Klein Matterhorn", "x": -403, "z": 4643, "yaw": 0.05 },
+   { "id": "kumme", "name": "Kumme", "x": 4421, "z": -6174, "yaw": -1.43 },
+   { "id": "hirli", "name": "Hirli", "x": -2657, "z": -1057, "yaw": -1.65 },
+   { "id": "hohtalli", "name": "Hohtälli", "x": 5325, "z": -908, "yaw": 2.74 },
+   { "id": "riffelberg", "name": "Riffelberg", "x": 1641, "z": -1437, "yaw": 2.93 },
+   { "id": "cime-bianche-laghi", "name": "Cime Bianche Laghi", "x": -4221, "z": 5496, "yaw": 0.13 },
+   { "id": "furggsattel", "name": "Furggsattel", "x": -2306, "z": 3217, "yaw": 1.95 },
+   { "id": "zermatt", "name": "Zermatt", "x": 670, "z": -3827, "yaw": -2.85 },
+   { "id": "furi", "name": "Furi", "x": -88, "z": -2433, "yaw": -2.67 },
+   { "id": "tufteren", "name": "Tufteren", "x": 2815, "z": -5079, "yaw": -1.17 }
+  ]
+ },
+ "known": { "name": "Zmuttzähne", "height": 3894 }
+}

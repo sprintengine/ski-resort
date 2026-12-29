@@ -1,0 +1,343 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": -3149,
+   "z": -2497
+  },
+  {
+   "kind": "chamois",
+   "x": -2364,
+   "z": 342
+  },
+  {
+   "kind": "ibex",
+   "x": -3590,
+   "z": -4486
+  },
+  {
+   "kind": "chamois",
+   "x": -3952,
+   "z": -1525
+  },
+  {
+   "kind": "deer",
+   "x": -5075,
+   "z": -1496
+  },
+  {
+   "kind": "ibex",
+   "x": -122,
+   "z": 2477
+  },
+  {
+   "kind": "chamois",
+   "x": -6330,
+   "z": 611
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Mont Blanc",
+    "x": -1061,
+    "z": 1783
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Petit Stade",
+    "x": -942,
+    "z": 3444
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Pramecou",
+    "x": -6125,
+    "z": 876
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Triffollet",
+    "x": 477,
+    "z": -279
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Col",
+    "x": 5675,
+    "z": 3641
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Mélèzes",
+    "x": -2278,
+    "z": -4503
+   },
+   {
+    "id": "s7",
+    "name": "The slope near L'Aiguille Percée",
+    "x": -4679,
+    "z": -3034
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Génépy",
+    "x": -1720,
+    "z": 2895
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Collet",
+    "x": -359,
+    "z": 2607
+   }
+  ],
+  "without": [
+   "Cugnaï@4435,5334",
+   "lift:-5330:3280"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Aiguille de la Grande Sassière"
+   },
+   "draw": "eiger",
+   "text": "Aiguille de la Grande Sassière"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Aiguille de la Petite Sassière"
+   },
+   "draw": "schilthorn",
+   "text": "Aiguille de la Petite Sassière"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Grande Motte"
+   },
+   "draw": "wetterhorn",
+   "text": "Grande Motte"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Dôme de la Sache"
+   },
+   "draw": "tschuggen",
+   "text": "Dôme de la Sache"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Dôme des Platières"
+   },
+   "draw": "silver",
+   "text": "Dôme des Platières"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Aiguille de la Grande Sassière",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Aiguille de la Grande Sassière in the evening"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Val d'Isère at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Val d'Isère",
+   "x": 2293,
+   "z": 1297,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Aiguille de la Grande Sassière",
+   "name": "Aiguille de la Grande Sassière",
+   "tall": 400
+  },
+  {
+   "id": "Aiguille de la Petite Sassière",
+   "name": "Aiguille de la Petite Sassière",
+   "tall": 400
+  },
+  {
+   "id": "Grande Motte",
+   "name": "Grande Motte",
+   "tall": 400
+  },
+  {
+   "id": "Dôme de la Sache",
+   "name": "Dôme de la Sache",
+   "tall": 400
+  },
+  {
+   "id": "Dôme des Platières",
+   "name": "Dôme des Platières",
+   "tall": 400
+  }
+ ]
+}
