@@ -198,6 +198,7 @@ export const MENU = {
   tricks: 'Tricks',
   jobs: 'Jobs',
   progress: 'Map progress',
+  black: 'Black runs',
   records: 'Records',
   together: 'Ski together',
   rest: 'Take a break',
@@ -827,6 +828,24 @@ export const EXPLORE = {
   noSpots: 'Look for a painting on an easel. A pencil cross on your map means that you have been near a hidden spot.',
   erase: 'Delete my map and start again',
   eraseSure: 'Press again to delete it',
+}
+
+/* ---------- the accomplishments of the black runs ---------- */
+export const BLACK = {
+  // When you have skied one: the line above its name and the one below, and what is said after the last one of a mountain.
+  skied: { over: 'Black run completed', under: '{n} of {of} black runs here', all: 'Every black run', allNote: 'Now try them all without falling' },
+  clean: { over: 'Black run without falling', under: '{n} of {of} here without falling', all: 'Black run master', allNote: 'You skied every black run without falling' },
+  // The page in the menu.
+  how: 'Ski a black run from top to bottom to complete it. For a star, do it without falling. If you fall, start again from the top.',
+  barSkied: 'Completed',
+  barClean: 'Without falling',
+  list: 'Runs',
+  markSkied: 'Completed',
+  markClean: 'Without falling',
+  numbered: 'Run {n}', // for a run without a name
+  hidden: '{n} more to find',
+  others: 'Other mountains',
+  other: '{skied} of {of} completed, {clean} without falling',
 }
 
 /* ---------- the camera and the sketchbook ---------- */
@@ -1826,6 +1845,10 @@ export const DEEDS = {
   photo: 'Take a photo',
   together: 'Ski a run with another player',
   'speed-100': 'Ski at 100 km/h',
+  'black-run': 'Ski a black run from top to bottom',
+  'black-run-clean': 'Ski a black run without falling',
+  'all-black-runs': 'Ski every black run on one mountain',
+  'all-black-runs-clean': 'Ski every black run on one mountain without falling',
 }
 
 /* ---------- the credits ---------- */

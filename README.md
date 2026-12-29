@@ -270,6 +270,10 @@ know, a train only tells you the names of stations that you know, and after a cl
 took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.
 
 Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
+**Black runs** in the menu lists the black runs of the mountain. Each one is completed once you have skied it to its end, and gets a star when you do it
+without falling. After a fall you have to begin again at the top. A run that forks needs every branch, one at a time if you like. It counts in every kind
+of game, and what you had completed before counts too. Runs without a name or a number are left out. `public/black.js` goes by the runs of each mountain.
+
 **Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
 trains and skis. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
