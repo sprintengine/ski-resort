@@ -20,7 +20,8 @@ export function meet(a, b, dt) {
     out = px * px + pz * pz - REACH * REACH,
     // Where they are closest at the end of the frame could be past each other, so the way is what counts and not the end of it.
     t = uu ? Math.max(0, Math.min(dt, -pu / uu)) : 0
-  if (Math.hypot(px + ux * t, pz + uz * t) > REACH) return null
+  // Asked this way round, a place that is not a number touches nobody, or it would spread to whoever is close by.
+  if (!(Math.hypot(px + ux * t, pz + uz * t) <= REACH)) return null
   const root = pu * pu - uu * out,
     first = out > 0 && uu && root > 0 ? Math.max(0, (-pu - Math.sqrt(root)) / uu) : 0
   let nx = px + ux * first,
