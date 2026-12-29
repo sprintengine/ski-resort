@@ -1,5 +1,5 @@
 // The fine ground of a real place, as the worker makes it, with only the pieces near by in memory. Shared by the tests that need it.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import './here.js'
 const { area, AREAS } = await import('../public/areas.js'),
   { atlas, inside, readVillage, solids } = await import('../public/houses.js'),
@@ -8,17 +8,21 @@ const { area, AREAS } = await import('../public/areas.js'),
   { cleared, level } = await import('../public/ropeway.js'),
   { unpack, unpackFar } = await import('../public/unpack.js'),
   { tread } = await import('../public/tow.js'),
-  { obstacles } = await import('../public/world.js')
+  { floored, open, shape } = await import('../public/parks.js'),
+  { obstacles } = await import('../public/world.js'),
+  { crevasses } = await import('../public/crevasse.js')
 
 const { data, west, north, stops } = area().data ? area() : AREAS.find((a) => a.data),
   LONG = 512,
   file = (name) => readFileSync(new URL(`../public/${data}${name}`, import.meta.url)),
   maps = await unpackFar(file('far.bin'))
-export const about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')) },
+export const parks = existsSync(new URL(`../public/${data}parks.json`, import.meta.url)) ? JSON.parse(file('parks.json')) : []
+export const about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('ways.json')), parks },
   far = coarse([maps.near, maps.rim]),
   edge = [west + about.first * LONG + 40, west + about.columns * LONG - 40, north + 40, north + about.rows * LONG - 40],
   planned = plan({ ...about, stops, edge }, far)
 
+export const cracks = crevasses(about.crevasses)
 const pieces = new Map(),
   at = (v, from) => Math.floor((v - from) / LONG)
 export async function bring(x, z) {
@@ -39,9 +43,11 @@ export async function bring(x, z) {
         pads = planned.pads.filter((p) => p.x > x0 - 60 && p.z > z0 - 60 && p.x < x0 + LONG + 60 && p.z < z0 + LONG + 60)
       for (let i = 0; pads.length && i < H.length; i++)
         H[i] = level(pads, x0 + ((i % 264) - 4) * 2, z0 + (Math.floor(i / 264) - 4) * 2, H[i])
+      cracks.carve(H, 264, 2, x0 - 8, z0 - 8)
       tread(planned.stands.tows, H, 264, 2, x0 - 8, z0 - 8)
+      shape(parks, H, 264, 2, x0 - 8, z0 - 8)
       const wood = Array.from({ length: trees.length / 5 }, (_, i) => Array.from(trees.subarray(i * 5, i * 5 + 5)))
-        .filter(([x, , z]) => !cleared(planned.stands.clear, x, z))
+        .filter(([x, , z]) => !cleared(planned.stands.clear, x, z) && !parks.some((p) => floored(p, x, z)))
         .map(([x, y, z, h]) => [x, level(pads, x, z, y), z, h])
       world.plant(wood)
       pieces.set(key, { H, raw, x0, z0, wood })
@@ -69,6 +75,7 @@ export const world = {
   ...obstacles(),
   runs: about.runs.map((r) => ({ ...r, pts: r.points, w: 8 })),
   edge,
+  parks: open(parks),
   height,
   sure: (x, z) => !!pieceAt(x, z),
   piste: () => 1,
