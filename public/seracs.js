@@ -1,7 +1,6 @@
 // The seracs of an icefall: towers of blue ice that stand where a glacier has been torn apart. tools/icefall.js says where they are, as `seracs` of area.json:
 // each is x, z, how wide, how tall, how it is turned and how far it leans, in metres. Those of one square of ground are one thing to draw, which is
 // made when somebody comes near.
-import { inShade } from './paint.js'
 import { place, blend, brushed, dice, dye, model, pillow, sheet, spin } from './shapes.js'
 const { abs, atan2, cos, floor, hypot, max, min, PI, sin } = Math
 const SNOW = 'fdf4e8',
@@ -101,7 +100,7 @@ export function seracs(scene, world, list = []) {
           return Object.assign(spin(g, downhill(world.height, x, z)).translate(x - q.x, y - low, z - q.z), { brush })
         })
       })
-    q.o = inShade(place(model(parts, 1, 0.3, 1.5), 260))
+    q.o = place(model(parts, 1, 0.3, 1.5), 260)
     q.o.position.set(q.x, low, q.z)
     scene.add(q.o)
     if (!q.solid) world.fence(q.all.map((s) => block(s, world.height)))
