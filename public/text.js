@@ -4,6 +4,7 @@
 //   - Change only what is between the quotes. The names in front, such as `resume:`, are used by the game.
 //   - {name}, {time} and other words in curly brackets are filled in by the game. Keep them, but move them where you like.
 //   - <b>E</b> is a key. The game shows the player's own key, or the right button on a phone or a game pad.
+//   - {a}, {ls} and {lsUp} in a text for a game pad are pictures of its buttons and sticks. buttons.js has the list of them.
 //   - Inside '...' use the curly apostrophe ’ and not the straight one.
 //
 // How to write it:
@@ -221,7 +222,7 @@ export const HELICOPTER = {
   open: 'Open snow',
   // while you fly it
   keys: '<b>W A S D</b> to fly, <b>Space</b> to go up and <b>Shift</b> to go down. <b>E</b> to land',
-  pad: '<b>Left stick</b> to fly, <b>{up}</b> to go up and <b>{down}</b> to go down. <b>{land}</b> to land',
+  pad: '{ls} to fly, {rt} to go up and {lt} to go down. {a} to land',
   touch: 'Fly with the stick. Go down to the snow, or press Land',
   tooSteep: 'You can’t land here. Fly to flatter snow',
 }
@@ -323,6 +324,18 @@ export const BUTTONS = {
 
 /* ---------- the names of keys ---------- */
 export const KEYS = { space: 'space', shift: 'shift', rightShift: 'right shift', escape: 'Escape', tab: 'Tab', none: 'no key', leftStick: 'the left stick', rightStick: 'the right stick', cross: { up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' } }
+// What a screen reader says for the picture of a stick.
+export const SIGNS = {
+  ls: 'left stick',
+  rs: 'right stick',
+  lsUp: 'left stick up',
+  lsDown: 'left stick down',
+  lsLeft: 'left stick left',
+  lsRight: 'left stick right',
+  lsSide: 'left stick to the side',
+  lsUpSide: 'left stick up and to the side',
+  lsDownSide: 'left stick down and to the side',
+}
 
 /* ---------- the snow ---------- */
 export const SNOW = { good: 'Good snow', groomed: 'Freshly groomed', skied: 'Skied out', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', ice: 'On ice' }
@@ -355,7 +368,7 @@ export const SCREEN = {
 export const GLOBE = {
   mouse: 'Choose a glowing place. Drag to turn the globe and see more places.',
   touch: 'Tap a glowing place. Drag to turn the globe and see more places.',
-  pad: 'Turn the globe with the left stick. Press {a} to go to the place that is lit up.',
+  pad: 'Turn the globe with {ls}. Press {a} to go to the place that is lit up.',
   countries: { ch: 'Switzerland', at: 'Austria', fr: 'France', it: 'Italy', de: 'Germany', cl: 'Chile', ar: 'Argentina' },
   // Places that are close together share one of these names while you are far away.
   regions: {
@@ -414,7 +427,7 @@ export const HINTS = {
   lookKeys: 'Look around with the <b>{how}</b>. Press <b>C</b> to change the view, <b>P</b> to take a photo and <b>Escape</b> to open the menu.',
   mouse: 'mouse',
   arrows: 'arrow keys',
-  lookPad: 'Look around with the <b>right stick</b>. Press <b>{view}</b> to change the view and <b>{photo}</b> to take a photo.',
+  lookPad: 'Look around with {rs}. Press {look} to change the view and {photo} to take a photo.',
   lookTouch: 'Drag on the right side of the screen to look around. The map and the camera are in the menu.',
 
   // The queue of a lift.
@@ -565,37 +578,37 @@ export const PRIMER = {
   menuTouch: 'Map, camera and settings',
   mouse: 'Mouse',
   arrows: 'Arrow keys',
-  rightStick: 'Right stick',
   drag: 'Drag on the right',
 }
 // One lesson at a time, while you ski. `keys` is for a keyboard, `stick` for a game pad and `touch` for a phone. `pad` is for a game pad
 // when it is different from `stick`. The picture beside the words shows which key it is.
 export const LESSONS = {
-  push: { keys: '<b>Hold</b> to push forward and go faster.', stick: 'Push <b>up</b> to go faster.', touch: 'Push the stick the way you want to <b>go</b>.' },
+  push: { keys: '<b>Hold</b> to push forward and go faster.', stick: 'Push <b>up</b> to go faster.', pad: 'Push {lsUp} to go faster.', touch: 'Push the stick the way you want to <b>go</b>.' },
   sprint: {
     keys: '<b>Hold</b> to speed up quickly when you are slow.',
     stick: 'Push the stick all the way <b>up</b> and hold it to speed up quickly.',
-    pad: 'Push the stick up and <b>press</b> it to speed up quickly.',
+    pad: 'Push {lsUp} and press {l3} to speed up quickly.',
   },
   carve: {
     keys: 'Tap <b>left</b> and <b>right</b> to make smooth turns.',
     stick: 'Push <b>a little</b> to each side to make smooth turns.',
+    pad: 'Push {lsSide} <b>a little</b> to make smooth turns.',
     touch: 'Push a little to <b>each side</b> to turn.',
   },
-  skid: { keys: '<b>Hold</b> longer to turn harder and skid.', stick: 'Push <b>further</b> to turn harder and skid.', touch: 'Push <b>all the way to the side</b> to turn hard.' },
-  skidSledge: { keys: '<b>Hold</b> longer to turn harder.', stick: 'Push <b>further</b> to turn harder.' },
-  flick: { keys: 'Tap <b>twice</b> quickly to make a quick turn.', stick: 'Push <b>twice</b> quickly to make a quick turn.', pad: '<b>Press</b> to make a quick turn.' },
+  skid: { keys: '<b>Hold</b> longer to turn harder and skid.', stick: 'Push <b>further</b> to turn harder and skid.', pad: 'Push {lsSide} <b>further</b> to turn harder and skid.', touch: 'Push <b>all the way to the side</b> to turn hard.' },
+  skidSledge: { keys: '<b>Hold</b> longer to turn harder.', stick: 'Push <b>further</b> to turn harder.', pad: 'Push {lsSide} <b>further</b> to turn harder.' },
+  flick: { keys: 'Tap <b>twice</b> quickly to make a quick turn.', stick: 'Push <b>twice</b> quickly to make a quick turn.', pad: 'Press {b} to make a quick turn.' },
   sharp: {
     keys: 'Tap <b>three times</b> quickly to turn very sharply.',
     stick: 'Push <b>three times</b> quickly to turn very sharply.',
     touch: 'Push to one side <b>three times</b> quickly to turn very sharply.',
-    pad: 'Press <b>twice</b> quickly to turn very sharply.',
+    pad: 'Press {b} <b>twice</b> quickly to turn very sharply.',
   },
-  jump: { keys: 'Hold to crouch, then <b>let go</b> to jump.' },
-  stop: { keys: 'Slow down and <b>turn</b> at the same time to stop.', touch: 'Pull <b>down</b> to stop.' },
-  tight: { keys: 'Brake <b>for a moment</b> while you turn to turn tighter.', stick: 'Pull back <b>for a moment</b> while you turn to turn tighter.' },
-  stopBoard: { keys: '<b>Hold</b> to slide sideways and stop.' },
-  stopSledge: { keys: '<b>Hold</b> to brake with your heels.' },
+  jump: { keys: 'Hold to crouch, then <b>let go</b> to jump.', pad: 'Hold {a} to crouch, then <b>let go</b> to jump.' },
+  stop: { keys: 'Slow down and <b>turn</b> at the same time to stop.', pad: 'Pull {lsDown} and <b>turn</b> at the same time to stop.', touch: 'Pull <b>down</b> to stop.' },
+  tight: { keys: 'Brake <b>for a moment</b> while you turn to turn tighter.', stick: 'Pull back <b>for a moment</b> while you turn to turn tighter.', pad: 'Pull {lsDown} <b>for a moment</b> while you turn to turn tighter.' },
+  stopBoard: { keys: '<b>Hold</b> to slide sideways and stop.', pad: 'Hold {lsDown} to slide sideways and stop.' },
+  stopSledge: { keys: '<b>Hold</b> to brake with your heels.', pad: 'Hold {lsDown} to brake with your heels.' },
 }
 
 /* ---------- tricks ---------- */
@@ -627,10 +640,11 @@ export const TRICKS = {
   points: 'points',
   // How to do a flip, for players who have jumped high but never tried a trick.
   tryKeys: 'Press <b>Space</b> again in the air and hold <b>S</b> to do a back flip',
-  tryPad: 'Press <b>{button}</b> again in the air and pull the <b>stick down</b> to do a back flip',
+  tryPad: 'Press {a} again in the air and pull {lsDown} to do a back flip',
   tryTouch: 'Press <b>Trick</b> in the air and pull the stick <b>down</b> to do a back flip',
   // How to choose how far a jump goes, for players who have not found it yet.
   reachKeys: 'In the air, hold <b>W</b> to fly further, or <b>S</b> to land sooner',
+  reachPad: 'In the air, push {lsUp} to fly further, or {lsDown} to land sooner',
   reachStick: 'In the air, push the stick <b>up</b> to fly further, or <b>down</b> to land sooner',
 
   // The page with all of them in the menu.
@@ -654,7 +668,7 @@ export const TRICKS = {
     cork: ['Cork 720 or rodeo 540', 'A back flip and a spin at the same time.'],
     misty: ['Misty 540 or 720', 'A front flip and a spin at the same time.'],
   },
-  // How to do them with a game pad or on a phone.
+  // How to do them on a phone.
   stick: {
     forward: 'stick up',
     back: 'stick down',
@@ -979,7 +993,7 @@ export const PHOTO = {
   close: 'Put the camera away',
   alt: 'The photo you just took',
   keys: '<b>Space</b> takes the photo, <b>+</b> and <b>−</b> zoom, and <b>P</b> puts the camera away',
-  pad: '<b>{take}</b> takes the photo, <b>{closer}</b> and <b>{wider}</b> zoom, and <b>{close}</b> puts the camera away',
+  pad: '{a} takes the photo, {rt} and {lt} zoom, and {b} puts the camera away',
   touch: 'Drag to look around. Use two fingers to zoom.',
   filled: 'Added to your sketchbook, {n} of {of}',
   more: '{photo}, and {n} more',

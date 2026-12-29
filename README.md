@@ -571,6 +571,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/glass.js` keeps a browser from zooming and scrolling under the fingers. Only what has the class `scrolls` can be scrolled.
 - `public/glyphs.js` has the pictures on the buttons, all drawn with one pen. Names and big numbers are in Federo, whose letters flare like
   those of the logo, and everything that has to be read is in Inter. The colours of the page are at the top of `public/index.html`.
+- `public/buttons.js` draws the buttons and sticks of a game pad, as they look on a PlayStation, an Xbox or a Nintendo one. Wherever a text
+  tells somebody with a pad what to press it has one of these pictures, such as `{a}` or `{lsUp}` in `public/text.js`, and never the name.
 - `public/settings.js` keeps what a player has chosen. Any part of the game adds its own options with `settings.add` and listens with
   `settings.on`, and `public/menu.js` shows them. `public/options.js` has those that are there from the start. `public/full.js`
   fills the screen, on a phone or a tablet from the first touch on.

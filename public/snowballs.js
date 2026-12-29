@@ -70,6 +70,7 @@ export function snowballs(scene, world, game) {
     was = null,
     snapped = false,
     told = old.told || 0,
+    labelled = '', // what is written under the ring
     hits = 0,
     shows = 0, // seconds that the words about a hit stay for
     spot = V(), // where they are
@@ -294,8 +295,13 @@ export function snowballs(scene, world, game) {
     ring.classList.toggle('sure', ringed && sure === 1)
     ring.style.setProperty('--open', reduced ? 1 : 1.5 - 0.5 * sure)
     const text = ringed && sure === 1 ? (lock.o.friend ? lock.who.name : told < TELLS && input.how !== 'touch' ? input.name('ball') : '') : ''
-    if (label.textContent !== text) label.textContent = text
-    label.className = lock?.o.friend ? '' : 'key'
+    const drawing = !!text && !lock.o.friend && input.how === 'pad'
+    if (labelled !== text + drawing) {
+      labelled = text + drawing
+      if (drawing) label.innerHTML = input.sign('ball')
+      else label.textContent = text
+    }
+    label.className = lock?.o.friend ? '' : drawing ? 'button' : 'key'
   }
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
 

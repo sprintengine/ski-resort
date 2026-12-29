@@ -59,6 +59,7 @@ import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
 import { lean, row, stays, steer, thumbs, thumbTo, tip as caption } from './touch.js'
 import { inUse, pad } from './pads.js'
+import { sign, signed } from './buttons.js'
 import { finished, PRIMER, wanted } from './lessons.js'
 import './options.js'
 import { throng } from './throng.js'
@@ -1494,10 +1495,10 @@ function swim() {
   fate = after(
     fill(HINTS.sea, { sea: area().sea }),
     [
-      ...(flagged.at ? [[HINTS.retryInstead, toMark]] : []),
-      [HINTS.slopeInstead, toSlope],
-      [toLastTop(), () => goTo(lastTop())],
-      [HINTS.mapInstead, toggleMap],
+      ...(flagged.at ? [[HINTS.retryInstead, toMark, 'back']] : []),
+      [HINTS.slopeInstead, toSlope, 'runs'],
+      [toLastTop(), () => goTo(lastTop()), 'top'],
+      [HINTS.mapInstead, toggleMap, 'map'],
     ],
     { close: () => pause.open(), also: { view: toggleMap } },
   )
@@ -1952,7 +1953,7 @@ function overhead(el, x, y, z) {
 // The lessons show how to move. How to look round is only said, once they are over.
 const looking = () =>
   pad.on
-    ? fill(HINTS.lookPad, { view: input.name('view'), photo: input.name('photo') })
+    ? signed(HINTS.lookPad, pad.names, { look: input.sign('view'), photo: input.sign('photo') })
     : touch.on
       ? HINTS.lookTouch
       : fill(HINTS.lookKeys, { how: settings.get('camera.mouse') ? HINTS.mouse : HINTS.arrows })
@@ -2010,7 +2011,7 @@ function hint(sec) {
     return touch.on
       ? ''
       : pad.on
-        ? fill(HELICOPTER.pad, { up: pad.names.rt, down: pad.names.lt, land: pad.names.a })
+        ? signed(HELICOPTER.pad, pad.names)
         : HELICOPTER.keys
   if (heli.on) return performance.now() < notice.until ? notice.text : touch.on ? '' : HINTS.skipFlight
   if (rides?.on) return touch.on && rides.riding ? '' : other
@@ -2360,7 +2361,8 @@ function toggleMap() {
     b.type = 'button'
     b.className = 'disc'
     b.ariaLabel = text
-    b.append(sketch(icon), caption(text))
+    // B goes back from here and Y to the top, as `also` says above.
+    b.append(sketch(icon), caption(text, null, pad.on && { back: sign('b', pad.names), top: sign('y', pad.names) }[icon]))
     b.onclick = f
     row.append(b)
   }
@@ -2449,7 +2451,7 @@ function togglePhoto() {
   const to = cam.getWorldDirection(V()),
     l = lens.newLens(Math.atan2(to.x, to.z)),
     hint = pad.on
-      ? fill(CAMERA.pad, { take: pad.names.a, closer: pad.names.rt, wider: pad.names.lt, close: pad.names.b })
+      ? signed(CAMERA.pad, pad.names)
       : touch.on
         ? CAMERA.touch
         : keys.words(CAMERA.keys)
@@ -2601,22 +2603,22 @@ const pause = menu({
   head: () => ({ title: net ? MENU.title : MENU.paused, note: net ? MENU.notPaused : '', now: outside() }),
   entries: () =>
     [
-      { text: MENU.resume, place: 'big' },
-      race.on && { text: MENU.quitRun, place: 'big', does: () => race.end('gone') },
-      canSlope() && { text: MENU.slope, place: 'big', does: toSlope },
-      { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
-      TEST && { text: bed.menu, place: 'big', does: () => bed.toggle(true) },
+      { text: MENU.resume, icon: 'play', place: 'big' },
+      race.on && { text: MENU.quitRun, icon: 'leave', place: 'big', does: () => race.end('gone') },
+      canSlope() && { text: MENU.slope, icon: 'runs', place: 'big', does: toSlope },
+      { text: toLastTop(), icon: 'top', place: 'big', does: () => goTo(lastTop()) },
+      TEST && { text: bed.menu, icon: 'controls', place: 'big', does: () => bed.toggle(true) },
       !TEST && { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
-      !TEST && { text: MENU.map, place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
-      onSkis() && !race.on && !inAir() && { text: me.afoot ? ACTIONS.rideOn[hero.kind] : MENU.walk[hero.kind], place: 'big', does: stepOut },
-      { text: MENU.settings, place: 'big', does: () => pause.open('last'), stays: true },
+      !TEST && { text: MENU.map, icon: 'map', place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
+      onSkis() && !race.on && !inAir() && { text: me.afoot ? ACTIONS.rideOn[hero.kind] : MENU.walk[hero.kind], icon: me.afoot ? 'ski' : 'walk', place: 'big', does: stepOut },
+      { text: MENU.settings, icon: 'settings', place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: MENU.photo, icon: 'camera', does: togglePhoto },
       { text: MENU.view, icon: 'view', does: nextView },
       canSlope() && !doll && !dead && !inAir() && { text: flagged.at ? MENU.moveMark : MENU.mark, icon: 'game', does: dropMark },
       canRetry() && { text: MENU.retry, icon: 'back', does: toMark },
       { text: MENU.character, icon: 'rider', does: dressUp, stays: true },
       !TEST && { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
-      { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(pad.names, hero.kind)), stays: true },
+      { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(hero.kind)), stays: true },
       !TEST && { text: MENU.jobs, icon: 'jobs', does: () => pause.show(MENU.jobs, errands.page()), stays: true },
       !TEST && trek.black && { text: MENU.black, icon: 'ski', does: () => pause.page(MENU.black, trek.blackPage()), stays: true },
       !TEST && { text: MENU.progress, icon: 'explore', does: () => pause.page(MENU.progress, trek.page(cleanSheet)), stays: true },
@@ -3526,10 +3528,10 @@ function frame(now) {
       // It waits for the map and the menu, or it would lie on top of them.
       if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
         fate = after(wet ? fill(HINTS.sea, { sea: area().sea }) : HINTS.cliff, [
-          ...(flagged.at ? [[HINTS.retryInstead, toMark]] : []),
-          [HINTS.slopeInstead, toSlope],
-          [toLastTop(), () => goTo(lastTop())],
-          [HINTS.mapInstead, toggleMap],
+          ...(flagged.at ? [[HINTS.retryInstead, toMark, 'back']] : []),
+          [HINTS.slopeInstead, toSlope, 'runs'],
+          [toLastTop(), () => goTo(lastTop()), 'top'],
+          [HINTS.mapInstead, toggleMap, 'map'],
         ], { close: () => pause.open(), also: { view: toggleMap } })
     } else if (onRock()) {
       // Nobody can stand up there. Whoever is still on it after a while has to be fetched.

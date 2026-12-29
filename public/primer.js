@@ -7,6 +7,7 @@ import { label, safe, stamp } from './keys.js'
 import { lessonFor, LESSONS } from './lessons.js'
 import { pad } from './pads.js'
 import { settings } from './settings.js'
+import { sign } from './buttons.js'
 import { stroke } from './strokes.js'
 import { card } from './teacher.js'
 import { ACTIONS, BUTTONS, fill, PRIMER, SNOWBALLS } from './text.js'
@@ -25,9 +26,9 @@ export const movesOn = ({ moves = [] }, kind, by) =>
 // The pages that have something on them for that rider.
 export const pagesFor = (kind, by) => PAGES.filter((p) => !p.moves || movesOn(p, kind, by).length)
 
-// What is on the last page, as [picture, what to press, what it does]. A thumb has no keys to be told, only where to find a thing.
+// What is on the last page, as [picture, what to press as a piece of a page, what it does]. A thumb has no keys to be told, only where to find a thing.
 export function around(by, mouse = settings.get('camera.mouse')) {
-  const name = (what) => input.name(what, by, 'snow')
+  const name = (what) => (by === 'pad' ? input.sign(what, by, 'snow') : safe(input.name(what, by, 'snow')))
   if (by === 'touch')
     return [
       ['view', PRIMER.drag, PRIMER.look],
@@ -36,7 +37,7 @@ export function around(by, mouse = settings.get('camera.mouse')) {
       ['menu', BUTTONS.menu, PRIMER.menuTouch],
     ]
   return [
-    ['view', by === 'pad' ? PRIMER.rightStick : mouse ? PRIMER.mouse : PRIMER.arrows, PRIMER.look],
+    ['view', by === 'pad' ? sign('rs', input.names) : mouse ? PRIMER.mouse : PRIMER.arrows, PRIMER.look],
     ['lift', name('use'), PRIMER.lift],
     ['map', name('map'), PRIMER.map],
     ['ball', name('ball'), PRIMER.ball],
@@ -104,7 +105,7 @@ export function primer({ kind = 'ski', end }) {
       page.replaceChildren(
         ...around(by).map(([icon, press, what]) => {
           const o = make('div', { className: 'thing' })
-          o.innerHTML = `${glyph(icon)}<b>${safe(press)}</b><span>${safe(what)}</span>`
+          o.innerHTML = `${glyph(icon)}<b>${press}</b><span>${safe(what)}</span>`
           return o
         }),
       )

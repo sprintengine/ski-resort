@@ -109,7 +109,7 @@ export async function sketchbook(journal, { name, more = [], done = () => {}, wa
       goesOn = side === 'right' && sheets[k - 1].title === sheet.title,
       head = make('header', {}, make('h2', { textContent: goesOn ? '' : sheet.title }))
     if (sheet.cells?.[0]?.page && !goesOn) head.append(make('p', { textContent: fill(SKETCHBOOK.filled, { n, of }) }))
-    else if (goesOn && k === 1 && !n) head.append(make('p', { textContent: input.how === 'touch' ? SKETCHBOOK.howTouch : fill(SKETCHBOOK.how, { key: input.words('<b>P</b>').replace(/<[^>]+>/g, '') }) }))
+    else if (goesOn && k === 1 && !n) head.append(make('p', { innerHTML: input.how === 'touch' ? SKETCHBOOK.howTouch : fill(SKETCHBOOK.how, { key: input.sign('photo') }) }))
     o.append(head)
     if (sheet.cells) o.append(make('div', { className: sheet.stamps ? 'cells few' : 'cells' }, ...sheet.cells.map((c, i) => print(c, i + k * 5))))
     if (sheet.stamps)
