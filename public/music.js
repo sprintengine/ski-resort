@@ -1,19 +1,20 @@
-// The music follows the light: one song for the morning, one for the afternoon, one for the sunset and one for the night.
+// The music follows the light: some songs for the day, some for the sunset and some for the night. The songs of one part take turns.
+// tools/song.js gets a new one ready. Then its name goes in here.
 const SONGS = [
-  [6.5, 'morning-arpeggios'],
-  [12, 'first-light-on-a-mountain'],
-  [15, 'last-run-of-the-day'],
-  [18, 'moonlit-snow'],
+  [6.5, ['high-altitude', 'deep-reverb', 'glacial-solitude']],
+  [15, ['last-run-of-the-day']],
+  [18, ['moonlit-snow']],
 ]
 const LOUD = 0.3 // it stays under the sound of the snow
-const REST = 20e3 // a while of quiet before a song comes round again
-export const songAt = (hour) => (SONGS.findLast(([from]) => hour >= from) || SONGS.at(-1))[1]
+const REST = 20e3 // a while of quiet between two songs
+export const songsAt = (hour) => (SONGS.findLast(([from]) => hour >= from) || SONGS.at(-1))[1]
 
 // Returns a function that is told the hour, and changes the song when it is time.
 export function musician(ctx, out) {
-  let name = '',
+  let songs = null,
     now = null
-  async function begin(song) {
+  async function begin(turn) {
+    const song = songs[turn % songs.length]
     const me = (now = { gain: ctx.createGain() })
     me.gain.gain.value = 0
     me.gain.connect(out)
@@ -24,15 +25,16 @@ export function musician(ctx, out) {
       if (now !== me) return URL.revokeObjectURL(me.url)
       me.el = new Audio(me.url)
       ctx.createMediaElementSource(me.el).connect(me.gain)
-      const play = () => {
-        me.due = true
-        if (now === me) me.el.play().catch(() => {}) // the next touch tries again
-      }
       me.el.onended = () => {
         me.due = false
-        setTimeout(play, REST)
+        setTimeout(() => {
+          if (now !== me) return
+          end(me)
+          begin(turn + 1)
+        }, REST)
       }
-      play()
+      me.due = true
+      me.el.play().catch(() => {}) // the next touch tries again
       me.gain.gain.setTargetAtTime(LOUD, ctx.currentTime, 2)
     } catch (e) {
       console.warn('The game is playing without music:', e.message)
@@ -50,10 +52,10 @@ export function musician(ctx, out) {
     }, 12e3)
   }
   return (hour) => {
-    const song = songAt(hour)
-    if (song === name) return
-    name = song
+    const next = songsAt(hour)
+    if (next === songs) return
+    songs = next
     if (now) end(now)
-    begin(song)
+    begin(Math.floor(Math.random() * songs.length)) // so that a short visit does not always hear the same one
   }
 }

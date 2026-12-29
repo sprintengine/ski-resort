@@ -570,7 +570,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
 - `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and
   `public/frost.js` whether a place is ice now. The painter and `public/ski.js` go by the same map, so what looks like ice is ice.
-- `public/music.js` chooses the song for the time of day.
+- `public/music.js` chooses the songs for the time of day, which take turns. `tools/song.js` gets a new one ready for it.
 - `public/wardrobe.js` is the screen where you choose your rider, and `public/mirror.js` draws the picture on it. They also work on the
   title, where no mountain has been chosen, so they must not load `public/paint.js`. A test makes sure of that. A saved look only
   holds the numbers of its colours, so `PALETTE` in `public/loadout.js` may never change its order. `SHAPES_OF` in `public/tricks.js` has
