@@ -213,7 +213,7 @@ export function snowballs(scene, world, game) {
       shout(SNOWBALLS.person, at, false, who)
       return game.says(who)
     }
-    const numbered = game.crowd[who.i] === who,
+    const numbered = game.crowd[who.i] === who || !!who.knock,
       falls = numbered ? clash.fells(who, sec, v.x, v.z, 7) : clash.trips(who, v.x, v.z, 7)
     if (!falls) who.shaken = 1
     if (!falls && who.hit) return shout(SNOWBALLS.again, at, false, who) // so soon after the last one

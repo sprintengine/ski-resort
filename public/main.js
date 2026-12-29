@@ -84,11 +84,13 @@ import { frame as frameAt } from './ropeway.js'
 import * as W from './ways.js'
 import * as deeds from './deeds.js'
 import { use } from './use.js'
-import { COURSES, enter as coursesOf, TRAPS } from './courses.js'
+import { COURSES, enter as coursesOf, EVENTS, TRAPS } from './courses.js'
 import { clockOf } from './course.js'
 import { gates } from './gates.js'
 import { parkland } from './parkland.js'
 import { nth, racing } from './race.js'
+import { either, stampede } from './stampede.js'
+import { RIVALS } from './rivals.js'
 import { crier, feats } from './feats.js'
 import { ledger, value } from './ledger.js'
 import { categories, onCourse } from './book.js'
@@ -364,6 +366,7 @@ const CROWD = TEST || !world.runs.length ? 0 : WIDE ? 2400 : 800, // friends wou
   people = Array.from({ length: LOOKS }, (_, i) => stranger(i)), // the ways of being dressed that there are among them
   GHOST = LOOKS, // and two more, for the pale skier who shows your best run and for whoever follows you down
   GUEST = LOOKS + 1,
+  RACER = LOOKS + 2, // and one for each of those who race from the top to the bottom, see rivals.js. Max has two
   ways = lines.filter((l) => l.path),
   // Where people queue, for everybody who skis past.
   goals = (planned ? planned.lifts.filter((l) => l.loop) : built ? [{ lanes: queue.LANES }] : []).map(({ lanes }) => ({ lanes })),
@@ -403,7 +406,7 @@ const LEANS = 33,
   pack = paint.riders(
     scene,
     KINDS.map((kind) => [0, 1, 2, 3].map((level) => shape(kind, level))),
-    { max: CROWD + 700, poses: FIRST + LIVE, looks: LOOKS + 2 },
+    { max: CROWD + 700, poses: FIRST + LIVE, looks: RACER + RIVALS.length + 1 },
   ),
   frameOf = newBones(),
   kept = {},
@@ -684,6 +687,9 @@ function moveCrowd(sec, taken) {
     }
     const { p } = o
     o.there = attend(o, sec, outAt, p, sees)
+    // The run is closed while a race comes down it.
+    if (o.there > 0 && race.closed(p.x, p.z)) o.there = Math.max(0, Math.min(o.there, 1 - (o.shut = (o.shut || 0) + sees.dt * 1.4)))
+    else if (o.shut) o.shut = 0
     o.out = o.there > 0
     if (!o.out) {
       o.rests = sec + 0.3 + (0.3 * o.outfit) / LOOKS
@@ -711,6 +717,19 @@ function moveCrowd(sec, taken) {
     o.yaw = turnsTo(o, p.yaw, sees.dt)
     o.here = true
     show(o)
+  }
+  for (const o of race.racers()) {
+    const { p } = o,
+      d = (o.d = hypot(p.x - eye.x, p.z - eye.z))
+    if (o.shaken > 0) o.shaken -= sees.dt / 0.9
+    if (d < 60) {
+      // Some of them go round you, and the others do not care.
+      if (o.who.shove < 0.8) swerve(o, p, players, sees.dt, line)
+      nearby.push(o)
+    } else o.aside = 0
+    if (d < reach) follows(o, p, snowTime, d < 25, d)
+    else if (o.trail.last) o.trail = newTrail()
+    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw, here: true }))
   }
   // Those who are on their way to a queue, or have come up with a lift. They take no part in a collision, but they make way, and a snowball
   // finds them as it does the others.
@@ -1591,7 +1610,8 @@ const join = (name) =>
         },
         e: (e) => {
           const { 1: what } = e
-          if (what === 'hit') clash.hit(e)
+          if (what === 'race') race.heard(e)
+          else if (what === 'hit') clash.hit(e)
           else if (what === 'down') clash.down(e)
           else if (what === 'throw') balls.thrown(e)
           else if (what === 'ball') {
@@ -1869,6 +1889,17 @@ function point() {
   }
 }
 const marked = new Map() // the names that hang over what a job is about
+// Puts a name over a place, but only while that is in the picture.
+const above = V()
+function overhead(el, x, y, z) {
+  const ahead = above.set(x, y, z).applyMatrix4(cam.matrixWorldInverse).z < -0.5,
+    q = above.set(x, y, z).project(cam)
+  el.hidden = !ahead || Math.abs(q.x) > 1 || Math.abs(q.y) > 0.95
+  if (el.hidden) return null
+  const at = [(q.x * 0.5 + 0.5) * page.wide, (0.5 - q.y * 0.5) * page.high]
+  el.style.transform = `translate(${at[0]}px,${at[1]}px) translate(-50%,-100%)`
+  return at
+}
 
 /* ---------- the words and the keys ---------- */
 // The lessons show how to move. How to look round is only said, once they are over.
@@ -1948,7 +1979,7 @@ function hint(sec) {
   if (performance.now() - late < 1500) return HINTS.loading
   const o = offered(),
     press = o ? fill(HINTS.press, { what: o.words }) : ''
-  if (race.holds) return touch.on ? '' : HINTS.start
+  if (race.holds) return touch.on ? '' : (race.hint ?? HINTS.start)
   if (performance.now() < notice.until) return o?.rank && !touch.on ? `${notice.text}${/[.!?]$/.test(notice.text) ? '' : '.'} ${press}` : notice.text
   if (race.on || (race.told && touch.on)) return '' // the card with the time is where the words would be
   if (inGap()) return `${HINTS.crevasse} ${touch.on ? '' : press}`
@@ -3034,19 +3065,43 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
   doneOn = (course) => ({ best: book.best(`run:${course.id}`)?.v, clean: isClean(area().id, course) }),
   stage = await gates(scene, world, { courses, traps }, bestOf, breathe, (course) => stars(goalsOf(course, doneOn(course)))),
   park = parkland(scene, world),
-  race = racing(area().id, courses, stage, {
+  runs = racing(area().id, courses, stage, {
     me,
     doneOn,
     onTrick: score.onTrick,
     records: book,
     height: world.height,
     busy: () => !!(ride || wait || doll || rides?.on),
+    other: () => race.on,
     told: (text) => tell(text),
     puff: () => puff(me.p, me.v.clone().multiplyScalar(0.4), 70, 6, 1.2),
     finished: (best) => banked(best ? 5 : 2),
     go: (x, z, yaw) =>
       carry(x, z, () => put(x, z, yaw)),
   }),
+  // The race from the top to the bottom, against everybody at once.
+  event = EVENTS[area().id]?.[0],
+  race = either(
+    runs,
+    event &&
+      stampede(area().id, event, stage, {
+        ...{ me, scene, world, friends, seconds, lines: queues, began: 40 },
+        net: () => net,
+        eye: () => cam.position,
+        busy: () => !!(ride || wait || doll || rides?.on || heli.on || runs.on),
+        dead: () => !!dead,
+        told: (text) => tell(text),
+        puff: () => puff(me.p, me.v.clone().multiplyScalar(0.4), 70, 6, 1.2),
+        finished: (best) => banked(best ? 5 : 2),
+        go: (x, z, yaw, speed) => carry(x, z, () => put(x, z, yaw, speed)),
+        trail: () => newTrail(),
+        dress(i, { colours, skin, bag }) {
+          pack.look(RACER + i, dyes({ colours, skin }), bag)
+          return RACER + i
+        },
+        over: overhead,
+      }),
+  ),
   feat = feats(traps, stage, { records: book, cheer: news.cheer, onJump: score.onJump, onTrick: score.onTrick }),
   board = ledger(area().id, { records: book, where: () => [me.p.x, me.p.z] }),
   titles = new Map(categories(area().id).map((o) => [o.c, o.title]))
@@ -3139,6 +3194,7 @@ const QUIET = [
   },
   company = {
     ...{ me, crowd, nearby, beside, friends, cam, page, burst, nudge },
+    racer: (n) => race.racer(n),
     always: errands.near,
     guests: inns.near,
     began: 40, // what `seconds` is when the clock of the group begins
@@ -3454,7 +3510,7 @@ function frame(now) {
       ropes?.cross(me, x, z, me.p.y - world.height(me.p.x, me.p.z))
       if (WIDE && !doll && world.hold(me, { x, z }, 1 / 120)) {
         late = now
-        if ((missing += 1 / 120) > 1) race.end('gone')
+        if ((missing += 1 / 120) > 1) runs.end('gone') // the race against everybody goes on
       } else missing = 0
       passed(1 / 120, x, z, doll ? doll.hip : me.p)
       if (!doll) trails(1 / 120)
@@ -3470,6 +3526,7 @@ function frame(now) {
     aboard()
   }
   boom(dt)
+  race.tick(dt, !net && waits(false))
   clash.step(dt, sec)
   balls.step(dt, sec)
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
@@ -3945,6 +4002,7 @@ $('#c').addEventListener('webglcontextrestored', async () => {
     world.forget()
     around?.again()
     stage.again()
+    race.again()
     park.again()
     // Somebody may be on their way already, and two at a time would each wait for ground that the other one has given up.
     while (travelling) await rest()
@@ -3952,6 +4010,7 @@ $('#c').addEventListener('webglcontextrestored', async () => {
   } else {
     await (TEST ? newHill(true) : atHome())
     stage.again()
+    race.again()
     park.again()
     await paint.develop(gl, rest)
   }

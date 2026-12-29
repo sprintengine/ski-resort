@@ -72,8 +72,9 @@ export function clashes(game) {
     const at = ROUND(sec)
     ;[dx, dz] = [ROUND(dx), ROUND(dz)]
     const had = o.hit
-    if (!knock(o, at, dx, dz, game.ok)) return false
-    mineOf.set(o, had)
+    // Those in the race from the top to the bottom have a timetable of their own, see field.js.
+    if (!(o.knock ? o.knock(dx, dz) : knock(o, at, dx, dz, game.ok))) return false
+    if (!o.knock) mineOf.set(o, had)
     game.tumble(o, { x: dx, z: dz }, close)
     if (shared()) news.add(t, { e: ['down', o.i, ROUND(at - game.began), dx, dz, VERSION] })
     return true
@@ -210,8 +211,9 @@ export function clashes(game) {
       game.fall(close, 'body', fill(CLASH.hit, { name: f.name }))
     },
     down([, , bot, at, dx, dz, version]) {
-      const o = game.crowd[bot]
+      const o = game.crowd[bot] ?? game.racer?.(bot)
       if (!o || version !== VERSION) return
+      if (o.knock) return void (o.knock(dx, dz, at, true) && !o.doll && nearby.includes(o) && game.tumble(o, { x: dx, z: dz }, 8))
       // The server only passes on the first of two knocks. If you had one of your own, it was the later one, and nobody else has seen it.
       if (mineOf.has(o) && at + game.began < o.hit.since + AGAIN) o.hit = mineOf.get(o)
       mineOf.delete(o)

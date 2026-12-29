@@ -448,6 +448,22 @@ board that everybody on the mountain shares, with your name, and a day ends at m
 that, and Delete my records on the board takes yours away again. It is a friendly board. The server only takes what fits with where it saw you ski, but that does not
 stop a program that skis in a believable way.
 
+## The race from the top to the bottom
+
+Every mountain with timed runs has one race against everybody at once, such as the Wengen Stampede. It begins under the orange arch at the top, where 39 racers
+wait in rows. Press E there. You are put behind them, and after three, two, one all forty set off at the same time. The first one to the bottom wins.
+
+At the top of the screen is your place, your time and who is just in front of you. Flags stand along both sides, boards with arrows on the outside of every bend,
+and arches halfway and a kilometre before the finish. They are only there for the race, and the run is closed to everybody else. If you miss a gate or
+lose your way you are put back on the course, which costs time but does not end the race. You can run into the others and throw snowballs at them, and whoever
+falls loses the time. Your best place and your fastest time are kept for each mountain.
+
+The racers are the same on every mountain, each with a name, clothes and a way of skiing of their own. Max wears all black or all red and never brakes, Hans is only there for lunch,
+and Piet has brought a sledge. They shout at you when they pass you, when you pass them and when they fall.
+
+With friends the card also has **Wait for others**. Everybody on the mountain is told, and can join with E from wherever they are. The card with the time shows how many people and how
+many racers there are. It begins after 45 seconds, or when whoever opened it presses E. The same 39 racers are there for all of you, in the same places.
+
 ## Running the shared mountain
 
 `npm start` keeps the shared records in `records.json`, and `RECORDS` names another file. On Cloudflare they are in a Durable Object of their
@@ -671,6 +687,10 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   beside `server.js` loads all of them for the servers.  `public/course.js` knows their rules. `public/gates.js` puts up what stands on the
   snow for them, `public/race.js` is a run as you meet it, with the ghost from `public/ghost.js`, and `public/feats.js` watches the traps, the
   jumps and the speed.
+- `public/stampede.js` is the race from the top to the bottom as you meet it, with the card, the count, the places and what friends tell each other about it.
+  `public/field.js` works out where each of the racers is, `public/rivals.js` says who they are and how they ski, and `public/banners.js` puts up
+  what stands beside the way. Nothing about the racers is sent: every game works them out from the number of the race, so `public/field.js` may only
+  use sums that come out the same everywhere, and a change to it needs a new game for everybody who races together. `tools/courses.js` finds the way down for each mountain.
 - `public/book.js` is the book of records, which the browser and the servers use alike. `public/records.js` keeps your own and talks to the
   shared one, and `public/ledger.js` shows them.
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own
