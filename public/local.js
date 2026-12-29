@@ -17,6 +17,8 @@ async function extraOf({ id, extra }) {
 let last = null
 export function local(id) {
   if (last?.id === id) return last.all
+  // The test slope is no mountain, and has nothing of the kind.
+  if (!AREAS.some((a) => a.id === id)) return Promise.resolve({ course: {}, drops: [], extra: {} })
   const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id))]).then(
     ([course, { drops }, extra]) => ({ course, drops, extra }),
   )

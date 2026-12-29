@@ -62,7 +62,8 @@ export function shared(a, b) {
 // How far the wall of a house is kept from the middle of a road. Many a house really stands that close to its street, and stays where it
 // is as long as somebody can pass. The roof hangs over the road, higher than a head.
 const TIGHT = 1.9,
-  CLOSE = 0.02 // the part of the smaller one of two houses that may be in the other, because walls that meet are drawn a little askew
+  CLOSE = 0.02, // the part of the smaller one of two houses that may be in the other, because walls that meet are drawn a little askew
+  WINGS = 0.05 // and of two wings of the same building
 // Finds a place for every house of the survey. The big ones come first, and the others make room for them: up to 3 m to any side,
 // then a little smaller, and if nothing helps they are left out.
 export function settle(found, { runs, rooms, roads, height }) {
@@ -85,14 +86,15 @@ export function settle(found, { runs, rooms, roads, height }) {
     if (stood.at(b.x, b.z).some((o) => (o.of === undefined || o.of !== b.of) && shared(b, o) > CLOSE * Math.min(b.w * b.d, o.w * o.d))) return 'house'
     return ''
   }
-  const place = (b) => {
-    const why = blocked(b)
+  const place = (b, also = () => false) => {
+    const stops = (c) => blocked(c) || (also(c) ? 'house' : ''),
+      why = stops(b)
     if (!why) return b
     // Under a rope there is room for a house that is lower.
     if (why === 'lift')
       for (const k of [0.8, 0.6, 0.45, 0.35]) {
         const c = { ...b, h: b.h * k }
-        if (c.h < 2.6 || blocked(c)) continue
+        if (c.h < 2.6 || stops(c)) continue
         count.lower++
         return c
       }
@@ -101,7 +103,7 @@ export function settle(found, { runs, rooms, roads, height }) {
         for (let i = 0; i < (r ? 16 : 1); i++) {
           const t = (i * Math.PI) / 8,
             c = { ...b, x: b.x + r * Math.sin(t), z: b.z + r * Math.cos(t), w: b.w * k, d: b.d * k }
-          if (blocked(c)) continue
+          if (stops(c)) continue
           count[k < 1 ? 'smaller' : 'moved']++
           return c
         }
@@ -110,7 +112,9 @@ export function settle(found, { runs, rooms, roads, height }) {
   }
   // The parts of one building, which say that they are `of` the same one, move together if they can.
   const together = (parts) => {
-    for (let r = 0; r <= 3; r += 0.5)
+    const deep = (b, c) => shared(b, c) > WINGS * Math.min(b.w * b.d, c.w * c.d),
+      apiece = parts.some((b, i) => parts.some((c, j) => j < i && deep(b, c)))
+    for (let r = 0; r <= 3 && !apiece; r += 0.5)
       for (let i = 0; i < (r ? 16 : 1); i++) {
         const t = (i * Math.PI) / 8,
           to = parts.map((b) => ({ ...b, x: b.x + r * Math.sin(t), z: b.z + r * Math.cos(t) }))
@@ -118,7 +122,13 @@ export function settle(found, { runs, rooms, roads, height }) {
         if (r) count.moved += parts.length
         return to
       }
-    return parts.map(place).filter(Boolean)
+    // One at a time they must not end up in each other either.
+    const to = []
+    for (const b of [...parts].sort((a, b) => b.w * b.d - a.w * a.d)) {
+      const c = place(b, (c) => to.some((o) => deep(c, o)))
+      if (c) to.push(c)
+    }
+    return to
   }
   const whole = new Map()
   found.forEach((b, i) => {

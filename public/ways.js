@@ -382,7 +382,7 @@ function wayRound(me, lane, door, world) {
     // Whoever leans on a wall already may be as near to it as they are for the first steps.
     free = (x, z) => {
       const y = world.height(x, z),
-        r = hypot(x - from[0], z - from[1]) < 2 ? 0.3 : 0.6
+        r = hypot(x - from[0], z - from[1]) < 1.6 ? 0.3 : 0.6
       if (world.wall({ x, y: y + 0.5, z }, r)) return false
       const past = (door.x - x) * dx + (door.z - z) * dz
       return past < -0.4 || !door.ropes.some((b, i) => i && beside(door.ropes[i - 1], b, x, z) < door.wide)

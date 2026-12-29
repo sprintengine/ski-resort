@@ -759,7 +759,7 @@ let snowTime = 0, // seconds that this game has been moving, by which tracks fad
 others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tracks)), 21.5)
 others.limit(quality.tracks)
 // And what the whole day has left there, see worn.js. Of the tracks that somebody really leaves, all of yours stay, and some of the others'.
-const paths = wornBy({ runs: TEST ? [] : world.runs, clear: world.clear, height: world.coarse || world.height })
+const paths = wornBy({ runs: world.runs, clear: world.clear, height: world.coarse || world.height })
 old = wearing(gl, paths, !WIDE)
 old.size(quality.worn)
 const SOME = 6 // one person in so many
@@ -3237,7 +3237,7 @@ function weather(sec, dt) {
 }
 // Whoever has chosen how much the runs have been skied sees the tracks of that, and not those of the hour.
 function trodden() {
-  const { skied } = SNOW[settings.get('game.snow')] || {}
+  const { skied } = bed ? bed.snow : SNOW[settings.get('game.snow')] || {}
   if (skied === undefined || race.on) return
   U.trkH.value = hourOf(skied)
   U.trkF.value = 1
