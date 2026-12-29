@@ -64,6 +64,9 @@ export const newSkier = (x, z, world, kind) => ({
   over: 0, // how far the weight is over the tips, to swing the tails round
   flick: 0, // how many seconds of a flick of the tails are left
   whip: 0, // how far that flick turns the skis
+  sharp: 0, // how many seconds of a sharp turn are left at most
+  tight: 0, // for how many seconds they have been tightening a turn with the brake, or 0
+  tightens: false, // whether the brake went down in the middle of a turn
   light: 0, // how much weight is off the snow, from 0 to 1
   lost: 0, // how many seconds the skis have been slipping on ice, up to `SLIPS`
   strain: 0, // and for how many of them that was in a hard turn or stop, which ends in a fall
@@ -153,7 +156,8 @@ export function press(key, dir, forward, dt) {
   key.held = forward ? Math.min(key.held + dt, 0.3) : key.held + dt
   return dir * mix(0.45, 1, smooth(0.5, 0.95, key.held))
 }
-// Tells a double tap of a key, or two flicks of the stick, from ordinary steering, and answers 'left', 'right', 'back' or ''.
+// Tells a double tap of a key, or two flicks of the stick, from ordinary steering, and answers 'left', 'right', 'back' or ''. The
+// double tap counts at once. A third tap to the same side, as soon after it, makes more of it, and answers 'hard left' or 'hard right'.
 // `x` is how far left is asked for and `y` how far back, up to 1. The second push has to begin within `soon` seconds of the
 // first, so a long first push does not count, and neither does a long pause. A push begins well out and ends well in, so a
 // thumb that trembles half way does nothing. While one way is held, the others do not count.
@@ -165,13 +169,23 @@ export function tapped(tap, x, y, dt, soon) {
   if (far[tap.held] > 0.3) return ''
   tap.held = Object.keys(far).find((k) => far[k] > 0.6 && far[k] >= Math.abs(x) && far[k] >= Math.abs(y)) || ''
   if (!tap.held) return ''
-  const twice = tap.held === tap.last && tap.time - tap.at < soon
-  tap.last = twice ? '' : tap.held // a third tap begins again
+  tap.count = tap.held === tap.last && tap.time - tap.at < soon ? tap.count + 1 : 1
+  tap.last = tap.count === (tap.held === 'back' ? 2 : 3) ? '' : tap.held // the tap after that begins again
   tap.at = tap.time
-  return twice ? tap.held : ''
+  return ['', tap.held, `hard ${tap.held}`][tap.count - 1]
 }
 export const PACE = 0.5 // how far one step round on the spot turns you, in radians
 const FLICK = 0.33 // how many seconds the tails take to swing round
+// A flick only turns the skis, and the skier comes round after them. In a sharp turn they swing nearly all the way across, and then the edges
+// bite until the skier goes where they point.
+//   reach    how far from the way that you are going the skis end, in radians, and `across` how far from the way down the hill at most
+//   bite     how many times as hard as in any other turn the snow pushes, and for how many seconds on it at most (`last`)
+// Whoever brakes for a moment in the middle of a turn makes it tighter and pays with some of their speed. Whoever goes on braking stops.
+//   first    how many seconds they have to be turning before it, or it is a hard stop from the start, and `last` how long it goes on
+//   lead     how far the skis point ahead of the way that you go, in radians, `bite` how many times as hard the snow pushes, and `drag` how
+//            hard it brakes
+export const TIGHT = { first: 0.12, last: 0.5, lead: 0.5, bite: 1.9, drag: 5 }
+export const SHARP = { reach: 1.3, across: 1.45, bite: 2.4, last: 1 }
 
 // An edge holds on ice as well, but not nearly as much as on snow. Whoever stands upright or leans over a little goes on as before. Whoever leans
 // further than the edge can hold slips away to the side, and the skis hold again once they run straight or reach snow. Whoever goes on forcing a
@@ -433,6 +447,7 @@ function fly(me, input, world, dt, emit) {
 }
 // How far a flip on a slant tips the body over. It is level again whenever the flip has gone all the way round.
 export const slant = (t) => (t?.off && t.spin.at ? -0.75 * Math.sign(t.spin.at) * Math.sin(t.flip.at / 2) ** 2 : 0)
+const sideOf = (quick) => (quick.endsWith('left') ? 1 : -1)
 // What came of a trick when the snow comes, or nothing if there was not enough of it to count.
 export function judge(trick, yaw, v, hit, rock = false) {
   const aside = Math.abs(wrap(yaw - Math.atan2(v.x, v.z))),
@@ -556,7 +571,10 @@ export function step(me, input, world, dt, tell = () => {}) {
   if (!back || forward || tuck || me.air || speed > 3) me.astern = false
   else if (still && (!since.back || (level && me.stood > 0.4))) me.astern = true
   if (me.astern) me.halt = 0
+  if (!back || !since.back) me.tightens = back && !me.air && !me.halt && since.side > TIGHT.first && speed > 4 && !!k.brake[1]
   since.back = back ? since.back + dt : 0
+  me.tight = me.tightens && !me.air && Math.abs(turn) > 0.2 && since.back < TIGHT.last ? since.back : 0
+  if (!me.tight) me.tightens = false // and turning again with the brake still on is a hard stop
   const letGo = me.tuck && !tuck
   if (tuck && !me.tuck) me.pressed = me.time
   if (letGo) me.released = me.time
@@ -569,7 +587,7 @@ export function step(me, input, world, dt, tell = () => {}) {
   if (Math.abs(turn) > 0.3) me.last = Math.sign(turn)
   // A board has no snowplough. It goes across the hill, over the heels unless it is steered to the other side, and slides down like that. The
   // longer that is asked for, the harder it brakes.
-  const across = k.slips && back && !me.astern && !me.trick && speed > 0.4,
+  const across = k.slips && back && !me.tight && !me.astern && !me.trick && speed > 0.4,
     halted = me.halt
   me.back = 0
   if (across) {
@@ -580,11 +598,11 @@ export function step(me, input, world, dt, tell = () => {}) {
     if (me.slips === 'hold' && halted && !turn && speed > 3) me.back = 1
     me.halt = 0
   } else if (quick === 'back' && speed > 1 && !me.astern) me.halt = Math.abs(me.edge) > 0.1 ? Math.sign(me.edge) : me.last
-  const swings = me.halt && me.halt !== halted // it only begins to go across now
+  const crosses = me.halt && me.halt !== halted // it only begins to go across now
   if (!me.halt) me.slips = ''
   me.mode = me.halt
     ? 'stop'
-    : back && !me.astern
+    : back && !me.astern && !me.tight
       ? !k.brake[1]
         ? me.trick
           ? 'glide'
@@ -664,13 +682,18 @@ export function step(me, input, world, dt, tell = () => {}) {
     // A hop never lasts this long. It is asked again now and then, because a jump may still clear the ledge below it.
     if (me.airTime > 0.6 && Math.floor(before * 4) !== Math.floor(me.airTime * 4) && doomed(me, world))
       return emit('crash', speed, 'drop')
-    if (!fly(me, input, world, dt, emit)) {
+    // Off a bump the tails swing round as they do on the snow, or half of the flicks among moguls would come to nothing.
+    const tricks = fly(me, input, world, dt, emit)
+    if (tricks || me.hopped) me.flick = me.sharp = 0
+    else if (quick && quick !== 'back') fromTheTips(() => swing(sideOf(quick), quick.startsWith('hard')))
+    if (me.flick) me.yaw += swings(dt)
+    else if (!tricks) {
       me.spin = turn * 1.6
       me.yaw += me.spin * dt
     }
     me.veered += me.yaw - yaw
     if (input.grab && !me.kept.grab) me.gripped = true
-    me.over = me.flick = me.light = me.pace = 0
+    me.over = me.light = me.pace = 0
     me.sprint -= me.sprint * ease(6, dt)
     me.edge += (turn * 0.3 - me.edge) * ease(4, dt)
     v.y -= G * dt
@@ -680,11 +703,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.veered = 0
     me.hopped = false
     if (me.fakie && speed < SLOW) comeRound()
-    // Skis are the same at both ends, so backwards is the same skiing with the other end in front.
-    const back = me.fakie ? Math.PI : 0
-    me.yaw += back
-    onSnow()
-    me.yaw -= back
+    fromTheTips(onSnow)
   }
 
   const was = p.y
@@ -771,7 +790,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       const at = Math.hypot(v.x, v.z),
         aside = Math.abs(wrap(me.yaw + rest - Math.atan2(v.x, v.z)))
       // Whoever has steered themselves across the way that they fly catches an edge, unless they mean to stop like that.
-      if (!me.halt && !back && me.airTime > 0.5 && at > 7 && Math.abs(me.veered) > VEERED && Math.min(aside, Math.PI - aside) > EDGE)
+      if (!me.halt && !back && !me.sharp && me.airTime > 0.5 && at > 7 && Math.abs(me.veered) > VEERED && Math.min(aside, Math.PI - aside) > EDGE)
         return emit('crash', Math.max(hit, speed * 0.6), 'edge')
       // Backwards they stay backwards, until they turn round in the air again. A bump on its own changes nothing.
       if (at <= SLOW) me.fakie = false
@@ -819,6 +838,49 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.whip = round
     me.flick = FLICK
   }
+  // Skis are the same at both ends, so backwards is the same skiing with the other end in front.
+  function fromTheTips(does) {
+    const back = me.fakie ? Math.PI : 0
+    me.yaw += back
+    does()
+    me.yaw -= back
+  }
+  // In a flick, slow skis go right round until they are well across the hill on that side. The faster you go, the less they
+  // leave the way that you are going, so that a flick at speed is only a kick of the tails. In a parallel stop they always
+  // go across, but not so far that they point up the hill, and in a `hard` turn they do so as well at any speed.
+  function swing(side, hard = false) {
+    // Whoever goes on tapping neither takes back the sharp turn that they are in nor begins it again, which would only put it off.
+    if (!me.halt && me.sharp && side === me.last) return
+    const slow = 1 - smooth(3.5, 7.5, speed),
+      heading = speed > 0.5 && !me.astern ? Math.atan2(v.x, v.z) : me.yaw,
+      [fallLine, slant] = hillside(),
+      hill = slow * smooth(0.4, 1.2, slant),
+      mid = Math.atan2(mix(Math.sin(heading), Math.sin(fallLine), hill), mix(Math.cos(heading), Math.cos(fallLine), hill)),
+      up = slant > 0.8 ? wrap(mid - fallLine) * side : 0,
+      reach = me.halt ? Math.min(1.5, 1.6 - up) : hard ? Math.min(SHARP.reach, SHARP.across - up) : mix(0.6, 1.25, slow),
+      whole = Math.PI * 2,
+      turn = ((((mid - me.yaw) * side + reach) % whole) + whole) % whole
+    // Skis that are further round already come back for a stop, and only hop in a flick.
+    me.whip = side * (turn < 4 ? turn * (me.halt ? 1 : mix(1, hard ? 0.85 : 0.6, me.deep * (1 - slow))) : me.halt ? turn - whole : 0)
+    me.last = side
+    me.flick = FLICK
+    me.sharp = hard && !me.halt ? SHARP.last : 0
+  }
+  // Swings the tails on for a moment, and answers how far. A sharp turn begins in the middle of a flick, so it is fast at once.
+  function swings(dt) {
+    const done = (left) => (me.sharp ? 1 - (left / FLICK) ** 2 : smooth(0, 1, 1 - left / FLICK)),
+      left = Math.max(0, me.flick - dt),
+      part = me.whip * (done(left) - done(me.flick))
+    me.spin = part / dt
+    me.flick = left
+    return part
+  }
+  // The way down the hill and how hard it pulls, without the bump that you happen to be on.
+  function hillside() {
+    const [a, b] = falls(world, p.x, p.z),
+      l = Math.hypot(a, b)
+    return [Math.atan2(a, b), (G * l) / Math.hypot(l, 40)]
+  }
   // Off the snow, along `n`. Ground that rises ahead would swallow a small jump, so it always clears what comes in the next moment.
   function hop(n, power) {
     v.addScaledVector(n, (k.hop[0] + k.hop[1] * power) * (me.sink > 0.35 ? 0.8 : 1) + 0.5 * me.deep * Math.max(0, me.rise)) // a jump on the way up out of deep snow goes higher
@@ -849,8 +911,8 @@ export function step(me, input, world, dt, tell = () => {}) {
     if (me.back) {
       me.whip = wrap(heading - me.yaw)
       me.flick = FLICK
-    } else if (swings && k.slips) swing(me.halt)
-    else if (quick === 'back' ? me.halt && !k.slips : quick) swing(quick === 'back' ? me.halt : quick === 'left' ? 1 : -1)
+    } else if (crosses && k.slips) swing(me.halt)
+    else if (quick === 'back' ? me.halt && !k.slips : quick) swing(quick === 'back' ? me.halt : sideOf(quick), quick.startsWith('hard'))
     // A bump can throw you into the air in the middle of a stop, and then the skis swing across again as you land.
     else if (me.halt && me.airTime && me.time - me.landed < dt * 1.5) swing(me.halt)
     // Deep snow takes hold of the whole ski, so there is no edge to let go of: holding the key makes the turn rounder and not a skid.
@@ -859,7 +921,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       float = carried(me),
       plain = RIDE[me.kind || 'ski'] // off the runs it counts how wide a pair of skis is, and not how it is cut for a run
     const want =
-      stop || me.flick ? 1 : Math.min(mix(k.skid, Math.max(k.skid, 0.8), slow), Math.max(smooth(0.5, 0.9, a), me.over)) * mix(1, POWDER.hold, soft)
+      stop || me.flick ? 1 : me.tight ? 0.3 : Math.min(mix(k.skid, Math.max(k.skid, 0.8), slow), Math.max(smooth(0.5, 0.9, a), me.over)) * mix(1, POWDER.hold, soft)
     me.slide += (want - me.slide) * ease(want > me.slide ? 7 : 4.5, dt)
     me.edge += (dir * Math.min(1, a / 0.45) * (1 - want) - me.edge) * ease(mix(k.bite * (dir * me.edge < 0 ? k.cross : 1), plain.bite * (dir * me.edge < 0 ? plain.cross : 1) * float ** 0.6, me.deep) * (1 - SLUSH.slow * wet), dt)
 
@@ -872,7 +934,9 @@ export function step(me, input, world, dt, tell = () => {}) {
       arc = me.edge * Math.min(forth / bend, (0.8 * grip) / Math.max(1, forth)) * (1 + 0.45 * soft * downhill)
     // Flat, it is swung round until it is well across the way you are going. Slow skis stop when they are across the
     // hill, unless you push yourself further with the poles.
-    const reach = stop ? 1.4 : Math.max(mix(0.5, 1.15, smooth(0.5, 1, a)), 0.7 * slow) * mix(1, 0.3, soft), // in deep snow the skis stay close to the way they go
+    // A stop at the end of a turn ends across the hill as well, and not with the tips up it.
+    const climbing = steep < 0.8 ? 0 : Math.max(0, wrap(heading - Math.atan2(n.x, n.z)) * dir)
+    const reach = stop ? Math.min(1.4, Math.max(0.2, 1.75 - climbing)) : Math.max(mix(0.5, 1.15, smooth(0.5, 1, a)), 0.7 * slow) * mix(1, 0.3, soft), // in deep snow the skis stay close to the way they go
       room = speed > 1 ? clamp((reach - wrap(me.yaw - heading) * dir) / 0.5, -1, 1) : 0.9,
       fall = wrap(me.yaw - Math.atan2(n.x, n.z)) * dir,
       past = forward || input.round || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
@@ -884,10 +948,10 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.spin += (arc * (1 - want) + swung * mix(1, 0.4, soft) + faced - me.spin) * ease(mix(want ? 7 : 9, mix(...POWDER.swing, clamp(0.4 + eased, 0, 1)) * float ** 0.3, soft) * (1 - SLUSH.slow * wet), dt)
     const was = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     if (me.flick) {
-      const done = (left) => smooth(0, 1, 1 - left / FLICK),
-        left = Math.max(0, me.flick - dt)
-      me.spin = (me.whip * (done(left) - done(me.flick))) / dt
-      me.flick = left
+      swings(dt)
+    } else if (me.tight) {
+      const ahead = wrap(me.yaw - heading) * dir
+      me.spin += (dir * clamp((TIGHT.lead - ahead) * 7, 0, 3.2) * (steep < 0.8 ? 1 : 1 - smooth(1.2, 1.6, fall)) - me.spin) * ease(12, dt)
     } else if (me.halt) {
       // Straight across the hill is where the skis hold once they have stopped.
       const [fallLine, slant] = hillside(),
@@ -895,7 +959,8 @@ export function step(me, input, world, dt, tell = () => {}) {
       me.spin = 5 * slow * rest
       if (speed < 0.3 && Math.abs(rest) < 0.1) me.halt = 0
     }
-    me.light = Math.sin((Math.PI * me.flick) / FLICK)
+    // A third tap comes while the skis are still light from the second one, and they do not drop back onto the snow for it.
+    me.light = Math.max(Math.sin((Math.PI * me.flick) / FLICK), me.light - 10 * dt)
 
     // Someone who stands still steps round instead: one ski, and then the other. `stride` counts the pairs of steps, and
     // goes on just as fast as the turn does, so that the feet always match it.
@@ -929,7 +994,8 @@ export function step(me, input, world, dt, tell = () => {}) {
       loosely = steep > 6 && me.piste < 0.5 ? 1 - 0.3 * smooth(1, 1.1, pitch(world.height, p.x, p.z)) : 1,
       // Sideways, whatever holds them back does so across the skis.
       firm = k.slips && me.slips !== 'stop' ? k.brake[1] * mix(0.12, 0.6, smooth(0.1, 1.1, since.back)) : k.brake[1],
-      hold = (stop ? firm + steep : mix(grip, loose, me.slide)) * (1 - 0.7 * me.light) * (1 - gone) * loosely
+      bites = grip * (me.sharp && !me.flick ? SHARP.bite : me.tight ? TIGHT.bite : 0),
+      hold = (stop ? firm + steep : Math.max(bites, mix(grip, loose, me.slide))) * (1 - 0.7 * me.light) * (1 - gone) * loosely
     me.side = lat.length()
     me.drift = me.side * Math.sign(lat.x * Math.cos(me.yaw) - lat.z * Math.sin(me.yaw))
     const lost = Math.min(me.side, hold * dt)
@@ -940,6 +1006,8 @@ export function step(me, input, world, dt, tell = () => {}) {
     const slip = speed > 1.5 ? smooth(0.1, 0.75, me.side / speed) : 0
     me.slip += (slip - me.slip) * ease(9, dt)
     if (!me.flick) me.revert = false
+    // A sharp turn is over once they go where the skis point, or when something else is asked for.
+    me.sharp = stop || (back && !me.tight) || turn * me.last < -0.3 || (!me.flick && me.side < 0.12 * speed) ? 0 : Math.max(0, me.sharp - dt)
     if (along < 0 && !me.revert && !me.astern) v.addScaledVector(f, -along * ease(5, dt))
 
     speed = v.length()
@@ -948,7 +1016,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       mix(mix(k.snow[0], k.snow[1] * (POWDER.drag[0] + POWDER.drag[1] * Math.max(0, me.sink)) / float ** 0.5, me.deep), 0.012, me.road) * G * (1 - 0.2 * hard) + SLUSH.drag * wet * G
     let drag =
       ploughs + mix(k.wind[tuck ? 1 : 0], plain.wind[tuck ? 1 : 0], me.deep) * (tuck ? 1 : mix(1, 0.68, me.drive * (1 - 0.5 * me.deep))) * (1 + (POWDER.wind * me.deep) / float ** 1.2) * speed * speed
-    drag += (me.plough * k.brake[0] + (me.mode === 'stop' ? firm * mix(1, 7.5 / 11, me.deep) : 0)) * (1 - Math.max(gone, 0.6 * ice)) * (1 - (0.25 * hard) / k.ice)
+    drag += (me.plough * k.brake[0] + (me.mode === 'stop' ? firm * mix(1, 7.5 / 11, me.deep) : me.tight ? TIGHT.drag : 0)) * (1 - Math.max(gone, 0.6 * ice)) * (1 - (0.25 * hard) / k.ice)
     if (speed > 0.001) v.multiplyScalar(Math.max(0, 1 - (drag * dt) / speed))
 
     // Pushing with the poles: quick enough on the flat, and slow work uphill.
@@ -1012,28 +1080,5 @@ export function step(me, input, world, dt, tell = () => {}) {
       me.landHit = 0
     }
     if (me.time - me.landed > 0.25) me.landHit = 0
-
-    // In a flick, slow skis go right round until they are well across the hill on that side. The faster you go, the less they
-    // leave the way that you are going, so that a flick at speed is only a kick of the tails. In a parallel stop they always
-    // go across, but not so far that they point up the hill.
-    function swing(side) {
-      const [fallLine, slant] = hillside(),
-        hill = slow * smooth(0.4, 1.2, slant),
-        mid = Math.atan2(mix(Math.sin(heading), Math.sin(fallLine), hill), mix(Math.cos(heading), Math.cos(fallLine), hill)),
-        up = slant > 0.8 ? wrap(mid - fallLine) * side : 0,
-        reach = me.halt ? Math.min(1.5, 1.6 - up) : mix(0.6, 1.25, slow),
-        whole = Math.PI * 2,
-        turn = ((((mid - me.yaw) * side + reach) % whole) + whole) % whole
-      // Skis that are further round already come back for a stop, and only hop in a flick.
-      me.whip = side * (turn < 4 ? turn * (me.halt ? 1 : mix(1, 0.6, me.deep * (1 - slow))) : me.halt ? turn - whole : 0)
-      me.last = side
-      me.flick = FLICK
-    }
-    // The way down the hill and how hard it pulls, without the bump that you happen to be on.
-    function hillside() {
-      const [a, b] = falls(world, p.x, p.z),
-        l = Math.hypot(a, b)
-      return [Math.atan2(a, b), (G * l) / Math.hypot(l, 40)]
-    }
   }
 }

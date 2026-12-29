@@ -54,6 +54,15 @@ test('a flick takes two quick taps', () => {
     'a stop is not a flick',
   )
 })
+test('a sharp turn takes three quick taps', () => {
+  const thrice = (t) => ({ A: between(t, 0.2, 0.3) || between(t, 0.4, 0.5) || between(t, 0.6, 0.7) })
+  assert.ok(learn('sharp', thrice) < 0.7)
+  assert.equal(learn('sharp', taps.twice), null)
+})
+test('a turn is made tighter by a moment of the brake, and not by a stop', () => {
+  assert.ok(learn('tight', (t) => ({ A: t > 0.2 && t < 1.5, S: between(t, 0.8, 1.1) })) < 1.2)
+  assert.equal(learn('tight', (t) => ({ A: t > 0.2, S: t > 0.8 })), null)
+})
 test('pushing on counts with the poles when you are slow, and pressing forward when you are fast', () => {
   const hold = (t) => ({ W: t > 0.2 })
   assert.ok(learn('push', hold, 4, 1))
@@ -146,9 +155,8 @@ test('every lesson has something to say for every control, and a score that ends
     for (const p of SCORES[l.id].press) assert.ok(p.from < p.until && p.until < SCORES[l.id].time)
   }
 })
-test('the two taps that are shown are as quick as the ones that count', () => {
-  const [a, b] = SCORES.flick.press
-  assert.ok(b.from - a.from < SOON.keys && b.from > a.until)
+test('the taps that are shown are as quick as the ones that count', () => {
+  for (const [a, b] of [SCORES.flick.press, SCORES.sharp.press, SCORES.sharp.press.slice(1)]) assert.ok(b.from - a.from < SOON.keys && b.from > a.until)
 })
 test('on a board and on a sledge the same keys teach what these can do', () => {
   assert.ok(learn('stop', (t) => ({ S: t > 0.2 }), 5, 9, 'board') !== null, 'a board stops across the hill')

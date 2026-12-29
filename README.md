@@ -50,8 +50,10 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Make a long carve | hold W, and turn with A or D |
 | Skid | keep holding A or D |
 | Flick the tails round to one side | tap A or D twice |
+| Turn very sharply, also among moguls | tap A or D three times |
+| Make a turn tighter, and lose a little speed | hold S for a moment while you turn |
 | Slow down in a snowplough, and go backwards once you stand | hold S |
-| Stop hard, sideways | hold S and turn, or tap S twice |
+| Stop hard, sideways | hold S and turn, hold S for longer in a turn, or tap S twice |
 | Push with your poles, kick off from your skis, or climb | hold W when you are slow |
 | Skate off fast when you are slow | hold shift |
 | Press forward and go faster | hold W when you are fast |
@@ -151,7 +153,7 @@ lifts are equally busy for everybody, and only the runs follow your own choice.
 
 A browser holds the sound back until you click or press a key once.
 
-Before you ski for the first time, three pages show the controls that you are using, and the mountain waits until you have read them. **Skip**
+Before you ski for the first time, a few pages show the controls that you are using, and the mountain waits until you have read them. **Skip**
 or Escape leaves them out, and the lessons after them too. Where a day begins at the top of a chairlift, such as on the Lauberhorn, you
 come up on the chair for its last seconds and get off.
 

@@ -56,6 +56,33 @@ export const SCORES = {
     ]),
     at: flick,
   },
+  sharp: {
+    time: 5.2,
+    still: 1.25,
+    dabs: true,
+    press: both(2.6, [
+      { from: 0.4, until: 0.5, far: 1 },
+      { from: 0.62, until: 0.72, far: 1 },
+      { from: 0.84, until: 1, far: 1 },
+    ]),
+    at: (t) => {
+      const kick = sides(t, 2.6, (t) => 0.55 * swell(t, 0.62, 0.84, 1.5, 2.5) + 0.65 * swell(t, 0.84, 1.1, 1.5, 2.5)),
+        way = sides(t, 2.6, (t) => 1.05 * swell(t, 1, 1.45, 1.6, 2.55))
+      return { yaw: kick, way, speed: PACE * (1 - 0.3 * Math.abs(way)) }
+    },
+  },
+  tight: {
+    time: 4.8,
+    still: 1.4,
+    press: [
+      { to: 'right', from: 0.4, until: 2.2, far: 1 },
+      { to: 'down', from: 1.05, until: 1.55, far: 0.8 },
+    ],
+    at: (t) => {
+      const way = 0.4 * swell(t, 0.5, 1.1, 2.2, 3.2) + 0.75 * swell(t, 1.05, 1.6, 2.2, 3.4)
+      return { yaw: way + 0.4 * swell(t, 1, 1.25, 1.5, 1.8), way, speed: PACE * (1 - 0.35 * swell(t, 1.05, 1.6, 2.4, 4)) }
+    },
+  },
   push: {
     time: 4.2,
     still: 1.9,
@@ -145,9 +172,10 @@ export const SCORES = {
     at: (t) => ({ yaw: 0, way: 0, speed: PACE * (t < 3 ? 1 - smooth(0.5, 2.5, t) : smooth(2.9, 4.1, t)) }),
   },
 }
-// One button of a game pad does the whole flick, on the second beat.
+// One button of a game pad does the whole flick, on the second beat, and once more for a sharp turn, on the third.
+const BEATS = { flick: 2, sharp: 3 }
 const onPad = (id, press) =>
-  id === 'flick' ? press.filter((p, i) => i % 2).map((p) => ({ ...p, side: p.to, to: 'flick' })) : press
+  BEATS[id] ? press.filter((p, i) => i % BEATS[id]).map((p) => ({ ...p, side: p.to, to: 'flick' })) : press
 // A thumb on the glass has no button for it, and pushes the stick to its edge.
 const onGlass = (press) => press.map((p) => (p.to === 'dash' ? { ...p, to: 'up', far: 1 } : p))
 
@@ -269,7 +297,7 @@ const puff = svg(
   <g fill="#fff"><circle cx=".62" cy="1.25" r=".3"/><circle cx="1.42" cy=".68" r=".38"/><circle cx="2.65" cy=".5" r=".33"/><circle cx="3.7" cy="1.08" r=".28"/><circle cx="2.05" cy=".25" r=".16"/></g>`,
 )
 const tick = `<svg viewBox="0 0 42 42" aria-hidden="true"><path d="M3 20C6 18 9 19 11 23L14 29C19 17 27 8 39 2 40 2 41 3 40 4 31 13 22 26 17 38 16 41 12 41 11 38 9 32 6 26 2 22 2 21 2 20 3 20Z"/></svg>`
-const CARD_PAINT = ['#ff5a2e', '#1f9e94', '#e5487f', '#e08a12', '#3f74e0', '#8a55d6', '#c23b2e']
+const CARD_PAINT = ['#ff5a2e', '#1f9e94', '#e5487f', '#e08a12', '#3f74e0', '#8a55d6', '#c23b2e', '#2d8f5a', '#b8479b']
 
 /* ---------- the controls ---------- */
 const DOES = { left: 'left', down: 'back', up: 'forward', right: 'right', act: 'crouch', dash: 'grab' } // as they lie on the keys
@@ -369,7 +397,7 @@ export function card(lesson, by, names, still, kind = 'ski') {
       on = (t, soon = 0.05) => Math.max(...mine.map((p) => down(p, t, soon)))
     move(e.querySelector('s'), (p, t) => ({ y: 0.34 * on(t) }))
     for (const lit of e.querySelectorAll('.lit')) move(lit, (p, t) => ({ clear: on(t, 0.07) }))
-    // Two dabs of paint beat out the rhythm of a double tap.
+    // Dabs of paint beat out the rhythm of the taps.
     if (score.dabs && by === 'keys') beat(e, mine)
   }
   const knob = o.querySelector('.stick s')
@@ -396,13 +424,13 @@ export function card(lesson, by, names, still, kind = 'ski') {
   function beat(e, mine, to = '') {
     mine.forEach((q, i) => {
       const dab = document.createElement('b')
-      dab.className = `dab ${to} ${i ? 'second' : ''}`
+      dab.className = `dab ${to} ${['', 'second', 'third'][i]}`
       e.append(dab)
       move(dab, (p, t) => {
         const age = t - q.from
         return {
           size: 0.4 + 0.6 * smooth(0, 0.09, age) + 0.35 * swell(age, 0, 0.09, 0.09, 0.26),
-          clear: swell(t, q.from, q.from + 0.05, mine[1].until + 0.45, mine[1].until + 0.7),
+          clear: swell(t, q.from, q.from + 0.05, mine.at(-1).until + 0.45, mine.at(-1).until + 0.7),
         }
       })
     })
