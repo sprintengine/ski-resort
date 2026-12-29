@@ -8,12 +8,12 @@ import { dabs, LONG } from './dabs.js'
 import { away as offMap, compass, lonLat, spot, squared, STEEP, TALL } from './earth.js'
 import { drawn } from './glyphs.js'
 import { dots, hand, model } from './model.js'
-import { pad } from './pads.js'
+import { pad, rolled } from './pads.js'
 import { facts, lastTime, more, titles } from './picker.js'
 import { continents, land, many, regions } from './regions.js'
 import { bristles, sample, THICK } from './relief.js'
 import { grow, spread, touch } from './spread.js'
-import { GLOBE } from './text.js'
+import { fill as filled, GLOBE } from './text.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -404,7 +404,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     el = make('div', 'earth'),
     view = { lon: EUROPE[0], lat: EUROPE[1], z: 0 }, // z goes from the whole globe, at 0, to a region as big as the Alps, at 1
     spin = { lon: 0, lat: 0 },
-    push = { x: 0, y: 0, in: 0 },
+    push = { x: 0, y: 0, in: 0 }, // the right stick of a pad, and its triggers
+    roams = { x: 0, y: 0 }, // and its left one
     keys = new Set(),
     finger = hand(),
     tips = new Map(),
@@ -419,6 +420,9 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     trip = null, // the way to somewhere
     lit = null,
     aimed = null,
+    aiming = false, // whether a pad is turning the globe, so that the place in the middle is the one that is chosen
+    aims = false, // while that gives a place the focus
+    ignored = false, // a stick that was still pushed when you set off, which must not end the way there
     dragged = false,
     pinch = null,
     mountain = null, // the one that was looked at last: { id, el, ready }
@@ -440,6 +444,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     b.onfocus = () => {
       if (!b.matches(':focus-visible') && !pad.on) return
       light(s)
+      if (aims) return
+      aiming = false
       if (s.id) fetchSoon(s.id)
       // A region only has its name from further away.
       if (!s.seen && !trip) fly({ lon: s.globe[0], lat: clamp(s.globe[1], -50, 50), z: s.all ? Math.min(view.z, s.in.from - 0.04) : view.z })
@@ -535,6 +541,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   const first = (all) => stops.find((s) => s.id === (all.some((a) => a.id === lately?.id) ? lately.id : all[0].id))
   function fly(to, long = 1.4, then, by = soft) {
     spin.lon = spin.lat = 0
+    aiming = false
+    ignored = !!(roams.x || roams.y || push.x || push.y)
     // Whoever goes far takes longer, and goes up in between.
     const far = Math.acos(clamp(dot(spot(view.lon, view.lat), spot(to.lon, to.lat)), -1, 1)),
       over = Math.max(0, Math.min(view.z, to.z) - range.first) * ss(0.2, 0.9, far)
@@ -1016,6 +1024,16 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     return (p && groups.filter((g) => g.stop.seen && far(g) < 0.06).sort((a, b) => far(a) - far(b))[0]?.stop) || null
   }
 
+  // Gives the focus to the place that is nearest to the middle of the screen, so that a pad only has to turn the globe to choose one.
+  function aim() {
+    const off = (s) => Math.hypot(s.x - el.clientWidth / 2, s.y - el.clientHeight / 2) - (s === lit ? 12 : 0), // it does not go to and fro between two
+      s = stops.filter((s) => s.seen).sort((a, b) => off(a) - off(b))[0]
+    if (!s || document.activeElement === s.o) return
+    aims = true
+    s.o.focus({ preventScroll: true, focusVisible: true })
+    aims = false
+  }
+
   /* ---------- the clock ---------- */
   // How near the camera may come. The map is only fine enough for a close look where there is somewhere to ski.
   const most = () => {
@@ -1025,7 +1043,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   function frame(now) {
     going = 0
     if (!open || cover) return
-    const moves = trip || finger.down || pinch || push.x || push.y || push.in || keys.size || spin.lon || spin.lat || stale || landed.length
+    const moves = trip || finger.down || pinch || aiming || push.x || push.y || push.in || roams.x || roams.y || keys.size || spin.lon || spin.lat || stale || landed.length
     // The shimmer is slow, so it does not need every picture that the screen could show.
     if (now - last < (moves ? SMOOTH : SHIMMER - 2)) return wake()
     keepUp(now - last, moves)
@@ -1055,16 +1073,18 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
         if (!open || cover) return
       }
     } else if (!down) {
-      const x = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) - push.x,
-        y = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0) + push.y,
+      const x = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0),
+        y = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0),
+        by = rolled(clamp(roams.x - push.x, -1, 1), clamp(roams.y + push.y, -1, 1)), // the right stick does the same as the left one
+        rest = aiming ? 9 : 3.2, // a pad stops where you let go, or it would run past the place
         nearer = (keys.has('+') ? 1 : 0) - (keys.has('-') ? 1 : 0) + push.in,
         fast = Math.min(70, (grain / rad) * 620)
       if (!finger.down) {
-        spin.lon += ((x * fast) / Math.max(0.4, Math.cos(view.lat * rad)) - spin.lon) * ease(x ? 9 : 3.2, dt)
-        spin.lat += (y * fast * 0.7 - spin.lat) * ease(y ? 9 : 3.2, dt)
+        spin.lon += (((x + by.lon) * fast) / Math.max(0.4, Math.cos(view.lat * rad)) - spin.lon) * ease(x || by.lon ? 9 : rest, dt)
+        spin.lat += ((y * 0.7 + by.lat) * fast - spin.lat) * ease(y || by.lat ? 9 : rest, dt)
         const least = (grain / rad) * 4 // slower than a few pixels a second nobody sees it move
-        if (!x && Math.abs(spin.lon) < least) spin.lon = 0
-        if (!y && Math.abs(spin.lat) < least) spin.lat = 0
+        if (!x && !by.lon && Math.abs(spin.lon) < least) spin.lon = 0
+        if (!y && !by.lat && Math.abs(spin.lat) < least) spin.lat = 0
         turn(spin.lon * dt, spin.lat * dt)
       }
       if (nearer) zoom(nearer * dt * 0.7)
@@ -1086,6 +1106,14 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     if (!calm.matches) shimmer.time.value += dt
     else shimmer.time.value = 2.2
     draw()
+    if (aiming && !down) {
+      aim()
+      // Once it stands still, the mountain there may be fetched.
+      if (!roams.x && !roams.y && !push.x && !push.y && !push.in && !spin.lon && !spin.lat) {
+        aiming = false
+        if (lit?.id) fetchSoon(lit.id)
+      }
+    }
     // Whoever has asked for less motion has gold that lies still, and then nothing has to be drawn at all.
     if (!calm.matches || busy || trip || moves) wake()
   }
@@ -1106,6 +1134,17 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     view.z = z
     stale = true
     say()
+    wake()
+  }
+
+  // A pad turns the globe, or brings it nearer. That ends the way that it is on, unless the stick was pushed before you set off.
+  function pushed(turns, nearer) {
+    if (ignored && trip && (turns || roams.x || roams.y || push.x || push.y) && !nearer) return
+    ignored = false
+    if (turns || nearer) {
+      trip = null
+      aiming = true
+    }
     wake()
   }
 
@@ -1263,10 +1302,10 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     show() {
       open = true
       size()
-      say(GLOBE[pad.on ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'])
+      say(filled(GLOBE[pad.on ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'], pad.names))
       // It comes round from the west, so that everybody sees that it turns.
       if (!calm.matches) Object.assign(view, { lon: home().lon - 75, lat: 30, z: 0 })
-      fly(home(), 2.6)
+      fly(home(), 2.6, () => pad.on && aim())
       setTimeout(fetchLast, 2700)
       draw()
     },
@@ -1274,8 +1313,18 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       if (down) return open ? undefined : mountain.ready.then((m) => m.spin(x, y))
       if (!x && !y && !nearer && !push.x && !push.y && !push.in) return
       Object.assign(push, { x, y, in: nearer })
-      if (x || y || nearer) trip = null
-      wake()
+      pushed(x || y, nearer)
+    },
+    // The left stick, which turns the globe. On a mountain it goes from one place to the next, so there the answer is false.
+    roam(x, y) {
+      if (down || listed) {
+        roams.x = roams.y = 0
+        return false
+      }
+      if (!x && !y && !roams.x && !roams.y) return true
+      Object.assign(roams, { x, y })
+      pushed(x || y)
+      return true
     },
     back,
     choose: () => choose(main()),

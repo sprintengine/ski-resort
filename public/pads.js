@@ -12,6 +12,12 @@ export function stick(x = 0, y = 0) {
   const k = Math.min(1, (l - DRIFT) / (1 - DRIFT)) / l
   return { x: x * k, y: y * k }
 }
+// How a stick turns the globe, as degrees of longitude and latitude to go on by: the earth follows the stick, so what is in front of you goes to
+// the left when the stick does, and down when it does. A small push is a slow one, to stop at a place.
+export function rolled(x, y) {
+  const l = Math.min(1, Math.hypot(x, y))
+  return { lon: -x * l || 0, lat: y * l || 0 }
+}
 const down = (b) => !!b && (b.pressed || b.value > 0.5)
 // The buttons by name, in the order that a browser gives them: `a` is the lowest one, `b` the right one, `x` the left one and `y` the
 // highest one, whatever is written on them.
@@ -153,6 +159,7 @@ input.names = pad.names
 //             buttons when there is none that way. The answer says whether there was one.
 //   look(x, y, nearer)   the right stick, and the triggers, on every frame, from -1 to 1
 //   roam(x, y)   the left stick, on every frame, for something that is moved about. Only the cross goes from button to button then.
+//             With `walk` as well, the stick is only for that while the answer is not false, and the cross goes to the nearest button.
 //   also      what any other button does, such as { view() {}, y() {} }
 const screens = []
 function screen(o) {
@@ -199,8 +206,9 @@ function work(s, pushed, hit, fresh) {
     { held } = now
   let way = '',
     there = i >= 0 // whether something is chosen
-  if (s.roam) {
-    s.roam(pushed.x, pushed.y)
+  // A pad that the browser does not know has no cross, so there the stick has to go on choosing.
+  const roams = s.roam && (now.known || !s.walk) && s.roam(pushed.x, pushed.y) !== false
+  if (roams && !s.walk) {
     const to = (held.right || held.down ? 1 : 0) - (held.left || held.up ? 1 : 0)
     way = to ? String(to) : ''
     if (i >= 0 && to && way !== moved) go(list[(i + to + list.length) % list.length])
@@ -221,8 +229,8 @@ function work(s, pushed, hit, fresh) {
       }
     } else if (i >= 0 && to && way !== moved) go(list[(i + to + list.length) % list.length])
   } else if (s.walk) {
-    const x = (held.right ? 1 : 0) - (held.left ? 1 : 0) || now.x,
-      y = (held.down ? 1 : 0) - (held.up ? 1 : 0) || now.y
+    const x = (held.right ? 1 : 0) - (held.left ? 1 : 0) || (roams ? 0 : now.x),
+      y = (held.down ? 1 : 0) - (held.up ? 1 : 0) || (roams ? 0 : now.y)
     way = x || y ? (Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up') : ''
     if (i >= 0 && way && way !== moved) {
       const box = (o) => {
