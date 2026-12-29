@@ -6,7 +6,7 @@ import { BRUSHF, LIGHT, mat, poster, RICH, wet } from './paint.js'
 import { RELIEF, RELIEF_IN } from './daylight.js'
 import { DETAIL, FACADE, FACADE_IN } from './facade.js'
 import { bake, CHURCH, chimney, choose, FOOT, lamps, lantern, MADE, parts, pieces, SHAPES, speck } from './homes.js'
-import { rise, roof } from './houses.js'
+import { KIND, rise, roof } from './houses.js'
 import { face, frame, letters, sheet, TALL, WIDE } from './boards.js'
 const REC = 16, // numbers for each house
   // Where each level begins and ends, in metres from the eye.
@@ -29,7 +29,7 @@ const HOUSE = `attribute vec4 nor,dir,col,cor,here,size,more,tone;attribute vec2
  float own=floor(col.w*255.+.5),kind=mod(own,8.),over=mod(floor(own/8.),2.),id=floor(own/16.);vec2 r=vec2(cos(here.w),sin(here.w));
  vec3 k=vec3(size.x,position.y<0.?more.x:position.y>tall?size.w:size.y,size.z),q=position*k;if(position.y>tall)q.y=tall*size.y+(position.y-tall)*size.w;vec2 past=max(abs(position.xz)-walls.xy,0.);if(position.y>walls.z||(cor.z<=0.&&cor.x==${DETAIL.ice}.))past.x=0.;q.xz-=sign(position.xz)*past*(k.xz-1.);
  vec3 n=nor.xyz/k;n.xz=spin(n.xz,r);n=normalize(n);vec3 w=vec3(here.x,foot,here.z);w.y+=q.y;w.xz+=spin(q.xz,r);float vz=-(viewMatrix*vec4(w,1.)).z,fore=vz*mix(.004,.0075,smoothstep(150.,800.,vz));
- vec3 a=col.rgb;float em=0.,home=step(.02,more.w);
+ vec3 a=col.rgb;float em=0.,home=cor.z<=0.&&cor.x>=${DETAIL.flats}.?more.w:step(.02,more.w);
  if(kind==${MADE.wood}.)a*=tone.rgb;else if(kind==${MADE.base}.)a*=mix(vec3(.74,.72,.8),vec3(1.),tone.w);else if(kind==${MADE.board}.)a=tone.rgb;
  else if(kind==${MADE.shutter}.){float p=fract(more.z*7.13);a*=p<.3?vec3(.33,.5,.38):p<.55?vec3(.66,.24,.2):p<.7?vec3(.3,.42,.66):p<.85?vec3(.5,.3,.22):vec3(.86,.8,.72);}
  else if(kind==${MADE.glass}.){float on=step(h1(vec2(id*3.7+1.,more.z*97.)),more.w),night=smoothstep(.04,.45,stars);a=mix(mix(vec3(.3,.29,.46),a,.34*on),mix(vec3(.12,.12,.27),a*vec3(1.05,1.,.95),on),night);em=mix(.45,1.,night*on);home=on;
@@ -139,12 +139,14 @@ const WOODS = [
   [1.14, 1.1, 1],
   [0.8, 0.66, 0.58],
 ]
+// What the blocks of flats are painted with.
+const PAINTS = ['f3ecdf', 'e9e2d6', 'f0e2c4', 'dcd8da', 'ecd9c2', 'd9cdbb', 'f6f1ea', 'e3cdb4', 'cfd6d4', 'e6c9a8'].map((c) => new THREE.Color().setHex(parseInt(c, 16), THREE.LinearSRGBColorSpace).toArray())
 function record(h) {
   const { x, y, z, far, low, kind } = h,
     s = choose(h),
     k = chance(x, z, 1),
     barn = kind === 4,
-    tone = WOODS[(barn ? [1, 3, 4, 6][Math.floor(k * 4)] : Math.floor(k * WOODS.length)) | 0],
+    tone = kind === KIND.block ? PAINTS[Math.floor(k * PAINTS.length)] : WOODS[(barn ? [1, 3, 4, 6][Math.floor(k * 4)] : Math.floor(k * WOODS.length)) | 0],
     lit = barn ? 0 : kind === 3 ? 0.75 : chance(x, z, 2) < 0.12 ? 0.05 : 0.4 + 0.45 * chance(x, z, 3)
   return {
     shape: s.shape,
@@ -422,7 +424,7 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
         broad = l === 1 ? 1.5 : l === 2 ? 1.9 : s.w * s.d > 400 ? 1.35 : 1,
         // What stands out from the walls of a chalet, and lies lower than its eaves, is not stretched with it. A balcony is as deep as it was
         // made on every house. Nor is what stands out at the gables, or the roof of a long barn would end metres away from its wall.
-        walls = s.style === 'church' ? undefined : [s.w / 2, s.d / 2, s.style === 'barn' ? -1e6 : s.h - 1],
+        walls = s.style === 'church' ? undefined : s.style === 'block' ? [s.w / 2, s.d / 2, 1e6] : [s.w / 2, s.d / 2, s.style === 'barn' ? -1e6 : s.h - 1],
         forever = i === CHURCH && l === 3 // there are few churches, and their towers show from far away
       levels[l].push(
         stock(scene, () => bake(pieces(i, l), broad), most, {
@@ -480,6 +482,11 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
         [span, long] = front ? [h.d, h.w] : [h.w, h.d],
         r = h.rec.slice()
       r.set([span / plain.w, h.wall / plain.h, long / plain.d, roof(span) / roof(plain.w)], 4)
+      // From so far away a flat roof is a low one, and the walls take the colour of the paint although their shape is made of wood.
+      if (h.kind === KIND.block) {
+        r[7] = 0.12
+        r.set([r[12] * 1.7, r[13] * 2.4, r[14] * 3], 12)
+      }
       s.put(r)
     }
     s.end()
@@ -561,7 +568,7 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
             lamplight++ * REC,
           )
         }
-        if (h.rec[10] < 0.4 && h.shape !== CHURCH && fires < 40) {
+        if (h.rec[10] < 0.4 && h.shape !== CHURCH && h.kind !== KIND.block && fires < 40) {
           const s = SHAPES[h.shape],
             [u, y, v] = chimney(s),
             a = h.rec[3],

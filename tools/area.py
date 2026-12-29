@@ -1,6 +1,7 @@
 """Makes the ground of a ski area from open data. tools/README.md says how to use it:
 python3 -I tools/area.py fetch <area> <folder>
-python3 -I tools/area.py make <area> <folder> [where to put it]"""
+python3 -I tools/area.py make <area> <folder> [where to put it]
+python3 -I tools/area.py buildings <area> <folder>"""
 import http.client
 import io
 import json
@@ -29,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python -I looks nowhere else
 import canopy
 
-if len(sys.argv) < 4 or sys.argv[1] not in ('fetch', 'make'):
+if len(sys.argv) < 4 or sys.argv[1] not in ('fetch', 'make', 'buildings'):
     sys.exit(__doc__)
 TASK, NAME, DATA = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 OUT = Path(sys.argv[4]) if len(sys.argv) > 4 else HERE.parent / 'public' / NAME
@@ -61,6 +62,7 @@ SETTINGS = dict(
     tallest={},  # metres that the pylons of a lift may be tall, by its name, where they have to be taller than those of others
     moved={},  # where the low and the top end of a lift go, as (x, z) or None, by its name, or by (kind, name) where two lifts have the same: lifts that share a house need one each in the game
     wings=(-1e9, 1e9),  # between which two places from west to east a big building is cut into its wings
+    flat=(),  # the places where flat roofs are usual: the latitude and longitude of each, how many metres it goes, and how usual they are, from 0 to 1
     source='overpass',  # where to ask for the map: the servers of OpenStreetMap, or 'overture' for the copy that Overture Maps keeps
     backcountry=True,  # whether runs count that the map calls backcountry, which means that nobody grooms them
     tree_line=2100,  # metres above the sea where the last trees stand, if the trees come from satellites
@@ -1629,6 +1631,18 @@ def fetch_canopy():
     np.save(to, out)
 
 
+def corners():
+    """The south, west, north and east of the map."""
+    lat, lon = GRID.back(np.array([LEFT, LEFT, -WEST, -WEST]) + MIDDLE[0], MIDDLE[1] - np.array([NORTH, -NORTH] * 2))
+    return lat.min(), lon.min(), lat.max(), lon.max()
+
+
+def buildings():
+    import buildings
+
+    buildings.make(NAME, A, place, inside, [float(v) for v in corners()], DATA)
+
+
 def fetch():
     for part in ('tiles', 'rim', 'osm'):
         (DATA / part).mkdir(parents=True, exist_ok=True)
@@ -1651,8 +1665,7 @@ def fetch():
 
     with ThreadPoolExecutor(8 if hasattr(GRID, 'fetch') else 1) as pool:
         list(pool.map(square_kilometre, [(e, n) for e in range(E0, E0 + TILES) for n in range(N0, N0 - DOWN, -1)]))
-    lat, lon = GRID.back(np.array([LEFT, LEFT, -WEST, -WEST]) + MIDDLE[0], MIDDLE[1] - np.array([NORTH, -NORTH] * 2))
-    around = lat.min(), lon.min(), lat.max(), lon.max()
+    around = corners()
     if A.source == 'overture':
         import overture
 
@@ -1679,4 +1692,4 @@ def fetch():
 
 
 if __name__ == '__main__':
-    dict(fetch=fetch, make=make)[TASK]()
+    dict(fetch=fetch, make=make, buildings=buildings)[TASK]()

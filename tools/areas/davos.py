@@ -1,5 +1,7 @@
 """Davos and Klosters in Switzerland: the Parsenn, the Jakobshorn, the Rinerhorn, the Schatzalp and the Madrisa."""
 
+# Davos has built with flat roofs for a hundred years, so that no snow falls on its streets. Klosters has not.
+flat = (46.7985, 9.8255, 2300, 0.85), (46.8120, 9.8440, 1100, 0.75)
 grid, source, canopy = 'utm32', 'overture', 'EPSG:25832'
 # From the back of the Rinerhorn to the top of the Madrisa, and from Glaris to Klosters. The Pischa and the lifts above Fideris lie outside.
 middle = 564161, 5185965

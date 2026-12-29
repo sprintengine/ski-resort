@@ -23,7 +23,7 @@ const here = area(),
 // The Schatzalp has a railway of its own, which begins in a street between two stations, and no run comes down to it. It is reached from the
 // run to Davos Dorf, through the wood and the gardens. The other way is over the meadow to the foot of a drag lift.
 const WALKS = [
-  [[-914, 1618], [-902, 1978], [-902, 2140], [-1202, 2464], [-1256, 2512], [-1232, 2542], [-1310, 2614], [-1340, 2626], [-1364, 2686], [-1394, 2716], [-1394, 2752], [-1466, 2806], [-1484, 2902], [-1496, 2926], [-1478, 2944], [-1460, 2944], [-1448, 2956], [-1472, 2986]], // prettier-ignore
+  [[-914, 1618], [-902, 1978], [-902, 2140], [-1202, 2464], [-1256, 2512], [-1232, 2542], [-1310, 2614], [-1340, 2626], [-1364, 2686], [-1394, 2716], [-1394, 2752], [-1466, 2806], [-1484, 2902], [-1496, 2926], [-1480, 2940], [-1456, 2940], [-1446, 2958], [-1451, 2967], [-1472, 2986]], // prettier-ignore
   [[542, -2798], [290, -2593]], // prettier-ignore
 ]
 

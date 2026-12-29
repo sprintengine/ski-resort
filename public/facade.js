@@ -16,6 +16,9 @@ export const DETAIL = {
   ice: 10,
   lantern: 11,
   snow: 12,
+  flats: 13, // one storey of a block of flats, with as many windows as there is room for
+  doors: 14, // the same behind a balcony, where the windows go down to the floor
+  shops: 15, // and beside the street, with panes from wall to wall
 }
 // Writes on every corner of a piece what it is made of. `size` is how many metres wide and high it is, if where a dot lies between its
 // edges matters. Such a piece has to be flat and upright, and to be made as `tile` makes one. `seed` tells one of its kind from the next.
@@ -55,8 +58,9 @@ float hair(vec2 p){vec2 k=vec2(.55,.62);return textureGrad(brush,fract(p)*k+vec2
 vec3 lamplit(vec3 a){return mix(a*mix(c_deep,vec3(.75),.35)*1.05,a*mix(vec3(1.),c_lit,.7)*1.06,kin.w);}
 vec3 wooden(vec3 c,vec2 q,float a,float w){float near=1.-smoothstep(.01,.06,w);return c*(1.+.34*hair(vec2(q.x*.42+a*17.,q.y*4.3+a*5.))+near*.3*hair(vec2(q.x*.9+a*29.,q.y*13.)));}
 // A window. You look through a hole in the wall, past its frame, into a room that is as deep as a real one.
-vec3 window(vec3 v,vec3 n,vec3 t,float night){
- vec2 size=pane.zw,a=pane.xy*size,go=vec2(dot(v,t),v.y)/max(.06,-dot(v,n)),px=fwidth(a);float w=max(px.x,px.y)*1.1,on=kin.z,me=floor(kin.y*4.+.5)*.25;
+// A window that is so and so big. The dot is at a, a dot covers px of it, on is whether the lamp is lit, and me tells it from the next window.
+vec3 window(vec3 v,vec3 n,vec3 t,float night,vec2 size,vec2 a,vec2 px,float on,float me){
+ vec2 go=vec2(dot(v,t),v.y)/max(.06,-dot(v,n));float w=max(px.x,px.y)*1.1;
  vec3 cream=lamplit(vec3(.95,.89,.81));const float IN=.13;vec2 g=a+go*IN;
  if(min(g.x,g.y)<0.||g.x>size.x||g.y>size.y){float z=min((go.x>0.?size.x-a.x:a.x)/max(1e-4,abs(go.x)),(go.y>0.?size.y-a.y:a.y)/max(1e-4,abs(go.y)))/IN;return cream*mix(.82,.55,z)*(g.y>size.y?.72:g.y<0.?1.12:.95);}
  vec2 e=min(g,size-g),m=abs(g-size*vec2(.5,.62));float edge=min(e.x,e.y),bars=min(m.x,g.y<size.y*.62?9.:m.y);if(size.x>2.)bars=min(bars,abs(m.x-size.x*.25));
@@ -75,6 +79,12 @@ vec3 window(vec3 v,vec3 n,vec3 t,float night){
  sky+=.35*c_lit*smoothstep(.03,.0,abs(fract((g.x+g.y*.7+dot(v,t)*.6)*.55)-.5)-.09)*(1.-night);room=mix(room,sky,fr*(1.-.75*on*night)*mix(1.,.6,night));
  room*=.72+.28*smoothstep(0.,.16,min(e.x-.07,size.y-g.y-.07));
  return mix(room,cream*(.86+.14*smoothstep(.0,.05,edge)),frame);}
+// One storey of a block of flats. It has a window in every few metres of wall, however long the wall is, and each of them is a flat of its own.
+vec3 flats(vec3 c,vec3 v,vec3 n,vec3 t,float night,int kind,float me){
+ vec2 size=pane.zw,at=pane.xy*size,px=fwidth(at);float w=max(px.x,px.y),many=max(1.,floor(size.x/(${D.shops}?4.2:3.4)+.5)),bay=size.x/many,k=min(many-1.,floor(at.x/bay)),s=hz(vec2(k*1.7+me,me*3.1+7.));
+ vec2 hole=${D.doors}?vec2(min(2.3,bay*.66),min(2.15,size.y-.5)):${D.shops}?vec2(bay-.5,min(2.3,size.y-.5)):vec2(min(s>.5?1.7:1.45,bay*.56),min(1.35,size.y-.9));vec2 a=vec2(at.x-k*bay-(bay-hole.x)*.5,at.y-(${D.flats}?.88:.12));
+ vec2 e=min(a,hole-a);float in_=min(e.x,e.y);c*=1.-.16*smoothstep(.09,.03,abs(at.y-.03))*clamp(1.5-w*9.,0.,1.);if(in_<-.12)return c;
+ float on=step(hz(vec2(k*2.3+me*5.,me+11.)),kin.z);if(in_<0.)return mix(c,a.y<0.?lamplit(vec3(.8,.79,.82)):c*.93,clamp(1.5-w*6.,0.,1.));return window(v,n,t,night,hole,a,px,on,me+k*1.37);}
 vec4 facade(vec3 c){int kind=int(kin.x+.5);if(kind==0)return vec4(c,1.);
  vec3 n=normalize(ln),v=normalize(lv),t=lt-n*dot(lt,n);t=abs(n.y)>.9&&dot(t,t)<.1?vec3(1.,0.,0.):dot(t,t)<.1?normalize(vec3(-n.z,0.,n.x)):normalize(t);vec3 b=cross(n,t);if(b.y<-.01)b=-b;
  vec2 q=vec2(dot(lp,t),dot(lp,b)),fw=fwidth(q);float w=max(fw.x,fw.y),me=floor(kin.y*4.+.5)*.25,night=smoothstep(.04,.45,stars),alpha=1.;vec4 noise=texture2D(nT,q/14.+me*.37,2.5);vec3 bright=c;
@@ -87,7 +97,8 @@ vec4 facade(vec3 c){int kind=int(kin.x+.5);if(kind==0)return vec4(c,1.);
   vec3 rock=mix(vec3(.66,.64,.70),vec3(1.06,1.01,.98),s);if(!(${D.stone}))c=lamplit(vec3(.72,.68,.70));
   c*=mix(vec3(.86),rock,1.-smoothstep(.3,1.,f))*(.92+.2*(fract(r)-.3)*(1.-smoothstep(.2,.6,f)))*(1.+.3*hair(vec2(q.x*.7+s*13.,q.y*1.9+s*5.)));c=mix(c,c*vec3(.55,.53,.62),gap);}
  else if(${D.render}){c*=1.+.07*hair(vec2(q.x*.31+floor(q.y*2.2)*.37,q.y*2.2))+.07*hair(vec2(q.y*.5+q.x*.2,q.x*1.3))+.2*(noise.z-.5)+.12*(texture2D(nT,q/2.6).w-.5);c*=mix(vec3(.88,.87,.94),vec3(1.),smoothstep(.5,1.5,lp.y));}
- else if(${D.window})return vec4(window(v,n,t,night),1.);
+ else if(${D.window}){vec2 a=pane.xy*pane.zw;return vec4(window(v,n,t,night,pane.zw,a,fwidth(a),kin.z,me),1.);}
+ else if(kind>=${DETAIL.flats}){c*=1.+.05*hair(vec2(q.x*.31,q.y*2.2))+.12*(noise.z-.5);return vec4(flats(c,v,n,t,night,kind,me),1.);}
  else if(${D.shutter}){vec2 s=pane.zw,a=pane.xy*s,e=min(a,s-a);float edge=min(min(e.x,e.y),abs(a.y-s.y*.5)-.0),r=a.y/.066,f=fw.y/.066,slat=smoothstep(.055,.055+w,edge);
   c*=1.+.2*hair(vec2(q.y*.8,q.x*3.+me));c*=mix(1.06,mix(.86,.62+.5*fract(r),1.-smoothstep(.4,1.,f)),slat);c*=1.-.35*slat*(1.-smoothstep(.055,.085+w,edge));}
  else if(${D.door}){vec2 s=pane.zw,a=pane.xy*s;vec2 m=a-s*vec2(.5,.74);float glass=max(abs(m.x)-.24,abs(m.y)-.27),r=a.x/.15;c=wooden(c,vec2(a.y,a.x),hz(vec2(floor(r),3.)),w)*(.86+.2*hz(vec2(floor(r),8.)));c*=1.-.5*seam(r,.05,fw.x/.15*1.2+.03);

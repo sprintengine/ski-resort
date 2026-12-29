@@ -59,10 +59,9 @@ export function shared(a, b) {
   return Math.abs(p.reduce((n, [x, z], i) => n + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * z, 0)) / 2
 }
 
-// How far the wall of a house is kept from the middle of a road. The roof hangs over it, higher than a head.
-const LANE = 2.4,
-  EDGE = 0.8,
-  TIGHT = 1.9, // a hotel or a church stays where it is as long as somebody can pass
+// How far the wall of a house is kept from the middle of a road. Many a house really stands that close to its street, and stays where it
+// is as long as somebody can pass. The roof hangs over the road, higher than a head.
+const TIGHT = 1.9,
   CLOSE = 0.02 // the part of the smaller one of two houses that may be in the other, because walls that meet are drawn a little askew
 // Finds a place for every house of the survey. The big ones come first, and the others make room for them: up to 3 m to any side,
 // then a little smaller, and if nothing helps they are left out.
@@ -71,26 +70,32 @@ export function settle(found, { runs, rooms, roads, height }) {
     wide = atlas(dots(runs, 2), 32, (p) => p.w + 64),
     stood = atlas([], 32, (h) => Math.hypot(h.w, h.d) / 2 + 24),
     out = [],
-    count = { station: 0, moved: 0, smaller: 0, lift: 0, run: 0, road: 0, house: 0 }
-  const important = (b) => b.kind === KIND.church || b.kind === KIND.hotel
+    count = { station: 0, moved: 0, smaller: 0, lift: 0, run: 0, road: 0, house: 0, lower: 0 }
+  const important = (b) => b.hotel || b.kind === KIND.church || b.kind === KIND.hotel
   // What is in the way of a house, or nothing.
   const blocked = (b) => {
-    const top = height(b.x, b.z) + Math.max(2.4, b.h * 0.75) + rise(b) + 2
+    const top = height(b.x, b.z) + Math.max(2.4, b.kind === KIND.block ? b.h : b.h * 0.75) + rise(b) + 2
     if (taken.at(b.x, b.z).some((r) => !(r.under > top) && meets(b, r))) return 'lift'
     // The roof hangs a metre over the walls.
     if (wide.at(b.x, b.z).some((p) => apart(b, p.x, p.z) < p.w + 1)) return 'run'
-    const far = Math.hypot(b.w, b.d) / 2,
-      lane = important(b) ? TIGHT : 0
+    const far = Math.hypot(b.w, b.d) / 2
     for (let u = -far; u <= far + 8; u += 8)
       for (let v = -far; v <= far + 8; v += 8)
-        for (const [x, , z, w] of roads.at(b.x + u, b.z + v))
-          if (apart(b, x, z) < (lane || Math.min(w, LANE) + EDGE)) return 'road'
-    if (stood.at(b.x, b.z).some((o) => shared(b, o) > CLOSE * Math.min(b.w * b.d, o.w * o.d))) return 'house'
+        for (const [x, , z] of roads.at(b.x + u, b.z + v)) if (apart(b, x, z) < TIGHT) return 'road'
+    if (stood.at(b.x, b.z).some((o) => (o.of === undefined || o.of !== b.of) && shared(b, o) > CLOSE * Math.min(b.w * b.d, o.w * o.d))) return 'house'
     return ''
   }
   const place = (b) => {
     const why = blocked(b)
     if (!why) return b
+    // Under a rope there is room for a house that is lower.
+    if (why === 'lift')
+      for (const k of [0.8, 0.6, 0.45, 0.35]) {
+        const c = { ...b, h: b.h * k }
+        if (c.h < 2.6 || blocked(c)) continue
+        count.lower++
+        return c
+      }
     for (const k of [1, 0.9, 0.8])
       for (let r = k < 1 ? 0 : 0.5; r <= 3; r += 0.5)
         for (let i = 0; i < (r ? 16 : 1); i++) {
@@ -103,16 +108,42 @@ export function settle(found, { runs, rooms, roads, height }) {
     count[why]++
     return null
   }
-  const order = [...found].sort((a, b) => important(b) - important(a) || b.w * b.d - a.w * a.d)
-  for (const b of order) {
-    if (b.kind === KIND.station) {
+  // The parts of one building, which say that they are `of` the same one, move together if they can.
+  const together = (parts) => {
+    for (let r = 0; r <= 3; r += 0.5)
+      for (let i = 0; i < (r ? 16 : 1); i++) {
+        const t = (i * Math.PI) / 8,
+          to = parts.map((b) => ({ ...b, x: b.x + r * Math.sin(t), z: b.z + r * Math.cos(t) }))
+        if (to.some(blocked)) continue
+        if (r) count.moved += parts.length
+        return to
+      }
+    return parts.map(place).filter(Boolean)
+  }
+  const whole = new Map()
+  found.forEach((b, i) => {
+    const key = b.of ?? `alone ${i}`
+    whole.has(key) ? whole.get(key).push(b) : whole.set(key, [b])
+  })
+  const area = (parts) => parts.reduce((n, b) => n + b.w * b.d, 0),
+    order = [...whole.values()].sort((a, b) => important(b[0]) - important(a[0]) || area(b) - area(a))
+  for (const parts of order) {
+    if (parts[0].kind === KIND.station) {
       count.station++
       continue
     }
-    const c = place(b)
-    if (!c) continue
-    stood.put(c)
-    out.push(raised(fit(c, height), height))
+    const to = parts.length > 1 ? together(parts) : [place(parts[0])].filter(Boolean),
+      floor = to.length > 1 && height(to[0].x, to[0].z)
+    to.forEach((c, i) => {
+      stood.put(c)
+      const h = fit(c, height),
+        up = floor - h.y
+      // The storeys of a block go on from one wing to the next, unless the ground falls away by more than one of them. Where two
+      // wings share a roof, one is a hand lower, or their snow would flicker.
+      if (i && c.kind === KIND.block && Math.abs(up) < 2.9) Object.assign(h, { y: h.y + up, low: Math.max(0.7, h.low + up) })
+      if (i && c.kind === KIND.block) h.wall -= 0.13 * i
+      out.push(raised(h, height))
+    })
   }
   return { houses: out, count }
 }
@@ -225,7 +256,7 @@ export function waymarks(routes, houses, rooms, runs, height, busy) {
           cost = Math.abs(o) + Math.abs(f - 13) * 0.5
         if (cost >= least) continue
         const ends = [-2.6, -1.3, 0, 1.3, 2.6].map((u) => [X + c * u, Z - s * u])
-        if (ends.some(([p, q]) => busy(p, q, 0.4) || solid.at(p, q).some((h) => inside(h, p, q, 1.05)))) continue
+        if (ends.some(([p, q]) => busy(p, q, 0.4) || solid.at(p, q).some((h) => inside(h, p, q, 1.2)))) continue
         if (ends.some(([p, q]) => wide.at(p, q).some((d) => Math.hypot(d.x - p, d.z - q) < d.w + 1.2))) continue
         if (stood.some((o) => Math.hypot(o.x - X, o.z - Z) < 8)) continue
         const seen = Array.from({ length: 12 }, (_, i) => [x + ((X - x) * i) / 12, z + ((Z - z) * i) / 12])
