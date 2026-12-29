@@ -960,7 +960,7 @@ one = lambda v: round(float(v), 1)
 
 def find_lifts(H):
     pylon = {(round(e['lat'], 7), round(e['lon'], 7)) for e in read('pylons') if e['type'] == 'node' and tag(e, 'aerialway') == 'pylon'}
-    lifts = []
+    lifts, pairs = [], []
     for e in read('valley'):
         kind = KINDS.get(tag(e, 'aerialway'))
         if e['type'] != 'way' or not kind or (tag(e, 'planned', 'disused:aerialway', 'abandoned') and tag(e, 'name') not in A.working):
@@ -979,6 +979,11 @@ def find_lifts(H):
         y = at(H, *q.T)
         if y[0] > y[-1]:
             q, y, real = q[::-1], y[::-1], real[::-1]
+        if A.steepest:  # two drag lifts side by side are one in the game, because each needs a queue of its own
+            if any(k == kind and math.dist(a, q[0]) < 14 and math.dist(b, q[-1]) < 14 for k, a, b in pairs):
+                print('left out, because it stands beside another:', kind, tag(e, 'name'))
+                continue
+            pairs.append((kind, q[0].copy(), q[-1].copy()))
         there = next((to for key, to in A.moved.items() if isinstance(key[0], (int, float)) and math.dist(key[:2], q[0]) < 9 and (len(key) == 2 or math.dist(key[2:], q[-1]) < 9)), None)
         for end, to in zip((0, -1), there or A.moved.get((kind, tag(e, 'name')), A.moved.get(tag(e, 'name'), ()))):
             if to:
