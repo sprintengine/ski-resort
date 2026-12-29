@@ -90,3 +90,10 @@ test('left behind for long enough, they go with somebody else', () => {
   assert.equal(wait({ x: 900, on: false }, 40), 1)
   assert.equal(g.state, 'lost')
 })
+test('a picture in which no time goes by, as behind the menu, leaves everything about them a number', () => {
+  const { g, me } = run({ seconds: 10 })
+  for (const dt of [0, DT]) {
+    G.step(g, me, dt, hill(0.25))
+    for (const k of ['x', 'z', 'yaw', 'v', 'lean', 'turn', 's']) assert.ok(Number.isFinite(g[k]), `${k} after ${dt}`)
+  }
+})
