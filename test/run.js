@@ -31,15 +31,20 @@ const TOP = fileURLToPath(new URL('../', import.meta.url)),
 const PARTS = { rides: ['when they ride all the way', 'when they skip the ride'] }
 
 /* ---------- how long it takes ---------- */
-// Seconds on a machine of GitHub: what a file takes by itself, and then for every lift, every station, every kilometre of runs and every
-// piece of the ground. They only share the work out, so they need not be right. --times <file> writes down what everything really took.
+// Seconds that were measured with --times <file>: what a file takes by itself, and then for every lift, every station, every kilometre of
+// runs and every piece of the ground. They only share the work out, so they need not be right.
 const COST = {
-    rides: [4, 1, 1, 0, 0],
+    ...{ 'rides 1': [4, 2], 'rides 2': [4, 1.3], 'rides 3': [6, 1.4, 9.5] },
+    ...{ departures: [3, 1.15], arrivals: [2, 0.16], groomers: [2, 0, 0, 0.09], pistes: [2, 0, 0, 0.075], past: [4, 0.03] },
+    ...{ courses: [18], resort: [4, 0.15, 0.2], drops: [4], people: [5], pubs: [3], night: [5], land: [2], houses: [1.5] },
+    ...{ whistler: [55], valleys: [42], ways: [50], shaders: [47], picker: [41], crowd: [22], explore: [12], photo: [10], davos: [10], cliffs: [9] },
+    ...{ ski: [9], mayrhofen: [9], rocks: [9], along: [9], stanton: [7], syntax: [7], model: [7] },
   },
-  OTHER = 2,
-  LONG = 14 * 60, // seconds that a machine should be busy at the most, and
-  AT_ONCE = 4, // tests that it runs side by side
-  MOST = 16 // machines
+  OTHER = 1,
+  SLOWER = 1.6, // how much longer it takes on a machine of GitHub
+  LONG = 8 * 60, // seconds that a machine should be busy, and
+  AT_ONCE = 4, // files that it runs side by side
+  MOST = 16 // machines, because GitHub has 20 for everything that goes on
 const sizes = new Map()
 function size(id) {
   if (!sizes.has(id)) {
@@ -49,9 +54,9 @@ function size(id) {
   }
   return sizes.get(id)
 }
-const guess = ({ name, area }) => {
-  const c = COST[name] || [OTHER]
-  return area && area !== 'home' ? size(area).reduce((n, v, i) => n + v * (c[i] || 0), 0) : c[0]
+const guess = ({ name, area, part }) => {
+  const c = COST[part ? `${name} ${part}` : name] || [OTHER]
+  return SLOWER * (area && area !== 'home' ? size(area).reduce((n, v, i) => n + v * (c[i] || 0), 0) : c[0])
 }
 
 /* ---------- the plan ---------- */
