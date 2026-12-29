@@ -2075,8 +2075,8 @@ export const PUBS = {
 // What is written at the top of a mountain, and on the arms of its posts: the name, and a small line below it.
 export const SIGNPOSTS = {
   top: ['Summit', 'Mount Everest', '8,849 m'],
-  south: ['South Col Route', 'The climbers’ trail to Base Camp, Nepal'],
-  north: ['North Col Route', 'The ridge down into Tibet'],
+  south: ['Ski route down', 'Follow the flags to Base Camp, 11.5 km'],
+  north: ['North Col Route', 'Into Tibet. Rock on the way, skis off'],
   lhotse: ['Lhotse', '8,516 m'],
   makalu: ['Makalu', '8,485 m'],
   kangchenjunga: ['Kangchenjunga', '8,586 m'],
@@ -2093,6 +2093,25 @@ export const SIGNPOSTS = {
   base: ['Base Camp', '5,364 m'],
   summit: ['Summit', '8,849 m'],
 }
+// The boards at the famous places on the way down from the top of Everest: the name, how high it is, and what there is to know about it.
+export const PLACES = {
+  'hillary-step': ['Hillary Step', '8,790 m', 'First climbed by Tenzing Norgay and Edmund Hillary in 1953'],
+  'south-summit': ['South Summit', '8,749 m', 'Higher than every other mountain on earth'],
+  balcony: ['The Balcony', '8,400 m', 'Climbers rest here and see the sun rise'],
+  'south-col': ['South Col', 'Camp 4, 7,900 m', 'The last camp below the summit'],
+  'geneva-spur': ['Geneva Spur', '7,800 m', 'Named by the Swiss expedition of 1952'],
+  'yellow-band': ['Yellow Band', '7,600 m', 'Rock that was once the floor of a sea'],
+  'camp-3': ['Camp 3', '7,200 m', 'Tents on ledges cut into the ice'],
+  'lhotse-face': ['Lhotse Face', '7,000 m', 'A wall of ice, more than 1,100 m high'],
+  'camp-2': ['Camp 2', '6,500 m', 'The big camp in the Western Cwm'],
+  cwm: ['Western Cwm', '6,300 m', 'Also called the Valley of Silence'],
+  'camp-1': ['Camp 1', '6,100 m', 'The first camp above the Icefall'],
+  icefall: ['Khumbu Icefall', '6,000 to 5,500 m', 'Stay between the flags and the rope'],
+  'base-camp': ['Base Camp', '5,364 m', 'You made it down from the top of the world'],
+  astray: ['Not the ski route', 'North Col Route, into Tibet', 'Turn round for the ski route: follow the orange flags'],
+}
+export const ASTRAY = ['Wrong way for Base Camp', 'North side of Everest', 'The ski route goes down the other side of the summit. Look for the orange flags.']
+export const SHRINE = ['In memory of', 'everyone who died', 'on Everest']
 // What is said to somebody who stands at the sign on the highest place on earth: over the name, the name, and below it.
 export const TOPPED = {
   first: ['The highest place on earth', 'Mount Everest', '8,849 m. Nobody in the world stands higher than you.'],

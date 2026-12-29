@@ -2,10 +2,10 @@
 // towards negative z. The long walls are laid piece by piece as somebody comes near, and are one line of strokes from further away.
 import * as THREE from 'three'
 import { casement, masonry, pick, STONE } from './chalet.js'
-import { ARM, armAt, camp, LANDMARKS, JUMP, keeps, pieces, partsOf, runIn, SPHINX, SPIRE, stiles, SUMMIT, turned, WALL, wallKeeps, wallParts } from './landmarks.js'
+import { ARM, armAt, camp, LANDMARKS, JUMP, keeps, NAME, pieces, partsOf, runIn, SPHINX, SPIRE, stiles, SUMMIT, turned, WALL, wallKeeps, wallParts } from './landmarks.js'
 import { coatOnly, fromRows, inShade, poster, tint } from './paint.js'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
-import { SIGNPOSTS } from './text.js'
+import { PLACES, SHRINE, SIGNPOSTS } from './text.js'
 const { PI, abs, atan2, ceil, cos, floor, hypot, max, min, sin, sqrt } = Math
 const SNOW = 'fdf4e8',
   BLUE = 'b3b4ea',
@@ -592,6 +592,30 @@ export const SHAPES = {
     all.push(...[-1, 0.2, 0.9].map((x, i) => snowy(pillow(0.8, 0.3 + 0.08 * i, 0.7, SNOW, 0.85).translate(x, 0.02, 0.1))))
     return [all, 0.3, 0.07, 1.9]
   },
+  // A board with the name of a place on it, on two long poles, because it may stand on a slope.
+  name() {
+    const { w, h, y } = NAME,
+      all = [-1, 1].map((s) => beam([s * (w / 2 - 0.14), -4, 0.07], [s * (w / 2 - 0.14), y + h + 0.12, 0.07], 0.11, 0.11, TIMBER))
+    all.push(brushed(beam([-w / 2, y + h / 2, 0], [w / 2, y + h / 2, 0], 0.07, h, INKS.way), 0.5, 0.1, 1.8))
+    all.push(snowy(pillow(w + 0.1, 0.13, 0.26, SNOW, 0.6).translate(0, y + h + 0.05, 0)))
+    return [all, 0.3, 0.07, 1.9]
+  },
+  // A small shrine of stones, as people build them in the Himalaya: a square foot, a dome and a spire, and a plate that says whom it is for.
+  shrine() {
+    const roll = dice(1953),
+      all = [tint(box(2.2, 1.4, 2.2, 0, -0.7, 0), '7f7890', 0, [1, 0, 0])]
+    for (const [w, y, h] of [[2.3, 0, 0.5], [1.9, 0.5, 0.42], [1.5, 0.92, 0.34]]) {
+      all.push(tint(box(w - 0.3, h, w - 0.3, 0, y + h / 2, 0), '7f7890', 0, [1, 0, 0]))
+      const n = Math.round(w / 0.42)
+      for (let side = 0; side < 4; side++)
+        for (let i = 0; i < n; i++) all.push(spin(block(w / n + 0.05, h * (0.92 + 0.2 * roll()), 0.36, roll, 0.4).translate(((i + 0.5) / n - 0.5) * w, y + h / 2, w / 2 - 0.16), (side * PI) / 2))
+    }
+    all.push(brushed(lathe([[0.62, 1.2], [0.7, 1.45], [0.62, 1.78], [0.36, 2], [0.01, 2.06]], 'f3eee9', 18), 0.35, 0.1, 2))
+    all.push(brushed(lathe([[0.2, 1.98], [0.17, 2.2], [0.1, 2.5], [0.02, 2.75]], GOLD, 12), 0.2, 0.06, 2))
+    all.push(brushed(beam([-PLATE.w / 2 - 0.05, PLATE.y, -1.22], [PLATE.w / 2 + 0.05, PLATE.y, -1.22], 0.08, PLATE.h + 0.1, BRONZE), 0.3, 0.07, 2))
+    all.push(snowy(pillow(3.4, 0.4, 3.4, SNOW, 0.85).translate(0, -0.02, 0)), snowy(pillow(1.2, 0.14, 0.5, SNOW, 0.7).translate(0, 1.32, 0.62)))
+    return [all, 0.32, 0.09, 1.8]
+  },
   guide(m) {
     const top = armAt(m.arms, 0) + 0.3,
       all = [beam([0, -1, 0], [0, top, 0], 0.13, 0.13, TIMBER), snowy(pillow(0.24, 0.12, 0.24, SNOW, 0.8).translate(0, top + 0.04, 0)), snowy(pillow(0.9, 0.34, 0.9, SNOW, 0.9))]
@@ -673,8 +697,9 @@ export const SHAPES = {
 }
 // How far an arm that lies along x has to turn to point to its place.
 const bearing = (m, { to }) => atan2(-(to[1] - m.z), to[0] - m.x)
-const INKS = { way: 'b3261c', far: '2350a8', peak: '6a4128' },
+const INKS = { plate: '4a3524', way: 'b3261c', far: '2350a8', peak: '6a4128' },
   FONT = 'Inter, system-ui, sans-serif'
+const PLATE = { w: 1.5, h: 0.62, y: 0.72 }
 // Words on a board of `w` by `h` metres: what it is called, and something smaller beside or below it.
 function words(w, h, tone, draw) {
   const c = document.createElement('canvas'),
@@ -722,6 +747,26 @@ export function lettered(m) {
       g.fillRect(0.2, 0.62, w - 0.46, 0.012)
     })
     both(canvas, w - 0.06, h - 0.08, 0.055, (at) => (at.position.y = y + h / 2))
+  }
+  if (m.kind === 'name') {
+    const { w, h, y } = NAME,
+      [name, high, note] = PLACES[m.id],
+      canvas = words(w - 0.06, h - 0.08, 'way', (say, g) => {
+        const mid = (w - 0.06) / 2
+        say(name, mid, 0.27, 0.36, w - 0.3, 'center')
+        g.fillRect(0.2, 0.5, w - 0.46, 0.012)
+        say(high, mid, 0.68, 0.24, w - 0.4, 'center', 700)
+        say(note, mid, 0.92, 0.13, w - 0.3, 'center', 600)
+      })
+    both(canvas, w - 0.06, h - 0.08, 0.055, (at) => (at.position.y = y + h / 2))
+  }
+  if (m.kind === 'shrine') {
+    const { w, h, y } = PLATE,
+      canvas = words(w, h, 'plate', (say) => SHRINE.forEach((l, i) => say(l, w / 2, 0.14 + i * 0.17, i === 1 ? 0.15 : 0.115, w - 0.16, 'center', i === 1 ? 800 : 600))),
+      p = poster(canvas, w, h, true)
+    p.rotation.y = PI
+    p.position.set(0, y, -1.27)
+    o.add(p)
   }
   if (m.kind === 'guide')
     m.arms.forEach((arm, i) => {
