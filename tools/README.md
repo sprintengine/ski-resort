@@ -42,7 +42,9 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
 12. **Give it things to find** in `public/<area>/extra.json`, as in the next part, and run `node tools/without.js <area>` and
    `node tools/resorts.js`. A plain resort needs none of it. People and jobs go into `people.js` and `jobs.js` in `public`, pubs into `pubs.js` and
    lit runs into `night.js`.
-13. **Check the area**, as below.
+13. **Build its snow parks**, if the real place has any, with `node tools/parks.js <area>`. See [Snow parks](#snow-parks). It has to be done again after every time that
+   the area has been made.
+14. **Check the area**, as below.
 
 ## The small file of a resort
 
@@ -76,6 +78,19 @@ digits.
 
 `tools/resorts.js` writes `public/resorts.js`, and `courses.js` beside `server.js`. Never change these two by hand. After a conflict in one of them,
 run the tool again.
+
+## Snow parks
+
+`parks.json` in this folder lists the parks of every area, and `node tools/parks.js <area>` makes `public/<area>/parks.json` from it. An area without a park has no entry and no file. To add one:
+
+1. Find out where the real park is and what is in it. OpenStreetMap often has its outline, as `piste:type=snow_park`, and the page of the resort says the rest.
+   Jumps that are built of earth show in the heights as mounds of 1 to 4 m in a row.
+2. Add it to the list with its `name`, without any sponsor, and its `lines`. A line goes straight down the hill `from` one place `to` another, in the metres of the game: x to the
+   east and z to the south. `hard` is its colour, and `put` names what stands on it, from the top: `S`, `M`, `L` and `XL` are jumps, and `box`, `floor`, `kink`, `rail`,
+   `down` and `rainbow` are things to slide on. With a `+` between them they stand side by side. `L@118` puts the lip of a jump 118 m down the line, where the real mound is. For a
+   halfpipe there is `pipe` instead, which is the height of its walls in metres.
+3. Run the tool. It says how steep each line is and what is in the way: a house or a pylon, a run, or too little room. 10 to 18 degrees are good. Move the line until nothing stands on it.
+4. `AREAS=<area> npm test -- parks` skis down every line, over every jump, along every rail and through every halfpipe. Nothing has to be added to the tests.
 
 ## What usually needs a hand
 

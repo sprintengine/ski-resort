@@ -49,7 +49,8 @@ export function feats(traps, stage, { records, cheer, onJump, onTrick }) {
     jumped = landed && air >= AIR && distance >= 3 ? { distance, left: STAND } : null
   })
   onTrick(({ points, landed, name, made }) => {
-    if (landed && points) records.done('trick', points, { more: name, made })
+    // The server only knows what can be done in the air.
+    if (landed && points && !made.rail) records.done('trick', points, { more: name, made })
   })
   return {
     // After every step on the snow or in the air: `off` is whether the skier has fallen.

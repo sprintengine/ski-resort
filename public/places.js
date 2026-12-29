@@ -1,6 +1,7 @@
 // The places on a mountain where you can be put down: where its lifts end, its stations and the places where a day may begin. The map
 // lets you choose one of them. Nothing here knows the page.
 const NEAR = 130, // metres. Whatever is nearer together than this is one place
+  PARK = 61, // the same for a snow park, which people look for by its name
   ALONG = 250 // and so far from a place its runs may begin
 const { atan2, cos, hypot, round, sin } = Math
 const far = (a, b) => hypot(a.x - b.x, a.z - b.z)
@@ -45,11 +46,16 @@ export function places(area, about = {}, planned = { lifts: [], trains: { statio
       })
     }
   }
+  // A snow park begins at its sign.
+  for (const { name, lines: [l] } of about.parks || []) {
+    const [x, z] = [l.x - 7 * sin(l.yaw), l.z - 7 * cos(l.yaw)]
+    all.push({ id: id('park', x, z), kind: 'park', rank: 4, y: 0, name, x, z, yaw: l.yaw })
+  }
   // Where a day may begin is a spot that somebody has chosen, so it counts before a station, and that before a lift.
   all.sort((a, b) => a.rank - b.rank || a.x - b.x || a.z - b.z)
   const list = []
   for (const p of all) {
-    const same = list.find((q) => far(p, q) < NEAR)
+    const same = list.find((q) => far(p, q) < (p.kind === 'park' ? PARK : NEAR))
     if (!same) list.push({ ...p, of: [p.id], names: p.name ? [p.name] : [] })
     else {
       same.of.push(p.id)

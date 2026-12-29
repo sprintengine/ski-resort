@@ -580,6 +580,12 @@ export const TRICKS = {
   more: '{n} × {trick}', // for more flips than that
   words: { back: 'back flip', front: 'front flip', left: 'left {n}', right: 'right {n}', misty: 'misty {n}', rodeo: 'rodeo {n}', cork: 'cork {n}' },
   grab: '{name} grab',
+  // What somebody slides along in a snow park.
+  rails: {
+    along: '{thing} slide',
+    across: 'sideways {thing} slide',
+    things: { box: 'box', floor: 'wide box', kink: 'bent box', rail: 'rail', down: 'bent rail', rainbow: 'rainbow box' },
+  },
 
   // What is on the screen while you do them.
   clean: 'Clean landing',
@@ -673,6 +679,12 @@ export const TRICKS = {
 }
 
 /* ---------- timed runs and records ---------- */
+// On the sign at the top of a snow park, for one of them and for more.
+export const PARKS = {
+  jumps: ['{n} jump', '{n} jumps'],
+  jibs: ['{n} rail or box', '{n} rails and boxes'],
+  pipes: ['Halfpipe', '{n} halfpipes'],
+}
 export const RACE = {
   best: 'Best {time}',
   noBest: 'No best time yet',

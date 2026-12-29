@@ -11,6 +11,7 @@ import { COVER, nearest, trace, unpack, unpackFar } from './unpack.js'
 import { cleared, level, trodden } from './ropeway.js'
 import { tread } from './tow.js'
 import { comb } from './yards.js'
+import { floored, near as close, shape } from './parks.js'
 const N = 256, // heights along one side of a piece
   PAD = 4, // and how many more there are on every side, from its neighbours
   W = N + 2 * PAD,
@@ -112,7 +113,9 @@ function piece(key, { H: heights, trees }) {
     for (let i = 0; i < heights.length; i++)
       heights[i] = level(pads, x0 + ((i % W) - PAD) * CELL, z0 + (Math.floor(i / W) - PAD) * CELL, heights[i])
   // The track of a drag lift is combed like a run, and goes up to its stations on ramps.
+  const parks = (map.parks || []).filter((p) => close(p, x0 + LONG / 2, z0 + LONG / 2, LONG / 2 + 20))
   const towed = tread(stands.tows, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
+  shape(parks, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
   for (let k = 0; k < near.length; k += 2) {
     const p = lines[near[k]],
       i = near[k + 1],
@@ -144,6 +147,20 @@ function piece(key, { H: heights, trees }) {
     if (i < 0 || j < 0 || i >= N || j >= N || M[id] >= 255 * firm) continue
     M[id] = 255 * firm
     lane[id] = half(across)
+  }
+  // A snow park is combed from side to side, whatever runs through it.
+  const parked = (x, z) => {
+    for (const p of parks) {
+      const f = floored(p, x, z)
+      if (f) return f
+    }
+    return null
+  }
+  for (let id = 0; parks.length && id < M.length; id++) {
+    const f = parked(x0 + (id % N) * CELL, z0 + Math.floor(id / N) * CELL)
+    if (!f || 255 * f.firm < M[id]) continue
+    M[id] = 255 * f.firm
+    lane[id] = half(f.across)
   }
   // The snow of a road is as firm as that of a run. How far a place is from the middle of the road, and on which side, is written down in
   // the same picture, but only where no run is.
@@ -234,7 +251,7 @@ function piece(key, { H: heights, trees }) {
   for (let i = 0; i < many; i++) {
     const [x, y, z, h, bare] = trees.subarray(i * 5, i * 5 + 5)
     const id = clamp(Math.round((z - z0) / CELL), 0, N - 1) * N + clamp(Math.round((x - x0) / CELL), 0, N - 1)
-    if (beyond[id] < 1.2 || cleared(clear, x, z)) continue
+    if (beyond[id] < 1.2 || cleared(clear, x, z) || parked(x, z)) continue
     stand.push(x, level(pads, x, z, y + lifted[id]) - 0.3, z, h, chance(x, z), bare)
     raise(Math.round((x - x0) / CELL), Math.round((z - z0) / CELL), y + h * 0.8)
   }
@@ -262,7 +279,7 @@ function piece(key, { H: heights, trees }) {
   // Where it freezes: on the steep parts of the runs, on the roads, round the stations and between the houses. It is in the same picture.
   const I = new Uint8Array(N * N)
   for (let id = 0; id < I.length; id++) {
-    if (!M[id]) continue
+    if (!M[id] || (parks.length && parked(x0 + (id % N) * CELL, z0 + Math.floor(id / N) * CELL))) continue // nobody lets a jump freeze
     const [i, j] = [id % N, Math.floor(id / N)],
       k = (j + PAD) * W + i + PAD,
       slope = Math.hypot(heights[k - e] - heights[k + e], heights[k - e * W] - heights[k + e * W]) / 8,
@@ -316,13 +333,14 @@ function distant({ w, h, x, z, cell, H, cover }) {
   return { w, h, x, z, cell, H, slopes }
 }
 async function begin() {
-  const files = ['area.json', 'far.bin', 'village.bin', 'ways.json', 'roads.bin', 'water.bin'],
-    [json, bytes, homes, ways, paths, water] = await Promise.all(files.map(get)),
+  const files = ['area.json', 'far.bin', 'village.bin', 'ways.json', 'roads.bin', 'water.bin', 'parks.json'],
+    [json, bytes, homes, ways, paths, water, parks] = await Promise.all(files.map(get)),
     read = (data) => JSON.parse(new TextDecoder().decode(data)),
     roads = paths ? (await readRoads(paths)).roads.map((r) => traced(r)) : [],
     about = (map = read(json))
   load() // what is asked for already can come while the rest is worked out
   about.ways = ways ? read(ways) : undefined // the page can do without it, but less well
+  about.parks = parks ? read(parks) : []
   lines = about.runs.map((r) => trace(r.points))
   index(roads)
   if (water) wet = byPiece(await readStreams(water), LONG, west, north)
