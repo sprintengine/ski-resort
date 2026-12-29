@@ -51,6 +51,8 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 //   walk                                        with a sledge behind them on its rope
 //   carry                                       on their own feet with what they ride in their hands, from 0 to 1: they bend down, take it
 //                                               off and pick it up. It stands beside them, and with `pole` and `stride` they walk with it
+//   ground                                      for whoever walks over steep ground, as { ahead, left, long }: how much it goes up in front of them and
+//                                               to their left, and how long their steps are, as `gait` in foot.js says
 //   rest                                        sitting in the snow behind a board
 //   arm                                         what one hand does with a snowball, as { how, t }: 'scoop', 'hold' or 'throw'
 //   plants                                      the poles that they plant for a turn, the right one first, as plants.js gives them
@@ -421,24 +423,33 @@ function onChair() {
 }
 // Somebody on their own feet who has what they ride in their hands. `held` and `borne` say how, for whoever stands and for whoever walks: where
 // it is, which way it points, which way its top looks, where the right hand holds it and where that hand points.
-function afoot({ pole = 0, stride = 0 }, held, borne) {
+function afoot({ pole = 0, stride = 0, ground }, held, borne) {
   const swing = Math.cos(stride * Math.PI * 2),
     // They are lowest while both feet are down, and rise over the leg that they stand on.
     rise = 0.5 - 0.5 * Math.cos(stride * Math.PI * 4),
     over = Math.sin(stride * Math.PI * 2),
     [at, along, up, hand, hold] = held.map((v, i) => V(...v).lerp(V(...borne[i]), pole)),
     legs = SIDES.map((s) => step(stride + (s > 0 ? 0 : 0.5)))
+  // On steep ground one foot stands higher than the other, and the hips come down until the lower one can be reached.
+  const { ahead = 0, left = 0, long = 1 } = ground || {},
+    feet = SIDES.map((s, i) => {
+      const x = s * mix(0.12, 0.095, pole),
+        z = mix(s * 0.03, legs[i].z * long, pole)
+      return V(x, 0.085 + legs[i].y * pole + clamp(z * ahead + x * left, -0.5, 0.5), z)
+    }),
+    sinks = Math.max(0, 0.085 - Math.min(...feet.map((f) => f.y))) * 0.9 + 0.08 * Math.min(1, Math.abs(ahead)) * pole
+  for (const v of [at, hand]) v.y -= sinks
   // What is on the shoulder goes up and down with it.
   for (const v of [at, hand]) v.add(V(0.025 * over * pole, (0.03 * rise - 0.03) * pole, 0))
   return {
-    hip: V(0.03 * (1 - pole) + 0.03 * over * pole, mix(0.93, 0.875 + 0.035 * rise, pole), 0),
-    dir: V(-0.02 * (1 - pole) - 0.02 * over * pole, 1, 0.1 + 0.06 * pole).normalize(),
+    hip: V(0.03 * (1 - pole) + 0.03 * over * pole, mix(0.93, 0.875 + 0.035 * rise, pole) - sinks, 0),
+    dir: V(-0.02 * (1 - pole) - 0.02 * over * pole, 1, 0.1 + 0.06 * pole + 0.2 * clamp(ahead, -0.4, 1)).normalize(),
     turn: 0.13 * swing * pole, // the shoulders go against the legs
     ...{ at, along: along.normalize(), up: up.normalize(), sole: V(0, 1, 0) },
-    foot: SIDES.map((s, i) => V(s * mix(0.12, 0.095, pole), 0.085 + legs[i].y * pole, mix(s * 0.03, legs[i].z, pole))),
-    toe: SIDES.map((s, i) => V(s * 0.16, legs[i].tip * pole, 1).normalize()),
+    foot: feet,
+    toe: SIDES.map((s, i) => V(s * 0.16, legs[i].tip * pole + 0.7 * clamp(ahead, -1, 1), 1).normalize()),
     look: V(0.12 * (1 - pole), -0.02, 1).normalize(),
-    hand: [hand, V(0.28, 0.95 + 0.07 * Math.abs(swing) * pole, 0.08 - 0.3 * swing * pole)],
+    hand: [hand, V(0.28, 0.95 + 0.07 * Math.abs(swing) * pole - sinks, 0.08 - 0.3 * swing * pole)],
     hold: [hold, V(0.1, -1, 0.2 - 0.35 * swing * pole)],
   }
 }
@@ -642,6 +653,7 @@ const lapful = () => ({
   hand: [V(-0.3, 0.92, 0.1), V(0.28, 0.93, 0.13)],
   hold: [V(1, 0, 0), V(1, 0, 0)],
 })
+const HELD = [[-0.24, 0.98, 0.04], [0, 0.06, 1], [-1, 0, 0], [-0.45, 0.86, 0.06], [0, -0.3, 1]] // prettier-ignore
 const ON_END = [[-0.52, 0.56, 0.1], [0, 1, 0], [1, 0, 0], [-0.38, 1.1, 0.1], [0, -1, 0.1]] // prettier-ignore
 function sledger(o) {
   const { sit = 0, pole = 0, sprint = 0, walk = 0, carry = 0, reach = 0, grab = 0, grip = 0 } = o,
@@ -658,8 +670,9 @@ function sledger(o) {
   if (sit) k = blend(k, lapful(), sit)
   if (carry) {
     // They pull it behind them when they walk, and stand it up beside them when they wait.
-    const c = afoot({ stride: o.stride }, ON_END, ON_END)
-    k = picksUp(k, blend(Object.assign(c, { rope: V(0.1, -1, 0).normalize() }), towing({ ...o, pole }), pole), carry)
+    // Over rock it cannot be pulled, so there it goes under an arm.
+    const c = Object.assign(afoot(o.ground ? o : { stride: o.stride }, ON_END, o.ground ? HELD : ON_END), { rope: V(0.1, -1, 0).normalize() })
+    k = picksUp(k, o.ground ? c : blend(c, towing({ ...o, pole }), pole), carry)
   }
   return limbs(k)
 }

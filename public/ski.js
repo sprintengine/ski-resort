@@ -122,6 +122,8 @@ export const newSkier = (x, z, world, kind) => ({
   rail: null, // the rail or the box in a snow park that they slide along, see `onRail`
   unwind: 0, // how far round the skis still come by themselves, after the wall of a halfpipe or a rail
   ground: null, // how high the snow under them was the last time that was counted
+  foot: 0, // how much of what they ride is off their feet and in their hands, from 0 to 1, see foot.js
+  afoot: false, // and whether they want it there
   since: { side: 0, forward: 0, back: 0 }, // for how many seconds each way has been asked for
 })
 
