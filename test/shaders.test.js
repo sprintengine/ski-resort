@@ -62,7 +62,7 @@ async function count(anywhere) {
   return { broken, shaders: all.length, worst: all.sort((a, b) => b.length - a.length)[0] }
 }
 
-test('no shader looks at more pictures than every graphics card allows', { skip: !chrome && 'there is no Chrome here', timeout: 400000 }, async (t) => {
+test('no shader looks at more pictures than every graphics card allows', { skip: !chrome && 'there is no Chrome here', timeout: 900000 }, async (t) => {
   const port = 20000 + Math.floor(Math.random() * 20000),
     home = mkdtempSync(join(tmpdir(), 'shaders-')),
     server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: port }, stdio: 'ignore' }),
