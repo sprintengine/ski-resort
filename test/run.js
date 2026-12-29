@@ -38,7 +38,7 @@ const COST = {
     ...{ 'rides 1': [4, 2], 'rides 2': [4, 1.3], 'rides 3': [6, 1.4, 9.5] },
     ...{ departures: [3, 1.15], arrivals: [2, 0.16], groomers: [2, 0, 0, 0.09], pistes: [2, 0, 0, 0.075], past: [4, 0.03] },
     ...{ courses: [18], resort: [4, 0.15, 0.2], drops: [4], people: [5], parks: [8], pubs: [3], night: [5], land: [2], houses: [1.5] },
-    ...{ whistler: [55], valleys: [42], ways: [50], shaders: [47], picker: [41], crowd: [22], explore: [12], photo: [10], davos: [10], cliffs: [9] },
+    ...{ whistler: [55], valleys: [42], ways: [50], shaders: [150], picker: [41], crowd: [22], explore: [12], photo: [10], davos: [10], cliffs: [9] },
     ...{ ski: [9], mayrhofen: [9], rocks: [9], along: [9], stanton: [7], syntax: [7], model: [7] },
   },
   OTHER = 1,
