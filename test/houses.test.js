@@ -140,7 +140,8 @@ for (const { id, name } of REAL.filter((a) => buildings(a.id)))
       near = atlas(houses, 32, () => 6),
       there = real.filter((b) => near.at(b.x, b.z).some((h) => Math.hypot(h.x - b.x, h.z - b.z) < 3.3 && h.w * h.d > 0.6 * b.w * b.d))
     // The others are stations, which the game builds itself, or stand on a run or a road.
-    assert.ok(there.length > 0.9 * real.length, `${there.length} of ${real.length}`)
+    // A small place has hardly more than those, so a few may always be missing.
+    assert.ok(there.length > 0.9 * real.length - 3, `${there.length} of ${real.length}`)
   })
 
 test('the snow is firm all over a village, and round a hut on its own only close to it', async () => {

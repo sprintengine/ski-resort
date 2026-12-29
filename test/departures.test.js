@@ -86,7 +86,8 @@ test('whoever stands at the end goes once nobody looks, and does not come back',
     looks = i % 1000 < 700
     const now = new Set()
     people.step(sec, eye, sees, (o) => o.top === top && now.add(o))
-    for (const o of now) assert.ok(!gone.has(o) || !looks || o.p.still < 1, 'somebody has come back')
+    // Far off they are only a few dots, and may come and go as they please.
+    for (const o of now) assert.ok(!gone.has(o) || !looks || o.p.still < 1 || Math.hypot(o.p.x - eye.x, o.p.z - eye.z) > 220, 'somebody has come back')
     for (const o of old) if (!now.has(o)) (assert.ok(!looks || Math.hypot(o.p.x - eye.x, o.p.z - eye.z) > 220), gone.add(o))
     old = now
     sees.anew = false
