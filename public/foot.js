@@ -31,7 +31,8 @@ export const slopes = ([x, y, z], yaw) => {
 export const onFoot = (me) => me.afoot || me.foot > 0
 export const mayTakeOff = (me) => !onFoot(me) && !me.air && !me.rail && me.v.length() < STILL
 // Skis need snow to lie on, and nobody can step into them on a wall.
-export const mayPutOn = (me, world) => me.foot === 1 && !stony(world, me.p.x, me.p.z) && pitch(world.height, me.p.x, me.p.z) < ROCK * 0.95
+// Where satellites have seen the snow, `world.bare`, it holds on steeper ground, see ski.js.
+export const mayPutOn = (me, world) => me.foot === 1 && !stony(world, me.p.x, me.p.z) && pitch(world.height, me.p.x, me.p.z) < (world.bare ? 1.6 : ROCK * 0.95)
 export function takeOff(me) {
   calm(me)
   me.afoot = true
