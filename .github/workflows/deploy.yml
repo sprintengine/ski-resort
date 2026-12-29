@@ -16,9 +16,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  # The tests are shared out over a few machines, more of them when there are more areas. test/run.js says how many, and what each does.
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,7 +30,44 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm test
+      - id: plan
+        run: |
+          node test/run.js --plan
+          jobs="$(node test/run.js --jobs)"
+          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+
+  some:
+    name: test ${{ matrix.job }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test -- --job "$JOB"
+        env:
+          JOB: ${{ matrix.job }}
+
+  # Passes only when every one of them did. It runs in any case, because a check that was left out counts as one that passed.
+  test:
+    needs: [plan, some]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$PLAN" = success && test "$SOME" = success
+        env:
+          PLAN: ${{ needs.plan.result }}
+          SOME: ${{ needs.some.result }}
 
   deploy:
     needs: test

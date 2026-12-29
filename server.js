@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { AREAS, roomOf } from './public/areas.js'
+import './courses.js'
 import { Book } from './public/book.js'
 import { beganAt, broom, FULL, Group, KEEP, MOST, welcome } from './group.js'
 
@@ -25,13 +26,15 @@ export const TYPES = {
 }
 
 // What Cloudflare says with every file, such as what the page may load, is said here too. So whatever that would break is seen here first.
-const HEADERS = Object.fromEntries(
-  readFileSync(join(ROOT, '_headers'), 'utf8')
-    .split('\n')
-    .map((l) => /^\s+([\w-]+):\s*(.*?)\s*$/.exec(l))
-    .filter(Boolean)
-    .map(([, k, v]) => [k.toLowerCase(), v]),
-)
+// Each rule is a path, which may end in a star, and what is said with the files that it is about.
+const RULES = []
+for (const line of readFileSync(join(ROOT, '_headers'), 'utf8').split('\n')) {
+  const [, path] = /^(\/\S*)/.exec(line) || [],
+    [, k, v] = /^\s+([\w-]+):\s*(.*?)\s*$/.exec(line) || []
+  if (path) RULES.push({ fits: (p) => (path.endsWith('*') ? p.startsWith(path.slice(0, -1)) : p === path), says: {} })
+  else if (k) RULES.at(-1).says[k.toLowerCase()] = v
+}
+const headersOf = (path) => Object.assign({}, ...RULES.filter((r) => r.fits(path)).map((r) => r.says))
 
 // The books of records of every place, in one file. Without a path they are only kept until the server stops.
 async function library(path) {
@@ -91,12 +94,17 @@ export async function start({ port = 8080, host = '127.0.0.1', pulse = 10e3, boo
       }
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
       const file = normalize(join(ROOT, path === '/' ? 'index.html' : path))
-      if (!file.startsWith(ROOT + sep) || !(await fs.stat(file)).isFile()) throw new Error('missing')
-      res.writeHead(200, {
+      const about = file.startsWith(ROOT + sep) && (await fs.stat(file))
+      if (!about || !about.isFile()) throw new Error('missing')
+      // Whoever has the file already, and asks whether it is still the same, is only told so.
+      const etag = `"${about.size.toString(36)}-${Math.round(about.mtimeMs).toString(36)}"`,
+        same = req.headers['if-none-match'] === etag
+      res.writeHead(same ? 304 : 200, {
         'content-type': TYPES[extname(file)] || 'application/octet-stream',
-        'cache-control': 'no-cache',
-        ...HEADERS,
+        ...{ 'cache-control': 'no-cache', etag },
+        ...headersOf(path),
       })
+      if (same) return res.end()
       // It closes the file when somebody goes away halfway, and one that cannot be opened does not end the server for everybody else.
       pipeline(createReadStream(file), res, () => {})
     } catch {
@@ -177,5 +185,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         .filter((a) => a.family === 'IPv4' && !a.internal && /^(10|172|192)\./.test(a.address))
     : []
   if (near.length) console.log(`Everybody on this network can ski at\n${near.map((a) => `  http://${a.address}:${port}`).join('\n')}`)
-  else console.log(`Fresh Paint is open at http://localhost:${port}`)
+  else console.log(`Fresh Paint is open at http://localhost:${port}\nThe test slope is at http://localhost:${port}/?area=test`)
 }

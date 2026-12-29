@@ -1,5 +1,5 @@
 // The places where you can ski. One is loaded for each time that the page is, so it is chosen before main.js is. The servers read
-// this list too, so it knows nothing about the page and loads nothing but text.js.
+// this list too, so it knows nothing about the page and loads nothing but text.js and resorts.js.
 // `size` is how many heights lie along each side of the ground that is kept ready, and `cell` is how many metres lie between
 // two of them. A place with `data` is bigger than that. Its ground is fetched from there in pieces, as you come near them, and
 // column 0 and row 0 of them begin at `west` and `north`. Trains go to its `stops` from every station.
@@ -10,6 +10,9 @@
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
 // Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
+// An `extra` one has a file of its own with what there is to find there, see local.js. The resorts after these come from resorts.js, which
+// a tool writes. Everything in this list is loaded for every mountain, so whatever only one of them needs belongs into local.js.
+import { RESORTS } from './resorts.js'
 import { MAP } from './text.js'
 
 export const AREAS = [
@@ -260,11 +263,26 @@ export const AREAS = [
       { id: 'negrotto', name: 'Negrotto Pass', x: -2558, z: -1155, yaw: -2.68 },
     ],
   },
+  ...RESORTS,
 ]
+// The test slope, see testbed.js. It is not a mountain, so it is not on the list: only an address with ?area=test leads there, and nobody
+// can meet anybody on it. It is for whoever works on the game, on their own computer, so the public site neither has its files nor knows it.
+const TEST = {
+  ...{ id: 'test', name: 'Test slope', size: 2048, cell: 1, test: true },
+  stops: [],
+  model: { x: -960, z: -960, size: 1920 },
+  summit: 'top',
+  peaks: [{ yaw: 0 }, { yaw: 1.9 }, { yaw: -1.9 }],
+  starts: [{ id: 'top', name: 'the top of the test slope', x: 0, z: -704, yaw: 0 }],
+}
 const find = (id) => AREAS.find((a) => a.id === id)
+// Whether a page from there is from somebody's own computer or their network at home.
+export const own = (host) => host === undefined || /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2})$/.test(host)
+// The same with the test slope, where there is one.
+export const areaOf = (id, host = globalThis.location?.hostname) => (id === TEST.id && own(host) ? TEST : find(id))
 // An address that ends in ?area=wengen has chosen already, so that friends can share it. It can add &from=murren.
 const asked = new URLSearchParams(globalThis.location?.search)
-export const linked = find(asked.get('area'))
+export const linked = areaOf(asked.get('area'))
 let chosen = linked,
   from = asked.get('from'),
   explore = asked.has('explore')
@@ -276,7 +294,7 @@ export const start = () => (explore ? summit() : area().starts.find((s) => s.id 
 // Whether anybody has said where the day begins.
 export const named = () => !explore && area().starts.some((s) => s.id === from)
 export function choose(id, place, blank = false) {
-  chosen = find(id) || chosen
+  chosen = areaOf(id) || chosen
   from = place
   explore = blank
 }

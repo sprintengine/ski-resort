@@ -207,15 +207,11 @@ const LIST = {
   ],
 }
 // With their titles and hints, which are in text.js.
-export const CHALLENGES = Object.fromEntries(
-  Object.entries(LIST).map(([area, list]) => [
-    area,
-    list.map((c) => {
-      const [text, hint] = PHOTOS[area]?.[c.id] || PHOTOS.everywhere[c.id]
-      return { ...c, text, ...(hint && { hint }) }
-    }),
-  ]),
-)
+const worded = (area, c) => {
+  const [text, hint] = PHOTOS[area]?.[c.id] || PHOTOS.everywhere[c.id]
+  return { ...c, text, ...(hint && { hint }) }
+}
+export const CHALLENGES = Object.fromEntries(Object.entries(LIST).map(([area, list]) => [area, list.map((c) => worded(area, c))]))
 // The places that a page is about. `y` is how high over the ground the middle of it is, and `most` how near you have to be, in metres. A village is
 // `wide` metres to either side of its middle.
 export const SPOTS = {
@@ -306,6 +302,19 @@ export const PEAKS = [
   { id: 'Angelus', name: 'The Angelus', tall: 700 },
   { id: 'Madrisahorn', name: 'The Madrisahorn', tall: 700, x: 2242, z: -11906, area: 'davos' },
 ]
+// What the file of a mountain says about its own, see local.js. An hour is two numbers there, or one of these names. A page without words has
+// those that are the same everywhere.
+const HOURS = { dawn: DAWN, evening: EVENING, night: NIGHT }
+export function enter(id, { challenges, spots, peaks = [] }) {
+  if (challenges)
+    CHALLENGES[id] = challenges.map((c) => {
+      const { hour } = c.need,
+        page = hour ? { ...c, need: { ...c.need, hour: HOURS[hour] || hour } } : c
+      return page.text ? page : worded(id, page)
+    })
+  if (spots) SPOTS[id] = spots
+  PEAKS.push(...peaks.filter((p) => !PEAKS.some((q) => q.id === p.id && (!q.area || q.area === id))).map((p) => ({ area: id, ...p })))
+}
 // Every page that has to be filled for the book to be full. One that needs somebody else does not hold it back.
 export const pagesOf = (area) => CHALLENGES[area] || []
 export const needed = (area) => pagesOf(area).filter((c) => !c.together)
