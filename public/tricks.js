@@ -479,12 +479,12 @@ const WAYS = {
   'forward and to the side': ['W', 'A or D'],
   'back and to the side': ['S', 'A or D'],
 }
-const row = (id, [name, what], button, way, points, { act, flick } = { act: 'A', flick: 'B' }) => {
+const row = (id, [name, what], button, way, points, { act, flick, lb } = { act: 'A', flick: 'B', lb: 'LB' }) => {
   const stick = TRICKS.stick[way],
     on = {
       turn: ['Space', act, BUTTONS.trick],
-      grab: ['Shift', flick, BUTTONS.grab],
-      shape: ['Q', TRICKS.rightBumper, BUTTONS.shape],
+      grab: ['Shift', lb, BUTTONS.grab],
+      shape: ['Q', flick, BUTTONS.shape],
     }[button]
   return {
     ...{ id, name, what, points },

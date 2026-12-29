@@ -119,7 +119,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 
 | Do this | With a game pad |
 | --- | --- |
-| Steer, push with your poles and stop | the left stick, or the cross. To the side turns you to your own left or right |
+| Steer, push with your poles and stop | the left stick. To the side turns you to your own left or right |
 | Push on, or slow down | the right trigger, or the left one |
 | Skate off fast | press the left stick while you push on. It lasts until you stop pushing |
 | Crouch, and let go to jump | the lowest button (A on many pads) |
@@ -127,19 +127,20 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Skip to the top of a lift | the lowest button or the left one |
 | Take a lift, talk to somebody, or use what is in front of you, such as the sign of a timed run | the left button (X on many pads). In the air it does the same as the lowest one |
 | Leave the queue for a lift | the right button (B on many pads), or hold the stick down for a moment |
-| Take your skis off to walk | the left button beside rock, or the menu. Then the left stick walks, and the lowest button puts them on again |
+| Take your skis off to walk | the cross (D-pad) to the right, or the left button beside rock. Then the left stick walks, and the cross to the right or the lowest button puts them on again |
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Spread your skis in the air to fly further, or tuck to land sooner | the left stick up or down |
 | Turn round in the air to ski backwards, or to the front again | push the left stick up twice |
-| Do a trick in the air | the lowest button again, the right button or a bumper, see [Tricks](#tricks) |
+| Do a trick in the air | the lowest button again, a bumper or the right button, see [Tricks](#tricks) |
 | Turn the globe | the left stick, and the earth goes the way that you push it. The triggers bring it nearer |
 | Choose a place on the globe | turn it until the place lights up, and then the lowest button. The cross goes from one name to the next |
 | Move the camera, or turn the model of a mountain | the right stick, and the triggers bring them nearer |
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
 | See yourself from near, from far or from a drone | the highest button (Y on many pads) |
-| Take out the camera | the button over the left trigger. The triggers zoom, the lowest button takes the photo and the right one puts it away |
+| Take out the camera | the cross up. The triggers zoom, the lowest button takes the photo and the right one puts it away |
+| Drop a marker, and go back to it | the cross down, and the cross to the left |
 | Open the map | View, Share or minus |
 | Choose a place on the map, and go there | the left stick or the cross, and then the lowest button. The triggers bring it nearer |
 | Go back to the last lift top from the map | the highest button |
@@ -155,7 +156,7 @@ The way back to the top of the last lift that you took is on the map and in the 
 goes dark for a moment and you stand on the nearest run. On a mountain without runs it is a way down or open snow near by.
 
 **Drop a marker**, in the menu too, puts a red flag in the snow that only you can see. Come back to it as often as you like to try that bit again. On a
-phone **Try again** is a button for as long as there is a marker, and on a game pad it is the left button after a fall. You start from a standstill.
+phone **Try again** is a button for as long as there is a marker, and on a game pad it is the cross to the left, or the left button after a fall. You start from a standstill.
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
@@ -384,8 +385,8 @@ Crouch, let go two to four metres before the lip of a jump, and press again in t
 | In the air | Keys | Game pad | Touch |
 | --- | --- | --- | --- |
 | Flip or spin | hold space, and steer | hold A, and steer | hold Trick, and steer |
-| Grab a ski | hold shift, and steer | hold B, and steer | hold Grab, and steer |
-| Strike a shape | hold Q, and steer | hold a bumper, and steer | tap Grab, hold it, and steer |
+| Grab a ski | hold shift, and steer | hold a bumper, and steer | hold Grab, and steer |
+| Strike a shape | hold Q, and steer | hold B, and steer | tap Grab, hold it, and steer |
 
 | Steer | Flip or spin | Grab | Shape |
 | --- | --- | --- | --- |
@@ -613,6 +614,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   person or job is one more entry in its list, and the tests look whether everybody stands clear on the real ground.
   `public/guest.js` is how Tim follows you, `public/folk.js` draws the people and what is carried or lost, `public/talk.js`
   is the card that somebody speaks on, and `public/errands.js` joins all of that with the game.
+- `public/goeson.js` makes the next picture come also when one goes wrong, and gets a player out of whatever keeps going wrong.
 - `public/night.js` says which runs have floodlights and which lifts stay open for them, and finds room for the masts. Another lit run is one more
   line there. `public/floodlights.js` draws the masts and their lamps, and the light on the snow is in the shaders of `public/paint.js`.
 - `public/pubs.js` has the pubs, and `public/bars.js` draws them. Another one is one more line there, and a test looks for room.

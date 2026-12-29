@@ -44,6 +44,8 @@ const SHOWN = AREAS.filter((a) => !a.hidden),
 const WAYS = 8, // that strokes can lie in, half a turn in all
   DOTS = 256, // along each side of the picture of the strokes
   WIDE = 88, // dots of the screen that this picture covers, and somewhat more where they are small. A stroke is a quarter as long.
+  LOOKS = THICK ? 4 : 2, // a small screen has smaller dots, so there nobody sees the difference
+  MELT = 0.15, // how much of the way to twice the size a stroke takes to become a big one
   EDGE = 0.7, // degrees over which a finer map goes over into the map of the world
   f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 // Where things are on the ball, and what the maps say of a place. A finer map lies over that of the world, and has no edge that could be seen.
@@ -73,18 +75,19 @@ float raised(vec2 l,float px){return mix(high(l,px),high(l,max(px,.0011)),.5);}
 // How steep the ground is there, as it is shown.
 vec2 slope(vec4 a){vec2 s=a.xy*2.-1.;return s/max(vec2(.03),1.-abs(s))*${f1(STEEP)}*tall;}
 `
-const GROUND = `${LAND}uniform vec3 eye;uniform float foc;attribute vec4 tile;uniform float step_;varying highp vec3 p;varying vec3 flow;varying float far;
+const GROUND = `${LAND}uniform vec3 eye;uniform float foc,gone;attribute vec4 tile;uniform float step_;varying highp vec3 p;varying vec3 flow;varying float far;
 void main(){
   vec2 l=(tile.xy+position.xy*tile.zw)*PI/180.;p=ballAt(l);
   float up=raised(l,step_)*tall;vec3 at=p*(1.+up);far=distance(at,eye);
   // Paint runs down the slopes. On the plains and over the water it lies in long soft curves.
-  float c=cos(l.y),px=max(step_,far/foc*14.);vec3 east=vec3(cos(l.x),0.,-sin(l.x)),north=cross(p,east);
+  // Which way they run must not hang on how far off this very spot is, or they would swing round while the globe turns.
+  float c=cos(l.y),px=max(step_,gone/foc*14.);vec3 east=vec3(cos(l.x),0.,-sin(l.x)),north=cross(p,east);
   vec2 s=slope(about(l,px));float a=.55*sin(l.x*3.1+1.7*sin(l.y*4.3))+.4*sin(l.y*9.+l.x*2.);
   vec2 way=mix(vec2(cos(a),sin(a)),normalize(s+1e-5),smoothstep(.06,.3,length(s)));if(dot(way,vec2(.8,-.6))<0.)way=-way;
   flow=east*way.x+north*way.y;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
 // Six sheets of canvas lie round the ball, as on a cube. Where two of them meet, one gives way to the other stroke by stroke. In the same
 // way the strokes become twice as big when you go away, so there are always as many of them on the screen, and none of them slides about.
-const EARTH = `precision highp float;${LAND}uniform mediump sampler2DArray dabs;uniform sampler2D colours;uniform vec3 sun,eye;uniform float foc,near,fine,coarse;uniform vec4 boxes[BOXES];uniform int many;varying highp vec3 p;varying vec3 flow;varying float far;
+const EARTH = `precision highp float;${LAND}uniform mediump sampler2DArray dabs;uniform sampler2D colours;uniform vec3 sun,eye;uniform float foc,near,fine,coarse;uniform vec4 boxes[BOXES];uniform int many,looks;varying highp vec3 p;varying vec3 flow;varying float far;
 vec2 sheet(vec3 q,int f){vec3 v=f==0?q.yzx:f==1?q.zxy:q;return atan(v.xy/v.z);}
 vec3 ball(vec2 s,int f,float side){vec3 v=normalize(vec3(tan(s),1.))*side;return f==0?v.zxy:f==1?v.yzx:v;}
 const vec3 LIT=vec3(1.,.945,.88),WARM=vec3(1.,.70,.53),SHADE=vec3(.56,.55,.90),DEEP=vec3(.27,.25,.62);
@@ -121,35 +124,67 @@ vec3 paint(vec3 q,float r,float px){
   vec3 v=eye-q;float away=length(v),rim=1.-dot(q,v/away);
   c=mix(c,vec3(.64,.52,.86),.62*smoothstep(.55,1.,rim)*smoothstep(-.5,.5,ball));
   return mix(c,vec3(.72,.60,.88),near*.8*smoothstep(1.25,2.6,away/max(.05,length(eye)-1.)));}
-// The stroke that lies over a spot: which sheet it is on, where, how big the picture is there that it comes from, and which way it runs.
-struct Stroke{vec4 b;vec2 st;float side,size,way,lod,own;int f;};
-Stroke over(vec3 q,int f,float px){
-  Stroke o;o.f=f;o.side=(f==0?q.x:f==1?q.y:q.z)<0.?-1.:1.;o.st=sheet(q,f);vec2 d=sheet(q+normalize(flow)*.002,f)-o.st;
-  o.way=mod(floor(atan(d.y,d.x)*${f1(WAYS / Math.PI)}+.5+${f1(WAYS * 2)}),${f1(WAYS)});float level=log2(px*fine/coarse),whole=floor(level);o.size=exp2(whole);
-  // Between two strokes the picture of them is blurred. The number of a stroke has to be its own up to its edge.
-  o.own=textureLod(dabs,vec3(o.st/o.size,o.way),0.).a;
-  if(o.own<(level-whole)*1.02){o.size*=2.;o.own=textureLod(dabs,vec3(o.st/o.size,o.way),0.).a;}
-  o.lod=log2(px*${f1(DOTS)}/o.size);o.b=textureLod(dabs,vec3(o.st/o.size,o.way),o.lod);return o;}
+// The picture of the strokes is small, and beside itself it would show, most of all on the sea. So it is moved to somewhere else from one patch to
+// the next, and there as well one gives way to the other stroke by stroke.
+float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float patches(vec2 p){p*=.9;vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return 7.*mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec2 jump(float i){return fract(i*vec2(.7549,.5698));}
+// The stroke that lies over a spot: which sheet it is on, where, how big the picture is there that it comes from, which way it runs, where
+// its middle is, and its number.
+struct Stroke{vec2 st,at,mid;float side,size,way,own;int f;};
+vec4 look(inout Stroke o,vec2 u,float i){
+  o.at=u+jump(i);vec4 b=texelFetch(dabs,ivec3(fract(o.at)*${f1(DOTS)},int(o.way)),0);
+  if(patches(u+(b.xy*2.-1.)*${LONG.toFixed(4)})-i>b.a){o.at=u+jump(i+1.);b=texelFetch(dabs,ivec3(fract(o.at)*${f1(DOTS)},int(o.way)),0);}
+  return b;}
+// The way that they run there, as a number of the pictures. Between two of them some strokes run like the one and some like the other.
+float along(vec3 q,int f){vec2 d=sheet(q+normalize(flow)*.002,f)-sheet(q,f);return atan(d.y,d.x)*${f1(WAYS / Math.PI)}+${f1(WAYS * 2)};}
+Stroke on(vec3 q,int f,float way,float size){
+  Stroke o;o.f=f;o.size=size;o.side=(f==0?q.x:f==1?q.y:q.z)<0.?-1.:1.;o.st=sheet(q,f);o.way=mod(floor(way),${f1(WAYS)});
+  vec2 u=o.st/size;float i=floor(patches(u));vec4 b=look(o,u,i);
+  if(smoothstep(.2,.8,fract(way))>b.a){o.way=mod(floor(way)+1.,${f1(WAYS)});b=look(o,u,i);}
+  o.mid=o.st+(b.xy*2.-1.)*size*${LONG.toFixed(4)};o.own=b.a;return o;}
 void main(){
-  vec3 q=normalize(p);vec2 l=lonLat(q);
+  vec3 q=normalize(p),x=dFdx(q),y=dFdy(q);vec2 l=lonLat(q);
 #ifdef PART
   if(mine(l)<=0.)discard;
 #else
   // Here lies a finer map. Only those that can be seen are looked through.
   for(int i=0;i<many;i++){vec2 a=min(l-boxes[i].xz,boxes[i].yw-l);if(min(a.x,a.y)>${f1(EDGE * rad * 0.12)})discard;}
 #endif
-  float px=far/foc*coarse;vec3 a=abs(q);int f=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2,g=f==0?(a.y>a.z?1:2):f==1?(a.x>a.z?0:2):(a.x>a.y?0:1);
+  // While all of the globe is there, everything is looked at as if it were as near as the middle, so that no stroke changes when the globe only turns.
+  float px=mix(length(eye)-1.,far,near)/foc;vec3 a=abs(q);int f=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2,g=f==0?(a.y>a.z?1:2):f==1?(a.x>a.z?0:2):(a.x>a.y?0:1);
   float most=max(a.x,max(a.y,a.z)),next=a.x+a.y+a.z-most-min(a.x,min(a.y,a.z)),t=smoothstep(.86,1.,next/most)*.5;
-  Stroke o=over(q,f,px);if(t>o.own)o=over(q,g,px);
-  vec3 c=paint(ball(o.st+(o.b.xy*2.-1.)*o.size*${LONG.toFixed(4)},o.f,o.side),o.b.a,px);c*=1.+(o.b.z-.5)*.5;c+=vec3(1.,.1,-.9)*(o.b.a-.5)*.028;
+  float level=log2(px*fine),size=exp2(floor(level)),part_=fract(level)*(1.+${f1(MELT)}),wayF=along(q,f),wayG=t>0.?along(q,g):0.;
+  // The edges of the strokes are sharp, and would crawl while the globe turns if each dot of the screen only looked at one spot. So it looks at
+  // up to four spots, but a stroke that lies over more than one of them is only painted once.
+  vec3 c=vec3(0.),last=vec3(0.);float was=-1.,some=0.;bool same=true;Stroke o;
+  for(int i=0;i<looks;i++){
+    if(i==2&&same)break;
+    vec2 to=looks==1?vec2(0.):i==0?vec2(-.125,-.375):i==1?vec2(.125,.375):i==2?vec2(.375,-.125):vec2(-.375,.125);
+    vec3 s=q+x*to.x+y*to.y;
+    o=on(s,f,wayF,size);if(t>o.own)o=on(s,g,wayG,size);
+    // A small stroke does not leap into a big one, but melts into it.
+    float big=clamp((part_-o.own)/${f1(MELT)},0.,1.);Stroke n=o;
+    if(big>0.){n=on(s,f,wayF,size*2.);if(t>n.own)n=on(s,g,wayG,size*2.);}
+    float now=o.own*float(big<1.)+n.own*7.*float(big>0.);
+    if(abs(now-was)>.002){
+      last=big<1.?paint(ball(o.mid,o.f,o.side),o.own,px)+vec3(1.,.1,-.9)*(o.own-.5)*.028:vec3(0.);
+      if(big>0.)last=mix(last,paint(ball(n.mid,n.f,n.side),n.own,px)+vec3(1.,.1,-.9)*(n.own-.5)*.028,big);
+      same=i==0;was=now;}
+    c+=last;some++;if(big>.5)o=n;}
+  c/=some;
+  // The marks of the bristles. x and y say how finely to look, also where the ground is seen from the side.
+  vec2 gx=(sheet(q+x,o.f)-sheet(q,o.f))/o.size,gy=(sheet(q+y,o.f)-sheet(q,o.f))/o.size;
+  float thick=textureGrad(dabs,vec3(o.at,o.way),gx,gy).z;c*=1.+(thick-.5)*.5;
 #ifdef RELIEF
   // Thick paint catches the light on the side of a stroke that faces it.
-  vec2 to=sheet(q+sun*.001,o.f)-o.st;float up=(o.b.z-textureLod(dabs,vec3(o.st/o.size+normalize(to+1e-7)*max(1.,exp2(o.lod))*1.8/${f1(DOTS)},o.way),o.lod+.6).z)*.95,crisp=smoothstep(2.2,.8,o.lod),light=dot(c,vec3(.3,.55,.15));
+  float lod=log2(max(length(gx),length(gy))*${f1(DOTS)});vec2 to=sheet(q+sun*.001,o.f)-sheet(q,o.f);
+  float up=(thick-textureGrad(dabs,vec3(o.at+normalize(to+1e-7)*max(1.,exp2(lod))*1.8/${f1(DOTS)},o.way),gx*1.5,gy*1.5).z)*.95,crisp=smoothstep(2.2,.8,lod),light=dot(c,vec3(.3,.55,.15));
   c=up>0.?c+(LIT*1.05-c*.9)*min(1.,up*3.)*light*light*.55*crisp:c*mix(vec3(1.),SHADE,min(.45,-up*2.6)*crisp);
 #endif
 #ifdef PART
   // The frontiers are drawn with a thin brush.
-  float line=smoothstep(.45,.75,about(l,px).a);c=mix(c,vec3(.50,.22,.50),line*.55*near);
+  float line=smoothstep(.45,.75,about(l,far/foc*coarse).a);c=mix(c,vec3(.50,.22,.50),line*.55*near);
 #endif
   gl_FragColor=vec4(c,1.);}`
 // The night round the globe is painted in circles about it, with a few stars. A warm light lies round its edge.
@@ -226,7 +261,7 @@ function paint(gl, { boxes, maps, places }, colours) {
   const scene = new THREE.Scene(),
     gold = new THREE.Scene(),
     brush = { value: bristles() },
-    strokes = dabs(gl, { dots: DOTS, layers: WAYS, brush, anisotropy: 1 }),
+    strokes = dabs(gl, { dots: DOTS, layers: WAYS, brush, anisotropy: THICK ? 4 : 2 }),
     pictures = (m) => ({ H: picture(m.heights, THREE.RedFormat, THREE.HalfFloatType), A: picture(m.abouts, THREE.RGBAFormat, THREE.UnsignedByteType) }),
     world = { ...maps.world, ...pictures(maps.world) },
     grounds = new Map(), // the world, and the finer maps that are here
@@ -246,7 +281,9 @@ function paint(gl, { boxes, maps, places }, colours) {
       rough: { value: 1 }, // how much the light makes of the slopes
       fine: { value: 100 }, // dots of the screen that the picture of the strokes covers
       coarse: { value: 1 }, // how many dots of the screen one dot of the picture has to do for
+      looks: { value: LOOKS }, // spots that one dot of the screen looks at
       foc: { value: 1 },
+      gone: { value: 1 }, // how far the camera is from what it looks at
       res: { value: new THREE.Vector2(1, 1) },
       globe: { value: new THREE.Vector3(0.5, 0.5, 0.4) }, // its middle and its radius on the screen
     },
@@ -857,23 +894,27 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     still.setSize(Math.round(shared.res.value.x / coarse), Math.round(shared.res.value.y / coarse))
     stale = true
   }
-  // A computer that cannot keep up paints fewer dots while the globe turns, and all of them again once it stands still.
-  let haste = 1,
+  // A computer that cannot keep up looks less closely while the globe turns, then it paints fewer dots, and all of it is as fine as it can be
+  // again once the globe stands still.
+  const HASTE = [[1, LOOKS], [1, 1], [Math.SQRT2, 1], [2, 1]]
+  let haste = 0,
     pace = 0
   function keepUp(took, moves) {
-    if (!moves) {
-      pace = 0
-      if (shared.coarse.value > 1) sharpen(1)
-      return
-    }
-    if (took < 200) pace = pace ? mix(pace, took, 0.12) : 16
-    if (pace > 21 && haste < 2) {
-      haste *= Math.SQRT2
-      pace = 16
+    if (!moves) pace = 0
+    else {
+      if (took < 200) pace = pace ? mix(pace, took, 0.12) : 16
+      if (pace > 21 && haste < HASTE.length - 1) {
+        haste++
+        pace = 16
+      }
     }
     // On the way down to a mountain nobody can count them.
-    const to = down ? Math.max(haste, Math.SQRT2) : haste
-    if (shared.coarse.value !== to) sharpen(to)
+    const [coarse, looks] = HASTE[moves ? Math.max(haste, down ? 2 : 0) : 0]
+    if (shared.looks.value !== looks) {
+      shared.looks.value = looks
+      stale = true
+    }
+    if (shared.coarse.value !== coarse) sharpen(coarse)
   }
   const target = new THREE.Vector3(),
     out = new THREE.Vector3(),
@@ -905,6 +946,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     up.setFromMatrixColumn(cam.matrixWorld, 1)
     shared.sun.value.copy(out).multiplyScalar(mix(0.7, 0.42, shared.near.value)).addScaledVector(side, mix(-0.66, -0.86, shared.near.value)).addScaledVector(up, mix(0.4, 0.3, shared.near.value)).normalize()
     shared.eye.value.copy(cam.position)
+    shared.gone.value = d
     shared.foc.value = shared.res.value.y / 2 / Math.tan((FOV * rad) / 2)
     // From far away the mountains are higher still, or nobody could see them.
     // The camera must not run into them either where it comes nearer than to the Alps.

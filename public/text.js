@@ -322,7 +322,7 @@ export const BUTTONS = {
 }
 
 /* ---------- the names of keys ---------- */
-export const KEYS = { space: 'space', shift: 'shift', rightShift: 'right shift', escape: 'Escape', tab: 'Tab', none: 'no key', leftStick: 'the left stick', rightStick: 'the right stick' }
+export const KEYS = { space: 'space', shift: 'shift', rightShift: 'right shift', escape: 'Escape', tab: 'Tab', none: 'no key', leftStick: 'the left stick', rightStick: 'the right stick', cross: { up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' } }
 
 /* ---------- the snow ---------- */
 export const SNOW = { good: 'Good snow', groomed: 'Freshly groomed', skied: 'Skied out', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', ice: 'On ice' }
@@ -465,7 +465,6 @@ export const HINTS = {
 
   // The marker that you drop to try a bit again.
   marked: 'Marker dropped. Press <b>G</b> to come back here.',
-  markedPad: 'Marker dropped. Choose Back to your marker in the menu to come back here.',
   markOnSnow: 'You can drop a marker when you are standing on the snow',
 
   // The helicopter.
@@ -664,7 +663,6 @@ export const TRICKS = {
     'forward and to the side': 'stick up and to the side',
     'back and to the side': 'stick down and to the side',
   },
-  rightBumper: 'Right bumper',
   // Grabs and poses, first the name and then how it is done. They are in the order of tricks.js, so do not move them.
   ski: [
     ['Safety', 'Hold the ski under your boot with the hand on the same side.'],

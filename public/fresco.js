@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { dabs, LONG } from './dabs.js'
 import { ICE, LEAN, sheet } from './ice.js'
-import { COMMON, HAZE, mat, RICH, ROW, SEEN, U, UV, WRAPS } from './paint.js'
+import { COMMON, grain, GRAIN_FAR, HAZE, mat, RICH, ROW, SEEN, U, UV, WRAPS } from './paint.js'
 import { CELL, S } from './world.js'
 
 const LAYERS = 6, // the ways that strokes can lie, half a turn in all
@@ -68,6 +68,14 @@ const BEAMED = `vec4 beamed(vec3 p,float more){
  return vec4(0.,0.,0.,1.);
 #endif
 }
+`
+// Where a corner of a ring lies in the world. Whatever lies on the ground close by has to ask this as well, or the two cut through each other.
+// Towards its edge the ground takes the shape that the next ring gives it, so that no ridge jumps when the rings move along.
+// `seen` puts it on the screen. It counts from the camera, because a place high on Everest is such a big number that the card is wrong by a
+// millimetre or two, and by another amount for each shader. `nearer` is how much closer it counts as, as a part of how far away it is.
+const LIE = `uniform vec2 mid;uniform float s;float into;vec3 lie(){vec2 p=mid+position.xz*s;vec3 w=vec3(p.x,hgt(p),p.y);
+      vec2 off=abs(p-cameraPosition.xz)/(s*${HALF - 1}.);into=smoothstep(.72,.92,max(off.x,off.y));vec2 odd=mod(floor(p/(2.*s)+.5),2.)*2.*s;if(into>0.&&odd.x+odd.y>0.){odd.y=-odd.y;w.y=mix(w.y,(hgt(p-odd)+hgt(p+odd))*.5,into);}return w;}
+      vec4 seen(vec3 w,float nearer){vec4 c=projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);c.z+=projectionMatrix[3][2]*nearer;return c;}
 `
 // The cells of a ring, sorted by the way that they lie in, twice over, so that any part of the round is one piece of the list. The first
 // ring has no hole.
@@ -133,6 +141,7 @@ export function fresco(gl, scene, wraps) {
     cut = ring(true),
     pictures = [],
     rings = [],
+    coats = [], // the grain and the stone on the nearest of them
     frozen = { value: null }, // what lies in the ice, see ice.js
     combs = { value: 1 }, // how strong the ridges of the groomed runs are. The finer coat of paint.js adds to them.
     sky = heaven(scene)
@@ -203,9 +212,7 @@ export function fresco(gl, scene, wraps) {
       o = new THREE.Mesh(
         k ? cut.g : whole.g,
         mat(
-          `${MIST}${BEAMED}uniform vec2 mid;uniform float s,size,grow;uniform vec4 shift,at,apart;varying vec4 tile,pick,haze,way,ray,other;${LEAN}void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=vec3(p.x,hgt(p),p.y);
-      // Towards its edge the ground takes the shape that the next ring gives it, so that no ridge jumps when the rings move along.
-      vec2 off=abs(p-cameraPosition.xz)/(s*${HALF - 1}.);float into=smoothstep(.72,.92,max(off.x,off.y));vec2 odd=mod(floor(p/(2.*s)+.5),2.)*2.*s;if(into>0.&&odd.x+odd.y>0.){odd.y=-odd.y;w.y=mix(w.y,(hgt(p-odd)+hgt(p+odd))*.5,into);}
+          `${MIST}${BEAMED}${LIE}uniform float size,grow;uniform vec4 shift,at,apart;varying vec4 tile,pick,haze,way,ray,other;${LEAN}void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=lie();
       tile=vec4(l,l/grow)/size+shift;other=vec4(l,l/grow)/(size*${LESS})+apart;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);ray=beamed(w,1.);
       // They lie the way that the slope falls, more or less, and along the groomed runs. No machine combs a road. How well groomed it is, is how long the first half of way is.
       vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
@@ -214,7 +221,7 @@ export function fresco(gl, scene, wraps) {
 #ifdef ICE
       lean=g.xyz;to=w-cameraPosition;
 #endif
-      gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+      gl_Position=seen(w,0.);}`,
           `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next,nT;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform highp float thaw;uniform sampler2D trk;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick,other;varying vec4 haze,ray;varying highp vec4 way;
 #ifdef ICE
 ${SKY}${ICE}
@@ -256,7 +263,17 @@ ${SKY}${ICE}
     o.onBeforeRender = () => o.geometry.setDrawRange(...shown[k])
     o.renderOrder = 1 + k // after the houses, which hide a part of it
     scene.add(o)
-    rings.push({ s, u, o, mine, next, from: (k ? cut : whole).from })
+    // The coat of paint.js, with the same corners.
+    const inner = { value: new THREE.Vector3() }
+    if (s * (HALF / 2) < GRAIN_FAR) {
+      const coat = new THREE.Mesh(o.geometry, grain(LIE, { mid: u.mid, s: u.s, inner }))
+      coat.frustumCulled = false
+      coat.renderOrder = 21
+      coat.onBeforeRender = o.onBeforeRender
+      scene.add(coat)
+      coats.push(coat)
+    }
+    rings.push({ s, u, o, mine, next, inner, from: (k ? cut : whole).from })
   }
   const shown = [], // which piece of the list of each ring is drawn
     f = new THREE.Vector3(),
@@ -365,13 +382,16 @@ ${SKY}${ICE}
         open = Math.hypot(f.x, f.z) - up * Math.abs(f.y),
         half = open > 0.2 ? Math.atan((up * cam.aspect) / open) + 0.12 : Math.PI,
         way = Math.atan2(f.z, f.x) + 2 * Math.PI
-      rings.forEach(({ s, u, o, mine, next, from }, k) => {
+      for (const c of coats) c.visible = RICH.close
+      rings.forEach(({ s, u, o, mine, next, inner, from }, k) => {
         const q = s * 2,
           mid = u.mid.value.set(Math.round(x / q) * q, Math.round(z / q) * q),
           // The two finest rings have the same strokes. So the fine ones reach further, and you meet fewer that change on your way.
           size = (u.size.value = 5 * Math.max(s, 2 ** (FINEST + 1)) * U.grain.value),
           more = size * u.grow.value,
           part = (v, z) => ((v / z) % 1) + 1
+        // Two rings lie over each other at their edges, and two coats would be too thick there.
+        if (k) inner.value.set(rings[k - 1].u.mid.value.x, rings[k - 1].u.mid.value.y, (s / 2) * HALF)
         u.shift.value.set(part(mid.x, size), part(mid.y, size), part(mid.x, more), part(mid.y, more))
         u.apart.value.set(...[size, size, more, more].map((v, i) => part(i % 2 ? mid.y : mid.x, v * LESS)))
         const wide = 1 / (REACH * mine.s),

@@ -95,6 +95,7 @@ import { crier, feats } from './feats.js'
 import { ledger, value } from './ledger.js'
 import { categories, onCourse } from './book.js'
 import { goalsOf, isClean, stars } from './goals.js'
+import { goesOn } from './goeson.js'
 import * as records from './records.js'
 import { load, save } from './progress.js'
 import { hypot } from './sums.js'
@@ -1158,13 +1159,17 @@ let rode = false, // whether you have been on a train or a lift that nobody has 
 // picker names comes before that.
 const spotOf = (p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, yaw: p.yaw || 0 }),
   first = (exploring() && trek.last) || spotOf(spots.find((p) => p.from === start.id) || start)
-W.tops.last = (!exploring() && !named() && load('tops')[area().id]) || first
+// What was kept may be a place that is none, because nobody can write down a number that is not one.
+const isPlace = (p) => !!p && Number.isFinite(p.x) && Number.isFinite(p.z) && Number.isFinite(p.yaw)
+const keptTop = load('tops')[area().id]
+W.tops.last = (!exploring() && !named() && isPlace(keptTop) && keptTop) || first
 const lastTop = () => W.tops.last
 // Whoever goes back to exploring goes on from the last place that they came to by themselves.
 settings.on('game.free', (on) => on || (W.tops.last = trek.last), false)
 const toLastTop = () => fill(MENU.backTo, { place: lastTop().name.replace(/^The /, 'the ') })
 function cameTo(place) {
   rode = false
+  if (!isPlace(spotOf(place))) return
   W.tops.last = spotOf(place)
   if (!free()) trek.last = W.tops.last
   else save('tops', { ...load('tops'), [area().id]: W.tops.last })
@@ -1200,6 +1205,10 @@ function regain() {
     return
   }
   console.warn('The skier was nowhere, and is back at', footing.x, footing.z)
+  backOnFoot()
+}
+// Nothing holds you any more, and you stand where you last stood on your skis.
+function backOnFoot() {
   leave()
   rides?.drop()
   heli.drop()
@@ -1235,30 +1244,35 @@ async function carry(x, z, set) {
   closePhoto()
   fate?.remove()
   fate = null
-  // A train or a cable car may have begun to fetch the ground at its own end meanwhile, and only one of them can do that at a time.
-  do await new Promise((r) => setTimeout(r, 320))
-  while (travelling)
-  let there = true
-  if (WIDE) await travel(x, z, 15).catch(() => (there = false))
-  if (there) {
-    doll?.hush?.()
-    rides?.drop()
-    heli.drop()
-    errands.went() // also for whoever goes back to the start of a timed run
-    if (wait) giveUp() // or the place in the queue stays empty
-    set()
-  } else {
-    tell(HINTS.groundFailed)
-    if (dead && doll) {
-      me.below = 0
-      getUp()
+  let there = false
+  try {
+    // A train or a cable car may have begun to fetch the ground at its own end meanwhile, and only one of them can do that at a time.
+    do await new Promise((r) => setTimeout(r, 320))
+    while (travelling)
+    there = true
+    if (WIDE) await travel(x, z, 15).catch(() => (there = false))
+    if (there) {
+      doll?.hush?.()
+      rides?.drop()
+      heli.drop()
+      errands.went() // also for whoever goes back to the start of a timed run
+      if (wait) giveUp() // or the place in the queue stays empty
+      set()
+    } else {
+      tell(HINTS.groundFailed)
+      if (dead && doll) {
+        me.below = 0
+        getUp()
+      }
     }
+  } finally {
+    // Whatever went wrong, it must not stay dark.
+    dead = 0
+    last = performance.now()
+    leaving = false
+    dark.style.opacity = 0
+    setTimeout(() => leaving || (dark.style.transition = ''), 320)
   }
-  dead = 0
-  last = performance.now()
-  leaving = false
-  dark.style.opacity = 0
-  setTimeout(() => leaving || (dark.style.transition = ''), 320)
   return there
 }
 // Somebody has thrown their map away, so the day begins at the bottom again.
@@ -1310,7 +1324,7 @@ function dropMark() {
   if (!canSlope()) return
   if (doll || dead || inAir()) return tell(HINTS.markOnSnow)
   flagged.drop({ x: me.p.x, z: me.p.z, yaw: me.yaw })
-  tell(pad.on ? HINTS.markedPad : HINTS.marked)
+  tell(HINTS.marked)
 }
 function toMark() {
   if (!flagged.at || !canSlope()) return
@@ -1502,6 +1516,7 @@ function getUp() {
   for (let i = 0; i < 80 && stony(world, x, z); i++) {
     const n = world.normal(x, z),
       l = Math.hypot(n[0], n[2])
+    if (!l) break // it is level, so there is no foot to go to
     x += (n[0] / l) * 1.5
     z += (n[2] / l) * 1.5
   }
@@ -1993,7 +2008,7 @@ function hint(sec) {
   if (ride) return touch.on ? '' : HINTS.skipLift
   if (dead) return ''
   if (doll?.iced) return HINTS.ice
-  if (doll?.rock && doll.age < 4) return withPad(HINTS.rock)
+  if (doll?.rock && doll.age < 4) return HINTS.rock
   if (doll?.railed && doll.age < 4) return doll.railed === 'train' ? HINTS.train : HINTS.rails
   if (doll?.words && doll.age < 2.6) return doll.words
   if (doll) return canRise() && !touch.on ? HINTS.getUp : ''
@@ -2009,7 +2024,7 @@ function hint(sec) {
   // The helicopter can be called from anywhere, so what is right in front of them comes before it.
   if (!(o?.rank >= 0)) {
     if (me.afoot && me.foot === 1 && mayPutOn(me, world)) return touch.on ? '' : HINTS.rideOn[hero.kind]
-    if (rocks()) return withPad(HINTS.walk[hero.kind])
+    if (rocks()) return HINTS.walk[hero.kind]
   }
   if (o && !touch.on) return press
   if (atLift() && !clock.liftOpen(sec, HOURS)) return night.shutWords(sec, HOURS)
@@ -2026,9 +2041,8 @@ function rocks() {
   if (now - stands.at > 400) stands = { at: now, is: byRock(me, world) }
   return stands.is
 }
-// A pad has no button of its own for it, so beside rock it is the one that uses things, unless there is something to use.
-const padWalks = () => pad.on && rocks() && !(offered()?.rank >= 0),
-  withPad = (text) => (pad.on ? text.replace('<b>X</b>', '<b>E</b>') : text)
+// Beside rock the button of a pad that uses things does it as well, unless there is something to use.
+const padWalks = () => pad.on && rocks() && !(offered()?.rank >= 0)
 function stepOut() {
   if (walks(me)) {
     // Whoever has only just begun with either of them may think again.
@@ -3166,14 +3180,17 @@ async function later(sec) {
   dark.style.transition = 'opacity 0.9s'
   dark.style.opacity = 1
   await new Promise((r) => setTimeout(r, 1300))
-  if (!net) {
-    base += sec
-    jumped()
+  try {
+    if (!net) {
+      base += sec
+      jumped()
+    }
+    frames = 0
+  } finally {
+    leaving = false
+    dark.style.opacity = 0
+    setTimeout(() => leaving || (dark.style.transition = ''), 950)
   }
-  frames = 0
-  leaving = false
-  dark.style.opacity = 0
-  setTimeout(() => leaving || (dark.style.transition = ''), 950)
   return !net
 }
 // A break until it is `hour`. The skier stays where they are meanwhile, and stands there afterwards.
@@ -3351,7 +3368,9 @@ const drawNow = pacer(),
   palsNow = pacer(), // friends move on the map too
   limit = () => (inUse() ? settings.get('graphics.fps') : 15) // a window that nobody is using needs few
 let counted = counter()
-function tick(now) {
+// One picture, if it is time for one. It is true when one was made. Whatever goes wrong in it must not stop the game, see goeson.js.
+const tick = goesOn(picture, () => backOnFoot())
+function picture(now) {
   if (travelling) return
   if (still()) return standStill()
   if (stopped) moveOn() // the others came or went while the menu was open
@@ -3359,6 +3378,7 @@ function tick(now) {
   frame(now)
   const rate = settings.get('graphics.rate') && counted(now)
   if (rate) write('#rate', `${rate}<small>fps</small>`)
+  return true
 }
 settings.on('graphics.rate', (on) => on || write('#rate', ''), false)
 // How far a skier's body is turned from the skis to face the way that they are going. Someone who is crossing flat snow looks ahead.

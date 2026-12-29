@@ -37,16 +37,16 @@ const all = (button) => Object.fromEntries(ALL.map((s) => [s, button]))
 export const TABLE = {
   crouch: { own: true, code: 'Space', touch: 'big', icon: 'crouch', pad: { snow: 'a', air: 'a x', fallen: 'a' } },
   flick: { own: true, pad: { snow: 'b' } }, // a key or a thumb does it by pushing twice
-  grab: { own: true, code: 'ShiftLeft', touch: 'second', icon: 'grab', pad: { air: 'b' } },
-  shape: { own: true, code: 'KeyQ', touch: 'second', pad: { air: 'lb rb' } },
+  grab: { own: true, code: 'ShiftLeft', touch: 'second', icon: 'grab', pad: { air: 'lb rb' } },
+  shape: { own: true, code: 'KeyQ', touch: 'second', pad: { air: 'b' } },
   skip: { own: true, code: 'KeyE', touch: 'big', icon: 'skip', pad: { ride: 'a x', countdown: 'a x' } },
   rise: { own: true, code: 'Space', touch: 'big', icon: 'top', pad: { fly: 'rt' } },
   sink: { own: true, code: 'ShiftLeft', touch: 'second', icon: 'sink', pad: { fly: 'lt' } },
   land: { own: true, code: 'KeyE', touch: 'third', icon: 'heli', pad: { fly: 'a x' } },
   leave: { code: 'KeyE', sends: 'Leave', touch: 'big', icon: 'leave', pad: { queue: 'b' } },
   use: { code: 'KeyE', touch: 'third', pad: { snow: 'x', foot: 'x' } },
-  // On the snow a pad has no button left for it either. Beside rock its `use` does it, and everywhere else the menu.
-  walk: { code: 'KeyX', touch: 'third', icon: 'walk', pad: { snow: '', foot: 'a' } },
+  // The cross of a pad has what you do between runs, and it does not steer. Beside rock `use` takes the skis off as well.
+  walk: { code: 'KeyX', touch: 'third', icon: 'walk', pad: { snow: 'right', foot: 'a right' } },
   ball: { code: 'KeyF', touch: 'second', icon: 'ball', pad: { snow: 'rb' } },
   sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3', foot: 'l3' } },
   view: {
@@ -58,7 +58,7 @@ export const TABLE = {
   photo: {
     code: 'KeyP',
     touch: 'menu',
-    pad: { snow: 'lb', foot: 'lb', ride: 'lb', photo: 'lb' },
+    pad: { snow: 'up', foot: 'up', ride: 'up', photo: 'up' },
     icon: 'camera',
   },
   map: {
@@ -75,9 +75,8 @@ export const TABLE = {
     pad: { ...all('menu'), dead: 'menu' },
     icon: 'menu',
   },
-  mark: { code: 'KeyB', touch: 'menu', pad: {}, icon: 'game' },
-  // On the snow a pad has no button left for it, so there it is in the menu. The key works there all the same.
-  retry: { code: 'KeyG', touch: 'third', pad: { snow: '', foot: '', air: '', fallen: 'x' } },
+  mark: { code: 'KeyB', touch: 'menu', pad: { snow: 'down', foot: 'down' }, icon: 'game' },
+  retry: { code: 'KeyG', touch: 'third', pad: { snow: 'left', foot: 'left', air: 'left', fallen: 'x left' } },
   slope: { code: 'KeyR', touch: 'menu', pad: {}, icon: 'runs' },
   records: { code: 'Tab', touch: 'menu', pad: {} }, // the browser owns Tab, so nobody can move it
   take: { own: true, code: 'Space', touch: 'big', pad: { photo: 'a' } },

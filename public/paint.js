@@ -864,7 +864,8 @@ const PAVED = `paved=smoothstep(.1,.5,textureLod(trk,st,0.).a*nearby(p));if(pave
   m=mix(m,m*.35+(texture2D(nT,p/2.3+.13).xy-.5)*.5*(1.-tyre),paved);if(tyre>.05&&wide<.03)m+=normalize(p.yx-cameraPosition.zx+.01)*sin(across*70.)*.16*tyre*paved*smoothstep(.03,.012,wide);
   for(int i=0;i<2;i++){vec2 q=p/.62+float(i)*vec2(.5,.37),o=floor(q);vec4 r=h4(o+float(i)*57.);if(r.w<.45)continue;q=(fract(q)-.35-.3*r.xy)*.62;float a=r.z*6.2832;vec2 e=vec2(cos(a),sin(a));q=vec2(dot(q,e),dot(q,vec2(-e.y,e.x)))/vec2(.15,.055);float k=dot(q,q);
    if(k<2.6)m+=(e*q.x/.15*.06+vec2(-e.y,e.x)*q.y/.055*.06)*exp(-k*k)*k*.9*(1.-tyre)*paved*smoothstep(26.,12.,d);}}`
-const CLOSE = `uniform sampler2D worn1;uniform vec4 wornAt1;uniform float wornF,combed;varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
+export const GRAIN_FAR = 78 // metres. The coat that `grain` lays over the ground ends there.
+const CLOSE = `uniform sampler2D worn1;uniform vec4 wornAt1;uniform float wornF,combed;uniform vec3 inner;varying vec3 w;void main(){vec2 p=w.xz,hole=abs(p-inner.xy);float d=distance(w,cameraPosition);if(d>${GRAIN_FAR}.||max(hole.x,hole.y)<inner.z){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
  // Beyond 50 m nobody can see the grain of the snow, but only stone, which is steep.
  vec2 st=${UV('p')};vec4 b=texture2D(bT,st);vec2 fall=(b.xy*255.-128.)/127.;if(d>50.&&dot(fall,fall)<.25){gl_FragColor=vec4(0.);return;}
  vec4 g=laid(p,b,mix(texture(shades,vec3(st,0.)).r,texture(shades,vec3(st,1.)).r,shMix),log2(max(.06,px)));float off=1.-g.w;
@@ -990,37 +991,18 @@ function boulders(scene, world) {
   }
 }
 
-// Sorts the triangles of a square that lies round you by the way that they lie in, twice over, so that whatever is in front of you is one
-// piece of the list. What is further than `reach` from the middle is left out. The answer says where each part begins.
-const SLICES = 16
-function slices(g, reach) {
-  const at = g.attributes.position.array,
-    ix = g.index.array,
-    parts = Array.from({ length: SLICES }, () => [])
-  for (let i = 0; i < ix.length; i += 6) {
-    const [x, z] = [0, 2].map((k) => (at[ix[i + 1] * 3 + k] + at[ix[i + 2] * 3 + k]) / 2) // the middle of two triangles
-    if (hypot(x, z) < reach) parts[Math.floor((Math.atan2(z, x) / 2 / Math.PI + 1) * SLICES) % SLICES].push(...ix.slice(i, i + 6))
-  }
-  const all = [...parts, ...parts]
-  g.setIndex(all.flat())
-  return all.reduce((l, p) => [...l, l.at(-1) + p.length], [0])
-}
-export function terrain(scene, world) {
-  // The ground itself is in fresco.js. This is what lies on it.
-  const near = new THREE.PlaneGeometry(160, 160, 160, 160).rotateX(-Math.PI / 2),
-    from = slices(near, 80),
-    mid = { value: new THREE.Vector2() }
-  // Close by, one more coat lies over the ground: the grain of the snow, the ridges of the groomer, glints, and real stone.
-  const coat = add(
-    scene,
-    near,
-    mat(
-      `uniform vec2 mid;varying vec3 w;void main(){vec2 p=mid+position.xz;w=vec3(p.x,hgt(p),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-      COMMON + STONE + CLOSE,
-      { u: { mid }, p: COAT },
-    ),
-    21,
+// Close by, one more coat lies over the ground: the grain of the snow, the ridges of the groomer, glints, and real stone. `lie` is how fresco.js
+// lays a ring of the ground. The coat has to have the very same corners in the same places. When it had fewer, the painted ground stuck out
+// through the stone of every cliff, in patches that came and went with each step. It also counts as a thousandth nearer than the ground, which
+// is more than any card is wrong by. `inner` is the square that the next finer ring covers: its middle, and how far it reaches.
+export const grain = (lie, u) =>
+  mat(
+    `varying vec3 w;${lie}void main(){w=lie();gl_Position=seen(w,.001);}`,
+    COMMON + STONE + CLOSE,
+    { u, p: { ...COAT, side: THREE.FrontSide } },
   )
+export function terrain(scene, world) {
+  // The ground itself is in fresco.js, with the coat of `grain`. This is what lies on it.
   const rocks = boulders(scene, world)
   // The snow as the sun sees it. It lies a little lower there, so that no slope is covered in stripes of its own shadow.
   crust = new THREE.Mesh(
@@ -1030,21 +1012,7 @@ export function terrain(scene, world) {
     }),
   )
   crust.frustumCulled = false
-  const f = V3()
-  return (cam) => {
-    mid.value.set(Math.round(cam.position.x / 2) * 2, Math.round(cam.position.z / 2) * 2)
-    coat.visible = RICH.close
-    rocks(cam)
-    cam.getWorldDirection(f)
-    // The camera is up to a metre and a half from the middle, so there is some room to the sides.
-    const open = openTo(cam, f),
-      half = open ? Math.atan(open) + 0.4 : Math.PI,
-      way = Math.atan2(f.z, f.x) + 2 * Math.PI,
-      [a, b] = [way - half, way + half].map((v) => Math.floor((v / 2 / Math.PI) * SLICES)),
-      first = a % SLICES
-    if (b - a < SLICES - 1) near.setDrawRange(from[first], from[first + b - a + 1] - from[first])
-    else near.setDrawRange(0, from[SLICES])
-  }
+  return rocks
 }
 // One tree, a metre tall, made of boughs that each carry a pad of snow. `kind` is a slender fir, a broad one, a small
 // bowed one or a bare larch, and `level` is how much of it there is: 0 is close by, and 6 is far away. Every level has the same boughs
