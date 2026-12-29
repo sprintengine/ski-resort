@@ -81,7 +81,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
 | Drop a marker where you stand, to try a bit again | B |
-| Go back to your marker | G |
+| Go back to a marker, from a list of them | G |
 | Go back to the nearest slope, when you are stuck | R, or the menu. E does it too once you have tried to get away for a while |
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
@@ -140,7 +140,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
 | See yourself from near, from far or from a drone | the highest button (Y on many pads) |
 | Take out the camera | the cross up. The triggers zoom, the lowest button takes the photo and the right one puts it away |
-| Drop a marker, and go back to it | the cross down, and the cross to the left |
+| Drop a marker, and choose one to go back to | the cross down, and the cross to the left |
 | Open the map | View, Share or minus |
 | Choose a place on the map, and go there | the left stick or the cross, and then the lowest button. The triggers bring it nearer |
 | Go back to the last lift top from the map | the highest button |
@@ -155,8 +155,9 @@ The way back to the top of the last lift that you took is on the map and in the 
 **Back to the slope**, in the menu, gets you out of a hole, a wood or a gully. It is the first choice after a cliff as well. The picture
 goes dark for a moment and you stand on the nearest run. On a mountain without runs it is a way down or open snow near by.
 
-**Drop a marker**, in the menu too, puts a red flag in the snow that only you can see. Come back to it as often as you like to try that bit again. On a
-phone **Try again** is a button for as long as there is a marker, and on a game pad it is the cross to the left, or the left button after a fall. You start from a standstill.
+**Drop a marker**, in the menu too, puts a red flag in the snow that only you can see. You can have eight, and one more takes the place of the oldest. **Go back to a
+marker** shows a list of them, the last one first, so nothing happens until you choose one, and B, Escape or **Stay here** leaves you where you are. On a
+phone **Try again** opens the list for as long as there is a marker, and on a game pad it is the cross to the left, or the left button after a fall. You start from a standstill.
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
@@ -671,7 +672,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   of reach. An address with `?area=wengen&explore` begins like that at once.
 - `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
 - `public/seracs.js` draws the ice towers of the Khumbu Icefall. `tools/icefall.js` says where they and the crevasses are, and keeps a way free between them.
-- `public/marker.js` is the flag that somebody drops to come back to.
+- `public/marker.js` has the flags that somebody drops to come back to, and the page that asks which one.
 - `public/climb.js` knows the path that people climb Everest by, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
   draws them. `public/cornice.js` draws the snow that hangs over the ridge, and `tools/ridge.js` says where. The signposts of the way down are in `public/landmarks.js`, and
   their words are `SIGNPOSTS` in `public/text.js`. Whoever comes to the sign at the top has done a deed, see `TOPS` in `public/deeds.js`.

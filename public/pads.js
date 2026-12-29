@@ -176,6 +176,7 @@ const front = () => {
 }
 
 let was = {}, // the buttons that were down the last time
+  crossed = false, // whether the cross was last used in the game itself
   moved = '', // the way that the stick was pushed
   far = false, // whether it is pushed out on a map
   sprint = false,
@@ -321,9 +322,16 @@ function poll() {
     hit = (k) => now.held[k] && !before[k],
     s = front()
   was = now.held
+  // What opened a list with the cross is still down in the next picture, and must not go through the list as well.
+  let seen = now
+  if (!s) crossed = true
+  else if (crossed) {
+    if (['up', 'down', 'left', 'right'].some((k) => now.held[k])) seen = { ...now, held: { ...now.held, up: false, down: false, left: false, right: false } }
+    else crossed = false
+  }
   if (s) {
     if (Object.keys(pressed).length || pad.x || pad.y || pad.forward || pad.back) drop()
-    work(s, now, hit, fresh)
+    work(s, seen, hit, fresh)
   } else if (pad.game) play(now, hit)
 }
 // A browser only tells of a pad once one of its buttons has been pressed.
