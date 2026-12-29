@@ -16,7 +16,7 @@ const { abs, ceil, exp, floor, hypot, max, min, PI, round, sin, sqrt } = Math
 const RIDGES = {
   // From the Balcony over the South Summit to the top, and on along the North-East Ridge. The Kangshung Face is to the right of whoever
   // climbs up from the Balcony, and stays on that side all along.
-  everest: { up: ['South Col Route', 63], on: ['North Col Route', 60], top: [4186, -464] },
+  everest: { up: ['South Col Route', 63], on: ['North Col Route', 60], top: [4186, -464], ski: ['South Col Route', 'Western Cwm', 'Khumbu Icefall'] },
 }
 const LIP = 3.4, // metres from the middle of the way to the edge of the wall
   BACK = 2, // and to where the other side begins to fall away
@@ -24,7 +24,10 @@ const LIP = 3.4, // metres from the middle of the way to the edge of the wall
   SLOPE = [0.85, 80, 0.5], // the same for the other side
   FADE = [120, 250], // metres out from which on the survey counts again, and where it counts alone
   ROOM = 5, // metres more on the back at the very top, for a few people to stand
+  FILL = [25, 90], // the same for the snow that fills up a dip of the ridge
+  CLEAR = [18, 36], // metres from the way down that have no bare rock, and from which on it is as the satellite saw it
   ALONG = 24, // metres along the ridge from which a place takes its height
+  DIP = 5, // metres down to the lowest place before a summit on the way down, at most
   ENDS = 90, // metres at both ends over which the ridge becomes what it was
   FLUTE = { deep: 5, wide: 11 } // metres
 const smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v))
@@ -110,6 +113,25 @@ crest.forEach((p, i) => {
   Object.assign(p, { back: BACK + ROOM * (1 - smooth(6, 26, hypot(p.x - set.top[0], p.z - set.top[1]))), y: survey(p.x, p.z), rx: -(b.z - a.z) / l, rz: (b.x - a.x) / l, s: i * 4, end: smooth(0, ENDS, i * 4) * smooth(0, ENDS, (crest.length - 1 - i) * 4) })
 })
 
+// The way down goes over the South Summit, and the dip before it is about ten metres deep. The survey makes it far deeper, because it takes the sharp ridge there for a
+// low one, and nobody who comes down on skis would get out of it again. So it is filled up to a little below what comes after it.
+{
+  const lift = crest.map((p) => p.y),
+    end = crest.reduce((a, p, i) => (p.y > crest[a].y ? i : a), 0) // the top
+  // `up` goes from the Balcony to the top, so whoever skis down comes from there.
+  for (let i = 1, most = lift[0]; i < end; i++) {
+    most = max(most, crest[i].y)
+    lift[i] = max(crest[i].y, most - DIP)
+  }
+  // Without corners where it begins and ends.
+  crest.forEach((p, i) => {
+    let sum = 0
+    for (let k = -4; k <= 4; k++) sum += lift[min(crest.length - 1, max(0, i + k))] - crest[min(crest.length - 1, max(0, i + k))].y
+    p.lift = sum / 9
+  })
+  for (const p of crest) p.y += p.lift
+}
+
 /* ---------- the shape ---------- */
 const fall = (out, [steep, long, below]) => (out <= 0 ? 0 : min(out, long) * steep + max(0, out - long) * below)
 // How the ground lies at a place: how far out from the line, negative on the back, how far along it, and how much of a ridge it is.
@@ -122,7 +144,7 @@ function beside(x, z) {
   }
   const side = (x - p.x) * p.rx + (z - p.z) * p.rz,
     lengthwise = (x - p.x) * p.rz - (z - p.z) * p.rx
-  return { off, side, s: p.s + max(-2, min(2, lengthwise)), end: p.end }
+  return { off, side, s: p.s + max(-2, min(2, lengthwise)), end: p.end, lift: p.lift }
 }
 const edgeAt = (s) => LIP + 1.3 * wave(s)
 function shaped(x, z, y) {
@@ -142,7 +164,8 @@ function shaped(x, z, y) {
     const t = at.s / FLUTE.wide + 0.35 * wave(at.s * 0.6)
     most -= FLUTE.deep * (1 - sqrt(abs(sin(PI * t)))) * smooth(0, 9, out) * (1 - smooth(70, 150, out)) * (0.7 + 0.5 * wave(at.s * 1.9))
   }
-  return y + min(0, most - y) * at.end * (1 - smooth(...FADE, at.off))
+  const more = max(0, most - y) * smooth(0, 1.5, at.lift) * (1 - smooth(...FILL, at.off)) // where the ridge has been filled up
+  return y + (min(0, most - y) + more) * at.end * (1 - smooth(...FADE, at.off))
 }
 
 /* ---------- into the files ---------- */
@@ -184,6 +207,19 @@ for (let i = 0; i < rw * rh; i++) {
     keep = side > 0 ? max(smooth(100, 165, off), smooth(26, 40, off) * smooth(0.25, 0.8, patchy(x, z))) : smooth(18, 34, off)
   rock.b[64 + i] = round(rock.b[64 + i] * (1 - end * (1 - keep)))
 }
+// The real way down is snow from the top to the foot of the icefall in the season that people ski it, and so it is here, `CLEAR` metres to each side of it.
+const ways = set.ski.flatMap((n) => about.downs.find((d) => d.name === n).points)
+const clear = new Map(), // how far each dot of the map is from the way, where that is near
+  wideOf = ceil(CLEAR[1] / rc)
+for (const [px, pz] of ways) {
+  const [c, r] = [round((px - rx) / rc), round((pz - rz) / rc)]
+  for (let j = max(0, r - wideOf); j <= min(rh - 1, r + wideOf); j++)
+    for (let i = max(0, c - wideOf); i <= min(rw - 1, c + wideOf); i++) {
+      const k = j * rw + i
+      clear.set(k, min(clear.get(k) ?? Infinity, hypot(rx + i * rc - px, rz + j * rc - pz)))
+    }
+}
+for (const [k, off] of clear) rock.b[64 + k] = round(rock.b[64 + k] * smooth(...CLEAR, off))
 save(rock)
 
 /* ---------- the snow that hangs over ---------- */

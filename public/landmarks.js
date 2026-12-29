@@ -78,12 +78,17 @@ export const LANDMARKS = {
     // The way down as the climbers go: from one of these you see where to look for the next.
     { id: 'step-post', kind: 'guide', x: 4128, z: -357, arms: [{ says: 'step', tone: 'way', to: [4139, -330] }] },
     { id: 'south-summit-post', kind: 'guide', x: 4143, z: -198, arms: [{ says: 'balcony', tone: 'way', to: [4155, -90] }, { says: 'summit', tone: 'far', to: [4153, -270] }] },
+    { id: 'ridge-post', kind: 'guide', x: 4274, z: 66, arms: [{ says: 'balcony', tone: 'way', to: [4351, 144] }, { says: 'south-summit', tone: 'far', to: [4231, 8] }] },
     { id: 'balcony-post', kind: 'guide', x: 4608, z: 225, arms: [{ says: 'col', tone: 'way', to: [4584, 330] }, { says: 'south-summit', tone: 'far', to: [4543, 168] }] },
     { id: 'col-post', kind: 'guide', x: 4670, z: 940, arms: [{ says: 'camp-4', tone: 'way', to: [4703, 1058] }, { says: 'face', tone: 'way', to: [4669, 1140] }, { says: 'summit', tone: 'far', to: [4622, 763] }] },
+    { id: 'spur-post', kind: 'guide', x: 4407, z: 1064, arms: [{ says: 'face', tone: 'way', to: [4300, 1078] }, { says: 'col', tone: 'far', to: [4576, 1118] }] },
     { id: 'face-post', kind: 'guide', x: 4007, z: 1237, arms: [{ says: 'camp-2', tone: 'way', to: [3971, 1344] }, { says: 'col', tone: 'far', to: [4054, 1145] }] },
     { id: 'cwm-post', kind: 'guide', x: 3008, z: 1334, arms: [{ says: 'camp-2', tone: 'way', to: [2827, 1173] }, { says: 'face', tone: 'far', to: [3127, 1457] }] },
     { id: 'camp-2-post', kind: 'guide', x: 1798, z: 609, arms: [{ says: 'camp-1', tone: 'way', to: [1574, 513] }, { says: 'summit', tone: 'far', to: [2130, 711] }] },
-    { id: 'camp-1-post', kind: 'guide', x: -590, z: -271, arms: [{ says: 'base', tone: 'way', to: [-690, -370] }, { says: 'camp-2', tone: 'far', to: [-291, -107] }] },
+    { id: 'valley-post', kind: 'guide', x: 624, z: 257, arms: [{ says: 'camp-1', tone: 'way', to: [510, 215] }, { says: 'camp-2', tone: 'far', to: [744, 290] }] },
+    { id: 'camp-1-post', kind: 'guide', x: -590, z: -271, arms: [{ says: 'icefall', tone: 'way', to: [-690, -370] }, { says: 'camp-2', tone: 'far', to: [-291, -107] }] },
+    { id: 'seracs-post', kind: 'guide', x: -821, z: -661, arms: [{ says: 'base', tone: 'way', to: [-968, -923] }, { says: 'camp-1', tone: 'far', to: [-746, -483] }] },
+    { id: 'icefall-post', kind: 'guide', x: -1372, z: -1602, arms: [{ says: 'base', tone: 'way', to: [-1453, -1776] }, { says: 'camp-1', tone: 'far', to: [-1301, -1449] }] },
     { id: 'base-post', kind: 'guide', x: -2467, z: -2209, arms: [{ says: 'base', tone: 'way', to: [-2502, -2190] }, { says: 'summit', tone: 'far', to: [-2316, -2200] }] },
     // Bishop Rock is 39 m below the summit. The highest weather station in the world has stood there since 2022.
     { id: 'bishop-rock', kind: 'station', x: 4126, z: -338, yaw: 0.4 },

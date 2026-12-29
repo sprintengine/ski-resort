@@ -2091,6 +2091,7 @@ export const SIGNPOSTS = {
   face: ['Lhotse Face', 'and Camp 2, 6,500 m'],
   'camp-2': ['Camp 2', '6,500 m'],
   'camp-1': ['Camp 1', '6,100 m'],
+  icefall: ['Khumbu Icefall', 'and Base Camp, 5,364 m'],
   base: ['Base Camp', '5,364 m'],
   summit: ['Summit', '8,849 m'],
 }

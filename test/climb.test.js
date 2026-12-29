@@ -77,3 +77,44 @@ test('the snow is a foot deep and no more', async () => {
     assert.ok(sunk(deep, 0) > 0.1 && sunk(deep, 0, 0.75) <= 0.31, `${a.id}: ${sunk(deep, 0)}`)
   }
 })
+// Somebody who takes care, but knows nothing except where the line goes: they look a little ahead, brake when they get fast and push when they get slow.
+test('one can ski from the summit to the base camp without a fall, in one go', async () => {
+  const { newSkier, step } = await import('../public/ski.js'),
+    { stone } = await import('../public/stone.js'),
+    { drifts } = await import('../public/maps.js'),
+    { bare, world: ground } = await import('./ground.js'),
+    { fluted, packed } = AREAS.find((a) => a.id === 'everest'),
+    world = { ...ground, bare, fluted, packed, piste: () => 0 },
+    points = (name) => about.downs.find((d) => d.name === name).points,
+    way = [...points('South Col Route')]
+  world.stone = stone(world, drifts(), true)
+  for (const name of ['Western Cwm', 'Khumbu Icefall']) {
+    const [x, z] = way.at(-1),
+      next = points(name),
+      far = next.map((p) => hypot(p[0] - x, p[1] - z))
+    way.push(...next.slice(far.indexOf(Math.min(...far)) + 1))
+  }
+  for (const [x, z] of way) await bring(x, z)
+  const to = (me, k) => Math.atan2(way[k][0] - me.p.x, way[k][1] - me.p.z),
+    me = newSkier(way[0][0], way[0][1], world)
+  me.yaw = to(me, 3)
+  let at = 0,
+    slow = 0,
+    crash = null
+  for (let i = 0; i < 120 * 60 * 40 && at < way.length - 2; i++) {
+    const off = (k) => hypot(way[k][0] - me.p.x, way[k][1] - me.p.z)
+    while (at < way.length - 2 && off(at + 1) < off(at) + 1) at++
+    const speed = me.v.length()
+    let k = at
+    for (let l = 0; k < way.length - 1 && l < 8 + speed * 0.8; k++) l += hypot(way[k + 1][0] - way[k][0], way[k + 1][1] - way[k][1])
+    const round = to(me, k) - me.yaw,
+      turn = Math.atan2(Math.sin(round), Math.cos(round))
+    step(me, { turn: Math.max(-1, Math.min(1, turn * 1.6)), forward: speed < 4 && abs(turn) < 0.6, back: speed > 10, tuck: false }, world, 1 / 120, (what, how, why) => what === 'crash' && (crash = why))
+    slow = speed < 0.4 ? slow + 1 : 0
+    const here = `at ${me.p.x.toFixed(0)}, ${me.p.z.toFixed(0)}`
+    assert.equal(crash, null, here)
+    assert.ok(slow < 120 * 12, `stuck ${here}`)
+    assert.ok(off(at) < 20, `${off(at).toFixed(0)} m off the way ${here}`)
+  }
+  assert.ok(at >= way.length - 2 && world.height(me.p.x, me.p.z) < 400, 'they are at the foot of the icefall')
+})

@@ -219,7 +219,8 @@ Run it again after the map of a place has changed.
 
 `node tools/ridge.js everest` makes the last 1,200 m of the ridge of Everest as sharp as it is. The survey has a height every 30 m, and a ridge that is a few metres wide becomes a
 round hill in it. The tool cuts the Kangshung side into a wall with flutes, makes the other side a steep slope that can be skied, and writes the edges with overhanging
-snow into `area.json`, as `cornices`. It changes the chunks, `far.bin` and `rock.bin`, and refuses to do it twice. To change its numbers, take the files of an area that has just been
+snow into `area.json`, as `cornices`. It fills up the dip before the South Summit, which the survey makes 26 m deep, and takes
+the bare rock off the way down to Base Camp, so that all of it can be skied. `test/climb.test.js` skis it. It changes the chunks, `far.bin` and `rock.bin`, and refuses to do it twice. To change its numbers, take the files of an area that has just been
 made, or the ones from before the ridge, and give their folder: `node tools/ridge.js everest <folder>`.
 
 ## A glacier
