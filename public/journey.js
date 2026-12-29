@@ -54,7 +54,7 @@ export function after(title, choices, more = {}) {
   el.setAttribute('role', 'dialog')
   el.setAttribute('aria-label', title)
   document.body.append(el)
-  const shut = pad.screen({ stops: () => (row.inert ? [] : all), ...more })
+  const shut = pad.screen({ stops: () => (row.inert ? [] : all), walk: 'rows', ...more })
   // A key or a thumb that was still busy with the fall must not choose. Only the row of them waits, because the menu makes all of this wait
   // while it lies over it, and that is not over when these are ready.
   row.inert = true

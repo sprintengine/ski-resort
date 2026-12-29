@@ -41,7 +41,7 @@ export const talk = Object.assign(
       el.setAttribute('aria-describedby', 'said')
       document.body.append(el)
       const focus = (o) => o.focus({ preventScroll: true, focusVisible: input.how !== 'touch' })
-      const shut = pad.screen({ stops: () => (row.inert ? [] : all), back: () => row.inert || end(choices.at(-1)[0]) })
+      const shut = pad.screen({ stops: () => (row.inert ? [] : all), walk: 'rows', back: () => row.inert || end(choices.at(-1)[0]) })
       row.inert = true // and not all of it, because that is how the menu makes it wait
       const wakes = setTimeout(() => {
         row.inert = false
