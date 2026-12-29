@@ -4,6 +4,7 @@
 import { until } from './clock.js'
 import { SNOW } from './conditions.js'
 import { apart, BEGIN, BUMPS, degrees, levels, LIMITS, RUNS, SHAPES, START as TOP, SURFACES, surfaceAt, tidy } from './slope.js'
+import { LOOKS } from './splash.js'
 import { fill } from './text.js'
 import { open } from './world.js'
 const { abs, max, min, round } = Math
@@ -11,17 +12,26 @@ const { abs, max, min, round } = Math
 // What it says is here and not in text.js, because none of it goes on the public site.
 export const TEST = {
   title: 'Test slope',
-  hint: 'Press <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
+  hint: 'Press <b>L</b> for the next kind of spray, <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
   change: 'Change',
   close: 'Close',
   again: 'Restart',
   menu: 'Change the test slope',
   // What stands in the panel while you ski.
-  now: { surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
+  now: { spray: 'Spray', surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
   onIce: 'On ice',
   inSlush: 'In slush',
   beside: 'Beside the slope',
   air: 'In the air',
+
+  spray: 'Spray',
+  look: 'Kind',
+  looks: { powder: 'Powder (now)', mountain: 'Mountain paint', snow: 'White paint', jacket: 'Jacket paint', box: 'Paintbox' },
+  next: 'Spray: {name}',
+  much: 'How much paint',
+  thick: 'How thick it is',
+  marks: 'Splats on the snow',
+  stay: { on: 'On', off: 'Off' },
 
   hill: 'Slope',
   slope: 'Steepness',
@@ -90,15 +100,25 @@ function read(asked) {
     snow: Object.fromEntries(KINDS.map((k) => [k, number(k, 0, 100, 0) / 100])),
     speed: number('speed', 0, FASTEST, 0),
     hour: number('hour', ...HOURS, 9.5),
+    spray: {
+      look: LOOKS.includes(asked.get('spray')) ? asked.get('spray') : LOOKS[0],
+      much: number('much', 10, 100, 70) / 100,
+      thick: number('thick', 50, 180, 100) / 100,
+      marks: asked.get('marks') !== 'off',
+    },
   }
 }
-function write({ set, snow, speed, hour }) {
+function write({ set, snow, speed, hour, spray }) {
   const url = new URL(location),
     put = (k, v, plain) => (v === plain ? url.searchParams.delete(k) : url.searchParams.set(k, v))
   for (const k in BEGIN) put(k, set[k], BEGIN[k])
   for (const k of KINDS) put(k, round(snow[k] * 100), 0)
   put('speed', speed, 0)
   put('hour', hour, 9.5)
+  put('spray', spray.look, LOOKS[0])
+  put('much', round(spray.much * 100), 70)
+  put('thick', round(spray.thick * 100), 100)
+  put('marks', spray.marks ? 'on' : 'off', 'on')
   history.replaceState(history.state, '', url)
 }
 
@@ -135,6 +155,7 @@ export async function testbed() {
         return now.snow
       },
       levels: (snow) => levels(now.set, snow),
+      spray: now.spray,
       hint: TEST.hint,
       menu: TEST.menu,
       // The clock stands still at the hour that was chosen.
@@ -250,6 +271,18 @@ export async function testbed() {
         ]),
       ),
       face = (h) => `${Math.floor(h)}:${String(Math.floor(((h % 1) * 60) / 5 + 0.01) * 5).padStart(2, '0')}`
+    // Goes on to the next kind of spray, so that they can be told apart in the middle of a run.
+    const following = () => LOOKS[(LOOKS.indexOf(now.spray.look) + 1) % LOOKS.length],
+      paintWith = (k, v) => {
+        now.spray[k] = v
+        write(now)
+      },
+      looks = choice(TEST.look, TEST.looks, LOOKS, now.spray.look, (v) => paintWith('look', v))
+    api.nextSpray = () => fill(TEST.next, { name: TEST.looks[following()] })
+    api.repaint = () => {
+      paintWith('look', following())
+      looks.show(now.spray.look)
+    }
     size.hidden = set.bumps === 'none'
     note.textContent = rock > 0.02 ? TEST.rock : ''
     const toggle = (on = !api.open) => {
@@ -267,6 +300,11 @@ export async function testbed() {
       },
       change = button(TEST.change, () => toggle(), 'T')
     body.append(
+      el('h3', { textContent: TEST.spray }),
+      looks,
+      slider(TEST.much, [10, 100], 1, now.spray.much * 100, whole('%'), (v) => paintWith('much', v / 100), true),
+      slider(TEST.thick, [50, 180], 1, now.spray.thick * 100, whole('%'), (v) => paintWith('thick', v / 100), true),
+      choice(TEST.marks, TEST.stay, ['on', 'off'], now.spray.marks ? 'on' : 'off', (v) => paintWith('marks', v === 'on')),
       el('h3', { textContent: TEST.hill }),
       slider(TEST.slope, LIMITS.slope, 1, set.slope, grade, hill('slope')),
       choice(TEST.shape, TEST.shapes, SHAPES, set.shape, hill('shape')),
@@ -306,7 +344,7 @@ export async function testbed() {
         { className: 'now' },
         el('h2', { textContent: TEST.title }),
         el('dl', {}, ...Object.entries(numbers).flatMap(([k, dd]) => [el('dt', { textContent: TEST.now[k] }), dd])),
-        el('div', { className: 'go' }, change, button(TEST.again, restart, 'R')),
+        el('div', { className: 'go' }, change, button(TEST.again, restart, 'R'), button(TEST.spray, () => api.repaint(), 'L')),
       ),
       body,
     )
@@ -316,14 +354,15 @@ export async function testbed() {
     document.body.append(box)
     api.toggle = toggle
     api.begin = begin
-    // main.js leaves the keys to whatever slider has just been moved, but these three do nothing to one.
+    // main.js leaves the keys to whatever slider has just been moved, but these do nothing to one.
     box.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' && ['KeyT', 'KeyR', 'Escape'].includes(e.code)) api.key(e.code, e.repeat)
+      if (e.target.tagName === 'INPUT' && ['KeyT', 'KeyR', 'KeyL', 'Escape'].includes(e.code)) api.key(e.code, e.repeat)
     })
     // The answer is whether the key was for here. While the panel is open all of them are, because the skier waits.
     api.key = (code, repeat) => {
       if (code === 'KeyT' || (api.open && code === 'Escape')) repeat || toggle()
       else if (code === 'KeyR') repeat || restart()
+      else if (code === 'KeyL') repeat || api.repaint()
       else return api.open
       return true
     }
@@ -338,6 +377,7 @@ export async function testbed() {
       shown = 0.12
       const surface = surfaceAt(set, me.p.x),
         text = {
+          spray: TEST.looks[now.spray.look],
           surface: me.ice > 0.5 ? TEST.onIce : me.slush > 0.5 ? TEST.inSlush : TEST.surfaces[surface] || TEST.beside,
           slope: `${round(degrees(height, me.p.x, me.p.z))}°`,
           speed: `${round(v)} km/h`,

@@ -889,13 +889,16 @@ const rig = newRig(),
   peaks = summits(area().peaks, world.height),
   held = new Set() // the places that players have had, see `pass` in queue.js
 const MOST = 3600,
-  spray = paint.dabs(scene, MOST, 40)
+  spray = paint.dabs(scene, MOST, 40),
+  // On the test slope the snow can fly like paint instead.
+  splash = TEST ? (await import('./splash.js')).splash(scene, { world, asked: bed.spray, colours: () => worn.colours }) : null
 mine = paint.tracks(scene, 3200, 22)
 mine.limit(quality.tracks)
 let loose = false, // away from the runs, where you go the way that you look
   steers = 0 // which way you last steered
 // One bit of snow in the air. The `soft` ones are clouds, and the others flecks that fly on and fall. A `tone` near 0 is stone.
 function fling(p, d, size, life, soft, tone) {
+  if (splash?.on && !(tone < 0.3)) return soft ? undefined : splash.put(p, d, size)
   spray.put(p, d, size, life, soft ? 1 : 0, tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25))
 }
 function puff(p, v, n, spread, size = 1, life = 1) {
@@ -914,6 +917,7 @@ function puff(p, v, n, spread, size = 1, life = 1) {
 function drift(dt) {
   spray.seen.value.set(me.p.x, me.p.y + 1.1, me.p.z)
   spray.step(dt)
+  splash?.step(dt, me.p)
 }
 let dead = 0
 function heard(what, how, cause) {
@@ -1038,7 +1042,8 @@ function faceShot(much, v) {
         .clone()
         .multiplyScalar(0.65 + 0.35 * Math.random())
         .add(V(any() * 5, 2.6 + 3 * Math.random() * much, any() * 5))
-    spray.put(from, d, i % 5 ? 0.3 + 0.35 * Math.random() : 0.4 + 0.3 * Math.random(), 0.6 + 0.6 * Math.random(), i % 5 ? 2 : 1, Math.random())
+    if (splash?.on) splash.put(from, d, 0.03 + 0.06 * Math.random())
+    else spray.put(from, d, i % 5 ? 0.3 + 0.35 * Math.random() : 0.4 + 0.3 * Math.random(), 0.6 + 0.6 * Math.random(), i % 5 ? 2 : 1, Math.random())
   }
 }
 // Powder. It leaves the skis in two sheets, one to each side, which fold outwards like the wave at the bow of a boat. In a turn nearly all of it
@@ -1098,8 +1103,11 @@ function trails(dt) {
     dug = clamp(me.sink / 0.35, 0, 1) // how far a turn has pressed them down into deep snow, which is when the most of it flies
   // Slush is too heavy to hang in the air, and flies in lumps.
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
-  puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
+  if (splash?.on) splash.skis(dt, { p: me.p, v: me.v, speed, deep, ice: me.ice, fast, front: ahead, right, way, turn: clamp(carve * 1.3 + bite, 0, 1), less })
+  else {
+    flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
+    puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
+  }
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -1124,7 +1132,7 @@ function trails(dt) {
       soft,
     )
   }
-  if (deep > 0.02) powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less: quality.close ? 1 : 0.34 })
+  if (deep > 0.02 && !splash?.on) powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less: quality.close ? 1 : 0.34 })
   // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
   const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
     firm = givesAt(me.p.x, me.p.z),
@@ -1480,6 +1488,7 @@ async function newHill(lost = false) {
   smoothed()
 }
 function smoothed() {
+  splash?.wipe()
   mine.wipe(() => true)
   old.wipe()
   path = newTrail()
@@ -2721,6 +2730,7 @@ const pause = menu({
       canSlope() && { text: MENU.slope, icon: 'runs', place: 'big', does: toSlope },
       { text: toLastTop(), icon: 'top', place: 'big', does: () => goTo(lastTop()) },
       TEST && { text: bed.menu, icon: 'controls', place: 'big', does: () => bed.toggle(true) },
+      TEST && { text: bed.nextSpray(), icon: 'view', place: 'big', does: () => bed.repaint() },
       !TEST && { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
       !TEST && { text: MENU.map, icon: 'map', place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       onSkis() && !race.on && !inAir() && { text: me.afoot ? ACTIONS.rideOn[hero.kind] : MENU.walk[hero.kind], icon: me.afoot ? 'ski' : 'walk', place: 'big', does: stepOut },
@@ -4129,6 +4139,7 @@ function draw(still) {
   icefall?.(cam.position)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
+  splash?.draw(gl, cam)
   paths.lifts(inflow?.list, outflow?.list)
   old.draw(cam, snowTime)
   flat.draw(cam) // it paints those shadows
