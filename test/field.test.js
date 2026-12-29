@@ -92,7 +92,7 @@ test('somebody who is knocked over loses time, and the others do not', async () 
     i = a.home(LONG)[12][0],
     t = 30
   let at = t
-  while (!b.knock(i, at, 3, 1)) at += 1
+  while (a.at(i, at - 0.5, {}).down || !b.knock(i, at, 3, 1)) at += 1
   assert.equal(b.knock(i, at + 1, 3, 1), false, 'nobody is knocked over while they lie there')
   const lost = b.done(i, LONG) - a.done(i, LONG)
   assert.ok(lost > 4 && lost < 9, `${lost} seconds`)

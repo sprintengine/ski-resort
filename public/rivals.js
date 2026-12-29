@@ -3,7 +3,7 @@
 // How they ski, which field.js explains. `shove` is how little they care for whoever is in front of them.
 const STYLES = {
   // The ones to beat.
-  ace: { pace: 19.2, push: 11, grip: 9.4, wind: 0.0031, falls: 0.5, shove: 0.4, swing: 1.1, wakes: 0.1 },
+  ace: { pace: 20, push: 11, grip: 9.4, wind: 0.0031, falls: 0.5, shove: 0.4, swing: 1.1, wakes: 0.1 },
   // As fast as those, and twice as often in the snow.
   wild: { pace: 20.2, push: 11, grip: 9.8, wind: 0.003, falls: 3.4, shove: 1, swing: 0.8, wakes: 0.05 },
   // Good skiers with nice turns.

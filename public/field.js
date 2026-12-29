@@ -137,7 +137,7 @@ export function field(lane, who, seed) {
   const all = who.map((o, i) => {
     const { s, w } = grid(lane, i),
       // Nobody has the same day twice, or the same one would always win.
-      day = 0.955 + 0.09 * (roll() + roll()) * 0.5,
+      day = 0.94 + 0.12 * (roll() + roll()) * 0.5,
       limit = new Float32Array(lane.n)
     for (let k = 0; k < lane.n; k++) limit[k] = Math.min(o.pace * day, Math.sqrt((o.grip * day) / Math.max(lane.bend[k], 1e-4)))
     // They brake before a bend, and not in it.
