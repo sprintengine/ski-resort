@@ -43,6 +43,7 @@
 "remarkables":{"km":[2.4,8.4,4.1],"lifts":4,"starts":4},
 "ruapehu":{"km":[8.8,25,13],"lifts":13,"starts":9},
 "rusutsu":{"km":[9.7,17,3.6],"lifts":17,"starts":9},
+"shiga":{"km":[54,39,19],"lifts":59,"starts":9},
 "tahoe":{"km":[12,56,42],"lifts":36,"starts":10},
 "telluride":{"km":[26,42,29],"lifts":17,"starts":8},
 "thredbo":{"km":[12,24,5.4],"lifts":12,"starts":5},

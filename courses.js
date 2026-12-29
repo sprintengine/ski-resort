@@ -44,6 +44,7 @@ import * as pucon from './public/courses/pucon.js'
 import * as remarkables from './public/courses/remarkables.js'
 import * as ruapehu from './public/courses/ruapehu.js'
 import * as rusutsu from './public/courses/rusutsu.js'
+import * as shiga from './public/courses/shiga.js'
 import * as tahoe from './public/courses/tahoe.js'
 import * as telluride from './public/courses/telluride.js'
 import * as thredbo from './public/courses/thredbo.js'
@@ -53,4 +54,4 @@ import * as verbier from './public/courses/verbier.js'
 import * as yongpyong from './public/courses/yongpyong.js'
 import * as zermatt from './public/courses/zermatt.js'
 
-for (const [id, all] of Object.entries({ home, wengen, stanton, whistler, valleys, mayrhofen, davos, donard, everest, k2, afriski, alta, aspen, breckenridge, buller, cardrona, castor, catedral, caviahue, chamonix, chapelco, chillan, coronet, corralco, cortina, fallscreek, furano, hakuba, hotham, hutt, jackson, kitz, lenas, mammoth, nevado, niseko, nozawa, okaimeden, perisher, portillo, pucon, remarkables, ruapehu, rusutsu, tahoe, telluride, thredbo, vail, valdisere, verbier, yongpyong, zermatt })) enter(id, all)
+for (const [id, all] of Object.entries({ home, wengen, stanton, whistler, valleys, mayrhofen, davos, donard, everest, k2, afriski, alta, aspen, breckenridge, buller, cardrona, castor, catedral, caviahue, chamonix, chapelco, chillan, coronet, corralco, cortina, fallscreek, furano, hakuba, hotham, hutt, jackson, kitz, lenas, mammoth, nevado, niseko, nozawa, okaimeden, perisher, portillo, pucon, remarkables, ruapehu, rusutsu, shiga, tahoe, telluride, thredbo, vail, valdisere, verbier, yongpyong, zermatt })) enter(id, all)

@@ -1,0 +1,598 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 700,
+   "z": 6581
+  },
+  {
+   "kind": "deer",
+   "x": 3522,
+   "z": -3063
+  },
+  {
+   "kind": "deer",
+   "x": -899,
+   "z": -4671
+  },
+  {
+   "kind": "deer",
+   "x": 2227,
+   "z": -669
+  },
+  {
+   "kind": "deer",
+   "x": 1125,
+   "z": 1305
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Park Road",
+    "x": -2511,
+    "z": 6271
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Downhill Course",
+    "x": 2597,
+    "z": -3771
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Yakebi Valley",
+    "x": 3124,
+    "z": -2888
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Course A",
+    "x": -926,
+    "z": -4844
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Upper Takamagahara Slope",
+    "x": 1840,
+    "z": 492
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Course B",
+    "x": 88,
+    "z": -4317
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Karamatsu Trail",
+    "x": 2147,
+    "z": -1746
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Hirsch",
+    "x": -2415,
+    "z": 6948
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Panorama Course",
+    "x": -3271,
+    "z": -6858
+   }
+  ],
+  "without": [
+   "-@-1043,-4877",
+   "-@-107,2114",
+   "-@-1204,1628",
+   "-@-1329,-4764",
+   "-@-2100,-5740",
+   "-@-2148,-5754",
+   "-@-2157,-5862",
+   "-@-2181,-5714",
+   "-@-2381,-5495",
+   "-@-2386,-5545",
+   "-@-2611,-5940",
+   "-@-2802,6493",
+   "-@-3023,6923",
+   "-@-3274,6621",
+   "-@-3307,-6774",
+   "-@-3311,-5925",
+   "-@-3315,-6766",
+   "-@-3318,-5987",
+   "-@-3323,-6000",
+   "-@-3332,-6747",
+   "-@-3339,-6708",
+   "-@-488,2199",
+   "-@-508,2193",
+   "-@-84,1971",
+   "-@1091,227",
+   "-@1100,215",
+   "-@1292,-967",
+   "-@1354,-893",
+   "-@1392,-831",
+   "-@152,1678",
+   "-@1563,-2244",
+   "-@1597,-3093",
+   "-@1711,-2993",
+   "-@1786,274",
+   "-@1856,-3064",
+   "-@1908,969",
+   "-@1936,0",
+   "-@1937,789",
+   "-@1947,317",
+   "-@20,2079",
+   "-@2076,-3569",
+   "-@2090,-4234",
+   "-@2092,-1981",
+   "-@2118,256",
+   "-@2128,-191",
+   "-@2199,-4308",
+   "-@2274,486",
+   "-@2345,-218",
+   "-@2419,-2797",
+   "-@2433,-2225",
+   "-@2543,414",
+   "-@2640,321",
+   "-@2688,-2803",
+   "-@271,2088",
+   "-@2711,94",
+   "-@2798,-54",
+   "-@2818,-3578",
+   "-@2869,-3481",
+   "-@3276,660",
+   "-@3287,-3343",
+   "-@3359,-3146",
+   "-@3473,-3261",
+   "-@408,2201",
+   "-@60,1831",
+   "-@786,755",
+   "-@843,813",
+   "66 Park Road@-2268,6492",
+   "Alpine Course@2233,-2773",
+   "Base Slope@-3203,-6037",
+   "Blue Slope@-1897,-5525",
+   "Bogen@-2529,6785",
+   "Buna Trail@1588,-1628",
+   "Bunadaira Slope@1475,1047",
+   "Bunadaira Slope@974,1370",
+   "Christiania@-2344,7215",
+   "Connection Course@2561,406",
+   "Course A@191,-4347",
+   "Course B@191,-4347",
+   "Course C@-37,-4462",
+   "Course Forest@2090,-4234",
+   "Course No. 3@2051,-3711",
+   "Course No.4@1806,-3284",
+   "Diamond Slope@1354,-893",
+   "Downhill Course@2112,-3644",
+   "East Course@2304,-2398",
+   "East Link@2429,-1887",
+   "Easy Course@-459,1826",
+   "Eternal Course@3249,642",
+   "Expert Course@2107,-4246",
+   "Fall@-2754,6506",
+   "Family@2622,-4676",
+   "Giant Nanamagari Course@301,1771",
+   "Giant Nanamagari Course@403,2099",
+   "Giant Slalom Course@1856,-3064",
+   "Giant Slope@368,2295",
+   "Giant Slope@403,2099",
+   "Gondola Bypass@2947,-2417",
+   "Green Slope@-2761,-5628",
+   "Hasuike A Course@-141,2216",
+   "Hasuike Junior Course@-141,2216",
+   "Higashitateyama Forest Course@2274,486",
+   "Higashitateyama Forest Course@2684,555",
+   "Higashitateyama Long Course@2545,486",
+   "Hillside Course@2544,-3670",
+   "Hirsch@-2344,7215",
+   "Hogel@-2500,7236",
+   "Innsbruck@-2368,6402",
+   "Kamoshika Course@1835,-973",
+   "Karamatsu Trail@1864,-2095",
+   "Kitaro Slope@-2949,-6597",
+   "Kuma-otoshi@2734,-3555",
+   "Lips Course@3477,855",
+   "Lower Downhill Course@3506,-3248",
+   "Lower Downhill Easy Course@3177,-3409",
+   "Lower Downhill Easy Course@3665,-3140",
+   "Lower Downhill Steep Course@3506,-3248",
+   "Lower Ichinose Family Slope@2424,-264",
+   "Lower Takamagahara Slope@1728,406",
+   "Lower Takamagahara Slope@1738,367",
+   "Lower Takamagahara Slope@1806,309",
+   "Lucky Tirol@-2302,6469",
+   "Main Course@-508,2193",
+   "Maruike A Course@-307,2074",
+   "Maruike B Course@-163,1910",
+   "Maruike B Course@-194,2063",
+   "Maruike C Course@-307,2074",
+   "Maruike Slope 2@-459,1826",
+   "Mid Slope@-2925,-5793",
+   "Mid Slope@-3271,-5945",
+   "Middle Course@2305,-2414",
+   "Monkey Course@1392,-831",
+   "Nishitateyama Slope@1124,103",
+   "Panorama Course@-2890,-6707",
+   "Panorama Course@2881,-149",
+   "Panorama In Trail@1597,-3093",
+   "Panorama Trail@1581,-2992",
+   "Perfector Course@2894,-171",
+   "Philosophy Course@3448,866",
+   "Rabbit Course@1392,-831",
+   "Rabbit Course@1455,-713",
+   "Red Slope@-2619,-5932",
+   "Red Slope@-2776,-5743",
+   "Shirakaba Trail@1459,-1316",
+   "Shirakaba Trail@1545,-2277",
+   "Slope 1@-3332,-6747",
+   "Slope 1@-3682,-7022",
+   "Slope 2@-2932,-6636",
+   "Slope 3@-2519,-6669",
+   "Slope 6@2742,-3212",
+   "South Course@2012,-2052",
+   "Stem Christiania@-2529,6785",
+   "Super Giant Slalom Course@2112,-2787",
+   "Tengu Course@2777,-29",
+   "Training Run@-3406,-6905",
+   "Upper Ichinose Family Slope@2711,94",
+   "Upper Nishitateyama Course@1100,215",
+   "Upper Nishitateyama Course@689,897",
+   "Upper Nishitateyama Easy Course@1104,161",
+   "Upper Nishitateyama Easy Course@655,384",
+   "Upper Race Course@1077,202",
+   "Upper Takamagahara Slope@2095,495",
+   "Upper Takamagahara Slope@2273,497",
+   "Upper Takamagahara Slope@2274,486",
+   "White Bear Course@-508,2193",
+   "Yakebi Coast@1534,-2238",
+   "Yakebi Valley@2834,-2690",
+   "lift:-140:2220",
+   "lift:-1900:-5530",
+   "lift:-2150:-5750",
+   "lift:-2340:7210",
+   "lift:-2380:-5490",
+   "lift:-2410:-5470",
+   "lift:-2520:-6670",
+   "lift:-2530:6780",
+   "lift:-2540:6740",
+   "lift:-2610:-5940",
+   "lift:-2780:-5740",
+   "lift:-2920:-5790",
+   "lift:-2920:-6630",
+   "lift:-2960:-6610",
+   "lift:-2970:-5650",
+   "lift:-2980:7140",
+   "lift:-3000:7110",
+   "lift:-3030:-5760",
+   "lift:-310:2070",
+   "lift:-3140:-5960",
+   "lift:-3200:-6040",
+   "lift:-320:1840",
+   "lift:-3300:-5920",
+   "lift:-3320:-6780",
+   "lift:-3330:-6000",
+   "lift:-3340:-6710",
+   "lift:-3510:-6190",
+   "lift:-3560:-6340",
+   "lift:-3670:-7020",
+   "lift:-40:1400",
+   "lift:-790:-4710",
+   "lift:-820:1820",
+   "lift:1090:230",
+   "lift:1330:170",
+   "lift:1330:940",
+   "lift:1350:-890",
+   "lift:1420:330",
+   "lift:1470:1050",
+   "lift:1480:210",
+   "lift:1490:190",
+   "lift:1600:-3090",
+   "lift:1730:410",
+   "lift:1780:-40",
+   "lift:1810:-3280",
+   "lift:1860:-2100",
+   "lift:1870:-790",
+   "lift:1900:-430",
+   "lift:190:-4350",
+   "lift:1920:-560",
+   "lift:1940:-590",
+   "lift:1960:-630",
+   "lift:2010:-1110",
+   "lift:2050:-3710",
+   "lift:2070:-4220",
+   "lift:2080:-3540",
+   "lift:2110:-1180",
+   "lift:2110:-4250",
+   "lift:2120:260",
+   "lift:2130:-2010",
+   "lift:2240:-380",
+   "lift:2260:480",
+   "lift:2300:-2400",
+   "lift:2420:-260",
+   "lift:2620:-4680",
+   "lift:2620:370",
+   "lift:2700:90",
+   "lift:2740:-3210",
+   "lift:2770:-30",
+   "lift:2910:-1480",
+   "lift:2950:-1520",
+   "lift:3010:340",
+   "lift:3080:270",
+   "lift:3180:-1890",
+   "lift:3290:-5150",
+   "lift:330:1350",
+   "lift:3340:-5100",
+   "lift:3390:-2000",
+   "lift:3390:-3120",
+   "lift:340:1370",
+   "lift:340:5230",
+   "lift:3480:850",
+   "lift:350:2240",
+   "lift:3940:-3630",
+   "lift:450:1220",
+   "lift:500:1270",
+   "lift:520:5010",
+   "lift:660:810",
+   "lift:70:1840",
+   "lift:840:810",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8",
+   "s9",
+   "start:-1020:-4880",
+   "start:-2240:6490",
+   "start:-3090:-5890",
+   "start:-500:2190",
+   "start:1850:-3060",
+   "start:2510:460",
+   "start:530:1230"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mt. Yokote"
+   },
+   "draw": "eiger",
+   "text": "Mt. Yokote"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Mt. Kanayamasawa"
+   },
+   "draw": "schilthorn",
+   "text": "Mt. Kanayamasawa"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Mt. Terakoya-mine"
+   },
+   "draw": "wetterhorn",
+   "text": "Mt. Terakoya-mine"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Mt. Akaishi"
+   },
+   "draw": "tschuggen",
+   "text": "Mt. Akaishi"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Mt. Kasagatake"
+   },
+   "draw": "silver",
+   "text": "Mt. Kasagatake"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mt. Yokote",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mt. Yokote in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Shiga Kogen at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Shiga Kogen",
+   "x": -4482,
+   "z": -7313,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mt. Yokote",
+   "name": "Mt. Yokote",
+   "tall": 400
+  },
+  {
+   "id": "Mt. Kanayamasawa",
+   "name": "Mt. Kanayamasawa",
+   "tall": 400
+  },
+  {
+   "id": "Mt. Terakoya-mine",
+   "name": "Mt. Terakoya-mine",
+   "tall": 400
+  },
+  {
+   "id": "Mt. Akaishi",
+   "name": "Mt. Akaishi",
+   "tall": 400
+  },
+  {
+   "id": "Mt. Kasagatake",
+   "name": "Mt. Kasagatake",
+   "tall": 400
+  }
+ ]
+}
