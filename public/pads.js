@@ -1,6 +1,7 @@
 // Game pads. The left stick steers just as a thumb on the glass does, and the pad can press every button on the page as well, so
 // that nobody has to put it down. The title, the model and the game all use the same one.
 import { input, sent } from './input.js'
+import { KEYS } from './text.js'
 import { steer } from './touch.js'
 const DRIFT = 0.16 // a stick that nobody touches does not always come back to its middle
 
@@ -30,12 +31,13 @@ export function read({ axes, buttons, mapping }) {
 // What is written on the buttons. `act`, `flick` and `sprint` are the lowest one, the right one and the
 // left stick, short enough for a picture of it, which the lessons and the list of tricks name.
 export function labels(id = '') {
-  const [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] = /playstation|dualshock|dualsense|054c/i.test(id)
-    ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
-    : /nintendo|joy-con|pro controller|057e/i.test(id)
-      ? ['B', 'A', 'Y', 'X', 'L', 'R', KEYS.leftStick, KEYS.rightStick, '−', '+', 'ZL', 'ZR']
-      : ['A', 'B', 'X', 'Y', 'LB', 'RB', KEYS.leftStick, KEYS.rightStick, 'View', 'Menu', 'LT', 'RT']
-  return { a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, act: a, flick: b, sprint: l3 !== KEYS.leftStick ? l3 : b === 'A' ? 'L stick' : 'LS' }
+  const { up, down, left, right } = KEYS.cross,
+    [a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt] = /playstation|dualshock|dualsense|054c/i.test(id)
+      ? ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L3', 'R3', 'Share', 'Options', 'L2', 'R2']
+      : /nintendo|joy-con|pro controller|057e/i.test(id)
+        ? ['B', 'A', 'Y', 'X', 'L', 'R', KEYS.leftStick, KEYS.rightStick, '−', '+', 'ZL', 'ZR']
+        : ['A', 'B', 'X', 'Y', 'LB', 'RB', KEYS.leftStick, KEYS.rightStick, 'View', 'Menu', 'LT', 'RT']
+  return { a, b, x, y, lb, rb, l3, r3, view, menu, lt, rt, up, down, left, right, act: a, flick: b, sprint: l3 !== KEYS.leftStick ? l3 : b === 'A' ? 'L stick' : 'LS' }
 }
 // Which way a menu is moved: back for up and left, and on for down and right.
 export function way({ x, y, held }) {
@@ -82,7 +84,9 @@ export function toward(from, all, dx, dy) {
   return best
 }
 
-const KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' }
+// The cross is the same as the stick only where there is a list to choose from, or the helicopter to fly. Elsewhere it has the jobs in TABLE.
+const CROSS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' },
+  CROSSES = ['queue', 'fly']
 const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, zoom: 0, sprint: false }
 const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches
 // A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
@@ -219,7 +223,7 @@ function play(now, hit) {
     s = steer(now.x, now.y),
     time = performance.now()
   // One press makes you sprint until you no longer go on. A pad without that button does it with the edge of the stick.
-  if (!(s.forward || held.rt || held.up)) sprint = false
+  if (!(s.forward || held.rt)) sprint = false
   else if (held.l3) sprint = true // also when it went down just before the stick was pushed
   if (!now.known && s.forward && Math.hypot(now.x, now.y) > 0.97) rim ||= time
   else rim = 0
@@ -227,15 +231,15 @@ function play(now, hit) {
   if (held.rt) pad.forward = true
   if (held.lt || (held.b && mode === 'queue' && !input.has('leave'))) pad.back = true
   // A button stands for a code from the moment that it goes down until it comes up, whatever happens in between. So a bumper that was
-  // held at the take-off strikes no shape.
+  // held at the take-off grabs nothing if it has already done something on the snow. The other one has not, so whoever is early gets a grab.
   for (const k in held) {
-    if (hit(k)) {
-      const name = input.button(k, mode)
+    const name = input.button(k, mode)
+    if (hit(k) || (held[k] && !pressed[k] && name === 'grab')) {
       if (name === 'map') game.map()
       else if (name === 'menu') game.away()
       else if (name === 'flick') game.flick(Math.abs(now.x) > 0.2 ? -Math.sign(now.x) : 0)
       else {
-        const code = KEYS[k] || (name && sent(name))
+        const code = name ? sent(name) : CROSSES.includes(mode) && CROSS[k]
         if (code && name !== 'sprint') game.press((pressed[k] = code))
       }
     } else if (!held[k] && pressed[k]) {

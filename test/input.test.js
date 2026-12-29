@@ -86,9 +86,19 @@ test('beside rock a thumb can walk, and on foot the big button ends it', () => {
 })
 test('a button of the pad means another thing in the air', () => {
   for (const name of slots) input.add(name, { does() {} })
-  assert.deepEqual([input.button('rb', 'snow'), input.button('rb', 'air')], ['ball', 'shape'])
-  assert.deepEqual([input.button('b', 'snow'), input.button('b', 'air'), input.button('b', 'queue')], ['flick', 'grab', 'leave'])
+  assert.deepEqual([input.button('rb', 'snow'), input.button('rb', 'air')], ['ball', 'grab'])
+  assert.deepEqual([input.button('lb', 'snow'), input.button('lb', 'air')], ['', 'grab'], 'a bumper that is pressed too early does no harm')
+  assert.deepEqual([input.button('b', 'snow'), input.button('b', 'air'), input.button('b', 'queue')], ['flick', 'shape', 'leave'])
   assert.deepEqual([input.button('x', 'snow'), input.button('x', 'air'), input.button('x', 'ride')], ['use', 'crouch', 'skip'])
+})
+test('the cross has what you do between runs', () => {
+  for (const name of slots) input.add(name, { does() {} })
+  const cross = (mode) => ['up', 'down', 'left', 'right'].map((b) => input.button(b, mode))
+  assert.deepEqual(cross('snow'), ['photo', 'mark', 'retry', 'walk'])
+  assert.deepEqual(cross('foot'), ['photo', 'mark', 'retry', 'walk'])
+  assert.deepEqual(cross('queue'), ['', '', '', ''], 'where it chooses a station')
+  input.names = labels('Xbox Wireless Controller')
+  assert.equal(input.words('Press <b>G</b> or <b>X</b>', 'pad', 'snow'), 'Press <b>D-pad left</b> or <b>D-pad right</b>')
 })
 test('whoever takes all of the controls gets everything that is pressed', () => {
   const got = []
