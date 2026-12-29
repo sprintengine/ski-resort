@@ -165,7 +165,8 @@ function piece(key, { H: heights, trees }) {
         beyond[id] = d - w
         if (M[id] > 100) continue
         street[id] = 255 * paved(w, d)
-        lane[id] = half((((a - u) * (by[2] - z) - (b - v) * (by[0] - x)) * CELL) / l)
+        // It stops at the edge, or the trodden snow beside a road would have the ridges of a run.
+        lane[id] = half(clamp((((a - u) * (by[2] - z) - (b - v) * (by[0] - x)) * CELL) / l, -w, w))
       }
   })
   // So is the snow in and round a station, and where people wait. There are no ruts in it, so it is written down as far from the middle.

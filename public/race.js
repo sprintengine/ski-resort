@@ -1,11 +1,14 @@
-// Timed runs as the player meets them: the sign, three, two, one, the clock, the gates, the finish and the ghost. course.js knows the
-// rules and gates.js has what stands on the snow. The clock counts the time in which the skier moves, so a pause costs nothing.
-import { clockOf, gap, newRun, track } from './course.js'
+// Timed runs and trick runs as the player meets them: the sign, three, two, one, the clock or the points, the gates, the finish and the
+// ghost. course.js knows the rules of a run, goals.js the goals and the points, and gates.js has what
+// stands on the snow. The clock counts the time in which the skier moves, so a pause costs nothing.
+import { clockOf, gap, KM, newRun, track } from './course.js'
 import { VERSION } from './courses.js'
 import * as ghosts from './ghost.js'
+import { goalsOf, keepClean, target, tricksOf } from './goals.js'
 import { settings } from './settings.js'
 import { ticked } from './sound.js'
-import { ACTIONS, fill, RACE } from './text.js'
+import { talk } from './talk.js'
+import { ACTIONS, fill, RACE, TRICK_RUN } from './text.js'
 import { use } from './use.js'
 
 const BACK = 3, // metres before the first gate, where you wait
@@ -15,6 +18,7 @@ const BACK = 3, // metres before the first gate, where you wait
   AWAY = 60 // metres from the start, after which nobody is starting any more
 // Why a run ended before the finish, by the words of course.js.
 const WHY = ['gate', 'lost', 'still', 'slow', 'gone']
+const points = (n) => Math.round(n).toLocaleString('en')
 const $ = (q) => document.querySelector(q)
 const smooth = (t) => t * t * (3 - 2 * t)
 // The page only has to lay itself out again when a word has changed.
@@ -24,6 +28,8 @@ const write = (el, text) => el.textContent !== text && (el.textContent = text)
 //   me          the skier            records   see records.js
 //   go(x, z, yaw)  brings the skier to a place, in the dark if it is far. A promise, which is false when it did not work
 //   busy()      whether something else has the skier, such as a lift
+//   doneOn(course)  the best time and whether it was skied without a fall, for goals.js
+//   onTrick(f)  hears of every trick, see score.js
 //   puff()      snow in the air      told(text)  a line at the bottom of the screen
 export function racing(area, courses, stage, game) {
   const { me, records } = game,
@@ -31,9 +37,14 @@ export function racing(area, courses, stage, game) {
     [title, time, note] = bar.children,
     grand = $('#grand'),
     card = $('#result'),
-    id = (course) => `run:${course.id}`,
+    id = (course, how = mode) => `${how}:${course.id}`,
     ghostName = (course) => `${area}/${course.id}`
-  let run = null, // from the countdown until the finish
+  let mode = 'run', // or 'tricks'. It stays for whoever starts over
+    did = null, // the tricks of a trick run
+    down = false, // whether they are lying in the snow
+    falls = 0,
+    ends = null, // the time of somebody who is still in the air behind the finish of a trick run
+    run = null, // from the countdown until the finish
     wait = 0, // seconds that are left of the glide and the countdown
     glide = null,
     before = null, // the best run up to now, with its splits
@@ -50,8 +61,8 @@ export function racing(area, courses, stage, game) {
     const offer = {
       label: ACTIONS.raceButton,
       words: fill(course.name.includes(' to ') ? ACTIONS.raceFrom : ACTIONS.race, { run: course.name }),
-      when: () => !run && !going && !(last && until > performance.now()),
-      act: () => ready(course),
+      when: () => !run && !going && !talk.on && !(last && until > performance.now()),
+      act: () => choose(course),
     }
     const [[x, z]] = course.gates
     use.offer(`course ${course.id}`, { ...offer, x: course.sign[0], z: course.sign[1], r: 13 })
@@ -61,19 +72,38 @@ export function racing(area, courses, stage, game) {
   use.offer('course again', {
     ...{ r: Infinity, fast: Infinity, rank: 5, label: ACTIONS.againButton, words: ACTIONS.again },
     when: () => !run && !going && !!last && until > performance.now(),
-    act: () => last && ready(last),
+    act: () => last && ready(last, mode),
   })
 
   const hush = () => {
     card.hidden = true
     grand.className = ''
   }
+  // The card at the sign: what there is to do on this run, and the goals.
+  async function choose(course) {
+    const done = game.doneOn(course),
+      most = records.best(id(course, 'tricks'))?.v,
+      text = [
+        fill(RACE.about, { long: KM(course.long), drop: course.drop }),
+        done.best && fill(RACE.aboutBest, { time: clockOf(done.best) }),
+        most && fill(RACE.aboutTricks, { points: points(most) }),
+      ],
+      choices = [
+        ['run', RACE.timed],
+        ['tricks', RACE.tricks],
+        ['', RACE.notNow],
+      ],
+      how = await talk({ name: course.name, text: text.filter(Boolean).join(' '), list: goalsOf(course, done), choices })
+    // With friends the mountain goes on meanwhile, and something else may have taken them.
+    if (how && !run && !going && !game.busy()) ready(course, how)
+  }
   // Brings the skier to the start and begins to count.
-  async function ready(course) {
+  async function ready(course, how) {
     const [x, z, yaw] = course.gates[0],
       [X, Z] = [x - Math.sin(yaw) * BACK, z - Math.cos(yaw) * BACK]
     hush()
     last = null
+    mode = how
     if (Math.hypot(me.p.x - X, me.p.z - Z) > 40 || game.busy()) {
       going = true
       const there = await game.go(X, Z, yaw).catch(() => false)
@@ -88,18 +118,22 @@ export function racing(area, courses, stage, game) {
     wait = COUNT + (glide ? GLIDE : 0)
     before = records.best(id(course))
     tape = ghosts.recorder(course.gates[0])
-    const data = before && ghosts.find(ghostName(course), VERSION, before.v)
+    did = mode === 'tricks' ? tricksOf() : null
+    down = false
+    falls = 0
+    ends = null
+    const data = !did && before && ghosts.find(ghostName(course), VERSION, before.v)
     shade = data && ghosts.player(course.gates[0], data)
     rode = before?.m?.kind || 'ski'
-    said = 0
+    said = did ? 5 : 0 // long enough to read how it goes
     written = -1
     me.v.set(0, 0, 0)
     stage.flags(course, 0)
     write(title, course.name)
     bar.className = course.colour
-    write(time, '0.0')
+    write(time, did ? '0' : '0.0')
     note.className = ''
-    write(note, before ? fill(RACE.best, { time: clockOf(before.v) }) : RACE.noBest)
+    write(note, did ? TRICK_RUN.how : before ? fill(RACE.best, { time: clockOf(before.v) }) : RACE.noBest)
     bar.hidden = false
     count()
   }
@@ -152,6 +186,28 @@ export function racing(area, courses, stage, game) {
     until = performance.now() + AGAIN * 1000
     game.told(RACE[why])
   }
+  // Something that stays beside the clock for a moment.
+  function flash(text, good) {
+    said = run.t + 3
+    note.className = good ? 'split ahead' : 'split behind'
+    write(note, text)
+  }
+  game.onTrick(({ landed, made, name }) => {
+    if (!did || !run?.next || !landed) return
+    const often = did.often(name),
+      got = did.land(made, name)
+    said = 0 // what there is to lose now matters more than what was kept
+    if (often) flash(fill(TRICK_RUN.again, { points: points(got) }), false)
+  })
+  function fell() {
+    falls++
+    const lost = did?.fall()
+    if (lost) flash(fill(TRICK_RUN.lost, { points: points(lost) }), false)
+  }
+  function bank() {
+    const got = did.bank()
+    if (got) flash(fill(TRICK_RUN.kept, { points: points(got) }), true)
+  }
   function split(i, t) {
     const old = before?.m?.splits?.[i]
     said = run.t + 3
@@ -164,8 +220,16 @@ export function racing(area, courses, stage, game) {
   }
   function finish(t) {
     const { course, splits } = run,
-      { best, was } = records.done(id(course), t, { more: { splits, kind: me.kind } })
-    if (best && !ghosts.keep(ghostName(course), VERSION, t, tape.done())) console.warn('There is no room for a ghost')
+      had = goalsOf(course, game.doneOn(course)),
+      sum = did?.safe,
+      // Nobody is told of a trick run without a point.
+      { best, was } = did
+        ? sum
+          ? records.done(id(course), sum)
+          : { best: false }
+        : records.done(id(course), t, { more: { splits, kind: me.kind } })
+    if (!did && !falls) keepClean(area, course)
+    if (!did && best && !ghosts.keep(ghostName(course), VERSION, t, tape.done())) console.warn('There is no room for a ghost')
     run = null
     counted = 0
     bar.hidden = true
@@ -175,12 +239,26 @@ export function racing(area, courses, stage, game) {
     stage.sign(course)
     game.puff()
     game.finished(best)
-    const [name, big, line, list, place] = card.children
+    const [name, big, line, list, goals, place] = card.children
     write(name, course.name)
-    write(big, clockOf(t))
+    write(big, did ? fill(TRICK_RUN.points, { points: points(sum) }) : clockOf(t))
+    card.className = did ? 'tricks' : ''
     line.className = best ? 'ahead' : 'behind'
-    write(line, was === undefined ? RACE.first : fill(best ? RACE.newBest : RACE.behind, { time: clockOf(Math.abs(was - t)) }))
-    list.replaceChildren(
+    if (!did) write(line, was === undefined ? RACE.first : fill(best ? RACE.newBest : RACE.behind, { time: clockOf(Math.abs(was - t)) }))
+    else if (!sum) write(line, TRICK_RUN.none)
+    else if (was === undefined) write(line, TRICK_RUN.first)
+    else write(line, was === sum ? TRICK_RUN.same : fill(best ? TRICK_RUN.newBest : TRICK_RUN.behind, { points: points(Math.abs(sum - was)) }))
+    // Every goal, with a mark on what was only reached now.
+    goals.replaceChildren(
+      ...(did ? [] : goalsOf(course, game.doneOn(course))).map(({ text, done }, i) =>
+        Object.assign(document.createElement('li'), { textContent: text, className: done ? (had[i].done ? 'done' : 'done new') : '' }),
+      ),
+    )
+    if (did)
+      list.replaceChildren(
+        ...did.best(3).map((o) => Object.assign(document.createElement('li'), { textContent: `${o.name} ${points(o.points)}` })),
+      )
+    else list.replaceChildren(
       ...splits.map((s, i) => {
         const li = document.createElement('li'),
           old = before?.m?.splits?.[i]
@@ -215,20 +293,34 @@ export function racing(area, courses, stage, game) {
     },
     hold,
     // After every step of the skier, or of whoever has fallen: `from` and `to` are [x, z].
-    step(dt, from, to) {
+    // `off` is whether they are lying in the snow.
+    step(dt, from, to, off = false) {
       if (!run || wait > 0) return
+      if (off && !down && run.next) fell()
+      down = off
+      if (ends !== null) {
+        if (me.air && !off) return
+        did.bank()
+        return finish(ends)
+      }
       const { course, next } = run
       if (!next) {
         const [x, z] = course.gates[0]
         if (Math.hypot(to[0] - x, to[1] - z) > AWAY) return over('start')
       }
       const e = track(run, dt, from, to)
-      if (run.next) tape.add(run.t, me.p, me.yaw)
+      if (run.next && !did) tape.add(run.t, me.p, me.yaw)
       if (!e) return
       if (e.over) return over(e.over)
-      if (e.finish) return finish(e.finish)
+      if (did && !e.start) bank()
+      if (e.finish) {
+        if (!did || !me.air || off) return finish(e.finish)
+        // A trick that was begun before the finish still counts.
+        ends = e.finish
+        return
+      }
       stage.flags(course, run.next)
-      if (Number.isInteger(e.split)) split(e.split, run.splits[e.split])
+      if (!did && Number.isInteger(e.split)) split(e.split, run.splits[e.split])
     },
     // The game has stood still for so many milliseconds.
     later: (gone) => void (until += gone),
@@ -243,13 +335,17 @@ export function racing(area, courses, stage, game) {
     // Called for every frame.
     show() {
       if (!run?.next) return
-      const n = Math.floor(run.t * 10)
+      const n = Math.floor(run.t * 10),
+        { course, next, t } = run
       if (n === written) return
       written = n
-      write(time, clockOf(run.t, 1))
-      if (run.t < said) return
-      note.className = ''
-      write(note, `Gate ${run.next} of ${run.course.gates.length - 1}`)
+      write(time, did ? points(did.safe) : clockOf(t, 1))
+      if (t < said) return
+      note.className = did?.open ? 'open' : ''
+      if (did?.open) return write(note, fill(TRICK_RUN.open, { points: points(did.open) }))
+      const all = course.gates.length - 1,
+        beat = did ? 0 : target(course, before?.v, t)
+      write(note, fill(beat ? RACE.gatesTo : RACE.gates, { n: Math.min(next, all), all, time: beat && clockOf(beat, 0) }))
     },
     // Where the ghost is now, for whoever draws the people.
     ghost() {
