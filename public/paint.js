@@ -74,9 +74,9 @@ export const LOOKS = [
   },
 ]
 // A place that is bigger than the ground kept ready has its ground in fields that wrap round, and a coarse map beyond them.
-const AREA = area(),
-  WRAPS = !!AREA.data,
-  EDGE = HALF - 64,
+const AREA = area()
+export const WRAPS = !!AREA.data
+const EDGE = HALF - 64,
   f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`),
   // Where a place lies in the fields, counted in heights.
   GRID = WRAPS ? (p) => `(${p}*${1 / CELL}+vec2(${-AREA.west / CELL}.,${-AREA.north / CELL}.))` : (p) => `(${p}+${HALF}.)`,
@@ -162,6 +162,7 @@ export const U = {
   wornF: { value: 0 },
   freeze: { value: 0.5 }, // see conditions.js
   thaw: { value: 1.35 },
+  combed: { value: 1 }, // less than 1 while new snow lies on the ridges of the groomer
   ...Object.fromEntries(
     [0, 1].flatMap((n) => [
       ['fH' + n, { value: null }],
@@ -247,8 +248,8 @@ float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1
 vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS,vec3(st0(p),0.),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS,vec3(st1(p),1.),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
 `
 // The snow of a road is trodden and a little dirty, with two ruts along the middle and a bright bank on either side.
-const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*4.2,bank=road*(1.-road)*4.;
-  float seen=smoothstep(40.,160.,gone);c=mix(c,mix(c*mix(vec3(.68,.77,.93),vec3(.5,.6,.83),seen),c_shade,.18+.12*seen),road*(.72+.28*nz.w));c=mix(c,mix(c_deep,c_shade,.55+.3*l),road*.34*exp(-rut*rut)*smoothstep(110.,40.,gone));c=mix(c,c*vec3(.86,.77,.7),road*.5*smoothstep(.56,.7,nz.z+touch*.2));c=mix(c,c_lit,.4*bank*l);}icy=smoothstep(.3,.7,k.b+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.b);`
+const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*3.4,bank=road*(1.-road)*4.;
+  float seen=smoothstep(40.,160.,gone);c=mix(c,mix(c*mix(vec3(.68,.77,.93),vec3(.5,.6,.83),seen),c_shade,.18+.12*seen),road*(.72+.28*nz.w));c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(.96,.965,1.03),.45*road);c=mix(c,mix(c_deep,c_shade,.55+.3*l),road*.5*exp(-rut*rut)*smoothstep(110.,40.,gone));c=mix(c,c*vec3(.86,.77,.7),road*.5*smoothstep(.56,.7,nz.z+touch*.2));c=mix(c,c_lit,.4*bank*l);}icy=smoothstep(.3,.7,k.b+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.b);`
 // Slush: snow that is half water. It is grey and has no sparkle, and the water stands in its hollows and shows a little of the sky. `map` is
 // where it freezes.
 const SLUSH = (map) => `float mush=thaw<1.3?smoothstep(.3,.7,${map}+.5-thaw+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,${map}):0.;if(mush>0.){vec4 lump=textureLod(nT,p/23.,${WRAPS ? 'max(0.,faint+2.4)' : '0.'});float pool=smoothstep(.5,.68,lump.z+touch*.25);
@@ -816,14 +817,23 @@ const COAT = {
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneMinusSrcAlphaFactor,
 }
-const CLOSE = `uniform sampler2D worn1;uniform vec4 wornAt1;uniform float wornF;varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
+// Nobody grooms a road. Tyres have pressed two smooth ruts into it, with the fine lines of their tread, and beside them it is lumpy and full of
+// footprints: in every square there is the print of a boot, or none.
+const PAVED = `paved=smoothstep(.1,.5,textureLod(trk,st,0.).a*nearby(p));if(paved>0.&&d<50.){float across=textureLod(lane,st,0.).r,rut=(abs(across)-.78)*3.6,tyre=exp(-rut*rut)*step(abs(across),4.),wide=fwidth(across);
+  m=mix(m,m*.35+(texture2D(nT,p/2.3+.13).xy-.5)*.5*(1.-tyre),paved);if(tyre>.05&&wide<.03)m+=normalize(p.yx-cameraPosition.zx+.01)*sin(across*70.)*.16*tyre*paved*smoothstep(.03,.012,wide);
+  for(int i=0;i<2;i++){vec2 q=p/.62+float(i)*vec2(.5,.37),o=floor(q);vec4 r=h4(o+float(i)*57.);if(r.w<.45)continue;q=(fract(q)-.35-.3*r.xy)*.62;float a=r.z*6.2832;vec2 e=vec2(cos(a),sin(a));q=vec2(dot(q,e),dot(q,vec2(-e.y,e.x)))/vec2(.15,.055);float k=dot(q,q);
+   if(k<2.6)m+=(e*q.x/.15*.06+vec2(-e.y,e.x)*q.y/.055*.06)*exp(-k*k)*k*.9*(1.-tyre)*paved*smoothstep(26.,12.,d);}}`
+const CLOSE = `uniform sampler2D worn1;uniform vec4 wornAt1;uniform float wornF,combed;varying vec3 w;void main(){vec2 p=w.xz;float d=distance(w,cameraPosition);if(d>78.){gl_FragColor=vec4(0.);return;}float px=length(fwidth(p));${WRAPS ? 'faint=log2(max(.06,px));' : ''}
  // Beyond 50 m nobody can see the grain of the snow, but only stone, which is steep.
  vec2 st=${UV('p')};vec4 b=texture2D(bT,st);vec2 fall=(b.xy*255.-128.)/127.;if(d>50.&&dot(fall,fall)<.25){gl_FragColor=vec4(0.);return;}
  vec4 g=laid(p,b,mix(texture(shades,vec3(st,0.)).r,texture(shades,vec3(st,1.)).r,shMix),log2(max(.06,px)));float off=1.-g.w;
  vec2 m=(texture2D(nT,p/13.).xy-.5)*mix(.12,.75,off)+(texture2D(nT,p.yx/3.1+.37).xy-.5)*mix(.14,.6,off);
+ // Many skis leave the snow of a run loose, in low heaps.
+ float trod=wornF*step(.001,wornAt1.z)*textureLod(worn1,(p-wornAt1.xy)*wornAt1.z+.5,1.).g*smoothstep(.7,.95,g.w);m+=(texture2D(nT,p/5.3+.71).xy-.5)*.55*trod+(texture2D(nT,p.yx/1.7).xy-.5)*.3*trod;
+ float paved=0.;${WRAPS ? PAVED : ''}
  // The ridges of the groomer, for as long as they are wider than a dot.
  if(g.w>.7){float at=textureLod(lane,st,0.).r,ph=at/.125,wide=fwidth(ph);if(wide<.55){vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-at;x*=${f1(1 / CELL)};float sure=length(x);x/=max(sure,.01);
-  float K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))${WRAPS ? '' : '*(1.-.75*smoothstep(.3,.8,textureLod(trk,st,1.).g))'}*(1.-.8*wornF*textureLod(worn1,(p-wornAt1.xy)*wornAt1.z+.5,1.).g*step(.001,wornAt1.z));m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}}
+  float K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))*(1.-smoothstep(.2,.55,wide))${WRAPS ? '' : '*(1.-.75*smoothstep(.3,.8,textureLod(trk,st,1.).g))'}*(1.-.8*trod)*combed*(1.-paved);m+=x*sin(ph*6.2832)*.5*K*(.6+.8*texture2D(nT,p/29.).z);}}
  vec3 n=up3(g.xy),n1=normalize(n+vec3(m.x,0.,m.y));float by=dot(n1,sun)-dot(n,sun),l=g.z;by=mix((n1.y-n.y)*1.2+by*.35,by,l)*smoothstep(50.,26.,d);
  float dark=clamp(-by*1.5,0.,.6),light=clamp(by*1.3,0.,.5)*(.35+.65*l);float f=lamplight(p);
 #ifdef RELIEF
@@ -840,7 +850,7 @@ vec4 frost=textureLod(trk,st,0.);
  if(thaw<1.3)clear*=1.-.85*smoothstep(.3,.7,frost.${WRAPS ? 'b*nearby(p)' : 'a'}+.5-thaw)*smoothstep(.03,.15,frost.${WRAPS ? 'b' : 'a'});dark*=clear;light*=clear;
  vec4 o=vec4(mix(mix(c_deep,c_shade,.45+.4*l),vec3(.62,.53,.64),f)*dark+mix(mix(c_shade,c_lit*1.02,l),vec3(1.,.97,.88),f)*light,dark+light);
  // Glints. Their grains get bigger further away, and none are left where one size takes over from the next, so that they do not all change there.
- float far=smoothstep(34.,12.,d)*clear;if(far*l>0.){float step_=max(0.,log2(px*1.6/.014)),part=fract(step_),cell=.014*exp2(floor(step_)),calm=step_>0.?smoothstep(0.,.2,part)*smoothstep(1.,.8,part):1.;vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
+ float far=smoothstep(34.,12.,d)*clear*(1.-.8*paved);if(far*l>0.){float step_=max(0.,log2(px*1.6/.014)),part=fract(step_),cell=.014*exp2(floor(step_)),calm=step_>0.?smoothstep(0.,.2,part)*smoothstep(1.,.8,part):1.;vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
   float hit=smoothstep(.93,.99,dot(reflect(v,normalize(n1+(h.xyz-.5)*1.7)),sun))*smoothstep(.6,.85,n.y)*smoothstep(1.3,.5,length(inverse(mat2(dFdx(p),dFdy(p)))*(fract(q)-.5)*cell))*step(.6,h.w);o.rgb+=c_lit*hit*calm*far*l*.6;}
  float r=dot(g.xy,g.xy)*off>.27?bare(g.xy,textureLod(nT,p/431.,0.).w)*off:0.;if(r>0.){float rough,shelf;vec3 k=stone(w,n,g.z,rough,shelf);k=mix(k,mix(mix(c_deep,c_shade,.85),c_lit,l*smoothstep(-.1,.4,dot(n,sun))),smoothstep(.3,.5,shelf));float a=smoothstep(.35,.65,r*(1.-lying(face(p,g.xy),rough*.22))+rough*.25)*step(.001,r)*min(1.,r*4.);o=mix(o,vec4(k,1.),a*smoothstep(76.,45.,d));}
  gl_FragColor=vec4(o.rgb,o.a);}`
@@ -2091,7 +2101,7 @@ export function tracks(scene, max, order) {
    float up=max(0.,bank(q,s,.5))*smoothstep(60.,25.,vz)*smoothstep(.9,.3,px/s.z)*exp(-age*.25);gl_Position=place(vec3(w.x,hgt(w)+.012+up,w.y),vec2(0.),.03+.002*vz+.04/(1.+age*.1));}`,
       COMMON +
         `varying vec2 w,r,run;varying vec4 s;varying float q,on,lit,vz;${BANK}
-   void main(){px=length(vec2(dFdx(q),dFdy(q)));float wide=s.y-s.x,close=smoothstep(60.,8.,vz),soft=smoothstep(.04,.11,s.z),skid=smoothstep(.12,.5,wide);
+   void main(){px=length(vec2(dFdx(q),dFdy(q)));float wide=s.y-s.x,close=smoothstep(60.,8.,vz),soft=smoothstep(.04,.11,s.z),plain=mix(.5,1.,smoothstep(.003,.024,s.z)),skid=smoothstep(.12,.5,wide);
    // Snow that has been pushed aside lies in lumps, and what has slid over it leaves streaks along the way.
    float n=mix(.5,vn(w*3.6)*.55+vn(w*13.)*.45,close),streak=mix(.5,vn(vec2(run.y*42.,run.x*1.7))*.6+vn(vec2(run.y*95.,run.x*3.))*.4,close*skid);
    float e=max(.01,px*.6),h=bank(q,s,n),dh=(bank(q+e,s,n)-bank(q-e,s,n))/(2.*e)+(streak-.5)*.4*skid,to=dot(r,sun.xz),tilt=to*dh;
@@ -2099,9 +2109,9 @@ export function tracks(scene, max, order) {
    float steep=max(.12,sun.y)/max(.05,abs(to)),reach=min(1.9*s.z/steep,.6),dark=0.;for(int i=1;i<5;i++){float t=reach*float(i)*.25;dark=max(dark,bank(q+sign(to)*t,s,.5)-h-t*steep);}dark=smoothstep(0.,.35*s.z,dark)*lit;
    float fine=smoothstep(3.,8.,wide/px),lo=smoothstep(0.,-mix(1.,.7,fine)*s.z,h),hi=smoothstep(.06*s.z,mix(.8,.42,fine)*s.z,h),sun1=clamp(lit*(1.-dark),0.,1.);
    vec3 blue=mix(c_deep,c_shade,.4+.4*n),low=mix(blue,c_lit,clamp(sun1*(mix(.52,.3,soft)-tilt*.9+(streak-.5)*.7*skid),0.,1.)),up=mix(mix(c_deep,c_shade,.85),c_lit,clamp(sun1*(.88-tilt*1.1+(n-.5)*.3),0.,1.));up=mix(up,c_warm,.15*sun1*n);low=mix(low,c_deep,dark*.45*soft);
-   float side=clamp(abs(tilt)*.9,0.,.6)*(1.-lo)*(1.-hi),a=max(max(lo*mix(.62,.9,soft),hi*mix(.8,.95,soft)),max(side,dark*.7*soft));
+   float side=clamp(abs(tilt)*.9,0.,.6)*(1.-lo)*(1.-hi),a=max(max(lo*mix(.62,.9,soft),hi*mix(.8,.95,soft)),max(side,dark*.7*soft))*plain;
    // Far away the bands are thinner than a dot of the screen, and only their tone is left.
-   float thin=smoothstep(5.,2.2,wide/px);a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft),thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
+   float thin=smoothstep(5.,2.2,wide/px);a=mix(a,min(.6,2.2*wide/max(px*1.3,s.y))*mix(.5,.8,soft)*plain,thin);vec3 c=mix(mix(low,up,clamp(hi+side*(1.-lo),0.,1.)),blue,thin);
    a*=on*smoothstep(1.,.86,abs(q)/max(s.y+.1+.16*wide+1.05*s.z,1.3*px));if(a<.01)discard;gl_FragColor=vec4(fogc(c,vec3(w.x,cameraPosition.y,w.y)),a);}`,
       { u: { now, ring }, p: { transparent: true } },
     ),
@@ -2228,7 +2238,8 @@ export function grooves(scene, pts, seat) {
 
 // Snow that a machine has just combed, as strips over the painted ground. Each strip is a list of { x, z, yaw, t }, and only what was
 // combed by the second `gone` of the machine's work is there. It is the colour of the ground below, without the tracks in it, and
-// with ridges along it, which get wider far away, so that they can still be seen. `fresh` goes to 0 as the strips wear off.
+// with ridges along it, which get wider far away, so that they can still be seen. `fresh` goes to 0 as the strips wear off, and new snow
+// covers them.
 export function combed(scene, strips, wide) {
   const at = [],
     ix = [],
@@ -2251,10 +2262,10 @@ export function combed(scene, strips, wide) {
     mat(
       `attribute vec3 how;varying vec3 w,h;varying float q;void main(){q=position.z;h=how;w=vec3(position.x,hgt(position.xy),position.y);float vz=-(viewMatrix*vec4(w,1.)).z;gl_Position=place(w+vec3(0.,.012,0.),vec2(0.),.05+.006*max(0.,vz));}`,
       COMMON +
-        `uniform float gone,fresh;varying vec3 w,h;varying float q;
+        `uniform float gone,fresh,combed;varying vec3 w,h;varying float q;
    // How high the ridges stand, and how steep they are, for a dot of the screen that is px metres wide.
    vec2 ridges(float px){float m=max(0.,log2(px/.045)),f=smoothstep(.2,.8,fract(m)),p=.2*exp2(floor(m)),a=6.2832*q/p,b=a*.5;return mix(vec2(cos(a),sin(a)),vec2(cos(b),sin(b)),f)*smoothstep(3.4,1.6,m);}
-   void main(){if(h.y>gone)discard;float d=distance(w,cameraPosition),side=${(wide / 2).toFixed(2)}-abs(q),px=fwidth(q),there=fresh*smoothstep(1.,6.,h.x+4.*vn(vec2(q*3.,h.x*.5)))*smoothstep(0.,max(.22,px),side)*smoothstep(900.,600.,d);if(there<.01)discard;
+   void main(){if(h.y>gone)discard;float d=distance(w,cameraPosition),side=${(wide / 2).toFixed(2)}-abs(q),px=fwidth(q),there=fresh*combed*(1.-smoothstep(11.,13.,trkH)*step(trkH,16.7))*smoothstep(1.,6.,h.x+4.*vn(vec2(q*3.,h.x*.5)))*smoothstep(0.,max(.22,px),side)*smoothstep(900.,600.,d);if(there<.01)discard;
    vec2 st=${UV('w.xz')};float l=log2(max(.06,length(fwidth(w.xz))));${WRAPS ? 'faint=l;above=w.y;' : ''}vec4 gd=laid(w.xz,texture2D(bT,st),mix(texture(shades,vec3(st,0.)).r,texture(shades,vec3(st,1.)).r,shMix),l);
    vec3 c=snow(w.xz,gd);vec2 r=ridges(px);float n=vn(vec2(h.x*.7,q*7.)),lit=gd.z,tilt=dot(vec2(cos(h.z),-sin(h.z)),normalize(sun.xz))*r.y;
    c=mix(c,mix(c_deep,c_shade,.45+.4*lit),clamp(-r.x*.75-tilt*.5,0.,1.)*(.3+.3*n));c=mix(c,c_lit,clamp(r.x*.6+tilt*.6,0.,1.)*(.1+.25*lit)*(.5+n));

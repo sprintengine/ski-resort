@@ -196,7 +196,7 @@ Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. 
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
 over the boards between the crosses, or under a bridge.
 
-Everybody leaves tracks: thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
+Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and deep trenches in powder.
 Your own stay longest.
 
 The runs are smooth in the morning and get more tracks all day, most of all where people come to a lift and set off from it. New ones only come
@@ -595,7 +595,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
-- `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and
+- `public/conditions.js` says from that clock how fresh and how frozen the snow is, how much the runs have been skied and how deep a ski sinks into them, `public/glaze.js` where it can freeze, and
   `public/frost.js` whether a place is ice now. The painter and `public/ski.js` go by the same map, so what looks like ice is ice.
 - `public/music.js` chooses the songs for the time of day, which take turns. `tools/song.js` gets a new one ready for it.
 - `public/wardrobe.js` is the screen where you choose your rider, and `public/mirror.js` draws the picture on it. They also work on the

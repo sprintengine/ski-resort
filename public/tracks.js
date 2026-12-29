@@ -14,7 +14,8 @@ const GAP = 5 // metres. Two spots that are further apart than this have nothing
 //   plough   how much of a snowplough it is, from 0 to 1
 //   edge     how much they lean into a turn, from -1 to 1, and positive to the left
 //   deep     0 on a groomed run and 1 in powder
-export function mark(kind, x, z, dx, dz, { slide = 0, plough = 0, edge = 0, deep = 0 }) {
+//   firm     how deep a groomed run gives way today, in metres, see `gives` in conditions.js
+export function mark(kind, x, z, dx, dz, { slide = 0, plough = 0, edge = 0, deep = 0, firm = 0.01 }) {
   const l = hypot(dx, dz)
   if (!l) [dx, dz] = [0, 1]
   else [dx, dz] = [dx / l, dz / l]
@@ -33,7 +34,7 @@ export function mark(kind, x, z, dx, dz, { slide = 0, plough = 0, edge = 0, deep
   }
   // The snow goes to the outside of the turn, and to the side that they slide to.
   const lop = -clamp(Math.sin(slide) * 3 || edge, -1, 1) * 0.8,
-    depth = mix(0.022, 0.15, deep) * (1 + 0.5 * Math.min(1, k * 2 + plough * 0.5))
+    depth = mix(firm, 0.15, deep) * (1 + 0.5 * Math.min(1, k * 2 + plough * 0.5))
   return [x, z, inner, outer, dz, -dx, depth, plough ? lop * 0.3 : lop]
 }
 // The track of one person, which is kept with them. `piece` is how many metres lie between two spots. `put` gets each piece, with the number
