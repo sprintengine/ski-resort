@@ -169,7 +169,7 @@ export function flags(line) {
   let gone = Infinity,
     bent = 0,
     n = 0
-  for (let i = line.pts.length - 4; i > 3; i--) {
+  for (let i = line.pts.length - 10; i > 3; i--) {
     const p = line.pts[i],
       q = line.pts[i + 1]
     gone += STEP

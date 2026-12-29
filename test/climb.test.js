@@ -78,7 +78,7 @@ test('every arm of a post has words, and points to where it says', () => {
 })
 test('flags show the way from the top to the base camp, and from each of them one is near the next', () => {
   const all = flags(line)
-  assert.ok(line.long - all[0].s < 40 && all.at(-1).s < 40)
+  assert.ok(line.long - all[0].s < 60 && all.at(-1).s < 40)
   for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].s - all[i].s < 64, `${all[i].s}`)
   for (const f of all) assert.ok(Math.min(...line.pts.filter((p) => abs(p.s - f.s) < 30).map((p) => hypot(p.x - f.x, p.z - f.z))) > 1.5, 'nobody walks into one')
 })

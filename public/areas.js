@@ -231,7 +231,7 @@ export const AREAS = [
       { name: 'Pumori', x: -5474, z: -3469 },
     ],
     starts: [
-      { id: 'everest', name: 'Mount Everest', x: 4183.5, z: -443, yaw: -0.6 },
+      { id: 'everest', name: 'Mount Everest', x: 4182.3, z: -454.5, yaw: -0.36 },
       { id: 'southcol', name: 'South Col', x: 4830, z: 1141, yaw: 2.55 },
       { id: 'lhotse', name: 'Lhotse', x: 4878, z: 2536, yaw: -0.59 },
       { id: 'camp2', name: 'Camp II', x: 1763, z: 566, yaw: -1.62 },

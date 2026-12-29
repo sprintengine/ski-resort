@@ -3771,10 +3771,10 @@ function frame(now) {
     const [over, name, under] = deeds.deed(top) ? TOPPED.first : TOPPED.again
     trek.tell.show({ size: 'full', over, name, under, colour: [196, 42, 30] })
   }
-  const passed = !TEST && !top && playing && !(doll || heli.on || rides?.on) && waymarks?.passes(body)
-  if (passed) {
-    const [name, under] = PLACES[passed]
-    trek.tell.show(passed === 'astray' ? { size: 'full', over: ASTRAY[0], name: ASTRAY[1], under: ASTRAY[2], colour: [196, 42, 30] } : { size: 'half', over: 'Mount Everest', name, under, colour: [35, 80, 168] })
+  const famous = !TEST && !top && playing && !(doll || heli.on || rides?.on) && waymarks?.passes(body)
+  if (famous) {
+    const [name, under] = PLACES[famous]
+    trek.tell.show(famous === 'astray' ? { size: 'full', over: ASTRAY[0], name: ASTRAY[1], under: ASTRAY[2], colour: [196, 42, 30] } : { size: 'half', over: 'Mount Everest', name, under, colour: [35, 80, 168] })
   }
   if (!TEST) remember(dt, {
     p: me.p,
