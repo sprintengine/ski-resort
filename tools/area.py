@@ -994,9 +994,12 @@ def find_lifts(H):
             n, rows, needs, spots = len(q), [], [], []
             for a in range(n - 1):
                 span = math.dist(q[a], q[a + 1])
+                sag = 0.015 * span
+                if A.steepest and kind != 'cable' and span > 300:  # as much as public/ropeway.js lets a long rope hang
+                    sag = span * span / 8 / max(900 if kind == 'gondola' else 500, 3 * span)
                 for t in np.linspace(0, 1, max(4, int(span / 5)))[1:-1]:
                     spot = q[a] + (q[a + 1] - q[a]) * t
-                    lowest = at(H, *spot) + air * min(1, min(t, 1 - t) * span / 40) + 0.015 * span * 4 * t * (1 - t)
+                    lowest = at(H, *spot) + air * min(1, min(t, 1 - t) * span / 40) + sag * 4 * t * (1 - t)
                     row = np.zeros(n + 1)
                     row[a], row[a + 1], row[n] = t - 1, -t, -1
                     rows.append(row)
