@@ -1,5 +1,6 @@
 // How rich the picture is, from the plainest to the richest. Nothing here loads anything, so a menu can show the lists.
 // `sharp` is the most dots for each point of the page, and `least` is how far that may fall when frames come late. `close` turns on the coat of fine snow and the stone round you.
+// `wood` is the part of the trees that is drawn far away, where a wood hides most of them anyway. It is all of them unless it says so.
 // `trees` is up to how many metres a tree has all of its strokes. Beyond that they get fewer and wider little by little, and the last ones
 // go at `strokes` metres. Beyond `far` metres a tree is only a mark, because its boughs would be smaller than a dot there. `fine` paints the snow and the sky from pictures that are twice as fine,
 // see fresco.js. `steady` mixes each picture with the ones before it, see steady.js.
@@ -27,10 +28,10 @@ const LOOKS = { vignette: true, ao: true, bloom: true, deep: true, ice: true }
 // `flow` lets every shadow creep along with the sun, where it otherwise takes a step now and then.
 // All three are in daylight.js, and cost nothing where they are not named.
 export const QUALITY = {
-  phone: { sharp: 1, least: 0.5, close: false, trees: 11, strokes: 100, live: 3, tracks: 400, worn: 512, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
-  hand: { sharp: 0.9, least: 0.5, close: false, trees: 15, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
-  low: { sharp: 1, least: 0.55, close: false, trees: 24, strokes: 180, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
-  medium: { sharp: 1.25, least: 0.7, close: true, trees: 34, strokes: 215, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500, vignette: true, ice: true },
+  phone: { sharp: 1, least: 0.5, close: false, trees: 11, wood: 0.45, strokes: 100, live: 3, tracks: 400, worn: 512, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
+  hand: { sharp: 0.9, least: 0.5, close: false, trees: 15, wood: 0.45, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
+  low: { sharp: 1, least: 0.55, close: false, trees: 24, wood: 0.6, strokes: 180, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
+  medium: { sharp: 1.25, least: 0.7, close: true, trees: 34, wood: 0.8, strokes: 215, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500, vignette: true, ice: true },
   high: { sharp: 1.5, least: 0.8, close: true, trees: 42, strokes: 255, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, wilds: 1, far: 550, steady: true, flow: true, vignette: true, ice: true },
   very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, wilds: 2, far: 650, fine: true, steady: true, flow: true, aniso: 4, ...LOOKS, ...FULL },
   ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, wilds: 3, far: 1000, fine: true, steady: true, flow: true, aniso: 8, ...LOOKS, ...FULL, cast: 4096, span: 320, thick: 1.5 },
@@ -63,7 +64,7 @@ export const guess = (card = '', touch = false) =>
 // Others are one value `of` a quality, and `from` lists what it can be. The rest are on or off, and `on` is what they add. options.js has the words for them.
 export const STEPS = ['low', 'medium', 'high', 'very', 'ultra']
 export const PARTS = {
-  trees: { keys: ['trees', 'strokes', 'many', 'finest'] },
+  trees: { keys: ['trees', 'wood', 'strokes', 'many', 'finest'] },
   far: { keys: ['far', 'wilds'] },
   houses: { keys: ['houses'] },
   people: { keys: ['near', 'live'] },

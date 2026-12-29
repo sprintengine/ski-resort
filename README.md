@@ -580,3 +580,5 @@ the Blue Marble of NASA for the colours of the land.
 The letters are [Federo](https://fonts.google.com/specimen/Federo) by Cyreal and [Inter](https://rsms.me/inter) by the Inter Project Authors, both under the SIL Open
 Font License in `public/fonts`.
 [three.js](https://threejs.org) draws the scene, under the licence in `public/vendor`.
+On all real mountains, woods that these maps miss come from [ESA WorldCover](https://esa-worldcover.org) 2021 (CC BY 4.0), checked against modified
+Copernicus Sentinel data 2023 to 2025.

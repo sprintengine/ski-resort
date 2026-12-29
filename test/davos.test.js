@@ -15,17 +15,12 @@ const { about, bring, far, height, inHouse, planned, world } = await import('./g
   { readRoads } = await import('../public/roads.js'),
   { summit } = await import('../public/subjects.js'),
   { HERDS } = await import('../public/wildlife.js'),
-  { approaches, search } = await import('../tools/explore.js')
+  { approaches, search } = await import('../tools/explore.js'),
+  { WALKS } = await import('../tools/spots.js')
 const here = area(),
   spots = places(here, about, planned),
   facts = survey(here, { runs: about.runs, places: spots, planned, hidden: HIDDEN.davos }),
   { hypot } = Math
-// The Schatzalp has a railway of its own, which begins in a street between two stations, and no run comes down to it. It is reached from the
-// run to Davos Dorf, through the wood and the gardens. The other way is over the meadow to the foot of a drag lift.
-const WALKS = [
-  [[-914, 1618], [-902, 1978], [-902, 2140], [-1202, 2464], [-1256, 2512], [-1232, 2542], [-1310, 2614], [-1340, 2626], [-1364, 2686], [-1394, 2716], [-1394, 2752], [-1466, 2806], [-1484, 2902], [-1496, 2926], [-1478, 2944], [-1460, 2944], [-1448, 2956], [-1472, 2986]], // prettier-ignore
-  [[542, -2798], [290, -2593]], // prettier-ignore
-]
 
 test('every place, lift and start has a name and a spot of its own on the model', () => {
   const { x, z, size, wide } = here.model
@@ -38,7 +33,7 @@ test('every place, lift and start has a name and a spot of its own on the model'
   }
 })
 test('the walks between the mountains go down or along, and nothing is in the way', async () => {
-  for (const walk of WALKS) {
+  for (const walk of WALKS.davos) {
     let low = Infinity,
       was
     for (let i = 1; i < walk.length; i++) {
@@ -84,7 +79,7 @@ test('all of it can be found from the Weissfluh by lift, by train and on skis, e
       spots.find((p) => p.from === here.summit),
       (s) => ways.get(s.id),
       [],
-      [...routes.map((r) => r.points), ...WALKS],
+      [...routes.map((r) => r.points), ...WALKS.davos],
     ),
     whole = (p) => got.pieces.has(p.key) && (got.best[p.i] < 0.15 * p.dots.length || p.dots[got.best[p.i]].s < 60),
     left = [
