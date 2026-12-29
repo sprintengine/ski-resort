@@ -150,7 +150,7 @@ export const SETTINGS = {
     'game.snow': {
       label: 'Snow conditions',
       hint: 'Timed runs always have good snow, so that times are fair.',
-      options: { auto: 'Change through the day', good: 'Good snow', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy snow' },
+      options: { auto: 'Change through the day', good: 'Good snow', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy snow' },
     },
     'game.board': { label: 'Share my records online', hint: 'When you ski together, everyone can see your name, best times and longest jumps.' },
     'game.ghost': { label: 'Race against yourself', hint: 'On timed runs, a pale skier shows your best run so far.' },
@@ -311,7 +311,7 @@ export const BUTTONS = {
 export const KEYS = { space: 'space', shift: 'shift', rightShift: 'right shift', escape: 'Escape', tab: 'Tab', none: 'no key', leftStick: 'the left stick', rightStick: 'the right stick' }
 
 /* ---------- the snow ---------- */
-export const SNOW = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy', ice: 'On ice' }
+export const SNOW = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', ice: 'On ice' }
 
 /* ---------- the title screen ---------- */
 export const TITLE = {

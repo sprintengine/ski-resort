@@ -134,6 +134,8 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
     freeze: 0.5, // how much of `icing` it takes to be ice now, see conditions.js
     icing: (x, z) => (read(I, x, z) / 255) * near(x, z),
     ice: (x, z) => frozenBy(world.icing(x, z), world.freeze),
+    thaw: 1.35, // and to be slush
+    slush: (x, z) => frozenBy(world.icing(x, z), world.thaw),
     normal(x, z) {
       let u, v
       if (near(x, z) >= 1) {
