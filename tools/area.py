@@ -839,8 +839,8 @@ def find_downs(H):
 
 def ease(H, q):
     """Lays the snow of a long winter on a way down. A wall in it is cut back above and filled below until it is no steeper than the settings
-    say, and the crags beside the line are covered. Nothing is levelled across the slope, and 60 m away everything is as it was."""
-    core, fade, far = 9, 40, 34  # metres on each side that are all snow, metres over which that ends, and cells that are looked at
+    say, and the crags beside the line are covered. Nothing is levelled across the slope, and 80 m away everything is as it was."""
+    core, fade, far = 20, 45, 42  # metres on each side that are all snow, metres over which that ends, and cells that are looked at
     most, y = STEP * math.tan(math.radians(A.eased)), gaussian_filter1d(at(H, *q.T).astype('f8'), 4)
     fill_, cut = y.copy(), y.copy()
     for i in range(1, len(y)):
