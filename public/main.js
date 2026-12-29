@@ -1181,6 +1181,24 @@ function put(x, z, yaw = 0, speed = 0) {
   steps = newPushes()
   me.v.set(speed * Math.sin(yaw), 0, speed * Math.cos(yaw))
   Object.assign(look, { crouch: 0, lean: 0, roll: 0, squash: 0, skid: 0, slant: 0, reach: 0, grab: 0, glance: 0 })
+  // Everything here comes closer to what it should be little by little, and nothing ever gets there from what is not a number.
+  for (const k in look) if (Number.isNaN(look[k])) look[k] = 0
+  if (Number.isNaN(rig.eye.x + rig.eye.y + rig.eye.z + rig.yaw + rig.mid.x)) Object.assign(rig, newRig())
+  if (Number.isNaN(fov)) fov = 60
+}
+// Whoever is nowhere, because some sum went wrong, would see a black picture and never get out of it. So they go back to where they last stood.
+const footing = { x: me.p.x, z: me.p.z, yaw: me.yaw }
+function regain() {
+  const { x, y, z } = here()
+  if (Number.isFinite(x + y + z + me.v.x + me.v.y + me.v.z + me.yaw)) {
+    if (!doll && !me.air) Object.assign(footing, { x, z, yaw: me.yaw })
+    return
+  }
+  console.warn('The skier was nowhere, and is back at', footing.x, footing.z)
+  leave()
+  rides?.drop()
+  heli.drop()
+  put(footing.x, footing.z, footing.yaw)
 }
 // Puts a skier down where they were when the page had to be loaded again.
 function goOn() {
@@ -3298,7 +3316,7 @@ input.during('ride', {
   },
 })
 // The list of stations comes and goes by itself.
-pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], walk: true, pull: true })
+pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], walk: 'rows', pull: true })
 
 /* ---------- each frame ---------- */
 const remember = deeds.watcher(area().id, WIDE || TEST ? [] : world.runs)
@@ -3528,6 +3546,7 @@ function frame(now) {
   race.tick(dt, !net && waits(false))
   clash.step(dt, sec)
   balls.step(dt, sec)
+  regain()
   if (race.on && !race.holds && (ride || wait || rides?.on)) leave()
   if (!free() && !net) hurry(sec)
   if (ride || rides?.riding) rode = true
