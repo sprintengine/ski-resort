@@ -8,7 +8,7 @@
 // land that the model shows, from its north-west corner, and it may be as `wide` as it says. A `turned` one has the south at its back. The `peaks` are for the camera that
 // keeps a mountain in the picture. Where the mountains are only painted on the sky, they are the ways to look at them.
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
-// Where there is a `sea`, everything below 0 m is under it.
+// Where there is a wall over the mountains, `walls` says that its line is in walls.json. Where there is a `sea`, everything below 0 m is under it.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
 import { MAP } from './text.js'
 
@@ -184,6 +184,7 @@ export const AREAS = [
     ...{ id: 'donard', name: 'Slieve Donard', where: 'Mourne Mountains, Northern Ireland', size: 2048, cell: 2, data: 'donard/', west: -5120, north: -5120 },
     globe: [-5.95, 54.17],
     wild: true,
+    walls: true,
     sea: 'the Irish Sea',
     stops: [],
     model: { x: -5120, z: -5120, size: 10240 },

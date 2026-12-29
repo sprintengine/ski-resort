@@ -35,7 +35,8 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
 10. **Choose the places to start**, and the timed runs and speed traps in `tools/courses.js`, which go by the place of a run in the list of
    `area.json`. Then run `node tools/courses.js` and `node tools/facts.js`.
 11. **Give it people and things to find**: `people.js`, `jobs.js`, `hidden.js`, `challenges.js` and `HERDS` in `wildlife.js`, all in `public`.
-12. **Check the area**, as below.
+12. **Give it its landmarks** in `public/landmarks.js`. `python3 -I tools/landmarks.py list <area>` prints what the map knows, see below.
+13. **Check the area**, as below.
 
 ## What usually needs a hand
 
@@ -315,6 +316,20 @@ notes where they come to a wall that kills. `public/ropes.js` puts it up. Withou
 - `signs` are `[x, z, yaw]`, where yaw is the way towards the cliff.
 
 Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the houses or the signs have changed. A test fails until you do.
+
+## Landmarks
+
+`python3 -I tools/landmarks.py list <area>` prints the statues, crosses, towers, chapels, caves and waterfalls that the map has in an area, with
+x and z as `public/landmarks.js` wants them. It asks [Overture Maps](https://overturemaps.org), which has them from OpenStreetMap. The map does not say
+which of them are worth a look, or what they look like, so read about each one before you draw it. A landmark that has a house in
+`village.bin` needs that house to go, or it stands inside the other.
+
+`python3 -I tools/landmarks.py walls <area> "<name>"` writes `walls.json`, the line of a long wall, for an area with `walls: true` in
+`public/areas.js`. Run it again when a run or a way down has changed, because the wall is open where they cross it.
+
+- `walls` are lists with a `name` and the `points` `[x, z, x, z, ..]`, one every 6 m at the most.
+- `drifts` are the places `[x, z, x, z, ..]` where the snow lies over the wall, for `open` metres to each side.
+- `stiles` are the places of the ladders over it.
 
 ## Sources
 

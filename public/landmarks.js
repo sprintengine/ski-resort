@@ -1,0 +1,190 @@
+// What people come to see on each mountain, besides the skiing: the wall over the Mournes, towers, chapels, statues and crosses. Each one
+// stands where it does in the real world, as tools/landmarks.py finds it, and monuments.js draws it. A new mountain gets its own list here,
+// and nothing else has to know. Nothing in this file draws.
+// `yaw` turns a thing about the upright as three.js does it. At 0 its front looks north, towards negative z.
+const { PI, abs, atan2, cos, hypot, max, min, sin } = Math
+
+export const LANDMARKS = {
+  // This mountain is made up, and so are these. Somebody has left their things behind.
+  home: [
+    { id: 'brush', kind: 'brush', x: 415, z: 395, yaw: 0.5 },
+    { id: 'frame', kind: 'frame', x: 43, z: 336, yaw: 0 },
+    { id: 'tube', kind: 'tube', x: -155, z: 880, yaw: 0.9 },
+  ],
+  donard: [
+    // The wall joins the three towers. The one on Slieve Donard lost its roof in the 1950s, when the map makers put their pillar on it.
+    { id: 'donard-tower', kind: 'tower', x: 1385, z: -714, yaw: 0.3, pillar: true },
+    { id: 'commedagh-tower', kind: 'tower', x: 63, z: -1550, yaw: 0.1 },
+    { id: 'meelmore-tower', kind: 'tower', x: -3790, z: -1868, yaw: 0.25 },
+    { id: 'great-cairn', kind: 'cairn', x: 1366, z: -733, r: 6.5, h: 1.3 },
+    { id: 'lesser-cairn', kind: 'cairn', x: 1533, z: -862, r: 8, h: 4.2 },
+    { id: 'ice-house', kind: 'icehouse', x: 2151, z: -2512, yaw: -PI / 4 },
+  ],
+  wengen: [
+    // Piz Gloria stands with the lifts, see rides.js, because a cable car ends in it.
+    { id: 'gloria-view', kind: 'deck', x: -10198, z: 1658, r: 5 },
+    { id: 'sphinx', kind: 'sphinx', x: 1409, z: 2732, yaw: 0.25 },
+    { id: 'crown', kind: 'crown', x: -1913, z: -4315 },
+    { id: 'lunn', kind: 'memorial', x: -5353, z: 990, yaw: 2.8 },
+    { id: 'staubbach', kind: 'falls', x: -4745, z: -1915, top: -87, foot: -372, out: 30 },
+  ],
+  stanton: [
+    { id: 'valluga', kind: 'dome', x: 565, z: -1973, r: 2.6, h: 9 },
+    { id: 'schneider', kind: 'skier', x: -3536, z: 216, yaw: 2.4 },
+    { id: 'sattelkopf', kind: 'cross', x: 3219, z: 3222 },
+    { id: 'west-cross', kind: 'cross', x: -3787, z: -1831 },
+    { id: 'roggspitze', kind: 'cross', x: 245, z: -2834 },
+  ],
+  whistler: [
+    { id: 'inukshuk', kind: 'inukshuk', x: -1942, z: 2291, yaw: 2.6 },
+    { id: 'roundhouse-inukshuk', kind: 'inukshuk', x: -1081, z: 1038, yaw: -0.6 },
+    { id: 'skybridge', kind: 'bridge', x: -1887.1, z: 2268.1, to: [-1997, 2191] },
+    { id: 'pine-cone', kind: 'pinecone', x: -4175, z: -2627 },
+    { id: 'chairs', kind: 'chairs', x: -4038, z: -2876, yaw: 2 },
+  ],
+  valleys: [
+    { id: 'flame', kind: 'flame', x: -4169, z: 61 },
+    { id: 'jump-high', kind: 'jump', x: 2293, z: -10241, to: [2378, -10296], up: 9 },
+    { id: 'jump-low', kind: 'jump', x: 2351, z: -10232, to: [2420, -10287], up: 7 },
+    { id: 'windsock', kind: 'windsock', x: 3832, z: -6394, yaw: 0.8 },
+    { id: 'thorens-cross', kind: 'cross', x: 1410, z: 8132 },
+  ],
+  mayrhofen: [
+    { id: 'garnet', kind: 'garnet', x: 860, z: 120, yaw: 0.2 },
+    { id: 'wanglspitze-cross', kind: 'cross', x: -1444, z: -1262 },
+    { id: 'rastkogel', kind: 'cross', x: -3336, z: -3430 },
+    { id: 'filzenkogel', kind: 'cross', x: 6924, z: 4220 },
+  ],
+  davos: [
+    { id: 'st-johann', kind: 'spire', x: -1410, z: 3446, yaw: -2.36 },
+    { id: 'radar', kind: 'dome', x: -3578, z: -1165, r: 3.6, h: 13 },
+    { id: 'small-radar', kind: 'dome', x: -3593, z: -1187, r: 2.2, h: 5 },
+  ],
+}
+
+// What is solid of each kind, in the size and the turn of the thing itself: `u` and `v` are where the middle of a part is across it and along
+// it, and `low` and `top` are metres above the snow in its middle.
+const part = (u, v, w, d, top, more) => ({ u, v, w, d, low: -20, top, ...more })
+export const JUMP = 7, // metres that the way in of a ski jump is wide
+  SPIRE = { w: 13, d: 30, h: 13, r: 12, tower: 8.6, high: 36, tip: 71 },
+  SPHINX = { w: 30, d: 11, h: 12 }
+// The ground under one end of something long, against the other.
+const sloping = (m, ground) => {
+  const long = hypot(m.to[0] - m.x, m.to[1] - m.z),
+    drop = ground(...m.to) - ground(m.x, m.z)
+  return { long, drop }
+}
+const SOLID = {
+  tower: (m) => [part(0, 0, 3.8, 3.8, m.pillar ? 4 : 4.6)],
+  cairn: ({ r, h }) => [part(0, 0, r * 1.5, r * 1.5, h * 0.35), part(0, 0, r, r, h * 0.65), part(0, 0, r * 0.5, r * 0.5, h * 0.95)],
+  icehouse: () => [part(0, 0, 5.4, 5.4, 1.9), part(0, 0, 3.6, 3.6, 2.8), part(0, -3.4, 2.5, 2.8, 2.6, { pitch: 0.7 })],
+  deck: ({ r }) => [part(0, 0, r * 1.7, r * 1.7, 0.7)],
+  sphinx: () => [part(0, 0, SPHINX.w, SPHINX.d, SPHINX.h)],
+  crown: () => [part(0, 0, 4.4, 4.4, 1.5)],
+  memorial: () => [part(0, 0, 1.9, 1.1, 2)],
+  dome: ({ r, h }) => [part(0, 0, r * 1.7, r * 1.7, h + r)],
+  skier: () => [part(0, 0, 1.7, 1.7, 2.9)],
+  cross: () => [part(0, 0, 0.5, 0.5, 5.2)],
+  inukshuk: () => [part(0, 0, 2.5, 0.9, 2.4)],
+  bridge: (m, ground) => {
+    const { long, drop } = sloping(m, ground)
+    return [0, 1].flatMap((e) => [-1, 1].map((s) => part(s * 1.1, e * long, 0.5, 0.5, e * drop + 5)))
+  },
+  pinecone: () => [part(0, 0, 1.9, 1.9, 3.6)],
+  chairs: () => [-1, 1].map((s) => part(s * 1.7, 0, 2.2, 2.2, 1.5)),
+  flame: () => [part(0, 0, 1.3, 1.3, 9)],
+  jump: (m, ground) => {
+    const { long, drop } = sloping(m, ground)
+    return Array.from({ length: 10 }, (_, i) => {
+      const v = ((i + 0.5) / 10) * long,
+        y = (t) => runIn(m, drop, t)
+      return part(0, v, JUMP, long / 10, y((i + 0.5) / 10), { rise: ((y((i + 1) / 10) - y(i / 10)) * 10) / long })
+    })
+  },
+  windsock: () => [part(0, 0, 0.4, 0.4, 6)],
+  garnet: () => [part(0, 0, 5, 5, 14), part(0, 0, 12, 12, 11, { low: 3.4 })],
+  spire: () => {
+    const { w, d, h, r, tower, high } = SPIRE
+    return [part(0, 0, w, d, h + r, { pitch: r / (w / 2) }), part(0, -d / 2 - tower / 2 + 0.5, tower, tower, high)]
+  },
+  brush: () => [part(0, 0, 1.5, 1.5, 3), part(0, 0.8, 0.8, 1.6, 9)],
+  frame: () => [-1, 1].map((s) => part(s * 4.6, 0, 1.1, 0.8, 7.4)),
+  tube: () => [part(0, 0, 2.3, 5, 1.5)],
+  falls: () => [],
+  stile: () => [],
+}
+// How high the way in of a ski jump is above the snow at its top, at `t` from 0 to 1. It is steep, and bends flat before the edge.
+export const runIn = ({ up }, drop, t) => up + (drop + 3 - up) * (1 - (1 - min(1, t)) ** 1.35)
+// Which way a thing is turned that goes from one place `to` another one.
+export const turned = (m) => (m.to ? atan2(m.to[0] - m.x, m.to[1] - m.z) : m.yaw || 0)
+export function partsOf(m, ground) {
+  const a = turned(m),
+    y = ground(m.x, m.z)
+  return SOLID[m.kind](m, ground).map(({ u, v, low, top, ...p }) => ({
+    ...p,
+    ...{ x: m.x + u * cos(a) + v * sin(a), z: m.z - u * sin(a) + v * cos(a), a, low: y + low, top: y + top },
+  }))
+}
+// How far round its place everybody keeps clear of a thing, as circles. That can be asked before the ground is there.
+export function keeps(m) {
+  const flat = () => 0
+  return partsOf(m, flat).map(({ x, z, w, d }) => ({ x, z, reach: hypot(w, d) / 2 + 0.5, parts: [] }))
+}
+
+/* ---------- walls ---------- */
+// The snow lies deep against a wall that is 1.5 m high, so somebody who jumps gets over what is left of it. Where people ski across, and
+// where they set off, it is under a drift.
+const LEAST = 0.3 // metres. What is lower stops nobody.
+const PIECE = 8 // points of the line in one piece
+export const WALL = { wide: 0.8 }
+const near = (list, x, z) => {
+  let d = 1e9
+  for (const [a, b] of list) d = min(d, hypot(a - x, b - z))
+  return d
+}
+const pairs = (l) => Array.from({ length: l.length / 2 }, (_, i) => [l[2 * i], l[2 * i + 1]])
+// The walls in pieces that are drawn one at a time. A point is [x, z, how much of the wall stands out of the snow]. Whoever sets off
+// from one of the `starts` right beside a wall goes over it.
+export function pieces({ open, walls, drifts }, starts = []) {
+  const gaps = [...pairs(drifts), ...starts.map(({ x, z }) => [x, z])],
+    all = []
+  for (const { points } of walls) {
+    const line = pairs(points).map(([x, z]) => {
+      const rough = 0.74 + 0.12 * sin(x / 17 + z / 29) + 0.08 * sin(x / 7.3 - z / 11),
+        t = max(0, min(1, (near(gaps, x, z) - open * 0.6) / open))
+      return [x, z, rough * t * t * (3 - 2 * t)]
+    })
+    for (let i = 0; i < line.length - 1; i += PIECE) {
+      const pts = line.slice(i, i + PIECE + 1),
+        [x, z] = pts[pts.length >> 1]
+      all.push({ x, z, pts })
+    }
+  }
+  return all
+}
+const sides = ({ pts }) => pts.slice(1).map((b, i) => [pts[i], b])
+export const wallParts = (piece, ground) =>
+  sides(piece).flatMap(([a, b]) => {
+    const long = hypot(b[0] - a[0], b[1] - a[1]),
+      [h, k] = [a, b].map((p) => ground(p[0], p[1]) + p[2])
+    if (min(a[2], b[2]) < LEAST || long < 0.1) return []
+    const [x, z, top] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (h + k) / 2]
+    return [{ x, z, w: WALL.wide, d: long, a: atan2(b[0] - a[0], b[1] - a[1]), low: top - 4 - abs(k - h), top, rise: (k - h) / long }]
+  })
+export const wallKeeps = (piece) =>
+  sides(piece)
+    .filter(([a, b]) => max(a[2], b[2]) >= LEAST)
+    .map(([a, b]) => ({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, reach: hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.5, parts: [] }))
+// The ladders over a wall, each across the piece of it that is next to it.
+export const stiles = ({ stiles: all }, list) =>
+  pairs(all).flatMap(([x, z], i) => {
+    let best = null
+    for (const p of list)
+      for (const [a, b] of sides(p)) {
+        const d = hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - z)
+        if (!best || d < best.d) best = { d, a, b }
+      }
+    const { d, a, b } = best
+    if (d > 12 || min(a[2], b[2]) < LEAST) return []
+    return [{ id: `stile-${i}`, kind: 'stile', x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: atan2(b[0] - a[0], b[1] - a[1]) + PI / 2 }]
+  })
