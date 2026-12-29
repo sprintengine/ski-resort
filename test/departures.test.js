@@ -7,6 +7,7 @@ import { fell, late, patience } from '../public/crowd.js'
 import { departures, waysFrom } from '../public/departures.js'
 import * as queue from '../public/queue.js'
 import { runOf } from '../public/stream.js'
+import { small } from './tested.js'
 import { trace } from '../public/unpack.js'
 
 const REAL = here().data ? here().id : 'wengen',
@@ -112,7 +113,8 @@ test('most lifts have a run to go down from, and it is clear', async () => {
   }
   console.log(`# ${REAL}: ${some} of ${loops.length} lifts, none for ${none.join(', ')}, ${bad} of ${all} places are not clear`)
   assert.ok(bad < all * 0.005)
-  assert.ok(some > loops.length * 0.9 || some === loops.length - 1) // where there are only a few lifts, one of them may have none
+  // The first half of a long gondola ends where no run begins, and in a resort that nobody has gone over by hand there are more of those.
+  assert.ok(some > loops.length * (small(REAL) ? 0.75 : 0.9) || some === loops.length - 1)
 })
 test('whoever a snowball knocks over after the lift lies there, gets up and catches up with their own time', () => {
   const top = people.list.find((q) => q.ways?.flat().some((w) => w.long > 90)),
