@@ -1239,30 +1239,35 @@ async function carry(x, z, set) {
   closePhoto()
   fate?.remove()
   fate = null
-  // A train or a cable car may have begun to fetch the ground at its own end meanwhile, and only one of them can do that at a time.
-  do await new Promise((r) => setTimeout(r, 320))
-  while (travelling)
-  let there = true
-  if (WIDE) await travel(x, z, 15).catch(() => (there = false))
-  if (there) {
-    doll?.hush?.()
-    rides?.drop()
-    heli.drop()
-    errands.went() // also for whoever goes back to the start of a timed run
-    if (wait) giveUp() // or the place in the queue stays empty
-    set()
-  } else {
-    tell(HINTS.groundFailed)
-    if (dead && doll) {
-      me.below = 0
-      getUp()
+  let there = false
+  try {
+    // A train or a cable car may have begun to fetch the ground at its own end meanwhile, and only one of them can do that at a time.
+    do await new Promise((r) => setTimeout(r, 320))
+    while (travelling)
+    there = true
+    if (WIDE) await travel(x, z, 15).catch(() => (there = false))
+    if (there) {
+      doll?.hush?.()
+      rides?.drop()
+      heli.drop()
+      errands.went() // also for whoever goes back to the start of a timed run
+      if (wait) giveUp() // or the place in the queue stays empty
+      set()
+    } else {
+      tell(HINTS.groundFailed)
+      if (dead && doll) {
+        me.below = 0
+        getUp()
+      }
     }
+  } finally {
+    // Whatever went wrong, it must not stay dark.
+    dead = 0
+    last = performance.now()
+    leaving = false
+    dark.style.opacity = 0
+    setTimeout(() => leaving || (dark.style.transition = ''), 320)
   }
-  dead = 0
-  last = performance.now()
-  leaving = false
-  dark.style.opacity = 0
-  setTimeout(() => leaving || (dark.style.transition = ''), 320)
   return there
 }
 // Somebody has thrown their map away, so the day begins at the bottom again.
@@ -3171,14 +3176,17 @@ async function later(sec) {
   dark.style.transition = 'opacity 0.9s'
   dark.style.opacity = 1
   await new Promise((r) => setTimeout(r, 1300))
-  if (!net) {
-    base += sec
-    jumped()
+  try {
+    if (!net) {
+      base += sec
+      jumped()
+    }
+    frames = 0
+  } finally {
+    leaving = false
+    dark.style.opacity = 0
+    setTimeout(() => leaving || (dark.style.transition = ''), 950)
   }
-  frames = 0
-  leaving = false
-  dark.style.opacity = 0
-  setTimeout(() => leaving || (dark.style.transition = ''), 950)
   return !net
 }
 // A break until it is `hour`. The skier stays where they are meanwhile, and stands there afterwards.
