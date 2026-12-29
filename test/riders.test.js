@@ -4,9 +4,10 @@ import { test } from 'node:test'
 import * as THREE from 'three'
 import { bone, BONES, BOOT, FORE, HAND, HEAD, RUNNER, shape, SHIN, THIGH, TORSO, UPPER } from '../public/body.js'
 import { DYES, KINDS } from '../public/loadout.js'
-import { joints, newBones, place, RIDERS, tumbled } from '../public/riders.js'
-import { SHAPES, SHAPES_OF } from '../public/tricks.js'
+import { HEADED, joints, newBones, place, RIDERS, tumbled } from '../public/riders.js'
+import { gathers, SHAPES, SHAPES_OF, whipped } from '../public/tricks.js'
 
+const TAU = Math.PI * 2
 const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5], skid: [0, 1.2], air: [0, 1] },
   poses = Object.entries(some).reduce((all, [k, vs]) => all.flatMap((o) => vs.map((v) => ({ ...o, [k]: v }))), [{}]),
   odd = [
@@ -25,6 +26,7 @@ const some = { crouch: [0, 0.3, 1], lean: [-1, -0.4, 0, 1], roll: [-0.5, 0, 0.5]
     { walk: 1, pole: 1, stride: 0.7 },
     ...[0.2, 0.5, 0.8, 1].flatMap((carry) => [{ carry }, { carry, pole: 1, stride: 0.3 }, { carry, pole: 0.5, stride: 0.8 }]),
     { rest: 1 },
+    ...[-1, 1].flatMap((way) => [0.05, 0.12, 0.3, 0.6, 0.85, 0.97].flatMap((u) => [0, 6, -6].map((rate) => ({ air: 1, turning: gathers({ gone: u * TAU, left: (1 - u) * TAU, way, rate }) })))),
     ...SHAPES.slice(1).map((_, i) => i + 1).map((grip) => ({ air: 1, crouch: 0.95, grab: 1, grip })),
   ],
   numbers = (J) => Object.values(J).flatMap((v) => (v?.isVector3 ? v.toArray() : Array.isArray(v) ? v.flatMap((q) => q.toArray()) : []))
@@ -41,6 +43,36 @@ test('every pose of every kind is a body that could be a person', () => {
         assert.ok(long('shoulder', 'elbow') < 0.31 && long('elbow', 'hand') < 0.4, `${what}: an arm of ${long('elbow', 'hand')}`)
       }
     }
+})
+test('whoever walks with their skis on their shoulder has the elbow of the other arm behind them, and walks past a pole that stays where it is', () => {
+  let last = null,
+    stood = 0
+  for (let t = 0; t < 1; t += 0.02) {
+    const J = joints({ carry: 1, pole: 1, stride: t, ground: { ahead: 0, left: 0, long: 1 } }, 'ski'),
+      [shoulder, elbow, hand, tip] = [J.shoulder[1], J.elbow[1], J.hand[1], J.tip[1]]
+    assert.ok(elbow.x - Math.max(shoulder.x, hand.x) < 0.09, `the elbow stands out by ${elbow.x - shoulder.x} at ${t.toFixed(2)}`)
+    assert.ok(elbow.z < shoulder.z + 0.02, 'and points back')
+    if (tip.y < 0.02 && last?.tip.y < 0.02) {
+      stood++
+      assert.ok(Math.abs(tip.z - last.tip.z - (J.foot[0].z - last.foot[0].z)) < 0.02, 'the pole goes back as fast as the foot that stands beside it')
+    }
+    last = { tip: tip.clone(), foot: J.foot.map((f) => f.clone()) }
+  }
+  assert.ok(stood > 15)
+})
+test('in a flip they fold up into a ball and open out again, and in a spin the shoulders go first', () => {
+  const tall = (kind, u, way) => {
+      const J = joints({ air: 1, crouch: 0.2, turning: gathers({ gone: u * TAU, left: (1 - u) * TAU, way }) }, kind)
+      return J.head.distanceTo(J.foot[0])
+    },
+    round = (kind, rate) => joints({ air: 1, crouch: 0.2, turning: gathers({ gone: 0, left: 0, way: 0, rate }) }, kind).twist
+  for (const kind of ['ski', 'board'])
+    for (const way of [-1, 1]) {
+      assert.ok(tall(kind, 0.5, way) < 0.8 * Math.min(tall(kind, 0.09, way), tall(kind, 0.92, way)), `${kind} ${way}`)
+      assert.ok((round(kind, way * 6) - round(kind, 0)) * way > 0.3)
+    }
+  for (const at of [0, 0.5, 1, 1.5, 2]) assert.ok(Math.abs(whipped({ at: at * TAU }) - at * TAU) < 1e-9, 'a flip is where it is at every half turn')
+  for (let at = -2; at < 2; at += 0.01) assert.ok(whipped({ at: (at + 0.01) * TAU }) > whipped({ at: at * TAU }), 'and never goes back')
 })
 test('whoever pushes with their poles pulls with their elbows beside them, until their arms are straight behind them', () => {
   const at = (stride, more) => joints({ pole: 1, stride, ...more })
@@ -117,9 +149,9 @@ test('the parts of a body only turn and move, and each begins where its joint is
     for (const o of [...poses, ...odd]) {
       const J = joints(o, kind)
       place(J, bones)
-      for (const m of bones) {
+      for (const [b, m] of bones.entries()) {
         assert.ok(m.elements.every(Number.isFinite))
-        assert.ok(Math.abs(m.determinant() - 1) < 1e-6, `${kind} ${JSON.stringify(o)}`)
+        assert.ok(Math.abs(m.determinant() - (b === HEAD ? HEADED ** 3 : 1)) < 1e-6, `${kind} ${JSON.stringify(o)}`)
       }
       for (const [part, joint] of [
         [THIGH, 'hipSide'],
@@ -176,7 +208,7 @@ test('somebody who falls lies on the snow, and is on their feet before and after
       for (let d = 0; d <= 2; d += 0.05) {
         const J = tumbled(d, side, kind),
           what = `${kind} ${side} ${d.toFixed(2)}`
-        for (const m of place(J, bones)) assert.ok(Math.abs(m.determinant() - 1) < 1e-6, what)
+        for (const [b, m] of place(J, bones).entries()) assert.ok(Math.abs(m.determinant() - (b === HEAD ? HEADED ** 3 : 1)) < 1e-6, what)
         for (const i of [0, 1])
           assert.ok(J.hipSide[i].distanceTo(J.knee[i]) < 0.47 && J.knee[i].distanceTo(J.foot[i]) < 0.6, `${what}: ${J.knee[i].distanceTo(J.foot[i])}`)
         if (Math.abs(d - 1) < 0.01) assert.ok(J.head.y < 0.45 && J.hip.x * side > 0.2, what)

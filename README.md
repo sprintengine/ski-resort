@@ -605,6 +605,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   each kind of rider, with everything that makes them handle differently.
 - `public/tricks.js` knows the tricks: how the body holds each one, what it is called and what it is worth. `moves()` gives them as a
   list. `public/score.js` shows them and adds them up, and `onTrick` and `onJump` in it tell whoever wants to know about each one.
+  `gather` says what the body does while it turns over, from how far the flip has gone: a reach up, a ball, and opening out to land. `turnsOver` and
+  `tossed` in `public/riders.js` draw that on skis and on a board.
 - `public/camera.js` keeps the camera behind you, and `public/along.js` finds the way that the run goes, which is where it looks.
   `public/views.js` chooses between the near view, the far one and the drone, which is in `public/drone.js`. `public/cuts.js` goes from one
   camera to another, such as onto a lift: it never swings the view round, because that makes people feel sick.

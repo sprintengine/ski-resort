@@ -419,6 +419,43 @@ export function hold(look, shape, dt) {
   if (!shape && look.grab < 0.01) look.grab = 0
 }
 
+// What the body does while it turns over, from how far the flip has gone, how far it still goes before it ends, both in radians, which way, and
+// how fast the spin is. `set` is the reach upwards that it begins with, `tuck` the ball that they fold up into, `open` how far they have opened out
+// for the landing, and `whirl` the spin from -1 to 1. Whoever turns over twice stays folded up in between.
+const { PI } = Math
+const eases = (a, b, v) => ((v = Math.max(0, Math.min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v))
+export function gathers({ gone, left, way, rate = 0 }) {
+  const begun = eases(0, 0.14 * PI, gone),
+    folds = eases(0.24 * PI, 0.8 * PI, gone),
+    ends = eases(0.16 * PI, 0.7 * PI, left),
+    fades = eases(0, 0.12 * PI, left)
+  return { way, set: begun * (1 - folds), tuck: folds * ends, open: folds * (1 - ends) * fades, whirl: Math.max(-1, Math.min(1, rate / 6)) }
+}
+
+const TURN = PI * 2
+// The same for somebody who is on their way, kept in `look` so that nothing jumps when a trick begins or ends. `trick` has `flip` and `spin` as
+// ski.js turns them. A friend only tells how far their flip is, so theirs has no `goal`.
+export function gather(look, trick, dt) {
+  const now = (look.turning ??= { way: 0, set: 0, tuck: 0, open: 0, whirl: 0 }),
+    { at = 0, rate = 0, way = 0, goal } = trick?.flip || {},
+    gone = Math.abs(at),
+    rest = Math.abs(gone - Math.round(gone / TURN) * TURN),
+    end = way && goal !== undefined ? Math.abs(goal) : way || rest > 1.1 ? Math.ceil(gone / TURN - 0.02) * TURN : Math.round(gone / TURN) * TURN,
+    to = gathers({ gone, left: Math.max(0, end - gone), way: Math.sign(at) || Math.sign(rate), rate: trick?.spin.rate || 0 })
+  if (to.way && gone > 0.05) now.way = to.way
+  for (const k of ['set', 'tuck', 'open']) now[k] += ((trick ? to[k] : 0) - now[k]) * (1 - Math.exp(-22 * dt))
+  now.whirl += ((trick ? to.whirl : 0) - now.whirl) * (1 - Math.exp(-11 * dt))
+  return now
+}
+// How far round a flip is seen to be. Somebody who is stretched out turns slowly and somebody in a ball fast, so it starts gently, whips round
+// and slows down again for the landing. It is where ski.js says at every half turn. In the middle of a double one they stay in the ball.
+export function whipped({ at, goal }) {
+  const u = Math.abs(at) / TURN,
+    first = u % 1 < 0.5,
+    even = first ? u >= 1 : goal !== undefined && Math.abs(goal) / TURN > Math.floor(u) + 1.5
+  return even ? at : at - Math.sign(at) * 0.05 * TURN * Math.sin(u * TURN)
+}
+
 const { words: WORDS } = TRICKS
 const times = (f, trick) => fill(TRICKS.times[f] ?? TRICKS.more, { n: f, trick })
 const LONG = 0.25 // seconds that something has to be held for

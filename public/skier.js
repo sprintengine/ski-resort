@@ -42,7 +42,18 @@ export function skier(look = 0, foot = false) {
   root.pose = (o) => root.show((root.J = joints({ goofy: look.goofy, ...o }, kind, kept)))
   return root
 }
-const MIDDLE = { ski: 0.75, board: 0.75, sledge: 0.5 } // how high above the skis the middle of a gathered body is, which a flip goes round
+const MIDDLE = { ski: 0.75, board: 0.75, sledge: 0.5 } // how high above the skis the middle of the body is before it has a pose, which a flip goes round
+// The line that somebody spins round is never quite upright: it leans over to the side that they turn to, and stays there while they go round it.
+// `v` is how they fly and `whirl` how fast they spin, from -1 to 1. Changes the way up and the place, so that the middle of the body stays where it is.
+export function leansOver(p, n, v, whirl) {
+  const l = Math.hypot(v.x, v.z)
+  if (l < 1 || Math.abs(whirl) < 0.01) return
+  const much = 0.2 * whirl,
+    [x, z] = [(v.z / l) * much, (-v.x / l) * much]
+  n.set(n.x + x, n.y, n.z + z).normalize()
+  p.x -= x * 0.85
+  p.z -= z * 0.85
+}
 // Stands a skier on the snow, facing `yaw` and tipped over by `roll`. In the air, `flip` is how many radians they are into a back
 // flip, and `spin` how far round to the left if `yaw` does not say so already. A flip of someone who is tipped over goes round on a
 // slant, which is what makes a cork.
@@ -54,7 +65,7 @@ export function stand(o, p, n, yaw, roll = 0, { flip = 0, spin = 0 } = {}) {
   o.rotateZ(roll)
   o.position.copy(p)
   if (!flip) return
-  const middle = MIDDLE[o.kind] ?? MIDDLE.ski
+  const middle = o.J?.hip ? 0.55 * o.J.hip.y + 0.45 * o.J.chest.y : (MIDDLE[o.kind] ?? MIDDLE.ski)
   o.position.add(V(0, middle, 0).applyQuaternion(o.quaternion))
   o.rotateX(-flip)
   o.position.add(V(0, -middle, 0).applyQuaternion(o.quaternion))
