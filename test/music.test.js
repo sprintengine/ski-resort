@@ -6,10 +6,10 @@ import { songAt } from '../public/music.js'
 test('the song follows the light', () => {
   const songs = [8, 11.9, 12, 14.9, 15.5, 17.5, 18, 23, 3].map(songAt)
   assert.deepEqual(songs, [
-    'morning-arpeggios',
-    'morning-arpeggios',
-    'first-light-on-a-mountain',
-    'first-light-on-a-mountain',
+    'high-altitude',
+    'high-altitude',
+    'high-altitude',
+    'high-altitude',
     'last-run-of-the-day',
     'last-run-of-the-day',
     'moonlit-snow',
