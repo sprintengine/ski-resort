@@ -3299,7 +3299,7 @@ input.during('ride', {
   },
 })
 // The list of stations comes and goes by itself.
-pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], walk: true, pull: true })
+pad.screen({ on: () => $('#where')?.hidden === false, stops: () => [...$('#where').children], walk: 'rows', pull: true })
 
 /* ---------- each frame ---------- */
 const remember = deeds.watcher(area().id, WIDE || TEST ? [] : world.runs)
