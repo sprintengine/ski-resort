@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { labels, read, stick, toward, way } from '../public/pads.js'
+import { spot } from '../public/earth.js'
+import { labels, nextRow, pushes, read, rolled, stick, toward, way } from '../public/pads.js'
 import { steer } from '../public/touch.js'
 
 const made = (axes, down = [], mapping = 'standard') => ({
@@ -77,4 +78,51 @@ test('the stick goes to the nearest button that way', () => {
   assert.equal(toward(all[0], all, 0, 1), 3)
   assert.equal(toward(all[2], all, 1, 0), -1, 'and stays where it is at the edge')
   assert.equal(toward([650, 340], [[650, 340], [387, 297], [253, 340]], -1, 0), 2, 'along a row, past what lies over it')
+})
+test('the earth goes the way that the stick is pushed', () => {
+  // Where the place that you look at now is once the globe has turned a little, to the right and up as you see it.
+  const seen = (x, y) => {
+    const { lon, lat } = rolled(x, y)
+    return spot(-lon, -lat).slice(0, 2).map((v) => Math.sign(Math.round(v * 1e6)) || 0)
+  }
+  assert.deepEqual(seen(-1, 0), [-1, 0], 'left')
+  assert.deepEqual(seen(1, 0), [1, 0], 'right')
+  assert.deepEqual(seen(0, 1), [0, -1], 'down')
+  assert.deepEqual(seen(0, -1), [0, 1], 'up')
+  assert.deepEqual(seen(0, 0), [0, 0])
+  assert.ok(rolled(0.5, 0).lon === -0.25 && rolled(1, 1).lat <= 1, 'a small push is a slow one')
+})
+test('up and down in the menu goes through every row, however wide the buttons are', () => {
+  // The menu while you ski, as [left, top, width, height] in a window of 1280 by 720: names on the left, then two columns, then a row.
+  const names = [138, 322, 170, 100, 300, 138].map((w, i) => [44, 116 + i * 47, w, 45]),
+    tiles = [0, 1, 2, 3].flatMap((k) => [[48, 420 + k * 42, 240, 42], [298, 420 + k * 42, 240, 42]]),
+    all = [...names, ...tiles, [48, 603, 128, 40], [184, 603, 102, 40], [294, 603, 84, 40]],
+    go = (i, dx, dy) => nextRow(all[i], all, dx, dy),
+    trip = (i, dy) => {
+      const seen = [i]
+      while ((i = go(i, 0, dy)) >= 0) seen.push(i)
+      return seen
+    }
+  assert.deepEqual(trip(0, 1), [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14])
+  assert.deepEqual(trip(14, -1), [14, 12, 10, 8, 6, 5, 4, 3, 2, 1, 0])
+  assert.equal(go(7, 0, -1), 5, 'from the right column to the name right above it, though that is a short one')
+  assert.deepEqual([go(6, 1, 0), go(7, -1, 0), go(7, 1, 0)], [7, 6, -1])
+  assert.equal(go(3, 1, 0), -1, 'to the side never goes to another row')
+})
+test('one push of the stick is one step, also when the thumb is not still', () => {
+  const steps = (all) => {
+    const push = pushes()
+    let was = 0,
+      n = 0
+    for (const [x, y] of all) {
+      const to = way({ ...push(x, y), held: {} })
+      if (to && to !== was) n++
+      was = to
+    }
+    return n
+  }
+  assert.equal(steps([0, 0.4, 0.62, 0.58, 0.63, 1, 0.61, 0.55, 0.64, 0.5, 0].map((y) => [0, y])), 1)
+  assert.equal(steps([0, 1, 0.1, 1, 0].map((y) => [0, y])), 2, 'and two are two')
+  assert.equal(steps([[0, 0.8], [-0.7, 0.68], [-0.66, 0.7], [0, 0.8]]), 1, 'a push that is not quite straight does not turn round')
+  assert.equal(steps([[0, 1], [0, -1]]), 2, 'but the other way counts at once')
 })

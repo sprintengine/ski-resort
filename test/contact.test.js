@@ -81,3 +81,7 @@ test('whoever knocks over several at once tells of them one after another, and n
   assert.deepEqual(said.map(([m]) => m).join(''), 'abc')
   for (let i = 1; i < said.length; i++) assert.ok(said[i][1] - said[i - 1][1] > 1, 'the server takes one a second')
 })
+test('somebody whose place is not a number touches nobody, so it does not spread', () => {
+  for (const b of [body(NaN, NaN, 0, 0), body(0, 0.5, NaN, NaN)]) assert.equal(meet(body(0, 0, 0, 5), b, 1 / 60), null)
+  assert.ok(meet(body(0, 0, 0, 5), body(0, 0.5, 0, 0), 1 / 60))
+})

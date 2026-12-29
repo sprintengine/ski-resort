@@ -75,7 +75,7 @@ export const behind = (g) => g.way[Math.max(0, g.way.length - 17)]
 // `me` is { x, z, on, ride }: `on` is whether you stand on the snow, and `ride` whether a lift has you. The answer is '' or what has
 // happened now: call, steep, round when they have found another way and `arrive` may be called, or lost.
 export function step(g, me, dt, height) {
-  if (g.state === 'lost') return ''
+  if (g.state === 'lost' || !dt) return '' // the picture behind the menu is painted again without any time going by
   g.time += dt
   const far = Math.hypot(me.x - g.x, me.z - g.z)
   if (g.state === 'waits') return still(g, dt)
