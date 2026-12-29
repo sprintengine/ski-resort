@@ -133,6 +133,8 @@ how the picture is drawn, how loud everything is, how the camera turns, and whic
 It begins at 60, because more than that is a lot more work and hardly anybody sees it.
 **Custom**, under Graphics, lists every effect by its usual name, from anti-aliasing to vignette, and each can be switched on or off.
 **Field of view** is under Camera.
+**Reduce camera movement**, under Camera, is for whoever feels sick. The camera goes along with you, and nothing but you turns, tilts or zooms it,
+on the snow, on a lift and in the helicopter. The view from the drone then only looks on from further away.
 **Other skiers**, under Game, says how many people are on the runs and at the lifts: none, a few, some or a crowd. When you ski together, the
 lifts are equally busy for everybody, and only the runs follow your own choice.
 **Show frames per second**, under Graphics, puts the frames a second that you really get in the top right corner while you ski.
@@ -147,8 +149,8 @@ After that, short lessons show these moves one at a time, with the control that 
 you have made the move. The cross on them puts them away, and so does Menu, Options or plus on a game pad. **Replay the tutorial** in the settings
 shows the pages and the lessons again, and so does an address with `?lessons` in it.
 
-The camera looks along the run by itself, and along the road in a village. If you turn it to the side, it comes back once you are moving.
-Off the runs it stays where you point it, and pushing on takes you there. If you go another way for a while, it follows you. Trees that
+The camera looks along the run, and along the road in a village, but it does not turn at every bend. It comes round by itself only when the
+way on is more than 60 degrees away from where it looks. Otherwise it stays where you point it, and pushing on takes you there. Trees that
 hide you give way, and behind a house it comes closer, or swings round, so that you always see yourself. The drone keeps a mountain
 behind you, and turning it chooses another one. When you talk to somebody or take a lift, the view glides there if it looks the same way, and
 otherwise the picture goes dark for a moment instead of swinging round.
@@ -225,14 +227,15 @@ lift and any other place on the map. Yellow and black ropes hang where a run goe
 at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
-light blue patches are ice. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
+smooth grey-blue patches are ice. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
 the side until you straighten up. If you go on forcing a hard turn or a hard stop there, you fall.
 
 Ice is snow that has melted and frozen again. It lies on the steepest parts of the runs, and at the bottom, on the roads and between the houses
 of the villages. The menu says what the snow is like, beside the time of day:
 
 - **Good snow** is as you know it.
-- **Soft snow** is a mild day around noon. The sun melts it, and it holds you back a little.
+- **Slush** is a mild day around noon. The runs are wet, and grey slush lies where ice lies on a cold day. It is heavy: it slows you down, and turns
+  take longer to begin.
 - **Icy** is after such a day: from late in the afternoon through the evening, and most of all first thing in the morning, until the sun has been on
   it. Runs are faster and edges and brakes hold less. A day that stays cold melts nothing, so it hardly gets icy.
 - **Fresh snow** lies on everything after a snowfall, and covers the ice. It is a little slower. By noon it is skied in.
