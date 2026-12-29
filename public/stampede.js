@@ -329,24 +329,24 @@ export function stampede(area, event, stage, game) {
     o.saysTo = now + 3200
   }
   // The names over those who are close, with what they say.
-  function name_(now) {
+  function names(now) {
     const racing = heat && mine && mine.done === null && !going,
       near = racing ? heat.racers.filter((o) => o.d < NEAR || o.saysTo > now).sort((a, b) => (b.saysTo > now) - (a.saysTo > now) || a.d - b.d) : []
     const used = []
-    for (const [k, el] of labels.entries()) {
-      const o = near[k]
-      if (!o || !heat.seen) {
-        el.hidden = true
-        continue
-      }
+    let k = 0
+    for (const o of heat?.seen ? near : []) {
+      const el = labels[k]
+      if (!el) break
       write(el.lastChild, o.saysTo > now ? o.says : '')
       if (el.firstChild.data !== o.words.name) el.firstChild.data = o.words.name
       el.classList.toggle('says', o.saysTo > now)
       // Two names in the same place could not be read, so the nearer one has it.
       const at = game.over(el, o.x, o.y + (o.p.down ? 1.2 : 2.3), o.z)
-      if (at && used.some((p) => Math.abs(p[0] - at[0]) < 70 && Math.abs(p[1] - at[1]) < 20)) el.hidden = true
-      else if (at) used.push(at)
+      if (!at || used.some((p) => Math.abs(p[0] - at[0]) < 70 && Math.abs(p[1] - at[1]) < 20)) continue
+      used.push(at)
+      k++
     }
+    for (; k < labels.length; k++) labels[k].hidden = true
   }
 
   const offer = {
@@ -386,7 +386,7 @@ export function stampede(area, event, stage, game) {
     },
     // What to say while you wait, or nothing when it is about to begin.
     get hint() {
-      return mine?.opened && T < -COUNT - 1 ? HINTS.startNow : ''
+      return heat?.solo ? HINTS.start : mine?.opened && T < -SOON ? HINTS.startNow : ''
     },
     get state() {
       return { T, heat, mine, idle }
@@ -465,10 +465,12 @@ export function stampede(area, event, stage, game) {
       quit()
       if (why === 'gone') game.told(RACE.gone)
     },
-    // Whoever has opened it can begin before the time is up.
+    // Whoever is alone need not wait for the count, and whoever has opened it for others can begin before the time is up.
     press() {
       if (!mine || mine.done !== null || T >= 0) return false
-      if (mine.opened && T < -SOON) {
+      if (heat.solo) {
+        if (!going) T = -0.001
+      } else if (mine.opened && T < -SOON) {
         heat.start = game.seconds() + SOON
         T = -SOON
         tell(IN, mine.slot)
@@ -496,7 +498,7 @@ export function stampede(area, event, stage, game) {
       }
       return it.racers
     },
-    show: () => name_(performance.now()),
+    show: () => names(performance.now()),
     closed: (x, z) => !!heat && T > -8 && !heat.first && ground.has(cell(x, z)),
     racer: (n) => heat?.racers[n - FIRST],
     heard,
