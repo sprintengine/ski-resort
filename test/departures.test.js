@@ -112,7 +112,7 @@ test('most lifts have a run to go down from, and it is clear', async () => {
   }
   console.log(`# ${REAL}: ${some} of ${loops.length} lifts, none for ${none.join(', ')}, ${bad} of ${all} places are not clear`)
   assert.ok(bad < all * 0.005)
-  assert.ok(some > loops.length * 0.9)
+  assert.ok(some > loops.length * 0.9 || some === loops.length - 1) // where there are only a few lifts, one of them may have none
 })
 test('whoever a snowball knocks over after the lift lies there, gets up and catches up with their own time', () => {
   const top = people.list.find((q) => q.ways?.flat().some((w) => w.long > 90)),

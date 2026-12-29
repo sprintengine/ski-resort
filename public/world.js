@@ -593,7 +593,14 @@ export function obstacles() {
           for (const t of hash.get(square((x >> 3) + a, (z >> 3) + b)) || [])
             if (Math.hypot(x - t[0], z - t[2]) < r) return false
       walls()
-      return !hits(x, z, r, (b) => Math.hypot(x - b.x, z - b.z) < b.reach + r)
+      return !hits(x, z, r, (b) => {
+        const [u, v] = [x - b.x, z - b.z]
+        if (Math.hypot(u, v) >= b.reach + r) return false
+        if (!(b.reach > 25)) return true
+        // A big hotel is so long that a circle around it would take in half the slope beside it.
+        const [c, s] = [Math.cos(b.a), Math.sin(b.a)]
+        return Math.abs(u * c - v * s) < b.w / 2 + 3 + r && Math.abs(u * s + v * c) < b.d / 2 + 3 + r
+      })
     },
     // Whether a point in the air is inside a building or within `r` of one, or in the crown of a tree if the `trees` count.
     within(x, y, z, r = 1, trees = true) {
