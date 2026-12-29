@@ -31,6 +31,10 @@ const TOP = fileURLToPath(new URL('../', import.meta.url)),
 // A file that would take a big mountain ten minutes goes in parts: tests with one of these names, and the last part is all the others.
 const PARTS = { rides: ['when they ride all the way', 'when they skip the ride'] }
 
+// These run before the others and by themselves. The first has a browser without a graphics card, which keeps every processor busy, and the
+// second measures how long something takes. Side by side with others the one ran out of time, and the other was too slow.
+const ALONE = ['shaders', 'crowd']
+
 /* ---------- how long it takes ---------- */
 // Seconds that were measured with --times <file>: what a file takes by itself, and then for every lift, every station, every kilometre of
 // runs and every piece of the ground. They only share the work out, so they need not be right.
@@ -38,7 +42,7 @@ const COST = {
     ...{ 'rides 1': [4, 2], 'rides 2': [4, 1.3], 'rides 3': [6, 1.4, 9.5] },
     ...{ departures: [3, 1.15], arrivals: [2, 0.16], groomers: [2, 0, 0, 0.09], pistes: [2, 0, 0, 0.075], past: [4, 0.03] },
     ...{ courses: [18], resort: [4, 0.15, 0.2], drops: [4], people: [5], parks: [8], pubs: [3], night: [5], land: [2], houses: [1.5] },
-    ...{ whistler: [55], valleys: [42], ways: [50], shaders: [150], picker: [41], crowd: [22], explore: [12], photo: [10], davos: [10], cliffs: [9] },
+    ...{ whistler: [55], valleys: [42], ways: [50], shaders: [95], picker: [41], crowd: [22], explore: [12], photo: [10], davos: [10], cliffs: [9] },
     ...{ ski: [9], mayrhofen: [9], rocks: [9], along: [9], stanton: [7], syntax: [7], model: [7] },
   },
   OTHER = 1,
@@ -80,7 +84,7 @@ export function plan(ids) {
     const names = PARTS[t.name]
     return names ? [...names.map((n, i) => ({ ...t, part: i + 1, only: [`--test-name-pattern=${n}`] })), { ...t, part: names.length + 1, only: names.map((n) => `--test-skip-pattern=${n}`) }] : [t]
   })
-  return parts.map((t) => ({ ...t, cost: guess(t) })).sort((a, b) => b.cost - a.cost || (key(a) < key(b) ? -1 : 1))
+  return parts.map((t) => ({ ...t, cost: guess(t) * (ALONE.includes(t.name) ? AT_ONCE : 1) })).sort((a, b) => b.cost - a.cost || (key(a) < key(b) ? -1 : 1))
 }
 export const key = (t) => `${t.name}${t.area ? ` ${t.area}` : ''}${t.part ? ` ${t.part}` : ''}`
 export const jobs = (tasks) => Math.max(1, Math.min(MOST, Math.ceil(tasks.reduce((n, t) => n + t.cost, 0) / AT_ONCE / LONG)))
@@ -110,22 +114,24 @@ async function work(tasks, times) {
   const failed = [],
     took = {},
     sum = { tests: 0, pass: 0, skipped: 0 },
-    left = [...tasks],
     from = performance.now()
-  await Promise.all(
-    Array.from({ length: Number(process.env.AT_ONCE) || availableParallelism() }, async () => {
-      while (left.length) {
-        const { t, out, ok, secs } = await run(left.shift())
-        took[key(t)] = +secs.toFixed(1)
-        for (const k in sum) sum[k] += Number(out.match(new RegExp(`^. ${k} (\\d+)`, 'm'))?.[1] || 0)
-        console.log(`${ok ? 'ok    ' : 'FAILED'} ${secs.toFixed(1).padStart(6)} s  ${key(t)}`)
-        if (!ok) {
-          failed.push(key(t))
-          console.log(out)
+  const go = (left, many) =>
+    Promise.all(
+      Array.from({ length: many }, async () => {
+        while (left.length) {
+          const { t, out, ok, secs } = await run(left.shift())
+          took[key(t)] = +secs.toFixed(1)
+          for (const k in sum) sum[k] += Number(out.match(new RegExp(`^. ${k} (\\d+)`, 'm'))?.[1] || 0)
+          console.log(`${ok ? 'ok    ' : 'FAILED'} ${secs.toFixed(1).padStart(6)} s  ${key(t)}`)
+          if (!ok) {
+            failed.push(key(t))
+            console.log(out)
+          }
         }
-      }
-    }),
-  )
+      }),
+    )
+  await go(tasks.filter((t) => ALONE.includes(t.name)), 1)
+  await go(tasks.filter((t) => !ALONE.includes(t.name)), Number(process.env.AT_ONCE) || availableParallelism())
   console.log(`\n${tasks.length} files, ${sum.tests} tests, ${sum.pass} passed, ${sum.skipped} with nothing to do, ${Math.round((performance.now() - from) / 1000)} s`)
   if (times) writeFileSync(times, JSON.stringify(took, null, 1))
   if (failed.length) console.log(`\nFailed:\n${failed.map((f) => `  ${f}`).join('\n')}`)
