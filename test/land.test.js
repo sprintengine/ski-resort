@@ -61,6 +61,6 @@ for (const a of REAL)
       assert.ok(height(p.x, p.z) - height(at.x, at.z) < 130, `${p.name} is far above it`)
       if (hypot(at.x - p.x, at.z - p.z) < 100) near++
     }
-    // Round Chamonix there is hardly a summit that is not a needle.
-    assert.ok(near > all * (small(a.id) ? 0.6 : 0.75), `only ${near} of ${all}`)
+    // Round Chamonix there is hardly a summit that is not a needle, and some small maps have no summit with a name.
+    assert.ok(near > all * (small(a.id) ? 0.6 : 0.75) || (small(a.id) && !all), `only ${near} of ${all}`)
   })
