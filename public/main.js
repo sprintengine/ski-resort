@@ -104,6 +104,8 @@ import * as night from './night.js'
 import { floodlights } from './floodlights.js'
 import { helicopter } from './heli.js'
 import { alight, called, steep } from './land.js'
+import { nearestSlope, struggle } from './rescue.js'
+import { marker } from './marker.js'
 import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
 import { enter as hiddenOf } from './hidden.js'
@@ -1240,6 +1242,49 @@ const goTo = (place) =>
         cameTo(place)
         if (place.kind === 'heli') flyIn(place)
       })
+/* ---------- back to the slope ---------- */
+// For whoever is in a hole, or somewhere that is hard to get out of. It is no place on the map, so the last lift top stays what it was.
+const effort = struggle()
+let putBack = null, // where that was the last time
+  pushes = false // whether they are trying to get on
+const canSlope = () => playing && !(ride || wait || rides?.on || heli.on || race.holds || resting || travelling || leaving)
+function toSlope() {
+  if (!canSlope()) return Promise.resolve(false)
+  const { x, z } = here(),
+    find = () => nearestSlope(world, { x, z }, { inside: inPlay, last: putBack }),
+    to = find()
+  return carry(to.x, to.z, () => {
+    // Only now is it known what stands there.
+    const place = find()
+    standAt(place)
+    putBack = place
+    effort.over()
+  })
+}
+use.offer('slope', {
+  ...{ fast: 3, rank: -0.5, when: () => canSlope() && (effort.stuck || !!world.lip?.(me.p.x, me.p.z)) },
+  ...{ words: ACTIONS.slope, label: ACTIONS.slopeButton, act: toSlope },
+})
+/* ---------- the marker ---------- */
+// Somebody drops it where they stand, and comes back to it to try that bit again.
+const flagged = marker(scene, world),
+  // Whoever stands beside it has no use for it.
+  canRetry = () => !!flagged.at && canSlope() && Math.hypot(here().x - flagged.at.x, here().z - flagged.at.z) > 3
+function dropMark() {
+  if (!canSlope()) return
+  if (doll || dead || inAir()) return tell(HINTS.markOnSnow)
+  flagged.drop({ x: me.p.x, z: me.p.z, yaw: me.yaw })
+  tell(pad.on ? HINTS.markedPad : HINTS.marked)
+}
+function toMark() {
+  if (!flagged.at || !canSlope()) return
+  const { at } = flagged
+  carry(at.x, at.z, () => {
+    standAt(at)
+    me.v.set(0, 0, 0)
+    effort.over()
+  })
+}
 /* ---------- the helicopter ---------- */
 const heli = helicopter(scene, world, { puff })
 // It brings you to a place that you are at already.
@@ -1396,6 +1441,8 @@ function swim() {
   fate = after(
     fill(HINTS.sea, { sea: area().sea }),
     [
+      ...(flagged.at ? [[HINTS.retryInstead, toMark]] : []),
+      [HINTS.slopeInstead, toSlope],
       [toLastTop(), () => goTo(lastTop())],
       [HINTS.mapInstead, toggleMap],
     ],
@@ -2409,6 +2456,7 @@ const pause = menu({
     [
       { text: MENU.resume, place: 'big' },
       race.on && { text: MENU.quitRun, place: 'big', does: () => race.end('gone') },
+      canSlope() && { text: MENU.slope, place: 'big', does: toSlope },
       { text: toLastTop(), place: 'big', does: () => goTo(lastTop()) },
       TEST && { text: bed.menu, place: 'big', does: () => bed.toggle(true) },
       !TEST && { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
@@ -2416,6 +2464,8 @@ const pause = menu({
       { text: MENU.settings, place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: MENU.photo, icon: 'camera', does: togglePhoto },
       { text: MENU.view, icon: 'view', does: nextView },
+      canSlope() && !doll && !dead && !inAir() && { text: flagged.at ? MENU.moveMark : MENU.mark, icon: 'game', does: dropMark },
+      canRetry() && { text: MENU.retry, icon: 'back', does: toMark },
       { text: MENU.character, icon: 'rider', does: dressUp, stays: true },
       !TEST && { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
       { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(pad.names, hero.kind)), stays: true },
@@ -3075,6 +3125,9 @@ input.add('sprint', {})
 input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
 input.add('view', { does: nextView })
 input.add('photo', { does: togglePhoto, when: canPhoto })
+input.add('mark', { does: dropMark })
+input.add('retry', { does: toMark, when: canRetry })
+input.add('slope', { does: toSlope, when: canSlope })
 input.add('records', { does: () => board.open() })
 input.during('photo', {
   when: () => !!photo,
@@ -3264,6 +3317,8 @@ function frame(now) {
       // It waits for the map and the menu, or it would lie on top of them.
       if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
         fate = after(wet ? fill(HINTS.sea, { sea: area().sea }) : HINTS.cliff, [
+          ...(flagged.at ? [[HINTS.retryInstead, toMark]] : []),
+          [HINTS.slopeInstead, toSlope],
           [toLastTop(), () => goTo(lastTop())],
           [HINTS.mapInstead, toggleMap],
         ], { close: () => pause.open(), also: { view: toggleMap } })
@@ -3288,6 +3343,7 @@ function frame(now) {
       tip.copy(me.n)
       const input = asked(1 / 120)
       steers = input.turn
+      pushes = input.forward || input.sprint || !!input.round
       step(me, input, world, 1 / 120, heard)
       veer = Math.atan2(Math.sin(me.yaw - yaw), Math.cos(me.yaw - yaw)) * 120
       tip.subVectors(me.n, tip).multiplyScalar(120)
@@ -3302,6 +3358,8 @@ function frame(now) {
       acc -= 1 / 120
     }
   }
+  if (onSkis() && !waits()) effort.step(dt, me.p, pushes)
+  else if (!onSkis()) effort.over()
   if (area().sea && !doll && !me.air && !fate && !leaving && me.p.y < WET) swim()
   if (!pause.on && !primer) {
     heli.step(dt, cam.position)
@@ -3434,6 +3492,7 @@ function frame(now) {
     paint.move(world.origin)
   }
   herd.step(body, now / 1000, dt)
+  flagged.show()
   errands.step(body, cam.position, dt, tumbling.draws)
   inns.step(body, cam.position, dt, tumbling.draws)
   lamps.step(cam.position, dt)
@@ -3872,6 +3931,7 @@ window.G = {
   herd,
   onPhoto: lens.onPhoto,
   use,
+  flagged,
   clash,
   balls,
   burst,

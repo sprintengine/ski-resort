@@ -71,6 +71,9 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Pick up a snowball, and throw it at whatever the dot is on | F, and F again or a click |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
+| Drop a marker where you stand, to try a bit again | B |
+| Go back to your marker | G |
+| Go back to the nearest slope, when you are stuck | R, or the menu. E does it too once you have tried to get away for a while |
 | Turn the sound and music off and on | N |
 | Stop, change the settings, or go back to where you started | Escape, or the Menu button |
 
@@ -126,6 +129,12 @@ On the map, a triangle is the top of a lift, a square is a station and a dot is 
 next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Drag to turn the map, and zoom with
 the wheel, two fingers or + and -. The model of a mountain turns and zooms in the same way.
 The way back to the top of the last lift that you took is on the map and in the menu.
+
+**Back to the slope**, in the menu, gets you out of a hole, a wood or a gully. It is the first choice after a cliff as well. The picture
+goes dark for a moment and you stand on the nearest run. On a mountain without runs it is a way down or open snow near by.
+
+**Drop a marker**, in the menu too, puts a red flag in the snow that only you can see. Come back to it as often as you like to try that bit again. On a
+phone **Try again** is a button for as long as there is a marker, and on a game pad it is the left button after a fall. You start from a standstill.
 
 When you ski alone, the menu stops the world. When you ski together, the others ski on. The settings are in it and on the title:
 how the picture is drawn, how loud everything is, how the camera turns, and which key does what. They are kept in the browser.
@@ -250,7 +259,7 @@ Ski down to the first lift. It has its name over it, and is on the map. Whoever 
 clock goes on in the dark until the next cabin comes in.
 
 Go up with a lift, and you have discovered its top. From then on you can start there. A map to explore only takes you to places that you
-know, a train only tells you the names of stations that you know, and after a cliff you go back to the last place that a lift or a train
+know, a train only tells you the names of stations that you know, and after a cliff you go back to the nearest slope or to the last place that a lift or a train
 took you to. A dotted ring on the map is a lift that you have seen and not taken, and a question mark is where it goes.
 
 Some huts and lookouts are on no map. An easel stands at each of them, and a pencil cross appears on yours when you have been near one.
@@ -566,6 +575,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/mode.js` keeps the choice and the maps. The spots that no map shows are in `public/hidden.js`, with an easel from
   `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
   of reach. An address with `?area=wengen&explore` begins like that at once.
+- `public/marker.js` is the flag that somebody drops to come back to.
+- `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
+  ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
 - `public/conditions.js` says from that clock how fresh and how frozen the snow is, `public/glaze.js` where it can freeze, and

@@ -128,6 +128,9 @@ export const SETTINGS = {
     'controls.view': { label: 'Change the camera view' },
     'controls.photo': { label: 'Take a photo' },
     'controls.map': { label: 'Open the map' },
+    'controls.mark': { label: 'Drop a marker' },
+    'controls.retry': { label: 'Go back to your marker' },
+    'controls.slope': { label: 'Go back to the nearest slope' },
     'controls.mute': { label: 'Turn sound on or off' },
     'controls.voice': { label: 'Talk to nearby players' },
 
@@ -179,6 +182,10 @@ export const MENU = {
   resume: 'Back to skiing',
   quitRun: 'Quit this timed run',
   backTo: 'Go back to {place}',
+  slope: 'Back to the slope', // for when you are stuck
+  mark: 'Drop a marker',
+  moveMark: 'Move your marker here',
+  retry: 'Back to your marker',
   gotOff: 'where you got off', // the {place} when it has no name
   helicopter: 'Helicopter',
   map: 'Map',
@@ -299,6 +306,9 @@ export const BUTTONS = {
   map: 'Map',
   menu: 'Menu',
   records: 'Records',
+  slope: 'Back to the slope',
+  mark: 'Marker',
+  retry: 'Try again',
   take: 'Take photo',
   close: 'Back',
   mute: 'Sound',
@@ -425,7 +435,14 @@ export const HINTS = {
   rock: 'You can’t ski on bare rock',
   train: 'You were hit by a train. Watch out for trains when you cross the railway.',
   rails: 'You tripped on the railway. Only cross it at a crossing.',
+  retryInstead: 'Try again from your marker',
+  slopeInstead: 'Back to the slope',
   mapInstead: 'Choose on the map',
+
+  // The marker that you drop to try a bit again.
+  marked: 'Marker dropped. Press <b>G</b> to come back here.',
+  markedPad: 'Marker dropped. Choose Back to your marker in the menu to come back here.',
+  markOnSnow: 'You can drop a marker when you are standing on the snow',
 
   // The helicopter.
   noLanding: 'The helicopter can’t land here. Move to a more open place.',
@@ -471,6 +488,8 @@ export const ACTIONS = {
   againButton: 'Again',
   helicopter: 'call the helicopter',
   helicopterButton: 'Helicopter',
+  slope: 'go back to the nearest slope', // when you are stuck
+  slopeButton: 'Back to the slope',
 }
 // The buttons at the edge of the map.
 export const MAP = {
