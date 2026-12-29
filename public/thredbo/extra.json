@@ -1,0 +1,266 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 724,
+   "z": 275
+  },
+  {
+   "kind": "deer",
+   "x": -776,
+   "z": 400
+  },
+  {
+   "kind": "deer",
+   "x": -140,
+   "z": -422
+  },
+  {
+   "kind": "deer",
+   "x": 1133,
+   "z": -842
+  },
+  {
+   "kind": "deer",
+   "x": 714,
+   "z": 1471
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Upper Village Trail, Supertrail",
+    "x": -969,
+    "z": 256
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Ego Alley",
+    "x": -65,
+    "z": -544
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Lower True Blue",
+    "x": -87,
+    "z": 753
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Cruiser Traverse",
+    "x": 481,
+    "z": -899
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Sundowner",
+    "x": 816,
+    "z": 834
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside High Noon",
+    "x": 604,
+    "z": 64
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Upper Village Trail",
+    "x": -138,
+    "z": 163
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Playground",
+    "x": 1361,
+    "z": -300
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Giddy Up",
+    "x": 1378,
+    "z": 856
+   }
+  ],
+  "without": [
+   "lift:1550:-290"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Signature Hill"
+   },
+   "draw": "eiger",
+   "text": "Signature Hill"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Signature Hill",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Signature Hill in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Thredbo at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Thredbo",
+   "x": 695,
+   "z": 1655,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Signature Hill",
+   "name": "Signature Hill",
+   "tall": 400
+  }
+ ]
+}

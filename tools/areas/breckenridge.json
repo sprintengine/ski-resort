@@ -1,0 +1,33 @@
+{
+ "area": {
+  "name": "Breckenridge",
+  "where": "Colorado, USA",
+  "globe": [
+   -106.1,
+   39.47
+  ],
+  "west": -3584,
+  "north": -3584,
+  "model": { "x": -3584, "z": -3584, "size": 7168, "turned": true },
+  "summit": "peak-8",
+  "peaks": [
+   { "name": "Peak 10", "x": -1935, "z": 3536 },
+   { "name": "Peak 9", "x": -2136, "z": 2607 },
+   { "name": "Peak 8", "x": -1873, "z": 273 },
+   { "name": "Peak 6", "x": -2627, "z": -2084 },
+   { "name": "Peak 6.5", "x": -2344, "z": -1346 }
+  ],
+  "starts": [
+   { "id": "peak-8", "name": "Peak 8", "x": -1769, "z": 259, "yaw": 1.79 },
+   { "id": "kensho", "name": "Kensho", "x": -2357, "z": -2164, "yaw": -0.96 },
+   { "id": "falcon", "name": "Falcon", "x": 528, "z": 2436, "yaw": 2.51 },
+   { "id": "colorado", "name": "Colorado", "x": -403, "z": 476, "yaw": 2.24 },
+   { "id": "independence", "name": "Independence", "x": -1104, "z": -718, "yaw": 2.49 },
+   { "id": "top-lift", "name": "Top lift", "x": -1220, "z": 715, "yaw": 0.52 },
+   { "id": "breckenridge", "name": "Breckenridge", "x": 2636, "z": -964, "yaw": 1.82 },
+   { "id": "breckenridge-base", "name": "Breckenridge base", "x": 2144, "z": 564, "yaw": 2.34 },
+   { "id": "rocky-mountain-base", "name": "Rocky Mountain base", "x": 1033, "z": -608, "yaw": 1.73 }
+  ]
+ },
+ "known": { "name": "Overlook Knob", "height": 3430.5 }
+}

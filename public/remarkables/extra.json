@@ -1,0 +1,246 @@
+{
+ "herds": [
+  {
+   "kind": "chamois",
+   "x": -423,
+   "z": 372
+  },
+  {
+   "kind": "deer",
+   "x": 1090,
+   "z": -125
+  },
+  {
+   "kind": "chamois",
+   "x": -990,
+   "z": -562
+  },
+  {
+   "kind": "chamois",
+   "x": 527,
+   "z": 782
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Alta Chute",
+    "x": -418,
+    "z": 672
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Casterway",
+    "x": 486,
+    "z": 295
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Homeward Bound Run",
+    "x": -729,
+    "z": -759
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside TNT",
+    "x": 978,
+    "z": -204
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Mid Steeps",
+    "x": -473,
+    "z": -44
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Doubleback",
+    "x": 326,
+    "z": 828
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Calypso",
+    "x": -964,
+    "z": 389
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Single Cone"
+   },
+   "draw": "eiger",
+   "text": "Single Cone"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Double Cone"
+   },
+   "draw": "schilthorn",
+   "text": "Double Cone"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Wye Dome"
+   },
+   "draw": "wetterhorn",
+   "text": "Wye Dome"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Single Cone",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Single Cone in the evening sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [],
+ "peaks": [
+  {
+   "id": "Single Cone",
+   "name": "Single Cone",
+   "tall": 400
+  },
+  {
+   "id": "Double Cone",
+   "name": "Double Cone",
+   "tall": 400
+  },
+  {
+   "id": "Wye Dome",
+   "name": "Wye Dome",
+   "tall": 400
+  }
+ ]
+}

@@ -1,0 +1,316 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -440,
+   "z": -645
+  },
+  {
+   "kind": "deer",
+   "x": 6,
+   "z": 1614
+  },
+  {
+   "kind": "deer",
+   "x": 903,
+   "z": 456
+  },
+  {
+   "kind": "deer",
+   "x": -2321,
+   "z": -2484
+  },
+  {
+   "kind": "deer",
+   "x": 592,
+   "z": -1478
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Monte Cristo",
+    "x": -535,
+    "z": -1228
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Forget Me Not",
+    "x": -1311,
+    "z": -241
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Déjà Vu",
+    "x": -1759,
+    "z": -1943
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood near Horseshoe Knob",
+    "x": -455,
+    "z": -90
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Briar Rose",
+    "x": 562,
+    "z": 1793
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Upper 4 O'Clock",
+    "x": -631,
+    "z": 641
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Snowflake",
+    "x": 2164,
+    "z": -230
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Lower Forget-Me-Not",
+    "x": -796,
+    "z": -602
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Intuition",
+    "x": -2399,
+    "z": -2257
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Peak 10"
+   },
+   "draw": "eiger",
+   "text": "Peak 10"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Peak 9"
+   },
+   "draw": "schilthorn",
+   "text": "Peak 9"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Peak 8"
+   },
+   "draw": "wetterhorn",
+   "text": "Peak 8"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Peak 7"
+   },
+   "draw": "tschuggen",
+   "text": "Peak 7"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Peak 6"
+   },
+   "draw": "silver",
+   "text": "Peak 6"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Peak 10",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Peak 10 in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Breckenridge at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Breckenridge",
+   "x": 3309,
+   "z": -503,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Peak 10",
+   "name": "Peak 10",
+   "tall": 400
+  },
+  {
+   "id": "Peak 9",
+   "name": "Peak 9",
+   "tall": 400
+  },
+  {
+   "id": "Peak 8",
+   "name": "Peak 8",
+   "tall": 400
+  },
+  {
+   "id": "Peak 7",
+   "name": "Peak 7",
+   "tall": 400
+  },
+  {
+   "id": "Peak 6",
+   "name": "Peak 6",
+   "tall": 400
+  }
+ ]
+}

@@ -1,0 +1,329 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -1374,
+   "z": -2715
+  },
+  {
+   "kind": "deer",
+   "x": 1061,
+   "z": -2101
+  },
+  {
+   "kind": "deer",
+   "x": 1875,
+   "z": 1847
+  },
+  {
+   "kind": "deer",
+   "x": 512,
+   "z": 2556
+  },
+  {
+   "kind": "deer",
+   "x": -2246,
+   "z": -1846
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Sunnyside",
+    "x": 483,
+    "z": -1863
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside The Saddle",
+    "x": 326,
+    "z": -1172
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Sun Bowl",
+    "x": -548,
+    "z": -596
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Sherwood Run",
+    "x": 1839,
+    "z": 2612
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Outer Limits",
+    "x": 2374,
+    "z": 2414
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Red Dog Ridge",
+    "x": 1688,
+    "z": -1301
+   },
+   {
+    "id": "s7",
+    "name": "The last trees near Scott Peak",
+    "x": 2501,
+    "z": 1787
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Freeway",
+    "x": -1390,
+    "z": -2724
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Newport",
+    "x": -1494,
+    "z": -1161
+   }
+  ],
+  "without": [
+   "Big Bend Bowl@634,3700",
+   "SP Bowl@968,4309"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Granite Chief"
+   },
+   "draw": "eiger",
+   "text": "Granite Chief"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Washeshu Peak"
+   },
+   "draw": "schilthorn",
+   "text": "Washeshu Peak"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Emigrant Peak"
+   },
+   "draw": "wetterhorn",
+   "text": "Emigrant Peak"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Emigrant Peak - North Summit"
+   },
+   "draw": "tschuggen",
+   "text": "Emigrant Peak - North Summit"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Ward Peak"
+   },
+   "draw": "silver",
+   "text": "Ward Peak"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Granite Chief",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Granite Chief in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Palisades Tahoe at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Palisades Tahoe",
+   "x": 3697,
+   "z": -3895,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Granite Chief",
+   "name": "Granite Chief",
+   "tall": 400
+  },
+  {
+   "id": "Washeshu Peak",
+   "name": "Washeshu Peak",
+   "tall": 400
+  },
+  {
+   "id": "Emigrant Peak",
+   "name": "Emigrant Peak",
+   "tall": 400
+  },
+  {
+   "id": "Emigrant Peak - North Summit",
+   "name": "Emigrant Peak - North Summit",
+   "tall": 400
+  },
+  {
+   "id": "Ward Peak",
+   "name": "Ward Peak",
+   "tall": 400
+  }
+ ]
+}

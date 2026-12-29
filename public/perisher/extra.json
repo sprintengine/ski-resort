@@ -1,0 +1,305 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -904,
+   "z": -119
+  },
+  {
+   "kind": "deer",
+   "x": -444,
+   "z": -1883
+  },
+  {
+   "kind": "deer",
+   "x": -1144,
+   "z": -1284
+  },
+  {
+   "kind": "deer",
+   "x": 1880,
+   "z": -362
+  },
+  {
+   "kind": "deer",
+   "x": 520,
+   "z": -586
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Double Trouble",
+    "x": -1344,
+    "z": -655
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Pretty Valley Home Trail",
+    "x": 124,
+    "z": -99
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Legends",
+    "x": -129,
+    "z": 1735
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Milk Run",
+    "x": -1822,
+    "z": -1239
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Parachute",
+    "x": -1346,
+    "z": -1879
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside See Forever",
+    "x": -768,
+    "z": -1339
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Black Wood Run",
+    "x": 2258,
+    "z": -778
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Perisher Home Trail",
+    "x": -556,
+    "z": 41
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Snake Trails",
+    "x": 136,
+    "z": 776
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mt Perisher"
+   },
+   "draw": "eiger",
+   "text": "Mt Perisher"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Back Perisher Mountain"
+   },
+   "draw": "schilthorn",
+   "text": "Back Perisher Mountain"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Blue Cow Mountain"
+   },
+   "draw": "wetterhorn",
+   "text": "Blue Cow Mountain"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "The Paralyser"
+   },
+   "draw": "tschuggen",
+   "text": "The Paralyser"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Rocky Knob"
+   },
+   "draw": "silver",
+   "text": "Rocky Knob"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mt Perisher",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mt Perisher in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Perisher Valley at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Perisher Valley",
+   "x": 1126,
+   "z": 1491,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mt Perisher",
+   "name": "Mt Perisher",
+   "tall": 400
+  },
+  {
+   "id": "Back Perisher Mountain",
+   "name": "Back Perisher Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Blue Cow Mountain",
+   "name": "Blue Cow Mountain",
+   "tall": 400
+  },
+  {
+   "id": "The Paralyser",
+   "name": "The Paralyser",
+   "tall": 400
+  },
+  {
+   "id": "Rocky Knob",
+   "name": "Rocky Knob",
+   "tall": 400
+  }
+ ]
+}

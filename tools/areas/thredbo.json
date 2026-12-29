@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Thredbo",
+  "where": "New South Wales, Australia",
+  "globe": [
+   148.28,
+   -36.49
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "kosciusko",
+  "peaks": [
+   { "name": "Rams Head", "x": -2956, "z": -159 },
+   { "name": "Rams Head North", "x": -1990, "z": -1153 }
+  ],
+  "starts": [
+   { "id": "kosciusko", "name": "Kosciusko", "x": -430, "z": 144, "yaw": 1.87 },
+   { "id": "the-cruiser", "name": "The Cruiser", "x": 984, "z": -1039, "yaw": 0.1 },
+   { "id": "gunbarrel", "name": "Gunbarrel", "x": 697, "z": -433, "yaw": -0.96 },
+   { "id": "sponars", "name": "Sponars", "x": -91, "z": -782, "yaw": 0.45 },
+   { "id": "thredbo", "name": "Thredbo", "x": 1045, "z": 1172, "yaw": -0.89 }
+  ]
+ },
+ "known": { "name": "Rams Head North", "height": 2178 }
+}

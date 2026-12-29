@@ -1,0 +1,214 @@
+{
+ "herds": [
+  {
+   "kind": "chamois",
+   "x": -842,
+   "z": -93
+  },
+  {
+   "kind": "deer",
+   "x": 966,
+   "z": -61
+  },
+  {
+   "kind": "chamois",
+   "x": -67,
+   "z": -665
+  },
+  {
+   "kind": "chamois",
+   "x": 55,
+   "z": 264
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Sarah Sue",
+    "x": -726,
+    "z": -550
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Race Arena",
+    "x": 812,
+    "z": 165
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Summer Road",
+    "x": 206,
+    "z": 84
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Wishing Well",
+    "x": -368,
+    "z": 547
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside The Chimney",
+    "x": -95,
+    "z": -634
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Lower Walkabout",
+    "x": -781,
+    "z": 38
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Coronet Peak"
+   },
+   "draw": "eiger",
+   "text": "Coronet Peak"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Coronet Peak",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Coronet Peak in the evening sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [],
+ "peaks": [
+  {
+   "id": "Coronet Peak",
+   "name": "Coronet Peak",
+   "tall": 400
+  }
+ ]
+}

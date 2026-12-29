@@ -1,0 +1,307 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -8,
+   "z": 89
+  },
+  {
+   "kind": "deer",
+   "x": -3177,
+   "z": 1944
+  },
+  {
+   "kind": "deer",
+   "x": 1832,
+   "z": -1530
+  },
+  {
+   "kind": "deer",
+   "x": 1588,
+   "z": -2512
+  },
+  {
+   "kind": "deer",
+   "x": 942,
+   "z": 206
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Silver Dream",
+    "x": 2707,
+    "z": -2211
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Center",
+    "x": 598,
+    "z": -119
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Parallel",
+    "x": 955,
+    "z": -873
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Shirakaba",
+    "x": -506,
+    "z": 1005
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Forest Run",
+    "x": -2845,
+    "z": 1302
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Ukairo",
+    "x": 10,
+    "z": 87
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Shaky Knees",
+    "x": 1219,
+    "z": 2282
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Cruiser",
+    "x": 229,
+    "z": 2368
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Enchantment",
+    "x": 414,
+    "z": 1632
+   }
+  ],
+  "without": [
+   "Expert Run@-2689,1285",
+   "Fairy Tale@-2994,1703",
+   "Family Run@-2994,1703",
+   "Forest Run@-2690,1235",
+   "Giant Run@-2603,623",
+   "Main Burn@-2703,1226",
+   "Shirakaba Slope@-2360,953",
+   "Shirakaba Slope@-2534,706",
+   "Sky Slope@-2603,623",
+   "lift:-2700:1230",
+   "lift:-2760:2120",
+   "lift:-2930:2080",
+   "lift:-2960:2080",
+   "lift:-2990:1700",
+   "s5",
+   "start:-2590:630"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Niseko Annupuri"
+   },
+   "draw": "eiger",
+   "text": "Niseko Annupuri"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Nito Nupuri"
+   },
+   "draw": "schilthorn",
+   "text": "Nito Nupuri"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Mount Moiwa"
+   },
+   "draw": "wetterhorn",
+   "text": "Mount Moiwa"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Niseko Annupuri",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Niseko Annupuri in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Hirafu West Village at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Hirafu West Village",
+   "x": 3494,
+   "z": 1098,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Niseko Annupuri",
+   "name": "Niseko Annupuri",
+   "tall": 400
+  },
+  {
+   "id": "Nito Nupuri",
+   "name": "Nito Nupuri",
+   "tall": 400
+  },
+  {
+   "id": "Mount Moiwa",
+   "name": "Mount Moiwa",
+   "tall": 400
+  }
+ ]
+}
