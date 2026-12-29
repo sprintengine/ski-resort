@@ -9,7 +9,8 @@ const { area, AREAS } = await import('../public/areas.js'),
   { unpack, unpackFar } = await import('../public/unpack.js'),
   { tread } = await import('../public/tow.js'),
   { floored, open, shape } = await import('../public/parks.js'),
-  { obstacles } = await import('../public/world.js')
+  { obstacles } = await import('../public/world.js'),
+  { crevasses } = await import('../public/crevasse.js')
 
 const { data, west, north, stops } = area().data ? area() : AREAS.find((a) => a.data),
   LONG = 512,
@@ -21,6 +22,7 @@ export const about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('
   edge = [west + about.first * LONG + 40, west + about.columns * LONG - 40, north + 40, north + about.rows * LONG - 40],
   planned = plan({ ...about, stops, edge }, far)
 
+export const cracks = crevasses(about.crevasses)
 const pieces = new Map(),
   at = (v, from) => Math.floor((v - from) / LONG)
 export async function bring(x, z) {
@@ -41,6 +43,7 @@ export async function bring(x, z) {
         pads = planned.pads.filter((p) => p.x > x0 - 60 && p.z > z0 - 60 && p.x < x0 + LONG + 60 && p.z < z0 + LONG + 60)
       for (let i = 0; pads.length && i < H.length; i++)
         H[i] = level(pads, x0 + ((i % 264) - 4) * 2, z0 + (Math.floor(i / 264) - 4) * 2, H[i])
+      cracks.carve(H, 264, 2, x0 - 8, z0 - 8)
       tread(planned.stands.tows, H, 264, 2, x0 - 8, z0 - 8)
       shape(parks, H, 264, 2, x0 - 8, z0 - 8)
       const wood = Array.from({ length: trees.length / 5 }, (_, i) => Array.from(trees.subarray(i * 5, i * 5 + 5)))

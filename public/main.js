@@ -1344,7 +1344,7 @@ function aboard() {
   if (hands.above() < 0.5 && hands.speed < 3 && steering().up < 0) touchDown(true)
 }
 // It fetches you from wherever you have come to, and then you fly it.
-const flownTo = () => (lonely || /^heli:/.test(lastTop().id) ? lastTop() : null),
+const flownTo = () => (lonely || /^heli:/.test(lastTop().id) || area().fetched?.includes(lastTop().name) ? lastTop() : null),
   canCall = () => {
     const top = playing && !race.on && flownTo()
     return !!top && wants(me.p, { ...top, y: world.height(top.x, top.z) })
@@ -1354,6 +1354,8 @@ function callIn() {
   me.v.set(0, 0, 0)
   if (!heli.fetch({ x: me.p.x, z: me.p.z, yaw: me.yaw }, () => takeOver())) tell(HINTS.noLanding)
 }
+// In a crevasse. The offer to go back to the slope brings them out of it.
+const inGap = () => playing && !me.air && !!world.gap?.(me.p.x, me.p.z)
 use.offer('helicopter', {
   ...{ fast: 1, rank: -1, when: canCall, words: ACTIONS.helicopter, label: ACTIONS.helicopterButton },
   act: callIn,
@@ -1914,6 +1916,7 @@ function hint(sec) {
   if (race.holds) return touch.on ? '' : HINTS.start
   if (performance.now() < notice.until) return o?.rank && !touch.on ? `${notice.text}${/[.!?]$/.test(notice.text) ? '' : '.'} ${press}` : notice.text
   if (race.on || (race.told && touch.on)) return '' // the card with the time is where the words would be
+  if (inGap()) return `${HINTS.crevasse} ${touch.on ? '' : press}`
   if (o && !touch.on) return press
   if (atLift() && !clock.liftOpen(sec, HOURS)) return night.shutWords(sec, HOURS)
   if (other) return other
@@ -2182,7 +2185,7 @@ function toggleMap() {
     ...(drop && { fly: flyTo }),
     facts: (p) => ({
       height: WIDE ? world.about.base + world.height(p.x, p.z) : 0,
-      runs: p.free ? [] : runsFrom(world.named || world.runs, p),
+      runs: p.free ? [] : runsFrom([...world.runs, ...(world.downs || [])], p),
       note: p.free && steep(world.coarse || world.height, p.x, p.z) > 0.7 && HELICOPTER.steep,
     }),
   })

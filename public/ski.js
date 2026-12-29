@@ -232,12 +232,13 @@ function blocked({ p, yaw }, world) {
   }
   return out
 }
-// Whether a place is bare rock. The snow at the foot of a wall is not, although the ground round it is steep.
-export const rocky = (world, x, z) => pitch(world.height, x, z) > ROCK && world.normal(x, z)[1] < 0.7
+// Whether a place is bare rock. The walls of a crevasse are ice, and smooth. The snow at the foot of a wall is not, although the ground round it is steep.
+export const rocky = (world, x, z) => pitch(world.height, x, z) > ROCK && world.normal(x, z)[1] < 0.7 && !(world.brink && world.brink(x, z))
 // The same with all that is painted as rock, which begins on ground that is a little less steep. See stone.js.
-export const stony = (world, x, z) => !!world.stone?.(x, z) || rocky(world, x, z)
-// Whether a place is part of a wall. This also counts the grey snow that lies in the gullies of one, but never a run.
-export const isWall = (world, x, z) => pitch(world.height, x, z) > ROCK && world.piste(x, z) < 0.5
+export const stony = (world, x, z) => (!!world.stone?.(x, z) && !(world.brink && world.brink(x, z))) || rocky(world, x, z)
+// Whether a place is part of a wall. This also counts the grey snow that lies in the gullies of one, but never a run, nor a crevasse, which is
+// too shallow to kill.
+export const isWall = (world, x, z) => pitch(world.height, x, z) > ROCK && world.piste(x, z) < 0.5 && !(world.brink && world.brink(x, z))
 // Whoever has come down more metres of wall than this does not get up again, on their skis or not. A ledge of rock on the way is not
 // so high, and neither is a bank that the survey makes too steep.
 export const DEADLY = 22

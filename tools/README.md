@@ -27,6 +27,7 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    in `public/areas.js` itself.
 7. **Put the trees and the streams where they are**, for an area in Switzerland, with `python3 -I tools/scenery.py fetch <area> <folder>` and then `make` in place of
    `fetch`. See below. It has to be done again after every time that the area has been made.
+   For an area with a glacier in `tools/glacier.js`, run `node tools/glacier.js <area>` now. See below.
 8. **Fetch the real buildings** with `python3 -I tools/area.py buildings <area> <folder>`. It takes about a minute and needs pyarrow and shapely. It
    does not need what `make` has made, and only has to be done again to get a newer map. `flat` in the settings names the places where flat
    roofs are usual, such as a town of apartment blocks. See below.
@@ -184,6 +185,17 @@ These settings are for a place like the Mourne Mountains:
 `node tools/drops.js` finds where the helicopter lands on all the other mountains, and writes `public/drops/<area>.js` for each. It takes level snow near a
 named top or pass, away from the lifts and the runs, and only if there is a way down from there beside the runs that is not too steep.
 Run it again after the map of a place has changed.
+
+## A glacier
+
+`node tools/glacier.js <area>` adds to `area.json` what the map does not have: the last stage of the railway that goes up to the glacier, the way
+down in `downs`, and `crevasses`. The way down is the easiest line over the ice, round whatever the survey shows as broken, and it is drawn on the small copy of
+the mountain as well. Each crevasse is a list: how wide and how deep it is in metres, x and z of its first point, and then how far each further point is from
+the one before. They lie where the survey shows the ice broken or bent over a step, across the way that it flows, but each single one is made up. None is
+within 24 m of the way down. Run it again after `make`, and before the tools of step 8.
+
+The Jungfrau railway runs in a tunnel all the way, so the bends in the tool are only roughly where the real ones are. The real station is inside the rock, and
+the one in the game stands outside on the snow.
 
 ## Making an area again
 

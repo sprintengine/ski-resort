@@ -430,6 +430,7 @@ export const HINTS = {
   cliffSign: 'Cliff', // on a sign
   cliff: 'You fell off a cliff',
   sea: 'You fell into {sea}',
+  crevasse: 'You fell into a crevasse.',
   edge: 'You fell because your skis were sideways when you landed. Point them the way you are going.',
   ice: 'Ice is slippery. Turn gently, or wait until you are past it.',
   rock: 'You can’t ski on bare rock',

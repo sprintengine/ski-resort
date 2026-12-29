@@ -283,6 +283,13 @@ towers, two old graves and an ice house. There are Piz Gloria, the Sphinx on the
 of Davos, the garnet chapel above Mayrhofen, the ski jumps of Le Praz, a bridge that hangs from the peak of Whistler Mountain, and more. A jump
 takes you over the Mourne Wall, and where people ski a lot the snow has drifted over it. On Fresh Paint Mountain somebody has left their things.
 
+## The glacier
+
+Above Wengen the train goes on from Eigergletscher through the Eiger to the **Jungfraujoch**, at 3,460 m. From there the **Aletsch Glacier** goes
+down for five and a half kilometres. A trodden track shows the safe way, and it is on the map. Beside it are crevasses, blue and up to 15 m deep. You can
+jump over a narrow one if you are fast enough. Whoever falls in lives, and **R** or **E** brings them out onto the snow below it. No lift goes back up, so call the
+helicopter with **E** on the way down or at the end.
+
 ## The helicopter
 
 **Helicopter** in the menu opens the model of the mountains with a helicopter on it. Click anywhere, drag it, or move it with **W A S D** or the
@@ -611,6 +618,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/mode.js` keeps the choice and the maps. The spots that no map shows are in `public/hidden.js`, with an easel from
   `public/easel.js` at each. `tools/explore.js` searches a mountain the way that a skier can, and a test proves with it that nothing is out
   of reach. An address with `?area=wengen&explore` begins like that at once.
+- `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
 - `public/marker.js` is the flag that somebody drops to come back to.
 - `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
