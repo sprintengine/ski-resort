@@ -1,0 +1,561 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -113,
+   "z": -1372
+  },
+  {
+   "kind": "deer",
+   "x": 964,
+   "z": -4698
+  },
+  {
+   "kind": "deer",
+   "x": -853,
+   "z": 2192
+  },
+  {
+   "kind": "deer",
+   "x": 2519,
+   "z": -4985
+  },
+  {
+   "kind": "deer",
+   "x": 92,
+   "z": -4986
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Han-no-ki Slope",
+    "x": -327,
+    "z": -4621
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Kurobishi Trail",
+    "x": -2452,
+    "z": 1312
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside White Ribbon",
+    "x": 1328,
+    "z": -790
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Oya-no-hara Slope",
+    "x": 2132,
+    "z": -4318
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Advanced Terrain Park",
+    "x": 365,
+    "z": -3968
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Han-no-ki Green Slope",
+    "x": -921,
+    "z": -5055
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside North",
+    "x": 381,
+    "z": -1866
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Shirakaba Slope",
+    "x": 721,
+    "z": -4520
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Kamoshika Course",
+    "x": 4146,
+    "z": -6816
+   }
+  ],
+  "without": [
+   "-@-1004,5445",
+   "-@-1068,5990",
+   "-@-1092,5576",
+   "-@-1120,1105",
+   "-@-1235,4679",
+   "-@-1238,5874",
+   "-@-124,-1289",
+   "-@-1330,6225",
+   "-@-1464,4591",
+   "-@-1481,732",
+   "-@-1653,4606",
+   "-@-1667,1645",
+   "-@-1719,5333",
+   "-@-1722,5324",
+   "-@-1735,5332",
+   "-@-1740,682",
+   "-@-1755,4576",
+   "-@-1811,5232",
+   "-@-1826,5158",
+   "-@-1912,5052",
+   "-@-2,-1136",
+   "-@-2083,2110",
+   "-@-2203,6027",
+   "-@-2208,5985",
+   "-@-2233,6145",
+   "-@-2355,6316",
+   "-@-2403,6341",
+   "-@-2405,1218",
+   "-@-2422,6495",
+   "-@-2578,1809",
+   "-@-338,5755",
+   "-@-360,5740",
+   "-@-457,1874",
+   "-@-498,5757",
+   "-@-52,-1333",
+   "-@-547,3735",
+   "-@-599,1871",
+   "-@-682,1761",
+   "-@-777,5437",
+   "-@-794,5461",
+   "-@-794,5488",
+   "-@-86,-1264",
+   "-@-874,5896",
+   "-@1035,-313",
+   "-@1146,-277",
+   "-@1163,-499",
+   "-@1165,-126",
+   "-@1180,-82",
+   "-@1300,-359",
+   "-@138,-798",
+   "-@1446,-304",
+   "-@181,-816",
+   "-@2654,-5922",
+   "-@286,-1391",
+   "-@2895,-5944",
+   "-@3259,-6147",
+   "-@3430,-6069",
+   "-@3667,-6415",
+   "-@38,-1057",
+   "-@3807,-6642",
+   "-@400,-906",
+   "-@489,-1002",
+   "-@647,82",
+   "-@673,175",
+   "-@850,-91",
+   "-@93,-943",
+   "Alpen Course I@-1499,1812",
+   "Alpen Course II@-1667,1645",
+   "Central Course@-1117,1867",
+   "Central Course@-1415,1839",
+   "East@-48,-1364",
+   "Expert Course@2402,-5445",
+   "Hakunori Family Course@2347,-4984",
+   "Happo Park@-1877,828",
+   "Highway Course@2096,-5656",
+   "Ikenota Slope@3443,-7128",
+   "Ipponmatsu Course@3516,-6724",
+   "Kamoshika Course@2359,-5466",
+   "Kamoshika Course@4198,-7128",
+   "Kita-One Course@-1829,830",
+   "Kurobishi Forest Road@-2115,1105",
+   "Kurobishi Trail@-2725,1872",
+   "Kurobishi@-3051,2074",
+   "Long Descent@-599,1871",
+   "Lower Kokusai@-792,1243",
+   "Lower Usuba@-768,2113",
+   "Mt. Hieda Course 2@2743,-6994",
+   "Mt. Hieda Course 3@2940,-6799",
+   "Mt. Hieda Ridge Course@2643,-7128",
+   "Nakiyama Slope@-356,1913",
+   "Nakiyama Slope@-609,2036",
+   "New Rabbit Course@-2731,2147",
+   "North@-131,-1440",
+   "Omusubi@-2402,1837",
+   "Panorama Course@-2102,2193",
+   "Panorama Course@-2142,2205",
+   "Panorama Trail@-1757,1631",
+   "Panorama Trail@-2142,2205",
+   "Public Course@-768,2113",
+   "Rabbit Course@2398,-5816",
+   "Rabbit Course@3977,-7127",
+   "Riesen Grat@-3606,2324",
+   "Riesen Slalom@-2967,2166",
+   "Sakka North@-1130,837",
+   "Sakka North@-796,831",
+   "Sakka South@-1174,970",
+   "Sakka Wave@-1489,1230",
+   "Satomi Central Course@3259,-6147",
+   "Satomi Ridge Course@2785,-6334",
+   "Satomi Ridge Course@2916,-6175",
+   "Shirakaba North@-705,1695",
+   "Shirakaba South@-705,1695",
+   "Sky View Slope@2940,-6799",
+   "Skyline@-2731,2147",
+   "Snake Course@2436,-5440",
+   "Snake Course@4245,-7051",
+   "Usagidaira Slope@-2885,2185",
+   "Usuba Bypass@-1071,2270",
+   "View A@-218,-1365",
+   "View B@-181,-1446",
+   "View C@-129,-1305",
+   "View D@-82,-1467",
+   "Wakaguri Central Course@2158,-6002",
+   "Wakaguri Forest Course@2550,-6049",
+   "Warabidaira Course@3524,-6677",
+   "Warabidaira Slope@3439,-6636",
+   "White Ribbon@657,-533",
+   "lift:-1020:3630",
+   "lift:-1070:5580",
+   "lift:-1070:5990",
+   "lift:-1130:840",
+   "lift:-1170:970",
+   "lift:-1240:5870",
+   "lift:-130:-1440",
+   "lift:-1340:4500",
+   "lift:-1440:4210",
+   "lift:-1520:4170",
+   "lift:-1610:450",
+   "lift:-1630:1710",
+   "lift:-1650:1680",
+   "lift:-1720:5300",
+   "lift:-1740:6160",
+   "lift:-1750:6270",
+   "lift:-1760:1640",
+   "lift:-1760:6240",
+   "lift:-180:6110",
+   "lift:-1870:5380",
+   "lift:-1980:4560",
+   "lift:-2090:1080",
+   "lift:-210:5330",
+   "lift:-2120:5820",
+   "lift:-2130:6000",
+   "lift:-2240:2160",
+   "lift:-2240:2190",
+   "lift:-2270:6450",
+   "lift:-240:1690",
+   "lift:-240:5990",
+   "lift:-2420:6230",
+   "lift:-250:-570",
+   "lift:-2610:1800",
+   "lift:-2610:1850",
+   "lift:-270:5780",
+   "lift:-2730:2150",
+   "lift:-2760:1850",
+   "lift:-290:5290",
+   "lift:-2970:2170",
+   "lift:-300:5930",
+   "lift:-3050:2070",
+   "lift:-3060:2270",
+   "lift:-310:1600",
+   "lift:-320:2440",
+   "lift:-340:2000",
+   "lift:-340:5740",
+   "lift:-440:1490",
+   "lift:-490:5750",
+   "lift:-500:1180",
+   "lift:-520:2440",
+   "lift:-530:5970",
+   "lift:-590:5950",
+   "lift:-620:2330",
+   "lift:-630:950",
+   "lift:-660:2190",
+   "lift:-690:1630",
+   "lift:-70:2080",
+   "lift:-790:-1690",
+   "lift:-790:810",
+   "lift:-80:1960",
+   "lift:-810:740",
+   "lift:-870:5900",
+   "lift:-980:3670",
+   "lift:1170:-130",
+   "lift:1330:-6730",
+   "lift:140:-800",
+   "lift:1490:110",
+   "lift:1510:-30",
+   "lift:1520:0",
+   "lift:1640:-50",
+   "lift:2110:-5690",
+   "lift:2110:-5920",
+   "lift:2160:-6000",
+   "lift:2350:-4980",
+   "lift:2450:-5720",
+   "lift:250:-1480",
+   "lift:2560:-6040",
+   "lift:2710:-6440",
+   "lift:2780:-6330",
+   "lift:3000:-5360",
+   "lift:3020:-5240",
+   "lift:3040:-5400",
+   "lift:3110:-5490",
+   "lift:3140:-5520",
+   "lift:3260:-6150",
+   "lift:3300:-5900",
+   "lift:340:-1980",
+   "lift:3520:-6720",
+   "lift:3690:-5870",
+   "lift:3810:-6050",
+   "lift:4000:-6710",
+   "lift:40:5380",
+   "lift:650:80",
+   "lift:760:-1360",
+   "s2",
+   "s3",
+   "s7",
+   "s9",
+   "start:-160:2140",
+   "start:-1830:820",
+   "start:-20:-1270",
+   "start:-2130:2220",
+   "start:-2420:6500",
+   "start:-350:5270",
+   "start:-3600:2320",
+   "start:1610:-130",
+   "start:2910:-6820"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mt. Norikura"
+   },
+   "draw": "eiger",
+   "text": "Mt. Norikura"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Mt. Hiyodori"
+   },
+   "draw": "schilthorn",
+   "text": "Mt. Hiyodori"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Mt. Obinata"
+   },
+   "draw": "wetterhorn",
+   "text": "Mt. Obinata"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Jizo-no-Atama"
+   },
+   "draw": "tschuggen",
+   "text": "Jizo-no-Atama"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Mt. Yazaki"
+   },
+   "draw": "silver",
+   "text": "Mt. Yazaki"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mt. Norikura",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mt. Norikura in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Donguri at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Donguri",
+   "x": 301,
+   "z": 1699,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mt. Norikura",
+   "name": "Mt. Norikura",
+   "tall": 400
+  },
+  {
+   "id": "Mt. Hiyodori",
+   "name": "Mt. Hiyodori",
+   "tall": 400
+  },
+  {
+   "id": "Mt. Obinata",
+   "name": "Mt. Obinata",
+   "tall": 400
+  },
+  {
+   "id": "Jizo-no-Atama",
+   "name": "Jizo-no-Atama",
+   "tall": 400
+  },
+  {
+   "id": "Mt. Yazaki",
+   "name": "Mt. Yazaki",
+   "tall": 400
+  }
+ ]
+}

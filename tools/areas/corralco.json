@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Corralco",
+  "where": "Araucanía, Chile",
+  "globe": [
+   -71.58,
+   -38.38
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "cumbre",
+  "peaks": [
+   { "name": "Cumbre", "x": -1103, "z": -1883 }
+  ],
+  "starts": [
+   { "id": "cumbre", "name": "Cumbre", "x": -1103, "z": -1883, "yaw": 1.47 },
+   { "id": "el-volcan", "name": "El Volcán", "x": 32, "z": -1222, "yaw": 0.7 },
+   { "id": "cornisa", "name": "Cornisa", "x": 549, "z": -101, "yaw": 1.05 },
+   { "id": "coloradito", "name": "Coloradito", "x": 906, "z": -1189, "yaw": 0.5 },
+   { "id": "corralco-base", "name": "Corralco base", "x": 1162, "z": 896, "yaw": 0.32 }
+  ]
+ },
+ "known": { "name": "the top of the Cumbre lift", "height": 2400, "within": 15, "x": -1105, "z": -1897 },
+ "treeless": true
+}

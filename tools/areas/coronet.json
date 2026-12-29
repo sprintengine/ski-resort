@@ -1,0 +1,24 @@
+{
+ "area": {
+  "name": "Coronet Peak",
+  "where": "Otago, New Zealand",
+  "globe": [
+   168.74,
+   -44.92
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "coronet-peak",
+  "peaks": [
+   { "name": "Coronet Peak", "x": 88, "z": -714 }
+  ],
+  "starts": [
+   { "id": "coronet-peak", "name": "Coronet Peak", "x": 71, "z": -654, "yaw": 0.81 },
+   { "id": "greengates", "name": "Greengates", "x": -581, "z": -607, "yaw": 0.17 },
+   { "id": "meadows", "name": "Meadows", "x": 298, "z": 144, "yaw": 1.85 },
+   { "id": "coronet-peak-base", "name": "Coronet Peak base", "x": -564, "z": 640, "yaw": 0.54 }
+  ]
+ },
+ "known": { "name": "the foot of the Coronet Express", "height": 1187, "x": -165, "z": 481, "within": 15 }
+}

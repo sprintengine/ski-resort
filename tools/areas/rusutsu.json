@@ -1,0 +1,30 @@
+{
+ "area": {
+  "name": "Rusutsu",
+  "where": "Hokkaido, Japan",
+  "globe": [
+   140.92,
+   42.71
+  ],
+  "west": -3072,
+  "north": -4096,
+  "model": { "x": -3072, "z": -4096, "size": 8192, "wide": 6144, "turned": true },
+  "summit": "mt-nukibetsu",
+  "peaks": [
+   { "name": "Mt. Nukibetsu", "x": 662, "z": 2363 },
+   { "name": "Mt. Sorioi", "x": -2189, "z": -2301 }
+  ],
+  "starts": [
+   { "id": "mt-nukibetsu", "name": "Mt. Nukibetsu", "x": 700, "z": 2223, "yaw": -2.84 },
+   { "id": "west-tiger", "name": "West Tiger", "x": -1995, "z": -2966, "yaw": 1.64 },
+   { "id": "east", "name": "East", "x": -225, "z": 1399, "yaw": -2.98 },
+   { "id": "isola", "name": "Isola", "x": 1462, "z": 2817, "yaw": -2.11 },
+   { "id": "mt-sorioi", "name": "Mt. Sorioi", "x": -2243, "z": -2263, "yaw": -0.57 },
+   { "id": "top-lift", "name": "Top lift", "x": 60, "z": 677, "yaw": 2.49 },
+   { "id": "rusutsu-base", "name": "Rusutsu base", "x": -1355, "z": -2037, "yaw": 2.08 },
+   { "id": "east-base", "name": "East base", "x": -244, "z": -540, "yaw": -1.93 },
+   { "id": "isola-base", "name": "Isola base", "x": 1140, "z": -464, "yaw": 2.52 }
+  ]
+ },
+ "known": { "name": "Mt. Sorioi", "height": 715 }
+}

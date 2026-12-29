@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Mount Ruapehu",
+  "where": "Manawatū-Whanganui, New Zealand",
+  "globe": [
+   175.55,
+   -39.29
+  ],
+  "west": -3072,
+  "north": -5120,
+  "model": { "x": -3072, "z": -5120, "size": 10240, "wide": 6144, "turned": true },
+  "summit": "high-noon",
+  "peaks": [
+   { "name": "Tahurangi", "x": 1260, "z": 2067 },
+   { "name": "Paretetaitonga", "x": 802, "z": 569 },
+   { "name": "Te Heuheu", "x": 2624, "z": -513 },
+   { "name": "Cathedral Rocks", "x": 2117, "z": 334 },
+   { "name": "Girdlestone Peak", "x": 1679, "z": 2972 }
+  ],
+  "starts": [
+   { "id": "high-noon", "name": "High Noon", "x": 609, "z": 2685, "yaw": -1.05 },
+   { "id": "sky", "name": "Sky", "x": 1344, "z": -2065, "yaw": 2.52 },
+   { "id": "far-west", "name": "Far West", "x": 810, "z": -951, "yaw": -2.68 },
+   { "id": "rockgarden", "name": "Rockgarden", "x": -392, "z": 3475, "yaw": -2.36 },
+   { "id": "west-ridge", "name": "West Ridge", "x": 715, "z": -1719, "yaw": 3.02 },
+   { "id": "knoll-ridge", "name": "Knoll Ridge", "x": 1383, "z": -1277, "yaw": -2.77 },
+   { "id": "rangatira", "name": "Rangatira", "x": 1036, "z": -3102, "yaw": -2.49 },
+   { "id": "mount-ruapehu-base", "name": "Mount Ruapehu base", "x": -1675, "z": 3835, "yaw": -0.73 },
+   { "id": "west-ridge-base", "name": "West Ridge base", "x": 183, "z": -2483, "yaw": 3.03 }
+  ]
+ },
+ "known": { "name": "Pinnacle Ridge", "height": 2234 },
+ "treeless": true
+}

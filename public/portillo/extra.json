@@ -1,0 +1,233 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -336,
+   "z": 764
+  },
+  {
+   "kind": "deer",
+   "x": 1140,
+   "z": -900
+  },
+  {
+   "kind": "deer",
+   "x": 1179,
+   "z": 34
+  },
+  {
+   "kind": "deer",
+   "x": -529,
+   "z": -381
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Roca Jack",
+    "x": -300,
+    "z": -336
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Bajada Del Tren",
+    "x": 1312,
+    "z": 57
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Garganta",
+    "x": 1033,
+    "z": -916
+   },
+   {
+    "id": "s4",
+    "name": "The open snow near Portillo",
+    "x": 713,
+    "z": -414
+   }
+  ],
+  "without": [
+   "-@607,423"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Cerro Ojos de Agua"
+   },
+   "draw": "eiger",
+   "text": "Cerro Ojos de Agua"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Cerro Cabeza del Inca"
+   },
+   "draw": "schilthorn",
+   "text": "Cerro Cabeza del Inca"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Cerro Ojos de Agua",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Cerro Ojos de Agua in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Los Libertadores at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Los Libertadores",
+   "x": 1517,
+   "z": 883,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Cerro Ojos de Agua",
+   "name": "Cerro Ojos de Agua",
+   "tall": 400
+  },
+  {
+   "id": "Cerro Cabeza del Inca",
+   "name": "Cerro Cabeza del Inca",
+   "tall": 400
+  }
+ ]
+}

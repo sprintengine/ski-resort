@@ -1,0 +1,24 @@
+{
+ "area": {
+  "name": "Caviahue",
+  "where": "Neuquén, Argentina",
+  "globe": [
+   -71.11,
+   -37.85
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "aerosilla-anfiteatro",
+  "peaks": [
+   { "name": "Cerro Las Máquinas", "x": 1795, "z": -2327 }
+  ],
+  "starts": [
+   { "id": "aerosilla-anfiteatro", "name": "Aerosilla Anfiteatro", "x": -1672, "z": -823, "yaw": -2.7 },
+   { "id": "aerosilla-pehuen", "name": "Aerosilla Pehuén", "x": 90, "z": 553, "yaw": 1.34 },
+   { "id": "telesqui-del-bosque", "name": "Telesquí del Bosque", "x": 749, "z": 924, "yaw": 0.92 },
+   { "id": "caviahue-base", "name": "Caviahue base", "x": 1639, "z": 755, "yaw": 1.99 }
+  ]
+ },
+ "known": { "name": "the top of the T-Bar Caviahue", "height": 2068, "within": 8, "x": -1377, "z": -775 }
+}

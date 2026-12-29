@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Nevados de Chillán",
+  "where": "Ñuble, Chile",
+  "globe": [
+   -71.4,
+   -36.88
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "otto",
+  "peaks": [
+   { "name": "Cerro Pirigallo", "x": 2100, "z": 367 },
+   { "name": "Cerro El Gato", "x": -2721, "z": 606 }
+  ],
+  "starts": [
+   { "id": "otto", "name": "Otto", "x": 1027, "z": -526, "yaw": -2.37 },
+   { "id": "mirador", "name": "Mirador", "x": 858, "z": -1545, "yaw": -0.39 },
+   { "id": "refugio", "name": "Refugio", "x": -1504, "z": 18, "yaw": 0.53 },
+   { "id": "wenche", "name": "Wenche", "x": -97, "z": 319, "yaw": 0.61 },
+   { "id": "las-termas-de-chillan", "name": "Las Termas de Chillán", "x": -999, "z": 1633, "yaw": -1.12 }
+  ]
+ },
+ "known": { "name": "the top of the Otto lift", "height": 2400, "within": 12, "x": 1018, "z": -511 }
+}

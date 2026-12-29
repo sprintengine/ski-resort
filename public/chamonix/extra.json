@@ -1,0 +1,516 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": 3070,
+   "z": -6815
+  },
+  {
+   "kind": "chamois",
+   "x": 4698,
+   "z": -6718
+  },
+  {
+   "kind": "ibex",
+   "x": 4147,
+   "z": 1519
+  },
+  {
+   "kind": "chamois",
+   "x": 510,
+   "z": -6354
+  },
+  {
+   "kind": "deer",
+   "x": 2406,
+   "z": 1279
+  },
+  {
+   "kind": "ibex",
+   "x": 1749,
+   "z": 387
+  },
+  {
+   "kind": "chamois",
+   "x": -4684,
+   "z": 2564
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Marmottons",
+    "x": 2249,
+    "z": -167
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Caisets",
+    "x": 3328,
+    "z": -5461
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Libellules",
+    "x": -1605,
+    "z": -36
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Solonges Bas",
+    "x": 4055,
+    "z": -6888
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Arve",
+    "x": 3758,
+    "z": -6136
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Pierre à Ric",
+    "x": 2968,
+    "z": -1080
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Remuaz",
+    "x": 1289,
+    "z": 212
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Accès Floria",
+    "x": -2615,
+    "z": -1022
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Accès Flégère",
+    "x": -3226,
+    "z": 1128
+   }
+  ],
+  "without": [
+   "-@-3519,3800",
+   "-@3069,-4639",
+   "-@3093,-4684",
+   "-@3812,-5951",
+   "-@3853,-5947",
+   "-@442,-6051",
+   "-@502,-5949",
+   "-@514,-6039",
+   "-@583,-6055",
+   "-@630,-6129",
+   "-@759,-6316",
+   "Accès Floria@-2763,-929",
+   "Accès Flégère@-3610,1330",
+   "Aiguillette@2669,-6375",
+   "Alpages@4253,-7594",
+   "Arve@3959,-6371",
+   "Arve@4567,-6468",
+   "Arve@4798,-6518",
+   "Baby aux Chosalets@1181,-1457",
+   "Belle Combe@-2829,-924",
+   "Blanchots@-4777,2369",
+   "Blatière@-2428,4176",
+   "Blatière@-2464,4097",
+   "Bouquetins@-3818,1067",
+   "Bouquetins@-4046,659",
+   "Béchat Esserts@4099,-7620",
+   "Béchat@4254,-7615",
+   "Caisets@3724,-5852",
+   "Charlanon@-4199,656",
+   "Chavanne@-1968,-870",
+   "Chosalets@1194,-1453",
+   "Chosalets@1274,-1447",
+   "Col Cornu@-4202,677",
+   "Col@4689,-6870",
+   "Combe Vioz@-3844,1725",
+   "Combe Vioz@-4148,2061",
+   "Combe Vioz@-4467,2651",
+   "Combe Vioz@-4586,2349",
+   "Combe Vioz@-4676,2501",
+   "Crochues@-1832,-907",
+   "Crochues@-2676,-1502",
+   "Ecuries@3965,-6014",
+   "Ecuries@4567,-6468",
+   "Ecuries@4869,-6494",
+   "Esserts Haut@3531,-6967",
+   "Evettes@-1745,28",
+   "Evettes@-2259,504",
+   "Floria@-1733,-1106",
+   "Floria@-2696,-1543",
+   "Forêt aux Chosalets@1274,-1447",
+   "Grande Combe@-5520,2676",
+   "Grande Combe@-5698,2912",
+   "Grande Combe@-5708,2828",
+   "Grands Champs@3618,-4791",
+   "Grépon@-2217,3933",
+   "Grépon@-2452,4052",
+   "Index@-2369,-619",
+   "La Moraine@3618,-4791",
+   "Lachenal@-2744,-643",
+   "Lachenal@-2879,-916",
+   "Le Col@3972,-6389",
+   "Les Bosses@-3519,3800",
+   "Les Crys@3618,-4791",
+   "Les Lycopodes@-3735,1257",
+   "Les Posettes@2669,-6375",
+   "Les Posettes@3089,-6930",
+   "Les Praz@-2180,1176",
+   "Les Praz@-2241,528",
+   "Liaison Balme@4869,-6494",
+   "Liaison Esserts@3127,-7639",
+   "Liaison@-2384,4012",
+   "Liaison@4856,-6485",
+   "Libellules@-1861,-57",
+   "Nants@-3807,1766",
+   "Planards@-1810,3808",
+   "Planards@-2234,3915",
+   "Point de vue@3868,1613",
+   "Point de vue@4194,1392",
+   "Pylônes@-2744,-643",
+   "Pylônes@-2864,-896",
+   "Pylônes@-2874,-911",
+   "Remuaz Bas@-1807,-388",
+   "Remuaz Bas@-1835,-675",
+   "Remuaz Bas@-1950,-691",
+   "Remuaz Haut@-1733,-1106",
+   "Retour Brévent Bleue@-2967,1063",
+   "Retour Charamillon@3447,-6640",
+   "Retour Flégère@-2046,-901",
+   "Retour Flégère@-2091,-50",
+   "Retour Planpraz Verte@-4496,2579",
+   "Retour Planpraz Verte@-4777,2369",
+   "Retour Planpraz@-4472,2646",
+   "Retour Planpraz@-4737,2412",
+   "Savoy@-3422,3773",
+   "Savoy@-3768,3879",
+   "Solonges Bas@4309,-7105",
+   "Solonges Haut@4262,-7589",
+   "Sources@-3613,1360",
+   "Sources@-3665,1397",
+   "Sources@-4066,1709",
+   "Stade Balme@4866,-6510",
+   "Stade de slalom@-1909,3827",
+   "Trappe@-1861,-57",
+   "Tétras@-3502,1229",
+   "Variante Esserts@3227,-7504",
+   "Variante Vioz@-4091,2010",
+   "Verte 2000@-4583,2556",
+   "Verte 2000@-4675,2404",
+   "Verte 2000@-4737,2412",
+   "Vormaine 3@3656,-4829",
+   "lift:-1190:-410",
+   "lift:-1610:-250",
+   "lift:-1860:-60",
+   "lift:-1900:70",
+   "lift:-1970:-870",
+   "lift:-1980:2100",
+   "lift:-2090:-50",
+   "lift:-2130:6550",
+   "lift:-2140:570",
+   "lift:-2220:3930",
+   "lift:-2270:510",
+   "lift:-2410:3940",
+   "lift:-2500:4060",
+   "lift:-2590:-1130",
+   "lift:-2680:-1500",
+   "lift:-2970:1060",
+   "lift:-3180:1340",
+   "lift:-3220:4690",
+   "lift:-3400:3780",
+   "lift:-3660:1400",
+   "lift:-3740:4020",
+   "lift:-3790:1730",
+   "lift:-3820:1790",
+   "lift:-3930:1960",
+   "lift:-4440:2730",
+   "lift:-4590:2340",
+   "lift:-4780:2370",
+   "lift:-4910:7310",
+   "lift:-5620:6590",
+   "lift:1110:-1510",
+   "lift:1270:-1450",
+   "lift:2670:-6370",
+   "lift:3010:-4710",
+   "lift:3030:-4520",
+   "lift:3050:-4490",
+   "lift:3060:-4460",
+   "lift:3090:-6930",
+   "lift:3240:-7500",
+   "lift:3260:-4600",
+   "lift:3330:-6590",
+   "lift:3620:-4790",
+   "lift:3730:-5800",
+   "lift:3730:-5880",
+   "lift:3810:-5950",
+   "lift:3940:-6400",
+   "lift:4570:-6470",
+   "lift:4660:-6960",
+   "lift:510:-6040",
+   "lift:520:3360",
+   "lift:760:-6320",
+   "lift:800:3820",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s8",
+   "s9",
+   "start:-1790:3810",
+   "start:-1960:2090",
+   "start:-2870:-910",
+   "start:-3820:3890",
+   "start:-4190:670",
+   "start:-5720:2940",
+   "start:4870:-6500",
+   "Évettes@-2294,413"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Aiguille Verte"
+   },
+   "draw": "eiger",
+   "text": "Aiguille Verte"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Grande Rocheuse"
+   },
+   "draw": "schilthorn",
+   "text": "Grande Rocheuse"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Pointe Petigax"
+   },
+   "draw": "wetterhorn",
+   "text": "Pointe Petigax"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Pointe Croux"
+   },
+   "draw": "tschuggen",
+   "text": "Pointe Croux"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Grand Dru"
+   },
+   "draw": "silver",
+   "text": "Grand Dru"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Aiguille Verte",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Aiguille Verte in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Le Tour at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Le Tour",
+   "x": 2906,
+   "z": -4508,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Aiguille Verte",
+   "name": "Aiguille Verte",
+   "tall": 400
+  },
+  {
+   "id": "Grande Rocheuse",
+   "name": "Grande Rocheuse",
+   "tall": 400
+  },
+  {
+   "id": "Pointe Petigax",
+   "name": "Pointe Petigax",
+   "tall": 400
+  },
+  {
+   "id": "Pointe Croux",
+   "name": "Pointe Croux",
+   "tall": 400
+  },
+  {
+   "id": "Grand Dru",
+   "name": "Grand Dru",
+   "tall": 400
+  }
+ ]
+}

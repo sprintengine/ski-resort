@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Hakuba",
+  "where": "Nagano, Japan",
+  "globe": [
+   137.8,
+   36.7
+  ],
+  "west": -4608,
+  "north": -7168,
+  "model": { "x": -4608, "z": -7168, "size": 14336, "wide": 9216 },
+  "summit": "eve",
+  "peaks": [
+   { "name": "Mt. Norikura", "x": -3682, "z": -7054 },
+   { "name": "Mt. Hiyodori", "x": -627, "z": -6180 },
+   { "name": "Mt. Obinata", "x": -4406, "z": -1821 },
+   { "name": "Jizo-no-Atama", "x": -2475, "z": 6423 },
+   { "name": "Mt. Yazaki", "x": -566, "z": 3688 }
+  ],
+  "starts": [
+   { "id": "eve", "name": "Eve", "x": -1009, "z": -5365, "yaw": 2.47 },
+   { "id": "jizo-no-atama", "name": "Jizo-no-Atama", "x": -2423, "z": 6504, "yaw": 0.95 },
+   { "id": "sakka-kita-one", "name": "Sakka Kita One", "x": -1829, "z": 815, "yaw": 1.44 },
+   { "id": "alps-number", "name": "Alps Number", "x": 2906, "z": -6816, "yaw": 0.97 },
+   { "id": "grat", "name": "Grat", "x": -3599, "z": 2317, "yaw": 1.97 },
+   { "id": "noah", "name": "Noah", "x": -22, "z": -1270, "yaw": 1.47 },
+   { "id": "adam", "name": "Adam", "x": -2128, "z": 2218, "yaw": 2.77 },
+   { "id": "shinden", "name": "Shinden", "x": 1605, "z": -134, "yaw": 1.04 },
+   { "id": "hakuba-base", "name": "Hakuba base", "x": -156, "z": 2142, "yaw": 1.66 },
+   { "id": "cosmo-four-base", "name": "Cosmo Four base", "x": -348, "z": 5269, "yaw": 1.76 }
+  ]
+ },
+ "known": { "name": "Mt. Hiyodori", "height": 1923 }
+}

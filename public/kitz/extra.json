@@ -1,0 +1,414 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": 3778,
+   "z": -3706
+  },
+  {
+   "kind": "chamois",
+   "x": 5294,
+   "z": -788
+  },
+  {
+   "kind": "ibex",
+   "x": -6353,
+   "z": -3438
+  },
+  {
+   "kind": "chamois",
+   "x": -5808,
+   "z": -4489
+  },
+  {
+   "kind": "deer",
+   "x": 888,
+   "z": -5010
+  },
+  {
+   "kind": "ibex",
+   "x": -5209,
+   "z": -6056
+  },
+  {
+   "kind": "chamois",
+   "x": 2279,
+   "z": -1341
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Götschen Abfahrt",
+    "x": -4996,
+    "z": -5644
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Bärenbadkogel I",
+    "x": 4413,
+    "z": 4237
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Skiroute 32a Hieslegg",
+    "x": -116,
+    "z": 511
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Fleck",
+    "x": 257,
+    "z": -5794
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Kaser",
+    "x": 198,
+    "z": -3763
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Hagstein",
+    "x": 5639,
+    "z": -6214
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Ochsalm",
+    "x": 1202,
+    "z": -3128
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Sonnenrast",
+    "x": 1753,
+    "z": -2579
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Familienabfahrt",
+    "x": 2692,
+    "z": -4370
+   }
+  ],
+  "without": [
+   "-@-5051,-1133",
+   "-@-5574,-825",
+   "-@-5894,-1035",
+   "-@-5953,-5854",
+   "-@-6189,-1379",
+   "-@-6386,-6454",
+   "-@-6393,-1401",
+   "-@-6522,-2014",
+   "-@-6540,-2455",
+   "-@-6594,-6610",
+   "-@-6983,-3307",
+   "-@903,7266",
+   "1 Kaslach Abfahrt@-7127,-6744",
+   "11 Kandleralm Abfahrt@-5793,-4639",
+   "11 Kandleralm Abfahrt@-5946,-4889",
+   "11 Kandleralm Abfahrt@-6732,-3262",
+   "110 Alpenrosenabfahrt@-6544,-2524",
+   "111 Skiabfahrt Windau@-6729,-3233",
+   "112 Alpe Seite@-6728,-3225",
+   "112 Alpe Seite@-6737,-3311",
+   "114 Talkaserabfahrt@-6554,-2487",
+   "114 Talkaserabfahrt@-6559,-2459",
+   "115 Laubkogel Abfahrt@-6527,-2220",
+   "115 Laubkogel Abfahrt@-6559,-2039",
+   "115 Laubkogel Abfahrt@-6561,-2029",
+   "117 Höhninger Abfahrt@-6382,-1387",
+   "117 Neuhögen Abfahrt@-6868,-1585",
+   "117 Neuhögen Abfahrt@-7094,-1437",
+   "117a Fleidingabfahrt@-6382,-1387",
+   "117a Fleidingabfahrt@-6680,-1029",
+   "117b Höhninger Abfahrt@-6550,-1913",
+   "117b Skiweg Fleiding Nord@-6147,-1333",
+   "118@-6202,-1263",
+   "118a Windaubergabfahrt I@-6102,-1310",
+   "118a Windaubergabfahrt I@-6342,-1314",
+   "119 Gampenkogelabfahrt I@-5285,-1267",
+   "119 Gampenkogelabfahrt I@-5309,-1268",
+   "119a Gampenkogelabfahrt II@-5075,-1123",
+   "119a Gampenkogelabfahrt II@-5253,-653",
+   "119a Gampenkogelabfahrt II@-5263,-1243",
+   "120 Ki-West Abfahrt@-2885,-1656",
+   "120 Ki-West Abfahrt@-5110,-1139",
+   "120 Ki-West Abfahrt@-5309,-1268",
+   "16a Götschen Abfahrt@-5946,-4889",
+   "17 Schusterbühel Abfahrt@-5682,-5920",
+   "17 Schusterbühel Abfahrt@-5734,-5935",
+   "1b Brixen Abfahrt@-6790,-7640",
+   "1c Tanzer Abfahrt@-4747,-7639",
+   "2 Larchenhang@6874,-7594",
+   "2a Pletzerwald@6211,-7419",
+   "3 Hagstein@6932,-7640",
+   "3 Hagstein@7127,-7530",
+   "50 Bichlalm@7127,-4176",
+   "75 Zweitausender@1122,7640",
+   "75a Zweitausender@486,7639",
+   "lift:-2150:-1430",
+   "lift:-5310:-1270",
+   "lift:-5630:-6080",
+   "lift:-5680:-5920",
+   "lift:-5680:-640",
+   "lift:-5770:-660",
+   "lift:-6090:-2390",
+   "lift:-6190:-1380",
+   "lift:-6420:-6490",
+   "lift:-6530:-2220",
+   "lift:-6540:-2450",
+   "lift:-6560:-2040",
+   "lift:-6660:-6540",
+   "s1",
+   "s6",
+   "start:-5050:-1120",
+   "start:-6620:-6590",
+   "start:-6750:-3300"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Großer Rettenstein"
+   },
+   "draw": "eiger",
+   "text": "Großer Rettenstein"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Großer Rettenstein Kreuzgipfel"
+   },
+   "draw": "schilthorn",
+   "text": "Großer Rettenstein Kreuzgipfel"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Rettenstein Pinzgauer Gipfel"
+   },
+   "draw": "wetterhorn",
+   "text": "Rettenstein Pinzgauer Gipfel"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Kleiner Rettenstein"
+   },
+   "draw": "tschuggen",
+   "text": "Kleiner Rettenstein"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Rossgruber"
+   },
+   "draw": "silver",
+   "text": "Rossgruber"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Großer Rettenstein",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Großer Rettenstein in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Lauterbach at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Lauterbach",
+   "x": -5523,
+   "z": -6137,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Großer Rettenstein",
+   "name": "Großer Rettenstein",
+   "tall": 400
+  },
+  {
+   "id": "Großer Rettenstein Kreuzgipfel",
+   "name": "Großer Rettenstein Kreuzgipfel",
+   "tall": 400
+  },
+  {
+   "id": "Rettenstein Pinzgauer Gipfel",
+   "name": "Rettenstein Pinzgauer Gipfel",
+   "tall": 400
+  },
+  {
+   "id": "Kleiner Rettenstein",
+   "name": "Kleiner Rettenstein",
+   "tall": 400
+  },
+  {
+   "id": "Rossgruber",
+   "name": "Rossgruber",
+   "tall": 400
+  }
+ ]
+}

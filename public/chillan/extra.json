@@ -1,0 +1,266 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 415,
+   "z": -1445
+  },
+  {
+   "kind": "deer",
+   "x": -418,
+   "z": 1585
+  },
+  {
+   "kind": "deer",
+   "x": -459,
+   "z": -705
+  },
+  {
+   "kind": "deer",
+   "x": 267,
+   "z": 561
+  },
+  {
+   "kind": "deer",
+   "x": -1661,
+   "z": 465
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Tres Marías Bajas",
+    "x": -122,
+    "z": -902
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Tres Marías Bosque",
+    "x": -1611,
+    "z": 1153
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Quebrada",
+    "x": 538,
+    "z": -1519
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot near Las Termas de Chillán",
+    "x": -810,
+    "z": 1492
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Conexión Tres Marías",
+    "x": 641,
+    "z": -733
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Huemul",
+    "x": 942,
+    "z": -114
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Zorritos",
+    "x": -257,
+    "z": 1481
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Campo",
+    "x": -1781,
+    "z": 629
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Estadio Slalom",
+    "x": -9,
+    "z": 675
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Cerro Pirigallo"
+   },
+   "draw": "eiger",
+   "text": "Cerro Pirigallo"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Cerro El Gato"
+   },
+   "draw": "schilthorn",
+   "text": "Cerro El Gato"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Cerro Pirigallo",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Cerro Pirigallo in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Las Termas de Chillán at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Las Termas de Chillán",
+   "x": -1113,
+   "z": 1669,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Cerro Pirigallo",
+   "name": "Cerro Pirigallo",
+   "tall": 400
+  },
+  {
+   "id": "Cerro El Gato",
+   "name": "Cerro El Gato",
+   "tall": 400
+  }
+ ]
+}

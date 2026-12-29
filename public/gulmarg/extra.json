@@ -1,0 +1,229 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -1143,
+   "z": 724
+  },
+  {
+   "kind": "deer",
+   "x": 237,
+   "z": -648
+  },
+  {
+   "kind": "deer",
+   "x": 1104,
+   "z": -1572
+  },
+  {
+   "kind": "deer",
+   "x": -1248,
+   "z": -238
+  },
+  {
+   "kind": "deer",
+   "x": -386,
+   "z": 234
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Groomer Run",
+    "x": -32,
+    "z": -329
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Apharwat"
+   },
+   "draw": "eiger",
+   "text": "Apharwat"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Monkey Hills"
+   },
+   "draw": "schilthorn",
+   "text": "Monkey Hills"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Apharwat",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Apharwat in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Gulmarg at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Gulmarg",
+   "x": 2926,
+   "z": -2882,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Apharwat",
+   "name": "Apharwat",
+   "tall": 400
+  },
+  {
+   "id": "Monkey Hills",
+   "name": "Monkey Hills",
+   "tall": 400
+  }
+ ]
+}

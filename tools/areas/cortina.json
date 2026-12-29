@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Cortina d'Ampezzo",
+  "where": "Veneto, Italy",
+  "globe": [
+   12.07,
+   46.55
+  ],
+  "west": -7680,
+  "north": -5632,
+  "model": { "x": -7680, "z": -5632, "size": 11264, "wide": 15360, "turned": true },
+  "summit": "falzarego",
+  "peaks": [
+   { "name": "Tofana di Mezzo", "x": -3021, "z": -2662 },
+   { "name": "Monte Cristallo", "x": 7427, "z": -5003 },
+   { "name": "Tofana di Rozes", "x": -4186, "z": -1150 },
+   { "name": "Piza de Medo - Punta di mezzo", "x": -6953, "z": -2868 },
+   { "name": "Torre Fanis", "x": -6142, "z": -2562 }
+  ],
+  "starts": [
+   { "id": "falzarego", "name": "Falzarego", "x": -7457, "z": -249, "yaw": 2.36 },
+   { "id": "rio-gere", "name": "Rio Gere", "x": 6314, "z": -4196, "yaw": -1.66 },
+   { "id": "bus-tofana", "name": "Bus Tofana", "x": -2579, "z": -2351, "yaw": 0.69 },
+   { "id": "monte-faloria", "name": "Monte Faloria", "x": 5928, "z": 259, "yaw": -2.27 },
+   { "id": "forcella-nuvolau", "name": "Forcella Nuvolau", "x": -5163, "z": 2965, "yaw": 0.23 },
+   { "id": "pocol", "name": "Pocol", "x": -668, "z": 426, "yaw": 2 },
+   { "id": "pie-tofana", "name": "Piè Tofana", "x": -1554, "z": -1130, "yaw": 2.03 },
+   { "id": "sopiazes", "name": "Sopiazes", "x": 1871, "z": -1890, "yaw": 1.67 },
+   { "id": "lacedel", "name": "Lacedel", "x": 1122, "z": -708, "yaw": 1.88 },
+   { "id": "cadelverzo-di-sopra", "name": "Cadelverzo di Sopra", "x": 682, "z": -1847, "yaw": 0.45 }
+  ]
+ },
+ "known": { "name": "Cima EA", "height": 2101 }
+}

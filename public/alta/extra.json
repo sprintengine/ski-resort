@@ -1,0 +1,343 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 225,
+   "z": 996
+  },
+  {
+   "kind": "deer",
+   "x": 1100,
+   "z": -1197
+  },
+  {
+   "kind": "deer",
+   "x": 1266,
+   "z": 308
+  },
+  {
+   "kind": "deer",
+   "x": 2272,
+   "z": -758
+  },
+  {
+   "kind": "deer",
+   "x": 2687,
+   "z": 367
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Junior's Powder Paradise",
+    "x": -91,
+    "z": 2024
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Saddle Traverse",
+    "x": 213,
+    "z": -742
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Bookends Traverse",
+    "x": -670,
+    "z": 2164
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Who Dunnit",
+    "x": -1092,
+    "z": -1164
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Rock 'n Roll",
+    "x": 2193,
+    "z": -5
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Devil's Drop",
+    "x": 3737,
+    "z": -2727
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Chartreuse",
+    "x": 1184,
+    "z": -414
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Sunnyside",
+    "x": 1571,
+    "z": -1056
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Election",
+    "x": -1764,
+    "z": 1166
+   }
+  ],
+  "without": [
+   "-@3599,-2747",
+   "-@3649,-2941",
+   "-@3866,-2850",
+   "-@3911,-2464",
+   "Back Door@2695,-2922",
+   "Backbone@3477,-2405",
+   "Backdoor@3431,-2603",
+   "Backdoor@3438,-2384",
+   "Backdoor@3470,-2393",
+   "Canyon@3623,-2834",
+   "Chute 2@3665,-2792",
+   "Devil's Drop@3496,-2520",
+   "Dynamite@2712,-2993",
+   "Easy Out@3629,-2855",
+   "Easy Out@3797,-2974",
+   "Evergreen@3645,-2922",
+   "Exhibition@3629,-2855",
+   "Front Door@2712,-2993",
+   "Liberty@2690,-2933",
+   "Little Milly@3645,-2621",
+   "Lone Pine@3491,-2369",
+   "Main Street@3629,-2855",
+   "Scree Slope@3478,-2375",
+   "Solbright@3230,-3026",
+   "Wee Willow@3926,-2781",
+   "Wood Lawn@2687,-2930",
+   "s6"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "West Twin Peak"
+   },
+   "draw": "eiger",
+   "text": "West Twin Peak"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "East Twin Peak"
+   },
+   "draw": "schilthorn",
+   "text": "East Twin Peak"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Red Stack"
+   },
+   "draw": "wetterhorn",
+   "text": "Red Stack"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Monte Cristo"
+   },
+   "draw": "tschuggen",
+   "text": "Monte Cristo"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Mount Baldy"
+   },
+   "draw": "silver",
+   "text": "Mount Baldy"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "West Twin Peak",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "West Twin Peak in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Alta at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Alta",
+   "x": -906,
+   "z": -1526,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "West Twin Peak",
+   "name": "West Twin Peak",
+   "tall": 400
+  },
+  {
+   "id": "East Twin Peak",
+   "name": "East Twin Peak",
+   "tall": 400
+  },
+  {
+   "id": "Red Stack",
+   "name": "Red Stack",
+   "tall": 400
+  },
+  {
+   "id": "Monte Cristo",
+   "name": "Monte Cristo",
+   "tall": 400
+  },
+  {
+   "id": "Mount Baldy",
+   "name": "Mount Baldy",
+   "tall": 400
+  }
+ ]
+}

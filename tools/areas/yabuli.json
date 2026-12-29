@@ -1,0 +1,24 @@
+{
+ "area": {
+  "name": "Yabuli",
+  "where": "Heilongjiang, China",
+  "globe": [
+   128.43,
+   44.74
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "top-lift",
+  "peaks": [
+   { "name": "Top lift", "x": -1455, "z": -1528 }
+  ],
+  "starts": [
+   { "id": "top-lift", "name": "Top lift", "x": -1455, "z": -1528, "yaw": -0.6 },
+   { "id": "village", "name": "Village", "x": 507, "z": 217, "yaw": 2.7 },
+   { "id": "happy-avenue", "name": "Happy Avenue", "x": -463, "z": -706, "yaw": 2.98 },
+   { "id": "yabuli-village", "name": "Yabuli Village", "x": 781, "z": -1424, "yaw": 2.96 }
+  ]
+ },
+ "known": { "name": "Mt. Daguokui", "height": 1374.8, "within": 5, "x": -1010, "z": 2100 }
+}

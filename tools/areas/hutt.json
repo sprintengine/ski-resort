@@ -1,0 +1,24 @@
+{
+ "area": {
+  "name": "Mount Hutt",
+  "where": "Canterbury, New Zealand",
+  "globe": [
+   171.53,
+   -43.48
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "summit",
+  "peaks": [
+   { "name": "Mount Hutt", "x": -756, "z": -2300 },
+   { "name": "South Peak", "x": -653, "z": -380 }
+  ],
+  "starts": [
+   { "id": "summit", "name": "Summit", "x": -282, "z": -845, "yaw": -0.94 },
+   { "id": "norwest", "name": "Norwest", "x": 160, "z": -245, "yaw": 0.81 },
+   { "id": "international", "name": "International", "x": -274, "z": 338, "yaw": -0.13 }
+  ]
+ },
+ "known": { "name": "South Peak", "height": 2081 }
+}

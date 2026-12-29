@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Falls Creek",
+  "where": "Victoria, Australia",
+  "globe": [
+   147.27,
+   -36.87
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "summit",
+  "peaks": [
+   { "name": "Mt McKay", "x": -2697, "z": 650 },
+   { "name": "Rocky Knobs", "x": 350, "z": 2289 },
+   { "name": "Damsite Hill", "x": -2377, "z": 2166 }
+  ],
+  "starts": [
+   { "id": "summit", "name": "Summit", "x": -664, "z": -328, "yaw": 1.28 },
+   { "id": "towers", "name": "Towers", "x": 565, "z": 406, "yaw": -0.17 },
+   { "id": "ruined-castle", "name": "Ruined Castle", "x": -864, "z": 687, "yaw": 0.98 },
+   { "id": "gully", "name": "Gully", "x": -6, "z": -458, "yaw": 2.81 }
+  ]
+ },
+ "known": { "name": "Rocky Knobs", "height": 1780 }
+}

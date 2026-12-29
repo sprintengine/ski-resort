@@ -1,0 +1,253 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 844,
+   "z": -451
+  },
+  {
+   "kind": "deer",
+   "x": -1199,
+   "z": -211
+  },
+  {
+   "kind": "deer",
+   "x": -6,
+   "z": 296
+  },
+  {
+   "kind": "deer",
+   "x": -720,
+   "z": 967
+  },
+  {
+   "kind": "deer",
+   "x": 1580,
+   "z": 526
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Aguila Mora",
+    "x": 132,
+    "z": -84
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Las Lajas",
+    "x": 644,
+    "z": 191
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Halcón Peregrino",
+    "x": -1028,
+    "z": 248
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Gaviota Austral",
+    "x": 1413,
+    "z": 704
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Piedra Negra",
+    "x": -424,
+    "z": 256
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Gran Castor",
+    "x": -1582,
+    "z": 656
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Bandurria",
+    "x": -35,
+    "z": 779
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Caminito del Bosque",
+    "x": -654,
+    "z": 978
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside La Brecha",
+    "x": 585,
+    "z": -546
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Cerro Krund"
+   },
+   "draw": "eiger",
+   "text": "Cerro Krund"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Cerro Krund",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Cerro Krund in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Cerro Castor at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Cerro Castor",
+   "x": -1914,
+   "z": 491,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Cerro Krund",
+   "name": "Cerro Krund",
+   "tall": 400
+  }
+ ]
+}

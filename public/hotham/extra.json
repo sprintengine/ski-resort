@@ -1,0 +1,305 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -440,
+   "z": -709
+  },
+  {
+   "kind": "deer",
+   "x": -1101,
+   "z": -73
+  },
+  {
+   "kind": "deer",
+   "x": 752,
+   "z": -1078
+  },
+  {
+   "kind": "deer",
+   "x": 284,
+   "z": 1446
+  },
+  {
+   "kind": "deer",
+   "x": 217,
+   "z": 377
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Summit Run",
+    "x": -572,
+    "z": 171
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Ram's Revenge",
+    "x": -1382,
+    "z": 307
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Easy Street",
+    "x": -189,
+    "z": 1606
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Milky Way",
+    "x": -588,
+    "z": -422
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Spargo's Access",
+    "x": 798,
+    "z": -995
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Roaring Forties",
+    "x": 317,
+    "z": 1040
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Ridge Run",
+    "x": 333,
+    "z": -1723
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Green Line",
+    "x": -248,
+    "z": -1114
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Valley Trail",
+    "x": 253,
+    "z": -146
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mount Loch"
+   },
+   "draw": "eiger",
+   "text": "Mount Loch"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Mount Hotham"
+   },
+   "draw": "schilthorn",
+   "text": "Mount Hotham"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Mount Higginbotham"
+   },
+   "draw": "wetterhorn",
+   "text": "Mount Higginbotham"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Little Mount Higginbotham"
+   },
+   "draw": "tschuggen",
+   "text": "Little Mount Higginbotham"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Mount Blowhard"
+   },
+   "draw": "silver",
+   "text": "Mount Blowhard"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mount Loch",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mount Loch in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Hotham Village at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Hotham Village",
+   "x": -296,
+   "z": 689,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mount Loch",
+   "name": "Mount Loch",
+   "tall": 400
+  },
+  {
+   "id": "Mount Hotham",
+   "name": "Mount Hotham",
+   "tall": 400
+  },
+  {
+   "id": "Mount Higginbotham",
+   "name": "Mount Higginbotham",
+   "tall": 400
+  },
+  {
+   "id": "Little Mount Higginbotham",
+   "name": "Little Mount Higginbotham",
+   "tall": 400
+  },
+  {
+   "id": "Mount Blowhard",
+   "name": "Mount Blowhard",
+   "tall": 400
+  }
+ ]
+}

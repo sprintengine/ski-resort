@@ -1,0 +1,27 @@
+{
+ "area": {
+  "name": "Shymbulak",
+  "where": "Almaty, Kazakhstan",
+  "globe": [
+   77.11,
+   43.11
+  ],
+  "west": -3584,
+  "north": -3584,
+  "model": { "x": -3584, "z": -3584, "size": 7168, "turned": true },
+  "summit": "talgar",
+  "peaks": [
+   { "name": "Edelweiss", "x": 1426, "z": 3245 },
+   { "name": "Shymbulak", "x": 2481, "z": 1340 },
+   { "name": "Bashuta", "x": 2570, "z": 350 },
+   { "name": "Panorama", "x": 2544, "z": -439 },
+   { "name": "Chasovaya", "x": -2963, "z": 3266 }
+  ],
+  "starts": [
+   { "id": "talgar", "name": "Talgar", "x": 2123, "z": 2580, "yaw": 1.98 },
+   { "id": "top-lift", "name": "Top lift", "x": 919, "z": 1962, "yaw": 3.13 },
+   { "id": "shymbulak-base", "name": "Shymbulak base", "x": -276, "z": 999, "yaw": -1.14 }
+  ]
+ },
+ "known": { "name": "Mohnatka", "height": 2280 }
+}

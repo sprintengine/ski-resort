@@ -1,0 +1,27 @@
+{
+ "area": {
+  "name": "Portillo",
+  "where": "Valparaíso, Chile",
+  "globe": [
+   -70.12,
+   -32.83
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "plateau",
+  "peaks": [
+   { "name": "Cerro Ojos de Agua", "x": -1694, "z": -960 },
+   { "name": "Cerro Cabeza del Inca", "x": 2379, "z": 2486 }
+  ],
+  "starts": [
+   { "id": "plateau", "name": "Plateau", "x": 1179, "z": -781, "yaw": -2.48 },
+   { "id": "cara-cara", "name": "Cara Cara", "x": -1003, "z": -53, "yaw": 1.2 },
+   { "id": "juncalillo", "name": "Juncalillo", "x": 73, "z": 54, "yaw": -2.2 },
+   { "id": "las-vizcachas", "name": "Las Vizcachas", "x": 1754, "z": -312, "yaw": -1.51 },
+   { "id": "los-libertadores", "name": "Los Libertadores", "x": -195, "z": 1283, "yaw": 0.92 }
+  ]
+ },
+ "known": { "name": "Cerro Ojos de Agua", "height": 4222 },
+ "treeless": true
+}

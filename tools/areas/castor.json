@@ -1,0 +1,25 @@
+{
+ "area": {
+  "name": "Cerro Castor",
+  "where": "Tierra del Fuego, Argentina",
+  "globe": [
+   -68,
+   -54.71
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "las-piedras",
+  "peaks": [
+   { "name": "Cerro Krund", "x": -325, "z": -1021 }
+  ],
+  "starts": [
+   { "id": "las-piedras", "name": "Las Piedras", "x": -159, "z": -971, "yaw": -0.46 },
+   { "id": "filo", "name": "Filo", "x": 800, "z": -579, "yaw": 0.65 },
+   { "id": "parque", "name": "Parque", "x": 91, "z": 20, "yaw": -0.11 },
+   { "id": "rio", "name": "Río", "x": -778, "z": -102, "yaw": -1.8 },
+   { "id": "cerro-castor-base", "name": "Cerro Castor base", "x": -1390, "z": 896, "yaw": -0.58 }
+  ]
+ },
+ "known": { "name": "the foot of the Telesilla del Río", "height": 195, "within": 10, "x": -1505, "z": 918 }
+}

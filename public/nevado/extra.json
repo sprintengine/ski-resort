@@ -1,0 +1,316 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -1165,
+   "z": 751
+  },
+  {
+   "kind": "deer",
+   "x": 437,
+   "z": 1419
+  },
+  {
+   "kind": "deer",
+   "x": 1556,
+   "z": -1002
+  },
+  {
+   "kind": "deer",
+   "x": 767,
+   "z": -1891
+  },
+  {
+   "kind": "deer",
+   "x": 2034,
+   "z": -169
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Camino Alto",
+    "x": 1525,
+    "z": -999
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Travesía",
+    "x": 1409,
+    "z": -1785
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Manantiales",
+    "x": -930,
+    "z": -1927
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Camino Fabres Valle Amarillo",
+    "x": 300,
+    "z": -578
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Portezuelo",
+    "x": -822,
+    "z": 379
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside El Descenso",
+    "x": 169,
+    "z": -1742
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Vals",
+    "x": 2945,
+    "z": -1695
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Pioneros",
+    "x": 353,
+    "z": 234
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Tango 2",
+    "x": 2121,
+    "z": -825
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Cerro Falsa Parva"
+   },
+   "draw": "eiger",
+   "text": "Cerro Falsa Parva"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Tres Puntas"
+   },
+   "draw": "schilthorn",
+   "text": "Tres Puntas"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Cerro Franciscano"
+   },
+   "draw": "wetterhorn",
+   "text": "Cerro Franciscano"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Cima Andes"
+   },
+   "draw": "tschuggen",
+   "text": "Cima Andes"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Cerro Colorado"
+   },
+   "draw": "silver",
+   "text": "Cerro Colorado"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Cerro Falsa Parva",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Cerro Falsa Parva in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "La Parva at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "La Parva",
+   "x": -1689,
+   "z": -97,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Cerro Falsa Parva",
+   "name": "Cerro Falsa Parva",
+   "tall": 400
+  },
+  {
+   "id": "Tres Puntas",
+   "name": "Tres Puntas",
+   "tall": 400
+  },
+  {
+   "id": "Cerro Franciscano",
+   "name": "Cerro Franciscano",
+   "tall": 400
+  },
+  {
+   "id": "Cima Andes",
+   "name": "Cima Andes",
+   "tall": 400
+  },
+  {
+   "id": "Cerro Colorado",
+   "name": "Cerro Colorado",
+   "tall": 400
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "area": {
+  "name": "Afriski",
+  "where": "Maluti Mountains, Lesotho",
+  "globe": [
+   28.72,
+   -28.82
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "mahlasela-pass",
+  "peaks": [
+   { "name": "Mahlasela", "x": 760, "z": -1313 },
+   { "name": "Pitsong", "x": -2863, "z": 72 }
+  ],
+  "starts": [
+   { "id": "mahlasela-pass", "name": "Mahlasela Pass", "x": -306, "z": -316, "yaw": 0.49 }
+  ]
+ },
+ "known": { "name": "the top of the lift", "height": 3222, "within": 8, "x": -301, "z": -329 },
+ "treeless": true
+}

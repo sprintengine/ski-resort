@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Park City",
+  "where": "Utah, USA",
+  "globe": [
+   -111.56,
+   40.59
+  ],
+  "west": -6656,
+  "north": -7168,
+  "model": { "x": -6656, "z": -7168, "size": 14336, "wide": 13312, "turned": true },
+  "summit": "great-western",
+  "peaks": [
+   { "name": "Mount Wolverine", "x": -6023, "z": 5996 },
+   { "name": "Clayton Peak", "x": -2322, "z": 5439 },
+   { "name": "Sunset Peak", "x": -5187, "z": 6926 },
+   { "name": "Black Bess Peak", "x": -6559, "z": 4563 },
+   { "name": "Mount Millicent", "x": -5506, "z": 5432 }
+  ],
+  "starts": [
+   { "id": "great-western", "name": "Great Western", "x": -2466, "z": 5236, "yaw": -0.54 },
+   { "id": "super-condor", "name": "Super Condor", "x": -5064, "z": -5561, "yaw": 0.56 },
+   { "id": "mountaineer", "name": "Mountaineer", "x": 5265, "z": 673, "yaw": -1.65 },
+   { "id": "dreamcatcher", "name": "Dreamcatcher", "x": -2647, "z": -1028, "yaw": -2.73 },
+   { "id": "eagle", "name": "Eagle", "x": -6430, "z": 2681, "yaw": 1.79 },
+   { "id": "park-benchmark", "name": "Park Benchmark", "x": 3907, "z": 4265, "yaw": -0.07 },
+   { "id": "thaynes", "name": "Thaynes", "x": -16, "z": 2037, "yaw": -2.56 },
+   { "id": "park-city-base", "name": "Park City base", "x": 1463, "z": -1952, "yaw": -2.98 },
+   { "id": "orange-bubble-base", "name": "Orange Bubble base", "x": -2085, "z": -5248, "yaw": 1.33 },
+   { "id": "park-city", "name": "Park City", "x": 2080, "z": -1165, "yaw": 3.06 }
+  ]
+ },
+ "known": { "name": "Sunset Peak", "height": 3245.5 }
+}

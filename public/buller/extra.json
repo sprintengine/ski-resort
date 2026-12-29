@@ -1,0 +1,307 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 333,
+   "z": -630
+  },
+  {
+   "kind": "deer",
+   "x": -728,
+   "z": 102
+  },
+  {
+   "kind": "deer",
+   "x": 543,
+   "z": 590
+  },
+  {
+   "kind": "deer",
+   "x": 1269,
+   "z": -806
+  },
+  {
+   "kind": "deer",
+   "x": -827,
+   "z": -924
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Shakey Knees",
+    "x": 169,
+    "z": -354
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Ridge Run",
+    "x": -918,
+    "z": -749
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Standard",
+    "x": 572,
+    "z": 459
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Burnt Hut Spur",
+    "x": 29,
+    "z": -913
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Little Buller Spur",
+    "x": -551,
+    "z": 1284
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Wombat Run",
+    "x": -747,
+    "z": 286
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Home Trail",
+    "x": 1149,
+    "z": -610
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Canyon Trail",
+    "x": 934,
+    "z": -19
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Vista",
+    "x": -515,
+    "z": -350
+   }
+  ],
+  "without": [
+   "lift:1300:-1000"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mount Buller"
+   },
+   "draw": "eiger",
+   "text": "Mount Buller"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Baldy"
+   },
+   "draw": "schilthorn",
+   "text": "Baldy"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Corn Hill"
+   },
+   "draw": "wetterhorn",
+   "text": "Corn Hill"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "One Tree Hill"
+   },
+   "draw": "tschuggen",
+   "text": "One Tree Hill"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Little Buller"
+   },
+   "draw": "silver",
+   "text": "Little Buller"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mount Buller",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mount Buller in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Mt Buller Village at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Mt Buller Village",
+   "x": 1298,
+   "z": -113,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mount Buller",
+   "name": "Mount Buller",
+   "tall": 400
+  },
+  {
+   "id": "Baldy",
+   "name": "Baldy",
+   "tall": 400
+  },
+  {
+   "id": "Corn Hill",
+   "name": "Corn Hill",
+   "tall": 400
+  },
+  {
+   "id": "One Tree Hill",
+   "name": "One Tree Hill",
+   "tall": 400
+  },
+  {
+   "id": "Little Buller",
+   "name": "Little Buller",
+   "tall": 400
+  }
+ ]
+}

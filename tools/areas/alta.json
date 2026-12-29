@@ -1,0 +1,33 @@
+{
+ "area": {
+  "name": "Alta and Snowbird",
+  "where": "Utah, USA",
+  "globe": [
+   -111.65,
+   40.56
+  ],
+  "west": -4096,
+  "north": -3072,
+  "model": { "x": -4096, "z": -3072, "size": 6144, "wide": 8192, "turned": true },
+  "summit": "hidden-peak",
+  "peaks": [
+   { "name": "West Twin Peak", "x": -1591, "z": 2233 },
+   { "name": "Geek Peak", "x": -1240, "z": 2969 },
+   { "name": "Monte Cristo", "x": -2793, "z": -2146 },
+   { "name": "Mount Baldy", "x": 29, "z": 420 },
+   { "name": "Sugarloaf Mountain", "x": 1124, "z": 704 }
+  ],
+  "starts": [
+   { "id": "hidden-peak", "name": "Hidden Peak", "x": -643, "z": 1186, "yaw": -2.81 },
+   { "id": "supreme", "name": "Supreme", "x": 2959, "z": -98, "yaw": -2.06 },
+   { "id": "germania-pass", "name": "Germania Pass", "x": 547, "z": -42, "yaw": -2.87 },
+   { "id": "gad", "name": "Gad", "x": -2121, "z": 1293, "yaw": -3.12 },
+   { "id": "sugarloaf", "name": "Sugarloaf", "x": 812, "z": 564, "yaw": -2.63 },
+   { "id": "wildcat", "name": "Wildcat", "x": -323, "z": -575, "yaw": 1.45 },
+   { "id": "alta-and-snowbird-base", "name": "Alta and Snowbird base", "x": -3075, "z": -525, "yaw": 2.25 },
+   { "id": "aerial-base", "name": "Aerial base", "x": -1476, "z": -1117, "yaw": -0.27 },
+   { "id": "alta", "name": "Alta", "x": 76, "z": -1714, "yaw": -2.41 }
+  ]
+ },
+ "known": { "name": "Sunset Peak", "height": 3245.5 }
+}

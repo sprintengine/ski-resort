@@ -1,0 +1,210 @@
+{
+ "herds": [
+  {
+   "kind": "chamois",
+   "x": 385,
+   "z": -414
+  },
+  {
+   "kind": "deer",
+   "x": 3,
+   "z": 813
+  },
+  {
+   "kind": "chamois",
+   "x": -484,
+   "z": -729
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Wayleggo",
+    "x": 203,
+    "z": 360
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Virgin Mile",
+    "x": 829,
+    "z": -356
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Morning Glory",
+    "x": -411,
+    "z": -279
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside International",
+    "x": -18,
+    "z": 874
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mount Hutt"
+   },
+   "draw": "eiger",
+   "text": "Mount Hutt"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "South Peak"
+   },
+   "draw": "schilthorn",
+   "text": "South Peak"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mount Hutt",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mount Hutt in the evening sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [],
+ "peaks": [
+  {
+   "id": "Mount Hutt",
+   "name": "Mount Hutt",
+   "tall": 400
+  },
+  {
+   "id": "South Peak",
+   "name": "South Peak",
+   "tall": 400
+  }
+ ]
+}

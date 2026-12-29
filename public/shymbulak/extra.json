@@ -1,0 +1,289 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 711,
+   "z": 1187
+  },
+  {
+   "kind": "deer",
+   "x": 2218,
+   "z": 2890
+  },
+  {
+   "kind": "deer",
+   "x": 1387,
+   "z": 2066
+  },
+  {
+   "kind": "deer",
+   "x": -204,
+   "z": 1137
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf near Talgar",
+    "x": 1959,
+    "z": 2340
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Long Run",
+    "x": 526,
+    "z": 1302
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Uncle Bear",
+    "x": 2504,
+    "z": 2696
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Field of Miracles",
+    "x": 956,
+    "z": 1700
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Professor",
+    "x": -54,
+    "z": 938
+   }
+  ],
+  "without": [
+   "lift:-2850:-2800"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Edelweiss"
+   },
+   "draw": "eiger",
+   "text": "Edelweiss"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Shymbulak"
+   },
+   "draw": "schilthorn",
+   "text": "Shymbulak"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Bashuta"
+   },
+   "draw": "wetterhorn",
+   "text": "Bashuta"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Chasovaya"
+   },
+   "draw": "tschuggen",
+   "text": "Chasovaya"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Asker"
+   },
+   "draw": "silver",
+   "text": "Asker"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Edelweiss",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Edelweiss in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Shymbulak at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Shymbulak",
+   "x": -316,
+   "z": 897,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Edelweiss",
+   "name": "Edelweiss",
+   "tall": 400
+  },
+  {
+   "id": "Shymbulak",
+   "name": "Shymbulak",
+   "tall": 400
+  },
+  {
+   "id": "Bashuta",
+   "name": "Bashuta",
+   "tall": 400
+  },
+  {
+   "id": "Chasovaya",
+   "name": "Chasovaya",
+   "tall": 400
+  },
+  {
+   "id": "Asker",
+   "name": "Asker",
+   "tall": 400
+  }
+ ]
+}
