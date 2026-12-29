@@ -1,5 +1,6 @@
 // What stands on the snow for the timed runs and the speed traps: signs, flags, the banner over the finish, and the beams.
 import * as THREE from 'three'
+import { KM } from './course.js'
 import { poster } from './paint.js'
 import { beam, brushed, model, pillow, place } from './shapes.js'
 import { fill, RACE } from './text.js'
@@ -57,10 +58,9 @@ function words(canvas, w, h, up) {
 const fresh = (o) => (o.material.uniforms.map.value.needsUpdate = true)
 
 const WIDE = 3.5,
-  TALL = 1.75,
-  KM = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`)
-// The sign at the start of a timed run. `best` is a time in words, or nothing.
-function writeStart(o, course, best) {
+  TALL = 1.75
+// The sign at the start of a timed run. `best` is a time in words, or nothing, and `stars` are for the goals.
+function writeStart(o, course, best, stars) {
   const c = o.userData.canvas,
     g = c.getContext('2d')
   g.clearRect(0, 0, c.width, c.height)
@@ -86,7 +86,7 @@ function writeStart(o, course, best) {
   fit(g, fill(RACE.signLong, { long: KM(course.long), drop: course.drop }), 384, best ? 296 : 316, 690, 48, 600)
   if (best) {
     g.fillStyle = '#ffd257'
-    fit(g, fill(RACE.signBest, { time: best }), 384, 350, 690, 48, 700)
+    fit(g, `${fill(RACE.signBest, { time: best })}  ${stars}`, 384, 350, 690, 48, 700)
   }
   fresh(o)
 }
@@ -126,7 +126,7 @@ function writeTrap(o, speed, best) {
   fresh(o)
 }
 
-export async function gates(scene, world, { courses, traps }, bestOf, breathe) {
+export async function gates(scene, world, { courses, traps }, bestOf, breathe, starsOf = () => '') {
   const all = [],
     put = (o) => {
       all.push(o)
@@ -150,7 +150,7 @@ export async function gates(scene, world, { courses, traps }, bestOf, breathe) {
       face = words(canvas, WIDE - 0.1, TALL - 0.05, 1.5 + TALL / 2),
       o = put(stand(world, [place(frames[course.colour], 30), face], x, z, a))
     face.userData.canvas = canvas
-    writeStart(face, course, bestOf(course))
+    writeStart(face, course, bestOf(course), starsOf(course))
     starts.set(course.id, face)
     solid(o, WIDE, 4)
     await breathe()
@@ -279,7 +279,7 @@ export async function gates(scene, world, { courses, traps }, bestOf, breathe) {
   return {
     show,
     flags,
-    sign: (course) => writeStart(starts.get(course.id), course, bestOf(course)),
+    sign: (course) => writeStart(starts.get(course.id), course, bestOf(course), starsOf(course)),
     trap: (id, speed, best) => writeTrap(screens.get(id), speed, best),
     // The words are lost with the graphics card.
     again() {

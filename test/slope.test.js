@@ -19,6 +19,10 @@ test('the test slope can only be reached by its address, and has no room on the 
   const [{ x, z, yaw }] = area().starts
   assert.deepEqual({ x, z, yaw }, START)
 })
+test('it has nothing that belongs to a mountain', async () => {
+  const { local } = await import('../public/local.js')
+  assert.deepEqual(await local('test'), { course: {}, drops: [], extra: {} })
+})
 test('it stays off the public site', () => {
   for (const host of ['freshpaint.gamedog.dev', 'fresh-paint.example.workers.dev', 'localhost.example.com', '10.example.com']) {
     assert.ok(!own(host), host)
@@ -71,6 +75,8 @@ test('side by side there is every surface, and the ice is there on any day', () 
   assert.ok(one.ice(0, 0) > 0.9, 'ice alone')
 })
 test('everything that can be chosen has a name, and can be skied down', () => {
+  for (const s of Object.keys(SNOW)) assert.ok(TEST.days[s], s)
+  for (const s of Object.values(SNOW).flatMap(Object.keys)) assert.ok(TEST.kinds[s], s)
   for (const s of SHAPES) assert.ok(TEST.shapes[s], s)
   for (const s of [...SURFACES, 'all']) assert.ok(TEST.surfaces[s], s)
   for (const b of BUMPS) {

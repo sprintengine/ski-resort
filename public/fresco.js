@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { dabs, LONG } from './dabs.js'
 import { ICE, LEAN, sheet } from './ice.js'
-import { COMMON, HAZE, mat, RICH, U, UV } from './paint.js'
+import { COMMON, HAZE, mat, RICH, U, UV, WRAPS } from './paint.js'
 import { CELL, S } from './world.js'
 
 const LAYERS = 6, // the ways that strokes can lie, half a turn in all
@@ -207,9 +207,9 @@ export function fresco(gl, scene, wraps) {
       // Towards its edge the ground takes the shape that the next ring gives it, so that no ridge jumps when the rings move along.
       vec2 off=abs(p-cameraPosition.xz)/(s*${HALF - 1}.);float into=smoothstep(.72,.92,max(off.x,off.y));vec2 odd=mod(floor(p/(2.*s)+.5),2.)*2.*s;if(into>0.&&odd.x+odd.y>0.){odd.y=-odd.y;w.y=mix(w.y,(hgt(p-odd)+hgt(p+odd))*.5,into);}
       tile=vec4(l,l/grow)/size+shift;other=vec4(l,l/grow)/(size*${LESS})+apart;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);ray=beamed(w,1.);
-      // They lie the way that the slope falls, more or less, and along the groomed runs. How well groomed it is, is how long the first half of way is.
+      // They lie the way that the slope falls, more or less, and along the groomed runs. No machine combs a road. How well groomed it is, is how long the first half of way is.
       vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
-      float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)));}}
+      float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))${WRAPS ? '*(1.-smoothstep(.1,.5,textureLod(trk,st,0.).a*nearby(p)))' : ''};}}
       way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);
 #ifdef ICE
       lean=g.xyz;to=w-cameraPosition;

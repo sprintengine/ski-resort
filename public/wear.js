@@ -3,8 +3,9 @@
 // ones, and for the biggest picture a part at a time. The ground in fresco.js then looks at two of them for each dot, however many tracks
 // there are.
 import * as THREE from 'three'
+import { FIRST, LAST } from './conditions.js'
 import { COMMON, mat, U, UV } from './paint.js'
-import { BATCH, FIRST, LAST, ROW } from './worn.js'
+import { BATCH, ROW } from './worn.js'
 const WIDE = [48, 192, 768], // metres
   MANY = 1200, // rows that are drawn in one frame
   AHEAD = 0.12, // how far in front of you the middle of a picture is, as a part of its width
@@ -75,7 +76,7 @@ export function wear(gl, tracks, home) {
     real,
     mat(
       `attribute vec4 a0,a1,bands;uniform vec2 mid;uniform float broad,dot_;varying vec4 g;varying vec3 v;varying vec2 r,w;void main(){gl_Position=vec4(2.,2.,2.,1.);if(bands.w<=0.)return;float t=position.x;vec4 a=mix(a0,a1,t);
-   r=normalize(a.zw);g=vec4(mix(bands.xy,bands.zw,t),.95,0.);v=vec3(position.y*(g.y+.09+dot_),dot(a.xy,vec2(r.y,-r.x)),0.);w=a.xy+r*v.x;gl_Position=vec4((w-mid)/broad*2.,0.,1.);}`,
+   r=normalize(a.zw);g=vec4(mix(bands.xy,bands.zw,t),.95*length(a.zw),0.);v=vec3(position.y*(g.y+.09+dot_),dot(a.xy,vec2(r.y,-r.x)),0.);w=a.xy+r*v.x;gl_Position=vec4((w-mid)/broad*2.,0.,1.);}`,
       fragment,
       look,
     ),
@@ -177,7 +178,9 @@ export function wear(gl, tracks, home) {
       const k = own ? 0 : 1,
         slot = own ? counts[0] % OWN : OWN + (counts[1] % THEIRS)
       counts[k]++
-      kept.array.set([from[0], from[1], from[4], from[5], to[0], to[1], to[4], to[5], from[2], from[3], to[2], to[3]], slot * 12)
+      // How plain it is follows from how deep it is, and is the length of the way across.
+      const [a, b] = [from, to].map((s) => 0.3 + 0.7 * Math.min(1, s[6] / 0.03))
+      kept.array.set([from[0], from[1], from[4] * a, from[5] * a, to[0], to[1], to[4] * b, to[5] * b, from[2], from[3], to[2], to[3]], slot * 12)
       kept.addUpdateRange(slot * 12, 12)
       kept.needsUpdate = fresh = true
       real.instanceCount = counts[1] ? OWN + Math.min(counts[1], THEIRS) : Math.min(counts[0], OWN)

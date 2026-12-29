@@ -15,11 +15,15 @@ import { ACTIONS, BUTTONS, fill, PRIMER, SNOWBALLS } from './text.js'
 export const PAGES = [
   { title: PRIMER.pages[0], moves: ['push', 'carve', 'stop'] },
   { title: PRIMER.pages[1], moves: ['sprint', 'skid', 'jump'] },
-  { title: PRIMER.pages[2] },
+  { title: PRIMER.pages[2], moves: ['flick', 'sharp', 'tight'] },
+  { title: PRIMER.pages[3] },
 ]
 // The lessons on a page for a kind of rider and for what they play with. Not everybody has every move.
 export const movesOn = ({ moves = [] }, kind, by) =>
   moves.map((id) => lessonFor(LESSONS.findIndex((l) => l.id === id), kind, by)).filter(Boolean)
+
+// The pages that have something on them for that rider.
+export const pagesFor = (kind, by) => PAGES.filter((p) => !p.moves || movesOn(p, kind, by).length)
 
 // What is on the last page, as [picture, what to press, what it does]. A thumb has no keys to be told, only where to find a thing.
 export function around(by, mouse = settings.get('camera.mouse')) {
@@ -76,19 +80,21 @@ export function primer({ kind = 'ski', end }) {
   // Again whenever they pick up something else, or a key has moved.
   function draw() {
     const by = input.how,
-      now = `${at} ${by} ${by === 'pad' ? JSON.stringify(input.names) : stamp()}`
+      pages = pagesFor(kind, by)
+    at = Math.min(at, pages.length - 1) // a thumb has fewer moves than the keys
+    const now = `${at} ${by} ${by === 'pad' ? JSON.stringify(input.names) : stamp()}`
     if (now === drawn) return
     drawn = now
     rest()
-    const { title: text, moves } = PAGES[at],
-      last = at === PAGES.length - 1
+    const { title: text, moves } = pages[at],
+      last = at === pages.length - 1
     title.textContent = text
-    dots.replaceChildren(...PAGES.map((_, i) => make('i', { className: i === at ? 'here' : '' })))
-    dots.setAttribute('aria-label', fill(PRIMER.page, { n: at + 1, of: PAGES.length }))
+    dots.replaceChildren(...pages.map((_, i) => make('i', { className: i === at ? 'here' : '' })))
+    dots.setAttribute('aria-label', fill(PRIMER.page, { n: at + 1, of: pages.length }))
     page.className = `page scrolls ${moves ? 'moves' : 'around'}`
     if (moves)
       page.replaceChildren(
-        ...movesOn(PAGES[at], kind, by).map((l) => {
+        ...movesOn(pages[at], kind, by).map((l) => {
           const c = card(l, by, input.names, still, kind)
           loops.push(...c.loops)
           return c.o
@@ -109,7 +115,7 @@ export function primer({ kind = 'ski', end }) {
   }
   function turn(by) {
     if (!on) return
-    if (at + by === PAGES.length) return close(false)
+    if (at + by === pagesFor(kind, input.how).length) return close(false)
     at = Math.max(0, at + by)
     draw()
     next.focus({ preventScroll: true })
@@ -139,7 +145,7 @@ export function primer({ kind = 'ski', end }) {
     } else if (side) {
       e.preventDefault()
       // The last page is only left on purpose, and not by somebody who leafs through them.
-      if (!e.repeat && PAGES[at + side]) turn(side)
+      if (!e.repeat && pagesFor(kind, input.how)[at + side]) turn(side)
     }
   }
   for (const o of behind) o.inert = true
@@ -148,7 +154,7 @@ export function primer({ kind = 'ski', end }) {
       stops: () => [skip, back, next].filter((b) => !b.hidden && !b.disabled),
       back: () => (at ? turn(-1) : close(true)),
       close: () => close(true),
-      turn: (by) => PAGES[at + by] && turn(by),
+      turn: (by) => pagesFor(kind, input.how)[at + by] && turn(by),
     }),
     watch = setInterval(draw, 200)
   draw()
