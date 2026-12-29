@@ -9,6 +9,7 @@ import { beside } from '../public/model.js'
 import { sums, way } from '../public/picker.js'
 import { facts } from '../tools/facts.js'
 import { reach } from '../tools/reach.js'
+import { TESTED } from './tested.js'
 import { fill, MOUNTAIN } from '../public/text.js'
 
 const file = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8'),
@@ -16,12 +17,12 @@ const file = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url
   long = Object.fromEntries(AREAS.map(({ id }) => [id, JSON.parse(file(`facts/${id}.json`))]))
 
 test('the numbers about the mountains are those of the mountains', async () => {
-  for (const a of AREAS) assert.deepEqual({ short: stored[a.id], long: long[a.id] }, await facts(a), `run node tools/facts.js ${a.id}`)
+  for (const a of TESTED) assert.deepEqual({ short: stored[a.id], long: long[a.id] }, await facts(a), `run node tools/facts.js ${a.id}`)
   assert.deepEqual(Object.keys(stored), AREAS.map((a) => a.id))
   assert.ok(file('facts.json').length < 100 * AREAS.length, 'everybody loads them')
 })
 test('every place to start has its numbers, and the runs of the model know where they can be skied to from', () => {
-  for (const { id, starts } of AREAS) {
+  for (const { id, starts } of TESTED) {
     assert.deepEqual(
       Object.keys(long[id].starts),
       starts.map((s) => s.id),

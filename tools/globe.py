@@ -1,6 +1,6 @@
 """Makes public/globe, the earth that you choose a mountain from: the heights of the whole world, the mountains with somewhere to ski much finer,
 and the colours of the land and the sea. tools/README.md says more:
-python3 -I tools/globe.py places              how high each mountain in public/areas.js stands. Nothing is fetched for this
+python3 -I tools/globe.py places              how high each mountain of public/areas.js and resorts.js stands. Nothing is fetched for this
 python3 -I tools/globe.py fetch <folder> [map ..]
 python3 -I tools/globe.py make <folder> [map ..]    all of it, or only the maps with these names"""
 import io
@@ -247,11 +247,11 @@ def borders(name):
     return all_
 
 
-def places(areas=PUBLIC / 'areas.js'):
+def places(areas=(PUBLIC / 'areas.js', PUBLIC / 'resorts.js')):
     """How high each mountain that can be chosen stands, as the highest cell within a few kilometres on the finer maps, and whether it is on land."""
     globe = json.loads((OUT / 'globe.json').read_text())
     read, out, id_ = {}, {}, None
-    for name, lon, lat in re.findall(r"\bid: '([\w-]+)'|\bglobe: \[([-\d.]+),\s*([-\d.]+)\]", Path(areas).read_text()):
+    for name, lon, lat in re.findall(r"\bid: '([\w-]+)'|\bglobe: \[([-\d.]+),\s*([-\d.]+)\]", ''.join(Path(a).read_text() for a in areas)):
         if name:
             id_ = name  # the last one before a `globe` is that of the area
             continue
