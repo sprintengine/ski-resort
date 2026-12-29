@@ -40,7 +40,7 @@ const room = (p) => {
 const seen = (x, z, yaw) => ({ x: +x.toFixed(1), y: +height(x, z).toFixed(1), z: +z.toFixed(1), yaw: +yaw.toFixed(2) })
 let text = fs.readFileSync(file, 'utf8'),
   moved = 0
-const old = PUBS[area],
+const old = PUBS[area] || [],
   stay = []
 for (const p of old) {
   await bring(p.x, p.z)

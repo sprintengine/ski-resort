@@ -187,11 +187,12 @@ def flat(row, area, floors, parts, at, towns):
     if row['class'] in FLAT:
         return True
     share = max((s for x, z, r, s in towns if math.hypot(at.x - x, at.y - z) < r), default=0)
+    # Elsewhere everybody has a gable, except for the halls that are too big for one.
+    if not share:
+        return area > 2500 and parts > 1
     # The bigger and the taller it is, and the more corners it has, the less likely is a gable.
     big = 0.5 * min(1, max(0, (area - 180) / 500)) + 0.5 * min(1, max(0, (floors - 3) / 3)) + (0.25 if parts > 2 and area > 500 else 0)
-    if area > 1800 and parts > 1:
-        big = 1.3
-    return luck(at.x, at.y) < min(1, share * (0.35 + 1.3 * big) if share else (big - 0.4) * 1.2)
+    return luck(at.x, at.y) < share * (0.35 + 1.3 * (1.3 if area > 1800 and parts > 1 else big))
 
 
 def make(name, area, place, inside, around, folder):

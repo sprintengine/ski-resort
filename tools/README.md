@@ -159,8 +159,8 @@ file it takes the houses in the chunks, which are one box each. `ways.js` goes b
 - **The storeys** come from the map where it has them. For about half of the houses in the Alps Overture has a height that Microsoft measured in satellite
   pictures. Those are about half of what they should be, so `storeys` puts them right with the 468 houses of which both are known.
   That is right to within one storey for most. The rest go by the size of the house.
-- **Flat roofs** are on the map for very few houses. A garage, a shop or a hall always has one. Others get one by how big and how tall they are, and by
-  `flat` in the settings, so a single house may well have the wrong roof.
+- **Flat roofs** are on the map for very few houses. A garage, a shop or a hall always has one. Others only get one in the
+  places that `flat` in the settings names, and there by how big and how tall they are, so a single house may well have the wrong roof.
 - `village.js` still moves a house that is in the way of a road, a run or a lift by up to 3 m, and leaves it out if that does not help.
 - `tools/landmarks.js` names the buildings that are drawn in their own shape. No house is built there.
 

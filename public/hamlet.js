@@ -485,7 +485,7 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
       // From so far away a flat roof is a low one, and the walls take the colour of the paint although their shape is made of wood.
       if (h.kind === KIND.block) {
         r[7] = 0.12
-        r.set([r[12] * 1.7, r[13] * 2.4, r[14] * 3], 12)
+        r.set([r[12] * 1.6, r[13] * 2.5, r[14] * 3.3], 12)
       }
       s.put(r)
     }
