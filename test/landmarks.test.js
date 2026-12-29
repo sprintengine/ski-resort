@@ -52,7 +52,7 @@ const run = promisify(execFile),
 // A resort that is made from one small file may do without, see tools/README.md.
 const known = AREAS.filter((a) => LANDMARKS[a.id])
 test('the big mountains have landmarks, each with a name of its own', () => {
-  for (const { id } of AREAS.slice(0, 8)) assert.ok(LANDMARKS[id]?.length > 2, id)
+  for (const { id } of AREAS.slice(0, 10)) assert.ok(LANDMARKS[id]?.length > 2, id)
   for (const list of Object.values(LANDMARKS)) assert.equal(new Set(list.map((m) => m.id)).size, list.length)
   for (const a of AREAS) assert.equal(!!a.walls, existsSync(new URL(`../public/${a.data || a.id}/walls.json`, import.meta.url)), a.id)
 })

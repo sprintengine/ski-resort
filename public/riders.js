@@ -41,6 +41,10 @@ const THIGHS = 0.46, // how long the two parts of a leg are
 //                                               than 0. On a board it is always the one that the chest is turned to
 //   reach                                       in the air, how far they spread out to fly further, from 0 to 1. To come down sooner they crouch
 //   brake                                       how hard they brake, on a board or a sledge
+//   climb, fan, rise                            on skis, how they push off from them, as `strides` in tracks.js says, and how steep it is ahead
+//   astern                                      whether they push themselves backwards, from 0 to 1
+//   land                                        how hard the snow has just come up under them
+//   idle, time                                  how much they only stand there, and seconds, for whatever moves by itself
 //   sprint                                      how much of the pushing is as hard as they can
 //   goofy                                       whether the right foot is in front, on a board
 //   sit                                         on a chair, from 0 to 1
@@ -68,6 +72,14 @@ function onSkis({
   over = 0,
   pace = 0,
   kick = 0,
+  climb = 0,
+  fan = 0.22,
+  rise = 0,
+  astern = 0,
+  land = 0,
+  idle = 0,
+  time = 0,
+  brake = 0,
   reach = 0,
   grab = 0,
   grip = 0,
@@ -80,9 +92,15 @@ function onSkis({
     forward = Math.max(...ahead),
     aside = ahead[1] - ahead[0]
   if (held) crouch = mix(crouch, held.crouch, grab)
-  const swing = Math.cos(stride * Math.PI * 2) // 1 is arms forward, -1 is pushed right back
-  crouch = Math.max(crouch, pole * (0.25 - 0.2 * swing))
-  const hip = sit ? V(0, 0.5, -0.17) : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.08, -0.3, crouch) + over * 0.16 + forward * 0.13)
+  const phase = stride * Math.PI * 2, // where it is 0 the arms are in front, and half way round they have pushed right back
+    kicks = kick * pole,
+    // They set off tall, with their weight in front of their boots, and fall onto the poles with their chest rather than their knees.
+    pull = pole * (1 - astern) * (0.5 - 0.5 * Math.cos(phase - 0.5)),
+    bows = pull * (1 - climb * kick)
+  crouch = Math.max(clamp(crouch + brake * 0.2, 0, 1), pole * 0.08 + 0.18 * bows + 0.12 * kicks)
+  const hip = sit
+    ? V(0, 0.5, -0.17)
+    : V(-lean * 0.14, mix(0.94, 0.52, crouch), mix(-0.05, -0.28, crouch) + over * 0.16 + forward * 0.13 + pole * (1 - kicks) * (1 - astern) * (0.1 - 0.16 * bows))
   // Stepping round on the spot, the ski on the inside opens first, and the other one closes up to it.
   const at = (stride - Math.floor(stride)) * 2,
     much = Math.abs(pace),
@@ -92,19 +110,34 @@ function onSkis({
     raised = much * Math.sin(part * Math.PI),
     mover = Math.sign(pace) * (at < 1 ? 1 : -1)
   hip.x -= mover * raised * 0.05
-  // In a kick the weight rides on one ski while the other leg pushes off to the side.
-  const shove = kick * pole * Math.sin(stride * Math.PI * 2)
-  hip.x += shove * 0.12
-  hip.y -= Math.abs(shove) * 0.08 // or the leg would not reach that far
+  // Whoever pushes off from their skis has all their weight on one of them while it glides. They are tall there, sink as the leg begins to push,
+  // and fall forward onto the other ski, which comes down in front of them. Up a hill they lean into it, or they would tip over backwards.
+  const shove = kicks * Math.sin(phase),
+    sinks = Math.cos(phase * 2),
+    legs = kicks ? SIDES.map((s) => skating(stride, s, climb)) : null // which is also where their tracks are
+  hip.x += shove * mix(0.13, 0.11, climb) + idle * 0.022 * Math.sin(time * 0.6)
+  hip.y -= kicks * (0.035 + 0.04 * sinks) + idle * 0.006 * Math.sin(time * 1.6)
+  hip.z += kicks * (0.08 + 0.05 * sinks) + pole * 0.8 * clamp(rise, 0, 0.45)
+  // Nobody's legs are longer than they are, so the hips go to where both boots can be reached.
+  if (legs)
+    for (let k = 0; k < 2; k++)
+      legs.forEach((leg, i) => {
+        const d = V(SIDES[i] * (mix(0.15, leg.aside, kicks) - 0.1), 0.13, leg.ahead * kicks).sub(hip),
+          far = d.length() - THIGHS * 1.95
+        if (far > 0) hip.addScaledVector(d.normalize(), far)
+      })
   // Spread out they lie on the air like a ski jumper: over their tips, with the skis in a V and the arms wide.
   hip.y -= 0.03 * reach
   hip.z += 0.2 * reach
-  const tilt = sit ? 0.05 : mix(mix(0.32, 1.15, crouch), 0.85, reach) + 0.14 * forward
+  const tilt = sit ? 0.05 : mix(mix(0.32, 1.15, crouch), 0.85, reach) + 0.14 * forward + 0.4 * bows + 0.22 * land - 0.28 * brake + pole * Math.atan(clamp(rise, 0, 0.45)) * 0.9
   // The body can face another way than the skis, and turns over the hips.
-  const face = -turn * 0.3 - skid - aside * 0.16, // the shoulder on that side goes along with the arm
+  // The shoulder on that side goes along with the arm. Over a ski that glides the chest points where it goes, and in steps it goes against the legs.
+  const face = -turn * 0.3 - skid - aside * 0.16 + mix(shove * fan * 0.8, kicks * 0.2 * Math.cos(phase), climb),
     round = (v, by = face) => v.applyAxisAngle(UP, by)
+  // They sit back from where the chest points to, and not from the skis, or they would fall over sideways in a stop.
+  if (!sit) hip.applyAxisAngle(UP, face * 0.6 * (1 - pole))
   const dir = round(V(0, Math.cos(tilt), Math.sin(tilt)))
-    .add(V(lean * 0.4 + aside * 0.07, 0, 0))
+    .add(V(lean * 0.4 + aside * 0.07 + shove * 0.07, 0, 0))
     .normalize()
   const chest = copy(hip).addScaledVector(dir, BACK)
   const J = {
@@ -130,48 +163,54 @@ function onSkis({
     const step = pole * Math.sin(stride * Math.PI * 2 + (s > 0 ? Math.PI : 0))
     // Both skis stay on the snow when the body tips over, so the inside knee bends and the outside leg reaches.
     const lift = s === mover ? raised : 0
-    const off = Math.max(0, -s * shove)
-    const kicks = kick * pole,
-      skate = skating(stride, s) // which is also where their tracks are
-    const wide = s * (mix(0.15, skate.aside, kicks) + Math.abs(spread) * 0.1 + reach * 0.13 + Math.abs(roll) * 0.05 + vee * 0.6),
-      tip = clamp(roll + lean * 0.5, -1.1, 1.1),
+    const i = (s + 1) / 2,
+      skate = legs?.[i],
+      // They push from the inside edge, which bites more and more until the leg is straight.
+      edged = skate ? kicks * mix(skate.down ? mix(0.04, 0.34, skate.far ** 2) : 0.34 * clamp((skate.aside - 0.07) / 0.53, 0, 1), 0.26, climb) : Math.max(0, spread) * 0.2
+    const wide = s * (mix(0.15, skate?.aside ?? 0, kicks) + Math.abs(spread) * 0.1 + reach * 0.13 + Math.abs(roll) * 0.05 + vee * 0.6),
+      tip = clamp(roll + lean * 0.5, -1.1, 1.1) + s * edged,
       up = V(-Math.sin(tip - roll), Math.cos(tip - roll), 0),
-      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + mix(Math.max(0, step) * 0.07, skate.high * 0.09, kicks) + lift * 0.09 + (sit ? 0.09 : 0)
+      high = 0.04 + 0.05 * Math.abs(Math.sin(tip)) + mix(Math.max(0, step) * 0.015, (skate?.high ?? 0) * mix(0.1, 0.17, climb), kicks) + lift * 0.09 + (sit ? 0.09 : 0)
     const ski = V(
       wide * Math.cos(roll) + high * Math.sin(roll),
       high * Math.cos(roll) - wide * Math.sin(roll),
-      sit ? 0.28 : step * 0.13 - s * lean * 0.1 - off * 0.2,
+      sit ? 0.28 : mix(step * 0.09, skate?.ahead ?? 0, kicks) - s * lean * 0.1,
     )
     const foot = copy(ski).addScaledVector(up, 0.09)
     J.skiAt.push(ski)
     J.foot.push(foot)
-    J.knee.push(bend(J.hipSide[(s + 1) / 2], foot, THIGHS, THIGHS, V(s * 0.15 + lean * 0.4, 0.2, 1)))
-    const out = -s * (spread * 0.28) + s * pole * 0.22 + s * off * 0.2 + s * vee + s * reach * 0.36
+    // In a snowplough the knees come together.
+    J.knee.push(bend(J.hipSide[i], foot, THIGHS, THIGHS, V(s * (0.15 - 0.3 * Math.max(0, spread) + 0.2 * kicks) + lean * 0.4, 0.2, 1)))
+    const out = -s * (spread * 0.3) + s * kicks * fan + s * vee + s * reach * 0.36
     // On the lift the tips hang a little high, which keeps them out of the snow where the chair sets off.
-    J.skiDir.push(V(Math.sin(out), sit ? 0.2 : air * 0.12 + reach * 0.26, Math.cos(out)).normalize())
+    J.skiDir.push(V(Math.sin(out), sit ? 0.2 : air * 0.12 + reach * 0.26 + kicks * (skate?.high ?? 0) * mix(0.05, 0.12, climb), Math.cos(out)).normalize())
     J.skiUp.push(up)
-    const shoulder = J.shoulder[(s + 1) / 2]
+    const shoulder = J.shoulder[i]
+    // In the air the hands never quite keep still, and as they land they drop a little after everything else.
     const rest = V(
-      s * mix(0.49 + air * 0.16, 0.17, crouch),
-      mix(-0.29 + air * 0.23 + s * lean * 0.12, -0.12, crouch),
-      mix(0.32, 0.42, crouch),
+      s * (mix(0.49 + air * 0.16, 0.17, crouch) + 0.1 * land + 0.16 * brake),
+      mix(-0.29 + air * (0.23 + 0.05 * Math.sin(time * 5.3 + s * 1.3)) + s * lean * 0.12, -0.12, crouch) - 0.16 * land + 0.05 * brake,
+      mix(0.32, 0.42, crouch) + air * 0.05 * Math.cos(time * 4.4 + s),
     ).lerp(V(s * 0.72, 0, -0.12), reach)
     // On the spot, the poles take turns: one plants while the other pushes.
     const turns = mix(1, s * Math.sign(pace), much),
-      arm = swing * turns,
+      // Up a steep hill each pole goes with the ski on the other side, and not both of them together.
+      at = phase + (s > 0 ? Math.PI * kick * rises(0.3, 0.8, climb) : 0),
+      arm = turns * Math.cos(at),
       arms = Math.max(pole, much * 0.55),
-      back = Math.max(0, -turns * Math.sin(stride * Math.PI * 2)) // on their way to the front again
+      back = Math.max(0, -turns * Math.sin(at)) // on their way to the front again
     // The hands plant in front with the elbows bent, are pulled down past the hips, and end behind them on straight arms.
     const push = V(s * 0.28, -0.42 + 0.17 * arm * (1 + arm), 0.12 + arm * (0.4 - 0.1 * arm))
+    // Backwards they stand the poles in the snow in front and push themselves away from them.
+    if (astern) push.lerp(V(s * 0.3, -0.36 - 0.05 * arm, 0.28 - 0.2 * arm), astern)
     const hand = sit ? V(s * 0.27, 0.96, 0.12) : copy(chest).add(round(rest.lerp(push, arms)))
     J.hand.push(hand)
     // The elbows stay beside the ribs and point back while they pull. Out to the side, the shoulders would roll in.
     J.elbow.push(bend(shoulder, hand, ARMS, ARMS, round(V(s * 0.8, -0.9, -0.3).lerp(V(s * 0.18, -0.5, -1), arms))))
     // While they push, the tips stand in the snow behind the hands, and on the way back they come off it.
     const down = clamp((hand.y - 0.02 - 0.16 * back) / 1.1, 0.25, 0.97)
-    const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(V(s * 0.06, -down, -Math.sqrt(1 - down * down)), arms)
+    const lie = V(s * 0.1, mix(-0.62, 0.02, crouch), mix(-0.85, -1.05, crouch)).lerp(V(s * 0.06, -down, Math.sqrt(1 - down * down) * (2 * astern - 1)), arms)
     J.tip.push(copy(hand).add(sit ? V(0, -0.95, 0.2) : round(lie.setLength(1.1))))
-    const i = (s + 1) / 2
     if (free && plants[i].t < 3) plantsPole(J, i, plants[i].t, free * plants[i].much, face, roll)
   }
   if (held) {
@@ -451,8 +490,8 @@ function stepsOut(k, to, stands, carry) {
     k.foot[i].copy(from.foot[i]).lerp(aside, t)
     k.foot[i].y += 0.15 * Math.sin(Math.PI * t) + 0.07 * Math.sin(Math.PI * up) * (i ? 1 : 0)
     k.toe[i].copy(from.toe[i]).lerp(stands.toe[i], t).normalize()
-    k.hand[i].lerp(V(s * 0.24, 1.03, -0.3), press[i])
-    k.hold[i].lerp(V(-s * 0.05, -0.92, 0.03), press[i])
+    k.hand[i].lerp(V(s * 0.24, 1.03, -0.15), press[i])
+    k.hold[i].lerp(V(-s * 0.05, -0.92, -0.11), press[i])
     k.hip.x += s * 0.05 * press[i] - s * 0.07 * Math.sin(Math.PI * t)
   })
   if (press[0] + press[1] > 0) {

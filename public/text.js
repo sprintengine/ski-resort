@@ -198,6 +198,7 @@ export const MENU = {
   tricks: 'Tricks',
   jobs: 'Jobs',
   progress: 'Map progress',
+  black: 'Black runs',
   records: 'Records',
   together: 'Ski together',
   rest: 'Take a break',
@@ -845,6 +846,24 @@ export const EXPLORE = {
   noSpots: 'Look for a painting on an easel. A pencil cross on your map means that you have been near a hidden spot.',
   erase: 'Delete my map and start again',
   eraseSure: 'Press again to delete it',
+}
+
+/* ---------- the accomplishments of the black runs ---------- */
+export const BLACK = {
+  // When you have skied one: the line above its name and the one below, and what is said after the last one of a mountain.
+  skied: { over: 'Black run completed', under: '{n} of {of} black runs here', all: 'Every black run', allNote: 'Now try them all without falling' },
+  clean: { over: 'Black run without falling', under: '{n} of {of} here without falling', all: 'Black run master', allNote: 'You skied every black run without falling' },
+  // The page in the menu.
+  how: 'Ski a black run from top to bottom to complete it. For a star, do it without falling. If you fall, start again from the top.',
+  barSkied: 'Completed',
+  barClean: 'Without falling',
+  list: 'Runs',
+  markSkied: 'Completed',
+  markClean: 'Without falling',
+  numbered: 'Run {n}', // for a run without a name
+  hidden: '{n} more to find',
+  others: 'Other mountains',
+  other: '{skied} of {of} completed, {clean} without falling',
 }
 
 /* ---------- the camera and the sketchbook ---------- */
@@ -1759,6 +1778,8 @@ export const SPOTS = {
     lhotse: 'The Lhotse Glacier',
     kongma: 'The lakes below the Kongma La',
     lingtren: 'The glacier below Lingtren',
+    basecamp: 'The boulder at Everest Base Camp',
+    advanced: 'Advanced Base Camp',
   },
   k2: {
     west: 'Below the west face of K2',
@@ -1771,6 +1792,8 @@ export const SPOTS = {
     angel: 'The ridge of the Angelus',
     savoia: 'The Savoia Glacier',
     spur: 'The foot of the Abruzzi Spur',
+    gilkey: 'The Gilkey Memorial',
+    basecamp: 'K2 Base Camp',
   },
 }
 // What is said about some of them when they are found, below the name. Each one is a landmark that stands there. All of it is true, except on
@@ -1808,6 +1831,14 @@ export const FACTS = {
     'lesser-cairn': 'Somebody was buried here in the Bronze Age, about 4,000 years ago.',
     tower: 'The Mourne Wall was built by hand from 1904 to 1922. It crosses 15 mountains.',
     'ice-house': 'A big house kept its ice in here from about 1840, long before fridges.',
+  },
+  everest: {
+    basecamp: 'The colours of prayer flags stand for sky, air, fire, water and earth.',
+    advanced: 'The last big camp on the north side, before the steep snow up to the North Col.',
+  },
+  k2: {
+    gilkey: 'It remembers Art Gilkey, who died here in 1953, and others whom K2 has kept.',
+    basecamp: 'The first people to reach the top of K2 set off near here in 1954.',
   },
 }
 
@@ -1948,6 +1979,10 @@ export const DEEDS = {
   photo: 'Take a photo',
   together: 'Ski a run with another player',
   'speed-100': 'Ski at 100 km/h',
+  'black-run': 'Ski a black run from top to bottom',
+  'black-run-clean': 'Ski a black run without falling',
+  'all-black-runs': 'Ski every black run on one mountain',
+  'all-black-runs-clean': 'Ski every black run on one mountain without falling',
 }
 
 /* ---------- the credits ---------- */

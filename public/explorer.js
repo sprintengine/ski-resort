@@ -2,19 +2,24 @@
 // and the menu show of it. The counting is in explore.js, and the paint of the moment in found.js. Whoever can go
 // anywhere has a map as well, which paints itself without a word.
 import * as E from './explore.js'
+import { AREAS } from './areas.js'
+import { newBlack, totals } from './black.js'
+import { deed } from './deeds.js'
 import { easels } from './easel.js'
 import { teller } from './found.js'
 import { HIDDEN } from './hidden.js'
 import { free as anywhere, keep, kept } from './mode.js'
 import { sheet } from './sheet.js'
-import { EXPLORE, fill } from './text.js'
+import { BLACK, EXPLORE, fill } from './text.js'
 
 const EVERY = 20, // seconds between two times that the map is kept, besides when something has been found
   CALM = 0.8, // seconds that a moment waits after a lift has let go of you
   { abs, atan2, hypot, round, sin, cos } = Math
-const COLOURS = { place: [255, 90, 46], rail: [176, 58, 110], spot: [255, 190, 56], foot: [111, 151, 214], share: [70, 142, 122] }
+const COLOURS = { place: [255, 90, 46], rail: [176, 58, 110], spot: [255, 190, 56], foot: [111, 151, 214], share: [70, 142, 122], black: [23, 18, 31] }
 const km = (m) => (m < 950 ? `${round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`)
 const the = (name) => (/^The /.test(name) ? name.replace(/^The /, 'the ') : name)
+// A run that only has a number.
+const called = ({ name }) => (/^\d+\w?$/.test(name) ? fill(BLACK.numbered, { n: name }) : name)
 const SORTS = EXPLORE.kinds // what somebody who has not learned any names yet calls a lift
 const make = (tag, props = {}, ...inside) => {
   const o = Object.assign(document.createElement(tag), props)
@@ -27,6 +32,7 @@ const make = (tag, props = {}, ...inside) => {
 export function explorer({ area, scene, world, runs, places, planned, lift, heard }) {
   const facts = E.survey(area, { runs, places, planned, hidden: HIDDEN[area.id], lift })
   let map = E.load(kept(area.id), facts)
+  const black = newBlack(area.id, facts, map.done)
   const start = places.find((p) => p.from === area.summit),
     stand = easels(scene, world, facts.spots, (id) => map.spots.has(id)),
     tell = teller(),
@@ -95,9 +101,26 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
       ? { size: 'full', over: area.name, name: EXPLORE.all, under: area.wild ? EXPLORE.allNoteWild : EXPLORE.allNote, colour: COLOURS.spot }
       : { size: 'full', over: EXPLORE.part, name: fill(EXPLORE.explored, { percent: e.percent }), under: '', colour: COLOURS.share }
   }
+  // The black runs are cheered in every kind of game, and the last one of a mountain most of all.
+  function cheer({ kind, run }) {
+    const n = black.count(),
+      part = kind === 'clean' ? BLACK.clean : BLACK.skied,
+      all = n[kind] === n.of && n.of > 1
+    tell.show({ size: 'half', over: part.over, name: called(run), under: fill(part.under, { n: n[kind], of: n.of }), colour: COLOURS.black })
+    if (all) tell.show({ size: 'full', over: area.name, name: part.all, under: part.allNote, colour: COLOURS.black })
+    // A first run without a fall may be the last one that was still to be skied as well.
+    deed('black-run')
+    if (kind === 'clean') deed('black-run-clean')
+    if (n.skied === n.of && n.of > 1) deed('all-black-runs')
+    if (n.clean === n.of && n.of > 1) deed('all-black-runs-clean')
+  }
   function news(events) {
     if (!events.length) return
     for (const e of events) {
+      if (e.kind === 'run' && black.is(e.run)) {
+        black.whole(e.run)
+        continue
+      }
       // A landmark has something to tell to everybody.
       if (!anywhere() || e.spot?.fact) tell.show(say(e))
       if (e.kind === 'spot') stand.again(e.spot.id)
@@ -128,13 +151,16 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     arrived: (at) => news(E.arrive(map, at)),
     // On every frame, except while somebody is on their way to somewhere else in the dark. `ready` says that nothing else has the player's attention,
     // and `races` that they are in a timed run or read its result, where nothing may lie over the gates.
-    step(dt, { x, z, riding, snow, ready, away, talks, races }, eye) {
+    step(dt, { x, z, riding, snow, fell, ready, away, talks, races }, eye) {
       free = ready ? free + dt : 0
       if ((glance -= dt) < 0) {
         glance = 0.4
         stand.show(eye)
       }
-      if (!away) news(E.step(map, { x, z, riding, snow }, dt))
+      if (!away) {
+        news(E.step(map, { x, z, riding, snow }, dt))
+        black.step(dt, { x, z, snow, fell, riding }).forEach(cheer)
+      }
       tell.step(talks ? 0 : dt, free > CALM, races) // it stands still under the card of somebody who talks
       if ((since += dt) > EVERY) write()
     },
@@ -195,6 +221,38 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         ].filter(Boolean).join(', ') }),
         !area.wild && make('small', { textContent: EXPLORE.unlock }),
       )
+    },
+    // Whether there is a black run here.
+    black: black.runs.length > 0,
+    // The page of the menu with the black runs of this mountain, and how far somebody has come on the others.
+    blackPage: () => () => {
+      const n = black.count(),
+        row = (title, note, mark, className) =>
+          make('div', { className: `row move ${className}`, tabIndex: 0 }, make('div', { className: 'what' }, make('span', { textContent: title }), note && make('small', { textContent: note })), make('span', { className: 'mark', textContent: mark })),
+        bar = (title, have) => {
+          const full = make('i')
+          full.style.width = `${(have / n.of) * 100}%`
+          return make('div', { className: 'row part move', tabIndex: 0 }, make('div', { className: 'what' }, make('span', { textContent: title }), make('small', { textContent: fill(EXPLORE.count, { have, of: n.of }) })), make('div', { className: 'bar' }, full))
+        },
+        by = new Intl.Collator('en', { numeric: true }),
+        // Whoever explores only sees the names of those that they have found.
+        seen = black.runs.filter((g) => anywhere() || black.skied.has(g.name)).sort((a, b) => by.compare(a.name, b.name)),
+        hidden = black.runs.length - seen.length,
+        others = totals().filter(([id]) => id !== area.id && AREAS.some((a) => a.id === id))
+      return [
+        make('h3', { className: 'total', textContent: area.name }),
+        make('p', { className: 'names', textContent: BLACK.how }),
+        bar(BLACK.barSkied, n.skied),
+        bar(BLACK.barClean, n.clean),
+        make('h3', { textContent: BLACK.list }),
+        ...seen.map((g) => {
+          const [clean, skied] = [black.clean.has(g.name), black.skied.has(g.name)]
+          return row(called(g), km(g.long), clean ? `★ ${BLACK.markClean}` : skied ? `✓ ${BLACK.markSkied}` : '', clean ? 'gold' : '')
+        }),
+        hidden && make('p', { className: 'names', textContent: fill(BLACK.hidden, { n: hidden }) }),
+        others.length && make('h3', { textContent: BLACK.others }),
+        ...others.map(([id, o]) => row(AREAS.find((a) => a.id === id).name, '', fill(BLACK.other, o), o.clean === o.of ? 'gold' : '')),
+      ].filter(Boolean)
     },
     // A page of the menu, see `page` in menu.js. `again` is called when somebody begins with a blank map again.
     page: (again) => (redraw) => {
