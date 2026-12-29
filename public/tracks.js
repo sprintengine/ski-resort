@@ -31,10 +31,13 @@ export function mark(kind, x, z, dx, dz, { slide = 0, plough = 0, edge = 0, deep
   } else {
     outer = Math.max(0.215 + 0.62 * plough, 0.12 + 0.85 * k)
     inner = Math.max(0, 0.125 - 0.05 * plough - 0.8 * k)
+    // In deep snow the wall between the two skis falls in, and what is left is one wide trough.
+    outer += 0.11 * deep
+    inner *= 1 - deep
   }
   // The snow goes to the outside of the turn, and to the side that they slide to.
   const lop = -clamp(Math.sin(slide) * 3 || edge, -1, 1) * 0.8,
-    depth = mix(firm, 0.15, deep) * (1 + 0.5 * Math.min(1, k * 2 + plough * 0.5))
+    depth = mix(firm, 0.2, deep) * (1 + 0.5 * Math.min(1, k * 2 + plough * 0.5))
   return [x, z, inner, outer, dz, -dx, depth, plough ? lop * 0.3 : lop]
 }
 // The track of one person, which is kept with them. `piece` is how many metres lie between two spots. `put` gets each piece, with the number

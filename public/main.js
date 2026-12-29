@@ -850,22 +850,14 @@ const rig = newRig(),
   peaks = summits(area().peaks, world.height),
   held = new Set() // the places that players have had, see `pass` in queue.js
 const MOST = 3600,
-  spray = paint.dabs(scene, MOST, 40),
-  bits = Array(MOST).fill(null)
+  spray = paint.dabs(scene, MOST, 40)
 mine = paint.tracks(scene, 3200, 22)
 mine.limit(quality.tracks)
-let flying = 0,
-  loose = false, // away from the runs, where you go the way that you look
+let loose = false, // away from the runs, where you go the way that you look
   steers = 0 // which way you last steered
-// One bit of snow in the air. The soft ones hang there and spread out, and the others fly on and fall. A `tone` near 0 is stone.
+// One bit of snow in the air. The `soft` ones are clouds, and the others flecks that fly on and fall. A `tone` near 0 is stone.
 function fling(p, d, size, life, soft, tone) {
-  const k = spray.put(
-    [p.x, p.y, p.z],
-    [d.x, d.y, d.z],
-    tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25),
-  )
-  if (!bits[k]) flying++
-  bits[k] = { d, life, age: 0, soft, z: size }
+  spray.put(p, d, size, life, soft ? 1 : 0, tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25))
 }
 function puff(p, v, n, spread, size = 1, life = 1) {
   const any = () => Math.random() - 0.5
@@ -880,41 +872,9 @@ function puff(p, v, n, spread, size = 1, life = 1) {
     )
   }
 }
-// How much of a cloud at a place is painted. Those between the eye and whoever plays are thin, or a turn in deep snow would hide them.
-const sightline = V(),
-  cloudAt = V()
-function thins(x, y, z) {
-  const far = sightline.length(),
-    along = cloudAt.set(x, y, z).sub(cam.position).dot(sightline) / (far || 1)
-  if (along < 0 || along > far + 0.3) return 1
-  const beside = Math.sqrt(Math.max(0, cloudAt.lengthSq() - along * along)) * (far / Math.max(along, 1))
-  return mix(0.22, 1, clamp((beside - 0.5) / 1.1, 0, 1))
-}
 function drift(dt) {
-  if (!flying) return
-  const { P, D, Z, C } = spray
-  sightline.copy(me.p).sub(cam.position)
-  sightline.y += 1.1
-  for (let i = 0; i < MOST; i++) {
-    const b = bits[i]
-    if (!b) continue
-    b.age += dt
-    if (b.age > b.life) {
-      bits[i] = null
-      flying--
-      C.setY(i, 0)
-      continue
-    }
-    b.d.y -= (b.soft ? 1.6 : 8) * dt
-    b.d.multiplyScalar(1 - (b.soft ? 2.6 : 1.3) * dt)
-    const f = b.age / b.life,
-      wide = b.z * (b.soft ? 1 + f * 2.2 : 1 - f * 0.4)
-    P.setXYZ(i, P.getX(i) + b.d.x * dt, P.getY(i) + b.d.y * dt, P.getZ(i) + b.d.z * dt)
-    D.setXYZ(i, b.d.x, b.d.y, b.d.z)
-    Z.setXY(i, b.soft ? wide : wide * 1.5 + b.d.length() * 0.008, wide * (b.soft ? 1 : 0.8))
-    C.setY(i, b.soft ? 0.6 * (1 - f) * Math.min(1, f * 8) * thins(P.getX(i), P.getY(i), P.getZ(i)) : 0.95 * (1 - f ** 4))
-  }
-  spray.flush()
+  spray.seen.value.set(me.p.x, me.p.y + 1.1, me.p.z)
+  spray.step(dt)
 }
 let dead = 0
 function heard(what, how, cause) {
@@ -1014,22 +974,52 @@ function faceShot(much, v) {
   tread(0.5 * much)
   const ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
     any = () => Math.random() - 0.5,
-    n = (quality.close ? 60 : 26) * much
+    n = (quality.close ? 70 : 30) * much
   for (let i = 0; i < n; i++) {
     const from = me.p
         .clone()
         .addScaledVector(ahead, 0.4 + 0.9 * Math.random())
-        .add(V(any() * 0.7, 0.1, any() * 0.7)),
+        .add(V(any() * 0.9, 0.1, any() * 0.9)),
       d = v
         .clone()
-        .multiplyScalar(0.6 + 0.25 * Math.random())
-        .add(V(any() * 2.4, 2.4 + 2.6 * Math.random() * much, any() * 2.4))
-    fling(from, d, i % 12 ? 0.12 + 0.24 * Math.random() : 0.55, 0.6 + 0.5 * Math.random(), true)
+        .multiplyScalar(0.65 + 0.35 * Math.random())
+        .add(V(any() * 5, 2.6 + 3 * Math.random() * much, any() * 5))
+    spray.put(from, d, i % 5 ? 0.3 + 0.35 * Math.random() : 0.4 + 0.3 * Math.random(), 0.6 + 0.6 * Math.random(), i % 5 ? 2 : 1, Math.random())
+  }
+}
+// Powder. It leaves the skis in two sheets, one to each side, which fold outwards like the wave at the bow of a boat. In a turn nearly all of it
+// goes to the outside, high and wide, and the finest of it stays behind in the air as a long veil over the track. It comes in gusts,
+// because no snow is quite even. It is thrown sideways and hardly forwards, so it stays where it was and does not follow the skier.
+let sheet = 0,
+  veil = 0
+function powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less }) {
+  const fast = clamp((speed - 1.5) / 11, 0, 1.4),
+    gust = 0.55 + 0.45 * Math.sin(me.time * 9.1) * Math.sin(me.time * 23.7 + 1) + 0.35 * Math.sin(me.time * 5.3),
+    turn = clamp(carve * 1.3 + bite, 0, 1.2),
+    big = less < 1 ? 1.3 : 1
+  sheet += dt * deep * less * fast * Math.max(0.25, gust) * (260 + 460 * turn * (0.4 + dug))
+  veil += dt * deep * less * fast * (26 + 55 * turn)
+  while (sheet > 1 || veil > 1) {
+    const fine = sheet <= 1
+    fine ? veil-- : sheet--
+    const side = Math.random() < 0.5 + 0.46 * Math.min(1, turn * 1.4) ? way : -way,
+      main = side === way ? turn : 0, // the wave on the outside of a turn
+      along = Math.random(),
+      out = (1 + 0.13 * speed) * (0.5 + 0.8 * Math.random()) * (1 + 1.5 * main),
+      up = (0.7 + 0.09 * speed) * (0.35 + 0.9 * Math.random()) * (1 + 1.3 * main * (0.5 + dug)),
+      from = me.p
+        .clone()
+        .addScaledVector(ahead, 0.7 - 1.5 * along - speed * dt * Math.random())
+        .addScaledVector(right, side * (0.16 + 0.2 * along))
+    from.y = world.height(from.x, from.z) + 0.04
+    const d = me.v.clone().multiplyScalar(fine ? 0.12 + 0.3 * Math.random() : 0.3 + 0.35 * Math.random())
+    d.addScaledVector(right, side * out).y += up * (fine ? 0.9 : 1.15)
+    if (fine) spray.put(from, d, (0.42 + 0.4 * Math.random()) * big * (1 + 0.3 * main), 0.9 + 1.3 * Math.random(), 1, Math.random())
+    else spray.put(from, d, (0.16 + 0.3 * Math.random()) * big * (1 + 0.5 * main), 0.4 + 0.55 * Math.random() * (1 + 0.4 * main), 2, Math.random())
   }
 }
 let flecks = 0,
   puffs = 0,
-  smoke = 0,
   path = newTrail() // your own
 function trails(dt) {
   if (me.air || me.v.lengthSq() < 0.5) return offSnow(path)
@@ -1046,20 +1036,17 @@ function trails(dt) {
     dug = clamp(me.sink / 0.35, 0, 1) // how far a turn has pressed them down into deep snow, which is when the most of it flies
   // Slush is too heavy to hang in the air, and flies in lumps.
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (170 * fast + bite * 1000 + carve * 700))
-  // In deep snow both shins push a bow wave in front of them, the more the deeper they are.
-  const bow = 40 * deep * less * Math.max(0, me.sink)
-  puffs += dt * (fast * (me.piste * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5) + deep * less * (70 * fast + bite * 210 + carve * 190 * (0.4 + dug))) + bow * speed)
+  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
+  puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
-    const first = soft && Math.random() < bow / (bow + 6)
     // It leaves the edge anywhere along the ski, and fans out to the outside of the turn.
-    const out = first || me.plough > 0.4 || (bite + carve < 0.1 && deep > 0.5) ? (Math.random() < 0.5 ? -1 : 1) : way,
+    const out = me.plough > 0.4 || (bite + carve < 0.1 && deep > 0.5) ? (Math.random() < 0.5 ? -1 : 1) : way,
       from = me.p
         .clone()
         .addScaledVector(right, out * (0.2 + 0.1 * Math.random()) * (Math.random() < 0.7 ? 1 : -1))
-        .addScaledVector(ahead, first ? 0.35 + 0.5 * Math.random() : Math.random() * 1.3 - 0.75),
+        .addScaledVector(ahead, Math.random() * 1.3 - 0.75),
       rise = 0.15 + 0.95 * Math.random(),
       push = (0.6 + speed * (0.06 + 0.42 * Math.min(1, bite) + 0.14 * carve)) * (0.25 + 0.75 * Math.random()) * (soft ? 0.7 : 1) * (1 + 0.8 * deep * carve * dug)
     from.y = world.height(from.x, from.z) + 0.03
@@ -1075,27 +1062,7 @@ function trails(dt) {
       soft,
     )
   }
-  // Behind them hangs a cloud of the finest of it, which hardly moves and spreads out slowly. In a turn it is thrown wide and high.
-  smoke += dt * deep * less * fast * (26 + 60 * Math.abs(me.edge) * dug)
-  for (; smoke > 1; smoke--) {
-    const any = () => Math.random() - 0.5
-    fling(
-      me.p
-        .clone()
-        .addScaledVector(ahead, -0.5 - 1.2 * Math.random())
-        .addScaledVector(right, any() * 0.9)
-        .add(V(0, 0.25 + 0.3 * Math.random(), 0)),
-      me.v
-        .clone()
-        .multiplyScalar(0.12 + 0.25 * Math.random())
-        .addScaledVector(right, way * carve * (0.5 + 3 * Math.random()) + any())
-        .add(V(0, 0.9 + 1.5 * Math.random() * (0.5 + dug), 0)),
-      0.4 + 0.35 * Math.random() + 0.25 * dug,
-      1 + 1.1 * Math.random(),
-      true,
-      Math.random() < 0.35 ? 0.36 + 0.16 * Math.random() : 0.7 + 0.3 * Math.random(), // some of it in the shade, or it would not show in front of snow
-    )
-  }
+  if (deep > 0.02) powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less: quality.close ? 1 : 0.34 })
   // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
   const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
     spot = mark(hero.kind, me.p.x, me.p.z, me.v.x, me.v.z, { slide, plough: me.plough, edge: me.edge, deep, firm: givesAt(me.p.x, me.p.z) })

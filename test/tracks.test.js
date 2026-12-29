@@ -30,6 +30,7 @@ test('skis leave two lines, a snowplough a wide wedge, a skid one sweep and a bo
   assert.equal(of('board', {})[INNER], 0)
   assert.ok(of('board', { edge: 1 })[OUTER] < of('board', {})[OUTER])
   assert.ok(of('ski', { deep: 1 })[DEEP] > 4 * of('ski', {})[DEEP], 'powder is deeper')
+  assert.ok(of('ski', { deep: 1 })[INNER] < 0.02 && of('ski', { deep: 1 })[OUTER] > 0.25, 'in powder both skis leave one trough')
   // Somebody who goes along z and turns to the left, which is x, throws the snow to the right.
   const m = of('ski', { edge: 1 })
   assert.ok(m[ACROSS_X] * m[LOP] < 0)
