@@ -173,17 +173,17 @@ const cap = (y, r, way) =>
 /* ---------- the body ---------- */
 // The jacket: how wide and how deep it is at each height above the hips. The bag and its straps lie on it.
 const COAT = [
-  [-0.105, 0.145, 0.112, 0],
-  [-0.13, 0.178, 0.143, 0.003],
-  [-0.137, 0.19, 0.156, 0.004],
-  [-0.128, 0.199, 0.165, 0.005],
-  [-0.07, 0.199, 0.166, 0.006],
-  [0.05, 0.182, 0.148, 0.004],
-  [0.18, 0.186, 0.144, 0.002],
-  [0.3, 0.2, 0.146, 0],
-  [0.4, 0.2, 0.138, -0.004],
-  [0.46, 0.176, 0.122, -0.008],
-  [0.505, 0.128, 0.1, -0.008],
+  [-0.105, 0.14, 0.112, 0],
+  [-0.13, 0.168, 0.134, 0.003],
+  [-0.137, 0.178, 0.145, 0.004],
+  [-0.128, 0.185, 0.152, 0.004],
+  [-0.07, 0.184, 0.15, 0.004],
+  [0.05, 0.173, 0.139, 0.004],
+  [0.18, 0.182, 0.14, 0.003],
+  [0.3, 0.202, 0.146, 0.001],
+  [0.4, 0.212, 0.14, -0.004],
+  [0.46, 0.194, 0.124, -0.008],
+  [0.505, 0.134, 0.1, -0.008],
   [0.54, 0.09, 0.084, -0.004],
   [0.55, 0.05, 0.05, 0],
 ]
@@ -201,6 +201,16 @@ function onCoat(y, a, out = 0) {
 const hem = (y, z) => y + 0.05 * smooth(0.1, -0.13, y) * smooth(-0.02, 0.13, z)
 // Below the waist the jacket goes with the hips, and above it with the chest.
 const waist = ([, y]) => smooth(-0.07, 0.15, y)
+// Cloth hangs in folds that can be seen against the snow behind it: waves round the limb, which run up to one side and are deeper the more of it there
+// is. `rings` are [where they begin, where they end, how far they lie apart, how deep they are], all in metres.
+const folded = (rings, seed) => (y, a) => {
+  let out = 0
+  for (const [from, to, apart, deep] of rings) {
+    const much = smooth(from, from + 0.05, y) * smooth(to, to - 0.05, y)
+    if (much) out += much * deep * (Math.sin((y / apart) * TAU + 1.3 * Math.sin(a + seed) + seed) * (0.65 + 0.35 * Math.sin(2 * a + seed * 2)) - 0.1)
+  }
+  return [out, 1 + 9 * Math.min(0, out)]
+}
 // A sleeve or a leg is one tube over two parts. It belongs to the lower one, and this is how much it goes with the upper one.
 const bent = ([, y]) => 1 - smooth(-0.1, 0.1, y)
 
@@ -255,6 +265,8 @@ export function model(fine, kind = 'ski', { hat = false, bare = false, under } =
     grid = (rows, round, o) => ({ rows: n(rows), round: n(round, 6), ...o })
   // `bind` says how much each corner goes with the part above it, from 0 to 1.
   // What is `thin` would fall in on itself in the plainer shapes, which leave it as it is.
+  // Seen from afar the clothes are a little tighter, which saves a whole row of corners.
+  const snug = (keys) => (near ? keys : keys.map(([y, w, d, z]) => [y, w * 0.92, d * 0.9, z]))
   const put = (part, dye, shape, { side, bind, thin } = {}) => {
     for (const s of part < THIGH ? [0] : side === undefined ? [0, 1] : [side]) parts.push({ ...shape, dye, bone: bone(part, s), bind, thin })
   }
@@ -270,9 +282,9 @@ export function model(fine, kind = 'ski', { hat = false, bare = false, under } =
         [-0.165, 0, 0],
         [-0.155, 0.075, 0.06],
         [-0.11, 0.145, 0.115],
-        [-0.03, 0.17, 0.135],
-        [0.05, 0.15, 0.12],
-        [0.06, 0, 0],
+        [-0.05, 0.148, 0.112],
+        [0.0, 0.11, 0.075],
+        [0.01, 0, 0],
       ],
       grid(10, 22, { square: 2.3 }),
     ),
@@ -281,22 +293,22 @@ export function model(fine, kind = 'ski', { hat = false, bare = false, under } =
     SHIN,
     LEGS,
     loft(
-      [
+      snug([
         ...cap(-0.46, 0.09, 1),
-        [-0.46, 0.093, 0.098],
-        [-0.36, 0.098, 0.106, 0.002],
-        [-0.2, 0.09, 0.099, 0.004],
-        [-0.06, 0.079, 0.089, 0.006],
-        [0, 0.076, 0.088, 0.006],
-        [0.08, 0.073, 0.082],
-        [0.18, 0.079, 0.09, -0.006],
-        [0.28, 0.09, 0.103, -0.006],
-        [0.335, 0.095, 0.109, -0.004],
-        [0.35, 0.092, 0.106, -0.004],
-        [0.35, 0.08, 0.09, -0.004],
-        [0.32, 0.066, 0.07, -0.004],
-      ],
-      grid(34, 26, { square: 2.15 }),
+        [-0.46, 0.09, 0.095],
+        [-0.36, 0.094, 0.102, 0.002],
+        [-0.2, 0.094, 0.103, 0.003],
+        [-0.06, 0.086, 0.097, 0.005],
+        [0, 0.083, 0.095, 0.005],
+        [0.08, 0.081, 0.092, -0.002],
+        [0.18, 0.087, 0.1, -0.007],
+        [0.28, 0.096, 0.111, -0.006],
+        [0.36, 0.1, 0.119, -0.002],
+        [0.385, 0.098, 0.117, 0],
+        [0.385, 0.086, 0.1, 0],
+        [0.35, 0.068, 0.076, -0.002],
+      ]),
+      grid(near ? 40 : 34, near ? 22 : 26, { square: 2.15, more: near ? folded([[0.1, 0.37, 0.085, 0.0075], [-0.16, 0.1, 0.075, 0.0045], [-0.26, -0.12, 0.13, 0.004]], 0.6) : undefined }),
     ),
     { bind: bent },
   )
@@ -358,6 +370,8 @@ export function model(fine, kind = 'ski', { hat = false, bare = false, under } =
   )
   UNDER[kind]({ put, near, n, grid, only, under })
 
+  // It hangs in folds over the hips and under the arms.
+  const hangs = folded([[-0.12, 0.13, 0.095, 0.0065], [0.08, 0.36, 0.15, 0.0045]], 1.3)
   // The jacket, with its hem, its collar, and a hood that lies rolled up behind the neck.
   put(
     HIPS,
@@ -368,7 +382,7 @@ export function model(fine, kind = 'ski', { hat = false, bare = false, under } =
         c = Math.cos(a),
         r = (Math.abs(x) ** COATED + Math.abs(c) ** COATED) ** (-1 / COATED),
         // It is pulled in a little by a cord above the hem, and is flatter over the back.
-        full = 0.007 * bell(y - 0.0, 0.05) - 0.005 * bell(y + 0.098, 0.012),
+        full = 0.004 * bell(y - 0.0, 0.05) - 0.007 * bell(y + 0.098, 0.012) + (near ? hangs(y, a)[0] : 0),
         q = [x * r * (w + full), y, c * r * (d + full) + z]
       return [q[0], hem(y, q[2]), q[2], y < -0.1 && w < 0.17 ? 0.6 : 1] // the lining is dark
     }),
@@ -417,18 +431,18 @@ export function model(fine, kind = 'ski', { hat = false, bare = false, under } =
     FORE,
     JACKET,
     loft(
-      [
+      snug([
         ...cap(-0.3, 0.085, 1),
-        [-0.3, 0.088, 0.09],
-        [-0.22, 0.082, 0.086],
-        [-0.1, 0.074, 0.077, -0.002],
-        [0, 0.07, 0.074, -0.005],
-        [0.08, 0.066, 0.068, -0.002],
-        [0.16, 0.058, 0.059],
+        [-0.3, 0.084, 0.088],
+        [-0.22, 0.079, 0.084],
+        [-0.1, 0.071, 0.075, -0.002],
+        [0, 0.068, 0.073, -0.005],
+        [0.08, 0.066, 0.069, -0.002],
+        [0.16, 0.06, 0.062],
         [0.2, 0.052, 0.053],
         [0.21, 0.04, 0.04],
-      ],
-      grid(28, 24),
+      ]),
+      grid(near ? 29 : 28, near ? 22 : 24, { more: near ? folded([[-0.12, 0.2, 0.062, 0.0055], [-0.28, -0.06, 0.1, 0.0035]], 2.1) : undefined }),
     ),
     { bind: bent },
   )

@@ -45,8 +45,8 @@ import { atMost } from './contact.js'
 import { dolls, strays } from './dolls.js'
 import { PUSH, snowballs } from './snowballs.js'
 import { LASTS, leave as imprint, lift as offSnow, mark, MINE, newPushes, newTrail, noPushes, pushes, strides } from './tracks.js'
-import { facing, ragdoll, skier, stand, towardsView } from './skier.js'
-import { hold as holds, moves } from './tricks.js'
+import { leansOver, facing, ragdoll, skier, stand, towardsView } from './skier.js'
+import { gather, hold as holds, moves, whipped } from './tricks.js'
 import { newPlants, plant } from './plants.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
@@ -113,7 +113,7 @@ import { floodlights } from './floodlights.js'
 import { helicopter } from './heli.js'
 import { alight, called, steep } from './land.js'
 import { nearestSlope, struggle } from './rescue.js'
-import { marker } from './marker.js'
+import { marker, markers } from './marker.js'
 import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
 import { enter as hiddenOf } from './hidden.js'
@@ -1317,19 +1317,36 @@ use.offer('slope', {
   ...{ words: ACTIONS.slope, label: ACTIONS.slopeButton, act: toSlope },
 })
 /* ---------- the marker ---------- */
-// Somebody drops it where they stand, and comes back to it to try that bit again.
+// Somebody drops one where they stand, and comes back to it to try that bit again. It asks which one first, because the button is easily
+// pressed by mistake, and then they would have lost the place where they were.
 const flagged = marker(scene, world),
-  // Whoever stands beside it has no use for it.
-  canRetry = () => !!flagged.at && canSlope() && Math.hypot(here().x - flagged.at.x, here().z - flagged.at.z) > 3
+  // Whoever stands beside one has no use for it, unless they have just gone over the edge there.
+  choosable = () => (fate || dead ? flagged.all : flagged.from(here())),
+  canRetry = () => canSlope() && choosable().length > 0
 function dropMark() {
   if (!canSlope()) return
   if (doll || dead || inAir()) return tell(HINTS.markOnSnow)
-  flagged.drop({ x: me.p.x, z: me.p.z, yaw: me.yaw })
-  tell(HINTS.marked)
+  const { n } = flagged.drop({ x: me.p.x, y: me.p.y, z: me.p.z, yaw: me.yaw })
+  tell(fill(HINTS.marked, { n }))
 }
-function toMark() {
-  if (!flagged.at || !canSlope()) return
-  const { at } = flagged
+function askMark() {
+  if (!canRetry()) return
+  pause.page(
+    MENU.retry,
+    markers({
+      ...{ list: choosable, from: here, where: (m) => called(spots, m) },
+      go(m) {
+        pause.close()
+        toMark(m)
+      },
+      stay: () => pause.close(),
+    }),
+  )
+  // The last one is what most people want, and one step back is all it takes for the others.
+  document.querySelector('#menu .marks button')?.focus({ preventScroll: true, focusVisible: true })
+}
+function toMark(at) {
+  if (!canSlope()) return
   carry(at.x, at.z, () => {
     standAt(at)
     me.v.set(0, 0, 0)
@@ -1495,7 +1512,7 @@ function swim() {
   fate = after(
     fill(HINTS.sea, { sea: area().sea }),
     [
-      ...(flagged.at ? [[HINTS.retryInstead, toMark, 'back']] : []),
+      ...(canRetry() ? [[HINTS.retryInstead, askMark, 'back']] : []),
       [HINTS.slopeInstead, toSlope, 'runs'],
       [toLastTop(), () => goTo(lastTop()), 'top'],
       [HINTS.mapInstead, toggleMap, 'map'],
@@ -1836,15 +1853,22 @@ function showFriends(now, dt) {
         stand(f.o, p, V(...world.normal(x, z)), yaw)
         f.o.pose({ crouch: 0.08, ...plumbed(V(...world.normal(x, z)), yaw, 1, false) })
       } else {
+        // Nobody sends how fast they turn over, so that follows from how far they have come since the last picture.
+        const turns = flags & TRICK && f.turns && dt > 0.001 ? { flip: (stride - f.turns.at) / dt, spin: Math.atan2(Math.sin(yaw - f.turns.yaw), Math.cos(yaw - f.turns.yaw)) / dt } : { flip: 0, spin: 0 },
+          turning = gather((f.look ??= { grab: 0, grip: 1 }), flags & TRICK ? { flip: { at: stride, way: Math.abs(turns.flip) > 2 ? 1 : 0 }, spin: { rate: Math.abs(turns.spin) > 2.5 ? turns.spin : 0 } } : null, dt),
+          spot = p.clone().add(V(0, f.lift - f.sink, 0)),
+          up = flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z))
+        f.turns = flags & TRICK ? { at: stride, yaw } : null
+        if (flags & AIR) leansOver(spot, up, f.v, turning.whirl)
         stand(
           f.o,
-          p.clone().add(V(0, f.lift - f.sink, 0)),
-          flags & AIR ? V(0, 1, 0.1).normalize() : V(...world.normal(x, z)),
+          spot,
+          up,
           yaw,
           roll,
-          flags & TRICK ? { flip: stride } : undefined,
+          flags & TRICK ? { flip: whipped({ at: stride }) } : undefined,
         )
-        holds((f.look ??= { grab: 0, grip: 1 }), flags & TRICK ? shapeOf(flags) : 0, dt)
+        holds(f.look, flags & TRICK ? shapeOf(flags) : 0, dt)
         f.o.pose(
           flags & QUEUE
             ? onFoot(f, p, last, dt)
@@ -2614,8 +2638,8 @@ const pause = menu({
       { text: MENU.settings, icon: 'settings', place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: MENU.photo, icon: 'camera', does: togglePhoto },
       { text: MENU.view, icon: 'view', does: nextView },
-      canSlope() && !doll && !dead && !inAir() && { text: flagged.at ? MENU.moveMark : MENU.mark, icon: 'game', does: dropMark },
-      canRetry() && { text: MENU.retry, icon: 'back', does: toMark },
+      canSlope() && !doll && !dead && !inAir() && { text: MENU.mark, icon: 'game', does: dropMark },
+      canRetry() && { text: MENU.retry, icon: 'back', does: askMark, stays: true },
       { text: MENU.character, icon: 'rider', does: dressUp, stays: true },
       !TEST && { text: MENU.sketchbook, icon: 'book', does: openBook, stays: true },
       { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(hero.kind)), stays: true },
@@ -3320,7 +3344,7 @@ input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
 input.add('view', { does: nextView })
 input.add('photo', { does: togglePhoto, when: canPhoto })
 input.add('mark', { does: dropMark })
-input.add('retry', { does: toMark, when: canRetry })
+input.add('retry', { does: askMark, when: canRetry })
 input.add('slope', { does: toSlope, when: canSlope })
 input.add('records', { does: () => board.open() })
 input.during('photo', {
@@ -3528,7 +3552,7 @@ function frame(now) {
       // It waits for the map and the menu, or it would lie on top of them.
       if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
         fate = after(wet ? fill(HINTS.sea, { sea: area().sea }) : HINTS.cliff, [
-          ...(flagged.at ? [[HINTS.retryInstead, toMark, 'back']] : []),
+          ...(canRetry() ? [[HINTS.retryInstead, askMark, 'back']] : []),
           [HINTS.slopeInstead, toSlope, 'runs'],
           [toLastTop(), () => goTo(lastTop()), 'top'],
           [HINTS.mapInstead, toggleMap, 'map'],
@@ -3681,23 +3705,30 @@ function frame(now) {
     // On foot as far as the lift, but not on the way into the queue and on the way off, which is much faster than anybody walks.
     look.walk += ((queues && queues.mode !== 'glide' && queues.mode !== 'off' ? 1 : 0) - look.walk) * ease(6, dt)
     look.crouch += (crouch - look.crouch) * ease(13, dt)
-    look.lift += ((me.air && !me.rail && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
     holds(look, me.trick?.shape || 0, dt)
+    const turning = gather(look, me.trick, dt),
+      rounds = Math.min(1, turning.set + turning.open + Math.abs(turning.whirl)) * (1 - look.grab)
+    // Whoever is in a ball has drawn their legs up under them, and whoever is stretched out has not.
+    look.lift += ((me.air && !me.rail && me.tuck ? mix(0.42, 0.1, rounds * (1 - turning.tuck)) : 0) - look.lift) * ease(10, dt)
     look.slant += (slant(me.trick) - look.slant) * ease(12, dt)
     look.roll += 0.1 * me.wobble * Math.sin(me.time * 13) * dt * 60
+    const spot = shown().add(V(0, look.lift + HOP * me.light - me.sink + me.rise * acc, 0)),
+      way = lying()
+    if (me.air) leansOver(spot, way, me.v, turning.whirl)
     stand(
       hero,
-      shown().add(V(0, look.lift + HOP * me.light - me.sink + me.rise * acc, 0)),
-      lying(),
+      spot,
+      way,
       pointed(),
       look.roll + look.slant,
       // What is left over between two steps counts here too. A spin is in the way that the skis point already.
-      me.trick ? { flip: me.trick.flip.at + me.trick.flip.rate * acc } : undefined,
+      me.trick ? { flip: whipped({ at: me.trick.flip.at + me.trick.flip.rate * acc, goal: me.trick.flip.goal }) } : undefined,
     )
     if (walks(me)) strolls(hero, shown().add(V(0, -me.sink, 0)), lying(), pointed(), { foot: me.foot, stride: me.stride, pole: me.poling, speed, plumb: look.idle })
     else hero.pose({
       arm: me.trick || look.grab > 0.02 ? undefined : balls.arm(),
       reach: look.reach,
+      turning,
       grab: look.grab,
       grip: look.grip,
       crouch: look.crouch,
