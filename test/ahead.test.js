@@ -16,7 +16,7 @@ const read = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url
   },
   start = needs('start.js', needs('words.js')),
   globe = [...needs('globe.js')].filter((n) => !start.has(n)),
-  game = new Set(['main.js', 'hamlet.js', 'ropes.js'].flatMap((n) => [...needs(n)]).filter((n) => !start.has(n) && !globe.includes(n))),
+  game = new Set(['main.js', 'hamlet.js', 'monuments.js', 'ropes.js'].flatMap((n) => [...needs(n)]).filter((n) => !start.has(n) && !globe.includes(n))),
   sorted = (l) => [...l].sort()
 
 test('the page names all the files that the title needs', () => {

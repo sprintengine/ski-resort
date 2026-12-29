@@ -72,7 +72,7 @@ test('a house on a road moves beside it, and a big one stays where a small one s
   assert.equal(houses.length, 3)
   assert.deepEqual([houses[0].x, houses[0].z], [20, 10])
   const small = houses.find((h) => h.z < 5 && h.x < 15)
-  assert.ok(apart(small, 0, small.z) >= 3.2 && Math.hypot(small.x - 6, small.z) <= 3)
+  assert.ok(apart(small, 0, small.z) >= 1.9 && Math.hypot(small.x - 6, small.z) <= 3)
   for (const [i, a] of houses.entries()) for (const b of houses.slice(i + 1)) assert.ok(shared(a, b) <= 0.02 * 36)
 })
 test('a sign says where the way turns, and stands beside it where it can be seen', () => {

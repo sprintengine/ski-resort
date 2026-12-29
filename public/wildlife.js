@@ -405,6 +405,14 @@ export const HERDS = {
     { kind: 'deer', x: -2280, z: -2960 },
     { kind: 'deer', x: 860, z: 1660 },
   ],
+  // Nothing lives as high as this on Everest. Ibex come up beside the glaciers below K2.
+  everest: [],
+  k2: [
+    { kind: 'ibex', x: -1540, z: 1740 },
+    { kind: 'ibex', x: 220, z: 3780 },
+    { kind: 'ibex', x: -4840, z: 2300 },
+    { kind: 'ibex', x: 480, z: 260 },
+  ],
 }
 // What the file of a mountain says about its own, see local.js.
 export const enter = (id, { herds }) => herds && (HERDS[id] = herds)

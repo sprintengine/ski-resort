@@ -75,6 +75,7 @@ test('every person, job, photo, spot, pub and pair of skis has its words, and no
   for (const area in own) for (const id in own[area]) assert.ok(CHALLENGES[area].some((c) => c.id === id), `${area} ${id}`)
   for (const id in everywhere) assert.ok(asked.some((c) => c.id === id), id)
   for (const [area, { spots }] of Object.entries(HIDDEN)) same(ids(spots), Object.keys(all.SPOTS[area]), area)
+  for (const [area, facts] of Object.entries(all.FACTS)) for (const id in facts) assert.ok(all.SPOTS[area][id] && facts[id].length < 85, `${area} ${id}`)
   for (const [area, list] of Object.entries(PUBS)) assert.equal(list.length, all.PUBS[area].length, area)
   same(ids(SKIS), Object.keys(all.SKIS), 'skis')
 })

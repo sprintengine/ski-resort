@@ -4,6 +4,8 @@ import { found as heard } from './sound.js'
 
 const { max, min, random, sin } = Math
 const LASTS = { full: 5, half: 3.6 }, // seconds
+  READ = 32, // letters below the name that are read in that time
+  LETTER = 0.045, // and seconds for every other one
   DRAWN = { full: 0.85, half: 0.55 }, // and how long the brush takes for it
   AWAY = 0.7,
   PATIENCE = 15 // seconds that one waits for a good moment at the most
@@ -156,7 +158,7 @@ export function teller(parent = document.body) {
         if (free || queue[0].waited > PATIENCE) begin(queue.shift())
         return
       }
-      const lasts = LASTS[now.size],
+      const lasts = LASTS[now.size] + LETTER * max(0, (now.under?.length || 0) - READ),
         was = now.t
       now.t += min(dt, 0.05)
       const drawn = DRAWN[now.size]

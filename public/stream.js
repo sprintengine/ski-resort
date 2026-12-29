@@ -2,9 +2,11 @@
 // size that wrap round, so that a piece of ground that comes into the square takes the place of the one that has left it, and
 // nothing ever has to be moved or made bigger. Beyond the square lies the coarse map of the far mountains, and the one gives way
 // to the other over a whole piece, so that there is never a step or a hole.
+import { open as parksOf } from './parks.js'
 import { take } from './ahead.js'
 import { area } from './areas.js'
 import { coarse } from './maps.js'
+import { crevasses } from './crevasse.js'
 import { frozenBy } from './frost.js'
 import { hypot } from './sums.js'
 import { nearest } from './unpack.js'
@@ -113,8 +115,10 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
     const h = read(H, x, z)
     return k < 1 ? farAt(x, z) + (h - farAt(x, z)) * k : h
   }
+  const cracks = crevasses(about.crevasses)
   const world = {
     ...things,
+    parks: about.parks?.length ? parksOf(about.parks) : null,
     about,
     far,
     corners,
@@ -132,6 +136,10 @@ export function open({ about, lines, downs = [], roads = [], far, worker }) {
     freeze: 0.5, // how much of `icing` it takes to be ice now, see conditions.js
     icing: (x, z) => (read(I, x, z) / 255) * near(x, z),
     ice: (x, z) => frozenBy(world.icing(x, z), world.freeze),
+    // Whether a place is down in a crevasse, and the firm snow beside it for whoever has to get out of there.
+    gap: (x, z) => cracks.depth(x, z) > 1.5,
+    brink: cracks.any && cracks.brink,
+    lip: (x, z) => cracks.lip(x, z, farAt),
     thaw: 1.35, // and to be slush
     slush: (x, z) => frozenBy(world.icing(x, z), world.thaw),
     normal(x, z) {

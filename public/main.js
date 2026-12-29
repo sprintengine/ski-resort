@@ -86,6 +86,7 @@ import { use } from './use.js'
 import { COURSES, enter as coursesOf, TRAPS } from './courses.js'
 import { clockOf } from './course.js'
 import { gates } from './gates.js'
+import { parkland } from './parkland.js'
 import { nth, racing } from './race.js'
 import { crier, feats } from './feats.js'
 import { ledger, value } from './ledger.js'
@@ -111,6 +112,7 @@ import { marker } from './marker.js'
 import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
 import { enter as hiddenOf } from './hidden.js'
+import { enter as landmarksOf } from './landmarks.js'
 import { enter as pagesFor } from './challenges.js'
 import { loaded } from './loading.js'
 import { stone } from './stone.js'
@@ -127,7 +129,7 @@ loaded(0.12) // all of its files have come
 // What only this mountain needs. It has been on its way since somebody looked at the model, and goes on coming beside the ground.
 const brought = local(area().id).then(({ course, drops, extra }) => {
   coursesOf(area().id, course)
-  for (const f of [herdsOf, hiddenOf, pagesFor]) f(area().id, extra)
+  for (const f of [herdsOf, hiddenOf, landmarksOf, pagesFor]) f(area().id, extra)
   return { drops }
 })
 brought.catch(() => {}) // whoever waits for it hears of it
@@ -198,7 +200,7 @@ async function elsewhere() {
   planned.stands.clear.push(...night.felled(masts))
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
-  world.stone = stone(world, place.pictures.drifts, true)
+  world.stone = stone(world, place.pictures.drifts, true, area().clings)
   drawOn(place.drawn)
   return { world, built: null, lines: [], planned, homes: place.village, beams, masts }
 }
@@ -224,10 +226,13 @@ await breathe()
 const snow = paint.terrain(scene, world),
   flat = fresco(gl, scene, WIDE)
 await breathe()
-const forest = paint.forest(scene, world.trees || [], WIDE ? 9000 : undefined)
+const forest = paint.forest(scene, world.trees || [], WIDE ? 12000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
 // The houses, the poles and the signposts of a place that is made from a map.
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
+// The wall, the towers and whatever else people come to see here. Without the line of a wall it is only not drawn.
+const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
+  sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe)
 loaded(0.55)
 // The ropes and the signs in front of the cliffs. Without them it is only less safe. The short cut at home is meant to be open, so
 // there is only a sign where it begins.
@@ -908,6 +913,7 @@ function heard(what, how, cause) {
     puff(me.p, v.multiplyScalar(0.5), 26, 4)
     tread(0.6)
   } else if (what === 'whirl') whoosh()
+  else if (what === 'grind') how ? clatter(0.35) : tread(0.5)
   else if (what === 'trick') {
     score.trick(how, cause)
     if (cause.flips && cause.landing !== 'crash' && !TEST) deeds.deed('flip')
@@ -1340,7 +1346,7 @@ function aboard() {
   if (hands.above() < 0.5 && hands.speed < 3 && steering().up < 0) touchDown(true)
 }
 // It fetches you from wherever you have come to, and then you fly it.
-const flownTo = () => (lonely || /^heli:/.test(lastTop().id) ? lastTop() : null),
+const flownTo = () => (lonely || /^heli:/.test(lastTop().id) || area().fetched?.includes(lastTop().name) ? lastTop() : null),
   canCall = () => {
     const top = playing && !race.on && flownTo()
     return !!top && wants(me.p, { ...top, y: world.height(top.x, top.z) })
@@ -1350,6 +1356,8 @@ function callIn() {
   me.v.set(0, 0, 0)
   if (!heli.fetch({ x: me.p.x, z: me.p.z, yaw: me.yaw }, () => takeOver())) tell(HINTS.noLanding)
 }
+// In a crevasse. The offer to go back to the slope brings them out of it.
+const inGap = () => playing && !me.air && !!world.gap?.(me.p.x, me.p.z)
 use.offer('helicopter', {
   ...{ fast: 1, rank: -1, when: canCall, words: ACTIONS.helicopter, label: ACTIONS.helicopterButton },
   act: callIn,
@@ -1918,6 +1926,7 @@ function hint(sec) {
   if (race.holds) return touch.on ? '' : HINTS.start
   if (performance.now() < notice.until) return o?.rank && !touch.on ? `${notice.text}${/[.!?]$/.test(notice.text) ? '' : '.'} ${press}` : notice.text
   if (race.on || (race.told && touch.on)) return '' // the card with the time is where the words would be
+  if (inGap()) return `${HINTS.crevasse} ${touch.on ? '' : press}`
   if (o && !touch.on) return press
   if (atLift() && !clock.liftOpen(sec, HOURS)) return night.shutWords(sec, HOURS)
   if (other) return other
@@ -2186,7 +2195,7 @@ function toggleMap() {
     ...(drop && { fly: flyTo }),
     facts: (p) => ({
       height: WIDE ? world.about.base + world.height(p.x, p.z) : 0,
-      runs: p.free ? [] : runsFrom(world.named || world.runs, p),
+      runs: p.free ? [] : runsFrom([...world.runs, ...(world.downs || [])], p),
       note: p.free && steep(world.coarse || world.height, p.x, p.z) > 0.7 && HELICOPTER.steep,
     }),
   })
@@ -2957,6 +2966,7 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
   },
   doneOn = (course) => ({ best: book.best(`run:${course.id}`)?.v, clean: isClean(area().id, course) }),
   stage = await gates(scene, world, { courses, traps }, bestOf, breathe, (course) => stars(goalsOf(course, doneOn(course)))),
+  park = parkland(scene, world),
   race = racing(area().id, courses, stage, {
     me,
     doneOn,
@@ -3458,11 +3468,11 @@ function frame(now) {
     look.over += (Math.max(me.over, me.drive * (me.fakie ? 0.3 : 1)) - look.over) * ease(8, dt)
     look.squash *= 1 - ease(5, dt)
     look.land += (Math.min(1, look.squash) - look.land) * ease(16, dt) // the arms and the chest go down after the legs
-    look.air += ((me.air ? smooth(0.05, 0.25, me.airTime) : 0) - look.air) * ease(12, dt)
+    look.air += ((me.air && !me.rail ? smooth(0.05, 0.25, me.airTime) : 0) - look.air) * ease(12, dt)
     look.astern += ((me.astern ? 1 : 0) - look.astern) * ease(8, dt)
     look.idle += ((me.air ? 0 : 1 - smooth(0.2, 0.9, speed)) * (1 - me.poling) * (1 - Math.abs(me.pace)) - look.idle) * ease(3, dt)
     // Off a jump they stretch, draw their legs up under them, and reach for the snow again just before it comes.
-    const flies = me.air && !me.trick ? smooth(0.15, 0.45, me.airTime) : 0,
+    const flies = me.air && !me.trick && !me.rail ? smooth(0.15, 0.45, me.airTime) : 0,
       lands = flies && me.p.y + me.v.y * 0.28 < world.height(me.p.x + me.v.x * 0.28, me.p.z + me.v.z * 0.28),
       // The snow is never quite smooth, and it is the knees that take it up.
       gone = me.p.x + me.p.z,
@@ -3482,7 +3492,7 @@ function frame(now) {
     // On foot as far as the lift, but not on the way into the queue and on the way off, which is much faster than anybody walks.
     look.walk += ((queues && queues.mode !== 'glide' && queues.mode !== 'off' ? 1 : 0) - look.walk) * ease(6, dt)
     look.crouch += (crouch - look.crouch) * ease(13, dt)
-    look.lift += ((me.air && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
+    look.lift += ((me.air && !me.rail && me.tuck ? 0.42 : 0) - look.lift) * ease(10, dt)
     holds(look, me.trick?.shape || 0, dt)
     look.slant += (slant(me.trick) - look.slant) * ease(12, dt)
     look.roll += 0.1 * me.wobble * Math.sin(me.time * 13) * dt * 60
@@ -3554,6 +3564,7 @@ function frame(now) {
   balls.show(dt)
   report(now)
   stage.show(cam.position, now)
+  park.show(cam.position, now)
   race.show()
   feat.show(now)
   news.show(now, race.told)
@@ -3783,6 +3794,7 @@ function draw(still) {
   U.inv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse)
   snow(cam)
   around?.draw(cam, U.stars.value)
+  sights(cam.position)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
   paths.lifts(inflow?.list, outflow?.list)
@@ -3854,12 +3866,14 @@ $('#c').addEventListener('webglcontextrestored', async () => {
     world.forget()
     around?.again()
     stage.again()
+    park.again()
     // Somebody may be on their way already, and two at a time would each wait for ground that the other one has given up.
     while (travelling) await rest()
     await travel(here().x, here().z)
   } else {
     await (TEST ? newHill(true) : atHome())
     stage.again()
+    park.again()
     await paint.develop(gl, rest)
   }
   redraw()

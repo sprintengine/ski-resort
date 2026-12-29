@@ -79,7 +79,11 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         under: area.wild ? EXPLORE.summit[1] : by + EXPLORE.place[1],
       }
     }
-    if (e.kind === 'spot') return { size: 'full', over: EXPLORE.spot[0], name: e.spot.name, under: fill(EXPLORE.spot[1], { n: map.spots.size, of: facts.spots.length }), colour: COLOURS.spot }
+    if (e.kind === 'spot') {
+      const { name, fact } = e.spot,
+        many = { n: map.spots.size, of: facts.spots.length }
+      return { size: 'full', over: fact ? fill(EXPLORE.landmark, many) : EXPLORE.spot[0], name, under: fact || fill(EXPLORE.spot[1], many), colour: COLOURS.spot }
+    }
     if (e.kind === 'foot') return { size: 'half', over: EXPLORE.foot[0], name: e.lift.name, under: EXPLORE.foot[1], colour: COLOURS.foot }
     if (e.kind === 'lift') return { size: 'half', over: EXPLORE.ride[0], name: e.lift.name, under: EXPLORE.ride[1], colour: COLOURS.place }
     if (e.kind === 'run')
@@ -94,7 +98,8 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
   function news(events) {
     if (!events.length) return
     for (const e of events) {
-      if (!anywhere()) tell.show(say(e))
+      // A landmark has something to tell to everybody.
+      if (!anywhere() || e.spot?.fact) tell.show(say(e))
       if (e.kind === 'spot') stand.again(e.spot.id)
     }
     write()
