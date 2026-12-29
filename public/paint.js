@@ -1469,9 +1469,11 @@ export function forest(scene, trees, most = trees.length) {
         const end = RICH.far * (0.85 + 0.3 * ((sd * 13.7) % 1)),
           shapes = kinds[trees[j + 5]],
           i = (j / 6) * 4,
+          // More than half of the trees stand between others, and look as if they were further away. From 40 m on nobody can tell.
+          less = WRAPS && sd > 0.4 ? 1 + 2 * Math.min(1, Math.max(0, far - 40) / 60) : 1,
           at = (far) => {
             if (far > end) return PLAIN + 1
-            const k = FAR.findIndex((d) => far < d)
+            const k = FAR.findIndex((d) => far * less < d)
             return k < 0 ? PLAIN : k
           }
         // It gets plainer a little later than it would get finer, or one right on the line would go to and fro.

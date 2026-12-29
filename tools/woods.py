@@ -41,8 +41,8 @@ COVER = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_
 SENTINEL = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
 PIXEL, RIM = 8, 64  # metres between two pixels of the pictures, and of the land round the map
 FULL = 8  # how many trees to have at most in each 24 m square of a closed wood
-SMALL = 11  # and where they are lower than 12 m, and hide less
-APART = 4.5  # metres between a new tree and any other
+SMALL = 14  # and where they are lower than 12 m, and hide less
+APART = 4  # metres between a new tree and any other
 
 
 # ---------- fetching ----------
@@ -226,7 +226,7 @@ def plant(tall, H, cover, trees):
     hole = holes(tall, cover, H)
     no = taken(H, cover)
     # One place in each square of a grid, and only so many tries that a closed wood gets full.
-    gap = 24 / 5
+    gap = 24 / 5.5
     n, m = int(HIGH / gap), int(WIDE / gap)
     x = LEFT + ((np.arange(m)[None] + dice.uniform(0.1, 0.9, (n, m))) * gap).ravel()
     z = NORTH + ((np.arange(n)[:, None] + dice.uniform(0.1, 0.9, (n, m))) * gap).ravel()

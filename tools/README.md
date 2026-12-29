@@ -313,7 +313,7 @@ that the survey has. What runs only after rain, or in a pipe, is left out. The w
 `tools/woods.py` works on any real area that is made, and does not need the survey. It needs numpy, scipy, rasterio and Node, and takes less than a
 minute. Every tree that is there stays where it is. Run it once after the area has been made, because it adds a few more each time.
 
-- **Closed woods** get up to 8 trees in each 24 m square, or 11 where the trees are low. From above, crowns that touch look like one tree.
+- **Closed woods** get up to 8 trees in each 24 m square, or 14 where the trees are low. From above, crowns that touch look like one tree.
 - **Holes** in the map of the canopy, mostly in the shade of a mountain, get trees where ESA WorldCover has a wood and Sentinel-2 still sees green at
   the end of winter. WorldCover alone also counts bushes that lie under the snow. It takes the clearest picture of March or April, or of August
   or September in the south. Without one, or below 1000 m, OpenStreetMap has to show a wood there as well.
@@ -323,7 +323,7 @@ minute. Every tree that is there stays where it is. Run it once after the area h
 - `node tools/spots.js <area>` lists the places that stay clear although no map shows them: people, pubs, animals, hidden things, places to start and
   walks. If any of those moves into a wood, start from the chunks without the new trees and run it again.
 
-`wood` in `public/quality.js` says how many of the trees far away a weak card draws.
+`wood` in `public/quality.js` says how many of the trees far away a weak card draws, and `less` in `public/paint.js` draws more than half of all trees plainer from 40 m on.
 
 ## `cliffs.json`
 
