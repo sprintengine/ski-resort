@@ -87,6 +87,10 @@ skis have worn grooves. Everywhere else beside the runs it is deep.
 The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
 **Left and right keys** to **The skier’s left**, under Controls in the settings, to turn to your own left and right instead.
 
+On skis you plant a pole as a turn begins: the hand on the inside reaches forward and down the hill, the tip touches the snow, and your weight comes
+forward over the skis with it. It shows the most on steep runs, among moguls and when you tap two or three times. On gentle runs and in long carves there
+is little of it or none. It is only how you move, and changes nothing about how the skis turn.
+
 Your upper body faces wherever you look, as far round as a back can turn, while the skis go their own way under it. With the drone it
 faces down the run.
 
