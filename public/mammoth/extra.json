@@ -1,0 +1,319 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 611,
+   "z": 1425
+  },
+  {
+   "kind": "deer",
+   "x": -181,
+   "z": 871
+  },
+  {
+   "kind": "deer",
+   "x": 1363,
+   "z": 69
+  },
+  {
+   "kind": "deer",
+   "x": -1660,
+   "z": 646
+  },
+  {
+   "kind": "deer",
+   "x": -742,
+   "z": -906
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Ski Back Trail",
+    "x": 3025,
+    "z": -1526
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Pumpkin",
+    "x": 1422,
+    "z": 967
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Wall Street",
+    "x": -313,
+    "z": -740
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Upper Road Runner",
+    "x": -2085,
+    "z": 324
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Santiago",
+    "x": -2459,
+    "z": 733
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Roger's Ridge",
+    "x": -925,
+    "z": -616
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Sleepy Hollow",
+    "x": 1889,
+    "z": 564
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Lower Road Runner",
+    "x": -2418,
+    "z": -858
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Lupin",
+    "x": 2443,
+    "z": 268
+   }
+  ],
+  "without": [
+   "Dragons Tail@-80,1598",
+   "Wazoo@-257,1518"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Lincoln Mountain"
+   },
+   "draw": "eiger",
+   "text": "Lincoln Mountain"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Earthquake Dome"
+   },
+   "draw": "schilthorn",
+   "text": "Earthquake Dome"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Minaret Summit"
+   },
+   "draw": "wetterhorn",
+   "text": "Minaret Summit"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Mammoth Rock"
+   },
+   "draw": "tschuggen",
+   "text": "Mammoth Rock"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Panorama Dome"
+   },
+   "draw": "silver",
+   "text": "Panorama Dome"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Lincoln Mountain",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Lincoln Mountain in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Mammoth Mountain at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Mammoth Mountain",
+   "x": 2500,
+   "z": -1297,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Lincoln Mountain",
+   "name": "Lincoln Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Earthquake Dome",
+   "name": "Earthquake Dome",
+   "tall": 400
+  },
+  {
+   "id": "Minaret Summit",
+   "name": "Minaret Summit",
+   "tall": 400
+  },
+  {
+   "id": "Mammoth Rock",
+   "name": "Mammoth Rock",
+   "tall": 400
+  },
+  {
+   "id": "Panorama Dome",
+   "name": "Panorama Dome",
+   "tall": 400
+  }
+ ]
+}

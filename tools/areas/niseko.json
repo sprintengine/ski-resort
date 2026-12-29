@@ -1,0 +1,31 @@
+{
+ "area": {
+  "name": "Niseko",
+  "where": "Hokkaido, Japan",
+  "globe": [
+   140.66,
+   42.87
+  ],
+  "west": -4096,
+  "north": -3584,
+  "model": { "x": -4096, "z": -3584, "size": 7168, "wide": 8192 },
+  "summit": "ace",
+  "peaks": [
+   { "name": "Niseko Annupuri", "x": -464, "z": -779 },
+   { "name": "Nito Nupuri", "x": -3795, "z": -1926 },
+   { "name": "Mount Moiwa", "x": -2579, "z": 401 }
+  ],
+  "starts": [
+   { "id": "ace", "name": "Ace", "x": -170, "z": -331, "yaw": 3.03 },
+   { "id": "annupuri", "name": "Annupuri", "x": -2588, "z": 626, "yaw": 0.02 },
+   { "id": "top-lift", "name": "Top lift", "x": 1261, "z": 15, "yaw": 2.97 },
+   { "id": "niseko-annupuri", "name": "Niseko Annupuri", "x": -270, "z": 388, "yaw": 0.17 },
+   { "id": "hanazono-symphony", "name": "Hanazono Symphony", "x": 1555, "z": -2388, "yaw": 2.1 },
+   { "id": "mori-no", "name": "Mori-no", "x": 479, "z": 1441, "yaw": -0.84 },
+   { "id": "hirafu-west-village", "name": "Hirafu West Village", "x": 3020, "z": 1038, "yaw": 0.89 },
+   { "id": "niseko-base", "name": "Niseko base", "x": 1600, "z": 2357, "yaw": -2.84 },
+   { "id": "hanazono-symphony-base", "name": "Hanazono Symphony base", "x": 2840, "z": -2620, "yaw": -3.04 }
+  ]
+ },
+ "known": { "name": "Nito Nupuri", "height": 1080 }
+}

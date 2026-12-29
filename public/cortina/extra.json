@@ -1,0 +1,467 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": -6141,
+   "z": 1008
+  },
+  {
+   "kind": "chamois",
+   "x": -5008,
+   "z": 2555
+  },
+  {
+   "kind": "ibex",
+   "x": 5792,
+   "z": -491
+  },
+  {
+   "kind": "chamois",
+   "x": -7414,
+   "z": 1311
+  },
+  {
+   "kind": "deer",
+   "x": 6042,
+   "z": -3877
+  },
+  {
+   "kind": "ibex",
+   "x": -5714,
+   "z": 3267
+  },
+  {
+   "kind": "chamois",
+   "x": -7250,
+   "z": 265
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Tofanina",
+    "x": -1202,
+    "z": 101
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Lagazuoi",
+    "x": -6751,
+    "z": -48
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Stratondi",
+    "x": 5766,
+    "z": 10
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Faloria Normale",
+    "x": 5646,
+    "z": -1493
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Roncato",
+    "x": 736,
+    "z": -723
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Averau",
+    "x": -4895,
+    "z": 2221
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Pocol",
+    "x": -204,
+    "z": 72
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Col Taron",
+    "x": -57,
+    "z": -880
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Collegamento Falzarego - Col Gallina",
+    "x": -7235,
+    "z": 890
+   }
+  ],
+  "without": [
+   "-@-1143,-1290",
+   "-@-1585,-1128",
+   "-@-490,-1490",
+   "-@-559,-1468",
+   "-@-567,473",
+   "-@-632,556",
+   "-@-884,-1218",
+   "-@1140,-459",
+   "-@5177,-266",
+   "-@5399,181",
+   "-@5491,116",
+   "-@5608,55",
+   "-@5796,263",
+   "-@5918,-733",
+   "-@6178,-1769",
+   "-@6181,-1713",
+   "-@6287,-4194",
+   "-@6301,-4212",
+   "-@891,-696",
+   "-@972,-601",
+   "19 Coston del Falco@-196,3",
+   "19 Coston del Falco@-431,216",
+   "21 Pocol@-665,441",
+   "22 Prati@-4,434",
+   "23 Rosà@-665,441",
+   "25 Socrepes@-107,-461",
+   "26 Redonce@-107,-461",
+   "27 Roncato@240,-650",
+   "28 San Zan@240,-650",
+   "29 Col Taron@-186,-924",
+   "31 Valon@-2101,-1141",
+   "32 Duca d'Aosta - Vertigine - Canalone@-1559,-1138",
+   "33 Vertigine Bianca@-1592,-1287",
+   "34 Cacciatori@-1463,-1419",
+   "34 Cacciatori@-2049,-1897",
+   "38 Tofanina@-1470,-975",
+   "38 Tofanina@-1583,-824",
+   "40 Col Drusciè B@-125,-1753",
+   "40 Col Drusciè B@679,-1853",
+   "41 Col Drusciè A@-121,-1727",
+   "42 Raccordo Piè Tofana@-125,-1753",
+   "43 Muro de Ra Cioures@-785,-1379",
+   "45 Skiweg Rumerlo - Colfiere@-186,-924",
+   "46 Bus Tofana@-2574,-2358",
+   "48 Canalini 1@-1925,-2140",
+   "48 Canalini 2@-1922,-2483",
+   "49 Pian Ra Valles@-1597,-2274",
+   "49 Pian Ra Valles@-1863,-2231",
+   "50 Variante Pian Ra Valles@-1509,-2598",
+   "51 Forcella Rossa@-1457,-2779",
+   "60 Faloria Normale@5177,-266",
+   "61 Tondi Normale@5413,268",
+   "61 Tondi Normale@5943,256",
+   "63 Canalone Franchetti@5943,256",
+   "64 Stratondi@5943,256",
+   "65 Slittone@5490,260",
+   "67 Monti@5772,-614",
+   "68 Scoiattolo@5918,-733",
+   "70 Padeon@6287,-4194",
+   "71 Creste Bianche@6084,-4243",
+   "72 Son Forca@6259,-4202",
+   "73 Rio Gere@6259,-4202",
+   "96 Taiarezze@712,-1777",
+   "Baby Socrepes - Campo scuola@791,-528",
+   "Bigontina@5903,-784",
+   "Cinque@3217,-2730",
+   "Faloria Normale@5632,-600",
+   "Labirinti@-1585,-1128",
+   "Pista di Collegamento@-1559,-1138",
+   "Pista di Collegamento@-571,594",
+   "Quattro@4562,-3074",
+   "Raccordo Col Taron@-528,-1375",
+   "Raccordo Piè Tofana@-916,-1195",
+   "Raccordo Piè Tofana@-923,-1113",
+   "Redonce@51,-372",
+   "Tondi Normale@5413,268",
+   "Uno@4562,-3074",
+   "Valon - Duca d'Aosta@-1754,-1230",
+   "Vitelli Alta@5943,256",
+   "Vitelli Alta@6122,-366",
+   "Vitelli Bassa@5918,-733",
+   "lift:-110:-1740",
+   "lift:-110:-460",
+   "lift:-1530:-2270",
+   "lift:-1620:-1110",
+   "lift:-1620:-3060",
+   "lift:-1670:-2360",
+   "lift:-2050:-1900",
+   "lift:-2270:-1010",
+   "lift:-2750:870",
+   "lift:-2850:-2740",
+   "lift:-560:-1470",
+   "lift:-630:560",
+   "lift:-890:-1170",
+   "lift:1110:-600",
+   "lift:1170:-750",
+   "lift:2010:-1900",
+   "lift:210:-660",
+   "lift:2690:-1010",
+   "lift:500:20",
+   "lift:5120:-320",
+   "lift:5150:-260",
+   "lift:5380:300",
+   "lift:5510:-4120",
+   "lift:5630:-600",
+   "lift:5920:-740",
+   "lift:6130:-1800",
+   "lift:6180:-1770",
+   "lift:6480:-2400",
+   "lift:6530:-2310",
+   "lift:710:-1790",
+   "lift:790:-530",
+   "s1",
+   "s3",
+   "s4",
+   "s5",
+   "s7",
+   "s8",
+   "start:-1550:-1130",
+   "start:-2580:-2350",
+   "start:-670:430",
+   "start:1120:-710",
+   "start:1870:-1890",
+   "start:5930:260",
+   "start:6310:-4200",
+   "start:680:-1850"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Tofana di Mezzo"
+   },
+   "draw": "eiger",
+   "text": "Tofana di Mezzo"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Tofana di Dentro"
+   },
+   "draw": "schilthorn",
+   "text": "Tofana di Dentro"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Monte Cristallo"
+   },
+   "draw": "wetterhorn",
+   "text": "Monte Cristallo"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Tofana di Rozes"
+   },
+   "draw": "tschuggen",
+   "text": "Tofana di Rozes"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Cristallo di Mezzo"
+   },
+   "draw": "silver",
+   "text": "Cristallo di Mezzo"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Tofana di Mezzo",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Tofana di Mezzo in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Cortina d'Ampezzo at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Cortina d'Ampezzo",
+   "x": 2299,
+   "z": -1110,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Tofana di Mezzo",
+   "name": "Tofana di Mezzo",
+   "tall": 400
+  },
+  {
+   "id": "Tofana di Dentro",
+   "name": "Tofana di Dentro",
+   "tall": 400
+  },
+  {
+   "id": "Monte Cristallo",
+   "name": "Monte Cristallo",
+   "tall": 400
+  },
+  {
+   "id": "Tofana di Rozes",
+   "name": "Tofana di Rozes",
+   "tall": 400
+  },
+  {
+   "id": "Cristallo di Mezzo",
+   "name": "Cristallo di Mezzo",
+   "tall": 400
+  }
+ ]
+}
