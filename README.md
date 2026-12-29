@@ -4,6 +4,7 @@ A mountain made of brush strokes, and a day to ski it with your friends.
 
 First you choose a mountain on a painted globe, where gold shimmers over every place that you can ski. Press the Alps to come near to them, and
 then one of the places there. Drag to turn the globe, because Whistler is on the other side, and zoom with the wheel, two fingers or + and -.
+**All places** is a list of them, for whoever knows the name.
 Fresh Paint Mountain is on no map, so it has an island in the Atlantic. Press a mountain and you come down to it, with the names of the places
 where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
 here**, to fly there. Escape goes back up to the globe, and B does so on a game pad. The game remembers the last place. On Fresh Paint Mountain you start at the top at 8:00. Pick a run: Watercolour is the easy one. Vermilion has the jumps, two steep pitches and some
@@ -446,10 +447,11 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/areas.js`. `public/earth.js` reads the heights of the
   real earth and squares them, so that the great mountains tower over the rest, and `public/globe.js` paints it and turns it. Its strokes come
   from `public/dabs.js`, as those of the ground do. The earth is only painted afresh when it moves. While it stands still, only the gold is
-  drawn over a picture of it, 24 times a second. The maps are in `public/globe`, see `tools/globe.py`. Then comes the model of one mountain. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
+  drawn over a picture of it, 24 times a second. The maps are in `public/globe`, see `tools/globe.py`. `public/regions.js` says which
+  mountains share a name from far away, and `public/spread.js` finds room for the names. Then comes the model of one mountain. `public/carve.js` works out the shape of the model, `public/relief.js` paints it, and `public/model.js` turns it
   and flies into it. An address that ends in `?area=wengen` skips all of it, and `&from=murren` says where to start. The game shows the
-  same model as its map. `public/picker.js` has the words round it, and `public/facts.json` the numbers in them. Run
-  `node tools/facts.js` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
+  same model as its map. `public/picker.js` has the words round it, and `public/facts.json` the numbers under each name. What is
+  said of the starts of a mountain is in `public/facts/<id>.json`. Run `node tools/facts.js <id>` when the runs, the lifts or the places to start have changed. `public/loading.js` tells the bar how far the game is.
 - `public/ahead.js` fetches the files of the game while you look at the globe, and the land of a mountain while you look at its model. It
   names every file that the game starts with, and `test/ahead.test.js` says when one is missing. Nothing is worked out or sent to the
   graphics card while the globe is on its way to a mountain, see `rest` in `public/globe.js`.
@@ -610,8 +612,8 @@ the [Open Government Licence – Canada](https://open.canada.ca/en/open-governme
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
 The heights of the Mourne Mountains are from Copernicus GLO-30, which has one every 30 metres, so the small bumps and crags there are made up.
 `tools/relief.js` makes the small model of it from the same survey and map.
-The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the Alps, Ireland and the west of
-Canada, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and
+The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the mountains with places to
+ski, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and
 the Blue Marble of NASA for the colours of the land.
 The letters are [Federo](https://fonts.google.com/specimen/Federo) by Cyreal and [Inter](https://rsms.me/inter) by the Inter Project Authors, both under the SIL Open
 Font License in `public/fonts`.

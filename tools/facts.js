@@ -1,7 +1,9 @@
-// Makes public/facts.json, the few numbers about each mountain that are shown while you choose one. Run it again with
-//   node tools/facts.js
-// whenever the runs, the lifts or the places to start have changed. A test says so when it was forgotten.
-import { readFileSync, writeFileSync } from 'node:fs'
+// Makes the few numbers about each mountain that are shown while you choose one: public/facts.json, which has a line for each of them and is
+// loaded with the globe, and public/facts/<id>.json, which is only loaded with that mountain. Run it again with
+//   node tools/facts.js [area ..]
+// whenever the runs, the lifts or the places to start have changed. With the names of areas it only works those out. A test says so when it
+// was forgotten.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { AREAS } from '../public/areas.js'
 import { coarse } from '../public/maps.js'
@@ -96,10 +98,26 @@ async function real(place) {
     how: { near: 60, begin: 420, slack: 12 },
   })
 }
-export async function facts() {
-  const all = {}
-  for (const a of AREAS) all[a.id] = a.data ? await real(a) : home()
-  return all
+// The answer has `short`, what the globe says of the mountain, and `long`, what is said once you are there.
+export async function facts(area) {
+  const { km, lifts, starts, leads } = area.data ? await real(area) : home()
+  return { short: { km, lifts, starts: Object.keys(starts).length }, long: { starts, leads } }
 }
-if (process.argv[1] === fileURLToPath(import.meta.url))
-  writeFileSync(new URL('../public/facts.json', import.meta.url), JSON.stringify(await facts()))
+async function write(ids) {
+  const index = new URL('../public/facts.json', import.meta.url),
+    folder = new URL('../public/facts/', import.meta.url),
+    all = existsSync(index) ? JSON.parse(readFileSync(index)) : {}
+  for (const id of ids) if (!AREAS.some((a) => a.id === id)) throw new Error(`there is no area ${id} in public/areas.js`)
+  mkdirSync(folder, { recursive: true })
+  for (const a of AREAS) {
+    if (ids.length && !ids.includes(a.id)) continue
+    const { short, long } = await facts(a)
+    all[a.id] = short
+    writeFileSync(new URL(`${a.id}.json`, folder), JSON.stringify(long))
+  }
+  // One line for each, in the order of areas.js, so that two people can add a mountain each. What is no longer there goes.
+  const lines = AREAS.filter((a) => all[a.id]).map((a) => `${JSON.stringify(a.id)}:${JSON.stringify(all[a.id])}`)
+  writeFileSync(index, `{\n${lines.join(',\n')}\n}\n`)
+  for (const f of readdirSync(folder)) if (!AREAS.some((a) => `${a.id}.json` === f)) rmSync(new URL(f, folder))
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) await write(process.argv.slice(2))

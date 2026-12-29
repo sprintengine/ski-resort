@@ -32,9 +32,10 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
 9. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
    while you ski, and the mountain that you choose the area from. It needs `relief` in the settings and `model` in the small file.
-   Say where it is on the globe with `globe` there, as its longitude and latitude.
+   Say where it is on the globe with `globe` there, as its longitude and latitude, and then run `python3 -I tools/globe.py places`,
+   which needs no downloads.
 10. **Choose the places to start**, and the timed runs and speed traps if the ones that the tool finds are not good enough. Then run
-   `node tools/courses.js <area> && node tools/drops.js <area> && node tools/facts.js`.
+   `node tools/courses.js <area> && node tools/drops.js <area> && node tools/facts.js <area>`.
 11. **Give it things to find** in `public/<area>/extra.json`, as in the next part, and run `node tools/without.js <area>` and
    `node tools/resorts.js`. A plain resort needs none of it. People and jobs go into `people.js` and `jobs.js` in `public`, pubs into `pubs.js` and
    lit runs into `night.js`.
@@ -365,14 +366,29 @@ Run it again, after `village.js`, whenever the chunks, the runs, the lifts, the 
 
 ## The globe
 
-`python3 -I tools/globe.py fetch <folder>` and then `make` in place of `fetch` write `public/globe`, the earth that you choose a mountain
-from. They need rasterio, and 900 MB of room in the folder. There are heights of the whole world in cells of 13 km, of the Alps in cells of
-770 m, of the west of Canada in cells of 750 m, of Ireland, and of the island of Fresh Paint Mountain, which the tool makes up. They are pictures: a cell is
-`(brightness / 255)² × most` metres high, and the upper half of its alpha says how much of it is land. `colours.webp` has the colours of the land
-above and the depth of the sea below. `globe.json` says where each map lies, how high the mountains are that can be chosen, and where the
-frontiers run in the Alps. `public/earth.js` squares the heights, and `FAR_TALL` and `NEAR_TALL` in `public/globe.js` say how high they stand.
-Make it again if there is a new place to ski. If that is far from the others, give it a finer map of its own in `PARTS`, and `boxes` in
-`public/globe.js` one more place.
+`public/globe` is the earth that you choose a mountain from. A new place to ski usually needs one command, which reads the maps that are there
+and fetches nothing:
+
+    python3 -I tools/globe.py places
+
+It says in `globe.json` how high each mountain in `public/areas.js` stands. If it says that a place is on no finer map, give it one in `PARTS`,
+which is one line with its box and the size of its cells in kilometres, and make that map alone. It needs rasterio, and some 4 MB of room for
+each square degree. With no names both of them do everything, which takes 3 GB:
+
+    python3 -I tools/globe.py fetch <folder> <map>
+    python3 -I tools/globe.py make <folder> <map>
+
+There are heights of the whole world in cells of 13 km, and of the mountains with somewhere to ski in cells of 600 to 900 m. The island of Fresh
+Paint Mountain is made up by the tool. They are pictures: a cell is `(brightness / 255)² × most` metres high, and the upper half of its alpha
+says how much of it is land. `colours.webp` has the colours of the land above and the depth of the sea below. `globe.json` also says where each
+map lies, and where the frontiers run on those in `FRONTIERS`. Low mountains are made higher in `TALLER`. `public/earth.js` squares the heights,
+and `FAR_TALL` and `NEAR_TALL` in `public/globe.js` say how high they stand.
+
+The globe begins with the map of the world and the one of the Alps. The others come when you look at them, and the graphics card keeps the last
+`HELD` of them. The shader finds out by itself how many there are.
+
+`public/regions.js` says which mountains share a name from far away, such as the Alps. A region is one line there and a name in `public/text.js`.
+One with a single place in it is not shown, and the place stands alone. `public/spread.js` finds room for the names.
 
 ## Timed runs
 
