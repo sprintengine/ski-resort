@@ -104,7 +104,7 @@ export const SETTINGS = {
     // Camera
     'camera.view': { label: 'Camera view', hint: 'How close the camera is. The drone films you from the air.', options: { near: 'Close', far: 'Far', drone: 'Drone' } },
     'camera.wide': { label: 'Field of view', hint: 'A higher number shows more around you and makes you feel faster.' },
-    'camera.calm': { label: 'Reduce camera movement', hint: 'For anyone who feels sick when they play or watch. The view stays the same width at any speed, and the edges get darker when you go fast.' },
+    'camera.calm': { label: 'Reduce camera movement', hint: 'For anyone who feels sick when they play or watch. The camera goes along with you, but only turns, tilts or zooms when you move it yourself.' },
     'camera.speed': { label: 'Camera speed', hint: 'How fast the camera turns when you look around.' },
     'camera.mouse': { label: 'Look around by moving the mouse', hint: 'When this is off, hold the mouse button and drag to look around.' },
     'camera.invert': { label: 'Invert vertical', hint: 'Swaps looking up and looking down.' },
@@ -150,7 +150,7 @@ export const SETTINGS = {
     'game.snow': {
       label: 'Snow conditions',
       hint: 'Timed runs always have good snow, so that times are fair.',
-      options: { auto: 'Change through the day', good: 'Good snow', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy snow' },
+      options: { auto: 'Change through the day', good: 'Good snow', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy snow' },
     },
     'game.board': { label: 'Share my records online', hint: 'When you ski together, everyone can see your name, best times and longest jumps.' },
     'game.ghost': { label: 'Race against yourself', hint: 'On timed runs, a pale skier shows your best run so far.' },
@@ -311,7 +311,7 @@ export const BUTTONS = {
 export const KEYS = { space: 'space', shift: 'shift', rightShift: 'right shift', escape: 'Escape', tab: 'Tab', none: 'no key', leftStick: 'the left stick', rightStick: 'the right stick' }
 
 /* ---------- the snow ---------- */
-export const SNOW = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Soft snow', icy: 'Icy', ice: 'On ice' }
+export const SNOW = { good: 'Good snow', fresh: 'Fresh snow', soft: 'Slush', icy: 'Icy', ice: 'On ice' }
 
 /* ---------- the title screen ---------- */
 export const TITLE = {

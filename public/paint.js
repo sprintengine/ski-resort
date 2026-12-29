@@ -161,6 +161,7 @@ export const U = {
   ...Object.fromEntries([0, 1, 2].flatMap((n) => [['worn' + n, { value: null }], ['wornAt' + n, { value: new THREE.Vector4() }]])),
   wornF: { value: 0 },
   freeze: { value: 0.5 }, // see conditions.js
+  thaw: { value: 1.35 },
   ...Object.fromEntries(
     [0, 1].flatMap((n) => [
       ['fH' + n, { value: null }],
@@ -248,6 +249,10 @@ vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,
 // The snow of a road is trodden and a little dirty, with two ruts along the middle and a bright bank on either side.
 const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*4.2,bank=road*(1.-road)*4.;
   float seen=smoothstep(40.,160.,gone);c=mix(c,mix(c*mix(vec3(.68,.77,.93),vec3(.5,.6,.83),seen),c_shade,.18+.12*seen),road*(.72+.28*nz.w));c=mix(c,mix(c_deep,c_shade,.55+.3*l),road*.34*exp(-rut*rut)*smoothstep(110.,40.,gone));c=mix(c,c*vec3(.86,.77,.7),road*.5*smoothstep(.56,.7,nz.z+touch*.2));c=mix(c,c_lit,.4*bank*l);}icy=smoothstep(.3,.7,k.b+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.b);`
+// Slush: snow that is half water. It is grey and has no sparkle, and the water stands in its hollows and shows a little of the sky. `map` is
+// where it freezes.
+const SLUSH = (map) => `float mush=thaw<1.3?smoothstep(.3,.7,${map}+.5-thaw+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,${map}):0.;if(mush>0.){vec4 lump=textureLod(nT,p/23.,${WRAPS ? 'max(0.,faint+2.4)' : '0.'});float pool=smoothstep(.5,.68,lump.z+touch*.25);
+  vec3 m=mix(c,vec3(dot(c,vec3(.3,.55,.15))),.6)*vec3(.7,.735,.775);m=mix(m,mix(c_shade,c_mid,.4)*vec3(.72,.78,.78),.62*pool);m=mix(m,c_lit,.16*l*smoothstep(.6,.75,lump.w+touch*.3));c=mix(c,m,.9*mush);}`
 // The water of a stream, which chunks.js marks in the picture of the runs. It hangs as ice where the ground is a wall. The thin ones are
 // left out far away, where they would flicker.
 const STREAMS = `float wet=textureLod(lane,st,0.).r*.01;if(wet>.2){wet=smoothstep(.3,.5,wet+(nz.w-.5)*.12)*max(smoothstep(.8,.95,wet),smoothstep(1800.,700.,length(p-cameraPosition.xz)))*nearby(p);
@@ -276,7 +281,7 @@ const SEA = AREA.sea
   float surf=(1.-smoothstep(.35,1.,salt))*smoothstep(.38,.56,f.z+touch*.2);c=mix(c,mix(water,c_lit*mix(.75,1.,g.z),max(surf,.7*smoothstep(.7,.78,f.w)*smoothstep(1.,.96,salt))),smoothstep(0.,.35,salt));}`
   : ''
 export const COMMON = `precision highp float;precision highp int;
-uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,trk,nT;uniform mediump sampler2DArray shades;uniform float trkH,trkF,freeze,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
+uniform highp sampler2D hT;uniform highp sampler2D lane;uniform sampler2D bT,trk,nT;uniform mediump sampler2DArray shades;uniform float trkH,trkF,freeze,thaw,shMix,glow,disc;uniform vec2 res;uniform float foc,grain,zoom,stars,t;uniform vec3 sun,me;
 uniform sampler2D lamps;uniform vec4 lampsAt;uniform float power;
 ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -310,13 +315,14 @@ float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2
 #endif
  c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
  float r=bare(g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
- ${WRAPS ? STREAMS + FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.gba*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.3,.7,k.a+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.a);'}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);
+ ${WRAPS ? STREAMS + FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.gba*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.3,.7,k.a+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.a);'}
+ ${SLUSH(WRAPS ? 'k.b' : 'k.a')}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);
 #ifdef ICE
  float shine=0.;
 #else
  float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z;
 #endif
- float streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.4)*vec3(.72,.97,1.06);ice=mix(ice,c_lit,.08+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+ float streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.7)*vec3(.95,.985,1.03);ice=mix(ice,c_lit,.2+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  ${SEA}vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  snowy=1.;return c;}
@@ -817,12 +823,15 @@ const CLOSE = `uniform sampler2D worn1;uniform vec4 wornAt1;uniform float wornF;
 #ifdef RELIEF
  dark*=.8;light*=.8;
 #endif
+vec4 frost=textureLod(trk,st,0.);
 #ifdef ICE
  // Ice has no grain, and no ridges.
- vec4 frost=textureLod(trk,st,0.);float clear=1.-.92*smoothstep(.35,.6,frost.${WRAPS ? 'b*nearby(p)' : 'a'}+.5-freeze+(textureLod(nT,p/431.,0.).w-.5)*.2)*smoothstep(.03,.15,frost.${WRAPS ? 'b' : 'a'});dark*=clear;light*=clear;
+ float clear=1.-.92*smoothstep(.35,.6,frost.${WRAPS ? 'b*nearby(p)' : 'a'}+.5-freeze+(textureLod(nT,p/431.,0.).w-.5)*.2)*smoothstep(.03,.15,frost.${WRAPS ? 'b' : 'a'});
 #else
  float clear=1.;
 #endif
+ // Slush has none either.
+ if(thaw<1.3)clear*=1.-.85*smoothstep(.3,.7,frost.${WRAPS ? 'b*nearby(p)' : 'a'}+.5-thaw)*smoothstep(.03,.15,frost.${WRAPS ? 'b' : 'a'});dark*=clear;light*=clear;
  vec4 o=vec4(mix(mix(c_deep,c_shade,.45+.4*l),vec3(.62,.53,.64),f)*dark+mix(mix(c_shade,c_lit*1.02,l),vec3(1.,.97,.88),f)*light,dark+light);
  // Glints. Their grains get bigger further away, and none are left where one size takes over from the next, so that they do not all change there.
  float far=smoothstep(34.,12.,d)*clear;if(far*l>0.){float step_=max(0.,log2(px*1.6/.014)),part=fract(step_),cell=.014*exp2(floor(step_)),calm=step_>0.?smoothstep(0.,.2,part)*smoothstep(1.,.8,part):1.;vec2 q=p/cell;vec4 h=h4(floor(q));vec3 v=(w-cameraPosition)/d;
