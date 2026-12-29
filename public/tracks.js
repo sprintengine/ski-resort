@@ -106,7 +106,7 @@ export function pushes(steps, kind, { x, z, way: [dx, dz], stride, pole, kick = 
     if (!steps.on || !down) return lift(trail)
     const out = side * mix(0.15, aside, much),
       { last } = trail,
-      depth = dent * (0.8 + 0.6 * far),
+      depth = dent * (1 + far),
       thick = 0.055 * (1 - 0.8 * Math.max(0, far * 5 - 4)) // it ends on the edge
     leave(trail, [x + dz * out, z - dx * out, 0, thick, dz, -dx, depth, side * 0.8], piece, put, born, life, true)
     if (last && trail.last !== last) kept?.(last, trail.last)
@@ -119,7 +119,7 @@ export function pushes(steps, kind, { x, z, way: [dx, dz], stride, pole, kick = 
       if (Math.floor(stride - at) === Math.floor(was - at)) continue
       const out = goofy ? -aside : aside,
         long = 0.28 + 0.03 * l, // the faster they go, the more it drags
-        spot = (d, thick) => [x + dz * out + dx * (ahead + d), z - dx * out + dz * (ahead + d), 0, thick, dz, -dx, dent * 1.2, 0]
+        spot = (d, thick) => [x + dz * out + dx * (ahead + d), z - dx * out + dz * (ahead + d), 0, thick, dz, -dx, dent * 2, 0]
       put(spot(0, 0.045), spot(long, 0.06), born, life, 0, long, -1)
     }
   return steps.on
