@@ -4,7 +4,6 @@
 import { fileURLToPath } from 'node:url'
 import { AREAS } from '../public/areas.js'
 import { CHALLENGES } from '../public/challenges.js'
-import { DROPS } from '../public/drops.js'
 import { HIDDEN } from '../public/hidden.js'
 import { JOBS } from '../public/jobs.js'
 import { PEOPLE } from '../public/people.js'
@@ -23,10 +22,11 @@ export const WALKS = {
 // Everything in a list that has an x and a z, however deep it is.
 const within = (o) => (o && typeof o === 'object' ? [...(Number.isFinite(o.x) && Number.isFinite(o.z) ? [o] : []), ...Object.values(o).flatMap(within)] : [])
 
-export function spots(id) {
-  const lists = [
+export async function spots(id) {
+  const drops = await import(`../public/drops/${id}.js`),
+    lists = [
       [AREAS.find((a) => a.id === id).starts, 25],
-      [DROPS[id], 25],
+      [Object.values(drops), 25],
       [PUBS[id], 14],
       [PEOPLE[id], 12],
       [HIDDEN[id], 10],
@@ -43,4 +43,4 @@ export function spots(id) {
     )
   return [...lists.flatMap(([list, r]) => within(list).map(({ x, z }) => [x, z, r])), ...walks]
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(JSON.stringify(spots(process.argv[2])))
+if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(JSON.stringify(await spots(process.argv[2])))

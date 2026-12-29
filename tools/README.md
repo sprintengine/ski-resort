@@ -360,7 +360,7 @@ minute. Every tree that is there stays where it is. Run it once after the area h
 - `node tools/spots.js <area>` lists the places that stay clear although no map shows them: people, pubs, animals, hidden things, places to start and
   walks. If any of those moves into a wood, start from the chunks without the new trees and run it again.
 
-`wood` in `public/quality.js` says how many of the trees far away a weak card draws, and `less` in `public/paint.js` draws more than half of all trees plainer from 40 m on.
+`wood` in `public/quality.js` says how many of the trees far away a weak card draws, and `plainer` in `public/paint.js` gives more than half of all trees fewer strokes from 40 m on.
 
 ## `cliffs.json`
 
