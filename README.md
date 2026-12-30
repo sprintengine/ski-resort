@@ -233,6 +233,8 @@ metres at a time, which is much faster. The rope is 60 metres long, and on a hig
 where you can stand again. Your friends see you and your rope. `public/abseil.js` is how it goes, and `public/ropework.js` draws the rope.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
+The snow that they throw in a turn lies beside the track as strokes of the brush, which point the way that it flew.
+The faster and the harder the turn, the more of it there is and the further it goes.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
 Whoever sprints on skis, or skates up a hill, leaves a line for each push, now to the left and now to the right. A snowboarder who pushes leaves footprints beside the
 board, and whoever runs with a sledge leaves them behind it.
@@ -664,6 +666,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/yards.js` says where the snow is combed besides the runs: round the lifts and stations, and on the ways between lifts that `tools/links.js` finds.
 - `public/parks.js` knows the snow parks: how their jumps and halfpipes are built into the snow, where the lips and rails are, and who is on them. `tools/parks.js` lays them out from the list in `tools/parks.json`, and `public/parkland.js` draws the rails, boxes, flags and signs. `onRail` in `public/ski.js` is how a slide goes.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
+- `public/thrown.js` paints where the snow lands that skis throw, as strokes that point the way it flew, and `public/bank.js` works out how much of it there is and how far it goes.
 - `public/worn.js` lists the tracks that the whole day leaves on the runs and round the lifts, and `public/wear.js` draws them into three small pictures of the ground, which `fresco.js` looks at.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.

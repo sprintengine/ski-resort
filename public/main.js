@@ -69,6 +69,7 @@ import './options.js'
 import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
+import { thrower, thrown } from './thrown.js'
 import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, TOPPED } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
@@ -763,7 +764,7 @@ function moveCrowd(sec, taken) {
   }
   inflow?.step(eye, sees, passes)
   outflow?.step(sec, eye, sees, passes)
-  machines?.step(sec, eye, players, sees, [mine, others])
+  machines?.step(sec, eye, players, sees, [mine, others, myThrown, theirs])
   spread(all, sees.dt)
   tumbling.step(sees.dt)
   // Your best run goes along with you, as somebody who is only half there.
@@ -793,6 +794,9 @@ let snowTime = 0, // seconds that this game has been moving, by which tracks fad
   reach = 130 // metres within which people leave any. On a busy run there would soon be too many of them.
 others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tracks)), 21.5)
 others.limit(quality.tracks)
+// Where the snow lands that their skis throw, and yours. See thrown.js.
+const theirs = thrown(scene, quality.tracks * 4, 21.7),
+  myThrown = thrown(scene, quality.tracks * 4, 22.5)
 // And what the whole day has left there, see worn.js. Of the tracks that somebody really leaves, all of yours stay, and some of the others'.
 const paths = wornBy({ runs: world.runs, clear: world.clear, height: world.coarse || world.height })
 old = wearing(gl, paths)
@@ -806,6 +810,7 @@ function follows(o, p, when, live, d) {
     piece = PIECE * clamp(d / 30, 1, 2.4)
   if (last && !live && hypot(p.x - last[0], p.z - last[1]) < piece) return
   const way = p.yaw - p.skid
+  o.trail.gain = 2
   track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
 // Cars have packed the snow of a road harder than any machine packs a run.
@@ -814,6 +819,13 @@ function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece
   const deep = deepAt(world, x, z)
   const { last } = trail
   imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep, firm: givesAt(x, z) }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+  const d = hypot(x - cam.position.x, z - cam.position.z)
+  if (d < 100) {
+    const { hard = 0, soft = 0 } = world.snow || {}
+    trail.throws ??= thrower()
+    if (!last) trail.throws.heading = null
+    theirs.skis(trail.throws, when, { x, z, turned: 0.5 * Math.abs(Math.sin(slide)), both: plough > 0.4, snow: { deep, ice: 0.7 * hard, slush: 0.4 * soft }, share: clamp(1.4 - d / 70, 0, 1), gain: trail.gain })
+  }
   if ((trail.luck ??= Math.floor(Math.random() * SOME)) === 0) imprinted(trail, last)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
@@ -928,6 +940,7 @@ function heard(what, how, cause) {
   } else if (what === 'crash') {
     const bumped = cause === 'body' || cause === 'ball' // by somebody, and there is snow in the air already
     if (!bumped) puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
+    if (!bumped) myThrown.down(me.p.x, me.p.z, v, 0.6 * v.length(), me)
     thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world, false, me.tumble, bumped ? clamp((how - 6) / 14, 0, 1) : 0)
     me.v.set(0, 0, 0)
@@ -939,6 +952,7 @@ function heard(what, how, cause) {
     if (cause === 'track') doll.over = { x: v.x, z: v.z }
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
+    if (!stony(world, me.p.x, me.p.z)) myThrown.down(me.p.x, me.p.z, me.v, how, me)
     look.squash = clamp(how / 9, 0, 1)
     tread(clamp(how / 9, 0.25, 1))
     if (how > 5) thud(how / 40)
@@ -1073,11 +1087,39 @@ function powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less }) 
     else spray.put(from, d, (0.16 + 0.3 * Math.random()) * big * (1 + 0.5 * main), 0.4 + 0.55 * Math.random() * (1 + 0.4 * main), 2, Math.random())
   }
 }
+// Deep snow has some weight: thick and white at the skis, with clods in it that drop back beside the track.
+let lumps = 0,
+  thick = 0
+function clods(dt, { speed, deep, ahead, right, way, turn, less }) {
+  const fast = clamp((speed - 2) / 12, 0, 1.4)
+  lumps += dt * deep * less * fast * (14 + 210 * turn)
+  thick += dt * deep * less * fast * (30 + 330 * turn)
+  while (lumps > 1 || thick > 1) {
+    const lump = lumps > 1
+    lump ? lumps-- : thick--
+    const side = Math.random() < 0.5 + 0.48 * Math.min(1, turn * 1.5) ? way : -way,
+      main = side === way ? turn : 0,
+      from = me.p
+        .clone()
+        .addScaledVector(ahead, 0.7 - 1.5 * Math.random() - speed * dt * Math.random())
+        .addScaledVector(right, side * (0.2 + 0.15 * Math.random())),
+      d = me.v
+        .clone()
+        .multiplyScalar(0.35 + 0.35 * Math.random())
+        .addScaledVector(right, side * (0.8 + 0.12 * speed) * (0.4 + 0.8 * Math.random()) * (1 + main))
+    from.y = world.height(from.x, from.z) + 0.05
+    d.y += (0.6 + 0.09 * speed) * (0.4 + 0.8 * Math.random()) * (1 + 1.1 * main)
+    if (lump) spray.put(from, d, 0.05 + 0.12 * Math.random() ** 2, 0.5 + 0.5 * Math.random(), 0, Math.random() < 0.7 ? 1 : 0.5)
+    else spray.put(from, d, (0.2 + 0.22 * Math.random()) * (1 + 0.4 * main), 0.3 + 0.3 * Math.random(), 2, 0.6 + 0.4 * Math.random())
+  }
+}
 let flecks = 0,
   puffs = 0,
   path = newTrail(), // your own
-  steps = newPushes()
+  steps = newPushes(),
+  throws = thrower()
 function trails(dt) {
+  if (me.air || walks(me) || me.v.lengthSq() < 0.5) throws.heading = null
   if (me.air || me.v.lengthSq() < 0.5) return offSnow(path), noPushes(steps)
   if (walks(me)) {
     // Nobody leaves footprints on rock.
@@ -1101,6 +1143,8 @@ function trails(dt) {
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
   flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
   puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
+  if (!stony(world, me.p.x, me.p.z)) myThrown.skis(throws, snowTime, { x: me.p.x, z: me.p.z, slide: Math.max(me.side, 0.26 * me.plough * speed), both: me.plough > 0.4, way, snow: me, life: 90 })
+  if (deep > 0.02) clods(dt, { speed, deep, ahead, right, way, turn: clamp(carve * 1.3 + bite, 0, 1.2), less })
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -1481,6 +1525,7 @@ async function newHill(lost = false) {
   smoothed()
 }
 function smoothed() {
+  myThrown.wipe(() => true)
   mine.wipe(() => true)
   old.wipe()
   path = newTrail()
@@ -3889,6 +3934,8 @@ function frame(now) {
   ropes?.swing(dt)
   snowTime += dt
   mine.now.value = others.now.value = snowTime
+  theirs.step(snowTime)
+  myThrown.step(snowTime)
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${atSeat(s.seat).i}`)))
   showFriends(now, dt)
@@ -4261,6 +4308,7 @@ window.G = {
   friends,
   begin,
   heard,
+  thrown: [myThrown, theirs],
   seconds,
   look,
   score,
