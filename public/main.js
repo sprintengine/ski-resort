@@ -61,7 +61,7 @@ import { banked, clatter, click, hear, level, scream, silent, startSound, thud, 
 import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
-import { keyed, lean, row, sided, stays, steer, stickTo, thumbs, thumbTo, tip as caption } from './touch.js'
+import { lean, newPush, pushTo, row, sideOf, stays, steer, thumbs, tip as caption } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { sign, signed } from './buttons.js'
 import { finished, PRIMER, wanted } from './lessons.js'
@@ -2325,71 +2325,60 @@ const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 const NO_WISH = steer(0, 0),
   round = { held: '', last: '', at: 0, time: 0 } // the same for forward, which turns them round in the air
-let took = null // where the thumb was when they left the snow, until it moves
-function byThumb() {
-  if (me.air) {
-    if (stays(took, touch.x, touch.y)) return NO_WISH
-    took = null
-    return touch
-  }
-  took = { x: touch.x, y: touch.y }
-  return towards(touch)
-}
 const gazes = new THREE.Vector3(),
   // The drone looks where it likes, so nobody has one whose view is to stay as it is.
   droning = () => view.now === 'drone' && !settings.get('camera.calm')
-function towards({ x, y }) {
-  // The drone has a view of its own.
+const gaze = () => {
   if (droning()) cam.getWorldDirection(gazes)
-  return thumbTo(x, y, gaze(), leads(me))
+  return droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw
 }
-const gaze = () => (droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw)
-// Whether left or right is held where that means the side of the screen. The view may not come round behind them meanwhile, or the side that they
-// are turning to would go on round with it, and so would they.
-const sideways = () =>
-  pad.on ? !!bed?.points && Math.abs(pad.x) > 0.3 : touch.on ? Math.abs(touch.x) > Math.max(0.3, Math.abs(touch.y)) : settings.get('controls.steering') === 'camera' && !!key.KeyA !== !!key.KeyD
-// On a run it may, because a run can turn a corner. A key that is held then goes on meaning the way that it did when it went down. `by` is how far the
-// view has come round since, without what the player turned it, and `side` is which key that is.
-const swung = { by: 0, side: 0 }
-// The stick of a pad on the test slope, where one of the styles points it like a thumb does.
-const pushed = { side: 0, cam: 0, back: false }
-function byPad() {
-  if (me.air || walks(me)) {
-    pushed.side = 0
-    return pad
-  }
-  if (droning()) cam.getWorldDirection(gazes)
-  if (!bed?.points) return { ...sided(pushed, pad.turn, gaze(), leads(me)), forward: pad.forward, back: pad.back, x: pad.x, y: pad.y, sprint: pad.sprint }
-  return { ...stickTo(pad, gaze(), leads(me)), x: pad.x, y: pad.y, sprint: pad.sprint }
-}
-// The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
-// moved, and they do what they always do.
-const leant = { x: 0, y: 0 }
-let pressed = null // the keys that were down when they left the snow, until they change
-function byKeys(dt) {
-  const x = (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0),
-    y = (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0)
+// Whether a push means a way on the screen. A thumb always does, and the keys and the stick of a pad do unless the player would rather turn to their
+// own left and right.
+const onScreen = () => touch.on || settings.get('controls.steering') === 'camera'
+// The push that is going on, see `pushTo`. `by` is how far the view has come round since it began, without what the player turned it, because on a run
+// it may turn a corner. The push goes on meaning the way that it did.
+const pushing = newPush(),
+  leant = { x: 0, y: 0 }
+let took = null // where the push was when they left the snow, until it moves
+// Whether the player pushes to a side or back on the screen. The view may not come round behind them meanwhile, or the way that they are turning to would
+// go on round with it, and so would they.
+const sideways = () => pushing.side !== 0
+// What the keys, a thumb or the stick of a pad ask for, all in the same way. Without an answer the keys and the stick do what they do by themselves.
+function onTheScreen(dt) {
+  const keys = !pad.on && !touch.on,
+    raw = keys ? { x: (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0), y: (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0) } : pad.on ? pad : touch,
+    { x, y } = raw
   if (me.air) {
+    pushing.side = sideOf(x, y)
     leant.x = leant.y = 0
-    if (pressed?.x === x && pressed.y === y) return NO_WISH
-    return (pressed = null)
+    if (stays(took, x, y)) return { ...NO_WISH, x, y, forward: pad.on && pad.go, back: pad.on && pad.brake, sprint: raw.sprint }
+    return (took = null)
   }
-  pressed = { x, y }
-  lean(leant, x, y, dt)
-  if (key.KeyS && !x) return steer(0, 1)
-  if (droning()) cam.getWorldDirection(gazes)
-  if (x !== swung.side) Object.assign(swung, { by: 0, side: x })
-  const to = keyed(leant, !!key.KeyS, gaze() - (droning() ? 0 : swung.by), leads(me)),
-    // As with their own left and right, a tap stays on the edges and only a key that is held ends in a skid.
-    most = key.KeyS ? 1 : Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt)),
-    turn = to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1)
-  return { ...to, turn: Math.max(-most, Math.min(most, turn)), back: to.back || !!key.KeyS }
+  took = { x, y }
+  // S brakes at once, and A or D with it all the way.
+  if (keys) lean(leant, x, y, dt)
+  const push = keys ? (y > 0 ? { x: x * Math.SQRT1_2, y: x ? Math.SQRT1_2 : 1 } : leant) : { x, y, brake: pad.on && pad.brake, on: pad.on && pad.go },
+    way = gaze()
+  if (droning()) pushing.by = 0
+  const to = pushTo(pushing, push, way, leads(me), { speed: me.v.length(), dt, climbs: !wait && !rides?.on })
+  // A tap of a key stays on the edges, and only one that is held ends in a skid.
+  if (keys && !to.back) {
+    const most = Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt))
+    to.turn = clamp(to.turn, -most, most)
+  }
+  return { ...to, back: to.back || (pad.on && pad.leaves), x, y, sprint: raw.sprint }
 }
+// The left of the screen is on the right of whoever comes towards the camera, and then this is -1.
+const turnedTo = () => (onScreen() && !me.air && Math.cos(leads(me) - gaze()) < 0 ? -1 : 1)
 function asked(dt = 0) {
-  if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
-  const keyed = !pad.on && !touch.on && settings.get('controls.steering') === 'camera' ? byKeys(dt) : null,
-    thumb = keyed || (pad.on ? byPad() : touch.on ? byThumb() : touch),
-    back = keyed ? keyed.back : !!key.KeyS || thumb.back,
+  if (waits()) {
+    Object.assign(pushing, newPush())
+    return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
+  }
+  if (!onScreen()) Object.assign(pushing, newPush())
+  const to = onScreen() ? onTheScreen(dt) : null,
+    thumb = to || (pad.on ? pad : touch),
+    back = to ? to.back : !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
     // `tapped` only knows back, so this is told of forward as if it were that. It listens on the snow as well, or a key that has been
@@ -2403,11 +2392,20 @@ function asked(dt = 0) {
     dash = touch.on && me.since.forward > 0.6 && me.v.length() < 9,
     sprint = !!(thumb.sprint || (dash && thumb.forward) || fresh('ShiftLeft') || fresh('ShiftRight')) && !me.air && !me.gripped
   if (dt) flick = ''
+  // Two taps to the left are the left of the screen as well.
+  const over = to ? turnedTo() : 1,
+    taps = touch.on
+      ? // A thumb that comes back for another push does not mean a flick, but nobody pushes three times without meaning it.
+        tapped(tap, -touch.x, touch.y, dt, SOON.stick).match(/^hard.*/)?.[0]
+      : pad.on
+        ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
+        : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys),
+    quick = (over < 0 ? taps?.replace(/left|right/, (way) => (way === 'left' ? 'right' : 'left')) : taps) || now
   return {
-    turn: keyed ? keyed.turn : thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
+    turn: to ? to.turn : thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
     sprint,
     face: loose && !droning() ? rig.yaw + rig.look.yaw : undefined,
-    forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
+    forward: ((!to && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || to) && back),
     back,
     round: !!thumb.round,
     aimed: !!thumb.aimed,
@@ -2415,13 +2413,7 @@ function asked(dt = 0) {
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,
-    quick:
-      (touch.on
-        ? // A thumb that comes back for another push does not mean a flick, but nobody pushes three times without meaning it.
-          tapped(tap, -touch.x, touch.y, dt, SOON.stick).match(/^hard.*/)?.[0]
-        : pad.on
-        ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
-        : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys)) || now,
+    quick,
   }
 }
 // Dragging looks round. The view goes back to the way ahead once you are moving.
@@ -2982,7 +2974,7 @@ async function begin(name) {
       if (wait || ride || doll || rides?.on) return
       const now = performance.now(), // `me.time` begins again whenever they are put somewhere
         soon = now - again.at < SOON.stick * 1000,
-        to = side || (soon ? again.side : -me.last),
+        to = side * turnedTo() || (soon ? again.side : -me.last),
         more = soon && to === again.side
       flick = (more ? 'hard ' : '') + (to > 0 ? 'left' : 'right')
       Object.assign(again, { side: to, at: more ? -1e9 : now })
@@ -4125,7 +4117,7 @@ function aim(body, speed, dt) {
               : Math.PI
             : comes(
                 rig,
-                stays || (walking && sideways()) ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
+                stays || pushing.climbs || (walking && sideways()) ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
                 dt,
               ),
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
@@ -4141,7 +4133,7 @@ function aim(body, speed, dt) {
     const round = rig.yaw + rig.look.yaw - looked,
       came = Math.atan2(Math.sin(round), Math.cos(round))
     // More than that at once is a new place and not a turn.
-    swung.by = Math.abs(came) > 0.3 ? 0 : swung.by + came
+    pushing.by = Math.abs(came) > 0.3 ? 0 : pushing.by + came
   }
   loose &&= chased || calm
   fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * (calm ? 1 : ease(3, dt))
