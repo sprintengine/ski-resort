@@ -307,6 +307,7 @@ export const BUTTONS = {
   grab: 'Grab',
   shape: 'Grab, tapped twice',
   skip: 'Skip',
+  skipFall: 'Skip',
   rise: 'Up',
   sink: 'Down',
   land: 'Land',
@@ -432,6 +433,7 @@ export const HINTS = {
   skipLift: 'Press <b>E</b> to skip to the top',
   skipDown: 'Press <b>E</b> to skip to the bottom',
   skipFlight: 'Press <b>E</b> to skip the flight',
+  skipFall: 'Press <b>X</b> to skip', // on the way down from a cliff
 
   // How to look around, after the tutorial.
   lookKeys: 'Look around with the <b>{how}</b>. Press <b>C</b> to change the view, <b>P</b> to take a photo and <b>Escape</b> to open the menu.',

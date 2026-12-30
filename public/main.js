@@ -279,8 +279,6 @@ function lookAhead(now) {
     if (cliffAhead(world, me.p, me.v)) ahead = now + 900
   }
   if (!free || walks(me)) ahead = 0
-  const shows = now < ahead ? 1 : 0
-  if (written.ahead !== shows) $('#ahead').style.opacity = written.ahead = shows
 }
 // How rich the picture is. The graphics card decides, unless the address names a quality or somebody chooses one.
 const card = () => {
@@ -928,14 +926,15 @@ function drift(dt) {
   spray.seen.value.set(me.p.x, me.p.y + 1.1, me.p.z)
   spray.step(dt)
 }
-let dead = 0
+let dead = 0, // since when they are past saving, or 0. They still tumble on down, for as long as the slope takes them
+  watched = 0 // and since when there is no more of that to watch, because they lie still or the player has skipped it
 function heard(what, how, cause) {
   const v = me.v.clone(),
     { deep } = me
   if (what === 'crash' && cause === 'drop') {
     doll = ragdoll(hero, v, world, true)
     me.v.set(0, 0, 0)
-    doll.fatal = true
+    doll.fatal = doll.goes = true
     doll.hush = scream()
   } else if (what === 'crash') {
     const bumped = cause === 'body' || cause === 'ball' // by somebody, and there is snow in the air already
@@ -1247,7 +1246,7 @@ W.onLift((what) => what.on || gotOff(what))
 // Stands you at a place, in the middle of nothing: no trick, no track that goes on from where you were, and nothing that had you before.
 function put(x, z, yaw = 0, speed = 0) {
   ride = wait = doll = steady = null
-  dead = 0
+  dead = watched = 0
   rode = rig.on = false
   Object.assign(me, newSkier(x, z, world), { yaw })
   clash.peace.came(clash.t)
@@ -1331,7 +1330,7 @@ async function carry(x, z, set) {
     }
   } finally {
     // Whatever went wrong, it must not stay dark.
-    dead = 0
+    dead = watched = 0
     last = performance.now()
     leaving = false
     dark.style.opacity = 0
@@ -1587,6 +1586,21 @@ function swim() {
 function die() {
   leave()
   dead = performance.now()
+  if (doll) doll.goes = true
+}
+const tumbles = V() // how fast they are going
+// Whether they have come to the end of the map.
+function atEnd({ x, z }) {
+  const [a, b] = WIDE ? world.play(x, z) : [x, z]
+  return a !== x || b !== z
+}
+// The whole way down can be watched, or skipped. Whoever is still in the race from the top is fetched back into it soon enough.
+const plunges = () => !!doll && !watched && !leaving && (!!dead || !!doll.fatal)
+function skipFall() {
+  if (!dead) die()
+  watched = performance.now()
+  doll.hush?.()
+  doll.hush = null
 }
 const onRock = () => doll.still < 1 && rocky(world, doll.hip.x, doll.hip.z)
 // Nobody gets up while they are still on their way down a wall.
@@ -2123,6 +2137,7 @@ function hint(sec) {
   if (heli.on) return performance.now() < notice.until ? notice.text : touch.on ? '' : HINTS.skipFlight
   if (rides?.on) return touch.on && rides.riding ? '' : other
   if (ride) return touch.on ? '' : HINTS.skipLift
+  if (plunges()) return input.has('skipFall') && !touch.on && !race.on ? HINTS.skipFall : ''
   if (dead) return ''
   if (doll?.iced) return HINTS.ice
   if (doll?.rock && doll.age < 4) return HINTS.rock
@@ -2299,7 +2314,7 @@ const inAir = () => me.air && me.airTime > 0.12 && !doll && !ride && !wait && !r
 // What the skier is doing, by the names in input.js, where the buttons for each of them are.
 const mode = () =>
   input.taken?.mode ??
-  (ride || rides?.skips ? 'ride' : race.holds ? 'countdown' : dead ? 'dead' : wait || rides?.on ? 'queue' : doll ? 'fallen' : inAir() ? 'air' : me.rope ? 'rope' : walks(me) ? 'foot' : 'snow')
+  (ride || rides?.skips ? 'ride' : race.holds ? 'countdown' : plunges() ? 'falling' : dead ? 'dead' : wait || rides?.on ? 'queue' : doll ? 'fallen' : inAir() ? 'air' : me.rope ? 'rope' : walks(me) ? 'foot' : 'snow')
 const doing = () => ({ mode: mode(), rise: canRise(), kept: !!me.kept?.tuck, rock: touch.on && rocks() })
 input.now = doing
 // Whoever picks up something else lets go of what they had.
@@ -2895,6 +2910,7 @@ function moveOn() {
   ahead += gone
   race.later(gone)
   if (dead) dead += gone
+  if (watched) watched += gone
   last = performance.now()
   counted = counter() // the time in the menu is not a slow picture
   level({ still: false })
@@ -3496,6 +3512,7 @@ input.add('walk', {
   when: () => onSkis() && !race.on && !inAir(),
   text: () => (me.afoot ? ACTIONS.rideOn[hero.kind] : BUTTONS.walk),
 })
+input.add('skipFall', { does: skipFall, when: () => plunges() && doll.age > 0.4 && !race.on })
 input.add('sprint', {})
 input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
 input.add('view', { does: nextView })
@@ -3682,7 +3699,8 @@ function frame(now) {
   for (const f of friends.values()) if (ticketOf(f)) held.add(ticketOf(f))
   if (doll) {
     let over = false
-    acc += dt
+    // Nobody sees the rest of it once it is dark.
+    acc = watched && now - watched > 600 ? 0 : acc + dt
     while (acc > 1 / 120) {
       const { hip } = doll,
         { x, z } = hip
@@ -3693,6 +3711,11 @@ function frame(now) {
     }
     if (doll.speed > 3 && Math.random() < 1 - 0.4 ** (dt * 60) && doll.hip.y < world.height(doll.hip.x, doll.hip.z) + 0.5)
       puff(doll.hip, V(0, 1, 0), 2, 3)
+    if (doll.goes && !doll.hush && doll.knock > 5 && !watched) {
+      thud(clamp(doll.knock / 20, 0.2, 0.8))
+      puff(doll.hip, doll.going(tumbles).clone().multiplyScalar(0.4), 24, 5, 1.2)
+    }
+    doll.knock = 0
     // The whole drop counts, because the first knock is often against the face of the cliff.
     if (doll.hush && !doll.flail) {
       doll.hush()
@@ -3702,12 +3725,14 @@ function frame(now) {
     }
     // Someone who slides down a few metres of rock gets up at the foot of it and skis on. A high wall is the end of them.
     if (!dead && (doll.fatal ? !doll.flail : over)) die()
-    const gone = dead ? (now - dead) / 1000 : 0
-    if (!leaving) $('#dark').style.opacity = clamp((gone - 1.8) / 1, 0, 1)
+    const wet = area().sea && doll.hip.y < 0.5
+    // It is over when they get no further, are in the sea, or come to the end of the map.
+    if (dead && !watched && (wet || doll.stays > 2.5 || atEnd(doll.hip))) watched = now
+    const gone = watched ? (now - watched) / 1000 : 0
+    if (!leaving) $('#dark').style.opacity = clamp(gone / 0.6, 0, 1)
     if (dead) {
-      const wet = area().sea && doll.hip.y < 0.5
       // It waits for the map and the menu, or it would lie on top of them.
-      if (gone > 2.8 && !fate && !leaving && !map && !pause.on && !board.on)
+      if (gone > 0.6 && !fate && !leaving && !map && !pause.on && !board.on)
         fate = after(wet ? fill(HINTS.sea, { sea: area().sea }) : HINTS.cliff, [
           ...(canRetry() ? [[HINTS.retryInstead, askMark, 'back']] : []),
           [HINTS.slopeInstead, toSlope, 'runs'],
@@ -3927,7 +3952,7 @@ function frame(now) {
   U.who.value.set(body.x, body.y + 0.9, body.z, photo ? 0 : 1)
   drift(dt)
   if (WIDE) {
-    world.follow(body.x, body.z, me.v.x, me.v.z, dt, Math.min(1.2, 80 * dt) * (hand && frames < 300 ? 0.5 : 1)) // at most 8 % of a frame, and less while a phone gets going
+    world.follow(body.x, body.z, (doll?.goes ? doll.going(tumbles) : me.v).x, (doll?.goes ? tumbles : me.v).z, dt, Math.min(1.2, 80 * dt) * (hand && frames < 300 ? 0.5 : 1)) // at most 8 % of a frame, and less while a phone gets going
     paint.move(world.origin)
   }
   herd.step(body, now / 1000, dt)
@@ -4123,7 +4148,9 @@ function aim(body, speed, dt) {
             ? wait.mode === 'quit'
               ? 0
               : Math.PI
-            : comes(
+            : doll?.goes && doll.going(tumbles).setY(0).lengthSq() > 9
+              ? Math.atan2(tumbles.x, tumbles.z) // the way that they fall, with the valley beyond
+              : comes(
                 rig,
                 stays || pushing.climbs || (walking && sideways()) ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
                 dt,
@@ -4133,7 +4160,7 @@ function aim(body, speed, dt) {
       soon = queues?.mode === 'lane' && queues.s < 6 && (wait ? 'chair' : queues.lift.kind), // how they are about to go up
       arm = soon
         ? { ...view.arm, room: 5, beside: SIDES[soon] }
-        : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
+        : { ...view.arm, falls: !!doll?.goes, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
     if (heli.gaze !== undefined) Object.assign(rig, { yaw: heli.gaze, turn: 0, gather: 0 })
     const looked = rig.yaw + rig.look.yaw
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
