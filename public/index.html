@@ -524,18 +524,6 @@
     .stop:is(.far, :disabled) { opacity: 0; pointer-events: none }
     .stop:disabled { visibility: hidden }
     .earth[inert] > * { opacity: 0 !important }
-    /* The two kinds of mountain, at the top. */
-    .groups { position: absolute; left: 50%; top: max(20px, env(safe-area-inset-top)); translate: -50% 0; display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: var(--hud); white-space: nowrap }
-    .groups button { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 17px 0 13px; border-radius: 20px; --face: transparent; --edge: transparent; font-size: 16px; font-weight: 600; cursor: pointer }
-    .groups button::before { content: none }
-    .groups button[aria-pressed='true'] { --face: var(--gold); --on: #12103a }
-    .groups .wild[aria-pressed='true'] { --face: #8fe3ff }
-    .groups .glyph { width: 1.4em; height: 1.4em }
-    @media (max-width: 860px) and (min-height: 501px) { .groups { top: calc(max(20px, env(safe-area-inset-top)) + 60px) } } /* below the other buttons */
-    @media (max-height: 500px) { .groups { top: max(12px, env(safe-area-inset-top)) } }
-    @media (max-width: 400px) { .groups button { gap: 6px; padding: 0 12px 0 9px; font-size: 14.5px } }
-    .stop.wild { --edge: #8fe3ff66 }
-    .stop.wild.lit { --edge: #8fe3ff }
     .country { position: absolute; left: 0; top: 0; font: 400 clamp(15px, 1.7vw, 27px) var(--show); letter-spacing: 0.24em; text-shadow: 0 1px 3px #1d1546, 0 0 12px #1d1546, 0 0 22px #1d1546; opacity: 0; transition: opacity 0.4s; pointer-events: none }
     .near .country:not(.off) { opacity: 0.85 }
     .lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ffd257c9; stroke-width: 1.5; pointer-events: none; filter: drop-shadow(0 1px 1px #1d1546) }

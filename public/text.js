@@ -390,10 +390,6 @@ export const GLOBE = {
     snowy: 'Australian Alps',
     southern: 'Southern Alps',
   },
-  kinds: 'What kind of mountain', // read out by screen readers, for the two buttons below
-  groups: { resorts: 'Ski resorts', wild: 'Helicopter mountains' },
-  // Shown for a moment after you press one of the two buttons.
-  about: { resorts: 'Mountains with lifts, trains and marked runs.', wild: 'No lifts and no runs. A helicopter takes you up, and you ski off-piste.' },
   places: '{n} places in {countries} and {last}',
   oneLand: '{n} places in {last}',
   only: '{n} places', // in Japan, which says so already
