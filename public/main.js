@@ -2302,6 +2302,9 @@ const gaze = () => (droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.loo
 // are turning to would go on round with it, and so would they.
 const sideways = () =>
   pad.on ? !!bed?.points && Math.abs(pad.x) > 0.3 : !touch.on && settings.get('controls.steering') === 'camera' && !!key.KeyA !== !!key.KeyD
+// On a run it may, because a run can turn a corner. A key that is held then goes on meaning the way that it did when it went down. `by` is how far the
+// view has come round since, without what the player turned it, and `side` is which key that is.
+const swung = { by: 0, side: 0 }
 // The stick of a pad on the test slope, where one of the styles points it like a thumb does.
 function byPad() {
   if (!bed?.points || me.air) return pad
@@ -2324,7 +2327,8 @@ function byKeys(dt) {
   lean(leant, x, y, dt)
   if (key.KeyS && !x) return steer(0, 1)
   if (droning()) cam.getWorldDirection(gazes)
-  const to = keyed(leant, !!key.KeyS, gaze(), leads(me)),
+  if (x !== swung.side) Object.assign(swung, { by: 0, side: x })
+  const to = keyed(leant, !!key.KeyS, gaze() - (droning() ? 0 : swung.by), leads(me)),
     // As with their own left and right, a tap stays on the edges and only a key that is held ends in a skid.
     most = key.KeyS ? 1 : Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt)),
     turn = to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1)
@@ -4055,7 +4059,7 @@ function aim(body, speed, dt) {
       ahead = follow(course, world, body.x, body.z, dt, gaze ?? leads(me)).view
     loose = !doll && !wait && !rides?.on && gaze === undefined && (loose ? course.on < 0.65 : course.on < 0.35)
     const aims = balls.dotted,
-      stays = aims || walks(me) || (loose && (rig.look.idle < 3 || (walking && !steers))),
+      stays = aims || walks(me) || (loose && (rig.look.idle < 3 || (walking && !steers) || sideways())),
       yaw = off
         ? gaze
         : race.holds
@@ -4076,8 +4080,13 @@ function aim(body, speed, dt) {
         ? { ...view.arm, room: 5, beside: SIDES[soon] }
         : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
     if (heli.gaze !== undefined) Object.assign(rig, { yaw: heli.gaze, turn: 0, gather: 0 })
+    const looked = rig.yaw + rig.look.yaw
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
     else chase(rig, body, heli.gaze ?? yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: !off && !wait && !race.holds && gaze === undefined, aims })
+    const round = rig.yaw + rig.look.yaw - looked,
+      came = Math.atan2(Math.sin(round), Math.cos(round))
+    // More than that at once is a new place and not a turn.
+    swung.by = Math.abs(came) > 0.3 ? 0 : swung.by + came
   }
   loose &&= chased || calm
   fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * (calm ? 1 : ease(3, dt))
