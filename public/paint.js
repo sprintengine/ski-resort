@@ -1737,6 +1737,8 @@ export function inShade(o) {
   return o
 }
 const things = new Set()
+// Something with a shader of its own that throws a shadow as well.
+export const casts = (mesh) => things.add(mesh)
 export function thing(g, coatG) {
   const late = g.userData.onSnow,
     walls = !!g.attributes.mark,

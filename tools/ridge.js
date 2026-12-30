@@ -3,7 +3,7 @@
 // narrow way along the top, where the ways down go. It changes the heights in the chunks and in far.bin, takes bare rock off the top in rock.bin,
 // and writes into area.json where snow hangs over the wall, as `cornices`, which public/cornice.js draws. Run it with
 //   node tools/ridge.js everest
-// after the area has been made. It works on what area.py has written, so it does not run a second time on the same files. `node tools/ridge.js everest
+// after the area has been made, and the same for k2. It works on what area.py has written, so it does not run a second time on the same files. `node tools/ridge.js everest
 // <folder>` takes them from another folder.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -21,10 +21,23 @@ const RIDGES = {
     lips: [[[5005, 1640], [5022, 1560], [5020, 1480], [5004, 1400], [5008, 1320], [5010, 1240], [4990, 1180], [4966, 1128]]],
     ...{ up: ['South Col Route', 82], from: 19, on: ['North Col Route', 60], top: [4186, -464], ski: ['South Col Route', 'Western Cwm', 'Khumbu Icefall'] },
   },
+  // The survey makes a dome of the top, so there is only an edge on two sides of it, and what lies between them stays as it is: where the summit breaks off to
+  // the West Face, and to the left of the way down to the Bottleneck, above the East Face. The walls are less high than the one of Everest.
+  k2: {
+    lips: [
+      [[-1708, -3425], [-1712, -3385], [-1717, -3345], [-1723, -3314], [-1731, -3307], [-1738, -3300], [-1745, -3292], [-1764, -3284], [-1800, -3277], [-1850, -3276], [-1900, -3278]],
+      [[-1290, -3108], [-1330, -3135], [-1395, -3172], [-1455, -3232], [-1510, -3288], [-1575, -3324], [-1635, -3352]],
+    ],
+    wall: [2.5, 24, 1.3],
+    hang: 1.35, // times as far as on Everest
+    // The wind also fills up the ground behind such an edge. Within `drift[1]` metres of `drift[0]` nothing changes, as people stand there, `drift[2]` metres from it the snow is
+    // `drift[3]` lower than there, and from `drift[4]` to `drift[5]` the edge goes back to what the survey says.
+    drift: [[-1720, -3290], 13, 19, 1.3, 32, 80],
+  },
 }
 const LIP = 3.4, // metres from the middle of the way to the edge of the wall
   BACK = 2, // and to where the other side begins to fall away
-  WALL = [2.7, 28, 1.5], // how steep the wall is, for how many metres out from its edge, and how steep below that
+  STEEP = [2.7, 28, 1.5], // how steep the wall is, for how many metres out from its edge, and how steep below that
   SLOPE = [0.85, 80, 0.5], // the same for the other side
   FADE = [120, 250], // metres out from which on the survey counts again, and where it counts alone
   ROOM = 5, // metres more on the back at the very top, for a few people to stand
@@ -40,7 +53,8 @@ const wave = (s) => 0.5 * sin(s / 7.3) + 0.3 * sin(s / 3.1 + 2) + 0.2 * sin(s / 
 const patchy = (x, z) => sin(x / 13 + 2 * sin(z / 31)) * sin(z / 17 + 1.7 * sin(x / 23)) + 0.5 * sin(x / 5.1 + z / 7.7)
 
 const [id, folder] = process.argv.slice(2),
-  set = RIDGES[id]
+  set = RIDGES[id],
+  WALL = set?.wall || STEEP
 if (!set) throw new Error(`No ridge is known for ${id}`)
 const { about, read } = await openArea(id, folder),
   to = fileURLToPath(new URL(`../public/${id}/`, import.meta.url)),
@@ -80,10 +94,10 @@ const save = ({ name, b }) => fs.writeFileSync(path.join(to, name), zlib.deflate
 
 /* ---------- the line of the ridge ---------- */
 const down = (name, n) => about.downs.find((d) => d.name === name).points.slice(0, n),
-  raw = [...down(...set.up).reverse(), set.top, ...down(...set.on)].map(([x, z]) => [x, z]),
+  raw = set.top ? [...down(...set.up).reverse(), set.top, ...down(...set.on)].map(([x, z]) => [x, z]) : [],
   crest = []
 let zero = 0
-{
+if (set.top) {
   // Without its small bends, and with a point every 4 m.
   const soft = raw.map((_, i) => [0, 1].map((k) => (raw[max(0, i - 1)][k] + 2 * raw[i][k] + raw[min(raw.length - 1, i + 1)][k]) / 4))
   // What waves along the ridge is counted from the point `from`, so that more of it below that changes nothing above.
@@ -131,14 +145,23 @@ crest.forEach((p, i) => {
     [a, b] = [crest[max(from, i - 2)], crest[min(to, i + 2)]],
     l = hypot(b.x - a.x, b.z - a.z)
   // To the right of whoever goes along it.
-  Object.assign(p, { back: BACK + ROOM * (1 - smooth(6, 26, hypot(p.x - set.top[0], p.z - set.top[1]))), y: survey(p.x, p.z), rx: -(b.z - a.z) / l, rz: (b.x - a.x) / l, s: (i - floor(zero / 4)) * 4 + from * 100, end: smooth(0, ENDS, (i - from) * 4) * smooth(0, ENDS, (to - i) * 4) })
+  Object.assign(p, { back: BACK + ROOM * (1 - smooth(6, 26, (set.top ? hypot(p.x - set.top[0], p.z - set.top[1]) : Infinity))), y: survey(p.x, p.z), rx: -(b.z - a.z) / l, rz: (b.x - a.x) / l, s: (i - floor(zero / 4)) * 4 + from * 100, end: smooth(0, ENDS, (i - from) * 4) * smooth(0, ENDS, (to - i) * 4) })
 })
+
+// How much snow lies more than the survey says round the top of a dome, to make its edge of it.
+const filled = (x, z, y) => {
+  if (!set.drift) return 0
+  const [[tx, tz], from, full, less, on, gone] = set.drift,
+    d = hypot(x - tx, z - tz)
+  return max(0, survey(tx, tz) - less - 0.06 * max(0, d - full) - y) * smooth(from, full, d) * (1 - smooth(on, gone, d))
+}
+for (const p of crest) p.y += p.lift = p.flat ? filled(p.x, p.z, p.y) * p.end : 0
 
 // The way down goes over the South Summit, and the dip before it is about ten metres deep. The survey makes it far deeper, because it takes the sharp ridge there for a
 // low one, and nobody who comes down on skis would get out of it again. So it is filled up to a little below what comes after it.
 {
   const lift = crest.map((p) => p.y),
-    end = crest.reduce((a, p, i) => (p.y > crest[a].y ? i : a), 0) // the top, which no lip is higher than
+    end = set.top ? crest.reduce((a, p, i) => (p.y > crest[a].y ? i : a), 0) : 0 // the top, which no lip is higher than
   // `up` goes from the Balcony to the top, so whoever skis down comes from there.
   for (let i = 1, most = lift[0]; i < end; i++) {
     most = max(most, crest[i].y)
@@ -148,9 +171,12 @@ crest.forEach((p, i) => {
   crest.forEach((p, i) => {
     let sum = 0
     for (let k = -4; k <= 4; k++) sum += lift[min(crest.length - 1, max(0, i + k))] - crest[min(crest.length - 1, max(0, i + k))].y
-    p.lift = sum / 9
+    p.more = sum / 9
   })
-  for (const p of crest) p.y += p.lift
+  for (const p of crest) {
+    p.y += p.more
+    p.lift += p.more
+  }
 }
 
 /* ---------- the shape ---------- */
@@ -173,7 +199,7 @@ function shaped(x, z, y) {
   const at = beside(x, z)
   if (at.off > FADE[1] || !at.end) return y
   const face = at.side > 0
-  if (at.flat && !face) return y
+  if (at.flat && !face) return y + filled(x, z, y) * at.end * (1 - smooth(8, 26, at.off))
   let most = -Infinity
   // Whatever is highest of all that falls away from the points of the ridge near by, so that nothing jumps where the nearest point changes.
   for (const c of crest) {
@@ -231,7 +257,7 @@ for (let i = 0; i < rw * rh; i++) {
   rock.b[64 + i] = round(rock.b[64 + i] * (1 - end * (1 - keep)))
 }
 // The real way down is snow from the top to the foot of the icefall in the season that people ski it, and so it is here, `CLEAR` metres to each side of it.
-const ways = set.ski.flatMap((n) => about.downs.find((d) => d.name === n).points)
+const ways = (set.ski || []).flatMap((n) => about.downs.find((d) => d.name === n).points)
 const clear = new Map(), // how far each dot of the map is from the way, where that is near
   wideOf = ceil(CLEAR[1] / rc)
 for (const [px, pz] of ways) {
@@ -251,7 +277,7 @@ save(rock)
 const cornices = []
 let piece = null
 for (const c of crest) {
-  const out = c.end < 0.6 ? 0 : max(0, 2.6 + 2.6 * wave(c.s * 0.55 + 11) + 0.8 * wave(c.s * 1.7))
+  const out = c.end < 0.6 ? 0 : max(0, 2.6 + 2.6 * wave(c.s * 0.55 + 11) + 0.8 * wave(c.s * 1.7)) * (set.hang || 1)
   if (out < 1.1 || (piece && c.s - piece.s > 4)) {
     piece = null
     continue

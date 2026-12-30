@@ -4147,7 +4147,7 @@ function draw(still) {
   around?.draw(cam, U.stars.value)
   sights(cam.position)
   waymarks?.draw(cam.position)
-  overhang?.()
+  overhang?.(cam.position)
   icefall?.(cam.position)
   ropes?.draw(cam.position)
   paint.castNear(gl, cam, world.parts)
