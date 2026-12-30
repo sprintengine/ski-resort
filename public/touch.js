@@ -25,16 +25,17 @@ export function thumbTo(x, y, cam, yaw) {
   if (far < 0.2) return { turn: 0, forward: false, back: false }
   const to = cam - Math.atan2(x, -y) - yaw,
     off = Math.atan2(Math.sin(to), Math.cos(to))
-  // They turn round first and push on afterwards. `round` lets them come right round, also up a hill.
+  // They turn round first and push on afterwards. `round` lets them come right round, also up a hill, and `aimed` says that
+  // they stop turning by themselves once they go that way.
   const on = far > 0.45,
     near = Math.abs(off) < 0.9
-  return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1), forward: on && near, back: false, ...(on && !near && { round: true }) }
+  return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1), forward: on && near, back: false, aimed: on, ...(on && !near && { round: true }) }
 }
 // The same for the stick of a pad, whose triggers go on and brake. Only pulling it nearly straight down brakes as well, and whoever pulls it to
 // one side and a little down goes across the hill and not back up it.
 export function stickTo({ x, y, forward, brake }, cam, yaw) {
   const s = thumbTo(x, y > 0.5 && Math.abs(x) < 0.6 * Math.hypot(x, y) ? y : Math.min(0, y), cam, yaw)
-  return { turn: s.turn, forward: forward && !s.back, back: brake || s.back }
+  return { turn: s.turn, forward: forward && !s.back, back: brake || s.back, aimed: !!s.aimed }
 }
 // The keys as a stick, for whoever steers them like a thumb. A key takes a moment to be all the way down, so a tap is a small turn. `at` is
 // where the stick is, and `x` and `y` are where the keys push it.
