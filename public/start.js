@@ -8,7 +8,7 @@ import './options.js'
 import './full.js'
 import { onLoaded } from './loading.js'
 import { settings } from './settings.js'
-import { MENU, TITLE } from './text.js'
+import { EXPLORE, fill, MENU, TITLE } from './text.js'
 import { level, startSound } from './sound.js'
 import * as mode from './mode.js'
 
@@ -29,6 +29,16 @@ settings.on(['sound.all', 'sound.music', 'sound.effects'], (v, id) => level({ [i
 settings.on('sound.on', (on) => level({ muted: !on }))
 let sheet = null
 for (const b of form.querySelectorAll('button')) b.prepend(drawn(b.value))
+// How far somebody has come with the whole game, once there is something to tell.
+const got = mode.total()
+if (got.been) {
+  const line = document.createElement('p'),
+    much = document.createElement('b')
+  line.className = 'whole'
+  much.textContent = fill(EXPLORE.game, { percent: mode.percent(got.all) })
+  line.append(much, ` ${fill(got.done ? EXPLORE.beenDone : EXPLORE.been, got)}`)
+  form.prepend(line)
+}
 const quiet = form.querySelector('.quiets'),
   small = (text, icon) => {
     const b = Object.assign(document.createElement('button'), {

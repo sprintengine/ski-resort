@@ -928,6 +928,10 @@ export const RECORDS = {
 export const EXPLORE = {
   // Before the game starts.
   explored: '{percent}% explored',
+  // The whole game, with all of its mountains.
+  game: '{percent}% of the game explored',
+  been: '{been} of {of} mountains visited',
+  beenDone: '{been} of {of} mountains visited, {done} completed',
   goOnFrom: 'You continue from {place}',
   goOn: 'Continue exploring',
   blank: 'Blank map',
@@ -969,6 +973,9 @@ export const EXPLORE = {
   unlock: 'To start anywhere, turn on “Unlock the whole map” in Settings, under Game',
 
   // The page in the menu.
+  whole: 'Whole game',
+  wholeHow: 'Every mountain counts the same. To complete one, ski its runs, ride its lifts and find its starting points and hidden spots.',
+  others: 'Other mountains',
   count: '{have} of {of}',
   finished: '{have} of {of} completed, {km} of {allKm}',
   percent: '{n}%',

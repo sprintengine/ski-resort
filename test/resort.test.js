@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import * as THREE from 'three'
 import { about, bring, far, height, inHouse, planned, world } from './ground.js'
 import { area } from '../public/areas.js'
+import * as E from '../public/explore.js'
 import { CHALLENGES, PEAKS, SPOTS } from '../public/challenges.js'
 import { HIDDEN } from '../public/hidden.js'
 import { newJournal } from '../public/journal.js'
@@ -40,6 +41,23 @@ test('there is room for every easel', async () => {
 })
 test('all of it can be found by lift, by train and on skis, except for what is known to be cut off', { skip: here.wild && 'only a helicopter goes there' }, async () => {
   assert.deepEqual(await missing(), hidden.without.toSorted(), `run node tools/without.js ${ID}`)
+})
+test('it begins at nothing, and whoever skis every run, rides every lift and finds everything has a hundred', { skip: here.wild && 'it has a test of its own' }, () => {
+  const facts = E.survey(here, { runs: about.runs, places: spots, planned, hidden }),
+    map = E.newMap(facts),
+    look = (x, z, riding = false) => E.step(map, { x, z, riding, snow: !riding }, 1)
+  E.beginAt(map, spots.find((p) => p.from === here.summit))
+  assert.ok(E.share(map).all < 0.15, `${E.percent(E.share(map).all)}% at the start`)
+  for (const p of facts.pieces) if (p.counts) for (const d of p.dots) look(d.x, d.z)
+  look(1e5, 1e5)
+  for (const l of facts.lifts)
+    if (l.counts) {
+      const [a, b] = l.line
+      for (let i = 0; i <= 100; i++) look(a.x + ((b.x - a.x) * i) / 100, a.z + ((b.z - a.z) * i) / 100, true)
+      for (const e of l.line) E.arrive(map, { ...e, n: l.n })
+    }
+  for (const p of [...facts.places.filter((p) => p.counts), ...facts.spots]) look(p.x, p.z)
+  assert.equal(E.percent(E.share(map).all), 100)
 })
 test('every page of the sketchbook has its words and its drawing, and the mountain on it can be seen from where it asks for', () => {
   const journal = newJournal({ area: ID, world: { height: far, runs: [] }, about: () => [], survey: about.places, photos: {} }),

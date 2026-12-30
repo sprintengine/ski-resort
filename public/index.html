@@ -476,6 +476,8 @@
     /* One card at the foot of the picture, with the two ways to begin on it. */
     #start form { width: min(620px, 100%); padding: 14px; border-radius: 18px; background: #12103ae6; box-shadow: 0 0 0 1px var(--line), 0 18px 50px #0c0a2c80 }
     #start form div { display: flex; gap: 10px }
+    #start .whole { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin: 0 4px 11px; font-size: 14px }
+    #start .whole b { font-size: 16px; font-weight: 600; color: var(--gold) }
     #start input { flex: 1 1 0; min-width: 0; border: 0; border-radius: 10px; padding: 14px 16px; background: #fff4dc12; outline: 0 }
     #start input::placeholder { color: #fff4dc99 }
     #start button { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 10px; padding: 13px 22px 13px 16px; white-space: nowrap }
@@ -558,6 +560,18 @@
     .model > small { z-index: 1 }
     .model .hint { position: absolute; left: 50%; bottom: max(46px, env(safe-area-inset-bottom)); translate: -50% 0; margin: 0; width: max-content; max-width: 90vw; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; text-shadow: 0 1px 3px #1d1546 }
     .model .hint.on { opacity: 0.92 }
+    /* How much of the whole game has been explored, in the corner over the globe. Near a region the way back takes its place. */
+    .earth .whole { position: absolute; left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); margin: 0; pointer-events: none; text-shadow: 0 1px 3px #1d1546, 0 2px 20px #1d1546 }
+    .earth .whole b { display: block; font: 400 24px/1.2 var(--show) }
+    .earth .whole small { font-size: 14px }
+    .earth .whole .bar { display: block; height: 10px; margin: 7px 0 6px; border-radius: 5px; background: #12103acc; box-shadow: 0 0 0 1px #fff4dc59; overflow: hidden }
+    /* Whoever has begun sees a little of it, however little that is. */
+    .earth .whole .bar i { display: block; height: 100%; min-width: 5px; border-radius: 5px; background: linear-gradient(90deg, #ff5a2e, #ffb65a) }
+    .earth .whole .bar i[style*='width: 0%'] { min-width: 0 }
+    /* On a phone the names need the room. */
+    @media (max-width: 640px), (max-height: 500px) { .earth .whole { top: max(12px, env(safe-area-inset-top)) } .earth .whole b { font-size: 17px } .earth .whole small { display: none } .earth .whole .bar { height: 7px; margin: 4px 0 0 } }
+    .stop em.explored, .mountain em.explored, .places em.explored { color: var(--gold); opacity: 1 }
+    .places em.explored { display: block }
     :is(.model, .earth, .places) > .back { left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 20px 0 13px; border-radius: 24px; --face: var(--hud); cursor: pointer }
     .model .trip { cursor: default; animation: rise 0.5s 0.5s both }
     @keyframes rise { from { opacity: 0; transform: translateY(18px) } }

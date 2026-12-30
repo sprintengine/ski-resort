@@ -9,12 +9,13 @@ import { away as offMap, compass, lonLat, spot, squared, STEEP, TALL } from './e
 import { drawn } from './glyphs.js'
 import { dots, hand, model } from './model.js'
 import { pad, rolled } from './pads.js'
+import { explored, percent, total } from './mode.js'
 import { facts, lastTime, more, titles } from './picker.js'
 import { continents, land, many, regions } from './regions.js'
 import { bristles, sample, THICK } from './relief.js'
 import { grow, spread, touch } from './spread.js'
 import { signed } from './buttons.js'
-import { fill as filled, GLOBE } from './text.js'
+import { EXPLORE, fill as filled, GLOBE } from './text.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -466,7 +467,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   const pick = new Promise((done) => (picked = done))
 
   /* ---------- what can be chosen ---------- */
-  const stops = []
+  const stops = [],
+    got = total() // how much of the game has been explored
   function stop(o) {
     const b = make('button', `stop ${o.kind}`, ...o.inside),
       s = { ...o, o: b, p: spot(...o.globe), x: 0, y: 0, seen: false, side: 0 }
@@ -490,21 +492,24 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   for (const g of groups) g.stop = stop({ kind: 'region', globe: g.globe, in: g, all: g.all, ids: g.all.map((a) => a.id), inside: [make('b', '', g.name), make('em', '', many(g))] })
   for (const a of SHOWN) {
     const g = groups.find((g) => g.all.includes(a))
-    stop({ kind: g ? 'place' : 'place alone', globe: a.globe, ids: [a.id], id: a.id, in: g, up: squared(highOf(shape.places, a.id)), inside: titles(a, about[a.id]) })
+    stop({ kind: g ? 'place' : 'place alone', globe: a.globe, ids: [a.id], id: a.id, in: g, up: squared(highOf(shape.places, a.id)), inside: titles(a, about[a.id], got.each[a.id]) })
   }
   const names = groups.flatMap((g) => (g.lands || []).map(([name, ...at]) => ({ g, o: make('i', 'country', name), p: spot(...at) }))),
     lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), // from the dots to the names that found no room beside them
     line = document.createElementNS('http://www.w3.org/2000/svg', 'path'),
     every = make('button', 'back every', drawn('menu'), GLOBE.all),
     away = make('button', 'back', drawn('back'), GLOBE.whole),
-    hint = make('p', 'hint')
+    hint = make('p', 'hint'),
+    full = make('i', ''),
+    whole = make('p', 'whole', make('b', '', filled(EXPLORE.game, { percent: percent(got.all) })), make('span', 'bar', full), make('small', '', filled(got.done ? EXPLORE.beenDone : EXPLORE.been, got)))
+  full.style.width = `${got.all * 100}%`
   away.type = every.type = 'button'
   away.onclick = () => back()
   every.onclick = () => list()
   for (const o of [lines, ...names.map((c) => c.o)]) o.ariaHidden = 'true'
   lines.classList.add('lines')
   lines.append(line)
-  el.append(...names.map((c) => c.o), lines, ...stops.map((s) => s.o), hint, away, every)
+  el.append(...names.map((c) => c.o), lines, ...stops.map((s) => s.o), hint, whole, away, every)
   stage.append(el)
 
   function light(s) {
@@ -533,6 +538,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     was = { here, near }
     for (const s of stops) s.o.disabled = s.all ? s.in === here : !!s.in && s.in !== here
     away.hidden = !near
+    whole.hidden = near
     el.classList.toggle('near', near)
     corners = null
     if (here && open) fetchNear(here)
@@ -799,7 +805,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     o.append(
       shut,
       ...continents(SHOWN).map((c) =>
-        make('section', '', make('h3', '', c.name), ...c.all.map((a) => button(a.id === lately?.id ? 'last' : '', () => (end(), visit(a.id)), make('b', '', a.name), ...(a.where ? [make('em', '', land(a))] : [])))),
+        make('section', '', make('h3', '', c.name), ...c.all.map((a) => button(a.id === lately?.id ? 'last' : '', () => (end(), visit(a.id)), make('b', '', a.name), ...(a.where ? [make('em', '', land(a))] : []), ...(a.id in got.each ? [make('em', 'explored', explored(got.each[a.id]))] : [])))),
       ),
     )
     o.setAttribute('role', 'dialog')
@@ -969,7 +975,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     const w = el.clientWidth,
       h = el.clientHeight,
       screen = [8, 8, w - 8, h - 8]
-    corners ||= [away, every].filter((o) => !o.hidden).map((o) => [o.offsetLeft - 6, o.offsetTop - 6, o.offsetLeft + o.offsetWidth + 6, o.offsetTop + o.offsetHeight + 6])
+    corners ||= [away, whole, every].filter((o) => !o.hidden).map((o) => [o.offsetLeft - 6, o.offsetTop - 6, o.offsetLeft + o.offsetWidth + 6, o.offsetTop + o.offsetHeight + 6])
     const mine = []
     for (const s of stops) {
       const [x, y, facing] = put(s, (s.up || 1) * 0.8 * shared.tall.value),
