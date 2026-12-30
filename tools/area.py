@@ -848,7 +848,7 @@ def find_runs(S, tracks):
     for run in kept:
         tight = minimum_filter1d(np.minimum(run['wide'], run['room']), 9, mode='nearest')
         run['wide'] = np.where(run['room'].min() < 20, gaussian_filter1d(tight, 4, mode='nearest'), run['wide'])
-    return kept
+    return [r for r in kept if len(r['p']) > 4]  # where the edge of the map cuts one off, only a point or two may be left
 
 
 # ---------- grooming ----------
