@@ -161,13 +161,15 @@ export async function cutOff(facts, { trains, far, height, bring, start, routes 
   }
   from(start)
   // Nobody comes to the top of some chutes, or of the bowls beyond the last lift, without a look for the way over the snow, as to a spot. The
-  // top of one of them may be the way to the next.
+  // top of one of them may be the way to the next, and the place where the day begins may be cut off from all of them on the coarse ground.
   for (let on = true; on; ) {
     on = false
     for (const p of facts.pieces.filter(late)) {
       const [top] = p.dots
       await round(top)
-      if (!approaches(height, top, close(top).filter((d) => d.piece !== p && came(d))).length) continue
+      const known = close(top).filter((d) => d.piece !== p && came(d))
+      if (hypot(start.x - top.x, start.z - top.z) < FIND) known.push(start)
+      if (!approaches(height, top, known).length) continue
       from(top)
       best[p.i] = 0
       on = true

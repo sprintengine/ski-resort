@@ -8,7 +8,7 @@ import { deed } from './deeds.js'
 import { easels } from './easel.js'
 import { teller } from './found.js'
 import { HIDDEN } from './hidden.js'
-import { free as anywhere, keep, kept } from './mode.js'
+import { explored, free as anywhere, keep, kept, percent, total } from './mode.js'
 import { sheet } from './sheet.js'
 import { BLACK, EXPLORE, fill } from './text.js'
 
@@ -264,6 +264,10 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         },
         list = (title, names, none) => [make('h3', { textContent: title }), make('p', { className: 'names', textContent: names.length ? names.join(', ') : none })],
         reset = make('button', { type: 'button', className: 'press', textContent: EXPLORE.erase })
+      // What the other mountains come to is what was kept of them, and this one is kept now.
+      write()
+      const game = total(),
+        others = AREAS.filter((a) => a.id !== area.id && a.id in game.each)
       let sure = false
       reset.onclick = () => {
         if (!sure) {
@@ -296,6 +300,11 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         ...list(EXPLORE.listRuns, facts.groups.filter((g) => map.done.has(g.name)).map((g) => g.name), EXPLORE.noRuns),
         ...(s.spots.of ? list(EXPLORE.listSpots, facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), EXPLORE.noSpots) : []),
         reset,
+        make('h3', { textContent: EXPLORE.whole }),
+        bar(fill(EXPLORE.game, { percent: percent(game.all) }), { have: game.all, of: 1 }, fill(game.done ? EXPLORE.beenDone : EXPLORE.been, game)),
+        make('p', { className: 'names', textContent: EXPLORE.wholeHow }),
+        others.length && make('h3', { textContent: EXPLORE.others }),
+        ...others.map((a) => bar(a.name, { have: game.each[a.id], of: 1 }, explored(game.each[a.id]))),
       ].filter(Boolean)
     },
   }

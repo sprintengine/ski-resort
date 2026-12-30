@@ -112,10 +112,21 @@ test('everything together is a hundred, and no more', () => {
       }
     const s = E.share(map)
     for (const k of ['places', 'lifts', 'spots', 'runs']) assert.equal(s[k].have, s[k].of, k)
-    assert.ok(s.land.have / s.land.of > 0.9, 'the land beside the runs is seen from them')
-    for (let i = 0; i < map.land.length; i++) map.land[i] = 255
-    assert.equal(E.percent(E.share(map).all), 100)
+    assert.equal(s.land.have, s.land.of, 'enough of the land is seen from the runs and the lifts')
+    assert.equal(E.percent(s.all), 100)
+    assert.equal(E.save(map).part, 1)
   }
+})
+test('a mountain that has nothing of something is not half explored before anybody has been there', () => {
+  const none = E.survey(wengen, { runs: about.runs, places: [], planned: undefined, hidden: {} }),
+    map = E.newMap(none)
+  assert.equal(E.share(map).all, 0)
+  for (const p of none.pieces) ski(map, p)
+  off(map)
+  for (let i = 0; i < map.land.length; i++) map.land[i] = 255
+  assert.equal(E.share(map).all, 1)
+  const empty = E.survey(wengen, { runs: [], places: [], hidden: {} })
+  assert.equal(E.share(E.newMap(empty)).all, 0)
 })
 test('a map is kept and comes back the same, in a few kilobytes', () => {
   const map = E.newMap(facts)

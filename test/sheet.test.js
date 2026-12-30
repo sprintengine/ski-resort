@@ -89,6 +89,36 @@ test('everybody can go anywhere until they choose to explore, and neither loses 
   settings.set('game.free', true)
   assert.equal(mode.free(), true)
 })
+test('every mountain counts the same for the whole game, and what was kept before counts too', () => {
+  kept.clear()
+  const of = AREAS.length
+  assert.deepEqual(mode.total(), { all: 0, been: 0, done: 0, of, each: {} })
+  assert.equal(mode.percent(0), '0')
+  mode.keep('wengen', { all: 50 }) // from before there was a finer number
+  mode.keep('davos', { all: 100, part: 1 })
+  mode.keep('gone', { all: 100, part: 1 }) // a mountain that is not in the game any more
+  mode.keep('vail', { all: 0, part: 0.0019 })
+  const { all, each, ...n } = mode.total()
+  assert.ok(Math.abs(all - 1.5019 / of) < 1e-9)
+  assert.deepEqual(n, { been: 3, done: 1, of })
+  assert.deepEqual(each, { wengen: 0.5, davos: 1, vail: 0.0019 })
+  for (const part of ['x', null, -3, 7, NaN]) {
+    mode.keep('wengen', { part, all: 'much' })
+    assert.ok(mode.total().all >= 0 && mode.total().all <= 1)
+  }
+  mode.keep('zermatt', { all: 85 }) // it said so before anybody had skied there
+  assert.equal(mode.total().each.zermatt, 0)
+  for (const { id } of AREAS) mode.keep(id, { all: 100, part: 1 })
+  assert.equal(mode.percent(mode.total().all), '100')
+  mode.keep('vail', { all: 99, part: 0.9999 })
+  assert.equal(mode.percent(mode.total().all), '99.9', 'it is not all of it while something is left')
+  kept.clear()
+})
+test('one run already shows in the whole game', () => {
+  assert.deepEqual([0.00001, 0.0042, 0.0123, 0.29, 0.5, 1].map(mode.percent), ['0.01', '0.42', '1.2', '29', '50', '100'])
+  assert.equal(mode.explored(0.29), '29% explored')
+  assert.equal(mode.explored(1), '100% explored')
+})
 test('whatever is broken in what was kept does not stop anybody from choosing a mountain', () => {
   for (const map of ['x', 7, [], { last: {} }, { last: { name: 5 }, all: 'much' }, { last: 'here' }]) {
     kept.set('progress.explore', JSON.stringify({ v: 1, maps: { wengen: map } }))
