@@ -2306,8 +2306,6 @@ function onTheScreen(dt) {
   if (me.air) {
     pushing.side = sideOf(x, y)
     leant.x = leant.y = 0
-    // Whoever begins a trick means the way that they are pushing.
-    if (['Space', 'KeyQ', 'ShiftLeft', 'ShiftRight'].some((k) => key[k] && from[k] === 'air')) took = null
     if (stays(took, x, y)) return { ...NO_WISH, x, y, forward: pad.on && pad.go, back: pad.on && pad.brake, sprint: raw.sprint }
     return (took = null)
   }
