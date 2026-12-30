@@ -794,7 +794,7 @@ others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tra
 others.limit(quality.tracks)
 // And what the whole day has left there, see worn.js. Of the tracks that somebody really leaves, all of yours stay, and some of the others'.
 const paths = wornBy({ runs: world.runs, clear: world.clear, height: world.coarse || world.height })
-old = wearing(gl, paths, !WIDE)
+old = wearing(gl, paths)
 old.size(quality.worn)
 const SOME = 6 // one person in so many
 function imprinted(trail, last, own) {

@@ -304,7 +304,10 @@ ${AIR({
   reach: REACH_OF_HAZE,
   thick: WRAPS ? 3200 : 1500,
 })}${CAST}float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
-${WRAPS ? WALLS : ''}vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
+${WRAPS ? WALLS : ''}
+// How much ice there is at a place, without the ragged edge that snow() gives it. Skis hardly leave a track there.
+float iceAt(vec2 p){float k=textureLod(trk,${UV('p')},0.).${WRAPS ? 'b*nearby(p)' : 'a'};return smoothstep(.3,.7,k+.5-freeze)*smoothstep(.03,.15,k);}
+vec3 up3(vec2 g){return vec3(g.x,sqrt(max(.02,1.-dot(g,g))),g.y);}
 ${WRAPS ? `vec4 laid(vec2 p,vec4 b,float s,float l){float k=nearby(p);if(k<1.||distance(p,cameraPosition.xz)>${TREES - 500}.)away=farslope(p,l);nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*k;b.xy=mix(away.xy,(b.xy*255.-128.)/127.,k);s=shaped(p,mix(away.w,s,k));b.z=smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3)*glow;b.w*=k;return b;}` : `vec4 laid(vec2 p,vec4 b,float s,float l){float o=smoothstep(${EDGE}.,${HALF - 9}.,max(abs(p.x),abs(p.y)));nz=textureLod(nT,p/${TILE}.,l+2.4);dip=(b.z-.5)*(1.-o);b.xy=(b.xy*255.-128.)/127.*(1.-o);s=shaped(p,s);b.z=mix(smoothstep(.3,.66,s+(nz.z-.5)*.4+touch*.3),1.,o)*glow;return b;}`}
 vec4 ground(vec2 p,float l){vec2 st=${UV('p')};return laid(p,textureLod(bT,st,l${LESS}),mix(textureLod(shades,vec3(st,0.),l${LESS}).r,textureLod(shades,vec3(st,1.),l${LESS}).r,shMix),l);}
 // How much of a slope is rock, from the way that it faces. stone.js does the same sum for whoever skis there, so change both.
@@ -339,7 +342,9 @@ float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2
 #else
  float shine=pow(max(0.,dot(reflect(v,up3(g.xy)),sun)),20.)*g.z;
 #endif
- float streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);vec3 ice=mix(c_shade,c_top,.22);ice=mix(ice,vec3(dot(ice,vec3(.3,.5,.2))),.7)*vec3(.95,.985,1.03);ice=mix(ice,c_lit,.2+.32*stars+.5*streak*(.6+.4*l)+.6*shine);c=mix(c,ice,icy*.9);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
+ float streak=smoothstep(.48,.62,textureLod(nT,vec2(p.x*4.,p.y*.6)/70.,0.).w);
+ // It is snow that has frozen hard: still white, but a colder white, and grey-blue in soft patches where the loose snow has been scraped off it.
+ float bright=dot(c,vec3(.3,.55,.15)),worn=smoothstep(.36,.66,wide.x*.45+nz.y*.4+touch*.12+.1);vec3 ice=mix(c,bright*vec3(.98,1.,1.05),.25+.5*l);ice=mix(ice,ice*vec3(.79,.855,.925),worn*(1.-.55*streak));ice=mix(ice,c_lit,.5*shine+.12*streak*l);c=mix(c,ice,icy);}if(k.g>.6){float away=length(p-cameraPosition.xz),q=(k.r*255.-128.)/127.*${REACH.toFixed(1)},m=abs(abs(q)-.17),wd=.07+away*.0016;
   float on=smoothstep(0.,.12,trkH-8.-k.b*9.)*trkF*smoothstep(900.,350.,away)*smoothstep(.95,.6,${WRAPS ? 'abs(q)' : `(1.-k.g)*${REACH.toFixed(1)}`})*mix(1.,.55+.7*touch,smoothstep(.42,.6,textureLod(trk,st,2.5).g));c=mix(c,mix(c_deep,c_shade,.35*l),on*.8*(1.-smoothstep(wd,wd*1.5+.05,m)));c=mix(c,c_lit,on*l*.6*smoothstep(.34,.42,abs(q))*smoothstep(.62,.5,abs(q)));}
  ${SEA}vec2 e=p-me.xz;float hi=clamp(me.y,0.,9.),near=dot(e,e);if(near<20.)c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));
  snowy=1.;return c;}
@@ -2156,9 +2161,9 @@ export function tracks(scene, max, order) {
     scene,
     g,
     mat(
-      `attribute vec4 a0,b0,a1,b1,made;uniform float now;uniform vec2 ring;varying vec2 w,r,run;varying vec4 s;varying float across,on,lit,vz;${BANK}
+      `attribute vec4 a0,b0,a1,b1,made;uniform float now;uniform vec2 ring;varying vec2 w,r,run;varying vec4 s;varying float across,on,lit,vz,icy_;${BANK}
    void main(){gl_Position=vec4(2.,2.,2.,1.);float age=now-made.x;on=smoothstep(0.,max(.01,made.y*.4),made.y-age)*smoothstep(0.,.2,mod(float(gl_InstanceID)-ring.x-1.+ring.y,ring.y)/ring.y);if(on<=0.)return;
-   vec4 a=mix(a0,a1,position.x),b=mix(b0,b1,position.x);vz=-(viewMatrix*vec4(a.x,hgt(a.xy),a.y,1.)).z;if(vz<-3.||vz>420.)return;vz=max(1.,vz);
+   vec4 a=mix(a0,a1,position.x),b=mix(b0,b1,position.x);icy_=iceAt(a.xy);vz=-(viewMatrix*vec4(a.x,hgt(a.xy),a.y,1.)).z;if(vz<-3.||vz>420.)return;vz=max(1.,vz);
    s=vec4(a.zw,b.zw);r=normalize(b.xy);vec4 gd=ground(a.xy,0.);float ny=sqrt(max(.02,1.-dot(gd.xy,gd.xy)));
    // How much snow a dot of the screen covers from one side of the track to the other. It is far more where the track crosses a slope that is
    // seen from low down, and a line thinner than that would fall apart into dots.
@@ -2167,7 +2172,7 @@ export function tracks(scene, max, order) {
    // A bank that is lower than a few dots stands up for nobody, and its far side would only shine through the near one here and there.
    float up=max(0.,bank(q,s,.5))*smoothstep(60.,25.,vz)*smoothstep(.9,.3,px/s.z)*exp(-age*.25);gl_Position=place(vec3(w.x,hgt(w)+.012+up,w.y),vec2(0.),.03+.002*vz+.04/(1.+age*.1));}`,
       COMMON +
-        `varying vec2 w,r,run;varying vec4 s;varying float across,on,lit,vz;${BANK}
+        `varying vec2 w,r,run;varying vec4 s;varying float across,on,lit,vz,icy_;${BANK}
    void main(){float loose=smoothstep(.07,.16,s.z)*smoothstep(50.,12.,vz),q=across+sign(across)*loose*smoothstep(.1,s.y,abs(across))*((vn(w*2.3)-.5)*.13+(vn(w*8.)-.5)*.1+(vn(w*21.)-.5)*.04);px=length(vec2(dFdx(across),dFdy(across)));float wide=s.y-s.x,close=smoothstep(60.,8.,vz),soft=smoothstep(.04,.11,s.z),plain=mix(.5,1.,smoothstep(.003,.024,s.z)),skid=smoothstep(.12,.5,wide);
    // Snow that has been pushed aside lies in lumps, and what has slid over it leaves streaks along the way.
    float n=mix(.5,vn(w*3.6)*.55+vn(w*13.)*.45,close),streak=mix(.5,vn(vec2(run.y*42.,run.x*1.7))*.6+vn(vec2(run.y*95.,run.x*3.))*.4,close*skid);
@@ -2185,6 +2190,9 @@ export function tracks(scene, max, order) {
    a*=on*smoothstep(1.,.86,abs(across)/max(rim(s),1.3*px));// Clods beside the track, each with a lit side and a dark one.
    if(loose>0.){float past=smoothstep(s.y+.04,s.y+.16,abs(q)),lies=smoothstep(rim(s),s.y+.1,abs(across))*(1.+.7*s.w*sign(q))*loose*on,at=vn(w*7.5+3.)+.35*vn(w*17.),lump=past*smoothstep(1.06-.3*lies,1.12-.3*lies,at)*step(.01,lies);
     if(lump>0.){float dx=vn(w*7.5+3.+sun.xz*.35)+.35*vn(w*17.+sun.xz*.8)-at;c=mix(c,mix(mix(c_deep,c_shade,.8),c_lit,clamp(lit*(.55-dx*2.4),0.,1.)),lump);a=max(a,.85*lump);}}
+   // Ice does not give way. Each edge only scratches a thin line into it, and one that slides sideways scrapes it a little.
+   if(icy_>0.){float half_=max(.011,.75*px),line=smoothstep(half_*1.6,half_*.4,abs(abs(across)-(s.x+s.y)*.5))*min(1.,.014/half_)*(1.-skid),scrape=skid*smoothstep(s.x-.02,s.x+.02,abs(across))*smoothstep(s.y+.02,s.y-.02,abs(across))*smoothstep(.35,.7,streak);
+    c=mix(c,mix(c_shade,c_deep,.25),icy_);a=mix(a,on*(.42*line+.2*scrape),icy_);}
    if(a<.01)discard;gl_FragColor=vec4(fogc(c,vec3(w.x,cameraPosition.y,w.y)),a);}`,
       { u: { now, ring }, p: { transparent: true } },
     ),
