@@ -2146,8 +2146,20 @@ export const SIGNPOSTS = {
   icefall: ['Khumbu Icefall', 'and Base Camp, 5,364 m'],
   base: ['Base Camp', '5,364 m'],
   summit: ['Summit', '8,849 m'],
+  'k2-top': ['Summit', 'K2', '8,611 m'],
+  'k2-down': ['Ski route down', 'Follow the flags to Base Camp, 8.5 km'],
+  'k2-north': ['North Ridge', 'Into China, away from Base Camp'],
+  'broad-peak': ['Broad Peak', '8,051 m'],
+  gasherbrum: ['Gasherbrum I', '8,080 m'],
+  masherbrum: ['Masherbrum', '7,821 m'],
+  'nanga-parbat': ['Nanga Parbat', '8,126 m'],
+  'k2-abruzzi': ['Abruzzi Spur', 'The ski route to Base Camp'],
+  'k2-cesen': ['Cesen Route', 'Another way up from Base Camp'],
+  'k2-summit': ['Summit', '8,611 m'],
+  'k2-spur': ['Abruzzi Spur', 'and the summit, 8,611 m'],
+  'k2-base': ['K2 Base Camp', '5,000 m'],
 }
-// The boards at the famous places on the way down from the top of Everest: the name, how high it is, and what there is to know about it.
+// The boards at the famous places on the way down from the top of Everest, and below them those of K2: the name, how high it is, and what there is to know about it.
 export const PLACES = {
   'hillary-step': ['Hillary Step', '8,790 m', 'First climbed by Tenzing Norgay and Edmund Hillary in 1953'],
   'south-summit': ['South Summit', '8,749 m', 'Higher than every other mountain on earth'],
@@ -2163,16 +2175,39 @@ export const PLACES = {
   icefall: ['Khumbu Icefall', '6,000 to 5,500 m', 'Stay between the flags and the rope'],
   'base-camp': ['Base Camp', '5,364 m', 'You made it down from the top of the world'],
   astray: ['Not the ski route', 'North Col Route, into Tibet', 'Turn round for the ski route: follow the orange flags'],
+  'k2-traverse': ['The Traverse', '8,300 m', 'The way across below a wall of hanging ice'],
+  'k2-bottleneck': ['The Bottleneck', '8,200 m', 'A steep gully, and the most feared part of the climb'],
+  'k2-shoulder': ['The Shoulder', 'Camp 4, 7,600 m', 'The last camp below the summit'],
+  'k2-camp-3': ['Camp 3', '7,300 m', 'The first good snow above the Black Pyramid'],
+  'k2-pyramid': ['Black Pyramid', '7,000 m', 'About 400 m of dark rock, the hardest of the climb'],
+  'k2-camp-2': ['Camp 2', '6,700 m', 'Tents out of the wind, above House’s Chimney'],
+  'k2-chimney': ['House’s Chimney', '6,600 m', 'First climbed by Bill House in 1938'],
+  'k2-camp-1': ['Camp 1', '6,000 m', 'The first camp on the Abruzzi Spur'],
+  'k2-spur': ['Abruzzi Spur', '5,300 m', 'The Duke of the Abruzzi tried to climb K2 here in 1909'],
+  'k2-advanced': ['Advanced Base Camp', '5,150 m', 'Where the glacier meets the mountain'],
+  'k2-base': ['K2 Base Camp', '5,000 m', 'You made it down from the top of K2'],
+  'k2-astray': ['Not the ski route', 'North Ridge, into China', 'Turn round for the ski route: follow the orange flags'],
 }
-export const ASTRAY = ['Wrong way for Base Camp', 'North side of Everest', 'The ski route goes down the other side of the summit. Look for the orange flags.']
+// By the id of the mountain.
+export const ASTRAY = {
+  everest: ['Wrong way for Base Camp', 'North side of Everest', 'The ski route goes down the other side of the summit. Look for the orange flags.'],
+  k2: ['Wrong way for Base Camp', 'The far side of K2', 'The ski route goes down the south-east side. Look for the orange flags.'],
+}
 export const SHRINE = ['In memory of', 'everyone who died', 'on Everest']
-// What is said to somebody who stands at the sign on the highest place on earth: over the name, the name, and below it.
+// What is said to somebody who stands at the sign on the top, by the id of the mountain: over the name, the name, and below it.
 export const TOPPED = {
-  first: ['The highest place on earth', 'Mount Everest', '8,849 m. Nobody in the world stands higher than you.'],
-  again: ['Back on top of the world', 'Mount Everest', '8,849 m'],
+  everest: {
+    first: ['The highest place on earth', 'Mount Everest', '8,849 m. Nobody in the world stands higher than you.'],
+    again: ['Back on top of the world', 'Mount Everest', '8,849 m'],
+  },
+  k2: {
+    first: ['The second highest place on earth', 'K2', '8,611 m. Climbers call it the Savage Mountain.'],
+    again: ['Back on top of K2', 'K2', '8,611 m'],
+  },
 }
 export const DEEDS = {
   'everest-summit': 'Stand on the summit of Mount Everest',
+  'k2-summit': 'Stand on the summit of K2',
   'first-run': 'Your first run',
   'last-lift': 'Take one of the last lifts of the day',
   'all-home-runs': 'Ski every run on Fresh Paint Mountain',
