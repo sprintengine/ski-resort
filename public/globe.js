@@ -2,6 +2,9 @@
 // the Alps, and go down to a mountain, which model.js shows. regions.js says which places share a name from far away, spread.js finds room for the
 // names, and earth.js reads the heights. The earth is only painted afresh when the globe
 // moves. While it stands still there is one picture of it, and only the shimmer is drawn over that, so it does not warm a laptop.
+// The ground is made of triangles that are hardly bigger than a dot of the screen, and a graphics card works out the paint several times for
+// each dot where so many of them meet. That is lost on a globe that moves. So then it first only notes which spot of the ground lies under each dot,
+// and paints each dot once afterwards. The picture of the globe at rest has the finer edges of the other way.
 import * as THREE from 'three'
 import { AREAS } from './areas.js'
 import { dabs, LONG } from './dabs.js'
@@ -35,7 +38,8 @@ const FOV = 26,
   HELD = 6, // finer maps that the graphics card keeps
   SPARKS = 44, // round each place
   SHIMMER = 1000 / 24, // milliseconds between two pictures while only the shimmer moves
-  SMOOTH = 9, // and the least while the globe turns, so that a screen with 60 or 90 pictures a second gets all of them, and one with 120 half
+  SMOOTH = THICK ? 0 : 9, // and the least while the globe turns. A phone with 120 pictures a second gets half of them, and a computer gets all that its screen can show.
+  REST = 120, // milliseconds that it has to stand still before it is painted with the finer edges, so that this does not come between two turns of a wheel
   DIVE = 1.3 // seconds from the globe to a mountain
 const SHOWN = AREAS.filter((a) => !a.hidden),
   // Mountains that are so close together that they share one name from far away. The others stand alone.
@@ -86,9 +90,30 @@ void main(){
   vec2 s=slope(about(l,px));float a=.55*sin(l.x*3.1+1.7*sin(l.y*4.3))+.4*sin(l.y*9.+l.x*2.);
   vec2 way=mix(vec2(cos(a),sin(a)),normalize(s+1e-5),smoothstep(.06,.3,length(s)));if(dot(way,vec2(.8,-.6))<0.)way=-way;
   flow=east*way.x+north*way.y;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`
+// What is not painted because a finer map lies there, or because the finer map has come to its end.
+const CUT = `
+#ifdef PART
+  if(mine(l)<=0.)discard;
+#else
+  // Here lies a finer map. Only those that can be seen are looked through.
+  for(int i=0;i<many;i++){vec2 a=min(l-boxes[i].xz,boxes[i].yw-l);if(min(a.x,a.y)>${f1(EDGE * rad * 0.12)})discard;}
+#endif
+`
+// Notes the spot of the ground under each dot, how far off it is, which way the paint runs there, and the number of the map.
+const NOTE = `precision highp float;${LAND}uniform vec4 boxes[BOXES];uniform int many;uniform float own;varying highp vec3 p;varying vec3 flow;varying float far;
+layout(location=0) out highp vec4 where;layout(location=1) out highp vec4 how;
+void main(){vec2 l=lonLat(normalize(p));${CUT}where=vec4(p,far);how=vec4(flow,own);}`
 // Six sheets of canvas lie round the ball, as on a cube. Where two of them meet, one gives way to the other stroke by stroke. In the same
 // way the strokes become twice as big when you go away, so there are always as many of them on the screen, and none of them slides about.
-const EARTH = `precision highp float;${LAND}uniform mediump sampler2DArray dabs;uniform sampler2D colours;uniform vec3 sun,eye;uniform float foc,near,fine,coarse;uniform vec4 boxes[BOXES];uniform int many,looks;varying highp vec3 p;varying vec3 flow;varying float far;
+const EARTH = `precision highp float;${LAND}uniform mediump sampler2DArray dabs;uniform sampler2D colours;uniform vec3 sun,eye;uniform float foc,near,fine,coarse;uniform vec4 boxes[BOXES];uniform int many,looks;
+#ifdef NOTED
+uniform highp sampler2D where;uniform highp sampler2D how;vec3 flow;float far;
+vec3 noted(ivec2 at){return normalize(texelFetch(where,clamp(at,ivec2(0),textureSize(where,0)-1),0).xyz+1e-9);}
+// How the ground goes on from one dot to the next. At the edge of a mountain only one of its two sides belongs to it, which is the nearer one.
+vec3 step_(vec3 q,ivec2 at,ivec2 to){vec3 a=noted(at+to)-q,b=q-noted(at-to);return dot(a,a)<dot(b,b)?a:b;}
+#else
+varying highp vec3 p;varying vec3 flow;varying float far;
+#endif
 vec2 sheet(vec3 q,int f){vec3 v=f==0?q.yzx:f==1?q.zxy:q;return atan(v.xy/v.z);}
 vec3 ball(vec2 s,int f,float side){vec3 v=normalize(vec3(tan(s),1.))*side;return f==0?v.zxy:f==1?v.yzx:v;}
 const vec3 LIT=vec3(1.,.945,.88),WARM=vec3(1.,.70,.53),SHADE=vec3(.56,.55,.90),DEEP=vec3(.27,.25,.62);
@@ -145,12 +170,11 @@ Stroke on(vec3 q,int f,float way,float size){
   if(smoothstep(.2,.8,fract(way))>b.a){o.way=mod(floor(way)+1.,${f1(WAYS)});b=look(o,u,i);}
   o.mid=o.st+(b.xy*2.-1.)*size*${LONG.toFixed(4)};o.own=b.a;return o;}
 void main(){
-  vec3 q=normalize(p),x=dFdx(q),y=dFdy(q);vec2 l=lonLat(q);
-#ifdef PART
-  if(mine(l)<=0.)discard;
+#ifdef NOTED
+  ivec2 here=ivec2(gl_FragCoord.xy);vec4 spot=texelFetch(where,here,0);flow=texelFetch(how,here,0).xyz;far=spot.w;
+  vec3 q=normalize(spot.xyz),x=step_(q,here,ivec2(1,0)),y=step_(q,here,ivec2(0,1));vec2 l=lonLat(q);
 #else
-  // Here lies a finer map. Only those that can be seen are looked through.
-  for(int i=0;i<many;i++){vec2 a=min(l-boxes[i].xz,boxes[i].yw-l);if(min(a.x,a.y)>${f1(EDGE * rad * 0.12)})discard;}
+  vec3 q=normalize(p),x=dFdx(q),y=dFdy(q);vec2 l=lonLat(q);${CUT}
 #endif
   // While all of the globe is there, everything is looked at as if it were as near as the middle, so that no stroke changes when the globe only turns.
   float px=mix(length(eye)-1.,far,near)/foc;vec3 a=abs(q);int f=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2,g=f==0?(a.y>a.z?1:2):f==1?(a.x>a.z?0:2):(a.x>a.y?0:1);
@@ -222,6 +246,19 @@ const GLITTER = `varying vec2 q;varying float a;varying float kind;void main(){
   vec2 s=abs(q);float star=max(smoothstep(.13,.02,s.x)*smoothstep(1.,.1,s.y),smoothstep(.13,.02,s.y)*smoothstep(1.,.1,s.x)),core=smoothstep(.36,.12,d),halo=smoothstep(.9,.1,d)*.4;
   gl_FragColor=vec4(mix(vec3(1.,.66,.16),vec3(1.,.97,.82),max(core,star)),max(max(core,star),halo)*a);}`
 
+// Lays the picture of the earth on the screen. One that was noted first has steps at the edges of the mountains and of the globe, which are
+// smoothed along the edge. It is found where the ground does not go on evenly.
+const LAY = `uniform sampler2D picture;uniform highp sampler2D where;uniform bool steps;varying vec2 q;
+float off(ivec2 at){float d=texelFetch(where,clamp(at,ivec2(0),textureSize(where,0)-1),0).w;return d>0.?d:99.;}
+void main(){
+  vec3 c=texture2D(picture,q).rgb;
+  if(steps){
+    vec2 size=vec2(textureSize(where,0));ivec2 at=ivec2(q*size);float o=off(at),l=off(at-ivec2(1,0)),r=off(at+ivec2(1,0)),d=off(at-ivec2(0,1)),u=off(at+ivec2(0,1));
+    vec2 bend=abs(vec2(l+r,d+u)-2.*o)/min(o,min(min(l,r),min(d,u)));
+    if(max(bend.x,bend.y)>.02){vec2 to=normalize(vec2(d-u,r-l)+1e-9)*1.25/size;c=c*.4+.3*(texture2D(picture,q+to).rgb+texture2D(picture,q-to).rgb);}
+  }
+  gl_FragColor=vec4(c,1.);}`
+
 const QUAD = () => new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)
 // The ground is made of square tiles, and how high each corner stands is in the maps. Only the tiles that can be seen are drawn.
 function tiles({ west, east, south, north }, size) {
@@ -259,6 +296,9 @@ const highOf = (places, id) => places[id]?.high ?? 2500
 function paint(gl, { boxes, maps, places }, colours) {
   const scene = new THREE.Scene(),
     gold = new THREE.Scene(),
+    notes = gl.extensions.has('EXT_color_buffer_float') && new THREE.Scene(), // the ground without its paint, see NOTE
+    quick = notes && new THREE.Scene(), // and what is painted from that
+    noted = { where: { value: null }, how: { value: null } },
     brush = { value: bristles() },
     strokes = dabs(gl, { dots: DOTS, layers: WAYS, brush, anisotropy: THICK ? 4 : 2 }),
     pictures = (m) => ({ H: picture(m.heights, THREE.RedFormat, THREE.HalfFloatType), A: picture(m.abouts, THREE.RGBAFormat, THREE.UnsignedByteType) }),
@@ -303,9 +343,18 @@ function paint(gl, { boxes, maps, places }, colours) {
   const flat = new THREE.PlaneGeometry(2, 2),
     still = { depthTest: false, depthWrite: false },
     wet = { transparent: true, depthWrite: false, side: THREE.DoubleSide }
-  add(scene, flat, 'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}', SKY, shared, 5, { depthWrite: false })
+  const over = 'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,.9999,1.);}'
+  add(scene, flat, over, SKY, shared, 5, { depthWrite: false })
   // The sky comes last, where nothing else is. Under the paint there is a plain ball, which hides whatever is behind it.
   add(scene, new THREE.SphereGeometry(0.997, 160, 90), 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', 'void main(){gl_FragColor=vec4(.2,.19,.45,1.);}', shared, 4)
+  // Which map each dot belongs to goes into the depth, and those with the highest number are painted first. Whatever has been painted is ticked off
+  // in the stencil. So the card leaves out all other dots before it begins with any paint. The sky is number 0.
+  const once = { stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp, depthWrite: false },
+    sheet = (n) => over.replace('.9999', `${f1((n - 0.5) / 8 - 1)}`)
+  if (notes) {
+    add(quick, flat, over, 'uniform highp sampler2D how;void main(){gl_FragDepth=texelFetch(how,ivec2(gl_FragCoord.xy),0).w/16.;gl_FragColor=vec4(0.);}', noted, 0, { depthFunc: THREE.AlwaysDepth, colorWrite: false })
+    add(quick, flat, over, SKY, shared, 20, { ...once, depthTest: false })
+  }
   function lay(name, m) {
     const part = m !== world,
       all = tiles(m, part ? 1 : 15),
@@ -324,14 +373,25 @@ function paint(gl, { boxes, maps, places }, colours) {
         ...{ partH: { value: m.H }, partA: { value: m.A }, part: { value: box(m) }, step_: { value: 1 }, there: { value: 1 } },
         cells: { value: new THREE.Vector2(world.rows / Math.PI, m.rows / ((m.north - m.south) * rad)) },
       },
-      o = add(scene, sizes[0].g, GROUND, EARTH, uniforms, part ? 2 : 3, { defines: { BOXES, ...(part && { PART: 1 }), ...(THICK && { RELIEF: 1 }) } })
-    grounds.set(name, { m, o, all, sizes, part, uniforms })
+      defines = { BOXES, ...(part && { PART: 1 }), ...(THICK && { RELIEF: 1 }) },
+      o = add(scene, sizes[0].g, GROUND, EARTH, uniforms, part ? 2 : 3, { defines }),
+      every = [o]
+    if (notes) {
+      let own = 1
+      while ([...grounds.values()].some((g) => g.uniforms.own.value === own)) own++
+      Object.assign(uniforms, noted, { own: { value: own } })
+      every.push(add(notes, sizes[0].g, GROUND, NOTE, uniforms, part ? 2 : 3, { defines, glslVersion: THREE.GLSL3 }))
+      every.push(add(quick, flat, sheet(own), EARTH, uniforms, 20 - own, { ...once, depthFunc: THREE.LessDepth, defines: { ...defines, NOTED: 1 } }))
+    }
+    grounds.set(name, { m, shapes: every.slice(0, 2), every, all, sizes, part, uniforms })
   }
   function lift(name) {
-    const { m, o, sizes } = grounds.get(name)
+    const { m, every, sizes } = grounds.get(name)
     grounds.delete(name)
-    scene.remove(o)
-    o.material.dispose()
+    for (const o of every) {
+      o.removeFromParent()
+      o.material.dispose()
+    }
     for (const { g } of sizes) g.dispose()
     for (const t of [m.H, m.A]) t.dispose()
   }
@@ -359,11 +419,12 @@ function paint(gl, { boxes, maps, places }, colours) {
   ])
     g.setAttribute(k, new THREE.InstancedBufferAttribute(Float32Array.from(l), n))
   g.instanceCount = which.length
-  const canvas = { value: null }
-  add(gold, flat, 'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', 'uniform sampler2D picture;varying vec2 q;void main(){gl_FragColor=vec4(texture2D(picture,q).rgb,1.);}', { picture: canvas }, 0, still)
+  const canvas = { value: null },
+    steps = { value: false }
+  add(gold, flat, 'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', LAY, { picture: canvas, where: noted.where, steps }, 0, still)
   add(gold, g, GOLD, GLITTER, shimmer, 1, { ...wet, depthTest: false })
   return {
-    ...{ scene, gold, shared, shimmer, picture: canvas },
+    ...{ scene, gold, notes, quick, noted, shared, shimmer, picture: canvas, steps },
     ...{ part, lift, grounds },
     // Finds out which tiles can be seen from there.
     look(cam) {
@@ -373,7 +434,7 @@ function paint(gl, { boxes, maps, places }, colours) {
         ball = new THREE.Sphere(),
         sight = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
       shared.many.value = 0
-      for (const { o, all, sizes, uniforms, part } of grounds.values()) {
+      for (const { every, shapes, all, sizes, uniforms, part } of grounds.values()) {
         const { g, tile, step } = sizes[shared.near.value > 0 || sizes.length === 1 ? 0 : 1]
         let n = 0
         for (const { at, mid, half } of all) {
@@ -383,16 +444,16 @@ function paint(gl, { boxes, maps, places }, colours) {
           if (sight.intersectsSphere(ball)) tile.array.set(at, 4 * n++)
         }
         tile.needsUpdate = true
-        o.geometry = g
-        o.visible = n > 0
+        for (const o of shapes) o.geometry = g
+        for (const o of every) o.visible = n > 0
         g.instanceCount = n
         if (part && n) shared.boxes.value[shared.many.value++].copy(uniforms.part.value)
         uniforms.step_.value = step
       }
     },
     free() {
-      for (const s of [scene, gold])
-        s.traverse((o) => {
+      for (const s of [scene, gold, notes, quick])
+        s && s.traverse((o) => {
           o.geometry?.dispose()
           o.material?.dispose()
         })
@@ -431,6 +492,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     ahead = sample(), // the shaders of the mountains, see relief.js
     { shared, shimmer } = made,
     still = new THREE.WebGLRenderTarget(1, 1, { samples: 4 }), // the picture of the earth that the shimmer is drawn over
+    notes = made.notes && new THREE.WebGLRenderTarget(1, 1, { count: 2, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
+    quick = new THREE.WebGLRenderTarget(1, 1, notes ? { stencilBuffer: true } : { samples: 4 }), // the same while the globe moves
     cam = new THREE.PerspectiveCamera(FOV, 1, 0.01, 12),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     el = make('div', 'earth'),
@@ -442,13 +505,23 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     finger = hand(),
     tips = new Map(),
     range = { far: 5, near: 0.2, first: 0.2 }, // how far the camera stands from what it looks at
-    lately = lastTime()
-  made.picture.value = still.texture
+    lately = lastTime(),
+    HASTE = [[1, LOOKS], ...(LOOKS > 2 ? [[1, 2]] : []), [1, 1], [Math.SQRT2, 1], [2, 1]] // how many dots of the screen one that is painted does for, and at how many spots it looks
+  let haste = 0,
+    pace = 0
+  if (notes) {
+    notes.textures[1].type = THREE.HalfFloatType
+    ;[made.noted.where.value, made.noted.how.value] = notes.textures
+  }
   gl.autoClear = false
   let open = false,
     going = 0,
     last = 0,
     stale = true, // whether the earth has to be painted again
+    renamed = false, // whether only the names have to be put in their places again
+    moving = false,
+    moved = 0, // when it last did
+    rough = false, // whether the picture of the earth is one of those that are made while it moves
     trip = null, // the way to somewhere
     lit = null,
     aimed = null,
@@ -496,7 +569,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   }
   const names = groups.flatMap((g) => (g.lands || []).map(([name, ...at]) => ({ g, o: make('i', 'country', name), p: spot(...at) }))),
     lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), // from the dots to the names that found no room beside them
-    line = document.createElementNS('http://www.w3.org/2000/svg', 'path'),
+    [shade, line] = [0, 1].map(() => document.createElementNS('http://www.w3.org/2000/svg', 'path')), // each has a darker one under it
     every = make('button', 'back every', drawn('menu'), GLOBE.all),
     away = make('button', 'back', drawn('back'), GLOBE.whole),
     hint = make('p', 'hint'),
@@ -508,7 +581,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   every.onclick = () => list()
   for (const o of [lines, ...names.map((c) => c.o)]) o.ariaHidden = 'true'
   lines.classList.add('lines')
-  lines.append(line)
+  lines.append(shade, line)
   el.append(...names.map((c) => c.o), lines, ...stops.map((s) => s.o), hint, whole, away, every)
   stage.append(el)
 
@@ -516,8 +589,11 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     if (lit === s) return
     lit = s
     for (const k of stops) k.o.classList.toggle('lit', k === s)
-    if (s) fill(s.globe) // the map there is on its way before you are
-    stale = true // its name has grown, or is small again
+    if (s) {
+      fill(s.globe) // the map there is on its way before you are
+      s.big = null
+    }
+    renamed = true // its name has grown, or is small again
     el.classList.toggle('over', !!s)
     wake()
   }
@@ -598,7 +674,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   // The card only keeps a few of them. The one that is furthest away goes.
   function land_() {
     const far = (k) => offMap(goal(), shape.boxes[k]),
-      ready = landed.findIndex((l) => (!trip && !finger.down) || far(l.name) === 0)
+      ready = landed.findIndex((l) => !steered() || far(l.name) === 0)
     if (ready < 0) return
     const [{ name, map }] = landed.splice(ready, 1),
       held = [...made.grounds.keys()].filter((k) => k !== 'world').sort((a, b) => far(b) - far(a))
@@ -650,10 +726,10 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     await Promise.all([one(), one()])
     if (fetching === g) fetching = null
   }
-  // Every piece of work for a mountain waits for the next picture, and for the end of the way there, or the globe would not move smoothly.
+  // Every piece of work for a mountain waits for the next picture, and until the globe stands still, or it would not move smoothly.
   const rest = () =>
     new Promise((done) => {
-      const look = () => (trip && down && open ? setTimeout(look, 30) : done())
+      const look = () => (open && (down ? trip : steered()) ? setTimeout(look, 30) : done())
       if (document.hidden) setTimeout(look, 30) // there are no pictures then
       else requestAnimationFrame(() => setTimeout(look))
     })
@@ -831,7 +907,10 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     gl.setPixelRatio(dots(w, h))
     gl.setSize(w, h, false)
     gl.getDrawingBufferSize(shared.res.value)
-    sharpen(shared.coarse.value)
+    still.setSize(shared.res.value.x, shared.res.value.y)
+    sharpen()
+    page.w = w
+    page.h = h
     cam.aspect = w / h
     // The whole globe fits on the screen, and a little less of it is there at first. A region goes from one side to the other.
     range.far = Math.hypot(1, foc / (small * 0.43))
@@ -866,32 +945,38 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     stale = true
   }
   let corners = null // where the buttons are, which no name may cover
-  function sharpen(coarse) {
-    shared.coarse.value = coarse
-    still.setSize(Math.round(shared.res.value.x / coarse), Math.round(shared.res.value.y / coarse))
+  const page = { w: 1, h: 1 } // how big it is. To ask the browser in between makes it work out where all of the names are.
+  function sharpen() {
+    const [coarse] = HASTE[haste],
+      { x, y } = shared.res.value
+    for (const t of [quick, notes]) t && t.setSize(Math.round(x / coarse), Math.round(y / coarse))
     stale = true
   }
   // A computer that cannot keep up looks less closely while the globe turns, then it paints fewer dots, and all of it is as fine as it can be
-  // again once the globe stands still.
-  const HASTE = [[1, LOOKS], [1, 1], [Math.SQRT2, 1], [2, 1]]
-  let haste = 0,
-    pace = 0
+  // again once the globe stands still. How fast it should be hangs on the screen. One picture that comes late, as when a map lands, does not count.
+  const beats = []
+  let beat = 1000 / 60, // milliseconds from one picture of the screen to the next
+    heard = 0
+  function listen(now) {
+    const took = now - heard
+    heard = now
+    if (took < 3 || took > 40) return
+    beats.push(took)
+    if (beats.length < 15) return
+    beat = clamp(beats.sort((a, b) => a - b)[7], 4, 1000 / 60)
+    beats.length = 0
+  }
   function keepUp(took, moves) {
     if (!moves) pace = 0
     else {
-      if (took < 200) pace = pace ? mix(pace, took, 0.12) : 16
-      if (pace > 21 && haste < HASTE.length - 1) {
+      const due = Math.max(beat, SMOOTH)
+      pace = pace ? mix(pace, Math.min(took, due * 3), 0.08) : due
+      if (pace > clamp(due * 1.4, 10, 21) && haste < HASTE.length - 1) {
         haste++
-        pace = 16
+        pace = due
+        sharpen()
       }
     }
-    // On the way down to a mountain nobody can count them.
-    const [coarse, looks] = HASTE[moves ? Math.max(haste, down ? 2 : 0) : 0]
-    if (shared.looks.value !== looks) {
-      shared.looks.value = looks
-      stale = true
-    }
-    if (shared.coarse.value !== coarse) sharpen(coarse)
   }
   const target = new THREE.Vector3(),
     out = new THREE.Vector3(),
@@ -940,16 +1025,34 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     return each
   }
   let grain = 0.001
+  function paintEarth(fast) {
+    const to = fast ? quick : still
+    rough = fast
+    shared.coarse.value = fast ? HASTE[haste][0] : 1
+    // On the way down to a mountain nobody can count the spots that it looks at.
+    shared.looks.value = fast ? (down ? 1 : HASTE[haste][1]) : LOOKS
+    if (fast && notes) {
+      gl.setRenderTarget(notes)
+      const alpha = gl.getClearAlpha()
+      gl.setClearAlpha(0) // where no ground is noted there is the sky
+      gl.clear()
+      gl.setClearAlpha(alpha)
+      gl.render(made.notes, cam)
+    }
+    gl.setRenderTarget(to)
+    gl.clear()
+    gl.render(fast && notes ? made.quick : made.scene, cam)
+    gl.setRenderTarget(null)
+    made.picture.value = to.texture
+    made.steps.value = fast && !!notes
+  }
   function draw() {
     if (stale) {
       grain = place()
-      gl.setRenderTarget(still)
-      gl.clear()
-      gl.render(made.scene, cam)
-      gl.setRenderTarget(null)
-      stale = false
-      name()
+      paintEarth(moving)
     }
+    if (stale || renamed) name()
+    stale = renamed = false
     gl.clear()
     gl.render(made.gold, cam)
   }
@@ -960,11 +1063,12 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     point.fromArray(s.p).multiplyScalar(1 + high)
     const facing = point.dot(target.copy(cam.position).sub(point).normalize())
     point.project(cam)
-    return [(point.x * 0.5 + 0.5) * el.clientWidth, (0.5 - point.y * 0.5) * el.clientHeight, facing]
+    return [(point.x * 0.5 + 0.5) * page.w, (0.5 - point.y * 0.5) * page.h, facing]
   }
-  // Moves something to a spot of the page, but only if it was not there.
+  // Moves something to a spot of the page, but only if it was not there. Letters are only sharp on whole pixels, and only move smoothly between them.
   const move = (s, x, y) => {
-    const to = `translate(${Math.round(x * 4) / 4}px,${Math.round(y * 4) / 4}px)`
+    const k = moving ? 4 : devicePixelRatio,
+      to = `translate(${Math.round(x * k) / k}px,${Math.round(y * k) / k}px)`
     if (s.at !== to) s.o.style.transform = s.at = to
   }
   function name() {
@@ -972,8 +1076,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     here = nearTo()
     reachable()
     fill()
-    const w = el.clientWidth,
-      h = el.clientHeight,
+    const { w, h } = page,
       screen = [8, 8, w - 8, h - 8]
     corners ||= [away, whole, every].filter((o) => !o.hidden).map((o) => [o.offsetLeft - 6, o.offsetTop - 6, o.offsetLeft + o.offsetWidth + 6, o.offsetTop + o.offsetHeight + 6])
     const mine = []
@@ -1003,12 +1106,12 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
         by = gap(s),
         b = [box[0] + by, box[1] + by, box[2] - by, box[3] - by]
       s.spot = spot
-      if (s === lit) move(s, ...grow(s, b, s.o.offsetWidth, s.o.offsetHeight, screen))
+      if (s === lit) move(s, ...grow(s, b, ...(s.big ||= [s.o.offsetWidth, s.o.offsetHeight]), screen))
       else move(s, b[0], b[1])
       if (line) path += `M${s.x.toFixed(1)} ${s.y.toFixed(1)}L${touch(s.x, s.y, b).map((v) => v.toFixed(1)).join(' ')}`
       found[i].box = b
     })
-    if (line.at !== path) line.setAttribute('d', (line.at = path))
+    if (line.at !== path) for (const l of [shade, line]) l.setAttribute('d', (line.at = path))
     // The names of the countries give way to all of this.
     for (const c of names) {
       if ((c.o.hidden = c.g !== here)) continue
@@ -1042,7 +1145,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
 
   // Gives the focus to the place that is nearest to the middle of the screen, so that a pad only has to turn the globe to choose one.
   function aim() {
-    const off = (s) => Math.hypot(s.x - el.clientWidth / 2, s.y - el.clientHeight / 2) - (s === lit ? 12 : 0), // it does not go to and fro between two
+    const off = (s) => Math.hypot(s.x - page.w / 2, s.y - page.h / 2) - (s === lit ? 12 : 0), // it does not go to and fro between two
       s = stops.filter((s) => s.seen).sort((a, b) => off(a) - off(b))[0]
     if (!s || document.activeElement === s.o) return
     aims = true
@@ -1056,12 +1159,18 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     const p = spot(view.lon, view.lat)
     return Math.max(...stops.map((s) => mix(s.in ? s.in.view.z + CLOSER : CLOSEST, 0.52, ss(0.09, 0.2, Math.acos(clamp(dot(p, s.p), -1, 1))))))
   }
+  // Whether somebody has a hand on the globe, or it still goes on by itself.
+  const steered = () => !!(trip || finger.dragging || pinch || aiming || push.x || push.y || push.in || roams.x || roams.y || keys.size || spin.lon || spin.lat)
   function frame(now) {
     going = 0
     if (!open || cover) return
-    const moves = trip || finger.down || pinch || aiming || push.x || push.y || push.in || roams.x || roams.y || keys.size || spin.lon || spin.lat || stale || landed.length
+    listen(now)
+    const moves = steered() || finger.down || stale || landed.length > 0
     // The shimmer is slow, so it does not need every picture that the screen could show.
-    if (now - last < (moves ? SMOOTH : SHIMMER - 2)) return wake()
+    if (now - last < (moves || renamed ? SMOOTH : SHIMMER - 2)) return wake()
+    moving = moves
+    if (moves) moved = now
+    else if (rough && now - moved > REST) stale = true
     keepUp(now - last, moves)
     const dt = Math.min((now - last) / 1000, 0.05)
     last = now
@@ -1071,7 +1180,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       const { there } = uniforms
       if (there.value === 1) continue
       there.value = Math.min(1, there.value + dt / 0.5)
-      stale = busy = true
+      stale = busy = moving = true
+      moved = now
     }
     if (trip) {
       trip.t = Math.min(1, trip.t + dt / trip.long)
@@ -1128,7 +1238,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       }
     }
     // Whoever has asked for less motion has gold that lies still, and then nothing has to be drawn at all.
-    if (!calm.matches || busy || trip || moves) wake()
+    if (!calm.matches || busy || trip || moves || rough) wake()
   }
   function wake() {
     if (going || !open) return
@@ -1306,9 +1416,17 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   size()
   view.z = range.first
   place()
-  await Promise.all([made.scene, made.gold, ahead.scene].map((s) => gl.compileAsync(s, cam)))
+  await Promise.all(
+    [[made.scene, still], [made.gold], [ahead.scene], ...(notes ? [[made.notes, notes], [made.quick, quick]] : [])].map(([s, to = null]) => {
+      gl.setRenderTarget(to) // a shader for the screen is another one than that for a picture
+      return gl.compileAsync(s, cam)
+    }),
+  )
+  gl.setRenderTarget(null)
   // A graphics card only finishes a shader when something is drawn with it, so everything is drawn once while the title is still in front of it.
   gl.render(ahead.scene, cam)
+  paintEarth(true)
+  stale = true
   draw()
   return {
     picked: pick,
@@ -1353,7 +1471,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       listed?.end()
       made.free()
       ahead.free()
-      still.dispose()
+      for (const t of [still, quick, notes]) t && t.dispose()
       gl.dispose()
       gl.forceContextLoss()
     },
@@ -1369,12 +1487,15 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       return mountain
     },
     get steady() {
-      return !trip && !stale && !landed.length && !asked.size
+      return !trip && !stale && !rough && !landed.length && !asked.size
     },
     // Ends the way that the globe is on, without the pictures in between.
     finish() {
       if (trip) trip.t = 1
       frame(last + 1000)
+      moving = false
+      stale = true
+      draw()
     },
   }
 }

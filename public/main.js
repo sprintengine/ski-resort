@@ -2468,7 +2468,8 @@ addEventListener('blur', letGo)
 // The map of the mountain. Any place on it can be chosen, and you wait where you are until it is closed. A lift goes on, and so does
 // the day.
 let map = null,
-  dropping = false // whether it is there to choose where the helicopter goes
+  dropping = false, // whether it is there to choose where the helicopter goes
+  chart = null // what is ready for it, see `keep` in model.js. A phone has no room for that
 const credit = $('#model small').textContent // the page lets go of the model once play begins
 // The same model for the helicopter. All of it can be seen, whatever has been found, and it can be put down anywhere.
 function dropMap() {
@@ -2488,6 +2489,7 @@ function toggleMap() {
     last = performance.now()
     // A phone has no room for two mountains for longer than it must.
     if (hand) model?.free()
+    else model?.hide()
     setTimeout(() => {
       el.remove()
       if (!hand) model?.free()
@@ -2502,6 +2504,7 @@ function toggleMap() {
     stage = document.createElement('div'),
     row = document.createElement('p'),
     drop = dropping,
+    card = chart?.card,
     mine = (map = { el, model: null, covers: false })
   mine.shut = pad.screen({
     stops: () => [...(drop && !trip.el.hidden ? [trip.button, trip.other] : []), ...row.children],
@@ -2513,7 +2516,7 @@ function toggleMap() {
   })
   el.id = 'map'
   stage.className = 'model'
-  stage.append(document.createElement('canvas'), Object.assign(document.createElement('small'), { textContent: credit }))
+  stage.append(card?.canvas || document.createElement('canvas'), Object.assign(document.createElement('small'), { textContent: credit }))
   const trip = tripCard({
     go: goTo,
     ...(drop && { fly: flyTo }),
@@ -2556,7 +2559,9 @@ function toggleMap() {
     )
   } else if (!free()) el.append(trek.title())
   if (!drop) $('#icons').classList.remove('new')
-  el.append(row, stage, trip.el) // the Tab key comes to the buttons first, and then to the places
+  const coming = Object.assign(document.createElement('div'), { className: 'coming', textContent: MAP.coming })
+  coming.setAttribute('role', 'status')
+  el.append(row, stage, coming, trip.el) // the Tab key comes to the buttons first, and then to the places
   document.body.append(el)
   row.firstChild.focus({ preventScroll: true }) // or a key would still press whatever had the focus behind the map
   el.offsetWidth // so that it fades in
@@ -2571,6 +2576,8 @@ function toggleMap() {
     .then((m) =>
       m.model(stage, {
         only: area().id,
+        ...(card && { gl: card.gl, shape: chart.shape }),
+        over: () => map !== mine,
         you: () => ({ x: here().x, z: here().z, yaw: me.yaw }),
         places: drop ? tops : [...spots, ...beyond],
         ...(drop && { drop: dropAt, begin: tops.reduce((a, b) => (Math.hypot(b.x - here().x, b.z - here().z) < Math.hypot(a.x - here().x, a.z - here().z) ? b : a)) }),
@@ -2592,6 +2599,7 @@ function toggleMap() {
       if (map !== mine) return model.free()
       mine.model = model
       model.show()
+      coming.remove()
       stage.style.opacity = 1
       if (drop) trip.button.focus({ preventScroll: true })
     })
@@ -4255,6 +4263,11 @@ export const ready = (async () => {
   } else await paint.develop(gl, rest)
   // What has been put there meanwhile needs shaders too, and those that come later are made out of sight.
   await gl.compileAsync(scene, cam)
+  // The map comes before whatever else needs shaders from now on.
+  if (!hand && !TEST)
+    import('./model.js')
+      .then((m) => (chart = m.keep(area().id)))
+      .catch((e) => console.warn(e.message)) // then it is made when it is opened
   paint.ripen(gl, scene, cam)
   loaded(0.95)
 })()
