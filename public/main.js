@@ -61,7 +61,7 @@ import { banked, clatter, click, hear, level, scream, silent, startSound, thud, 
 import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
-import { keyed, lean, row, stays, steer, stickTo, thumbs, thumbTo, tip as caption } from './touch.js'
+import { keyed, lean, row, sided, stays, steer, stickTo, thumbs, thumbTo, tip as caption } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { sign, signed } from './buttons.js'
 import { finished, PRIMER, wanted } from './lessons.js'
@@ -2307,9 +2307,14 @@ const sideways = () =>
 // view has come round since, without what the player turned it, and `side` is which key that is.
 const swung = { by: 0, side: 0 }
 // The stick of a pad on the test slope, where one of the styles points it like a thumb does.
+const pushed = { side: 0, cam: 0, back: false }
 function byPad() {
-  if (!bed?.points || me.air) return pad
+  if (me.air || walks(me)) {
+    pushed.side = 0
+    return pad
+  }
   if (droning()) cam.getWorldDirection(gazes)
+  if (!bed?.points) return { ...sided(pushed, pad.turn, gaze(), leads(me)), forward: pad.forward, back: pad.back, x: pad.x, y: pad.y, sprint: pad.sprint }
   return { ...stickTo(pad, gaze(), leads(me)), x: pad.x, y: pad.y, sprint: pad.sprint }
 }
 // The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have

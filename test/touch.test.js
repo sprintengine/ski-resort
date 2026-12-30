@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newSkier, step } from '../public/ski.js'
-import { lean, stays, steer, thumbTo } from '../public/touch.js'
+import { newSkier, step, TURNS } from '../public/ski.js'
+import { sided, lean, stays, steer, thumbTo } from '../public/touch.js'
 
 const nothing = { turn: 0, forward: false, back: false }
 test('a thumb that rests on the middle of the stick asks for nothing', () => assert.deepEqual(steer(0.1, -0.1), nothing))
@@ -42,6 +42,21 @@ test('a thumb that points up the hill brings them right round, and they go up', 
       for (let i = 0; i < 960; i++) step(me, { tuck: false, ...thumbTo(0, -1, Math.PI, me.yaw) }, world, 1 / 120)
       assert.ok(Math.cos(me.yaw) < -0.6 && me.v.z < -0.2, `${kind} ${fall}: ${me.yaw} ${me.v.z}`)
     }
+})
+test('left on a stick is the left of the screen as well once they come towards the camera, and never brings them round to the right', () => {
+  const l = Math.hypot(1, 0.2),
+    world = { height: (x, z) => -z * 0.2, normal: () => [0, 1 / l, 0.2 / l], piste: () => 1, wall: () => null }
+  for (const side of [1, -1])
+    for (const from of [0, 1.6, 1.9, 2.2, 2.6, 3.1, -2.9, -2.4])
+      for (const speed of [0, 8])
+        for (const forward of [false, true]) {
+          const me = Object.assign(newSkier(0, 0, world), { yaw: from * side, feel: TURNS }),
+            at = { side: 0 }
+          me.v.set(Math.sin(me.yaw) * speed, 0, Math.cos(me.yaw) * speed)
+          for (let i = 0; i < 600; i++) step(me, { tuck: false, forward, ...sided(at, side, 0, me.yaw) }, world, 1 / 120)
+          assert.ok(Math.sin(me.yaw) * side > -0.1, `${side} ${from} ${speed} ${forward}: ${me.yaw}`)
+          if (Math.abs(from) > 2.3) assert.ok(Math.sin(me.yaw) * side > 0.95, `and from there it is straight across the screen: ${side} ${from} ${me.yaw}`)
+        }
 })
 test('a tap of a key is a small push, and a key that is held goes all the way', () => {
   const at = { x: 0, y: 0 }
