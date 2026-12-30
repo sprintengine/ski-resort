@@ -195,7 +195,11 @@ const FLICK = 0.33 // how many seconds the tails take to swing round
 //   lead     how far the skis point ahead of the way that you go, in radians, `bite` how many times as hard the snow pushes, and `drag` how
 //            hard it brakes
 export const TIGHT = { first: 0.12, last: 0.5, lead: 0.5, bite: 1.9, drag: 5 }
-// `me.feel` is another way for the skis to answer, which only the test slope gives anybody, see feels.js. Without one nothing here is different.
+// `me.feel` is how skis answer the player: the turn that holding the stick makes, and the one that a brake makes of it. Without one, as on a board and
+// a sledge, holding it is a skid. TURNS is what everybody skis with. It imitates what players write about Lonely Mountains: Snow Riders, and is not a copy
+// of it. feels.js says what each number means, and has others to try on the test slope.
+export const WHIP = { lead: 1.1, rate: 7, snap: 18, bite: 2.5, keep: 0.65, drag: 2.5, last: 0.8, first: 0 }
+export const TURNS = { turn: { lead: 0.36, rate: 2.6, snap: 9, bite: 0.9, keep: 0.8, curve: 1 }, brake: WHIP, crouch: 0.5, push: 0.8, wide: 1, plough: 1.5 }
 const HELM = 4.5 // metres a second, below which skis are swung round as ever
 export const SHARP = { reach: 1.3, across: 1.45, bite: 2.4, last: 1 }
 
@@ -539,6 +543,8 @@ export const POWDER = {
   wind: 0.75, // how much more than the air the snow that flies up holds them back at speed
   push: 10.2, // how hard the snow pushes back in a turn, in metres a second every second. A groomed run gives 12
   swing: [3.2, 7], // how soon the skis follow the feet: pressed down in the snow, and light. On a groomed run it is 9
+  own: 0.4, // how much of the turn stays like that for a skier who has a `feel`
+  heavy: 0.4, // and how much slower that begins and goes round here than on a run
   hold: 0.12, // how much of a skid is left of one on a run. There is no hard snow under the skis for them to slide on
 }
 // Slush: how much of the weight it takes to pull through it, how much less an edge finds to push on, and how much longer a turn takes to begin.
@@ -612,7 +618,7 @@ export function step(me, input, world, dt, tell = () => {}) {
   if (!input.back || (!me.air && me.time - me.landed > HUSH)) me.dive = 0
   const { turn, forward, tuck } = input,
     back = input.back && !(me.dive > 0.2 || (me.air && me.dive)),
-    feel = k.flicks ? me.feel : null,
+    feel = (me.kind || 'ski') === 'ski' ? me.feel : null,
     tight = feel?.brake || TIGHT
   const { p, v, since } = me
   since.side = Math.abs(turn) > 0.2 ? since.side + dt : 0
@@ -1112,9 +1118,12 @@ export function step(me, input, world, dt, tell = () => {}) {
     const soft = me.deep * (1 - slow),
       eased = light(me),
       float = carried(me),
+      // A feel swings the skis round by hand. Deep snow lets nobody do that at once: they lean into a round turn there, which a feel only hurries on.
+      own = helm ? (me.tight ? 0 : POWDER.own * soft) : 1,
+      heavy = mix(1, POWDER.heavy, soft),
       plain = RIDE[me.kind || 'ski'] // off the runs it counts how wide a pair of skis is, and not how it is cut for a run
-    const want =
-      stop || me.flick ? 1 : me.tight ? 0.3 : helm ? 0.25 * a : Math.min(mix(k.skid, Math.max(k.skid, 0.8), slow), Math.max(smooth(0.5, 0.9, a), me.over)) * mix(1, POWDER.hold, soft)
+    const skids = Math.min(mix(k.skid, Math.max(k.skid, 0.8), slow), Math.max(smooth(0.5, 0.9, a), me.over)) * mix(1, POWDER.hold, soft),
+      want = stop || me.flick ? 1 : me.tight ? 0.3 : mix(0.25 * a, skids, own)
     me.slide += (want - me.slide) * ease(want > me.slide ? 7 : 4.5, dt)
     me.edge += (dir * Math.min(1, a / 0.45) * (1 - want) - me.edge) * ease(mix(k.bite * (dir * me.edge < 0 ? k.cross : 1), plain.bite * (dir * me.edge < 0 ? plain.cross : 1) * float ** 0.6, me.deep) * (1 - SLUSH.slow * wet), dt)
 
@@ -1138,14 +1147,15 @@ export function step(me, input, world, dt, tell = () => {}) {
     const gap = input.face !== undefined && forward && !dir && !me.flick && !me.halt ? wrap(input.face - me.yaw) : 0,
       faced = clamp(gap * 4, -3, 3) * (1 - smooth(5, 9, speed)),
       lined = smooth(-0.2, 0.7, Math.cos(gap))
-    if (!helm) me.spin += (arc * (1 - want) + swung * mix(1, 0.4, soft) + faced - me.spin) * ease(mix(want ? 7 : 9, mix(...POWDER.swing, clamp(0.4 + eased, 0, 1)) * float ** 0.3, soft) * (1 - SLUSH.slow * wet), dt)
+    if (own) me.spin += own * (arc * (1 - want) + swung * mix(1, 0.4, soft) + faced - me.spin) * ease(mix(want ? 7 : 9, mix(...POWDER.swing, clamp(0.4 + eased, 0, 1)) * float ** 0.3, soft) * (1 - SLUSH.slow * wet), dt)
     const was = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     if (me.flick) {
       swings(dt)
     } else if (helm) {
       const ahead = wrap(me.yaw - heading) * dir,
-        lead = helm.lead * wants * mix(1, 0.6, soft)
-      me.spin += (dir * clamp((lead - ahead) * 7, 0, helm.rate) * roundTo(me.yaw, dir, Math.max(0, me.spin * dir) / helm.snap) - me.spin) * ease(helm.snap, dt)
+        lead = helm.lead * wants * mix(1, 0.6, soft),
+        snap = helm.snap * heavy
+      me.spin += (1 - own) * (dir * clamp((lead - ahead) * 7, 0, helm.rate * heavy) * roundTo(me.yaw, dir, Math.max(0, me.spin * dir) / snap) - me.spin) * ease(snap, dt)
     } else if (me.tight) {
       const ahead = wrap(me.yaw - heading) * dir
       me.spin += (dir * clamp((TIGHT.lead - ahead) * 7, 0, 3.2) * (steep < 0.8 ? 1 : 1 - smooth(1.2, 1.6, fall)) - me.spin) * ease(12, dt)
@@ -1194,7 +1204,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       // Sideways, whatever holds them back does so across the skis.
       firm = k.slips && me.slips !== 'stop' ? k.brake[1] * mix(0.12, 0.6, smooth(0.1, 1.1, since.back)) : k.brake[1],
       bites = grip * (me.sharp && !me.flick ? SHARP.bite : helm ? helm.bite * mix(0.35, 1, wants) : me.tight ? TIGHT.bite : 0),
-      hold = (stop ? firm + steep : helm ? bites : Math.max(bites, mix(grip, loose, me.slide))) * (1 - 0.7 * me.light) * (1 - gone) * loosely
+      hold = (stop ? firm + steep : mix(bites, Math.max(helm ? 0 : bites, mix(grip, loose, me.slide)), own)) * (1 - 0.7 * me.light) * (1 - gone) * loosely
     me.side = lat.length()
     me.drift = me.side * Math.sign(lat.x * Math.cos(me.yaw) - lat.z * Math.sin(me.yaw))
     const lost = Math.min(me.side, hold * dt)

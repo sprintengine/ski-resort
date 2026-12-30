@@ -611,6 +611,7 @@ export const LESSONS = {
     pad: 'Push {lsSide} <b>a little</b> to make smooth turns.',
     touch: 'Push a little to <b>each side</b> to turn.',
   },
+  turn: { keys: '<b>Hold</b> longer to turn right round.', stick: 'Push <b>further</b> to turn right round.', pad: 'Push {lsSide} <b>further</b> to turn right round.', touch: 'Push <b>all the way to the side</b> to turn hard.' },
   skid: { keys: '<b>Hold</b> longer to turn harder and skid.', stick: 'Push <b>further</b> to turn harder and skid.', pad: 'Push {lsSide} <b>further</b> to turn harder and skid.', touch: 'Push <b>all the way to the side</b> to turn hard.' },
   skidSledge: { keys: '<b>Hold</b> longer to turn harder.', stick: 'Push <b>further</b> to turn harder.', pad: 'Push {lsSide} <b>further</b> to turn harder.' },
   flick: { keys: 'Tap <b>twice</b> quickly to make a quick turn.', stick: 'Push <b>twice</b> quickly to make a quick turn.', pad: 'Press {b} to make a quick turn.' },

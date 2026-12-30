@@ -52,10 +52,10 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | --- | --- |
 | Carve on your edges | tap A or D |
 | Make a long carve | hold W, and turn with A or D |
-| Skid | keep holding A or D |
+| Turn right round, until you go across the hill | keep holding A or D |
 | Flick the tails round to one side | tap A or D twice |
 | Turn very sharply, also among moguls | tap A or D three times |
-| Make a turn tighter, and lose a little speed | hold S for a moment while you turn |
+| Whip the skis round in a tight turn, and lose a little speed | hold S for a moment while you turn |
 | Slow down in a snowplough, and go backwards once you stand | hold S |
 | Stop hard, sideways | hold S and turn, hold S for longer in a turn, or tap S twice |
 | Push with your poles, kick off from your skis, or climb | hold W when you are slow |
@@ -206,9 +206,8 @@ the sketchbook has a stamp for some of them. One job on each mountain earns you 
 helmet. When you ski alone, Ida and Lotti let you wait by the stove for the first light or the last. Your friends see your hat, but not what
 you carry, nor Tim.
 
-Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
-of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
-you were going. When you are slow, you lean forward and swing the tails round. Groomed
+Turning moves only your skis, and the snow does the rest. Hold a key and you curve round until you go across the hill, but you need room, and more
+of it the faster you go. For a tight bend, brake for a moment while you turn, and the skis whip round. In a crouch you go faster and turn less. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Beside them the snow is deep. Stand still and you sink in to your thighs. As you pick up speed you come up and glide
 on top, and every turn presses you down into the snow and throws you up out of it again, so swing from side to side and let it carry you. Hold the key for a
 rounder turn, which does not skid there. A jump goes highest on the way up. It is slower than a run, and the snow flies. There are cliffs out there, and deer.
@@ -360,7 +359,7 @@ The keys are the same for all three, but they do not do the same:
 | | Skis | Snowboard | Sledge |
 | --- | --- | --- | --- |
 | Turning | quick from edge to edge | a little wider, and slower over to the other edge | wide, with a foot in the snow |
-| Holding a turn | skids | skids | slides a little, but never goes across the hill |
+| Holding a turn | curves round until you go across the hill | skids | slides a little, but never goes across the hill |
 | S | a snowplough | goes across the hill and slides down on its edge, over the heels unless you steer | both heels in the snow |
 | Twice to one side | flicks the tails round | flicks the board round | nothing |
 | W when slow | poles and kicks | one foot out, as on a scooter | the feet |
@@ -535,11 +534,11 @@ npm start
 
 and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** starts again from the top. On a touch screen both are buttons.
 
-- **Controls**: how the skis answer you. The first style is the game as it is, two are quicker ones of our own, four imitate what people write about
+- **Controls**: how the skis answer you. The third style is the one that the live game has, and the panel begins with it. The first is how the game was before, two are quicker ones of our own, four imitate what people write about
   Snow Riders, SSX, Steep and Grand Mountain Adventure. They are not copies, because nobody outside those studios knows the numbers. With the last one the
   stick of a game pad points where to go on the screen, as a thumb and the keys always do, and not to your own left or right. **1** to **8** choose one while you ski. On a game
   pad a touch of L1 (LB) is the next one, and holding it starts again from the top. A slider makes the turns sharper or softer, and **Last turn, 45°** is how long it took from
-  when you pushed the stick until you went 45° further round. The styles are in `public/feels.js`, and `me.feel` in `public/ski.js` is what they change.
+  when you pushed the stick until you went 45° further round. The styles are in `public/feels.js`, the live one is `TURNS` in `public/ski.js`, and `me.feel` there is what they change. They are only for skis.
 - **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.
 - **Snow**: groomed, deep, slush, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or
   a number that is added there appears in the panel by itself. Give it a name in `TEST` of `public/testbed.js`.

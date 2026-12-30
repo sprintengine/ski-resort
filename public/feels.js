@@ -1,5 +1,5 @@
-// Ways for the skis to answer the controls, to try one against another on the test slope. They stay off the public site, like the slope itself: a
-// skier without a `feel` skis as ever, and only the test slope and tools/turns.js give them one. `step` in ski.js reads it.
+// Ways for the skis to answer the controls, to try one against another on the test slope. They stay off the public site, like the slope itself.
+// The one that the game has is TURNS in ski.js, where `step` reads it, and LIVE is its name here. Only skis have one, and not a board or a sledge.
 //
 // Nobody outside those studios knows the numbers of another game. What is named after one is our imitation of what reviews, guides and players say
 // about it, and `from` says what that was. It is not a copy, and nobody has measured the real thing.
@@ -8,24 +8,26 @@
 //   turn    what holding the stick does, at more than a walk. Without it, it is a carve when held half way and a skid when held right over
 //     lead    how far the skis point ahead of the way that you go, in radians, with the stick right over
 //     rate    how fast they get there at most, in radians a second, and `snap` how suddenly that begins
-//     bite    how many times as hard as today the snow pushes you round
-//     keep    how much of the speed that this takes comes back along the skis. Today it is 0.65
+//     bite    how many times as hard as without a feel the snow pushes you round
+//     keep    how much of the speed that this takes comes back along the skis. Without a feel it is 0.65
 //     curve   more than 1 makes a small push of the stick gentler. A full one stays the same
 //   brake   what a brake in the middle of a turn does, with the same names. `drag` is how hard it slows you down, `last` how many seconds of it are not
 //           yet a stop, and `first` how long you have to be turning before it
 //   crouch  how much of the turning is left in a crouch
 //   push    how much harder leaning forward drives you, in metres a second every second, and `wide` how much of the turning is left then
 //   plough  how many times as hard the brake works straight on
-const SOONER = { lead: 0.55, rate: 3.6, snap: 12, bite: 1.3, keep: 0.8, curve: 1.2 },
-  WHIP = { lead: 1.1, rate: 7, snap: 18, bite: 2.5, keep: 0.65, drag: 2.5, last: 0.8, first: 0 }
+import { TURNS, WHIP } from './ski.js'
+
+export const LIVE = 'riders'
+const SOONER = { lead: 0.55, rate: 3.6, snap: 12, bite: 1.3, keep: 0.8, curve: 1.2 }
 export const FEELS = {
-  now: { name: 'Ours today', says: 'Half a push carves, a full one skids.', ride: null },
+  now: { name: 'Ours before', says: 'Half a push carves, a full one skids.', ride: null },
   sooner: { name: 'Quicker stick', says: 'Hold the stick and you go that way at once.', ride: { turn: SOONER } },
   riders: {
     name: 'Snow Riders style',
     says: 'Wide turns, until a dab of the brake whips the skis round.',
     from: 'Players and reviews: brake and steer together for tight bends, crouching goes faster and turns less, the right trigger speeds you up.',
-    ride: { turn: { lead: 0.36, rate: 2.6, snap: 9, bite: 0.9, keep: 0.8, curve: 1 }, brake: WHIP, crouch: 0.5, push: 0.8, wide: 1, plough: 1.5 },
+    ride: TURNS,
   },
   both: { name: 'Quicker stick + brake whip', says: 'Hold to turn at once, and dab the brake to whip round.', ride: { turn: SOONER, brake: WHIP } },
   ssx: {

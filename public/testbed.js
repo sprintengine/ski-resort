@@ -3,7 +3,7 @@
 // so that a link brings somebody else to the same hill. slope.js makes the ground and slopemaker.js is its worker. main.js calls this.
 import { until } from './clock.js'
 import { SNOW } from './conditions.js'
-import { FEELS, stronger } from './feels.js'
+import { FEELS, LIVE, stronger } from './feels.js'
 import { leads } from './ski.js'
 import { apart, BEGIN, BUMPS, degrees, levels, LIMITS, RUNS, SHAPES, START as TOP, SURFACES, surfaceAt, tidy } from './slope.js'
 import { fill } from './text.js'
@@ -28,7 +28,8 @@ export const TEST = {
   feel: 'Controls',
   style: 'Style',
   turning: 'Sharpness of turns',
-  likeUs: 'This is how the live game skis, so it cannot be made sharper here.',
+  live: 'This is how the live game skis.',
+  before: 'This is how the game was before, so it cannot be made sharper here.',
   imitation: 'Our imitation, from what people write about it. Nobody has measured the real game.',
 
   hill: 'Slope',
@@ -100,7 +101,7 @@ function read(asked) {
     set: tidy(Object.fromEntries(asked)),
     snow: Object.fromEntries(KINDS.map((k) => [k, number(k, 0, 100, 0) / 100])),
     speed: number('speed', 0, FASTEST, 0),
-    feel: STYLES.includes(asked.get('feel')) ? asked.get('feel') : STYLES[0],
+    feel: STYLES.includes(asked.get('feel')) ? asked.get('feel') : LIVE,
     sharp: number('sharp', ...SHARPER, 100),
     hour: number('hour', ...HOURS, 9.5),
   }
@@ -111,7 +112,7 @@ function write({ set, snow, speed, hour, feel, sharp }) {
   for (const k in BEGIN) put(k, set[k], BEGIN[k])
   for (const k of KINDS) put(k, round(snow[k] * 100), 0)
   put('speed', speed, 0)
-  put('feel', feel, STYLES[0])
+  put('feel', feel, LIVE)
   put('sharp', sharp, 100)
   put('hour', hour, 9.5)
   history.replaceState(history.state, '', url)
@@ -194,7 +195,7 @@ export async function testbed() {
         const { name, says, from, ride } = FEELS[now.feel]
         me.feel = stronger(ride, now.sharp / 100)
         feeling.textContent = `${STYLES.indexOf(now.feel) + 1}. ${name}`
-        about.textContent = [says, from && TEST.imitation, !ride && TEST.likeUs].filter(Boolean).join(' ')
+        about.textContent = [says, now.feel === LIVE && TEST.live, from && TEST.imitation, !ride && TEST.before].filter(Boolean).join(' ')
         sharp.hidden = !ride
         styles.show(now.feel)
         numbers.turned.textContent = '–'

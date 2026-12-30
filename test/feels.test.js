@@ -1,22 +1,23 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { FEELS, stronger } from '../public/feels.js'
+import { FEELS, LIVE, stronger } from '../public/feels.js'
 import { choose } from '../public/areas.js'
 import { SNOW } from '../public/conditions.js'
-import { newSkier, step } from '../public/ski.js'
+import { newSkier, step, TURNS } from '../public/ski.js'
 import { keyed, stickTo, steer } from '../public/touch.js'
 import { open } from '../public/world.js'
 import { goes, measure, plain, ride } from '../tools/turns.js'
 
 const at50 = Object.fromEntries(Object.keys(FEELS).map((f) => [f, measure(f, { speeds: [50] })[0]]))
-test('the first one is the game as it is, which gives nobody another feel', () => {
+test('the first one is the game as it was, and the live one is what the game gives every skier', () => {
   assert.equal(Object.keys(FEELS)[0], 'now')
   assert.equal(FEELS.now.ride, null)
-  assert.equal(newSkier(0, 0, plain()).feel, undefined)
+  assert.equal(FEELS[LIVE].ride, TURNS)
+  assert.match(readFileSync(new URL('../public/main.js', import.meta.url), 'utf8'), /newSkier\(start\.x, [^\n]*feel: TURNS/)
   for (const file of ['ski.js', 'main.js']) assert.ok(!readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8').includes("from './feels.js'"), `${file} is public and must not need it`)
 })
-test('every other one turns sooner than today when the stick is held, and loses less speed', () => {
+test('every other one turns sooner than before when the stick is held, and loses less speed', () => {
   for (const [f, { hold, swap }] of Object.entries(at50)) {
     if (f === 'now') continue
     assert.ok(hold.skier < at50.now.hold.skier / 2, `${f}: ${hold.skier}`)
@@ -41,6 +42,33 @@ test('whoever goes on holding ends up across the hill, on either side, and nobod
         assert.equal(me.fell, '')
         assert.ok(goes(me) * -x > 1.2 && goes(me) * -x < 1.7, `${f} ${x} ${speed}: ${goes(me)}`)
       }
+})
+test('in deep snow they lean into a round turn, and nothing jerks the skis round', () => {
+  // The most that they are turned in a second, once they have come up out of the snow. The turn or the brake begins after a second.
+  const most = (snow, hands) => {
+    let was = 0,
+      fast = 0
+    ride(LIVE, plain({ slope: 20, snow }), { speed: 11, seconds: 4, hands: (t) => (t < 1 ? {} : hands(t - 1)), each(me) {
+      fast = Math.max(fast, Math.abs(me.yaw - was) * 120)
+      was = me.yaw
+    } })
+    return fast
+  }
+  const hold = () => ({ x: -1 }),
+    dab = (t) => ({ x: -1, brake: t > 0.4 && t < 0.8 })
+  assert.ok(most('deep', hold) < 0.7 * most('groomed', hold), `${most('deep', hold)} ${most('groomed', hold)}`)
+  assert.ok(most('deep', dab) < 0.7 * most('groomed', dab), `${most('deep', dab)} ${most('groomed', dab)}`)
+})
+test('a board and a sledge turn as ever', () => {
+  for (const kind of ['board', 'sledge']) {
+    const [a, b] = [undefined, TURNS].map((feel) => {
+      const me = Object.assign(newSkier(0, 0, plain(), kind), { feel })
+      me.v.set(0, 0, 12)
+      for (let i = 0; i < 300; i++) step(me, { turn: 1, back: i > 100 && i < 140, forward: false, tuck: false }, plain(), 1 / 120)
+      return [me.p.x, me.p.z, me.yaw]
+    })
+    assert.deepEqual(a, b, kind)
+  }
 })
 test('they can be made sharper and softer', () => {
   assert.equal(stronger(null, 1.5), null)

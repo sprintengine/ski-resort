@@ -28,6 +28,7 @@ import {
   leads,
   tapped,
   tumbled as drops,
+  TURNS,
   topple,
   light,
   way,
@@ -829,7 +830,7 @@ if (resume) {
   const [west, east, north, south] = world.edge
   Object.assign(resume, { x: clamp(resume.x, west, east), z: clamp(resume.z, north, south) })
 }
-const me = equip(Object.assign(newSkier(start.x, start.z, world), { goofy: worn.goofy }), hero.kind, worn.skis),
+const me = equip(Object.assign(newSkier(start.x, start.z, world), { goofy: worn.goofy, feel: TURNS }), hero.kind, worn.skis),
   key = {}
 let playing = false, // until then the title or the model is in front
   ride = null,
