@@ -2127,6 +2127,9 @@ export const PUBS = {
 /* ---------- things to do for the first time ---------- */
 // What is written at the top of a mountain, and on the arms of its posts: the name, and a small line below it.
 export const SIGNPOSTS = {
+  'lake-louise': ['Lake Louise', 'and the Chateau, 8 km'],
+  victoria: ['Mount Victoria', '3,464 m'],
+  temple: ['Mount Temple', '3,543 m'],
   top: ['Summit', 'Mount Everest', '8,849 m'],
   south: ['Ski route down', 'Follow the flags to Base Camp, 11.5 km'],
   north: ['North Col Route', 'Into Tibet. Rock on the way, skis off'],

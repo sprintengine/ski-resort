@@ -204,8 +204,8 @@ export function model(pieces, len, wid, cover) {
 // a thousand of these, and most of them are far away. The paint gets thinner beyond `near` metres, where the same few strokes already
 // cover it.
 const LEAST = 1.6, // points of the page. What is smaller than this is left out.
-  HAZE = 4200 // metres. The haze hides whatever is further away.
-export function place({ g, coat }, near = 1e9, order = 30) {
+  HAZE = 4200 // metres. The haze hides whatever is further away, unless it is as big as a grand hotel, which says itself how far it is seen: `reach`.
+export function place({ g, coat }, near = 1e9, order = 30, reach = HAZE) {
   const o = new THREE.LOD().add(...thing(g, coat).children),
     [shape, paint] = o.children,
     mid = V()
@@ -215,7 +215,7 @@ export function place({ g, coat }, near = 1e9, order = 30) {
     if (!shape.frustumCulled) return // everything is drawn once before the game begins
     const { center, radius } = g.boundingSphere,
       far = mid.copy(center).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - radius
-    shape.visible = paint.visible = far < HAZE && 2 * radius * U.foc.value > LEAST * far
+    shape.visible = paint.visible = far < reach && 2 * radius * U.foc.value > LEAST * far
   }
   shape.matrixAutoUpdate = paint.matrixAutoUpdate = false // only the whole of it is ever moved
   paint.renderOrder = order
