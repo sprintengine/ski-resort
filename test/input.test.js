@@ -6,7 +6,7 @@ import { settings } from '../public/settings.js'
 import { sign } from '../public/buttons.js'
 import { labels } from '../public/pads.js'
 
-const STATES = ['snow', 'foot', 'rope', 'air', 'queue', 'ride', 'fly', 'fallen', 'dead', 'countdown', 'photo'],
+const STATES = ['snow', 'foot', 'rope', 'air', 'queue', 'ride', 'fly', 'fallen', 'falling', 'dead', 'countdown', 'photo'],
   slots = Object.keys(TABLE).filter((n) => !TABLE[n].own),
   codes = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && v.text]))
 afterEach(() => {
@@ -46,6 +46,8 @@ test('the thumbs offer what makes sense in each state', () => {
   assert.deepEqual(at('countdown'), { big: BUTTONS.skip, second: null, third: null })
   assert.deepEqual(at('fallen'), { big: null, second: null, third: BUTTONS.retry })
   assert.deepEqual(at('fallen', { rise: true }), { big: BUTTONS.up, second: null, third: BUTTONS.retry })
+  assert.deepEqual(at('falling'), { big: BUTTONS.skipFall, second: null, third: BUTTONS.retry })
+  assert.deepEqual([input.button('x', 'falling'), input.button('a', 'falling')], ['skipFall', ''], 'whoever is still pressing jump must not skip it')
   assert.deepEqual(at('dead'), { big: null, second: null, third: null })
   assert.deepEqual(at('photo'), { big: BUTTONS.take, second: null, third: BUTTONS.close })
 })

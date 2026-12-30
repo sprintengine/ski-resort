@@ -71,6 +71,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | See yourself from near, from far or from a drone | C |
 | Take out the camera, and put it away | P. Then drag or steer to look, + and - to zoom, and space to take a photo |
 | Take a lift, a cable car or a train | E, when you are near it. The rest happens by itself |
+| Skip the rest of a fall from a cliff | X, on the keys as on a pad, or Skip on a phone |
 | Leave the queue again | E, or hold S for a moment. E on the way out takes you back in |
 | Skip to the top, once you are on the lift | E |
 | Get off at the top | nothing. Turn as soon as you want to go your own way |
@@ -217,6 +218,9 @@ rounder turn, which does not skid there. A jump goes highest on the way up. It i
 Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
 over the boards between the crosses, or under a bridge.
+
+Whoever goes over a high cliff tumbles on down for as long as the mountain is steep, which on Everest can be two kilometres of it. You can watch all of it, or skip it with X. Once they
+lie still, or you have skipped it, you choose where to go on.
 
 Where rock lies in the way, stop above it, take your skis off and walk down. You carry them on your shoulder, a board or a sledge under your arm, until
 you stand on snow again and put them back on. On foot you do not slide or fall off anything: you go slowly where it is steep, down as much as 60 degrees and

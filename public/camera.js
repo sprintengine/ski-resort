@@ -119,6 +119,7 @@ export function comes(rig, yaw, dt) {
 }
 // `yaw` is the way to look. `height` gives the height of the snow. `over` lifts the view above people's heads, and `room` is how long the
 // arm may be where something stands behind them. Where the view is `free`, it stays the way that it has been dragged to.
+// Whoever `falls` down a mountain is quicker than any skier, so it stays closer to them.
 // While the player `aims` it stays too, and it mostly looks up and down instead of going there.
 export function chase(
   rig,
@@ -127,7 +128,7 @@ export function chase(
   speed,
   dt,
   height,
-  { foot = false, over = 0, free = false, room = Infinity, beside = 0, long = NEAR.long, high = NEAR.high, aims = false } = {},
+  { foot = false, over = 0, free = false, room = Infinity, beside = 0, long = NEAR.long, high = NEAR.high, aims = false, falls = false } = {},
 ) {
   const { mid, eye, look } = rig
   if (!rig.on || mid.distanceTo(body) > 12) {
@@ -149,8 +150,8 @@ export function chase(
     gap = body.clone().sub(mid),
     on = gap.dot(f),
     aside = gap.clone().addScaledVector(f, -on).setY(0)
-  mid.addScaledVector(f, on * ease(9, dt)).addScaledVector(aside, ease(foot ? TIGHT : slack(aside.length()), dt))
-  mid.y += gap.y * ease(6, dt)
+  mid.addScaledVector(f, on * ease(falls ? 20 : 9, dt)).addScaledVector(aside, ease(falls ? 12 : foot ? TIGHT : slack(aside.length()), dt))
+  mid.y += gap.y * ease(falls ? 16 : 6, dt)
   rig.over += (over - rig.over) * ease(1.5, dt)
   // Beside whoever is about to sit down, and not behind them, where the wheel, the roof and the next chair are. It is there at once, and cuts.js
   // hides that, because a view that swings round makes people feel sick.

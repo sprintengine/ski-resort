@@ -71,6 +71,9 @@ export function stand(o, p, n, yaw, roll = 0, { flip = 0, spin = 0 } = {}) {
   o.position.add(V(0, -middle, 0).applyQuaternion(o.quaternion))
 }
 
+const RUBS = { body: 0.32, slow: 0.25, ski: 0.2 }, // how much the snow holds back what slides on it, and how much more a body that is nearly still, or it would creep on for minutes
+  BOUNCE = 0.3,
+  AIR = 9.81 / 45 ** 2 // so that nobody falls faster than 45 metres a second
 // A fall: loose points joined by sticks. The skis come off and slide away by themselves, and so does a sledge, but a board stays on the feet.
 // `blast`, from 0 to 1, is how hard they ran into somebody: then the skis fly up and out, each its own way, and the body turns over more.
 export function ragdoll(o, vel, world, falling = false, tumble = 0, blast = 0) {
@@ -154,7 +157,26 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0, blast = 0) {
     if (!ski) u.add(V().crossVectors(spin, q.p.clone().sub(o.position)))
     q.o.addScaledVector(u, -1 / 120)
   })
-  const d = V()
+  const d = V(),
+    left = pts[hip].p.clone() // where `stays` is counted from
+  // A slope throws whoever hits it off down the hill, and only holds them back by how hard they press on it. So they tumble on for as long as it is
+  // steeper than `RUBS` says, and come to rest where it is not. `q` is in the ground, which is at `ground` there.
+  function glance(q, ground, dt) {
+    const n = V(...world.normal(q.p.x, q.p.z))
+    d.subVectors(q.p, q.o)
+    const into = Math.max(0, -d.dot(n)),
+      hit = into / dt
+    if (q.r > 0.1) doll.knock = Math.max(doll.knock, hit)
+    d.addScaledVector(n, into)
+    const along = d.length(),
+      rubs = q.r < 0.04 ? RUBS.ski : RUBS.body + RUBS.slow * clamp(1 - along / dt / 5, 0, 1)
+    d.multiplyScalar(Math.max(0, 1 - (rubs * into) / (along || 1)))
+    if (hit > 2) d.addScaledVector(n, into * BOUNCE)
+    // Straight out of the slope, and not straight up, or it would push them back up the hill.
+    q.p.addScaledVector(n, (ground - q.p.y) * n.y)
+    q.p.y = Math.max(q.p.y, world.height(q.p.x, q.p.z) + q.r)
+    q.o.copy(q.p).sub(d)
+  }
   const doll = {
     hip: pts[hip].p,
     seen: pts[hip].at, // where it was drawn last
@@ -163,6 +185,9 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0, blast = 0) {
     flail: falling, // whether the arms and legs beat the air, until the ground comes
     since: 0, // seconds since the first knock
     still: 0, // seconds that they have been lying still
+    goes: false, // whether they go on down whatever is steep, until it lets them lie, as after a cliff
+    stays: 0, // seconds since they last got any further
+    knock: 0, // how hard the hardest knock since `draw` was, in metres a second
     step(dt) {
       doll.age += dt
       if (doll.flail) {
@@ -193,9 +218,11 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0, blast = 0) {
           vz = q.p.z - q.o.z
         q.o.copy(q.p)
         q.was.copy(q.p)
-        q.p.x += vx * 0.9992
-        q.p.y += vy * 0.9992 - 9.81 * dt * dt
-        q.p.z += vz * 0.9992
+        // The air holds back whoever falls for long, up to about 160 km/h.
+        const air = doll.goes ? Math.max(0.97, 1 - AIR * Math.hypot(vx, vy, vz)) : 0.9992
+        q.p.x += vx * air
+        q.p.y += vy * air - 9.81 * dt * dt
+        q.p.z += vz * air
       }
       for (let k = 0; k < 6; k++)
         for (const [a, b, l, min] of sticks) {
@@ -215,8 +242,12 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0, blast = 0) {
         const out = q.p.y > y || !over ? world.wall(q.p, 0.12, 0.2) : null
         if (out?.v) q.o.set(q.p.x - out.v.x * dt, q.p.y - out.v.y * dt, q.p.z - out.v.z * dt) // a train takes it along
         if (q.p.y < y) {
-          q.p.y = y
           doll.flail = false
+          if (doll.goes) {
+            glance(q, y, dt)
+            continue
+          }
+          q.p.y = y
           const grip = q.r < 0.04 || steep ? 0.994 : 0.972 // there is nothing to hold on to on rock
           q.o.x = q.p.x - (q.p.x - q.o.x) * grip
           q.o.z = q.p.z - (q.p.z - q.o.z) * grip
@@ -225,7 +256,14 @@ export function ragdoll(o, vel, world, falling = false, tumble = 0, blast = 0) {
       }
       doll.speed = pts[hip].p.distanceTo(pts[hip].o) / dt
       doll.still = doll.speed < 0.6 ? doll.still + dt : 0
+      doll.stays += dt
+      if (left.distanceTo(pts[hip].p) > 3) {
+        left.copy(pts[hip].p)
+        doll.stays = 0
+      }
     },
+    // How fast they are going now, and which way.
+    going: (to) => to.subVectors(pts[hip].p, pts[hip].o).multiplyScalar(120),
     // Takes all of it a little to the side, whatever it is doing.
     shift(x, z) {
       for (const q of pts)

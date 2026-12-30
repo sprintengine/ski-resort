@@ -73,7 +73,6 @@
     #speed { right: 28px; align-items: baseline; justify-content: center; min-width: 142px; padding: 9px 22px 11px; font: 48px/1 var(--show) }
     #speed small { font: 500 14px Inter, system-ui, sans-serif; opacity: 0.75; margin-left: 7px }
     #dark, #blink { position: fixed; inset: 0; background: #0c0a2c; opacity: 0; pointer-events: none }
-    #ahead { position: fixed; inset: 0 0 auto; height: 24vh; background: linear-gradient(#e8433399, #e8433300); opacity: 0; pointer-events: none; transition: opacity 0.25s }
     #say { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--hud); padding: 11px 22px; border-radius: 26px; transition: opacity 0.4s; opacity: 0; text-align: center; line-height: 1.6; width: max-content; text-wrap: balance; max-width: 90vw; pointer-events: none }
     @media (min-width: 640px) { body:not(.touch) #say { max-width: calc(100vw - 350px) } } /* clear of the speed */
     .drone #say { bottom: 12px } /* the drone has the skier low in the picture */
@@ -414,7 +413,7 @@
     /* What somebody says: paper cut out with a brush, and their name on a dab of paint. */
     #talk { position: fixed; inset: 0; display: grid; place-items: end center; padding: 20px max(20px, env(safe-area-inset-right)) max(34px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); pointer-events: none; animation: dawn 0.2s both }
     #talk.gone { opacity: 0; transition: opacity 0.2s }
-    body:has(#talk) :is(#thumbs, #icons, #top, #say, #tags, #speed, #score, #lesson, #trick, #race, #news, #found, #lock, #ahead) { visibility: hidden }
+    body:has(#talk) :is(#thumbs, #icons, #top, #say, #tags, #speed, #score, #lesson, #trick, #race, #news, #found, #lock) { visibility: hidden }
     #talk .card { position: relative; width: min(740px, 100%); padding: 36px 46px 32px; color: #1b1850; pointer-events: auto; animation: rise 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) both }
     @keyframes rise { from { translate: 0 46px; rotate: 1.2deg } }
     @media (prefers-reduced-motion: reduce) { #talk .card { animation: none } }
@@ -1200,7 +1199,6 @@
   <div id="tags"></div>
   <div id="lock" aria-hidden="true" hidden></div>
   <div id="dot" aria-hidden="true" hidden></div>
-  <div id="ahead"></div>
   <div id="blink"></div>
   <div id="dark"></div>
   <div id="speed"></div>
