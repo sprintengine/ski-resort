@@ -53,11 +53,11 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Carve on your edges | tap A or D |
 | Make a long carve | hold W, and turn with A or D |
 | Turn right round, until you go across the hill | keep holding A or D |
-| Turn back up the hill and climb | drag the view round to look up it, and hold W. On a game pad, push the stick forward and to one side |
+| Turn back up the hill and climb | hold S, or pull the stick back. Or drag the view round to look up it, and hold W |
 | Flick the tails round to one side | tap A or D twice |
 | Turn very sharply, also among moguls | tap A or D three times |
 | Whip the skis round in a tight turn, and lose a little speed | hold S for a moment while you turn |
-| Slow down in a snowplough, and go backwards once you stand | hold S |
+| Slow down in a snowplough, and turn round and come back towards the camera once you stand | hold S |
 | Stop hard, sideways | hold S and turn, hold S for longer in a turn, or tap S twice |
 | Push with your poles, kick off from your skis, or climb | hold W when you are slow |
 | Skate off fast when you are slow | hold shift |
@@ -92,8 +92,11 @@ The snow in the villages and round the lifts and the stations is trodden down or
 it is as firm as a run. So is the track under a drag lift, where everybody's
 skis have worn grooves. Everywhere else beside the runs it is deep.
 
-The keys go where you point them on the screen: W is where the camera looks, and A and D are left and right as you see them. Set
-**Left and right keys** to **The skier’s left**, under Controls in the settings, to turn to your own left and right instead.
+The keys, the stick of a game pad and a thumb all steer in the same way: the way that you push is the way that you go on the screen, whichever way you or the
+hill face. Up is where the camera looks, and left is the left as you see it, even when that is up a bank. Pulling back brakes while you are moving. Once you
+have stopped for half a second you turn round and come back towards the camera, up the hill if need be, and the view stays where it is. Set **Steering**
+to **The skier’s left**, under Controls in the settings, to turn to your own left and right with the keys and the stick instead. There, pulling back once you
+stand pushes you backwards.
 
 On skis you plant a pole as a turn begins: the hand on the inside reaches forward and down the hill, the tip touches the snow, and your weight comes
 forward over the skis with it. It shows the most on steep runs, among moguls and when you tap two or three times. On gentle runs and in long carves there
@@ -107,7 +110,7 @@ Your upper body faces wherever you look, as far round as a back can turn, while 
 faces down the run.
 
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
-where you want to go on the screen, and you turn that way and push on. Pull it down to stop. In the air it turns you and flips you. Drag on the right to move the camera.
+where you want to go on the screen, and you turn that way and push on. Pull it down to stop, and hold it there to turn round and come back. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
 something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Start run at the sign of a timed run. The small button in the corner opens the menu, which has
 everything else: the map, the camera, where two fingers zoom, and the other views.
@@ -121,7 +124,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 
 | Do this | With a game pad |
 | --- | --- |
-| Steer, push with your poles and stop | the left stick. To the side turns you to your own left or right |
+| Steer, push with your poles and stop | the left stick, the way that you want to go on the screen. Back brakes, and then brings you back towards the camera |
 | Push on, or slow down | the right trigger, or the left one |
 | Skate off fast | press the left stick while you push on. It lasts until you stop pushing |
 | Crouch, and let go to jump | the lowest button (A on many pads) |
@@ -543,8 +546,8 @@ npm start
 and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** starts again from the top. On a touch screen both are buttons.
 
 - **Controls**: how the skis answer you. The third style is the one that the live game has, and the panel begins with it. The first is how the game was before, two are quicker ones of our own, four imitate what people write about
-  Snow Riders, SSX, Steep and Grand Mountain Adventure. They are not copies, because nobody outside those studios knows the numbers. With the last one the
-  stick of a game pad points where to go on the screen, as a thumb and the keys always do, and not to your own left or right. **1** to **8** choose one while you ski. On a game
+  Snow Riders, SSX, Steep and Grand Mountain Adventure. They are not copies, because nobody outside those studios knows the numbers. You steer with all of them as in
+  the game. **1** to **7** choose one while you ski. On a game
   pad a touch of L1 (LB) is the next one, and holding it starts again from the top. A slider makes the turns sharper or softer, and **Last turn, 45°** is how long it took from
   when you pushed the stick until you went 45° further round. The styles are in `public/feels.js`, the live one is `TURNS` in `public/ski.js`, and `me.feel` there is what they change. They are only for skis.
 - **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.

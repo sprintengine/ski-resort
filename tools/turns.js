@@ -5,7 +5,7 @@
 //   node tools/turns.js --json          the same as data, with the way that each skier went
 import { fileURLToPath } from 'node:url'
 import { SOON, newSkier, step, tapped } from '../public/ski.js'
-import { steer } from '../public/touch.js'
+import { newPush, pushTo } from '../public/touch.js'
 import { FEELS } from '../public/feels.js'
 
 const DT = 1 / 120,
@@ -21,7 +21,8 @@ export function plain({ slope = 16, snow = 'groomed' } = {}) {
 export function ride(feel, world, { from = 0, speed = 14, seconds = 3, hands = () => ({}), each = () => {} }) {
   const me = Object.assign(newSkier(0, 0, world), { yaw: from, feel: FEELS[feel].ride }),
     tap = { held: '', last: '', at: 0, time: 0 },
-    at = { x: 0, y: 0 }
+    at = { x: 0, y: 0 },
+    push = newPush()
   let fell = ''
   me.v.set(Math.sin(from) * speed, 0, Math.cos(from) * speed)
   me.n.set(...world.normal(0, 0))
@@ -29,8 +30,9 @@ export function ride(feel, world, { from = 0, speed = 14, seconds = 3, hands = (
   for (let i = 0; i < seconds / DT && !fell; i++) {
     const h = { x: 0, y: 0, ...hands(i * DT) }
     for (const k of ['x', 'y']) at[k] += Math.max(-DT / THUMB, Math.min(DT / THUMB, h[k] - at[k]))
-    const s = steer(at.x, at.y)
-    step(me, { ...s, forward: s.forward || !!h.go, back: s.back || !!h.brake, tuck: !!h.crouch, quick: tapped(tap, -at.x, at.y, DT, SOON.stick) }, world, DT, (what) => what === 'crash' && (fell = what))
+    // The camera looks down the hill.
+    const s = pushTo(push, { ...at, brake: !!h.brake, on: !!h.go }, 0, me.yaw, { speed: me.v.length(), dt: DT })
+    step(me, { ...s, tuck: !!h.crouch, quick: tapped(tap, -at.x, at.y, DT, SOON.stick) }, world, DT, (what) => what === 'crash' && (fell = what))
     each(me, (i + 1) * DT)
   }
   return Object.assign(me, { fell })
