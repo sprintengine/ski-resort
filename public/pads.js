@@ -34,6 +34,12 @@ export function read({ axes, buttons, mapping }) {
     held: Object.fromEntries(BUTTONS.map((name, i) => [name, (known || !i) && down(buttons[i])])),
   }
 }
+// Which way a stick turns somebody over in the air. It has to be pushed well out, and a little off straight still means straight.
+export function whirls({ x, y }) {
+  const across = Math.abs(x),
+    along = Math.abs(y)
+  return { far: Math.hypot(x, y) > 0.6, side: across > 0.3 && across > along / 2 ? -Math.sign(x) : 0, forward: y < -0.3 && along > across / 2, back: y > 0.3 && along > across / 2 }
+}
 // What is written on the buttons, and which `kind` of pad it is. buttons.js draws them.
 export function labels(id = '') {
   const { up, down, left, right } = KEYS.cross,
@@ -126,7 +132,7 @@ export function nextRow(from, all, dx, dy) {
 // The cross is the same as the stick only where there is a list to choose from, or the helicopter to fly. Elsewhere it has the jobs in TABLE.
 const CROSS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' },
   CROSSES = ['queue', 'fly']
-const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, zoom: 0, sprint: false, brake: false }
+const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, zoom: 0, sprint: false, brake: false, further: false }
 const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches
 // A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
 export const inUse = () => !document.hidden && (coarse || document.hasFocus())
@@ -279,7 +285,7 @@ function play(now, hit) {
   else if (held.l3) sprint = true // also when it went down just before the stick was pushed
   if (!now.known && s.forward && Math.hypot(now.x, now.y) > 0.97) rim ||= time
   else rim = 0
-  Object.assign(pad, s, { x: now.x, y: now.y, look: now.look, zoom: now.zoom, brake: !!held.lt, sprint: sprint || (!!rim && time - rim > 250) })
+  Object.assign(pad, s, { x: now.x, y: now.y, look: now.look, zoom: now.zoom, brake: !!held.lt, further: !!held.rt, sprint: sprint || (!!rim && time - rim > 250) })
   if (held.rt) pad.forward = true
   if (held.lt || (held.b && mode === 'queue' && !input.has('leave'))) pad.back = true
   // A button stands for a code from the moment that it goes down until it comes up, whatever happens in between. So a bumper that was

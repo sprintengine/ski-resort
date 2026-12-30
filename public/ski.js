@@ -329,12 +329,14 @@ export const calm = (me) =>
 // Tricks. Space that is pressed afresh in the air gathers the body up, and the ways that are then asked for turn it over: back and
 // forward are flips, and left and right are spins. It goes on turning while Space is held, and opening out slows it down again.
 // `grab` takes hold of a ski and `shape` strikes a pose, and the way that is asked for says which. tricks.js knows them all.
+// `stick` is the stick of a pad, which turns them over without Space.
 // Nothing begins unless there is enough air left for it, so a bump never turns anybody over.
 const TAU = Math.PI * 2
 // `carry` is how fast a turn may go on by itself after a short press. A flip that stopped would always be a fall, but a spin has to be held.
 export const AIR = {
-  flip: { parts: [TAU], slow: 6.5, fast: 10, least: 0.55, carry: 8.5 },
+  flip: { parts: [TAU], slow: 6.5, fast: 12, least: 0.55, carry: 8.5 },
   spin: { parts: [TAU, Math.PI], slow: 5, fast: 9.5, least: 0.4, carry: 3.5 },
+  pull: 0.6, // seconds of air that there must be before the stick of a pad alone begins a flip, so that it comes round
   hold: 0.4, // seconds of air that there must be to take hold of a ski
   open: 0.14, // and how long before the snow comes the hands let go by themselves
 }
@@ -346,7 +348,10 @@ const VEERED = 0.7,
   SLOW = 2 // nobody goes on backwards any slower than this
 const LAG = 0.16, // seconds that go into gathering up and opening out
   EARLY = 0.3, // how long before the jump the way may already be asked for and still be meant for the trick
+  PULLED = 0.15, // the same for the stick of a pad, which needs no button
+  MEANT = 0.5, // how long after the jump the trick button also takes the way that has been held since the snow
   LATE = 0.25, // how long after a bump has thrown them up they can still jump off it
+  TAP = 0.7, // how much of a crouch even the shortest press is worth to a jump, so that there is time for a spin or a grab in it
   SOON_DOWN = 0.22, // and how long before they are down they may already ask for the next one
   SOFT = 0.35 // how long after a flip or a spin letting go of Space only stands you up, and is not another hop
 const off = (at, unit) => at - Math.round(at / unit) * unit
@@ -364,7 +369,7 @@ export function airLeft(me, height) {
   return 5
 }
 // One way of turning over. `at` is how far it has gone, `rate` how fast it goes, `way` what it was asked for and `goal` where that ends.
-function turnOver(a, { parts, slow, fast, least, carry }, way, on, busy, left, dt) {
+function turnOver(a, { parts, slow, fast, least, carry, stays = 1.1 }, way, on, busy, left, dt) {
   const unit = parts.at(-1),
     fits = (more) => parts.find((p) => p / fast + 0.12 <= left * more),
     go = (part) => {
@@ -392,7 +397,7 @@ function turnOver(a, { parts, slow, fast, least, carry }, way, on, busy, left, d
     togo = (((-ways * a.at) % unit) + unit) % unit,
     want = a.way
       ? a.way * a.fast
-      : Math.abs(rest) < 1.1
+      : Math.abs(rest) < stays
         ? clamp(-7 * rest, -5, 5)
         : ways * clamp(togo / Math.max(0.1, left - LAG / 2), 3.5, carry)
   a.rate += (want - a.rate) * ease(a.way ? 14 : 12, dt)
@@ -420,19 +425,27 @@ const weight = ({ reach }, speed) => (reach > 0 ? 1 - REACH_OF.far * reach * smo
 const felt = (me, hit) => hit / Math.sqrt(Math.max(1, weight(me, 0)))
 const axis = () => ({ at: 0, rate: 0, way: 0, goal: 0, fast: 0 })
 function fly(me, input, world, dt, emit) {
-  const { turn, forward, back, tuck, grab, shape, about } = input,
-    side = Math.abs(turn) > 0.2 ? Math.sign(turn) : 0,
+  const { turn, tuck, grab, shape, about, stick } = input,
+    { forward, back } = stick || input,
+    side = stick ? stick.side : Math.abs(turn) > 0.2 ? Math.sign(turn) : 0,
     k = me.kept,
-    now = { tuck, side: !!side, forward, back, grab, shape }
+    now = { tuck, side: !!side, forward, back, grab, shape, stick: stick?.far }
   // Whatever has been held since the ground, or steered a grab, means nothing until it has been let go once.
   for (const it in now) k[it] &&= !!now[it]
   const soon = me.airTime <= 0.05,
-    on = tuck && !k.tuck && !soon,
+    press = tuck && !k.tuck && !soon,
     hand = grab && !k.grab && !soon,
-    pose = shape && !k.shape && !soon
+    pose = shape && !k.shape && !soon,
+    // The stick of a pad turns them over without a button, but only in a jump of their own and never over a bump.
+    pull = !!stick?.far && !k.stick && !soon && me.hopped,
+    on = press || pull
+  // Whoever presses the button soon after the jump means the way that they are steering, however long they have done that. Later on it may be
+  // for the next jump.
+  if (press && !k.pressed && me.hopped && me.airTime < MEANT) Object.assign(k, { side: false, forward: false, back: false, asks: true })
+  k.pressed = press
   if ((on || hand || pose) && !me.trick) {
     const left = airLeft(me, world.height)
-    if (left < AIR.hold) return false
+    if (left < (press || hand || pose ? AIR.hold : forward || back ? AIR.pull : AIR.spin.least)) return false
     // `held` lists everything that has been held, and `shape` is what is held now, or 0.
     me.trick = { left, soon: 0.1, flip: axis(), spin: axis(), off: false, held: [], shape: 0, kind: me.kind }
   }
@@ -456,7 +469,7 @@ function fly(me, input, world, dt, emit) {
     roll = k.side || busy ? 0 : side,
     over = busy ? 0 : back && !k.back ? 1 : forward && !k.forward ? -1 : 0,
     // Space alone is the plainest grab, as long as nothing else has been done with this jump.
-    plain = on && !over && !roll && !flip.at && !spin.at && t.held.every((h) => h.shape === 1),
+    plain = press && !over && !roll && !flip.at && !spin.at && t.held.every((h) => h.shape === 1),
     // A thumb that is a little off straight still means straight.
     want = shapeFor({ grab: hand, shape: pose, forward, back, side: Math.abs(turn) > 0.4 ? side : 0 }) || (plain ? 1 : 0)
   t.shape = t.left > AIR.open ? want : 0
@@ -470,13 +483,16 @@ function fly(me, input, world, dt, emit) {
   const was = spin.at,
     rounds = () => Math.round(Math.abs(flip.at) / TAU) + Math.round(Math.abs(spin.at) / TAU),
     before = rounds()
-  turnOver(flip, AIR.flip, over, on, busy, t.left, dt)
+  // A flick of the stick is a whole flip or half a spin, as fast as it takes.
+  t.pulled ||= pull
+  const how = (a) => (t.pulled ? { ...a, carry: a.fast, stays: 0.6 } : a)
+  turnOver(flip, how(AIR.flip), over, on, busy, t.left, dt)
   if (t.about) {
     const part = Math.sign(t.about) * Math.min(Math.abs(t.about), t.pace * dt)
     spin.at += part
     t.about -= part
     spin.rate = t.about ? part / dt : 0
-  } else turnOver(spin, AIR.spin, roll, on, busy, t.left, dt)
+  } else turnOver(spin, how(AIR.spin), roll, on, busy, t.left, dt)
   if (Math.abs(flip.rate) > 3 && Math.abs(spin.rate) > 3) t.off = true
   if (rounds() > before) emit('whirl', 1)
   // Knees that are only pulled up leave the steering as it is without them.
@@ -740,8 +756,9 @@ export function step(me, input, world, dt, tell = () => {}) {
       back: me.since.back > EARLY,
       grab: input.grab,
       shape: input.shape,
-      far: forward,
-      near: input.back,
+      far: input.stick ? input.further : forward,
+      near: input.stick ? input.sooner : input.back,
+      stick: Math.max(me.since.side, me.since.forward, me.since.back) > PULLED,
     }
     if (!me.airTime) me.dive = 0 // the last jump is over
     const before = me.airTime,
@@ -750,7 +767,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     // Off a bump they are hardly in the air, so they jump as if they still stood on the snow. Later it is kept for when they are down.
     const taps = me.time - me.pressed < 0.3
     if (letGo && !(me.trick?.flip.at || me.trick?.spin.at)) {
-      if (!me.trick && !me.hopped && me.airTime < LATE && p.y - world.height(p.x, p.z) < 0.6) hop(V(...world.normal(p.x, p.z)), Math.max(me.charge, 0.35))
+      if (!me.trick && !me.hopped && me.airTime < LATE && p.y - world.height(p.x, p.z) < 0.6) hop(V(...world.normal(p.x, p.z)), Math.max(me.charge, TAP))
       else if (taps || (!me.trick && me.airTime < 0.6)) me.wish = me.time
     }
     // A hop never lasts this long. It is asked again now and then, because a jump may still clear the ledge below it.
@@ -769,7 +786,9 @@ export function step(me, input, world, dt, tell = () => {}) {
       me.spin = turn * 1.6 * (bump ? roundTo(way, dir, 0) * (speed > 4 ? 1 - smooth(0.6, 0.95, wrap(way - Math.atan2(v.x, v.z)) * dir) : 1) : 1)
       me.yaw += me.spin * dt
     }
-    reaches(me, input, dt)
+    // The stick of a pad is for the tricks, so its triggers say how far they fly.
+    reaches(me, input.stick ? { ...input, forward: input.further, back: input.sooner } : input, dt)
+    if (me.trick && input.stick?.back) me.dive = 1 // and pulling it for a flip is no brake when they come down
     me.veered += me.yaw - yaw
     if (input.grab && !me.kept.grab) me.gripped = true
     me.over = me.light = me.pace = 0
@@ -1295,7 +1314,7 @@ export function step(me, input, world, dt, tell = () => {}) {
         v.addScaledVector(v.clone().normalize(), push)
         emit('boost', push)
       }
-      if (up) hop(n, power)
+      if (up) hop(n, Math.max(power, TAP))
       me.charge = 0
       me.landHit = 0
     }

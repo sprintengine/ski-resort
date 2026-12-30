@@ -535,7 +535,7 @@ const row = (id, [name, what], button, way, points) => {
   return {
     ...{ id, name, what, points },
     keys: [on[0], ...WAYS[way]],
-    pad: [on[1], ...(stick ? [PUSHED[way]] : [])],
+    pad: [...(button === 'turn' ? [] : [on[1]]), ...(stick ? [PUSHED[way]] : [])], // the stick of a pad turns them over by itself
     touch: [on[2], ...(stick ? [stick] : [])],
   }
 }
@@ -546,7 +546,7 @@ export function moves(kind = 'ski') {
     held = (how) => SHAPES_OF[kind].flatMap((s, i) => (s?.how === how ? [row(`${how}-${i}`, [s.name, s.what], how, s.way, s.base)] : [])),
     [name, what] = turns.switch,
     // No button goes with these two, only the way.
-    reach = (id, way) => ({ id, name: TRICKS.reach[id][0], what: TRICKS.reach[id][1], points: '', keys: WAYS[way], pad: [PUSHED[way]], touch: [stick[way]] })
+    reach = (id, way) => ({ id, name: TRICKS.reach[id][0], what: TRICKS.reach[id][1], points: '', keys: WAYS[way], pad: [way === 'back' ? 'lt' : 'rt'], touch: [stick[way]] })
   return [
     { ...pages.reach, moves: [reach('far', 'forward'), reach('near', 'back')] },
     {
@@ -558,7 +558,7 @@ export function moves(kind = 'ski') {
         turn('spin-right', 'right', { halves: 2 }),
         {
           ...{ id: 'switch', name, what, points: worth({ ...base, halves: 1 }) },
-          ...{ keys: ['W', 'W'], pad: [PUSHED.forward, PUSHED.forward], touch: [stick.forward, stick.forward] },
+          ...{ keys: ['W', 'W'], pad: ['rt', 'rt'], touch: [stick.forward, stick.forward] },
         },
         turn('cork', 'back and to the side', { flips: 1, halves: 2, off: true }),
         turn('misty', 'forward and to the side', { flips: -1, halves: 2, off: true }),

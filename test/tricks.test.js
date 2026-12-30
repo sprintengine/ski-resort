@@ -5,7 +5,8 @@ import { known } from '../public/buttons.js'
 import * as THREE from 'three'
 import { readFileSync } from 'node:fs'
 import { judge, newSkier, slant, step } from '../public/ski.js'
-import { labels } from '../public/pads.js'
+import { labels, whirls } from '../public/pads.js'
+import { steer } from '../public/touch.js'
 import { hold, moves, MOST, nameOf, SHAPES, shapeFor, timesOf, worth } from '../public/tricks.js'
 import { shapeBits, shapeOf } from '../public/flags.js'
 import * as flags from '../public/flags.js'
@@ -131,7 +132,7 @@ test('nobody is turned over who did not press Space again in the air', () => {
     }
 })
 test('what was held since the ground does not turn you, and low air never does', () => {
-  assert.equal(jump((t) => ({ forward: true, tuck: t > 0.12 }), { before: { forward: true } }).over, 0)
+  assert.equal(jump((t) => ({ forward: true, tuck: t > 0.55 }), { before: { forward: true } }).over, 0)
   assert.equal(jump(() => ({ grab: true }), { before: { grab: true } }).trick, undefined, 'a sprint is not a grab')
   const flat = slope(0),
     me = newSkier(0, 0, flat)
@@ -142,6 +143,68 @@ test('what was held since the ground does not turn you, and low air never does',
     step(me, { ...still, back: i > 8, turn: i > 8 ? 1 : 0, tuck: i > 8, grab: i > 8 }, flat, 1 / 120)
     assert.ok(!me.trick?.flip.at && !me.trick?.spin.at)
   }
+})
+test('the trick button soon after the jump takes the way that was held since the ground', () => {
+  for (const [keys, flips] of [[{ back: true }, 1], [{ forward: true }, -1]]) {
+    const { trick } = jump((t) => ({ ...keys, tuck: t > 0.2 && t < 0.85 }), { before: keys })
+    assert.ok(trick?.flips === flips && trick.landing === 'clean', JSON.stringify(trick))
+  }
+  assert.ok(jump((t) => ({ turn: 1, tuck: t > 0.2 && t < 0.8 }), { before: { turn: 1 } }).trick.halves > 0)
+})
+// What main.js makes of the stick of a pad.
+const pulled = (x, y) => ({ ...steer(x, y), stick: whirls({ x, y }), further: false, sooner: false })
+// The stick from `from` to `to` seconds after the jump, and what it was before.
+const pulls = (x, y, from, to, { crouch = 0.5, before = [0, 0], world = slope(), hold } = {}) => {
+  const me = newSkier(0, 0, world),
+    heard = []
+  me.v.set(0, 0, 14)
+  let left = 0
+  for (let i = 0; i < 360 && !heard.some((h) => /jump|crash/.test(h.what)); i++) {
+    const t = i / 120
+    if (me.air && !left) left = t
+    const on = left && t - left > from && t - left < to
+    step(me, { ...still, ...pulled(...(on ? [x, y] : left && !hold ? [0, 0] : before)), tuck: t < crouch }, world, 1 / 120, (what, much, why) => heard.push({ what, why }))
+  }
+  return { me, trick: heard.find((h) => h.what === 'trick')?.why, fell: heard.some((h) => h.what === 'crash') }
+}
+test('the stick of a pad flips and spins you in a jump without any button, and a flick is enough', () => {
+  for (const to of [0.35, 0.6, 2]) {
+    assert.equal(pulls(0, 1, 0.15, to).trick?.flips, 1, `back ${to}`)
+    assert.equal(pulls(0.2, -1, 0.15, to).trick?.flips, -1, `forward ${to}, a little off straight`)
+    assert.ok(pulls(-1, 0, 0.15, to).trick?.halves > 0 && pulls(1, 0.2, 0.15, to).trick?.halves < 0, `sides ${to}`)
+  }
+  assert.ok(pulls(0.7, 0.7, 0.15, 2).trick.off, 'and between two of them both at once')
+})
+test('a short press jumps high enough to flip or spin at once, and a flip that does not fit never begins', () => {
+  for (const [x, y] of [[0, 1], [0, -1], [1, 0]])
+    for (let from = 0.05; from < 0.8; from += 0.05)
+      for (const long of [0.15, 0.3, 1])
+        for (const crouch of [0.06, 0.2, 0.5]) assert.ok(!pulls(x, y, from, from + long, { crouch }).fell, `${x} ${y} at ${from} for ${long} after ${crouch}`)
+  assert.equal(pulls(0, 1, 0.1, 1, { crouch: 0.06 }).trick?.flips, 1)
+  assert.ok(pulls(1, 0, 0.1, 1, { crouch: 0.06 }).trick?.halves)
+})
+test('a stick that has been pushed since the snow, or only a little, turns nobody over, and neither does a bump', () => {
+  assert.equal(pulls(0, -1, 0, 2, { before: [0, -1], hold: true }).trick, undefined)
+  assert.equal(pulls(0, 0.5, 0.15, 2).trick, undefined)
+  const world = slope(),
+    me = newSkier(0, 0, world)
+  me.p.y = 4
+  me.air = true
+  me.v.set(0, 0, 14)
+  for (let i = 0; i < 60; i++) step(me, { ...still, ...pulled(0, i > 8 ? 1 : 0) }, world, 1 / 120)
+  assert.ok(me.air && !me.trick)
+})
+test('the triggers of a pad say how far you fly', () => {
+  const far = (o) => {
+    const me = newSkier(0, 0, slope())
+    me.v.set(0, 0, 14)
+    for (let i = 0; i < 400; i++) {
+      if (i > 70 && !me.air) break
+      step(me, { ...still, ...pulled(0, 0), tuck: i < 60, ...(i > 70 && o) }, slope(), 1 / 120)
+    }
+    return me.p.z
+  }
+  assert.ok(far({ further: true }) > far({}) + 1 && far({ sooner: true, back: true }) < far({}) - 1)
 })
 test('landing on your head is a fall, a little off is sketchy, and level is clean', () => {
   const v = new THREE.Vector3(0, -4, 12),
@@ -352,7 +415,7 @@ test('someone who jumps high and does nothing is told how, three times and no mo
   assert.equal(hint(0.5), null)
   const words = hint(1)
   assert.match(words('keys', {}), /Space/)
-  assert.match(words('pad', labels('DualSense')), /aria-label="Cross"/)
+  assert.match(words('pad', labels('DualSense')), /aria-label="left stick down"/)
   assert.match(words('touch', {}), /Trick/)
   assert.ok(hint(1) && hint(1) && !hint(1))
 })
@@ -408,7 +471,7 @@ test('letting go just after a flip stands you up, and a crouch after that is a h
   assert.equal(run(0.8), 2)
 })
 test('someone who only pulls up their knees in the air skis just as if there were no tricks', () => {
-  // `kept` is what makes a button that was held since the ground mean nothing, so this is the same jump without any trick.
+  // Later than half a second after the jump, because before that it takes the way that they steer. `kept` is what makes a button that was held since the ground mean nothing, so this is the same jump without any trick.
   for (const speed of [8, 14, 20])
     for (const drop of [0, 6]) {
       const world = slope(0.25, (z) => -drop * Math.min(1, Math.max(0, (z - speed * 0.5) / 6))),
@@ -418,7 +481,7 @@ test('someone who only pulls up their knees in the air skis just as if there wer
           for (let i = 0; i < 300; i++) {
             const t = i / 120
             if (plain && me.kept) me.kept.tuck = true
-            step(me, { ...still, tuck: t < 0.5 || (t > 0.8 && t < 1.9), turn: 0.45, forward: true }, world, 1 / 120)
+            step(me, { ...still, tuck: t < 0.5 || (t > 1.05 && t < 1.9), turn: 0.45, forward: true }, world, 1 / 120)
           }
           return me
         })

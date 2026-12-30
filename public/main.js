@@ -62,7 +62,7 @@ import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
 import { keyed, lean, row, stays, steer, stickTo, thumbs, thumbTo, tip as caption } from './touch.js'
-import { inUse, pad } from './pads.js'
+import { inUse, pad, whirls } from './pads.js'
 import { sign, signed } from './buttons.js'
 import { finished, PRIMER, wanted } from './lessons.js'
 import './options.js'
@@ -2283,7 +2283,7 @@ const NO_WISH = steer(0, 0),
 let took = null // where the thumb was when they left the snow, until it moves
 function byThumb() {
   if (me.air) {
-    if (stays(took, touch.x, touch.y)) return NO_WISH
+    if (!me.kept?.asks && stays(took, touch.x, touch.y)) return NO_WISH
     took = null
     return touch
   }
@@ -2321,7 +2321,7 @@ function byKeys(dt) {
     y = (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0)
   if (me.air) {
     leant.x = leant.y = 0
-    if (pressed?.x === x && pressed.y === y) return NO_WISH
+    if (!me.kept?.asks && pressed?.x === x && pressed.y === y) return NO_WISH
     return (pressed = null)
   }
   pressed = { x, y }
@@ -2344,7 +2344,8 @@ function asked(dt = 0) {
     now = flick,
     // `tapped` only knows back, so this is told of forward as if it were that. It listens on the snow as well, or a key that has been
     // held since then would count as the first push.
-    push = pad.on ? -pad.y : touch.on ? -touch.y : 0,
+    // The stick of a pad flips them in the air, so there it is a trigger.
+    push = pad.on ? +pad.further : touch.on ? -touch.y : 0,
     about = !!tapped(round, 0, Math.max(key.KeyW ? 1 : 0, push), dt, pad.on || touch.on ? SOON.stick : SOON.keys) && me.air,
     // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
     grab = !!(key.ShiftLeft || key.ShiftRight),
@@ -2361,6 +2362,8 @@ function asked(dt = 0) {
     back,
     round: !!thumb.round,
     about,
+    // In the air the stick of a pad flips and spins them by itself, and its triggers say how far they fly.
+    ...(pad.on && { stick: whirls(pad), further: pad.further, sooner: pad.brake }),
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,
