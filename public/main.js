@@ -233,7 +233,7 @@ loaded(0.4)
 await breathe()
 await breathe()
 const snow = paint.terrain(scene, world),
-  flat = fresco(gl, scene, WIDE)
+  flat = fresco(gl, scene, WIDE, area().fine && { at: area().fine, bring: world.refine })
 await breathe()
 const forest = paint.forest(scene, world.trees || [], WIDE ? 12000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))

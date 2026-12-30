@@ -36,6 +36,22 @@
    "z": 220
   }
  ],
+ "landmarks": [
+  {
+   "id": "matterhorn-cross",
+   "kind": "iron",
+   "x": -5836,
+   "z": 291.5,
+   "yaw": 1.2
+  },
+  {
+   "id": "broken-rope",
+   "kind": "rope",
+   "x": 1297,
+   "z": -4595,
+   "yaw": 0.5
+  }
+ ],
  "hidden": {
   "spots": [
    {
@@ -91,10 +107,40 @@
     "name": "The slope beside Hohtälli",
     "x": 4998,
     "z": -948
+   },
+   {
+    "id": "matterhorn",
+    "name": "The top of the Matterhorn",
+    "x": -5827,
+    "z": 292,
+    "fact": "Seven climbers stood here first, on 14 July 1865. Only three of them came home."
+   },
+   {
+    "id": "hornli",
+    "name": "The Hörnli hut",
+    "x": -4381,
+    "z": -330,
+    "fact": "Climbers sleep here at 3,260 m, and set off for the top long before the sun is up."
+   },
+   {
+    "id": "chapel",
+    "name": "The chapel at Schwarzsee",
+    "x": -2046,
+    "z": -1303,
+    "fact": "The story goes that two traders were lost in fog, and built it when they were saved."
+   },
+   {
+    "id": "rope",
+    "name": "The rope that broke",
+    "x": 1300,
+    "z": -4600,
+    "fact": "The real one broke on the Matterhorn in 1865. The museum here in Zermatt has it."
    }
   ],
   "without": [
-   "lift:-2090:4980"
+   "hornli",
+   "lift:-2090:4980",
+   "matterhorn"
   ]
  },
  "challenges": [

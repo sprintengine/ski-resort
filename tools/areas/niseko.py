@@ -3,7 +3,7 @@
 grid, source, canopy = 'utm54x', 'overture', 'EPSG:32654'
 middle = 472601, 4746211
 columns, rows = 16, 14
-rim = 6400, 6400, 6400, 6400
+rim = 6400, 6400, 14080, 6400
 tree_line, ice = 1100, 9000
 steepest, shortest = 44, 150
 grove = 3

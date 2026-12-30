@@ -19,6 +19,14 @@ const MOST = 5, // on one mountain
   DEEP = 900, // metres that the way goes down, if it can
   LEAST = 260, // and at the least
   BESIDE = 32 // metres from a run at which somebody is on it
+// Places that people ask for, though no level snow lies near them or the way down is too steep for the search below. Both of these have one, by
+// the ridge and the east face: skis go down there, but slowly.
+const ASKED = {
+  zermatt: [
+    { name: 'Matterhorn', x: -5811, z: 301, yaw: 1.57 },
+    { name: 'Hörnlihütte', x: -4485, z: -312, yaw: -1.19 },
+  ],
+}
 const { abs, atan2, floor, hypot, max, min, round } = Math
 
 // Squares that say how far it is to the nearest of some dots, up to `far` metres.
@@ -146,7 +154,8 @@ async function real(place) {
       stop: near([...about.lifts.flatMap((l) => [l.points[0], l.points.at(-1)]).map((p) => [p[0], p[2]]), ...about.rail.stations.map((s) => [s.x, s.z])], FREE.stop),
       rope: near(ropes, FREE.rope),
     }
-  return landings(world, about.places.filter((p) => /peak|saddle/.test(p.kind)).map((p) => ({ ...p, y: world.height(p.x, p.z) })), place.starts)
+  const asked = ASKED[place.id] || []
+  return [...asked, ...landings(world, about.places.filter((p) => /peak|saddle/.test(p.kind)).map((p) => ({ ...p, y: world.height(p.x, p.z) })), [...place.starts, ...asked])]
 }
 // The first mountain has no names on it, so its two shoulders are looked at.
 function home(place) {
@@ -179,7 +188,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const a of AREAS) {
     if (asked.length && !asked.includes(a.id)) continue
     const list = await find(a)
-    for (const l of list) console.log(a.id, l.name, `${round(l.drop)} m down, ${round(l.off)} m of it beside the runs`)
+    for (const l of list) console.log(a.id, l.name, l.drop && `${round(l.drop)} m down, ${round(l.off)} m of it beside the runs`)
     writeFileSync(new URL(`../public/drops/${a.id}.js`, import.meta.url), text(list))
   }
 }

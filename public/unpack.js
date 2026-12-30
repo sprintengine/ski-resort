@@ -117,6 +117,24 @@ export async function unpackFar(data) {
   }
   return { near: read(8), rim: read(32) }
 }
+// The finer map of a famous mountain, see tools/fine.js.
+export async function unpackFine(data) {
+  const buffer = await inflate(data),
+    view = new DataView(buffer),
+    f = (k) => view.getFloat32(12 + k * 4, true)
+  if (view.getUint32(0, true) !== 0x454e4946) throw new Error('This is not the finer map of a mountain')
+  const w = view.getUint16(8, true),
+    h = view.getUint16(10, true),
+    n = w * h,
+    H = heights(new Uint8Array(buffer), 64, w, h, f(3), f(4)),
+    [bare, warm, light] = [2, 3, 4].map((k) => new Uint8Array(buffer, 64 + k * n, n)),
+    T = new Float32Array(2 * n) // each height, and then what the rock looks like there, three numbers in one
+  for (let i = 0; i < n; i++) {
+    T[2 * i] = H[i]
+    T[2 * i + 1] = bare[i] + 16 * warm[i] + 256 * light[i]
+  }
+  return { w, h, x: f(0), z: f(1), cell: f(2), H, T }
+}
 // How much of the ground is bare rock, from 0 to 255, as satellites have seen it: the map, and the land round it. They lie like those of far.bin.
 export async function unpackRock(data) {
   const buffer = await inflate(data),
