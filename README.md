@@ -152,6 +152,8 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 On the map, a triangle is the top of a lift, a square is a station and a dot is a place to start. Click or tap one, or go from one to the
 next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Drag to turn the map, and zoom with
 the wheel, two fingers or + and -. The model of a mountain turns and zooms in the same way.
+The compass on the map points north, because many mountains open with another side at the top. Press it to turn north to the top.
+
 The way back to the top of the last lift that you took is on the map and in the menu.
 
 **Back to the slope**, in the menu, gets you out of a hole, a wood or a gully. It is the first choice after a cliff as well. The picture
