@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { begin, CHEER, finished, follow, lessonFor, LESSONS, wanted, words } from '../public/lessons.js'
-import { newSkier, press, SOON, step, tapped } from '../public/ski.js'
+import { newSkier, press, SOON, step, tapped, TURNS } from '../public/ski.js'
 import { dance, SCORES } from '../public/teacher.js'
 
 const DT = 1 / 120,
@@ -13,8 +13,8 @@ const DT = 1 / 120,
     wall: () => null,
   }
 // Skis for real with the keys that `keys(t)` says are down, while the lesson `id` can be seen, and answers when it was done.
-function learn(id, keys, sec = 4, speed = 12, kind = 'ski') {
-  const me = newSkier(0, 0, world, kind),
+function learn(id, keys, sec = 4, speed = 12, kind = 'ski', feel = TURNS) {
+  const me = Object.assign(newSkier(0, 0, world, kind), { feel }),
     l = { ...begin(), i: LESSONS.findIndex((q) => q.id === id), phase: 'show', time: 1 },
     turning = { dir: 0, held: 0 },
     tap = { held: '', last: '', at: 0, time: 0 }
@@ -40,7 +40,9 @@ test('a carve has to go both ways', () => {
   assert.ok(learn('carve', taps.carve))
   assert.equal(learn('carve', taps.one), null)
 })
-test('a skid takes a long press', () => {
+test('a turn that goes right round takes a long press, and so does a skid on a board', () => {
+  assert.ok(learn('skid', taps.hold, 4, 12, 'board') < 1.8)
+  assert.equal(learn('skid', taps.one, 4, 12, 'board'), null)
   assert.ok(learn('skid', taps.hold) < 1.8)
   assert.equal(learn('skid', taps.one), null)
   assert.equal(learn('skid', taps.one, 4, 3), null, 'not even when the skis are slow')
