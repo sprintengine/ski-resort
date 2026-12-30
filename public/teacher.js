@@ -37,6 +37,15 @@ export const SCORES = {
       return { yaw, way: yaw, speed: PACE }
     },
   },
+  turn: {
+    time: 4.8,
+    still: 1.6,
+    press: both(2.4, [{ from: 0.35, until: 1.75, far: 1 }]),
+    at: (t) => {
+      const edge = sides(t, 2.4, (t) => swell(t, 0.4, 1.3, 1.75, 2.35))
+      return { yaw: 1.1 * edge, way: 0.95 * edge, speed: PACE }
+    },
+  },
   skid: {
     time: 4.8,
     still: 1.6,
