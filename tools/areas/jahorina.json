@@ -1,0 +1,29 @@
+{
+ "area": {
+  "name": "Jahorina",
+  "where": "Sarajevo, Bosnia and Herzegovina",
+  "globe": [
+   18.56,
+   43.72
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "poljice",
+  "peaks": [
+   { "name": "Ogorjelica", "x": -1581, "z": 921 },
+   { "name": "Šator", "x": -79, "z": 1120 },
+   { "name": "Klekovo brdo", "x": 1994, "z": 2865 },
+   { "name": "Zelena glava", "x": 195, "z": -774 },
+   { "name": "Mali javor", "x": 196, "z": -1799 }
+  ],
+  "starts": [
+   { "id": "poljice", "name": "Poljice", "x": -1212, "z": 464, "yaw": -2.88 },
+   { "id": "rajska", "name": "Rajska", "x": -289, "z": 967, "yaw": 2.28 },
+   { "id": "top-lift", "name": "Top lift", "x": -820, "z": -535, "yaw": 3.01 },
+   { "id": "praca", "name": "Prača", "x": 275, "z": 182, "yaw": 2.99 },
+   { "id": "jahorina-base", "name": "Jahorina base", "x": 1406, "z": 128, "yaw": 1.24 }
+  ]
+ },
+ "known": { "name": "Šator", "height": 1875 }
+}

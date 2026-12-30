@@ -1,0 +1,25 @@
+{
+ "area": {
+  "name": "Narvik",
+  "where": "Nordland, Norway",
+  "globe": [
+   17.66,
+   68.36
+  ],
+  "west": -3072,
+  "north": -3072,
+  "sea": "the Ofotfjord",
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "linken",
+  "peaks": [
+   { "name": "Linken", "x": 2052, "z": -355 }
+  ],
+  "starts": [
+   { "id": "linken", "name": "Linken", "x": 2062, "z": -384, "yaw": 1.27 },
+   { "id": "narvikfjellet-gondol", "name": "Narvikfjellet Gondol", "x": 1088, "z": -512, "yaw": -3 },
+   { "id": "puddertransporten", "name": "Puddertransporten", "x": 1373, "z": -1103, "yaw": -2.53 },
+   { "id": "narvik", "name": "Narvik", "x": 705, "z": -2001, "yaw": -2.47 }
+  ]
+ },
+ "known": { "name": "Linken", "height": 1003, "within": 13 }
+}

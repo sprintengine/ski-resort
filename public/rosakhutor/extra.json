@@ -1,0 +1,320 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 1283,
+   "z": -5154
+  },
+  {
+   "kind": "deer",
+   "x": 133,
+   "z": 5480
+  },
+  {
+   "kind": "deer",
+   "x": 426,
+   "z": 2334
+  },
+  {
+   "kind": "deer",
+   "x": 2452,
+   "z": -4773
+  },
+  {
+   "kind": "deer",
+   "x": 1303,
+   "z": 3992
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Alpika",
+    "x": 513,
+    "z": 3232
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Adonis",
+    "x": 974,
+    "z": 5492
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside 13B",
+    "x": -1555,
+    "z": -849
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Kaskad",
+    "x": 2239,
+    "z": 1405
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Slope B4",
+    "x": 1753,
+    "z": -4802
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Panorama",
+    "x": -299,
+    "z": 4791
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Long Downhill",
+    "x": 1537,
+    "z": 2104
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Yavor",
+    "x": 432,
+    "z": 5148
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Rosa Star",
+    "x": 2657,
+    "z": 20
+   }
+  ],
+  "without": [
+   "lift:-1000:-3050",
+   "lift:240:-1670",
+   "lift:250:-1650"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mount Kamenny Stolb"
+   },
+   "draw": "eiger",
+   "text": "Mount Kamenny Stolb"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Aibga 3"
+   },
+   "draw": "schilthorn",
+   "text": "Aibga 3"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Aibga 2"
+   },
+   "draw": "wetterhorn",
+   "text": "Aibga 2"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Aibga 1"
+   },
+   "draw": "tschuggen",
+   "text": "Aibga 1"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Black Pyramid"
+   },
+   "draw": "silver",
+   "text": "Black Pyramid"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mount Kamenny Stolb",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mount Kamenny Stolb in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Estosadok at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Estosadok",
+   "x": -3490,
+   "z": -3500,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mount Kamenny Stolb",
+   "name": "Mount Kamenny Stolb",
+   "tall": 400
+  },
+  {
+   "id": "Aibga 3",
+   "name": "Aibga 3",
+   "tall": 400
+  },
+  {
+   "id": "Aibga 2",
+   "name": "Aibga 2",
+   "tall": 400
+  },
+  {
+   "id": "Aibga 1",
+   "name": "Aibga 1",
+   "tall": 400
+  },
+  {
+   "id": "Black Pyramid",
+   "name": "Black Pyramid",
+   "tall": 400
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "area": {
+  "name": "Jasná",
+  "where": "Low Tatras, Slovakia",
+  "globe": [
+   19.59,
+   48.94
+  ],
+  "west": -3584,
+  "north": -4096,
+  "model": { "x": -3584, "z": -4096, "size": 8192, "wide": 7168, "turned": true },
+  "summit": "funitel-priehyba",
+  "peaks": [
+   { "name": "Chopok", "x": 1011, "z": 876 },
+   { "name": "Dereše", "x": -452, "z": 1124 },
+   { "name": "Zadný dereš", "x": -1292, "z": 948 },
+   { "name": "Zákľuky", "x": -2760, "z": -411 },
+   { "name": "Poľana", "x": -2846, "z": 332 }
+  ],
+  "starts": [
+   { "id": "funitel-priehyba", "name": "Funitel Priehyba", "x": 834, "z": 762, "yaw": -2.56 },
+   { "id": "lucky", "name": "Lúčky", "x": 1950, "z": -1509, "yaw": 2.09 },
+   { "id": "otupne", "name": "Otupné", "x": 690, "z": -219, "yaw": 2.16 },
+   { "id": "derese", "name": "Dereše", "x": -336, "z": 1220, "yaw": 1.33 },
+   { "id": "krupova", "name": "Krupová", "x": 1454, "z": 2028, "yaw": 1.22 },
+   { "id": "grand", "name": "Grand", "x": -551, "z": -457, "yaw": 2.54 },
+   { "id": "zahradky", "name": "Záhradky", "x": 1423, "z": -2309, "yaw": 2.89 },
+   { "id": "jasna-base", "name": "Jasná base", "x": 1360, "z": 3149, "yaw": -0.15 },
+   { "id": "demanovska-dolina", "name": "Demänovská Dolina", "x": 234, "z": -2216, "yaw": 2.79 }
+  ]
+ },
+ "known": { "name": "Konské", "height": 1889 }
+}

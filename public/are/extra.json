@@ -1,0 +1,386 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 3044,
+   "z": 435
+  },
+  {
+   "kind": "deer",
+   "x": 553,
+   "z": -1282
+  },
+  {
+   "kind": "deer",
+   "x": -3364,
+   "z": -828
+  },
+  {
+   "kind": "deer",
+   "x": 1481,
+   "z": -716
+  },
+  {
+   "kind": "deer",
+   "x": -68,
+   "z": -2248
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees near Tegefjäll",
+    "x": -4022,
+    "z": 753
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Svartbergsleden",
+    "x": 1599,
+    "z": -270
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Hermelinbacken",
+    "x": 3802,
+    "z": 2204
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Långsvängen högzon",
+    "x": 188,
+    "z": -2386
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Försvängen",
+    "x": 5296,
+    "z": 2629
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Tegebacken",
+    "x": -4084,
+    "z": -28
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Åreleden Högzon",
+    "x": 766,
+    "z": -1674
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Långbacken",
+    "x": 1992,
+    "z": -1489
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Långsvängen Lågzon",
+    "x": -968,
+    "z": -925
+   }
+  ],
+  "without": [
+   "-@-3672,891",
+   "-@-3698,902",
+   "-@-3825,-436",
+   "-@-3891,267",
+   "-@-3972,-178",
+   "-@-4442,1294",
+   "-@-5450,753",
+   "-@-5509,682",
+   "-@-5926,223",
+   "-@-6032,361",
+   "-@-6062,861",
+   "-@-6066,810",
+   "-@-6165,445",
+   "-@-6264,1014",
+   "-@2137,-2372",
+   "12 Gunnilbacken@-3720,169",
+   "13 Vildmarsstigen@-3925,-226",
+   "14 Tegebacken@-3972,-178",
+   "16 Tegeleden@-4214,408",
+   "17 Minitege@-3672,891",
+   "18 Fjällbacken@-3870,-801",
+   "19 Bergsvängen@-3870,-801",
+   "20@-3827,-820",
+   "3 Mullfjällsbacken@-5776,-103",
+   "4 Träningsbacken@-5828,224",
+   "6 Träningsbacken@-5961,785",
+   "7 Torpbacken@-6067,1243",
+   "8 Dalbacken@-6050,1235",
+   "9 Leråbacken@-5939,1160",
+   "Byspåret@-6619,1271",
+   "Englandsbacken@-5332,774",
+   "Englandsbacken@-5410,602",
+   "Hamrebacken@-5776,-103",
+   "Hamrebacken@-6264,1014",
+   "Leråbacken@-5410,602",
+   "Lillåleden@-3153,-57",
+   "Tegesvängen@-3956,-210",
+   "lift:-3150:-80",
+   "lift:-3630:1030",
+   "lift:-3690:1180",
+   "lift:-3690:890",
+   "lift:-3900:-830",
+   "lift:-4440:1280",
+   "lift:-4470:1290",
+   "lift:-5400:590",
+   "lift:-5480:730",
+   "lift:-5990:1400",
+   "lift:-6030:1390",
+   "lift:-6050:1240",
+   "lift:-6150:400",
+   "lift:-6320:1340",
+   "lift:-6560:1310",
+   "lift:-6630:1560",
+   "s1",
+   "s6",
+   "start:-3980:-190",
+   "start:-4440:1290",
+   "start:-5780:-100",
+   "start:-6520:1300"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Åreskutan"
+   },
+   "draw": "eiger",
+   "text": "Åreskutan"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Västerskutan"
+   },
+   "draw": "schilthorn",
+   "text": "Västerskutan"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Blåstenen"
+   },
+   "draw": "wetterhorn",
+   "text": "Blåstenen"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Lillskutan"
+   },
+   "draw": "tschuggen",
+   "text": "Lillskutan"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Mullfjället"
+   },
+   "draw": "silver",
+   "text": "Mullfjället"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Åreskutan",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Åreskutan in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Duved at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Duved",
+   "x": -5905,
+   "z": 1883,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Åreskutan",
+   "name": "Åreskutan",
+   "tall": 400
+  },
+  {
+   "id": "Västerskutan",
+   "name": "Västerskutan",
+   "tall": 400
+  },
+  {
+   "id": "Blåstenen",
+   "name": "Blåstenen",
+   "tall": 400
+  },
+  {
+   "id": "Lillskutan",
+   "name": "Lillskutan",
+   "tall": 400
+  },
+  {
+   "id": "Mullfjället",
+   "name": "Mullfjället",
+   "tall": 400
+  }
+ ]
+}

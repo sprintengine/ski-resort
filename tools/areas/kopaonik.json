@@ -1,0 +1,31 @@
+{
+ "area": {
+  "name": "Kopaonik",
+  "where": "Raška, Serbia",
+  "globe": [
+   20.83,
+   43.27
+  ],
+  "west": -4608,
+  "north": -4096,
+  "model": { "x": -4608, "z": -4096, "size": 8192, "wide": 9216, "turned": true },
+  "summit": "mali-karaman",
+  "peaks": [
+   { "name": "Pancicev vrh", "x": -1287, "z": 3030 },
+   { "name": "Vucak", "x": -803, "z": -36 },
+   { "name": "Velika Gobelja", "x": -1293, "z": -2363 },
+   { "name": "Karaman", "x": -911, "z": 1144 },
+   { "name": "Ledenica", "x": 90, "z": 419 }
+  ],
+  "starts": [
+   { "id": "mali-karaman", "name": "Mali Karaman", "x": -783, "z": 498, "yaw": -2.67 },
+   { "id": "krcmar", "name": "Krcmar", "x": -1089, "z": 2999, "yaw": 2.46 },
+   { "id": "velika-gobelja", "name": "Velika Gobelja", "x": -1253, "z": -2429, "yaw": 0.7 },
+   { "id": "suncana-dolina", "name": "Suncana dolina", "x": -2579, "z": 1919, "yaw": -2.09 },
+   { "id": "veliki-karaman", "name": "Veliki Karaman", "x": -974, "z": 1205, "yaw": -0.68 },
+   { "id": "jaram", "name": "Jaram", "x": -1069, "z": -1596, "yaw": 1.32 },
+   { "id": "brzece", "name": "Brzece", "x": 2896, "z": 392, "yaw": 1.27 }
+  ]
+ },
+ "known": { "name": "Ledenica", "height": 1870 }
+}

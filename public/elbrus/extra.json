@@ -1,0 +1,301 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -1844,
+   "z": 779
+  },
+  {
+   "kind": "deer",
+   "x": -1845,
+   "z": -3744
+  },
+  {
+   "kind": "deer",
+   "x": -2403,
+   "z": -5050
+  },
+  {
+   "kind": "deer",
+   "x": 1494,
+   "z": 6266
+  },
+  {
+   "kind": "deer",
+   "x": -2624,
+   "z": -6631
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Summit of Elbrus",
+    "x": -1746,
+    "z": -2118
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Garabashi",
+    "x": -1673,
+    "z": -853
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Cheget",
+    "x": 2003,
+    "z": 5909
+   }
+  ],
+  "without": [
+   "-@1133,5877",
+   "-@1173,5931",
+   "-@308,3081",
+   "Cheget@1912,5866",
+   "lift:1160:5870",
+   "lift:1920:5860",
+   "lift:3140:5460",
+   "s3",
+   "start:1930:5820",
+   "start:3120:5550"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Elbrus East"
+   },
+   "draw": "eiger",
+   "text": "Elbrus East"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Azau-Cheget-Garabashi"
+   },
+   "draw": "schilthorn",
+   "text": "Azau-Cheget-Garabashi"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "TsSKA"
+   },
+   "draw": "wetterhorn",
+   "text": "TsSKA"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Akademiya"
+   },
+   "draw": "tschuggen",
+   "text": "Akademiya"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Azau-Gitche-Cheget-Kara"
+   },
+   "draw": "silver",
+   "text": "Azau-Gitche-Cheget-Kara"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Elbrus East",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Elbrus East in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Terskol at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Terskol",
+   "x": 3294,
+   "z": 5472,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Elbrus East",
+   "name": "Elbrus East",
+   "tall": 400
+  },
+  {
+   "id": "Azau-Cheget-Garabashi",
+   "name": "Azau-Cheget-Garabashi",
+   "tall": 400
+  },
+  {
+   "id": "TsSKA",
+   "name": "TsSKA",
+   "tall": 400
+  },
+  {
+   "id": "Akademiya",
+   "name": "Akademiya",
+   "tall": 400
+  },
+  {
+   "id": "Azau-Gitche-Cheget-Kara",
+   "name": "Azau-Gitche-Cheget-Kara",
+   "tall": 400
+  }
+ ]
+}

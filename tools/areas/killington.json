@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Killington",
+  "where": "Vermont, USA",
+  "globe": [
+   -72.82,
+   43.6
+  ],
+  "west": -4608,
+  "north": -4608,
+  "model": { "x": -4608, "z": -4608, "size": 9216, "turned": true },
+  "summit": "killington-peak",
+  "peaks": [
+   { "name": "Killington Peak", "x": -1545, "z": 2530 },
+   { "name": "Pico Peak", "x": -2959, "z": -1309 },
+   { "name": "Little Killington", "x": -1907, "z": 3964 },
+   { "name": "Mendon Peak", "x": -3647, "z": 3622 },
+   { "name": "Bear Mountain", "x": -294, "z": 2162 }
+  ],
+  "starts": [
+   { "id": "killington-peak", "name": "Killington Peak", "x": -1441, "z": 2518, "yaw": 0.07 },
+   { "id": "little-pico", "name": "Little Pico", "x": -3085, "z": -3286, "yaw": 0.98 },
+   { "id": "pico-peak", "name": "Pico Peak", "x": -2897, "z": -1337, "yaw": 1.74 },
+   { "id": "skye-peak", "name": "Skye Peak", "x": 96, "z": 2143, "yaw": 1.15 },
+   { "id": "ramshead", "name": "Ramshead", "x": -1590, "z": 187, "yaw": 2.45 },
+   { "id": "snowdon-peak", "name": "Snowdon Peak", "x": -1514, "z": 1286, "yaw": 1.97 },
+   { "id": "bear-mountain-peak", "name": "Bear Mountain Peak", "x": 570, "z": 2744, "yaw": -1.53 },
+   { "id": "south-sherburne", "name": "South Sherburne", "x": 3503, "z": 1336, "yaw": -3.02 },
+   { "id": "killington-base", "name": "Killington base", "x": 2237, "z": 3344, "yaw": 2.04 },
+   { "id": "snowshed-base", "name": "Snowshed base", "x": 309, "z": 253, "yaw": -3.02 }
+  ]
+ },
+ "known": { "name": "East Mountain", "height": 847 }
+}

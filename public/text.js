@@ -361,7 +361,7 @@ export const TITLE = {
   exploreHint: 'Start at the top with a blank map. It fills in as you ski.',
   anywhere: 'Start anywhere',
   anywhereHint: 'See the whole map and choose where to start.',
-  mapData: 'Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV, IGN, INGV, Natural Resources Canada, USGS, LINZ and Copernicus',
+  mapData: 'Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV, IGN, INGV, Natural Resources Canada, USGS, LINZ, Copernicus and the others in the credits',
 }
 // When a phone is held upright, or the page is zoomed in.
 export const SCREEN = {
@@ -2177,11 +2177,15 @@ export const CREDITS = [
   {
     title: 'The mountains',
     lines: [
-      ['Heights of Wengen, Davos, Zermatt and Verbier', 'swissALTI3D © swisstopo. The Italian side of Zermatt: Digital terrain model (DTM) of the Regione Autonoma Valle d’Aosta, from Mapterhorn, CC BY 4.0'],
-      ['Heights of St. Anton, Mayrhofen and Kitzbühel', '© BEV, Bundesamt für Eich- und Vermessungswesen, and Land Salzburg, from Mapterhorn, CC BY 4.0'],
-      ['Heights of Whistler', 'HRDEM by Natural Resources Canada, from Mapterhorn. Contains information licensed under the Open Government Licence – Canada'],
-      ['Heights of Courchevel, Méribel, Val Thorens, Chamonix and Val d’Isère', 'LiDAR HD and RGE ALTI © IGN, from Mapterhorn, Licence Ouverte 2.0'],
-      ['Heights of Cortina d’Ampezzo', 'TINITALY 1.1 © INGV, Istituto Nazionale di Geofisica e Vulcanologia, CC BY 4.0, and Autonome Provinz Bozen, from Mapterhorn'],
+      ['Heights of Wengen, Davos, Zermatt, Verbier and St. Moritz', 'swissALTI3D © swisstopo. The Italian side of Zermatt: Digital terrain model (DTM) of the Regione Autonoma Valle d’Aosta, from Mapterhorn, CC BY 4.0'],
+      ['Heights of St. Anton, Mayrhofen, Kitzbühel and Ischgl', '© BEV, Bundesamt für Eich- und Vermessungswesen, Land Salzburg and swisstopo, from Mapterhorn, CC BY 4.0'],
+      ['Heights of Whistler and Lake Louise', 'HRDEM by Natural Resources Canada, from Mapterhorn. Contains information licensed under the Open Government Licence – Canada'],
+      ['Heights of Courchevel, Méribel, Val Thorens, Chamonix, Val d’Isère and Alpe d’Huez', 'LiDAR HD and RGE ALTI © IGN, from Mapterhorn, Licence Ouverte 2.0'],
+      ['Heights of Cortina d’Ampezzo and Val Gardena', 'TINITALY 1.1 © INGV, Istituto Nazionale di Geofisica e Vulcanologia, CC BY 4.0, Provincia Autonoma di Trento, CC BY 2.5, and Autonome Provinz Bozen, from Mapterhorn'],
+      ['Heights of the resorts in Norway, Sweden and Finland', '© Kartverket, CC BY 4.0, Lantmäteriet, and National Land Survey of Finland, 2025, CC BY 4.0, from Mapterhorn'],
+      ['Heights of Zakopane, Jasná and Špindlerův Mlýn', 'Head Office of Geodesy and Cartography (GUGiK), Poland, DMR 5.0 © ÚGKK SR, CC BY 4.0, and DMR 4G © ČÚZK, CC BY 4.0, from Mapterhorn'],
+      ['Heights of Kranjska Gora', 'Slovenian Environment Agency (ARSO), CC BY 4.0, © BEV, CC BY 4.0, and TINITALY 1.1 © INGV, CC BY 4.0, from Mapterhorn'],
+      ['Heights of Sierra Nevada and Grandvalira', 'MDT02 and MDT05, CC BY 4.0 scne.es, and RGE ALTI © IGN, Licence Ouverte 2.0, from Mapterhorn'],
       ['Heights of the resorts in the USA', 'U.S. Geological Survey, 3D Elevation Program, from Mapterhorn'],
       ['Heights of the resorts in New Zealand', 'Toitū Te Whenua Land Information New Zealand, from Mapterhorn, CC BY 4.0'],
       ['Trees of all real mountains but Wengen', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
@@ -2195,7 +2199,7 @@ export const CREDITS = [
       ],
       ['Woods that those maps of trees miss, on all real mountains', '© ESA WorldCover project 2021, CC BY 4.0. Contains modified Copernicus Sentinel data 2021, 2023, 2024 and 2025'],
       [
-        'Heights of the Mourne Mountains, Everest and K2, of the resorts in South America, Asia, Australia and Africa, and of the land round every mountain',
+        'Heights of the Mourne Mountains, Everest and K2, of the resorts in South America, Asia, Australia and Africa, of those in Russia, Georgia, Ukraine, Romania, Bulgaria, Serbia and Bosnia, and of the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
       ['Where rock shows through the snow on Everest and K2', 'Contains modified Copernicus Sentinel data 2022 to 2024'],

@@ -1,0 +1,28 @@
+{
+ "area": {
+  "name": "Poiana Brașov",
+  "where": "Brașov, Romania",
+  "globe": [
+   25.57,
+   45.57
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "capra-neagra",
+  "peaks": [
+   { "name": "Postăvaru", "x": 1001, "z": 1279 },
+   { "name": "Muchia Cheii", "x": -222, "z": 2272 },
+   { "name": "Crucurul Mare", "x": 1080, "z": -806 },
+   { "name": "Varna", "x": 2094, "z": -1189 },
+   { "name": "Fața Înaltă", "x": -847, "z": 2686 }
+  ],
+  "starts": [
+   { "id": "capra-neagra", "name": "Capra Neagră", "x": 821, "z": 1384, "yaw": -1.52 },
+   { "id": "lupului", "name": "Lupului", "x": -792, "z": 75, "yaw": 2.9 },
+   { "id": "subteleferic", "name": "Subteleferic", "x": 35, "z": 107, "yaw": 3.14 },
+   { "id": "poiana-brasov", "name": "Poiana Brașov", "x": 129, "z": -1175, "yaw": -2.6 }
+  ]
+ },
+ "known": { "name": "Postăvaru", "height": 1799 }
+}

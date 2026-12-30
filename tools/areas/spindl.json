@@ -1,0 +1,31 @@
+{
+ "area": {
+  "name": "Špindlerův Mlýn",
+  "where": "Giant Mountains, Czechia",
+  "globe": [
+   15.65,
+   50.7
+  ],
+  "west": -4096,
+  "north": -3072,
+  "model": { "x": -4096, "z": -3072, "size": 6144, "wide": 8192, "turned": true },
+  "summit": "medvedin",
+  "peaks": [
+   { "name": "Kozí hřbety", "x": 3844, "z": -1362 },
+   { "name": "Železný vrch", "x": 1995, "z": -1756 },
+   { "name": "Stoh", "x": 3578, "z": 463 },
+   { "name": "Kozí hřbety", "x": 2995, "z": -1438 },
+   { "name": "Medvědín", "x": -1222, "z": -2128 }
+  ],
+  "starts": [
+   { "id": "medvedin", "name": "Medvědín", "x": -1151, "z": -2095, "yaw": 0.41 },
+   { "id": "svaty-petr", "name": "Svatý Petr", "x": 1236, "z": 1710, "yaw": -3.04 },
+   { "id": "stoh", "name": "Stoh", "x": 3077, "z": 450, "yaw": -2.29 },
+   { "id": "labska", "name": "Labská", "x": -1964, "z": -211, "yaw": 0.25 },
+   { "id": "hromovka", "name": "Hromovka", "x": 336, "z": 1095, "yaw": 2.89 },
+   { "id": "klasterka", "name": "Klášterka", "x": 3060, "z": 1696, "yaw": 1.07 },
+   { "id": "spindleruv-mlyn", "name": "Špindlerův Mlýn", "x": 149, "z": -144, "yaw": -2.32 }
+  ]
+ },
+ "known": { "name": "Medvědín", "height": 1234.8 }
+}

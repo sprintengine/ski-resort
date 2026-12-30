@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Åre",
+  "where": "Jämtland, Sweden",
+  "globe": [
+   13.09,
+   63.43
+  ],
+  "west": -7168,
+  "north": -4608,
+  "model": { "x": -7168, "z": -4608, "size": 9216, "wide": 14336 },
+  "summit": "kabinbanan",
+  "peaks": [
+   { "name": "Åreskutan", "x": 2253, "z": -2326 },
+   { "name": "Västerskutan", "x": 1249, "z": -4094 },
+   { "name": "Blåstenen", "x": 3120, "z": -3409 },
+   { "name": "Lillskutan", "x": 2968, "z": -1191 },
+   { "name": "Mullfjället", "x": -4651, "z": -1559 }
+  ],
+  "starts": [
+   { "id": "kabinbanan", "name": "Kabinbanan", "x": 1563, "z": -1897, "yaw": 0.43 },
+   { "id": "duveds-linbana", "name": "Duveds Linbana", "x": -5784, "z": -101, "yaw": -0.54 },
+   { "id": "jarvenliften", "name": "Järvenliften", "x": 6273, "z": 2670, "yaw": -1.59 },
+   { "id": "sadelexpressen", "name": "Sadelexpressen", "x": 3130, "z": 710, "yaw": -1.13 },
+   { "id": "attan", "name": "Åttan", "x": 719, "z": -682, "yaw": -0.23 },
+   { "id": "tegeliften", "name": "Tegeliften", "x": -3980, "z": -188, "yaw": 2.76 },
+   { "id": "hummelliften", "name": "Hummelliften", "x": 1654, "z": -91, "yaw": 0.56 },
+   { "id": "are", "name": "Åre", "x": 405, "z": 558, "yaw": -0.28 },
+   { "id": "duved", "name": "Duved", "x": -6516, "z": 1298, "yaw": -0.52 },
+   { "id": "tege", "name": "Tege", "x": -4442, "z": 1294, "yaw": -1.5 }
+  ]
+ },
+ "known": { "name": "Mullfjället", "height": 1031 }
+}

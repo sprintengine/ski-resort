@@ -1,0 +1,316 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 344,
+   "z": 1305
+  },
+  {
+   "kind": "deer",
+   "x": -703,
+   "z": 1942
+  },
+  {
+   "kind": "deer",
+   "x": -1640,
+   "z": -314
+  },
+  {
+   "kind": "deer",
+   "x": 1040,
+   "z": 2599
+  },
+  {
+   "kind": "deer",
+   "x": 645,
+   "z": -430
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Rebeco",
+    "x": 1228,
+    "z": 928
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Panorámica 1",
+    "x": 1587,
+    "z": 1781
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Piornos",
+    "x": -1224,
+    "z": -33
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Puerta de Fajalauza",
+    "x": -431,
+    "z": -2210
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Zahareña",
+    "x": -457,
+    "z": -221
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Mottaret",
+    "x": 9,
+    "z": 1857
+   },
+   {
+    "id": "s7",
+    "name": "The slope near Collado de las Yeguas",
+    "x": 606,
+    "z": 1062
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Peñón del Dílar",
+    "x": -1851,
+    "z": -880
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Perdiz",
+    "x": 300,
+    "z": 542
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Pico del Veleta"
+   },
+   "draw": "eiger",
+   "text": "Pico del Veleta"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Salón"
+   },
+   "draw": "schilthorn",
+   "text": "Salón"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Tajos de la Virgen"
+   },
+   "draw": "wetterhorn",
+   "text": "Tajos de la Virgen"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Puntal de Loma Púa"
+   },
+   "draw": "tschuggen",
+   "text": "Puntal de Loma Púa"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Tajos de la Virgen Central"
+   },
+   "draw": "silver",
+   "text": "Tajos de la Virgen Central"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Pico del Veleta",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Pico del Veleta in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Pradollano at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Pradollano",
+   "x": -696,
+   "z": -2284,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Pico del Veleta",
+   "name": "Pico del Veleta",
+   "tall": 400
+  },
+  {
+   "id": "Salón",
+   "name": "Salón",
+   "tall": 400
+  },
+  {
+   "id": "Tajos de la Virgen",
+   "name": "Tajos de la Virgen",
+   "tall": 400
+  },
+  {
+   "id": "Puntal de Loma Púa",
+   "name": "Puntal de Loma Púa",
+   "tall": 400
+  },
+  {
+   "id": "Tajos de la Virgen Central",
+   "name": "Tajos de la Virgen Central",
+   "tall": 400
+  }
+ ]
+}
