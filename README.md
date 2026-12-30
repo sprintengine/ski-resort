@@ -697,6 +697,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `public/ropework.js` draws it.
 - `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
+- The Matterhorn, Everest and K2 have a finer map, `fine.bin`, for how they look from far away. `peak` in `public/fresco.js` draws it in place of the rings of the ground from 1 km on. The colours of the rock
+  in it come from satellite pictures, see `tools/fine.js` and `tools/tint.py`. How fine it is depends on `peak` in `public/quality.js`.
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
   one is a line in that list, with a `kind` that has a shape already or gets one there. What is said about it when it is found is in `FACTS` in
   `public/text.js`. Piz Gloria is in `public/machines.js`, because a cable car ends in it.
@@ -752,7 +754,7 @@ The other resorts are made by the same tools. Their heights come by way of Mapte
 BEV and Land Salzburg (CC BY 4.0), IGN, INGV (TINITALY 1.1, CC BY 4.0), Autonome Provinz Bozen and Toitū Te Whenua Land Information New Zealand (CC BY 4.0). In South America, Asia,
 Australia and Africa they are from Copernicus GLO-30. The survey of Japan may only be used with the leave of its office, so the resorts there have those of Copernicus too.
 The heights of the Mourne Mountains are from Copernicus GLO-30, which has one every 30 metres, so the small bumps and crags there are made up.
-So are those of Everest and K2. Where rock is bare on them comes from modified Copernicus Sentinel data 2022 to 2024.
+So are those of Everest and K2. Where rock is bare on them, and on the Matterhorn, and what colour it has comes from modified Copernicus Sentinel data 2021 to 2025.
 `tools/relief.js` makes the small model of it from the same survey and map.
 The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the mountains with places to
 ski, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and

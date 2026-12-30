@@ -1915,6 +1915,9 @@ export const SPOTS = {
     lingtren: 'The glacier below Lingtren',
     basecamp: 'The boulder at Everest Base Camp',
     advanced: 'Advanced Base Camp',
+    top: 'What the first two left at the top',
+    bottles: 'Two old bottles on the South-East Ridge',
+    footprints: 'Strange footprints',
   },
   k2: {
     west: 'Below the west face of K2',
@@ -1929,6 +1932,8 @@ export const SPOTS = {
     spur: 'The foot of the Abruzzi Spur',
     gilkey: 'The Gilkey Memorial',
     basecamp: 'K2 Base Camp',
+    top: 'The top of K2',
+    'camp-1902': 'The camp of 1902',
   },
 }
 // What is said about some of them when they are found, below the name. Each one is a landmark that stands there. All of it is true, except on
@@ -1970,10 +1975,15 @@ export const FACTS = {
   everest: {
     basecamp: 'The colours of prayer flags stand for sky, air, fire, water and earth.',
     advanced: 'The last big camp on the north side, before the steep snow up to the North Col.',
+    top: 'In 1953 Tenzing Norgay left sweets for the gods here, and Edmund Hillary a cross.',
+    bottles: 'Two climbers turned back above here in 1953. Their oxygen helped the next two.',
+    footprints: 'Eric Shipton took a photo of some like these west of here in 1951. Was it a yeti?',
   },
   k2: {
     gilkey: 'It remembers Art Gilkey, who died here in 1953, and others whom K2 has kept.',
     basecamp: 'The first people to reach the top of K2 set off near here in 1954.',
+    top: 'In January 2021, ten climbers from Nepal waited below, to stand here together.',
+    'camp-1902': 'The first team to try K2 camped on this side in 1902. They got to about 6,500 m.',
   },
 }
 
@@ -2193,7 +2203,7 @@ export const CREDITS = [
         'Heights of the Mourne Mountains, Everest and K2, of the resorts in South America, Asia, Australia and Africa, and of the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
-      ['Where rock shows through the snow on Everest and K2', 'Contains modified Copernicus Sentinel data 2022 to 2024'],
+      ['Where rock shows through the snow on Everest, K2 and the Matterhorn, and its colours', 'Contains modified Copernicus Sentinel data 2021 to 2025'],
       ['The globe', 'Made with Natural Earth. The mountains with places to ski from Copernicus GLO-90, as above, the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles, and the colours from the Blue Marble by NASA'],
     ],
     note: 'The mountains in the game are not exact. Do not use the game to find your way on the real mountains.',

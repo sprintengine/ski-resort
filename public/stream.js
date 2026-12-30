@@ -62,6 +62,7 @@ export function open({ about, lines, downs = [], roads = [], far, rock, worker }
     you = { x: 0, z: 0 }
   let painter,
     asked = '',
+    finest = null, // what to do with the finer map of a famous mountain once it has come
     changed = true,
     away = false // on the way to another place, so the square stays there whatever the picture still shows
   const keyAt = (c, r) => `${c}_${r}`,
@@ -207,6 +208,7 @@ export function open({ about, lines, downs = [], roads = [], far, rock, worker }
   }
 
   worker.onmessage = ({ data }) => {
+    if (data.fine) return finest?.(data.fine)
     if (data.missing) absent.add(data.missing)
     else if (data.piece) {
       // A list that was sent while this piece was on its way asks for it once more, so it can come twice.
@@ -396,6 +398,11 @@ export function open({ about, lines, downs = [], roads = [], far, rock, worker }
     painter.expect(true)
     return true
     // The caller now makes the shadows, and then calls `show(1)` through `arrive`.
+  }
+  // The finer map of a famous mountain, for whoever can draw it. It is only for the look of it, so nothing waits for it.
+  world.refine = (put) => {
+    if (!finest) worker.postMessage({ fine: true })
+    finest = put
   }
   world.arrive = () => {
     away = false

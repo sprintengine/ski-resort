@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { dabs, LONG } from './dabs.js'
 import { ICE, LEAN, sheet } from './ice.js'
-import { COMMON, grain, GRAIN_FAR, HAZE, mat, RICH, ROW, SEEN, U, UV, WRAPS } from './paint.js'
+import { COMMON, finer, grain, GRAIN_FAR, HAZE, mat, RICH, ROW, SEEN, U, UV, WRAPS } from './paint.js'
 import { CELL, S } from './world.js'
 
 const LAYERS = 6, // the ways that strokes can lie, half a turn in all
@@ -26,6 +26,8 @@ const LAYERS = 6, // the ways that strokes can lie, half a turn in all
   LESS = 0.83, // how big the second lot of strokes is, next to the first
   NOISE = 21, // and how big the noise that chooses between them
   SPARE = REACH / 2 - HALF - 4 // how far you can go before it has to be painted again
+const FINER = 0.5 // how big the strokes of that mesh are, next to those of the rings
+const CRAG = 1000 // metres from the camera at which the finer mesh of a famous mountain begins
 const f1 = (n) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 const V2 = (x = 0, y = 0) => new THREE.Vector2(x, y)
 
@@ -73,10 +75,63 @@ const BEAMED = `vec4 beamed(vec3 p,float more){
 // Towards its edge the ground takes the shape that the next ring gives it, so that no ridge jumps when the rings move along.
 // `seen` puts it on the screen. It counts from the camera, because a place high on Everest is such a big number that the card is wrong by a
 // millimetre or two, and by another amount for each shader. `nearer` is how much closer it counts as, as a part of how far away it is.
-const LIE = `uniform vec2 mid;uniform float s;float into;vec3 lie(){vec2 p=mid+position.xz*s;vec3 w=vec3(p.x,hgt(p),p.y);
-      vec2 off=abs(p-cameraPosition.xz)/(s*${HALF - 1}.);into=smoothstep(.72,.92,max(off.x,off.y));vec2 odd=mod(floor(p/(2.*s)+.5),2.)*2.*s;if(into>0.&&odd.x+odd.y>0.){odd.y=-odd.y;w.y=mix(w.y,(hgt(p-odd)+hgt(p+odd))*.5,into);}return w;}
-      vec4 seen(vec3 w,float nearer){vec4 c=projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);c.z+=projectionMatrix[3][2]*nearer;return c;}
+// A famous mountain has a mesh of its own from `CRAG` metres on, see `crags`, and there a ring sinks away under it.
+const LIE = `uniform vec4 crag;uniform vec2 mid;uniform float s;float into;vec3 lie(){vec2 p=mid+position.xz*s;vec3 w=vec3(p.x,hgt(p),p.y);
+      vec2 off=abs(p-cameraPosition.xz)/(s*${HALF - 1}.);into=smoothstep(.72,.92,max(off.x,off.y));vec2 odd=mod(floor(p/(2.*s)+.5),2.)*2.*s;if(into>0.&&odd.x+odd.y>0.){odd.y=-odd.y;w.y=mix(w.y,(hgt(p-odd)+hgt(p+odd))*.5,into);}
+      if(crag.w>0.&&s>15.){vec2 a=abs(p-crag.xy),o=abs(p-cameraPosition.xz);if(max(a.x,a.y)<crag.z-4.*s&&max(o.x,o.y)>${CRAG}.+4.*s)w.y-=700.;}return w;}
 `
+const EYE = `vec4 seen(vec3 w,float nearer){vec4 c=projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);c.z+=projectionMatrix[3][2]*nearer;return c;}
+`
+// The corners of the finer mesh, which has to be nowhere near you, and whose edge goes down into the ground.
+const STAND = `uniform vec4 crag;uniform vec2 mid;uniform float s,edge;float into=0.;vec3 lie(){vec2 p=mid+position.xz*s;vec3 w=vec3(p.x,hgt(p),p.y);vec2 o=abs(p-cameraPosition.xz);if(max(o.x,o.y)<${CRAG}.)w.y-=700.;if(max(abs(position.x),abs(position.z))>edge)w.y-=60.;return w;}
+`
+// The ground as strokes: the two shaders of a ring, or of the mesh that stands alone on a famous mountain.
+const strokes = (lone, wraps = true) => [
+  `${MIST}${BEAMED}${lone ? STAND : LIE}${EYE}uniform float size,grow;uniform vec4 shift,at,apart;varying vec4 tile,pick,haze,way,ray,other;${LEAN}void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=lie();
+      tile=vec4(l,l/grow)/size+shift;other=vec4(l,l/grow)/(size*${LESS})+apart;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);${lone && !SEEN ? 'haze.a*=1.-.5*finer(p)*smoothstep(1000.,2200.,w.y);' : ''}ray=beamed(w,1.);
+      // They lie the way that the slope falls, more or less, and along the groomed runs. No machine combs a road. How well groomed it is, is how long the first half of way is.
+      vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
+      float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))${WRAPS ? '*(1.-smoothstep(.1,.5,textureLod(trk,st,0.).a*nearby(p)))' : ''};}}
+      way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);
+#ifdef ICE
+      lean=g.xyz;to=w-cameraPosition;
+#endif
+      gl_Position=seen(w,0.);}`,
+  `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next,nT;uniform highp vec4 at,then;uniform highp float size,grow${lone ? ',melt' : ''};uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform highp float thaw;uniform sampler2D trk;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick,other;varying vec4 haze,ray;varying highp vec4 way;
+#ifdef ICE
+${ICE}
+#endif
+      // The same strokes lie there over and over, every few metres. So there are two lots of them, a big one and a smaller one, which repeat at different
+      // places, and the noise at the middle of each stroke of the first says which of the two you see there.
+      vec4 taken(inout highp vec2 spot,highp vec2 two,float n,inout highp float wide){vec4 a=texture(dabs,vec3(spot,n));
+#ifdef TWO
+       vec4 b=texture(dabs,vec3(two,n));highp vec2 mid=way.zw+me.xz+(a.xy*2.-1.)*wide;
+       if(textureLod(nT,mid/(wide*${f1(NOISE)}),0.).z<=.5){spot=two;wide*=${LESS};a=b;}
+#endif
+       return a;}
+      // One stroke: its colour is that of the ground in its middle, and so is how icy it is.
+      vec4 stroke(vec4 b,highp vec2 spot,float n,highp float wide,float far){highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec4 c=texture2D(pic,q);if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy),far);
+      c.rgb+=(b.z-.5)*.4+vec3(1.,.1,-.9)*(b.a-.5)*.03;
+#ifdef RELIEF
+      c.rgb=raised(c.rgb,rise(b,spot,n,normalize(sun.xz+.001))*(1.-.8*c.a));
+#endif
+      return c;}
+      void main(){float n=layer(way.xy),${lone ? 'far=0.' : 'out_=max(abs(pick.z),abs(pick.w)),far=smoothstep(.82,.97,out_)'};highp float wide=size*${LONG.toFixed(4)},broad=wide*grow;highp vec2 spot=tile.xy,far_=tile.zw;vec4 b=taken(spot,other.xy,n,wide);
+      // One by one, they melt into strokes that are twice as big, which the next ring begins with. None of them comes or goes at once.
+      float keep=grow<1.5?1.:clamp((b.a-${lone ? 'melt' : 'smoothstep(.4,.95,out_)'}*1.4)/.4+1.,0.,1.);vec4 o=vec4(0.);if(keep>0.)o=stroke(b,spot,n,wide,far);
+      if(keep<1.){vec4 d=taken(far_,other.zw,n,broad);o=mix(stroke(d,far_,n,broad,far),o,keep);}vec3 c=o.rgb;
+      // What everybody has left there since the morning.
+      float trod=0.;if(tracked*wornF>0.){highp vec2 p=way.zw+me.xz,a=(p-inA.xy)*inA.z,b=(p-inB.xy)*inB.z;
+       vec2 t=vec2(.5,0.);if(tracked!=2.)t+=(texture2D(wornB,b+.5).rg-t)*smoothstep(.49,.4,max(abs(b.x),abs(b.y)))*step(.0001,inB.z);
+       if(tracked<2.5)t=mix(t,texture2D(wornA,a+.5).rg,smoothstep(.49,.42,max(abs(a.x),abs(a.y)))*step(.0001,inA.z));t.x=(t.x-.5)*2.;t*=wornF;trod=t.y;
+       vec3 low=min(c*vec3(.78,.8,.98),mix(c_deep,c_shade,.8));c=mix(c,c*c_shade,.07*trod);c=mix(c,low,clamp(-t.x*1.15,0.,.8));c+=max(0.,t.x)*(.55*c*(1.02-c.g)+.07)*c_lit;}
+      float K=(length(way.xy)-.01)*(1.-.85*trod)*(1.-.9*o.a);if(K*combs>0.&&thaw<1.3){float mush=textureLod(trk,${UV('way.zw+me.xz')},0.).${wraps ? 'b' : 'a'};K*=1.-.9*smoothstep(.3,.7,mush+.5-thaw)*smoothstep(.03,.15,mush);}if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
+      highp float near=dot(way.zw,way.zw);if(near<20.){float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));}
+#ifdef ICE
+      if(o.a>.02)c=iced(c,o.a,way.zw+me.xz,b.a-.5);
+#endif
+      gl_FragColor=vec4(mix(c,haze.rgb,haze.a)*ray.a+ray.rgb,1.);}`,
+]
 // The cells of a ring, sorted by the way that they lie in, twice over, so that any part of the round is one piece of the list. The first
 // ring has no hole.
 function ring(hole) {
@@ -132,7 +187,8 @@ function heaven(scene) {
 }
 
 // `wraps` is whether the place is bigger than the ground that is kept ready.
-export function fresco(gl, scene, wraps) {
+// `crags` is where a famous mountain with a finer map stands, and how to `bring` that map.
+export function fresco(gl, scene, wraps, crags) {
   const snow = { combed: 1 } // less than 1 while new snow lies on the ridges
   const FINEST = -3, // the first ring has cells of a quarter of a metre
     RINGS = (wraps ? 9 : 7) - FINEST,
@@ -211,53 +267,7 @@ export function fresco(gl, scene, wraps) {
       },
       o = new THREE.Mesh(
         k ? cut.g : whole.g,
-        mat(
-          `${MIST}${BEAMED}${LIE}uniform float size,grow;uniform vec4 shift,at,apart;varying vec4 tile,pick,haze,way,ray,other;${LEAN}void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=lie();
-      tile=vec4(l,l/grow)/size+shift;other=vec4(l,l/grow)/(size*${LESS})+apart;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);ray=beamed(w,1.);
-      // They lie the way that the slope falls, more or less, and along the groomed runs. No machine combs a road. How well groomed it is, is how long the first half of way is.
-      vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
-      float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))${WRAPS ? '*(1.-smoothstep(.1,.5,textureLod(trk,st,0.).a*nearby(p)))' : ''};}}
-      way=vec4(vec2(d.x*d.x-d.y*d.y,2.*d.x*d.y)*(.01+K),p-me.xz);
-#ifdef ICE
-      lean=g.xyz;to=w-cameraPosition;
-#endif
-      gl_Position=seen(w,0.);}`,
-          `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next,nT;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform highp float thaw;uniform sampler2D trk;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick,other;varying vec4 haze,ray;varying highp vec4 way;
-#ifdef ICE
-${ICE}
-#endif
-      // The same strokes lie there over and over, every few metres. So there are two lots of them, a big one and a smaller one, which repeat at different
-      // places, and the noise at the middle of each stroke of the first says which of the two you see there.
-      vec4 taken(inout highp vec2 spot,highp vec2 two,float n,inout highp float wide){vec4 a=texture(dabs,vec3(spot,n));
-#ifdef TWO
-       vec4 b=texture(dabs,vec3(two,n));highp vec2 mid=way.zw+me.xz+(a.xy*2.-1.)*wide;
-       if(textureLod(nT,mid/(wide*${f1(NOISE)}),0.).z<=.5){spot=two;wide*=${LESS};a=b;}
-#endif
-       return a;}
-      // One stroke: its colour is that of the ground in its middle, and so is how icy it is.
-      vec4 stroke(vec4 b,highp vec2 spot,float n,highp float wide,float far){highp vec2 q=pick.xy+(b.xy*2.-1.)*wide*at.z;vec4 c=texture2D(pic,q);if(far>0.)c=mix(c,texture2D(next,q*then.z+then.xy),far);
-      c.rgb+=(b.z-.5)*.4+vec3(1.,.1,-.9)*(b.a-.5)*.03;
-#ifdef RELIEF
-      c.rgb=raised(c.rgb,rise(b,spot,n,normalize(sun.xz+.001))*(1.-.8*c.a));
-#endif
-      return c;}
-      void main(){float n=layer(way.xy),out_=max(abs(pick.z),abs(pick.w)),far=smoothstep(.82,.97,out_);highp float wide=size*${LONG.toFixed(4)},broad=wide*grow;highp vec2 spot=tile.xy,far_=tile.zw;vec4 b=taken(spot,other.xy,n,wide);
-      // One by one, they melt into strokes that are twice as big, which the next ring begins with. None of them comes or goes at once.
-      float keep=grow<1.5?1.:clamp((b.a-smoothstep(.4,.95,out_)*1.4)/.4+1.,0.,1.);vec4 o=vec4(0.);if(keep>0.)o=stroke(b,spot,n,wide,far);
-      if(keep<1.){vec4 d=taken(far_,other.zw,n,broad);o=mix(stroke(d,far_,n,broad,far),o,keep);}vec3 c=o.rgb;
-      // What everybody has left there since the morning.
-      float trod=0.;if(tracked*wornF>0.){highp vec2 p=way.zw+me.xz,a=(p-inA.xy)*inA.z,b=(p-inB.xy)*inB.z;
-       vec2 t=vec2(.5,0.);if(tracked!=2.)t+=(texture2D(wornB,b+.5).rg-t)*smoothstep(.49,.4,max(abs(b.x),abs(b.y)))*step(.0001,inB.z);
-       if(tracked<2.5)t=mix(t,texture2D(wornA,a+.5).rg,smoothstep(.49,.42,max(abs(a.x),abs(a.y)))*step(.0001,inA.z));t.x=(t.x-.5)*2.;t*=wornF;trod=t.y;
-       vec3 low=min(c*vec3(.78,.8,.98),mix(c_deep,c_shade,.8));c=mix(c,c*c_shade,.07*trod);c=mix(c,low,clamp(-t.x*1.15,0.,.8));c+=max(0.,t.x)*(.55*c*(1.02-c.g)+.07)*c_lit;}
-      float K=(length(way.xy)-.01)*(1.-.85*trod)*(1.-.9*o.a);if(K*combs>0.&&thaw<1.3){float mush=textureLod(trk,${UV('way.zw+me.xz')},0.).${wraps ? 'b' : 'a'};K*=1.-.9*smoothstep(.3,.7,mush+.5-thaw)*smoothstep(.03,.15,mush);}if(K*combs>0.){highp vec2 p=way.zw+me.xz;highp float ph=texture2D(lane,${UV('p')}).r*8.;float ridge=sin(fract(ph)*6.2832),fine=K*combs*(1.-smoothstep(.2,.55,fwidth(ph)));c=mix(c,mix(c,c_deep,.45),fine*max(0.,-ridge)*.55)+fine*max(0.,ridge)*.05;}
-      highp float near=dot(way.zw,way.zw);if(near<20.){float hi=clamp(me.y,0.,9.);c=mix(c,c_deep,.5*exp(-near/(.3+hi*.12))*(1.-hi*.11));}
-#ifdef ICE
-      if(o.a>.02)c=iced(c,o.a,way.zw+me.xz,b.a-.5);
-#endif
-      gl_FragColor=vec4(mix(c,haze.rgb,haze.a)*ray.a+ray.rgb,1.);}`,
-          { u, p: { side: THREE.FrontSide } },
-        ),
+        mat(...strokes(false, wraps), { u, p: { side: THREE.FrontSide } }),
       )
     o.frustumCulled = false
     o.onBeforeRender = () => o.geometry.setDrawRange(...shown[k])
@@ -266,7 +276,7 @@ ${ICE}
     // The coat of paint.js, with the same corners.
     const inner = { value: new THREE.Vector3() }
     if (s * (HALF / 2) < GRAIN_FAR) {
-      const coat = new THREE.Mesh(o.geometry, grain(LIE, { mid: u.mid, s: u.s, inner }))
+      const coat = new THREE.Mesh(o.geometry, grain(LIE + EYE, { mid: u.mid, s: u.s, inner }))
       coat.frustumCulled = false
       coat.renderOrder = 21
       coat.onBeforeRender = o.onBeforeRender
@@ -274,6 +284,104 @@ ${ICE}
       coats.push(coat)
     }
     rings.push({ s, u, o, mine, next, inner, from: (k ? cut : whole).from })
+  }
+  const crowned = crags && peak()
+  // The finer mesh of a famous mountain. The rings are made for what is near: from 6 km away their cells are 250 m wide, and a summit is a plain
+  // pyramid. This one keeps the size of its cells however far away you are, with a picture of its own colours and strokes half as big.
+  function peak() {
+    const [west, north, size, cell] = crags.at,
+      half = size / 2 - cell,
+      p = { s: size / REACH, mid: V2(west + size / 2, north + size / 2), rt: null, lit: new THREE.Vector3(), power: 0, at: 0 },
+      ball = new THREE.Sphere(new THREE.Vector3(p.mid.x, 0, p.mid.y), half * 1.5),
+      cone = new THREE.Frustum(),
+      both = new THREE.Matrix4(),
+      u = {
+        ...look,
+        ...{ s: { value: 1 }, mid: { value: p.mid }, size: { value: 1 }, grow: { value: 2 }, melt: { value: 0 }, edge: { value: 0 }, shift: { value: new THREE.Vector4() }, apart: { value: new THREE.Vector4() }, combs },
+        ...{ wornA: U.worn1, wornB: U.worn2, inA: U.wornAt1, inB: U.wornAt2, tracked: { value: 0 }, frozen },
+        ...{ pic: { value: null }, next: { value: null }, at: { value: new THREE.Vector4(p.mid.x, p.mid.y, 1 / size, 0) }, then: { value: new THREE.Vector4() } },
+      }
+    let o = null, // the mesh
+      cells = 0,
+      asked = false,
+      come = false,
+      spare = null,
+      work = null
+    const room = () => new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false })
+    function build() {
+      cells = RICH.peak
+      const at = [],
+        ix = [],
+        n = cells + 1
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) at.push(2 * i - cells, 0, 2 * j - cells)
+      for (let j = 0; j < cells; j++)
+        for (let i = 0; i < cells; i++) {
+          const a = j * n + i,
+            b = a + n
+          ix.push(a, b, a + 1, b, b + 1, a + 1)
+        }
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+      g.setIndex(ix)
+      u.s.value = half / cells
+      u.edge.value = cells - 1
+      if (o) {
+        o.geometry.dispose()
+        o.geometry = g
+        return
+      }
+      o = new THREE.Mesh(g, mat(...strokes(true), { u, p: { side: THREE.FrontSide } }))
+      o.frustumCulled = false
+      o.renderOrder = 1 + RINGS
+      scene.add(o)
+    }
+    return {
+      // The light or the ground is another one, so its colours are no longer right.
+      again: () => ((p.at = 0), (work = null)),
+      draw(cam, now) {
+        if (RICH.peak && !asked) {
+          asked = true
+          crags.bring((map) => {
+            finer(map)
+            come = true
+            for (const q of pictures) q.age = Math.max(q.age, OLD)
+          })
+        }
+        if (!come || !RICH.peak) {
+          U.crag.value.w = 0
+          if (o) o.visible = false
+          return
+        }
+        if (cells !== RICH.peak) build()
+        if (!work && (!p.at || now - p.at > OLD * 1000 || p.lit.angleTo(U.sun.value) > MOVED || Math.abs(p.power - U.power.value) > 0.05)) {
+          work = { strip: 0, lit: U.sun.value.clone(), power: U.power.value }
+          spare ||= room()
+        }
+        if (work) {
+          const strips = p.rt ? 16 : 1
+          paint(spare, p.mid, p.s, work.strip++, strips, p, p.rt ? 0.5 : 1)
+          if (work.strip === strips) {
+            ;[p.rt, spare] = [spare, p.rt]
+            p.lit.copy(work.lit)
+            p.power = work.power
+            p.at = now
+            work = null
+          }
+        }
+        U.crag.value.set(p.mid.x, p.mid.y, half, 1)
+        ball.center.y = cam.position.y
+        o.visible = cone.setFromProjectionMatrix(both.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).intersectsSphere(ball)
+        // As big as the strokes of a ring would be there, and then half of that. They go over from one size into the next as you come nearer.
+        const wide = (Math.max(1500, Math.hypot(cam.position.x - p.mid.x, cam.position.z - p.mid.y)) / 40) * FINER,
+          k = 2 ** Math.floor(Math.log2(wide)),
+          dab = (u.size.value = 5 * k * U.grain.value),
+          part = (v, z) => ((v / z) % 1) + 1
+        u.melt.value = wide / k - 1
+        u.shift.value.set(part(p.mid.x, dab), part(p.mid.y, dab), part(p.mid.x, 2 * dab), part(p.mid.y, 2 * dab))
+        u.apart.value.set(...[dab, dab, 2 * dab, 2 * dab].map((v, i) => part(i % 2 ? p.mid.y : p.mid.x, v * LESS)))
+        u.pic.value = u.next.value = p.rt.texture
+      },
+    }
   }
   const shown = [], // which piece of the list of each ring is drawn
     f = new THREE.Vector3(),
@@ -300,6 +408,7 @@ ${ICE}
       work = null
       if (palette) palette.dispose()
       palette = null
+      crowned?.again()
     },
     draw(cam) {
       // A finer choice has bigger pictures.
@@ -326,6 +435,7 @@ ${ICE}
       was.set(x, z)
       // Somebody has put the clock forward, or gone to people whose clock says something else.
       if (lit.angleTo(U.sun.value) > 0.02) for (const p of pictures) p.age = Infinity
+      if (lit.angleTo(U.sun.value) > 0.02) crowned?.again()
       lit.copy(U.sun.value)
       // Ground that has just been fetched is painted soon.
       if (U.corner.value && came !== (came = U.corner.value.version)) for (const p of pictures) {
@@ -377,6 +487,7 @@ ${ICE}
           work = null
         }
       }
+      crowned?.draw(cam, now)
       cam.getWorldDirection(f)
       const up = Math.tan((cam.fov * Math.PI) / 360),
         open = Math.hypot(f.x, f.z) - up * Math.abs(f.y),

@@ -96,11 +96,11 @@ const REACH_OF_HAZE = WRAPS ? 1900 : 1100 // metres. The sun lights up the haze 
 const TREES = 1400 // metres. No tree is drawn beyond this where the ground wraps round.
 const KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'stars')
 // How rich the picture is. main.js sets it from what quality.js says, before the start or at any time after it.
-export const RICH = { close: true, trees: 45, wood: 1, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0, deep: false, aniso: 2, ice: false }
-export function rich({ grain, close, trees, wood = 1, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0, deep = false, aniso = 2, ice = false }) {
+export const RICH = { close: true, trees: 45, wood: 1, strokes: 200, many: 1, finest: 0, near: 1, far: Infinity, spare: false, fine: false, houses: 55, relief: 0, rays: 0, cast: 0, span: 150, flow: false, wilds: 0, deep: false, aniso: 2, ice: false, peak: 0 }
+export function rich({ grain, close, trees, wood = 1, strokes, many = 1, finest = 0, near, far = Infinity, spare = false, fine = false, houses, relief = 0, rays = 0, cast = 0, span = 150, thick = 1, flow = false, wilds = 0, peak = 0, deep = false, aniso = 2, ice = false }) {
   U.grain.value = grain
   U.impasto.value = thick
-  Object.assign(RICH, { close, trees, wood, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds, deep, aniso, ice })
+  Object.assign(RICH, { close, trees, wood, strokes, many, finest, near, far, spare, fine, houses, relief, rays, cast, span, flow, wilds, deep, aniso, ice, peak })
   const now = defines()
   if (JSON.stringify(now) === JSON.stringify(chosen)) return
   chosen = now
@@ -171,6 +171,9 @@ export const U = {
   freeze: { value: 0.5 }, // see conditions.js
   thaw: { value: 1.35 },
   combed: { value: 1 }, // less than 1 while new snow lies on the ridges of the groomer
+  fH2: { value: null },
+  crag: { value: new THREE.Vector4() }, // the middle of its square, half its width, and whether it is drawn, see fresco.js
+  fAt2: { value: new THREE.Vector4() },
   ...Object.fromEntries(
     [0, 1].flatMap((n) => [
       ['fH' + n, { value: null }],
@@ -249,11 +252,21 @@ const coarse = (
 ) => `float far${n}(vec2 p){vec2 m=vec2(textureSize(fH${n},0)),q=clamp((p-fAt${n}.xy)*fAt${n}.z,vec2(0.),m-1.01);ivec2 i=ivec2(q);vec2 f=fract(q);return mix(mix(texelFetch(fH${n},i,0).r,texelFetch(fH${n},i+ivec2(1,0),0).r,f.x),mix(texelFetch(fH${n},i+ivec2(0,1),0).r,texelFetch(fH${n},i+ivec2(1,1),0).r,f.x),f.y);}
 vec2 st${n}(vec2 p){return ((p-fAt${n}.xy)*fAt${n}.z+.5)/vec2(textureSize(fH${n},0));}
 `
+// The finer map of a famous mountain, see tools/fine.js. It is there for whatever is far away, and comes a little later than the rest, so that the
+// last number of `fAt2` is 0 until then. A shader may only look at sixteen pictures, so its slopes come from its heights.
+const FINE = AREA.fine
+  ? `uniform highp sampler2D fH2;uniform vec4 fAt2;${coarse(2)}float finer(vec2 p){if(fAt2.w<=0.)return 0.;vec2 a=p-fAt2.xy,b=fAt2.xy+(vec2(textureSize(fH2,0))-1.)/fAt2.z-p;return clamp(min(min(a.x,a.y),min(b.x,b.y))/200.,0.,1.)*fAt2.w;}
+// How much rock satellites see there, how warm its colour is and how light, each from 0 to 1.
+vec3 parts(ivec2 i){float k=texelFetch(fH2,i,0).g;return vec3(mod(k,16.),mod(floor(k/16.),16.),floor(k/256.))/15.;}
+vec3 tinted(vec2 p){vec2 m=vec2(textureSize(fH2,0)),q=clamp((p-fAt2.xy)*fAt2.z,vec2(0.),m-1.01);ivec2 i=ivec2(q);vec2 f=fract(q);return mix(mix(parts(i),parts(i+ivec2(1,0)),f.x),mix(parts(i+ivec2(0,1)),parts(i+ivec2(1,1)),f.x),f.y);}
+`
+  : ''
 const DISTANT = `uniform highp sampler2D fH0,fH1;uniform sampler2D fN0,fN1,corner;uniform mediump sampler2DArray fS;uniform vec4 fAt0,fAt1;vec4 away=vec4(0.);
 uniform vec2 square;float nearby(vec2 p){vec2 k=(p-vec2(${AREA.west}.,${AREA.north}.)-square*${CELL}.)/${256 * CELL}.;if(min(k.x,k.y)<0.||max(k.x,k.y)>${S / 256}.)return 0.;return textureLod(corner,((p-vec2(${AREA.west}.,${AREA.north}.))/${256 * CELL}.+.5)/${S / 256}.,0.).r;}
 ${coarse(0)}${coarse(1)}float valley(vec2 p){vec2 a=p-fAt0.xy,b=fAt0.xy+(vec2(textureSize(fH0,0))-1.)/fAt0.z-p;return clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.);}
 float farhgt(vec2 p){float k=valley(p);if(k>=1.)return far0(p);return k<=0.?far1(p):mix(far1(p),far0(p),k);}
-vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS,vec3(st0(p),0.),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS,vec3(st1(p),1.),0.).r):vec4(0.);b=mix(b,a,k);return vec4((b.xy*255.-128.)/127.,b.zw);}
+${FINE}float awayhgt(vec2 p){${FINE && 'float k=finer(p);if(k>=1.)return far2(p);if(k>0.)return mix(farhgt(p),far2(p),k);'}return farhgt(p);}
+vec4 farslope(vec2 p,float l){float k=valley(p);vec4 a=k>0.?vec4(textureLod(fN0,st0(p),max(0.,l-4.)).xyz,textureLod(fS,vec3(st0(p),0.),0.).r):vec4(0.),b=k<1.?vec4(textureLod(fN1,st1(p),max(0.,l-6.)).xyz,textureLod(fS,vec3(st1(p),1.),0.).r):vec4(0.);b=mix(b,a,k);b.xy=(b.xy*255.-128.)/127.;${FINE && 'k=finer(p)*smoothstep(5.,3.8,l);if(k>0.){float e=max(1./fAt2.z,exp2(l));vec2 d=vec2(far2(p-vec2(e,0.))-far2(p+vec2(e,0.)),far2(p-vec2(0.,e))-far2(p+vec2(0.,e)))/(2.*e);b.xy=mix(b.xy,d/sqrt(1.+dot(d,d)),k);}'}return b;}
 `
 // The snow of a road is trodden and a little dirty, with two ruts along the middle and a bright bank on either side.
 const ROADS = `float road=smoothstep(.15,.75,k.a);if(road>0.){float gone=length(p-cameraPosition.xz),rut=(abs(textureLod(lane,st,0.).r)-.78)*3.4,bank=road*(1.-road)*4.;
@@ -297,13 +310,13 @@ ${KEYS.map((k) => `uniform vec3 c_${k};`).join('')}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-${WRAPS ? DISTANT : ''}float hgt(vec2 p){${WRAPS ? `float near=nearby(p),away=near<1.?farhgt(p):0.;if(near<=0.)return away;vec2 q=${GRID('p')};ivec2 i=ivec2(floor(q));` : `vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);`}vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i${W},0).r,texelFetch(hT,(i+ivec2(1,0))${W},0).r,f.x),mix(texelFetch(hT,(i+ivec2(0,1))${W},0).r,texelFetch(hT,(i+ivec2(1,1))${W},0).r,f.x),f.y);${WRAPS ? 'return mix(away,h,near);' : `return h-.3*length(max(abs(p)-${HALF - 4}.,0.));`}}
+${WRAPS ? DISTANT : ''}float hgt(vec2 p){${WRAPS ? `float near=nearby(p),away=near<1.?awayhgt(p):0.;if(near<=0.)return away;vec2 q=${GRID('p')};ivec2 i=ivec2(floor(q));` : `vec2 q=clamp(p+${HALF}.,0.,${S - 2}.99);ivec2 i=ivec2(q);`}vec2 f=fract(q);float h=mix(mix(texelFetch(hT,i${W},0).r,texelFetch(hT,(i+ivec2(1,0))${W},0).r,f.x),mix(texelFetch(hT,(i+ivec2(0,1))${W},0).r,texelFetch(hT,(i+ivec2(1,1))${W},0).r,f.x),f.y);${WRAPS ? 'return mix(away,h,near);' : `return h-.3*length(max(abs(p)-${HALF - 4}.,0.));`}}
 ${AIR({
   uv: UV,
   inside: WRAPS ? (p) => `all(lessThan(abs((${p}-vec2(${AREA.west}.,${AREA.north}.))/${CELL}.-square-${S / 2}.),vec2(${S / 2 - 3}.)))` : (p) => `(max(abs(${p}.x),abs(${p}.y))<${HALF - 3}.)`,
   reach: REACH_OF_HAZE,
   thick: WRAPS ? 3200 : 1500,
-})}${CAST}float dip,touch=0.,icy=0.;${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
+})}${CAST}float dip,touch=0.,icy=0.;${FINE && 'vec3 stain=vec3(.5);'}${WRAPS ? 'float faint=-9.,above=0.;' : ''}vec4 nz;
 ${WRAPS ? WALLS : ''}
 // How much ice there is at a place, without the ragged edge that snow() gives it. Skis hardly leave a track there.
 float iceAt(vec2 p){float k=textureLod(trk,${UV('p')},0.).${WRAPS ? 'b*nearby(p)' : 'a'};return smoothstep(.3,.7,k+.5-freeze)*smoothstep(.03,.15,k);}
@@ -317,8 +330,8 @@ ${
     ? `uniform sampler2D rocks;uniform vec4 rockAt0,rockAt1,rockIn;vec2 onRock(vec2 p,vec4 at,vec2 n){return clamp((p-at.xy)*at.z,vec2(0.),n-1.)+.5;}
 float bare(vec2 p,vec2 g,float wide){vec2 a=p-rockAt0.xy,b=rockAt0.xy+(rockIn.xy-1.)/rockAt0.z-p,all=vec2(textureSize(rocks,0));float k=clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.),
  m=mix(k<1.?textureLod(rocks,(onRock(p,rockAt1,rockIn.zw)+vec2(0.,rockIn.y+${GAP}.))/all,clamp(faint-6.,0.,5.)).r:0.,k>0.?textureLod(rocks,onRock(p,rockAt0,rockIn.xy)/all,clamp(faint-3.,0.,5.)).r:0.,k);
- return max(smoothstep(.4,.56,m+(wide-.5)*.12+(nz.w-.5)*.24),smoothstep(.47,.53,1.-sqrt(max(.02,1.-dot(g,g))))${FLUTED ? `*smoothstep(${FLUTED[2].toFixed(1)},${FLUTED[3].toFixed(1)},distance(p,vec2(${FLUTED[0].toFixed(1)},${FLUTED[1].toFixed(1)})))` : ''});}`
-    : 'float bare(vec2 p,vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09);}'
+ ${FINE && 'float q=(1.-nearby(p))*finer(p);m=mix(m,stain.x+.08,q);wide=mix(wide,.5,.7*q);'}return max(smoothstep(.4,.56,m+(wide-.5)*.12+(nz.w-.5)*.24${FINE && '*(1.-.7*q)'}),smoothstep(.47,.53,1.-sqrt(max(.02,1.-dot(g,g))))${FLUTED ? `*smoothstep(${FLUTED[2].toFixed(1)},${FLUTED[3].toFixed(1)},distance(p,vec2(${FLUTED[0].toFixed(1)},${FLUTED[1].toFixed(1)})))` : ''});}`
+    : `float bare(vec2 p,vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09${FINE && '+(stain.x-.45)*.24*(1.-nearby(p))*finer(p)'});}`
 }
 vec4 face(vec2 p,vec2 g){${WRAPS ? 'float up=wall(g);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g),up);k.z-=.13*up;' : ''}return k;}
 float lying(vec4 k,float more){return smoothstep(.55,.6,k.z+more);}
@@ -334,7 +347,7 @@ float snowy=0.;vec3 snow(vec2 p,vec4 g){vec2 st=${UV('p')};float off=1.-g.w;vec2
  c+=vec3(-.05,.035,.06)*l*(1.-l)*4.*glow;
 #endif
  c=mix(c,c_warm,.5*l*(1.-l)*4.*.6+.2*l*smoothstep(.45,.7,wide.w));
- float r=bare(p,g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
+ ${FINE && 'float known=finer(p);stain=known>0.?tinted(p):vec3(.5);'}float r=bare(p,g.xy,wide.w)*off;if(r>0.){vec4 k=face(p,g.xy);float q=dot(up3(g.xy*.8+(k.xy-.5)*3.2),sun)-b+touch*.3;vec3 rk=mix(c_rockB,mix(c_rockA,c_warm,.25),smoothstep(-.3,.05,q)*(.3+.7*g.z));${FINE && `rk*=mix(vec3(1.),exp((stain.z-.5)*1.1)*(1.+(stain.y-.5)*vec3(.4,.05,-.5))*mix(${SEEN ? '.55' : '.62'},1.,nearby(p)),known);`}c=mix(c,rk,r*(1.-.85*lying(k,touch*.1)));}
  ${WRAPS ? STREAMS + FORESTS : ''}vec4 k=textureLod(trk,st,0.);${WRAPS ? 'k.gba*=nearby(p);' : ''}${WRAPS ? ROADS : 'icy=smoothstep(.3,.7,k.a+.5-freeze+(wide.w-.5)*.2+touch*.2)*smoothstep(.03,.15,k.a);'}
  ${SLUSH(WRAPS ? 'k.b' : 'k.a')}if(icy>0.){vec3 v=normalize(vec3(p.x,hgt(p),p.y)-cameraPosition);
 #ifdef ICE
@@ -360,6 +373,8 @@ const PLACE = `vec4 place(vec3 w,vec2 o,float bias){vec4 v=viewMatrix*vec4(w,1.)
 vec2 along(vec3 w,vec3 d){vec3 v=(viewMatrix*vec4(w,1.)).xyz,e=mat3(viewMatrix)*d;float z=max(-v.z,.5);return foc*(e.xy/z+v.xy*e.z/(z*z));}
 `
 export const BRUSHF = `uniform sampler2D brush;uniform vec3 c_lit,c_deep,c_shade;${RELIEF_IN}varying vec2 u;varying vec4 c;${RELIEF}void main(){vec4 o=laidOn(u,c.rgb);gl_FragColor=vec4(o.rgb,o.a*c.a);}`
+// The same for what is only drawn close to you, long before the finer map begins, where there is no room for one more picture.
+const PLAIN = FINE ? COMMON.replace(FINE, 'const vec4 fAt2=vec4(1.);float far2(vec2 p){return 0.;}float finer(vec2 p){return 0.;}vec3 tinted(vec2 p){return vec3(.5);}') : COMMON
 const quadGeo = () => {
   const g = new THREE.InstancedBufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3))
@@ -370,7 +385,7 @@ export const mat = (vs, fs, o = {}) => {
   const m = new THREE.ShaderMaterial({
     uniforms: { ...U, ...(o.u || {}) },
     defines: { ...chosen },
-    vertexShader: COMMON + PLACE + vs,
+    vertexShader: (o.near ? PLAIN : COMMON) + PLACE + vs,
     fragmentShader: fs,
     side: THREE.DoubleSide,
     ...(o.p || {}),
@@ -513,8 +528,19 @@ function wide({ far, rock, corners }) {
     U.rockIn.value.set(a.w, a.h, b.w, b.h)
     rock.forEach(({ x, z, cell }, n) => U['rockAt' + n].value.set(x, z, 1 / cell, 0))
   }
+  if (AREA.fine) {
+    U.fH2.value = new THREE.DataTexture(new Float32Array(2), 1, 1, THREE.RGFormat, THREE.FloatType)
+    U.fH2.value.needsUpdate = true
+  }
   U.corner.value = picture(corners, S / 256, S / 256, THREE.RedFormat)
   U.corner.value.wrapS = U.corner.value.wrapT = THREE.RepeatWrapping
+}
+// The finer map has come.
+export function finer({ w, h, x, z, cell, T }) {
+  U.fH2.value.dispose()
+  const t = (U.fH2.value = new THREE.DataTexture(T, w, h, THREE.RGFormat, THREE.FloatType))
+  t.needsUpdate = true
+  U.fAt2.value.set(x, z, 1 / cell, 1)
 }
 // What the ground that follows you needs from here.
 export const tiles = (gl, plant, fell) => {
@@ -1003,7 +1029,7 @@ function boulders(scene, world) {
 export const grain = (lie, u) =>
   mat(
     `varying vec3 w;${lie}void main(){w=lie();gl_Position=seen(w,.001);}`,
-    COMMON + STONE + CLOSE,
+    PLAIN + STONE + CLOSE,
     { u, p: { ...COAT, side: THREE.FrontSide } },
   )
 export function terrain(scene, world) {
@@ -1924,7 +1950,7 @@ ${BODY}`,
       return a
     })
     g.instanceCount = 0
-    const o = add(scene, g, mat(who(define) + `void main(){stand();${vs}}`, fs, { u, p }), order)
+    const o = add(scene, g, mat(who(define) + `void main(){stand();${vs}}`, fs, { u, p, near: true }), order)
     o.visible = false
     const l = { g, parts, o }
     all.push(l)
@@ -2342,7 +2368,7 @@ export function combed(scene, strips, wide) {
     g,
     mat(
       `attribute vec3 how;varying vec3 w,h;varying float q;void main(){q=position.z;h=how;w=vec3(position.x,hgt(position.xy),position.y);float vz=-(viewMatrix*vec4(w,1.)).z;gl_Position=place(w+vec3(0.,.012,0.),vec2(0.),.05+.006*max(0.,vz));}`,
-      COMMON +
+      PLAIN +
         `uniform float gone,fresh,combed;varying vec3 w,h;varying float q;
    // How high the ridges stand, and how steep they are, for a dot of the screen that is px metres wide.
    vec2 ridges(float px){float m=max(0.,log2(px/.045)),f=smoothstep(.2,.8,fract(m)),p=.2*exp2(floor(m)),a=6.2832*q/p,b=a*.5;return mix(vec2(cos(a),sin(a)),vec2(cos(b),sin(b)),f)*smoothstep(3.4,1.6,m);}

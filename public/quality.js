@@ -27,18 +27,19 @@ const LOOKS = { vignette: true, ao: true, bloom: true, deep: true, ice: true }
 // `span` is how many metres of the ground that picture covers, with you in the middle, and `thick` is how high the ridges of the paint are.
 // `flow` lets every shadow creep along with the sun, where it otherwise takes a step now and then.
 // All three are in daylight.js, and cost nothing where they are not named.
+// `peak` is how many cells of the finer map of a famous mountain lie side by side, see fresco.js. Phones and tablets do without it.
 export const QUALITY = {
   phone: { sharp: 1, least: 0.5, close: false, trees: 11, wood: 0.7, strokes: 100, live: 3, tracks: 400, worn: 512, near: 0.25, houses: 0, folds: false, far: 150, spare: true, dots: 1.4e6 },
   hand: { sharp: 0.9, least: 0.5, close: false, trees: 15, wood: 0.7, strokes: 130, live: 5, tracks: 700, worn: 512, near: 0.4, houses: 0, folds: false, far: 190, dots: 1.8e6 },
-  low: { sharp: 1, least: 0.55, close: false, trees: 24, wood: 0.75, strokes: 180, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240 },
-  medium: { sharp: 1.25, least: 0.7, close: true, trees: 34, wood: 0.9, strokes: 215, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500, vignette: true, ice: true },
-  high: { sharp: 1.5, least: 0.8, close: true, trees: 42, strokes: 255, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, wilds: 1, far: 550, steady: true, flow: true, vignette: true, ice: true },
-  very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, wilds: 2, far: 650, fine: true, steady: true, flow: true, aniso: 4, ...LOOKS, ...FULL },
-  ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, wilds: 3, far: 1000, fine: true, steady: true, flow: true, aniso: 8, ...LOOKS, ...FULL, cast: 4096, span: 320, thick: 1.5 },
+  low: { sharp: 1, least: 0.55, close: false, trees: 24, wood: 0.75, strokes: 180, live: 10, tracks: 1200, worn: 1024, near: 0.5, houses: 0, folds: false, far: 240, peak: 96 },
+  medium: { sharp: 1.25, least: 0.7, close: true, trees: 34, wood: 0.9, strokes: 215, live: 20, tracks: 2200, worn: 1024, near: 0.75, houses: 55, folds: true, far: 500, peak: 160, vignette: true, ice: true },
+  high: { sharp: 1.5, least: 0.8, close: true, trees: 42, strokes: 255, live: 34, tracks: 3600, worn: 1024, near: 1, houses: 80, folds: true, wilds: 1, far: 550, peak: 224, steady: true, flow: true, vignette: true, ice: true },
+  very: { sharp: 2, least: 0.9, close: true, trees: 44, strokes: 260, live: 48, tracks: 5000, worn: 2048, near: 1.5, houses: 120, folds: true, wilds: 2, far: 650, peak: 288, fine: true, steady: true, flow: true, aniso: 4, ...LOOKS, ...FULL },
+  ultra: { sharp: 2.5, over: 2, least: 1, close: true, trees: 90, strokes: 700, many: 2, finest: 300, live: 64, tracks: 5000, worn: 2048, near: 2.2, houses: 200, folds: true, wilds: 3, far: 1000, peak: 384, fine: true, steady: true, flow: true, aniso: 8, ...LOOKS, ...FULL, cast: 4096, span: 320, thick: 1.5 },
 }
 // What Ultra goes back to on a card that cannot draw it, even with the fewest dots.
-const { trees, strokes, near, houses, far, wilds } = QUALITY.very
-export const EASED = { trees, strokes, near, houses, far, wilds, many: 1, finest: 0, over: undefined, cast: FULL.cast, span: FULL.span }
+const { trees, strokes, near, houses, far, wilds, peak } = QUALITY.very
+export const EASED = { trees, strokes, near, houses, far, wilds, peak, many: 1, finest: 0, over: undefined, cast: FULL.cast, span: FULL.span }
 // What the player wants of the light and the paint, on top of that. Whoever leaves it alone gets what comes with the quality.
 export const LIGHTS = {
   auto: {},
@@ -65,7 +66,7 @@ export const guess = (card = '', touch = false) =>
 export const STEPS = ['low', 'medium', 'high', 'very', 'ultra']
 export const PARTS = {
   trees: { keys: ['trees', 'wood', 'strokes', 'many', 'finest'] },
-  far: { keys: ['far', 'wilds'] },
+  far: { keys: ['far', 'wilds', 'peak'] },
   houses: { keys: ['houses'] },
   people: { keys: ['near', 'live'] },
   tracks: { keys: ['tracks', 'worn'] },

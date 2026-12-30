@@ -219,6 +219,7 @@ export const AREAS = [
     wild: true,
     seen: true,
     packed: 0.36, // the wind leaves about a foot of loose snow, and nobody wades in it
+    fine: [-3072, -6144, 10240, 10], // the square with a finer map for whoever looks from afar, see tools/fine.js
     fluted: [4350, -390, 560, 680], // where snow sticks to the steepest wall, see stone.js
     stops: [],
     model: { x: -7168, z: -6656, size: 13312, wide: 14336 },
@@ -245,6 +246,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'k2', name: 'K2', where: 'Karakoram, Pakistan and China', size: 2048, cell: 2, data: 'k2/', west: -6144, north: -7168 },
+    fine: [-6144, -7168, 10240, 10],
     globe: [76.51, 35.88],
     wild: true,
     seen: true,

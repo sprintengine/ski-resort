@@ -694,6 +694,84 @@ export const SHAPES = {
     all.push(block(0.6, 0.45, 0.5, roll).translate(0, 2.5, 0), snowy(pillow(0.55, 0.16, 0.45, SNOW, 0.7, [1, 0, 0], 8).translate(0, 2.74, 0)))
     return [all, 0.35, 0.1, 1.7]
   },
+  // The cross on the Matterhorn, of iron bars with gaps between them.
+  iron() {
+    const all = [],
+      bars = (a, b, across) => {
+        for (const s of [-1, 1]) all.push(beam([a[0] + s * across[0], a[1] + s * across[1], 0], [b[0] + s * across[0], b[1] + s * across[1], 0], 0.07, 0.07, DARK))
+        for (let i = 0; i < 9; i++) {
+          const at = (t, s) => [mix(a[0], b[0], t) + s * across[0], mix(a[1], b[1], t) + s * across[1], 0]
+          all.push(beam(at(i / 9, i % 2 ? 1 : -1), at((i + 1) / 9, i % 2 ? -1 : 1), 0.04, 0.04, STEEL))
+        }
+      },
+      roll = dice(1902)
+    bars([0, -1, 0], [0, 3.1, 0], [0.14, 0])
+    bars([-0.95, 2.25, 0], [0.95, 2.25, 0], [0, 0.13])
+    for (let i = 0; i < 7; i++) all.push(block(0.4 + 0.3 * roll(), 0.35, 0.45, roll).translate(cos(i * 0.9) * 0.45, 0.05 + 0.15 * roll(), sin(i * 0.9) * 0.45))
+    for (const s of [-1, 1]) all.push(beam([0, 2.2, 0], [s * 1.4, -0.5, 0.9 * s], 0.025, 0.025, STEEL))
+    all.push(snowy(pillow(1.8, 0.12, 0.2, SNOW, 0.5).translate(0, 2.46, 0)))
+    return [all, 0.3, 0.06, 1.9]
+  },
+  // A rope that broke, on a board with a small roof.
+  rope() {
+    const all = [-1, 1].map((s) => beam([s * 0.75, -0.8, 0.06], [s * 0.75, 2, 0.06], 0.12, 0.12, TIMBER))
+    all.push(brushed(beam([-0.72, 1.3, 0.05], [0.72, 1.3, 0.05], 0.06, 0.95, '6a4128'), 0.4, 0.1, 1.8))
+    for (const s of [-1, 1]) {
+      const coil = Array.from({ length: 30 }, (_, i) => [s * 0.36 + cos(i * 0.7) * 0.2, 1.34 + sin(i * 0.7) * (0.24 - i * 0.002), -0.05 - i * 0.002])
+      all.push(pipe([...coil, [s * 0.2, 1.08, -0.1], [s * 0.1, 0.98 + 0.03 * s, -0.1]], 0.028, 'e9d3a2', { sides: 4, steps: 90 }))
+      // The end of it, where the strands have come apart.
+      for (let k = -1; k < 2; k++) all.push(pipe([[s * 0.1, 0.98 + 0.03 * s, -0.1], [s * 0.05, 0.96 + 0.05 * k, -0.12 + 0.02 * k]], 0.012, 'f6e8c6', { sides: 3, steps: 3 }))
+    }
+    all.push(snowy(pillow(1.9, 0.2, 0.7, SNOW, 0.6).translate(0, 2.08, 0.02)), snowy(pillow(1.9, 0.3, 0.8, SNOW, 0.9)))
+    return [all, 0.26, 0.06, 1.9]
+  },
+  // Footprints that nobody can explain, in a line over the snow, and an ice axe beside the first of them to show how large they are.
+  prints({ x, z }, ground) {
+    const all = [beam([0, -0.4, 0], [0.05, 0.95, 0], 0.045, 0.045, TIMBER), brushed(pipe([[-0.26, 0.9, 0], [0, 0.98, 0], [0.24, 0.93, 0]], 0.03, STEEL, { sides: 4, steps: 8 }), 0.14, 0.04, 2)],
+      y0 = ground(x, z)
+    for (let i = 0; i < 26; i++) {
+      const s = i % 2 ? 1 : -1,
+        u = 0.55 + s * 0.24 + 2.2 * sin(i / 7) ** 2,
+        v = 0.4 - i * 1.15,
+        a = PI + 0.27 * sin(i / 3.5) + s * 0.12,
+        put = (g) => spin(g, a).translate(u, ground(x + u, z + v) - y0 + 0.03, v)
+      all.push(put(pillow(0.24, 0.05, 0.42, '6f73b8', 0.95)))
+      for (let t = 0; t < 5; t++) all.push(put(pillow(t ? 0.06 : 0.1, 0.05, t ? 0.09 : 0.13, '6f73b8', 1).translate(s * (0.1 - t * 0.052), 0, 0.27 - 0.018 * t)))
+    }
+    return [all, 0.12, 0.05, 1.8]
+  },
+  // Two old oxygen bottles, half in the snow.
+  bottles() {
+    const all = []
+    for (const [x, z, a, b] of [[-0.2, 0, 0.5, 1.15], [0.24, 0.12, -0.4, 1.3]]) {
+      const g = brushed(lathe([[0.01, -0.36], [0.09, -0.33], [0.1, -0.25], [0.1, 0.24], [0.07, 0.33], [0.035, 0.37], [0.035, 0.44], [0.01, 0.45]], '5f8fb8', 14), 0.2, 0.06, 2),
+        ring = lathe([[0.104, 0.1], [0.104, 0.17]], 'f4c430', 14)
+      for (const q of [g, ring]) all.push(Object.assign(spin(q.rotateX(b), a).translate(x, 0.2, z), { brush: q.brush }))
+    }
+    all.push(snowy(pillow(1, 0.26, 0.8, SNOW, 0.9).translate(0, 0.02, 0.1)))
+    return [all, 0.18, 0.05, 1.9]
+  },
+  // Two tents of canvas from more than a hundred years ago, with a box between them.
+  canvas() {
+    const all = []
+    for (const [x, z, a] of [[-1.7, 0, 0.12], [1.8, 0.5, -0.2]]) {
+      const one = [-1, 1].map((s) => brushed(sheet(4, 6, (u, v) => [s * (1.05 * (1 - u) + 0.02), -0.3 + 1.85 * u, (s > 0 ? v - 0.5 : 0.5 - v) * -2.6 * (1 - 0.04 * sin(v * PI)), [0, 0, 1]], 'e4cf9f'), 0.6, 0.16, 1.9))
+      for (const e of [0, PI]) {
+        const g = new THREE.BufferGeometry()
+        g.setAttribute('position', new THREE.Float32BufferAttribute([1.05, -0.3, -1.25, -1.05, -0.3, -1.25, 0, 1.55, -1.25], 3))
+        g.computeVertexNormals()
+        const dark = new THREE.BufferGeometry()
+        dark.setAttribute('position', new THREE.Float32BufferAttribute([0.28, -0.2, -1.27, -0.28, -0.2, -1.27, 0, 1.15, -1.27], 3))
+        dark.computeVertexNormals()
+        one.push(...turnedBy([brushed(tint(g, 'd6bd88', 0, [1, 0, 0]), 0.5, 0.14, 2), ...(e ? [] : [brushed(tint(dark, SHADE, 0, [1, 0, 0]), 0.3, 0.1, 2)])], e))
+      }
+      one.push(beam([0, -0.3, -1.3], [0, 1.75, -1.3], 0.07, 0.07, TIMBER), beam([0, -0.3, 1.3], [0, 1.75, 1.3], 0.07, 0.07, TIMBER))
+      for (const s of [-1, 1]) one.push(beam([0, 1.62, s * 1.3], [0, -0.1, s * 2.7], 0.02, 0.02, 'efe6da'), snowy(pillow(0.5, 0.4, 2.8, SNOW, 0.9).translate(s * 1.1, -0.05, 0)))
+      all.push(...moved(turnedBy(one, a), x, 0, z))
+    }
+    all.push(brushed(tint(box(0.8, 0.5, 0.5, 0.1, 0.2, -1), '8a5a34', 0, [1, 0, 0]), 0.4, 0.1, 1.9), snowy(pillow(0.86, 0.12, 0.56, SNOW, 0.7).translate(0.1, 0.48, -1)))
+    return [all, 0.4, 0.1, 1.8]
+  },
 }
 // How far an arm that lies along x has to turn to point to its place.
 const bearing = (m, { to }) => atan2(-(to[1] - m.z), to[0] - m.x)
@@ -949,7 +1027,7 @@ function wall(scene, world, list) {
 
 /* ---------- all of it ---------- */
 const READ = 260 // metres from which words are more than a few dots
-const LIES = new Set(['bridge', 'jump', 'cairn', 'flags', 'tents'])
+const LIES = new Set(['bridge', 'jump', 'cairn', 'flags', 'tents', 'prints'])
 // Makes everything before play begins. `starts` are the places where somebody sets off, `lines` is what is in walls.json, if the place has
 // any, and `breathe` lets the page draw between two pieces of work. The answer is called on every frame with the place of the eye.
 export async function monuments(scene, world, { id, starts = [] }, lines, breathe = () => {}) {
