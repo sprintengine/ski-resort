@@ -132,7 +132,7 @@ export function nextRow(from, all, dx, dy) {
 // The cross is the same as the stick only where there is a list to choose from, or the helicopter to fly. Elsewhere it has the jobs in TABLE.
 const CROSS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' },
   CROSSES = ['queue', 'fly']
-const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, zoom: 0, sprint: false, brake: false, further: false }
+const REST = { ...steer(0, 0), x: 0, y: 0, look: { x: 0, y: 0 }, zoom: 0, sprint: false, brake: false, go: false, leaves: false }
 const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches
 // A tablet stops the page by itself when you leave it, and does not always say that it has the focus.
 export const inUse = () => !document.hidden && (coarse || document.hasFocus())
@@ -285,9 +285,9 @@ function play(now, hit) {
   else if (held.l3) sprint = true // also when it went down just before the stick was pushed
   if (!now.known && s.forward && Math.hypot(now.x, now.y) > 0.97) rim ||= time
   else rim = 0
-  Object.assign(pad, s, { x: now.x, y: now.y, look: now.look, zoom: now.zoom, brake: !!held.lt, further: !!held.rt, sprint: sprint || (!!rim && time - rim > 250) })
-  if (held.rt) pad.forward = true
-  if (held.lt || (held.b && mode === 'queue' && !input.has('leave'))) pad.back = true
+  Object.assign(pad, s, { x: now.x, y: now.y, look: now.look, zoom: now.zoom, brake: !!held.lt, go: !!held.rt, leaves: !!held.b && mode === 'queue' && !input.has('leave'), sprint: sprint || (!!rim && time - rim > 250) })
+  if (pad.go) pad.forward = true
+  if (pad.brake || pad.leaves) pad.back = true
   // A button stands for a code from the moment that it goes down until it comes up, whatever happens in between. So a bumper that was
   // held at the take-off grabs nothing if it has already done something on the snow. The other one has not, so whoever is early gets a grab.
   for (const k in held) {

@@ -61,7 +61,7 @@ import { banked, clatter, click, hear, level, scream, silent, startSound, thud, 
 import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
-import { keyed, lean, row, stays, steer, stickTo, thumbs, thumbTo, tip as caption } from './touch.js'
+import { lean, newPush, pushTo, row, sideOf, stays, steer, thumbs, tip as caption } from './touch.js'
 import { inUse, pad, whirls } from './pads.js'
 import { sign, signed } from './buttons.js'
 import { finished, PRIMER, wanted } from './lessons.js'
@@ -69,6 +69,7 @@ import './options.js'
 import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
+import { thrower, thrown } from './thrown.js'
 import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, TOPPED } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
@@ -242,7 +243,7 @@ const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world
 // The wall, the towers and whatever else people come to see here. Without the line of a wall it is only not drawn.
 const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
   sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe),
-  // The path up the highest mountain with everybody on it, and the snow that hangs over its ridge.
+  // The path up Everest or K2 with everybody on it, and the snow that hangs over its ridge.
   ascent = area().wild ? await (await import('./climbers.js')).climbers(scene, world, area().id, breathe) : null,
   waymarks = ascent && (await import('./waymarks.js')).waymarks(scene, world, ascent.line),
   overhang = world.about?.cornices && (await import('./cornice.js')).cornices(scene, world, world.about.cornices),
@@ -763,7 +764,7 @@ function moveCrowd(sec, taken) {
   }
   inflow?.step(eye, sees, passes)
   outflow?.step(sec, eye, sees, passes)
-  machines?.step(sec, eye, players, sees, [mine, others])
+  machines?.step(sec, eye, players, sees, [mine, others, myThrown, theirs])
   spread(all, sees.dt)
   tumbling.step(sees.dt)
   // Your best run goes along with you, as somebody who is only half there.
@@ -793,6 +794,9 @@ let snowTime = 0, // seconds that this game has been moving, by which tracks fad
   reach = 130 // metres within which people leave any. On a busy run there would soon be too many of them.
 others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tracks)), 21.5)
 others.limit(quality.tracks)
+// Where the snow lands that their skis throw, and yours. See thrown.js.
+const theirs = thrown(scene, quality.tracks * 4, 21.7),
+  myThrown = thrown(scene, quality.tracks * 4, 22.5)
 // And what the whole day has left there, see worn.js. Of the tracks that somebody really leaves, all of yours stay, and some of the others'.
 const paths = wornBy({ runs: world.runs, clear: world.clear, height: world.coarse || world.height })
 old = wearing(gl, paths)
@@ -806,6 +810,7 @@ function follows(o, p, when, live, d) {
     piece = PIECE * clamp(d / 30, 1, 2.4)
   if (last && !live && hypot(p.x - last[0], p.z - last[1]) < piece) return
   const way = p.yaw - p.skid
+  o.trail.gain = 2
   track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
 // Cars have packed the snow of a road harder than any machine packs a run.
@@ -814,6 +819,13 @@ function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece
   const deep = deepAt(world, x, z)
   const { last } = trail
   imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep, firm: givesAt(x, z) }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+  const d = hypot(x - cam.position.x, z - cam.position.z)
+  if (d < 100) {
+    const { hard = 0, soft = 0 } = world.snow || {}
+    trail.throws ??= thrower()
+    if (!last) trail.throws.heading = null
+    theirs.skis(trail.throws, when, { x, z, turned: 0.5 * Math.abs(Math.sin(slide)), both: plough > 0.4, snow: { deep, ice: 0.7 * hard, slush: 0.4 * soft }, share: clamp(1.4 - d / 70, 0, 1), gain: trail.gain })
+  }
   if ((trail.luck ??= Math.floor(Math.random() * SOME)) === 0) imprinted(trail, last)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
@@ -928,6 +940,7 @@ function heard(what, how, cause) {
   } else if (what === 'crash') {
     const bumped = cause === 'body' || cause === 'ball' // by somebody, and there is snow in the air already
     if (!bumped) puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
+    if (!bumped) myThrown.down(me.p.x, me.p.z, v, 0.6 * v.length(), me)
     thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world, false, me.tumble, bumped ? clamp((how - 6) / 14, 0, 1) : 0)
     me.v.set(0, 0, 0)
@@ -939,6 +952,7 @@ function heard(what, how, cause) {
     if (cause === 'track') doll.over = { x: v.x, z: v.z }
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
+    if (!stony(world, me.p.x, me.p.z)) myThrown.down(me.p.x, me.p.z, me.v, how, me)
     look.squash = clamp(how / 9, 0, 1)
     tread(clamp(how / 9, 0.25, 1))
     if (how > 5) thud(how / 40)
@@ -1073,11 +1087,39 @@ function powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less }) 
     else spray.put(from, d, (0.16 + 0.3 * Math.random()) * big * (1 + 0.5 * main), 0.4 + 0.55 * Math.random() * (1 + 0.4 * main), 2, Math.random())
   }
 }
+// Deep snow has some weight: thick and white at the skis, with clods in it that drop back beside the track.
+let lumps = 0,
+  thick = 0
+function clods(dt, { speed, deep, ahead, right, way, turn, less }) {
+  const fast = clamp((speed - 2) / 12, 0, 1.4)
+  lumps += dt * deep * less * fast * (14 + 210 * turn)
+  thick += dt * deep * less * fast * (30 + 330 * turn)
+  while (lumps > 1 || thick > 1) {
+    const lump = lumps > 1
+    lump ? lumps-- : thick--
+    const side = Math.random() < 0.5 + 0.48 * Math.min(1, turn * 1.5) ? way : -way,
+      main = side === way ? turn : 0,
+      from = me.p
+        .clone()
+        .addScaledVector(ahead, 0.7 - 1.5 * Math.random() - speed * dt * Math.random())
+        .addScaledVector(right, side * (0.2 + 0.15 * Math.random())),
+      d = me.v
+        .clone()
+        .multiplyScalar(0.35 + 0.35 * Math.random())
+        .addScaledVector(right, side * (0.8 + 0.12 * speed) * (0.4 + 0.8 * Math.random()) * (1 + main))
+    from.y = world.height(from.x, from.z) + 0.05
+    d.y += (0.6 + 0.09 * speed) * (0.4 + 0.8 * Math.random()) * (1 + 1.1 * main)
+    if (lump) spray.put(from, d, 0.05 + 0.12 * Math.random() ** 2, 0.5 + 0.5 * Math.random(), 0, Math.random() < 0.7 ? 1 : 0.5)
+    else spray.put(from, d, (0.2 + 0.22 * Math.random()) * (1 + 0.4 * main), 0.3 + 0.3 * Math.random(), 2, 0.6 + 0.4 * Math.random())
+  }
+}
 let flecks = 0,
   puffs = 0,
   path = newTrail(), // your own
-  steps = newPushes()
+  steps = newPushes(),
+  throws = thrower()
 function trails(dt) {
+  if (me.air || walks(me) || me.v.lengthSq() < 0.5) throws.heading = null
   if (me.air || me.v.lengthSq() < 0.5) return offSnow(path), noPushes(steps)
   if (walks(me)) {
     // Nobody leaves footprints on rock.
@@ -1101,6 +1143,8 @@ function trails(dt) {
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
   flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
   puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
+  if (!stony(world, me.p.x, me.p.z)) myThrown.skis(throws, snowTime, { x: me.p.x, z: me.p.z, slide: Math.max(me.side, 0.26 * me.plough * speed), both: me.plough > 0.4, way, snow: me, life: 90 })
+  if (deep > 0.02) clods(dt, { speed, deep, ahead, right, way, turn: clamp(carve * 1.3 + bite, 0, 1.2), less })
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -1481,6 +1525,7 @@ async function newHill(lost = false) {
   smoothed()
 }
 function smoothed() {
+  myThrown.wipe(() => true)
   mine.wipe(() => true)
   old.wipe()
   path = newTrail()
@@ -2280,72 +2325,71 @@ const turning = { dir: 0, held: 0 },
   tap = { held: '', last: '', at: 0, time: 0 }
 const NO_WISH = steer(0, 0),
   round = { held: '', last: '', at: 0, time: 0 } // the same for forward, which turns them round in the air
-let took = null // where the thumb was when they left the snow, until it moves
-function byThumb() {
-  if (me.air) {
-    if (!me.kept?.asks && stays(took, touch.x, touch.y)) return NO_WISH
-    took = null
-    return touch
-  }
-  took = { x: touch.x, y: touch.y }
-  return towards(touch)
-}
 const gazes = new THREE.Vector3(),
   // The drone looks where it likes, so nobody has one whose view is to stay as it is.
   droning = () => view.now === 'drone' && !settings.get('camera.calm')
-function towards({ x, y }) {
-  // The drone has a view of its own.
+const gaze = () => {
   if (droning()) cam.getWorldDirection(gazes)
-  return thumbTo(x, y, gaze(), leads(me))
+  return droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw
 }
-const gaze = () => (droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw)
-// Whether left or right is held where that means the side of the screen. The view may not come round behind them meanwhile, or the side that they
-// are turning to would go on round with it, and so would they.
-const sideways = () =>
-  pad.on ? !!bed?.points && Math.abs(pad.x) > 0.3 : !touch.on && settings.get('controls.steering') === 'camera' && !!key.KeyA !== !!key.KeyD
-// On a run it may, because a run can turn a corner. A key that is held then goes on meaning the way that it did when it went down. `by` is how far the
-// view has come round since, without what the player turned it, and `side` is which key that is.
-const swung = { by: 0, side: 0 }
-// The stick of a pad on the test slope, where one of the styles points it like a thumb does.
-function byPad() {
-  if (!bed?.points || me.air) return pad
-  if (droning()) cam.getWorldDirection(gazes)
-  return { ...stickTo(pad, gaze(), leads(me)), x: pad.x, y: pad.y, sprint: pad.sprint }
-}
-// The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
-// moved, and they do what they always do.
-const leant = { x: 0, y: 0 }
-let pressed = null // the keys that were down when they left the snow, until they change
-function byKeys(dt) {
-  const x = (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0),
-    y = (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0)
+// Whether a push means a way on the screen. A thumb always does, and the keys and the stick of a pad do unless the player would rather turn to their
+// own left and right.
+const onScreen = () => touch.on || settings.get('controls.steering') === 'camera'
+// The push that is going on, see `pushTo`. `by` is how far the view has come round since it began, without what the player turned it, because on a run
+// it may turn a corner. The push goes on meaning the way that it did.
+const pushing = newPush(),
+  leant = { x: 0, y: 0 }
+let took = null, // where the push was when they left the snow, until it moves
+  flew = null // and where the stick of a pad was in a trick, until they have come down and it moves
+// Whether the player pushes to a side or back on the screen. The view may not come round behind them meanwhile, or the way that they are turning to would
+// go on round with it, and so would they.
+const sideways = () => pushing.side !== 0
+// What the keys, a thumb or the stick of a pad ask for, all in the same way. Without an answer the keys and the stick do what they do by themselves.
+function onTheScreen(dt) {
+  const keys = !pad.on && !touch.on,
+    raw = keys ? { x: (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0), y: (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0) } : pad.on ? pad : touch,
+    { x, y } = raw
   if (me.air) {
+    pushing.side = sideOf(x, y)
+    flew = pad.on && me.trick ? { x, y } : null
     leant.x = leant.y = 0
-    if (!me.kept?.asks && pressed?.x === x && pressed.y === y) return NO_WISH
-    return (pressed = null)
+    if (!me.kept?.asks && stays(took, x, y)) return { ...NO_WISH, x, y, forward: pad.on && pad.go, back: pad.on && pad.brake, sprint: raw.sprint }
+    return (took = null)
   }
-  pressed = { x, y }
-  lean(leant, x, y, dt)
-  if (key.KeyS && !x) return steer(0, 1)
-  if (droning()) cam.getWorldDirection(gazes)
-  if (x !== swung.side) Object.assign(swung, { by: 0, side: x })
-  const to = keyed(leant, !!key.KeyS, gaze() - (droning() ? 0 : swung.by), leads(me)),
-    // As with their own left and right, a tap stays on the edges and only a key that is held ends in a skid.
-    most = key.KeyS ? 1 : Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt)),
-    turn = to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1)
-  return { ...to, turn: Math.max(-most, Math.min(most, turn)), back: to.back || !!key.KeyS }
+  took = { x, y }
+  // Whoever has pulled the stick for a trick has not let go of it yet when they come down, and does not mean to turn round there.
+  if (flew && pad.on && me.time - me.landed < 0.5 && Math.hypot(x, y) > 0.3 && stays(flew, x, y)) return { ...NO_WISH, x, y, forward: pad.go, back: pad.brake, sprint: raw.sprint }
+  flew = null
+  // S brakes at once, and A or D with it all the way.
+  if (keys) lean(leant, x, y, dt)
+  const push = keys ? (y > 0 ? { x: x * Math.SQRT1_2, y: x ? Math.SQRT1_2 : 1 } : leant) : { x, y, brake: pad.on && pad.brake, on: pad.on && pad.go },
+    way = gaze()
+  if (droning()) pushing.by = 0
+  const to = pushTo(pushing, push, way, leads(me), { speed: me.v.length(), dt, climbs: !wait && !rides?.on })
+  // A tap of a key stays on the edges, and only one that is held ends in a skid.
+  if (keys && !to.back) {
+    const most = Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt))
+    to.turn = clamp(to.turn, -most, most)
+  }
+  return { ...to, back: to.back || (pad.on && pad.leaves), x, y, sprint: raw.sprint }
 }
+// The left of the screen is on the right of whoever comes towards the camera, and then this is -1.
+const turnedTo = () => (onScreen() && !me.air && Math.cos(leads(me) - gaze()) < 0 ? -1 : 1)
 function asked(dt = 0) {
-  if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
-  const keyed = !pad.on && !touch.on && settings.get('controls.steering') === 'camera' ? byKeys(dt) : null,
-    thumb = keyed || (pad.on ? byPad() : touch.on ? byThumb() : touch),
-    back = keyed ? keyed.back : !!key.KeyS || thumb.back,
+  if (waits()) {
+    Object.assign(pushing, newPush())
+    return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
+  }
+  if (!onScreen()) Object.assign(pushing, newPush())
+  const to = onScreen() ? onTheScreen(dt) : null,
+    thumb = to || (pad.on ? pad : touch),
+    back = to ? to.back : !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
     // `tapped` only knows back, so this is told of forward as if it were that. It listens on the snow as well, or a key that has been
     // held since then would count as the first push.
     // The stick of a pad flips them in the air, so there it is a trigger.
-    push = pad.on ? +pad.further : touch.on ? -touch.y : 0,
+    push = pad.on ? +pad.go : touch.on ? -touch.y : 0,
     about = !!tapped(round, 0, Math.max(key.KeyW ? 1 : 0, push), dt, pad.on || touch.on ? SOON.stick : SOON.keys) && me.air,
     // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
     grab = !!(key.ShiftLeft || key.ShiftRight),
@@ -2354,26 +2398,30 @@ function asked(dt = 0) {
     dash = touch.on && me.since.forward > 0.6 && me.v.length() < 9,
     sprint = !!(thumb.sprint || (dash && thumb.forward) || fresh('ShiftLeft') || fresh('ShiftRight')) && !me.air && !me.gripped
   if (dt) flick = ''
+  // Two taps to the left are the left of the screen as well.
+  const over = to ? turnedTo() : 1,
+    taps = touch.on
+      ? // A thumb that comes back for another push does not mean a flick, but nobody pushes three times without meaning it.
+        tapped(tap, -touch.x, touch.y, dt, SOON.stick).match(/^hard.*/)?.[0]
+      : pad.on
+        ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
+        : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys),
+    quick = (over < 0 ? taps?.replace(/left|right/, (way) => (way === 'left' ? 'right' : 'left')) : taps) || now
   return {
-    turn: keyed ? keyed.turn : thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
+    turn: to ? to.turn : thumb.turn || pressFor(turning, side, !!key.KeyW, dt),
     sprint,
     face: loose && !droning() ? rig.yaw + rig.look.yaw : undefined,
-    forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
+    forward: ((!to && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || to) && back),
     back,
     round: !!thumb.round,
+    aimed: !!thumb.aimed,
     about,
     // In the air the stick of a pad flips and spins them by itself, and its triggers say how far they fly.
-    ...(pad.on && { stick: whirls(pad), further: pad.further, sooner: pad.brake }),
+    ...(pad.on && { stick: whirls(pad), further: pad.go, sooner: pad.brake }),
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,
-    quick:
-      (touch.on
-        ? // A thumb that comes back for another push does not mean a flick, but nobody pushes three times without meaning it.
-          tapped(tap, -touch.x, touch.y, dt, SOON.stick).match(/^hard.*/)?.[0]
-        : pad.on
-        ? tapped(tap, side || -thumb.x, key.KeyS ? 1 : thumb.y, dt, SOON.stick)
-        : tapped(tap, side, key.KeyS ? 1 : 0, dt, SOON.keys)) || now,
+    quick,
   }
 }
 // Dragging looks round. The view goes back to the way ahead once you are moving.
@@ -2934,7 +2982,7 @@ async function begin(name) {
       if (wait || ride || doll || rides?.on) return
       const now = performance.now(), // `me.time` begins again whenever they are put somewhere
         soon = now - again.at < SOON.stick * 1000,
-        to = side || (soon ? again.side : -me.last),
+        to = side * turnedTo() || (soon ? again.side : -me.last),
         more = soon && to === again.side
       flick = (more ? 'hard ' : '') + (to > 0 ? 'left' : 'right')
       Object.assign(again, { side: to, at: more ? -1e9 : now })
@@ -3894,6 +3942,8 @@ function frame(now) {
   ropes?.swing(dt)
   snowTime += dt
   mine.now.value = others.now.value = snowTime
+  theirs.step(snowTime)
+  myThrown.step(snowTime)
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${atSeat(s.seat).i}`)))
   showFriends(now, dt)
@@ -3925,13 +3975,14 @@ function frame(now) {
   )
   const top = !TEST && topped({ x: body.x, z: body.z, carried: !!doll || me.air || heli.on || !!rides?.on })
   if (top) {
-    const [over, name, under] = deeds.deed(top) ? TOPPED.first : TOPPED.again
+    const [over, name, under] = deeds.deed(top) ? TOPPED[area().id].first : TOPPED[area().id].again
     trek.tell.show({ size: 'full', over, name, under, colour: [196, 42, 30] })
   }
   const famous = !TEST && !top && playing && !(doll || heli.on || rides?.on) && waymarks?.passes(body)
   if (famous) {
-    const [name, under] = PLACES[famous]
-    trek.tell.show(famous === 'astray' ? { size: 'full', over: ASTRAY[0], name: ASTRAY[1], under: ASTRAY[2], colour: [196, 42, 30] } : { size: 'half', over: 'Mount Everest', name, under, colour: [35, 80, 168] })
+    const [name, under] = PLACES[famous],
+      lost = ASTRAY[area().id]
+    trek.tell.show(famous === 'astray' ? { size: 'full', over: lost[0], name: lost[1], under: lost[2], colour: [196, 42, 30] } : { size: 'half', over: area().name, name, under, colour: [35, 80, 168] })
   }
   if (!TEST) remember(dt, {
     p: me.p,
@@ -4074,7 +4125,7 @@ function aim(body, speed, dt) {
               : Math.PI
             : comes(
                 rig,
-                stays || (walking && sideways()) ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
+                stays || pushing.climbs || (walking && sideways()) ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
                 dt,
               ),
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
@@ -4090,7 +4141,7 @@ function aim(body, speed, dt) {
     const round = rig.yaw + rig.look.yaw - looked,
       came = Math.atan2(Math.sin(round), Math.cos(round))
     // More than that at once is a new place and not a turn.
-    swung.by = Math.abs(came) > 0.3 ? 0 : swung.by + came
+    pushing.by = Math.abs(came) > 0.3 ? 0 : pushing.by + came
   }
   loose &&= chased || calm
   fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * (calm ? 1 : ease(3, dt))
@@ -4265,6 +4316,7 @@ window.G = {
   friends,
   begin,
   heard,
+  thrown: [myThrown, theirs],
   seconds,
   look,
   score,

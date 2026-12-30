@@ -84,6 +84,9 @@ digits.
 - `hidden`: `spots`, the easels to find, each with `id`, `name`, `x` and `z`, and `without`, what nobody can get to, which `tools/without.js` writes.
   A `fact` is a short line that is said when somebody finds it.
 - `landmarks`: what stands there to be seen, as in `public/landmarks.js`: `id`, `kind`, `x`, `z` and, for most of them, `yaw`.
+  A `guide` is a post whose `arms` point `to` a place, with the words for it in `SIGNPOSTS` of `public/text.js`. A `hotel` is one that is seen from across
+  the valley, such as the Chateau at Lake Louise: `reach` is how many metres away it is still drawn, and each of its `wings` is a line down the middle
+  of its roof in metres from `x` and `z`, then how wide and how high it is. Its outline is that of the map, and its heights are estimates.
 - `challenges`: the pages of the sketchbook, in the shape of those in `public/challenges.js`, with the `spots` and `peaks` that they are about.
 
 `tools/resorts.js` writes `public/resorts.js`, and `courses.js` beside `server.js`. Never change these two by hand. After a conflict in one of them,
@@ -240,6 +243,11 @@ round hill in it. The tool cuts the Kangshung side into a wall with flutes, make
 snow into `area.json`, as `cornices`. It fills up the dip before the South Summit, which the survey makes 26 m deep, and takes
 the bare rock off the way down to Base Camp, so that all of it can be skied. `test/climb.test.js` skis it. It changes the chunks, `far.bin` and `rock.bin`, and refuses to do it twice. To change its numbers, take the files of an area that has just been
 made, or the ones from before the ridge, and give their folder: `node tools/ridge.js everest <folder>`.
+
+## A way without rock
+
+`node tools/clear.js k2` takes the bare rock off the way down from K2, about 13 m to each side, because the satellites saw a few patches right on it and nobody can ski over one. It
+changes only `rock.bin`, and doing it twice does no harm. `test/spur.test.js` skis the way from the summit to the base camp. Run it after the area has been made again.
 
 ## An icefall
 

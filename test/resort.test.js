@@ -1,6 +1,7 @@
 // What public/<id>/extra.json says of a resort with a small file in tools/areas: that all of it can be found, except for what it says is cut
 // off, that every page of its sketchbook can be filled, and that its herds have room. The older mountains have a test of their own each.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import * as THREE from 'three'
 import { about, bring, far, height, inHouse, planned, world } from './ground.js'
@@ -9,9 +10,11 @@ import * as E from '../public/explore.js'
 import { CHALLENGES, PEAKS, SPOTS } from '../public/challenges.js'
 import { HIDDEN } from '../public/hidden.js'
 import { newJournal } from '../public/journal.js'
+import { keeps } from '../public/landmarks.js'
 import { drawing } from '../public/pencil.js'
 import { places } from '../public/places.js'
 import { summit } from '../public/subjects.js'
+import { SIGNPOSTS } from '../public/text.js'
 import { HERDS } from '../public/wildlife.js'
 import { missing } from '../tools/without.js'
 import './extra.js'
@@ -104,3 +107,24 @@ test('the herds stand on open ground, beside a run and not on it', async () => {
       assert.ok(world.clear(x + a, z + b, 1) && !inHouse(x + a, z + b, 1), `${kind} ${x} ${z}`)
   }
 })
+
+const marks = JSON.parse(readFileSync(new URL(`../public/${ID}/extra.json`, import.meta.url), 'utf8')).landmarks || []
+if (marks.length)
+  test(`the landmarks of ${here.name} are out of the way, and its posts point to what can be seen from there`, async () => {
+    assert.equal(new Set(marks.map((m) => m.id)).size, marks.length)
+    const inside = marks.filter((m) => m.kind !== 'hotel') // that one is only looked at, and stands beyond the edge
+    for (const m of inside) {
+      await bring(m.x, m.z)
+      for (const c of keeps(m)) {
+        for (const r of [...about.runs, ...(about.downs || [])]) for (const q of r.points) assert.ok(hypot(q[0] - c.x, q[1] - c.z) > c.reach + (q[2] || 4), `${m.id} stands on ${r.name}`)
+        for (const s of here.starts) assert.ok(hypot(s.x - c.x, s.z - c.z) > c.reach + 6, `${m.id} stands at ${s.name}`)
+        assert.ok(world.clear(c.x, c.z, 0), `${m.id} stands in something`)
+        assert.ok(planned.boxes.every((b) => hypot(b.x - c.x, b.z - c.z) > c.reach), `${m.id} stands in a lift`)
+      }
+      const eye = [m.x, height(m.x, m.z) + 2, m.z]
+      for (const { says, to } of m.arms || []) {
+        assert.equal(SIGNPOSTS[says]?.length, 2, says)
+        assert.ok(summit(eye, [to[0], far(...to), to[1]], far), `${says} is hidden from ${m.id}`)
+      }
+    }
+  })
