@@ -23,7 +23,7 @@ test('pulling back a little off straight slows you down without the hard stop', 
   assert.deepEqual(steer(0.3, 0.95), { turn: 0, forward: false, back: true }))
 test('on the snow a thumb points where to go on the screen, whichever way the skis lie', () => {
   for (const cam of [0, 1.2, -3]) {
-    assert.deepEqual(thumbTo(0, -1, cam, cam), { turn: 0, forward: true, back: false }, 'up is the way that the camera looks')
+    assert.deepEqual(thumbTo(0, -1, cam, cam), { turn: 0, forward: true, back: false, aimed: true }, 'up is the way that the camera looks')
     assert.ok(thumbTo(-1, 0, cam, cam).turn > 0.9 && thumbTo(1, 0, cam, cam).turn < -0.9)
     // The skis come towards the camera, so the left of the screen is on their right.
     assert.ok(thumbTo(-0.7, -0.7, cam, cam + 2.6).turn < 0)
