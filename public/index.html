@@ -564,8 +564,12 @@
     .earth .whole { position: absolute; left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); margin: 0; pointer-events: none; text-shadow: 0 1px 3px #1d1546, 0 2px 20px #1d1546 }
     .earth .whole b { display: block; font: 400 24px/1.2 var(--show) }
     .earth .whole small { font-size: 14px }
+    .earth .whole .bar { display: block; height: 10px; margin: 7px 0 6px; border-radius: 5px; background: #12103acc; box-shadow: 0 0 0 1px #fff4dc59; overflow: hidden }
+    /* Whoever has begun sees a little of it, however little that is. */
+    .earth .whole .bar i { display: block; height: 100%; min-width: 5px; border-radius: 5px; background: linear-gradient(90deg, #ff5a2e, #ffb65a) }
+    .earth .whole .bar i[style*='width: 0%'] { min-width: 0 }
     /* On a phone the names need the room. */
-    @media (max-width: 640px), (max-height: 500px) { .earth .whole { top: max(12px, env(safe-area-inset-top)) } .earth .whole b { font-size: 17px } .earth .whole small { display: none } }
+    @media (max-width: 640px), (max-height: 500px) { .earth .whole { top: max(12px, env(safe-area-inset-top)) } .earth .whole b { font-size: 17px } .earth .whole small { display: none } .earth .whole .bar { height: 7px; margin: 4px 0 0 } }
     .stop em.explored, .mountain em.explored, .places em.explored { color: var(--gold); opacity: 1 }
     .places em.explored { display: block }
     :is(.model, .earth, .places) > .back { left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 20px 0 13px; border-radius: 24px; --face: var(--hud); cursor: pointer }

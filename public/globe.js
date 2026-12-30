@@ -500,7 +500,9 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     every = make('button', 'back every', drawn('menu'), GLOBE.all),
     away = make('button', 'back', drawn('back'), GLOBE.whole),
     hint = make('p', 'hint'),
-    whole = make('p', 'whole', make('b', '', filled(EXPLORE.game, { percent: percent(got.all) })), make('small', '', filled(got.done ? EXPLORE.beenDone : EXPLORE.been, got)))
+    full = make('i', ''),
+    whole = make('p', 'whole', make('b', '', filled(EXPLORE.game, { percent: percent(got.all) })), make('span', 'bar', full), make('small', '', filled(got.done ? EXPLORE.beenDone : EXPLORE.been, got)))
+  full.style.width = `${got.all * 100}%`
   away.type = every.type = 'button'
   away.onclick = () => back()
   every.onclick = () => list()
