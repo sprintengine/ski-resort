@@ -11,6 +11,7 @@ import { relief, sample } from './relief.js'
 import { free, kept } from './mode.js'
 import { sheet } from './sheet.js'
 import { landOf } from './explore.js'
+import { MAP } from './text.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -46,6 +47,13 @@ export function framing(spots, mid, up, { above, below, side }) {
   }
   const away = Math.max(wide, (low + top) / (above + below))
   return { away, y: (top - above * away + below * away - low) / 2 }
+}
+
+// Which way north is on the screen, clockwise from the top in radians, for a camera that has gone round the model by `yaw` and looks down by
+// `up`. The ground is seen at a slant, so this is not simply `yaw`. A `turned` mountain has the south at its back, see areas.js.
+export const northward = (yaw, up, turned) => {
+  const way = turned ? -1 : 1
+  return Math.atan2(way * Math.sin(yaw), way * Math.cos(yaw) * Math.sin(up))
 }
 
 // Tells a press from a drag. A finger is less steady than a mouse, so it may move further.
@@ -240,6 +248,29 @@ export async function model(el, map, pick) {
     towed = null // how far beside its foot it was taken hold of, while it is dragged
   const roams = { x: 0, y: 0 } // the same from the stick of a pad
   const you = map && el.appendChild(Object.assign(document.createElement('i'), { className: 'you' }))
+  // The needle of the compass points north however the map is turned, and pressing it brings north to the top.
+  const { turned: about } = AREAS.find((a) => a.id === blocks[0].id).model,
+    compass = map && document.createElement('button')
+  if (compass) {
+    compass.type = 'button'
+    compass.className = 'disc compass'
+    compass.ariaLabel = MAP.north
+    compass.innerHTML =
+      '<svg viewBox="-28 -28 56 56" aria-hidden="true"><g><path d="M0-13 5.5 2h-11z" fill="#ff5a2e"/><path d="M0 17 5.5 2h-11z" fill="#fff4dc"/><text y="4.5">N</text></g></svg>'
+    compass.append(Object.assign(document.createElement('span'), { className: 'tip', textContent: MAP.north }))
+    compass.onclick = () => {
+      if (!open) return
+      const by = (about ? Math.PI : 0) - view.yaw
+      travel({ yaw: view.yaw + Math.atan2(Math.sin(by), Math.cos(by)), up: view.up })
+    }
+    el.append(compass)
+  }
+  function needle() {
+    const a = (northward(view.yaw, view.up, about) * 180) / Math.PI,
+      [g, n] = compass.querySelectorAll('g, text')
+    g.setAttribute('transform', `rotate(${a})`)
+    n.setAttribute('transform', `translate(0 -19.500) rotate(${-a})`) // the letter stays upright
+  }
   // The Tab key comes to the places on a map in the order of how far they are from you.
   {
     const [{ id }] = blocks,
@@ -555,6 +586,7 @@ export async function model(el, map, pick) {
       }
     }
     if (!you) return
+    needle()
     pencil(from)
     friends()
     const { x, z, yaw } = map.you(),
@@ -794,7 +826,7 @@ export async function model(el, map, pick) {
     const [a, b] = tips.values()
     return { wide: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
   }
-  const button = (e) => !!e.target.closest?.('.trip, .back')
+  const button = (e) => !!e.target.closest?.('.trip, .back, .compass')
   on(el, 'pointerdown', (e) => {
     if (button(e)) return
     if (!flight && e.pointerType !== 'mouse') {

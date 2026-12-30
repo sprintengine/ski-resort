@@ -557,6 +557,7 @@ export const MAP = {
   records: 'Records',
   mountain: 'Choose another mountain',
   coming: 'Unfolding the map…',
+  north: 'Turn north to the top', // on the compass
   // The two places on the first mountain. Keep "The" in front of them.
   top: 'The top',
   lift: 'The lift',
