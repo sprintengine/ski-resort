@@ -4,7 +4,6 @@
 // Nobody outside those studios knows the numbers of another game. What is named after one is our imitation of what reviews, guides and players say
 // about it, and `from` says what that was. It is not a copy, and nobody has measured the real thing.
 //
-//   points  the stick says where to go on the screen, and not which way to turn. `stickTo` in touch.js works that out
 //   turn    what holding the stick does, at more than a walk. Without it, it is a carve when held half way and a skid when held right over
 //     lead    how far the skis point ahead of the way that you go, in radians, with the stick right over
 //     rate    how fast they get there at most, in radians a second, and `snap` how suddenly that begins
@@ -47,12 +46,6 @@ export const FEELS = {
     says: 'Turning is how you slow down.',
     from: 'A review and a list of its keys: you turn to gain or lose momentum, and there is a quick turn and a drifting one.',
     ride: { turn: { lead: 0.8, rate: 4, snap: 12, bite: 1.5, keep: 0.25, curve: 1 }, brake: { ...WHIP, lead: 0.9, drag: 4 }, plough: 1.3 },
-  },
-  point: {
-    name: 'Point where to go',
-    says: 'Push the stick to where you want to go on the screen. You turn until you go there, and no further.',
-    points: true,
-    ride: { turn: SOONER, brake: WHIP },
   },
 }
 // The same feel with more or less turning, where 1 is as it stands above. The brake keeps what it costs and how long it lasts.
