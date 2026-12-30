@@ -324,7 +324,7 @@ What people come to see on a mountain stands where it really does. The Mourne Wa
 towers, two old graves and an ice house. There are Piz Gloria, the Sphinx on the Jungfraujoch and the Staubbach Falls near Wengen, the twisted spire
 of Davos, the garnet chapel above Mayrhofen, the ski jumps of Le Praz, a bridge that hangs from the peak of Whistler Mountain, and more. A jump
 takes you over the Mourne Wall, and where people ski a lot the snow has drifted over it. There are prayer flags on
-the summit of Everest and tents at its camps, and the Gilkey Memorial stands above K2 Base Camp. On Fresh Paint Mountain somebody has left their things.
+the summit of Everest and tents at its camps, climbers go up and down K2 as well, and the Gilkey Memorial stands above K2 Base Camp. On Fresh Paint Mountain somebody has left their things.
 
 ## The glacier
 
@@ -697,8 +697,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
 - `public/seracs.js` draws the ice towers of the Khumbu Icefall. `tools/icefall.js` says where they and the crevasses are, and keeps a way free between them.
 - `public/marker.js` has the flags that somebody drops to come back to, and the page that asks which one.
-- `public/waymarks.js` draws the orange flags along the ski route from the summit to Base Camp and the boards with the names of the famous places. `climb.js` says where they are.
-- `public/climb.js` knows the path that people climb Everest by, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
+- `public/waymarks.js` draws the orange flags along the ski route from the summit to Base Camp on Everest and K2, and the boards with the names of the famous places. `climb.js` says where they are.
+- `public/climb.js` knows the path that people climb Everest by, and the one up the Abruzzi Spur of K2, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
   draws them. `public/cornice.js` draws the snow that hangs over the ridge, and `tools/ridge.js` says where. The signposts of the way down are in `public/landmarks.js`, and
   their words are `SIGNPOSTS` in `public/text.js`. Whoever comes to the sign at the top has done a deed, see `TOPS` in `public/deeds.js`.
 - `public/foot.js` is how somebody walks who has taken their skis off, and where they can. `public/abseil.js` is how they go down a wall on a rope, and

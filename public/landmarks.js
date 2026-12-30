@@ -126,6 +126,25 @@ export const LANDMARKS = {
     // The camp of 1902 stood on the glacier below the north-east ridge, and nobody knows the place to the metre.
     { id: 'old-camp', kind: 'canvas', x: 2060, z: -3720, yaw: 2.2 },
     { id: 'summit-flags', kind: 'flags', x: -1722, z: -3282, n: 4, h: 1.5 },
+    { id: 'summit', kind: 'summit', says: 'k2-top', x: -1726, z: -3284, yaw: -0.96 },
+    {
+      ...{ id: 'summit-post', kind: 'guide', x: -1722, z: -3297 },
+      arms: [
+        { says: 'k2-down', tone: 'way', to: [-1655, -3329] },
+        { says: 'k2-north', tone: 'far', to: [-1680, -3409] },
+        { says: 'broad-peak', to: [3142, 4170] },
+        { says: 'gasherbrum', to: [14800, 14200] },
+        { says: 'masherbrum', to: [-20500, 23400] },
+        { says: 'nanga-parbat', to: [-175000, 68000] },
+      ],
+    },
+    // The way down as the climbers go, wherever another one leaves it.
+    { id: 'shoulder-post', kind: 'guide', x: -742, z: -2636, arms: [{ says: 'k2-abruzzi', tone: 'way', to: [-649, -2618] }, { says: 'k2-cesen', tone: 'far', to: [-740, -2560] }, { says: 'k2-summit', tone: 'far', to: [-818, -2671] }] },
+    { id: 'advanced-post', kind: 'guide', x: 515, z: -525, arms: [{ says: 'k2-base', tone: 'way', to: [448, -367] }, { says: 'k2-spur', tone: 'far', to: [394, -545] }] },
+    { id: 'base-post', kind: 'guide', x: -1335, z: 2075, arms: [{ says: 'k2-base', tone: 'way', to: [-1350, 2152] }, { says: 'k2-spur', tone: 'far', to: [-1194, 1904] }] },
+    { id: 'camp-1', kind: 'tents', x: -48, z: -1392, n: 3 },
+    { id: 'camp-2', kind: 'tents', x: -160, z: -2127, n: 3 },
+    { id: 'camp-3', kind: 'tents', x: -293, z: -2624, n: 4 },
   ],
 }
 // What the file of a mountain says about its own, see local.js.

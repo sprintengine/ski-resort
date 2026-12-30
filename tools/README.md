@@ -244,6 +244,11 @@ snow into `area.json`, as `cornices`. It fills up the dip before the South Summi
 the bare rock off the way down to Base Camp, so that all of it can be skied. `test/climb.test.js` skis it. It changes the chunks, `far.bin` and `rock.bin`, and refuses to do it twice. To change its numbers, take the files of an area that has just been
 made, or the ones from before the ridge, and give their folder: `node tools/ridge.js everest <folder>`.
 
+## A way without rock
+
+`node tools/clear.js k2` takes the bare rock off the way down from K2, about 13 m to each side, because the satellites saw a few patches right on it and nobody can ski over one. It
+changes only `rock.bin`, and doing it twice does no harm. `test/spur.test.js` skis the way from the summit to the base camp. Run it after the area has been made again.
+
 ## An icefall
 
 `node tools/icefall.js everest` breaks up the Khumbu Icefall: crevasses across the way that the ice flows, as `crevasses` of `area.json`, and ice towers, as `seracs`. Every one of

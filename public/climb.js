@@ -1,11 +1,11 @@
-// The way that people climb the highest mountain on foot: where their path goes, where ropes are fixed beside it, and who is on it at any time.
+// The way that people climb Everest and K2 on foot: where their path goes, where ropes are fixed beside it, and who is on it at any time.
 // Nothing here draws, climbers.js does. Where everybody is comes from the clock that all players share, so nothing of it is ever sent, and
 // everybody meets the same people on the way.
 const { abs, atan2, ceil, floor, hypot, max, min, sin } = Math
 const smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v))
 
 // `ways` are ways down of the mountain, from the one at the bottom to the one at the top. The path goes up them. `top` is where it goes on to from
-// there, and `crest` is the part near the top where it keeps to the left of the ridge, so many metres from it: to the right is the wall, and
+// there, and `crest`, where there is one, is the part near the top where it keeps to the left of the ridge, so many metres from it: to the right is the wall, and
 // what hangs over it carries nobody. `ropes` go from one place to the next, and so do the `legs`: how many people are on each of them, how fast
 // they go up and down, in metres a second, and for how long they stay at the top of it, in seconds.
 export const CLIMBS = {
@@ -30,6 +30,27 @@ export const CLIMBS = {
       { from: [-600, -265], to: [1688, 563], many: 9, up: 0.6, down: 0.8, stay: 60 },
       { from: [1914, 653], to: [4690, 956], many: 27, up: 0.36, down: 0.55, stay: 60 },
       { from: [4690, 956], to: [4184, -458], many: 39, up: 0.27, down: 0.42, stay: 600, spots: [[4185.4, -461], [4191.6, -459], [4184, -454.6], [4192, -462], [4190.5, -455]] }, // prettier-ignore
+    ],
+  },
+  // The Abruzzi Spur, which most people climb K2 by.
+  k2: {
+    ways: ['Godwin-Austen Glacier', 'Abruzzi Spur', 'The Bottleneck'],
+    top: [[-1704, -3304], [-1712, -3296], [-1720, -3289]], // prettier-ignore
+    ropes: [
+      [[312, -540], [-733, -2658]], // up the spur to the Shoulder
+      [[-1249, -2860], [-1720, -3289]], // through the Bottleneck to the top
+    ], // prettier-ignore
+    names: {
+      ...{ 'k2-traverse': [-1408, -3122], 'k2-bottleneck': [-1319, -3054], 'k2-shoulder': [-741, -2660], 'k2-camp-3': [-283, -2641], 'k2-pyramid': [-155, -2349] },
+      ...{ 'k2-camp-2': [-185, -2136], 'k2-chimney': [-225, -1988], 'k2-camp-1': [-162, -1439], 'k2-spur': [-72, -631], 'k2-advanced': [487, -441], 'k2-base': [-1312, 2024] },
+    },
+    wrong: 'k2-astray', // what is on that board, if not what is on the one of Everest
+    astray: [[-1684, -3362], [0.23, -0.97]], // prettier-ignore
+    legs: [
+      { from: [-1353, 2096], to: [541, -505], many: 12, up: 0.6, down: 0.8, stay: 60 },
+      { from: [541, -505], to: [-185, -2136], many: 18, up: 0.34, down: 0.52, stay: 60 },
+      { from: [-185, -2136], to: [-733, -2658], many: 15, up: 0.32, down: 0.5, stay: 60 },
+      { from: [-733, -2658], to: [-1720, -3289], many: 33, up: 0.27, down: 0.42, stay: 600, spots: [[-1727, -3291], [-1726, -3289], [-1723.5, -3291.5], [-1719, -3283], [-1717.5, -3293]] }, // prettier-ignore
     ],
   },
 }
@@ -76,8 +97,8 @@ export function climb(id, downs) {
   heads()
   const line = { pts, long: pts.at(-1).s },
     near = ([x, z]) => pts.reduce((a, b) => (hypot(b.x - x, b.z - z) < hypot(a.x - x, a.z - z) ? b : a)).s,
-    from = near(set.crest.from)
-  for (const p of pts) {
+    from = set.crest && near(set.crest.from)
+  for (const p of set.crest ? pts : []) {
     const much = set.crest.left * smooth(from, from + 90, p.s) * smooth(line.long - 4, line.long - 20, p.s)
     p.x += p.dz * much
     p.z -= p.dx * much
@@ -85,7 +106,7 @@ export function climb(id, downs) {
   heads()
   const span = (list) => list.map(([a, b]) => [near(a), near(b)])
   const [[x, z], [dx, dz]] = set.astray,
-    wrong = { id: 'astray', kind: 'name', x, z, yaw: atan2(dx, dz) }
+    wrong = { id: set.wrong || 'astray', kind: 'name', x, z, yaw: atan2(dx, dz) }
   return { ...line, ropes: span(set.ropes), legs: set.legs.map((l) => ({ ...l, from: near(l.from), to: near(l.to) })), places: named(line, set.names), wrong }
 }
 export const roped = (line, s) => line.ropes.some(([a, b]) => s >= a && s <= b)
