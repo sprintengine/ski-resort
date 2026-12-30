@@ -205,6 +205,7 @@ const SOLID = {
   prints: () => [part(0, 0, 0.3, 0.3, 1.4)],
   bottles: () => [part(0, 0, 0.9, 0.7, 0.5)],
   canvas: () => [part(-1.7, 0, 2.2, 2.8, 1.5), part(1.8, 0.5, 2.2, 2.8, 1.5)],
+  hotel: ({ wings }) => wings.map(([x, z, u, v, wide, high]) => part((x + u) / 2, (z + v) / 2, wide, wide, high)),
   falls: () => [],
   stile: () => [],
 }

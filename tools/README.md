@@ -84,6 +84,9 @@ digits.
 - `hidden`: `spots`, the easels to find, each with `id`, `name`, `x` and `z`, and `without`, what nobody can get to, which `tools/without.js` writes.
   A `fact` is a short line that is said when somebody finds it.
 - `landmarks`: what stands there to be seen, as in `public/landmarks.js`: `id`, `kind`, `x`, `z` and, for most of them, `yaw`.
+  A `guide` is a post whose `arms` point `to` a place, with the words for it in `SIGNPOSTS` of `public/text.js`. A `hotel` is one that is seen from across
+  the valley, such as the Chateau at Lake Louise: `reach` is how many metres away it is still drawn, and each of its `wings` is a line down the middle
+  of its roof in metres from `x` and `z`, then how wide and how high it is. Its outline is that of the map, and its heights are estimates.
 - `challenges`: the pages of the sketchbook, in the shape of those in `public/challenges.js`, with the `spots` and `peaks` that they are about.
 
 `tools/resorts.js` writes `public/resorts.js`, and `courses.js` beside `server.js`. Never change these two by hand. After a conflict in one of them,

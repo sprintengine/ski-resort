@@ -103,6 +103,55 @@ test('among moguls nobody goes round in a circle, however they turn and brake', 
         }
       }
 })
+test('whoever pushes on can turn up the hill and climb it, but not go round in a circle', () => {
+  const world = plain({ slope: 14 }),
+    // Skis for eight seconds, and answers how far round they came at most and how many metres they climbed.
+    goes = (speed, yaw, wish) => {
+      const me = Object.assign(newSkier(0, 0, world), { feel: TURNS, yaw })
+      me.v.set(Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed)
+      let was = yaw,
+        round = yaw,
+        most = yaw,
+        low = 0
+      for (let i = 0; i < 960; i++) {
+        step(me, { tuck: false, ...wish(me) }, world, 1 / 120)
+        round += Math.atan2(Math.sin(me.yaw - was), Math.cos(me.yaw - was))
+        was = me.yaw
+        most = Math.max(most, round)
+        low = Math.min(low, me.p.y)
+      }
+      return { most, up: me.p.y - low }
+    }
+  for (const [speed, yaw] of [[14, 0], [5, 1.4], [0, 1.5]])
+    for (const [how, wish] of Object.entries({ stick: () => ({ turn: 1, forward: true }), screen: (me) => keyed({ x: 0, y: -1 }, false, Math.PI - 0.05, me.yaw) })) {
+      const { most, up } = goes(speed, yaw, wish)
+      assert.ok(most > 2.6 && most < 3.4 && up > 1, `${how} at ${speed}: ${most} ${up}`)
+    }
+  assert.ok(goes(14, 0, () => ({ turn: 1 })).most < 1.7, 'holding a turn alone still ends across the hill')
+  assert.ok(goes(14, 0, () => ({ turn: 1, forward: true, back: true })).most < 1.7, 'and so does a brake')
+})
+test('on a road along the hill they can turn up the bank as well as down it, and brake there', () => {
+  // The bank is on their left. The way down the hill is far to the right of the road, so they are across the hill already.
+  for (const [bank, along] of [[0.12, 0.1], [0.35, 0.08], [0.2, 0.2]]) {
+    const l = Math.hypot(1, bank, along),
+      world = { height: (x, z) => x * bank - z * along, normal: () => [-bank / l, 1 / l, along / l], piste: () => 1, ice: () => 0, wall: () => null }
+    for (const speed of [3, 8, 15])
+      for (const wish of [{ turn: 1 }, { turn: 0.45 }, { turn: 1, forward: true }, { turn: 1, back: true }]) {
+        const me = Object.assign(newSkier(0, 0, world), { feel: TURNS })
+        me.v.set(0, -along * speed, speed)
+        let most = 0,
+          was = 0,
+          round = 0
+        for (let i = 0; i < 600; i++) {
+          step(me, { tuck: false, ...wish }, world, 1 / 120)
+          round += Math.atan2(Math.sin(me.yaw - was), Math.cos(me.yaw - was))
+          was = me.yaw
+          most = Math.max(most, round)
+        }
+        assert.ok(most > 1.2 && most < 2.8, `${bank} ${along} ${speed} ${JSON.stringify(wish)}: ${most}`)
+      }
+  }
+})
 test('a stick that points turns them until they go that way and no further, and does not turn them back up the hill', () => {
   const world = plain()
   for (const [x, y, to] of [[-0.7, -0.7, Math.PI / 4], [0.5, -0.87, -Math.PI / 6], [-0.8, 0.6, Math.PI / 2]]) {
