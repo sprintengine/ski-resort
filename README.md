@@ -307,6 +307,11 @@ of game, and what you had completed before counts too. Runs without a name or a 
 **Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
 trains and skis. Some of them are at a landmark, and tell you a line about it. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
+A mountain is at 100% when you have skied its runs, ridden its lifts, found its starting points and hidden spots, and seen 85% of the land round them.
+**The whole game** has a percentage as well, in which every mountain counts the same. It is on the home screen once you have skied somewhere, over the globe,
+and in **Map progress**, and the name of each mountain that you have been to says how far you are there. A new mountain in the game makes it go down a little.
+`total` in `public/mode.js` adds it up.
+
 With **Start anywhere** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
 

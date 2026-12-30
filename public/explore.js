@@ -288,7 +288,10 @@ function whole(map, x, z, events) {
 }
 
 /* ---------- how much there is ---------- */
-// Every part from 0 to 1 as { have, of }, and `all` of them together. Whatever nobody can get to is left out.
+// Every part as { have, of }, and `all` of them together from 0 to 1. Whatever nobody can get to is left out, and so is a part that a mountain
+// has nothing of, such as the lifts of Everest. The corners between the runs are not asked for, or somebody who had skied everything would still have
+// to look for the last few metres of forest.
+const WORTH = { metres: 0.4, places: 0.18, lifts: 0.12, spots: 0.15, land: 0.15 }
 export function share(map) {
   const { facts } = map,
     part = (list, f) => ({ have: list.filter(f).length, of: list.length }),
@@ -297,17 +300,25 @@ export function share(map) {
     spots = part(facts.spots, (s) => map.spots.has(s.id)),
     runs = part(facts.groups, (g) => map.done.has(g.name)),
     metres = { have: 0, of: 0 },
-    land = { have: 0, of: facts.land }
+    land = { have: 0, of: ceil(facts.land * DONE) }
   for (const p of facts.pieces) {
     if (!p.counts) continue
     metres.of += p.long
-    if (map.done.has(p.name)) metres.have += p.long
+    // One without a name is never whole by itself, so most of it is enough here.
+    if (map.done.has(p.name) || (!p.group && covered(map, { pieces: [p] }) >= DONE)) metres.have += p.long
     else for (let i = 0; i < p.n; i++) metres.have += (has(map.runs, p.from + i) * p.long) / p.n
   }
   for (let i = 0; i < map.land.length; i++) for (let v = map.land[i] & facts.reached[i]; v; v &= v - 1) land.have++
-  const of = ({ have, of }) => (of ? have / of : 1),
-    all = 0.4 * of(metres) + 0.18 * of(places) + 0.12 * of(lifts) + 0.15 * of(spots) + 0.15 * of(land)
-  return { all: min(1, all), places, lifts, spots, runs, metres, land }
+  land.have = min(land.have, land.of)
+  const parts = { metres, places, lifts, spots, land }
+  let all = 0,
+    worth = 0
+  for (const k in WORTH)
+    if (parts[k].of) {
+      all += (WORTH[k] * parts[k].have) / parts[k].of
+      worth += WORTH[k]
+    }
+  return { ...parts, runs, all: worth ? min(1, all / worth) : 0 }
 }
 // Nobody is told that it is all of it while something is left.
 export const percent = (all) => (all > 0.9999 ? 100 : floor(all * 100))
@@ -355,7 +366,7 @@ export function landOf(kept) {
   }
 }
 // A map as something that JSON can hold, about 4 kB, and back.
-export const save = (map) => ({
+export const save = (map, { all } = share(map)) => ({
   hash: map.facts.hash,
   born: map.born,
   land: pack(map.land),
@@ -363,7 +374,8 @@ export const save = (map) => ({
   ...Object.fromEntries(['done', 'places', 'spots', 'met', 'rode'].map((k) => [k, [...map[k]]])),
   last: map.last,
   told: map.told,
-  all: percent(share(map).all), // for whoever has not loaded the mountain
+  all: percent(all), // for whoever has not loaded the mountain
+  part: all > 0.9999 ? 1 : floor(all * 1e4) / 1e4, // the same from 0 to 1, for the whole game, where one run is far less than a hundredth
 })
 // The mountain may have been surveyed again since then. Names of runs stay, a place is the nearest one to where it was, and only the bits
 // of the runs go, because nobody knows any more what they stood for. Whatever is broken begins blank.
