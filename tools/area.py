@@ -85,6 +85,7 @@ SETTINGS = dict(
     streams=False,  # whether to write the rivers and the streams as well, which tools/scenery.py does better where it can
     titles={},  # what to call a summit, a pass or a village, by its name on the map, which may be in another writing. None leaves it out
     more_places=[],  # and others that are not on the map: the name, 'peak', 'saddle' or 'hamlet', the latitude and the longitude
+    more_runs={},  # runs that the map has not got, where everybody skis all the same: like `downs`, but they are groomed
     downs={},  # ways down a mountain that nobody grooms: the name of each, how hard it is (blue, red or black) and the places that it goes by, as latitude and longitude
     eased=None,  # degrees. Snow fills what is steeper than this on the ways down, and covers the crags there. People fall where it is steeper than 50
     bare=None,  # the days on which tools/bare.py looks at the mountain from above, to see where it is rock and where snow lies
@@ -676,8 +677,18 @@ def meet_railways(S, runs, tracks):
                 run['dig'] = np.where(share > 0, 30, run['dig'])
 
 
+def more_runs(S):
+    """The runs that the settings add, in the shape of those on the map. Between their places they take the easiest line, as the ways down do."""
+    A.downs, kept = A.more_runs, A.downs
+    found = find_downs(S)[0]
+    A.downs = kept
+    hard = {v: k for k, v in COLOUR.items()}
+    line = lambda pts: [dict(zip(('lat', 'lon'), map(float, GRID.back(x + MIDDLE[0], MIDDLE[1] - z)))) for x, z, _ in pts]
+    return [dict(type='way', geometry=line(d['points']), tags={'piste:type': 'downhill', 'piste:name': d['name'], 'piste:difficulty': hard[d['colour']]}) for d in found]
+
+
 def find_runs(S, tracks):
-    downhill = [e for e in read('valley') if tag(e, 'piste:type') == 'downhill' and e['type'] == 'way']
+    downhill = [e for e in read('valley') if tag(e, 'piste:type') == 'downhill' and e['type'] == 'way'] + (more_runs(S) if A.more_runs else [])
     areas = Canvas()
     areas.fill(shapes([e for e in downhill if tag(e, 'area') == 'yes'] + read('pistes')), 1)
     groomed = areas.map
