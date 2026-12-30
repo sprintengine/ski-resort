@@ -629,6 +629,23 @@ export const SHAPES = {
     })
     return [all, 0.3, 0.07, 1.9]
   },
+  // A grand hotel that is only ever seen from across the valley: pale walls that go down into the slope, and steep blue-green roofs. They are darker than the real ones, because the haze takes most of it.
+  hotel({ wings }) {
+    const all = []
+    for (const [x, z, u, v, wide, high] of wings) {
+      const long = hypot(u - x, v - z),
+        put = (g, c, y, brush) => all.push(brushed(spin(tint(g.translate(0, y, 0), c, 0, [0, 0, 1]), atan2(u - x, v - z)).translate((x + u) / 2, 0, (z + v) / 2), ...brush)),
+        steep = min(16, wide * 0.42),
+        roof = new THREE.BoxGeometry(wide + 2, steep, long + 2),
+        p = roof.attributes.position
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) * 0.12, p.getY(i), p.getZ(i) - Math.sign(p.getZ(i)) * min(long, wide) * 0.36)
+      roof.computeVertexNormals()
+      put(new THREE.BoxGeometry(wide, high + 30, long), 'fff0c8', high / 2 - 15, [9, 3, 1.5])
+      put(new THREE.BoxGeometry(wide + 0.8, 1.6, long + 0.8), '8d7f9c', high * 0.5, [9, 1.4, 1.5])
+      put(roof, '0b3f52', high + steep / 2, [8, 2.6, 1.6])
+    }
+    return [all, 9, 3, 1.5]
+  },
   // The tents of a camp, each on the snow where it stands.
   tents(m, ground) {
     const all = []
@@ -1049,7 +1066,7 @@ export async function monuments(scene, world, { id, starts = [] }, lines, breath
       continue
     }
     const make = () => (m.kind === 'stile' ? (steps ||= shapeOf(m)) : shapeOf(m, world.height)),
-      o = place(make(), m.kind === 'stile' ? 12 : 60)
+      o = place(make(), m.kind === 'stile' ? 12 : m.reach || 60, 30, m.reach)
     o.rotation.y = turned(m)
     o.position.set(m.x, world.height(m.x, m.z), m.z)
     scene.add(o)
