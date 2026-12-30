@@ -524,11 +524,14 @@
     .stop:not(.lit, .region) em, .stop:not(.lit) :is(small, .share) { display: none }
     .stop.lit { z-index: 1; --face: #12103af2; --edge: var(--gold) }
     .stop:is(.far, :disabled) { opacity: 0; pointer-events: none }
+    /* Each name is a picture of its own, which only has to be moved while the globe turns. */
+    .stop:not(.far, :disabled), .near .country:not([hidden]), .lines { will-change: transform }
     .stop:disabled { visibility: hidden }
     .earth[inert] > * { opacity: 0 !important }
     .country { position: absolute; left: 0; top: 0; font: 400 clamp(15px, 1.7vw, 27px) var(--show); letter-spacing: 0.24em; text-shadow: 0 1px 3px #1d1546, 0 0 12px #1d1546, 0 0 22px #1d1546; opacity: 0; transition: opacity 0.4s; pointer-events: none }
     .near .country:not(.off) { opacity: 0.85 }
-    .lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ffd257c9; stroke-width: 1.5; pointer-events: none; filter: drop-shadow(0 1px 1px #1d1546) }
+    .lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ffd257c9; stroke-width: 1.5; pointer-events: none }
+    .lines :first-child { stroke: #1d1546a0; stroke-width: 3.5 }
     .earth > .every { left: auto !important; right: max(24px, env(safe-area-inset-right)) }
     /* The list of all places lies over the globe. */
     .places { position: absolute; inset: 0; z-index: 2; padding: max(88px, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right)) 40px max(6vw, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; background: #12103ae8; cursor: default; animation: dawn 0.2s both }
