@@ -28,6 +28,7 @@ import {
   leads,
   tapped,
   tumbled as drops,
+  TURNS,
   topple,
   light,
   way,
@@ -60,7 +61,7 @@ import { banked, clatter, click, hear, level, scream, silent, startSound, thud, 
 import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
-import { lean, row, stays, steer, thumbs, thumbTo, tip as caption } from './touch.js'
+import { keyed, lean, row, sided, stays, steer, stickTo, thumbs, thumbTo, tip as caption } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { sign, signed } from './buttons.js'
 import { finished, PRIMER, wanted } from './lessons.js'
@@ -68,6 +69,7 @@ import './options.js'
 import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
+import { thrower, thrown } from './thrown.js'
 import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, TOPPED } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
@@ -186,11 +188,9 @@ async function atHome() {
   return { world, built, lines, beams, masts }
 }
 // The test slope has a worker of its own, which goes on making it anew. `bed` is what testbed.js has made, and nothing on every mountain.
-let bed = null,
-  bank = null // and bank.js, for whoever skis in front of you there
+let bed = null
 async function onTestSlope() {
   bed = await (await import('./testbed.js')).testbed()
-  bank = await import('./bank.js')
   const { world, pictures } = bed
   paint.setup(world, pictures)
   world.stone = stone(world, pictures.drifts, false)
@@ -234,7 +234,7 @@ loaded(0.4)
 await breathe()
 await breathe()
 const snow = paint.terrain(scene, world),
-  flat = fresco(gl, scene, WIDE)
+  flat = fresco(gl, scene, WIDE, area().fine && { at: area().fine, bring: world.refine })
 await breathe()
 const forest = paint.forest(scene, world.trees || [], WIDE ? 12000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
@@ -243,7 +243,7 @@ const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world
 // The wall, the towers and whatever else people come to see here. Without the line of a wall it is only not drawn.
 const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
   sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe),
-  // The path up the highest mountain with everybody on it, and the snow that hangs over its ridge.
+  // The path up Everest or K2 with everybody on it, and the snow that hangs over its ridge.
   ascent = area().wild ? await (await import('./climbers.js')).climbers(scene, world, area().id, breathe) : null,
   waymarks = ascent && (await import('./waymarks.js')).waymarks(scene, world, ascent.line),
   overhang = world.about?.cornices && (await import('./cornice.js')).cornices(scene, world, world.about.cornices),
@@ -764,7 +764,7 @@ function moveCrowd(sec, taken) {
   }
   inflow?.step(eye, sees, passes)
   outflow?.step(sec, eye, sees, passes)
-  machines?.step(sec, eye, players, sees, [mine, others])
+  machines?.step(sec, eye, players, sees, [mine, others, myThrown, theirs])
   spread(all, sees.dt)
   tumbling.step(sees.dt)
   // Your best run goes along with you, as somebody who is only half there.
@@ -781,48 +781,11 @@ function moveCrowd(sec, taken) {
     if (guest.p.speed > 0.5) follows(guest, Object.assign(guest.p, { x: guest.x, z: guest.z, yaw: guest.yaw, skid: 0 }), snowTime, true, guest.d || 0)
     else guest.trail = newTrail()
   }
-  if (TEST) goesAhead()
   // Those who are nearest move in their own way, and the others take the poses that anybody can.
   close.sort(nearer)
   close.forEach((o, i) => paintOne(o, (o.own = i < quality.live)))
   close.length = 0
   pack.end()
-}
-// On the test slope somebody can ski in front of you, so that you see what others leave in the snow. See `lead` in bank.js.
-let front = null
-function goesAhead() {
-  if (!bed.spray.lead || !playing) return (front = null)
-  const far = front ? front.z - me.p.z : 0
-  if (!front || Math.abs(far) > 60 || Math.abs(front.mid - me.p.x) > 40) {
-    front = Object.assign(bank.leader(me.p.x, me.p.z + bank.AHEAD), { speed: me.v.length(), n: UPRIGHT, kind: 0, goofy: false, outfit: GUEST, trail: newTrail(), throws: thrown.thrower(), stride: 0 })
-  }
-  // The clock stands still here, so the time is that of the tracks.
-  const o = front,
-    dt = clamp(snowTime - (o.when ?? snowTime), 0, 0.1)
-  o.when = snowTime
-  if (dt) bank.lead(o, dt, me.v.length(), o.z - me.p.z)
-  const deep = deepAt(world, o.x, o.z),
-    pull = clamp((o.bend * o.speed) / 10, -1, 1),
-    v = { x: o.speed * Math.sin(o.yaw), z: o.speed * Math.cos(o.yaw) }
-  o.y = world.height(o.x, o.z) - sunk(deep, o.speed)
-  o.n = world.normal(o.x, o.z)
-  o.p = { x: o.x, z: o.z, yaw: o.yaw, skid: 0, pull, crouch: 0.25 + 0.35 * Math.abs(pull), plough: 0, slip: 0, brake: 0, still: o.speed < 0.6 ? 1 : 0, down: 0, speed: o.speed }
-  show(o)
-  if (o.speed < 0.6 || !dt) return
-  follows(o, o.p, snowTime, true, 0)
-  splash.skis(o.throws, dt, { x: o.x, z: o.z, v, snow: { deep, ice: 0, slush: 0 }, life: 40 })
-  // And some of it is in the air, thrown to the outside of the turn.
-  const hard = Math.min(1, Math.abs(pull)) * clamp(o.speed / 14, 0, 1.4),
-    out = -Math.sign(o.bend) || 1,
-    n = Math.floor(dt * hard * (quality.close ? 1 : 0.5) * mix(90, 420, deep) + Math.random())
-  for (let i = 0; i < n; i++) {
-    const s = out * (1 + 0.16 * o.speed) * (0.4 + 0.8 * Math.random()),
-      along = 0.3 + 0.35 * Math.random(),
-      soft = deep > 0.5 && i % 4,
-      x = o.x + (Math.random() - 0.5) * 0.7,
-      z = o.z - Math.random()
-    spray.put(V(x, world.height(x, z) + 0.05, z), V(v.x * along + Math.cos(o.yaw) * s, (0.6 + 0.08 * o.speed) * (0.4 + Math.random()) * mix(0.8, 1.6, deep), v.z * along - Math.sin(o.yaw) * s), soft ? 0.2 + 0.3 * Math.random() : 0.04 + 0.09 * Math.random() ** 2, 0.4 + 0.5 * Math.random(), soft ? 2 : 0, Math.random() < 0.7 ? 1 : 0.5)
-  }
 }
 // What everybody else leaves in the snow. It fades once they are gone, and stays longer in powder.
 const PIECE = 1.1, // metres of track between two spots, for people close by
@@ -831,9 +794,12 @@ let snowTime = 0, // seconds that this game has been moving, by which tracks fad
   reach = 130 // metres within which people leave any. On a busy run there would soon be too many of them.
 others = paint.tracks(scene, Math.max(...Object.values(QUALITY).map((q) => q.tracks)), 21.5)
 others.limit(quality.tracks)
+// Where the snow lands that their skis throw, and yours. See thrown.js.
+const theirs = thrown(scene, quality.tracks * 4, 21.7),
+  myThrown = thrown(scene, quality.tracks * 4, 22.5)
 // And what the whole day has left there, see worn.js. Of the tracks that somebody really leaves, all of yours stay, and some of the others'.
 const paths = wornBy({ runs: world.runs, clear: world.clear, height: world.coarse || world.height })
-old = wearing(gl, paths, !WIDE)
+old = wearing(gl, paths)
 old.size(quality.worn)
 const SOME = 6 // one person in so many
 function imprinted(trail, last, own) {
@@ -844,6 +810,7 @@ function follows(o, p, when, live, d) {
     piece = PIECE * clamp(d / 30, 1, 2.4)
   if (last && !live && hypot(p.x - last[0], p.z - last[1]) < piece) return
   const way = p.yaw - p.skid
+  o.trail.gain = 2
   track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
 // Cars have packed the snow of a road harder than any machine packs a run.
@@ -852,6 +819,13 @@ function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece
   const deep = deepAt(world, x, z)
   const { last } = trail
   imprint(trail, mark(kind, x, z, dx, dz, { slide, plough, edge, deep, firm: givesAt(x, z) }), piece, others.put, when, mix(LASTS.piste, LASTS.powder, deep), live)
+  const d = hypot(x - cam.position.x, z - cam.position.z)
+  if (d < 100) {
+    const { hard = 0, soft = 0 } = world.snow || {}
+    trail.throws ??= thrower()
+    if (!last) trail.throws.heading = null
+    theirs.skis(trail.throws, when, { x, z, turned: 0.5 * Math.abs(Math.sin(slide)), both: plough > 0.4, snow: { deep, ice: 0.7 * hard, slush: 0.4 * soft }, share: clamp(1.4 - d / 70, 0, 1), gain: trail.gain })
+  }
   if ((trail.luck ??= Math.floor(Math.random() * SOME)) === 0) imprinted(trail, last)
 }
 // Whoever has just come near has been skiing all along, so their last tracks are there already.
@@ -868,7 +842,7 @@ if (resume) {
   const [west, east, north, south] = world.edge
   Object.assign(resume, { x: clamp(resume.x, west, east), z: clamp(resume.z, north, south) })
 }
-const me = equip(Object.assign(newSkier(start.x, start.z, world), { goofy: worn.goofy }), hero.kind, worn.skis),
+const me = equip(Object.assign(newSkier(start.x, start.z, world), { goofy: worn.goofy, feel: TURNS }), hero.kind, worn.skis),
   key = {}
 let playing = false, // until then the title or the model is in front
   ride = null,
@@ -928,10 +902,7 @@ const rig = newRig(),
   peaks = summits(area().peaks, world.height),
   held = new Set() // the places that players have had, see `pass` in queue.js
 const MOST = 3600,
-  spray = paint.dabs(scene, MOST, 40),
-  // On the test slope the snow can land as strokes of the brush.
-  thrown = TEST ? await import('./splash.js') : null,
-  splash = thrown?.splash(scene, { asked: bed.spray, less: () => (quality.close ? 1 : 0.5) })
+  spray = paint.dabs(scene, MOST, 40)
 mine = paint.tracks(scene, 3200, 22)
 mine.limit(quality.tracks)
 let loose = false, // away from the runs, where you go the way that you look
@@ -956,7 +927,6 @@ function puff(p, v, n, spread, size = 1, life = 1) {
 function drift(dt) {
   spray.seen.value.set(me.p.x, me.p.y + 1.1, me.p.z)
   spray.step(dt)
-  splash?.step(dt)
 }
 let dead = 0
 function heard(what, how, cause) {
@@ -970,7 +940,7 @@ function heard(what, how, cause) {
   } else if (what === 'crash') {
     const bumped = cause === 'body' || cause === 'ball' // by somebody, and there is snow in the air already
     if (!bumped) puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
-    if (!bumped) splash?.down(me.p.x, me.p.z, v, 0.6 * v.length(), 0.3 + 0.7 * deep)
+    if (!bumped) myThrown.down(me.p.x, me.p.z, v, 0.6 * v.length(), me)
     thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world, false, me.tumble, bumped ? clamp((how - 6) / 14, 0, 1) : 0)
     me.v.set(0, 0, 0)
@@ -982,7 +952,7 @@ function heard(what, how, cause) {
     if (cause === 'track') doll.over = { x: v.x, z: v.z }
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
-    splash?.down(me.p.x, me.p.z, me.v, how, 0.3 + 0.7 * deep)
+    if (!stony(world, me.p.x, me.p.z)) myThrown.down(me.p.x, me.p.z, me.v, how, me)
     look.squash = clamp(how / 9, 0, 1)
     tread(clamp(how / 9, 0.25, 1))
     if (how > 5) thud(how / 40)
@@ -1117,7 +1087,7 @@ function powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less }) 
     else spray.put(from, d, (0.16 + 0.3 * Math.random()) * big * (1 + 0.5 * main), 0.4 + 0.55 * Math.random() * (1 + 0.4 * main), 2, Math.random())
   }
 }
-// On the test slope deep snow has some weight: thick and white at the skis, with clods in it that drop back beside the track.
+// Deep snow has some weight: thick and white at the skis, with clods in it that drop back beside the track.
 let lumps = 0,
   thick = 0
 function clods(dt, { speed, deep, ahead, right, way, turn, less }) {
@@ -1146,8 +1116,10 @@ function clods(dt, { speed, deep, ahead, right, way, turn, less }) {
 let flecks = 0,
   puffs = 0,
   path = newTrail(), // your own
-  steps = newPushes()
+  steps = newPushes(),
+  throws = thrower()
 function trails(dt) {
+  if (me.air || walks(me) || me.v.lengthSq() < 0.5) throws.heading = null
   if (me.air || me.v.lengthSq() < 0.5) return offSnow(path), noPushes(steps)
   if (walks(me)) {
     // Nobody leaves footprints on rock.
@@ -1171,8 +1143,8 @@ function trails(dt) {
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
   flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
   puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
-  splash?.skis((me.throws ??= thrown.thrower()), dt, { x: me.p.x, z: me.p.z, v: me.v, slide: Math.max(me.side, 0.26 * me.plough * speed), both: me.plough > 0.4, way, snow: me })
-  if (splash?.on && deep > 0.02) clods(dt, { speed, deep, ahead, right, way, turn: clamp(carve * 1.3 + bite, 0, 1.2), less })
+  if (!stony(world, me.p.x, me.p.z)) myThrown.skis(throws, snowTime, { x: me.p.x, z: me.p.z, slide: Math.max(me.side, 0.26 * me.plough * speed), both: me.plough > 0.4, way, snow: me, life: 90 })
+  if (deep > 0.02) clods(dt, { speed, deep, ahead, right, way, turn: clamp(carve * 1.3 + bite, 0, 1.2), less })
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -1553,8 +1525,7 @@ async function newHill(lost = false) {
   smoothed()
 }
 function smoothed() {
-  splash?.wipe()
-  front = null
+  myThrown.wipe(() => true)
   mine.wipe(() => true)
   old.wipe()
   path = newTrail()
@@ -1565,7 +1536,6 @@ function toTop() {
   fate = null
   const { x, z, yaw } = bed.start
   put(x, z, yaw, Math.max(2, bed.speed))
-  front = null
   rig.on = false
   document.querySelector('#dark').style.opacity = 0
 }
@@ -2371,7 +2341,26 @@ const gazes = new THREE.Vector3(),
 function towards({ x, y }) {
   // The drone has a view of its own.
   if (droning()) cam.getWorldDirection(gazes)
-  return thumbTo(x, y, droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, leads(me))
+  return thumbTo(x, y, gaze(), leads(me))
+}
+const gaze = () => (droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw)
+// Whether left or right is held where that means the side of the screen. The view may not come round behind them meanwhile, or the side that they
+// are turning to would go on round with it, and so would they.
+const sideways = () =>
+  pad.on ? !!bed?.points && Math.abs(pad.x) > 0.3 : touch.on ? Math.abs(touch.x) > Math.max(0.3, Math.abs(touch.y)) : settings.get('controls.steering') === 'camera' && !!key.KeyA !== !!key.KeyD
+// On a run it may, because a run can turn a corner. A key that is held then goes on meaning the way that it did when it went down. `by` is how far the
+// view has come round since, without what the player turned it, and `side` is which key that is.
+const swung = { by: 0, side: 0 }
+// The stick of a pad on the test slope, where one of the styles points it like a thumb does.
+const pushed = { side: 0, cam: 0, back: false }
+function byPad() {
+  if (me.air || walks(me)) {
+    pushed.side = 0
+    return pad
+  }
+  if (droning()) cam.getWorldDirection(gazes)
+  if (!bed?.points) return { ...sided(pushed, pad.turn, gaze(), leads(me)), forward: pad.forward, back: pad.back, x: pad.x, y: pad.y, sprint: pad.sprint }
+  return { ...stickTo(pad, gaze(), leads(me)), x: pad.x, y: pad.y, sprint: pad.sprint }
 }
 // The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
 // moved, and they do what they always do.
@@ -2388,7 +2377,9 @@ function byKeys(dt) {
   pressed = { x, y }
   lean(leant, x, y, dt)
   if (key.KeyS && !x) return steer(0, 1)
-  const to = towards(leant),
+  if (droning()) cam.getWorldDirection(gazes)
+  if (x !== swung.side) Object.assign(swung, { by: 0, side: x })
+  const to = keyed(leant, !!key.KeyS, gaze() - (droning() ? 0 : swung.by), leads(me)),
     // As with their own left and right, a tap stays on the edges and only a key that is held ends in a skid.
     most = key.KeyS ? 1 : Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt)),
     turn = to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1)
@@ -2397,7 +2388,7 @@ function byKeys(dt) {
 function asked(dt = 0) {
   if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
   const keyed = !pad.on && !touch.on && settings.get('controls.steering') === 'camera' ? byKeys(dt) : null,
-    thumb = keyed || (pad.on ? pad : touch.on ? byThumb() : touch),
+    thumb = keyed || (pad.on ? byPad() : touch.on ? byThumb() : touch),
     back = keyed ? keyed.back : !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
@@ -2419,6 +2410,7 @@ function asked(dt = 0) {
     forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
     back,
     round: !!thumb.round,
+    aimed: !!thumb.aimed,
     about,
     tuck: !!key.Space,
     grab,
@@ -2797,7 +2789,6 @@ const pause = menu({
       canSlope() && { text: MENU.slope, icon: 'runs', place: 'big', does: toSlope },
       { text: toLastTop(), icon: 'top', place: 'big', does: () => goTo(lastTop()) },
       TEST && { text: bed.menu, icon: 'controls', place: 'big', does: () => bed.toggle(true) },
-      TEST && { text: bed.nextSpray(), icon: 'view', place: 'big', does: () => bed.repaint() },
       !TEST && { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
       !TEST && { text: MENU.map, icon: 'map', place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       onSkis() && !race.on && !inAir() && { text: me.afoot ? ACTIONS.rideOn[hero.kind] : MENU.walk[hero.kind], icon: me.afoot ? 'ski' : 'walk', place: 'big', does: stepOut },
@@ -3951,6 +3942,8 @@ function frame(now) {
   ropes?.swing(dt)
   snowTime += dt
   mine.now.value = others.now.value = snowTime
+  theirs.step(snowTime)
+  myThrown.step(snowTime)
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
   moveCrowd(sec, new Set(seats.map((s) => `${s.i} ${atSeat(s.seat).i}`)))
   showFriends(now, dt)
@@ -3982,13 +3975,14 @@ function frame(now) {
   )
   const top = !TEST && topped({ x: body.x, z: body.z, carried: !!doll || me.air || heli.on || !!rides?.on })
   if (top) {
-    const [over, name, under] = deeds.deed(top) ? TOPPED.first : TOPPED.again
+    const [over, name, under] = deeds.deed(top) ? TOPPED[area().id].first : TOPPED[area().id].again
     trek.tell.show({ size: 'full', over, name, under, colour: [196, 42, 30] })
   }
   const famous = !TEST && !top && playing && !(doll || heli.on || rides?.on) && waymarks?.passes(body)
   if (famous) {
-    const [name, under] = PLACES[famous]
-    trek.tell.show(famous === 'astray' ? { size: 'full', over: ASTRAY[0], name: ASTRAY[1], under: ASTRAY[2], colour: [196, 42, 30] } : { size: 'half', over: 'Mount Everest', name, under, colour: [35, 80, 168] })
+    const [name, under] = PLACES[famous],
+      lost = ASTRAY[area().id]
+    trek.tell.show(famous === 'astray' ? { size: 'full', over: lost[0], name: lost[1], under: lost[2], colour: [196, 42, 30] } : { size: 'half', over: area().name, name, under, colour: [35, 80, 168] })
   }
   if (!TEST) remember(dt, {
     p: me.p,
@@ -4120,7 +4114,7 @@ function aim(body, speed, dt) {
       ahead = follow(course, world, body.x, body.z, dt, gaze ?? leads(me)).view
     loose = !doll && !wait && !rides?.on && gaze === undefined && (loose ? course.on < 0.65 : course.on < 0.35)
     const aims = balls.dotted,
-      stays = aims || walks(me) || (loose && (rig.look.idle < 3 || (walking && !steers))),
+      stays = aims || walks(me) || (loose && (rig.look.idle < 3 || (walking && !steers) || sideways())),
       yaw = off
         ? gaze
         : race.holds
@@ -4131,7 +4125,7 @@ function aim(body, speed, dt) {
               : Math.PI
             : comes(
                 rig,
-                stays ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
+                stays || (walking && sideways()) ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
                 dt,
               ),
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),
@@ -4141,8 +4135,13 @@ function aim(body, speed, dt) {
         ? { ...view.arm, room: 5, beside: SIDES[soon] }
         : { ...view.arm, room: Math.min(room, rides?.room ?? Infinity), over: (wait || rides?.on) && !off && !(rides?.room < 1e3) ? 1.9 : 0 }
     if (heli.gaze !== undefined) Object.assign(rig, { yaw: heli.gaze, turn: 0, gather: 0 })
+    const looked = rig.yaw + rig.look.yaw
     if (rides?.on) chase(rig, body, rides.yaw, speed, dt, world.height, { ...arm, foot: true })
     else chase(rig, body, heli.gaze ?? yaw, speed, dt, world.height, { ...arm, foot: !!wait || walking || race.holds, free: !off && !wait && !race.holds && gaze === undefined, aims })
+    const round = rig.yaw + rig.look.yaw - looked,
+      came = Math.atan2(Math.sin(round), Math.cos(round))
+    // More than that at once is a new place and not a turn.
+    swung.by = Math.abs(came) > 0.3 ? 0 : swung.by + came
   }
   loose &&= chased || calm
   fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * (calm ? 1 : ease(3, dt))
@@ -4317,7 +4316,7 @@ window.G = {
   friends,
   begin,
   heard,
-  splash,
+  thrown: [myThrown, theirs],
   seconds,
   look,
   score,

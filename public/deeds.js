@@ -38,7 +38,10 @@ export const presence = (text) => globalThis.desktop?.presence(text)
 export const forget = () => (mine = null)
 
 // The top of a mountain that has a deed: whoever stands within so many metres of its sign is there.
-export const TOPS = { everest: { id: 'everest-summit', x: 4188.5, z: -464, reach: 6 } }
+export const TOPS = {
+  everest: { id: 'everest-summit', x: 4188.5, z: -464, reach: 6 },
+  k2: { id: 'k2-summit', x: -1726, z: -3284, reach: 6 },
+}
 // Whether somebody is there, on their own feet or skis. True once, until they have been away.
 export function topper(area) {
   const top = TOPS[area]

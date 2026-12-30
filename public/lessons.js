@@ -36,13 +36,17 @@ export const LESSONS = [
   },
   {
     id: 'skid',
-    words: TEXT.skid,
+    words: TEXT.turn,
+    score: 'turn',
+    board: { words: TEXT.skid, score: 'skid' },
     sledge: {
       words: TEXT.skidSledge,
+      score: 'skid',
       done: (so, me, dt) => held(so, me.slide > 0.25 && speed(me) > 1.5, dt) > 0.4,
     },
     // A short tap also lets go of slow skis for a moment, so they have to slide for longer.
-    done: (so, me, dt) => held(so, me.mode === 'slide' && speed(me) > 1.5, dt) > (speed(me) > 7.5 ? 0.3 : 0.6),
+    // Skis that turn as in TURNS in ski.js do not slide at more than a walk, so there it is how long the turn is held.
+    done: (so, me, dt) => held(so, (me.mode === 'slide' || (me.feel && me.kind !== 'board' && me.since.side > 0.4)) && speed(me) > 1.5, dt) > (speed(me) > 7.5 ? 0.3 : 0.6),
   },
   {
     id: 'flick',

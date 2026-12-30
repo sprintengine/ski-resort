@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { EDGE, nearest, pieces, SIDE, SIZE, unpack, unpackFar } from '../public/unpack.js'
+import { EDGE, nearest, pieces, SIDE, SIZE, unpack, unpackFar, unpackFine } from '../public/unpack.js'
+import { fine, kept } from '../tools/fine.js'
 import { about as small } from '../tools/resorts.js'
 import { HIGH, REAL } from './tested.js'
 const WIDE = SIDE + 2 * EDGE,
@@ -128,3 +129,17 @@ for (const place of REAL) {
       assert.ok(readFileSync(new URL(name, folder)).length < (name.includes('_') ? 100_000 : 2_000_000), name)
   })
 }
+// The finer map of a famous mountain has to be made again when the ground has changed.
+for (const place of REAL.filter((a) => a.fine))
+  test(`the finer map of ${place.name} fits the ground`, async () => {
+    const data = readFileSync(new URL(`../public/${place.data}fine.bin`, import.meta.url)),
+      area = JSON.parse(readFileSync(new URL(`../public/${place.data}area.json`, import.meta.url))),
+      { w, h, x, z, cell, H, T } = await unpackFine(data)
+    assert.deepEqual([x, z, w * cell, cell], place.fine)
+    assert.equal(w, h)
+    assert.equal(T.length, 2 * H.length)
+    assert.ok(data.equals(await fine(place.id, undefined, await kept(data, area.base))), `run node tools/fine.js ${place.id}`)
+    // A volcano under snow has very little rock, but some of it always shows.
+    const share = (least) => H.reduce((n, _, i) => n + (T[2 * i + 1] % 16 >= least), 0) / H.length
+    assert.ok(share(1) > 0.005 && share(8) < 0.8, `${(100 * share(1)).toFixed(1)}% of it has some rock, and ${(100 * share(8)).toFixed(0)}% is rock`)
+  })

@@ -3,6 +3,8 @@
 // so that a link brings somebody else to the same hill. slope.js makes the ground and slopemaker.js is its worker. main.js calls this.
 import { until } from './clock.js'
 import { SNOW } from './conditions.js'
+import { FEELS, LIVE, stronger } from './feels.js'
+import { leads } from './ski.js'
 import { apart, BEGIN, BUMPS, degrees, levels, LIMITS, RUNS, SHAPES, START as TOP, SURFACES, surfaceAt, tidy } from './slope.js'
 import { fill } from './text.js'
 import { open } from './world.js'
@@ -11,25 +13,24 @@ const { abs, max, min, round } = Math
 // What it says is here and not in text.js, because none of it goes on the public site.
 export const TEST = {
   title: 'Test slope',
-  hint: 'Press <b>L</b> to change between the new spray and the old one, <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
+  hint: 'Press <b>T</b> to change the slope and the snow, and R to start again from the top. The keys 1 to {n}, or L1 on a controller, change how the skis turn. Hold L1 to start again.',
   change: 'Change',
   close: 'Close',
   again: 'Restart',
   menu: 'Change the test slope',
   // What stands in the panel while you ski.
-  now: { spray: 'Spray', surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
+  now: { turned: 'Last turn, 45°', surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
   onIce: 'On ice',
   inSlush: 'In slush',
   beside: 'Beside the slope',
   air: 'In the air',
 
-  spray: 'Spray',
-  look: 'Kind',
-  looks: { paint: 'Lands as brush strokes', powder: 'As in the game' },
-  next: 'Spray: {name}',
-  much: 'How far it flies',
-  lead: 'Skier in front',
-  leads: { on: 'Yes', off: 'No' },
+  feel: 'Controls',
+  style: 'Style',
+  turning: 'Sharpness of turns',
+  live: 'This is how the live game skis.',
+  before: 'This is how the game was before, so it cannot be made sharper here.',
+  imitation: 'Our imitation, from what people write about it. Nobody has measured the real game.',
 
   hill: 'Slope',
   slope: 'Steepness',
@@ -71,12 +72,12 @@ const el = (tag, props = {}, ...inside) => {
 const STYLE = `
 #bed{position:fixed;left:var(--l);top:var(--t);z-index:2;width:290px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;border-radius:16px;background:var(--hud);font-size:14px;line-height:1.3;pointer-events:none}
 #bed :is(button,select,input,.set){pointer-events:auto}#bed h2{margin:0;font:400 21px/1.1 var(--show)}
-#bed .now{padding:13px 16px 12px}#bed .now dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:9px 0 11px;font-variant-numeric:tabular-nums}#bed dt{opacity:.75}#bed dd{margin:0;text-align:right;font-weight:600}
+#bed p.feel{margin:5px 0 0;color:var(--gold);font-weight:600;font-size:15px;opacity:1}#bed .now{padding:13px 16px 12px}#bed .now dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:9px 0 11px;font-variant-numeric:tabular-nums}#bed dt{opacity:.75}#bed dd{margin:0;text-align:right;font-weight:600}
 #bed .go{display:flex;gap:8px}#bed button{position:relative;border-radius:10px;padding:8px 11px;min-height:38px;font-size:13.5px}#bed .go button{flex:1}#bed kbd{font:inherit;opacity:.65;margin-left:5px}.coarse #bed kbd{display:none}
 #bed .set{overflow-y:auto;overscroll-behavior:contain;padding:2px 16px 15px;border-top:1px solid var(--line);scrollbar-color:#5a56a0 #0000}#bed.shut .set{display:none}#bed:not(.shut){background:#12103af2}
 #bed h3{margin:15px 0 0;font-size:14px;color:var(--gold);font-weight:600}#bed label{display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:center;margin-top:10px}#bed output{font-weight:600;font-variant-numeric:tabular-nums}
 #bed input{grid-column:1/-1;width:100%;margin:0;min-height:22px;accent-color:var(--red)}#bed select{font:inherit;font-weight:600;color:var(--cream);background:#2b2866;border:0;border-radius:9px;padding:8px 9px;max-width:165px;min-height:36px}
-#bed p{margin:9px 0 0;font-size:13px;opacity:.85}#bed p:empty{display:none}#bed .more{display:grid;gap:8px;margin-top:16px}
+#bed .style select{max-width:212px}#bed p{margin:9px 0 0;font-size:13px;opacity:.85}#bed p:empty{display:none}#bed .more{display:grid;gap:8px;margin-top:16px}
 .touch #bed.shut{width:206px;font-size:13px}.touch #bed h2{display:none}.touch #bed .now{padding:9px 11px}.touch #bed.shut dl{margin:0 2px 8px;gap:1px 10px}
 .touch #bed.shut :is(dt,dd):nth-of-type(n+5),.touch #bed:not(.shut) dl,.touch #speed{display:none}.touch #score{left:calc(var(--l) + 216px)!important;top:var(--t)!important}
 body:has(#menu) #bed,body:has(#start:not([hidden])) #bed,.photo #bed{visibility:hidden}`
@@ -86,8 +87,10 @@ const KINDS = [...new Set(Object.values(SNOW).flatMap(Object.keys))], // fresh, 
   // The good snow of the game leaves it to the hour how much a run has been skied. Here the hour does nothing to the snow, so it is a groomed run.
   DAYS = Object.keys(SNOW).filter((name, i, all) => !all.slice(i + 1).some((other) => same(SNOW[name], SNOW[other]))),
   FASTEST = 100, // km/h to begin with
-  LOOKS = Object.keys(TEST.looks),
-  HOURS = [8, 20.9]
+  HOURS = [8, 20.9],
+  STYLES = Object.keys(FEELS),
+  SHARPER = [50, 180], // percent
+  AGAIN = 0.6 // for how many seconds L1 is held to go back to the top
 // What an address asks for, besides what slope.js knows. The snow is in percent there.
 function read(asked) {
   const number = (k, a, b, or) => {
@@ -98,24 +101,20 @@ function read(asked) {
     set: tidy(Object.fromEntries(asked)),
     snow: Object.fromEntries(KINDS.map((k) => [k, number(k, 0, 100, 0) / 100])),
     speed: number('speed', 0, FASTEST, 0),
+    feel: STYLES.includes(asked.get('feel')) ? asked.get('feel') : LIVE,
+    sharp: number('sharp', ...SHARPER, 100),
     hour: number('hour', ...HOURS, 9.5),
-    spray: {
-      look: LOOKS.includes(asked.get('spray')) ? asked.get('spray') : LOOKS[0],
-      size: number('throw', 50, 200, 100) / 100,
-      lead: asked.get('lead') !== 'off',
-    },
   }
 }
-function write({ set, snow, speed, hour, spray }) {
+function write({ set, snow, speed, hour, feel, sharp }) {
   const url = new URL(location),
     put = (k, v, plain) => (v === plain ? url.searchParams.delete(k) : url.searchParams.set(k, v))
   for (const k in BEGIN) put(k, set[k], BEGIN[k])
   for (const k of KINDS) put(k, round(snow[k] * 100), 0)
   put('speed', speed, 0)
+  put('feel', feel, LIVE)
+  put('sharp', sharp, 100)
   put('hour', hour, 9.5)
-  put('spray', spray.look, LOOKS[0])
-  put('throw', round(spray.size * 100), 100)
-  put('lead', spray.lead ? 'on' : 'off', 'on')
   history.replaceState(history.state, '', url)
 }
 
@@ -152,8 +151,11 @@ export async function testbed() {
         return now.snow
       },
       levels: (snow) => levels(now.set, snow),
-      spray: now.spray,
-      hint: TEST.hint,
+      // Whether the stick points where to go.
+      get points() {
+        return !!FEELS[now.feel].points
+      },
+      hint: fill(TEST.hint, { n: STYLES.length }),
       menu: TEST.menu,
       // The clock stands still at the hour that was chosen.
       get sec() {
@@ -180,9 +182,30 @@ export async function testbed() {
       since = 0,
       shown = 0,
       busy = false,
-      stale = false
+      stale = false,
+      turning = null, // the turn that is going on: which way, where from and for how long
+      held = 0, // for how long L1 has been down
+      went = false // and whether that has already taken them to the top
     const numbers = Object.fromEntries(Object.keys(TEST.now).map((k) => [k, el('dd')])),
       note = el('p'),
+      feeling = el('p', { className: 'feel' }),
+      about = el('p'),
+      // The way to turn that is on now. It goes with the skier, wherever they are put.
+      wear = () => {
+        const { name, says, from, ride } = FEELS[now.feel]
+        me.feel = stronger(ride, now.sharp / 100)
+        feeling.textContent = `${STYLES.indexOf(now.feel) + 1}. ${name}`
+        about.textContent = [says, now.feel === LIVE && TEST.live, from && TEST.imitation, !ride && TEST.before].filter(Boolean).join(' ')
+        sharp.hidden = !ride
+        styles.show(now.feel)
+        numbers.turned.textContent = '–'
+        turning = null
+      },
+      choose = (feel) => {
+        now.feel = feel
+        wear()
+        write(now)
+      },
       name = (key) => el('kbd', { textContent: key }),
       button = (text, does, key) => {
         const b = el('button', { type: 'button' }, text, ...(key ? [name(key)] : []))
@@ -268,18 +291,14 @@ export async function testbed() {
         ]),
       ),
       face = (h) => `${Math.floor(h)}:${String(Math.floor(((h % 1) * 60) / 5 + 0.01) * 5).padStart(2, '0')}`
-    // Goes on to the next kind of spray, so that they can be told apart in the middle of a run.
-    const following = () => LOOKS[(LOOKS.indexOf(now.spray.look) + 1) % LOOKS.length],
-      paintWith = (k, v) => {
-        now.spray[k] = v
+    const styles = choice(TEST.style, Object.fromEntries(STYLES.map((s, i) => [s, `${i + 1}. ${FEELS[s].name}`])), STYLES, now.feel, choose),
+      sharp = slider(TEST.turning, SHARPER, 10, now.sharp, whole('%'), (v) => {
+        now.sharp = v
+        wear()
         write(now)
-      },
-      looks = choice(TEST.look, TEST.looks, LOOKS, now.spray.look, (v) => paintWith('look', v))
-    api.nextSpray = () => fill(TEST.next, { name: TEST.looks[following()] })
-    api.repaint = () => {
-      paintWith('look', following())
-      looks.show(now.spray.look)
-    }
+      }, true)
+    styles.className = 'style'
+    wear()
     size.hidden = set.bumps === 'none'
     note.textContent = rock > 0.02 ? TEST.rock : ''
     const toggle = (on = !api.open) => {
@@ -297,10 +316,10 @@ export async function testbed() {
       },
       change = button(TEST.change, () => toggle(), 'T')
     body.append(
-      el('h3', { textContent: TEST.spray }),
-      looks,
-      slider(TEST.much, [50, 200], 5, now.spray.size * 100, whole('%'), (v) => paintWith('size', v / 100), true),
-      choice(TEST.lead, TEST.leads, ['on', 'off'], now.spray.lead ? 'on' : 'off', (v) => paintWith('lead', v === 'on')),
+      el('h3', { textContent: TEST.feel }),
+      styles,
+      about,
+      sharp,
       el('h3', { textContent: TEST.hill }),
       slider(TEST.slope, LIMITS.slope, 1, set.slope, grade, hill('slope')),
       choice(TEST.shape, TEST.shapes, SHAPES, set.shape, hill('shape')),
@@ -339,8 +358,9 @@ export async function testbed() {
         'div',
         { className: 'now' },
         el('h2', { textContent: TEST.title }),
+        feeling,
         el('dl', {}, ...Object.entries(numbers).flatMap(([k, dd]) => [el('dt', { textContent: TEST.now[k] }), dd])),
-        el('div', { className: 'go' }, change, button(TEST.again, restart, 'R'), button(TEST.spray, () => api.repaint(), 'L')),
+        el('div', { className: 'go' }, change, button(TEST.again, restart, 'R')),
       ),
       body,
     )
@@ -350,20 +370,51 @@ export async function testbed() {
     document.body.append(box)
     api.toggle = toggle
     api.begin = begin
-    // main.js leaves the keys to whatever slider has just been moved, but these do nothing to one.
+    // main.js leaves the keys to whatever slider has just been moved, but these three do nothing to one.
     box.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' && ['KeyT', 'KeyR', 'KeyL', 'Escape'].includes(e.code)) api.key(e.code, e.repeat)
+      if (e.target.tagName === 'INPUT' && ['KeyT', 'KeyR', 'Escape'].includes(e.code)) api.key(e.code, e.repeat)
     })
     // The answer is whether the key was for here. While the panel is open all of them are, because the skier waits.
     api.key = (code, repeat) => {
       if (code === 'KeyT' || (api.open && code === 'Escape')) repeat || toggle()
       else if (code === 'KeyR') repeat || restart()
-      else if (code === 'KeyL') repeat || api.repaint()
+      else if (/^Digit[1-9]$/.test(code) && STYLES[code.at(-1) - 1]) repeat || choose(STYLES[code.at(-1) - 1])
       else return api.open
       return true
     }
+    // L1 does nothing else on the snow. A touch of it is the next style, and holding it goes back to the top.
+    const bumper = (dt) => {
+      const on = document.hasFocus() && [...(navigator.getGamepads?.() || [])].some((p) => p?.mapping === 'standard' && p.buttons[4]?.pressed)
+      if (!on) {
+        if (held && !went) choose(STYLES[(STYLES.indexOf(now.feel) + 1) % STYLES.length])
+        held = 0
+        went = false
+      } else if (held || !me.air) {
+        held += dt
+        if (held > AGAIN && !went) {
+          went = true
+          restart()
+        }
+      }
+    }
+    // How long it takes from when a side is asked for until they go 45 degrees further to that side.
+    const timed = (dt) => {
+      const side = me.since.side ? me.last : 0,
+        speed = Math.hypot(me.v.x, me.v.z),
+        goes = speed > 1 ? Math.atan2(me.v.x, me.v.z) : leads(me)
+      if (side !== (turning?.side || 0)) turning = side ? { side, last: goes, round: 0, time: 0 } : null
+      if (!turning || turning.done) return
+      turning.round += Math.atan2(Math.sin(goes - turning.last), Math.cos(goes - turning.last)) * side
+      turning.last = goes
+      turning.time += dt
+      if (turning.round < Math.PI / 4) return
+      turning.done = true
+      numbers.turned.textContent = `${turning.time.toFixed(1)} s`
+    }
     // For every picture. The numbers change a few times a second, or nobody could read them.
     api.step = (dt, down) => {
+      if (!api.open) bumper(dt)
+      if (!down && !me.air) timed(dt)
       const v = me.v.length() * 3.6
       if (!api.open && !down) {
         if (v > 2) since += dt
@@ -373,7 +424,6 @@ export async function testbed() {
       shown = 0.12
       const surface = surfaceAt(set, me.p.x),
         text = {
-          spray: TEST.looks[now.spray.look],
           surface: me.ice > 0.5 ? TEST.onIce : me.slush > 0.5 ? TEST.inSlush : TEST.surfaces[surface] || TEST.beside,
           slope: `${round(degrees(height, me.p.x, me.p.z))}°`,
           speed: `${round(v)} km/h`,

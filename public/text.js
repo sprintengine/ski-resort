@@ -61,7 +61,7 @@ export const SETTINGS = {
     'graphics.own.ao': { label: 'Ambient occlusion', hint: 'Adds soft shadows where objects meet, such as a tree and the snow.' },
     'graphics.own.rays': { label: 'Volumetric lighting', hint: 'Shows sunbeams in the haze between mountains.' },
     'graphics.own.deep': { label: 'Subsurface scattering', hint: 'Lets light pass into the snow, which gives its shadows a soft blue glow.' },
-    'graphics.own.ice': { label: 'Ice reflections', hint: 'Makes ice clear, with cracks inside and reflections of the sky.' },
+    'graphics.own.ice': { label: 'Shiny ice', hint: 'Gives ice a hard shine and fine scratches.' },
 
     // Graphics, Custom: world detail
     'graphics.own.far': { label: 'Draw distance', hint: 'How far away you can see trees. Ultra reaches almost 10 km.' },
@@ -361,7 +361,7 @@ export const TITLE = {
   exploreHint: 'Start at the top with a blank map. It fills in as you ski.',
   anywhere: 'Start anywhere',
   anywhereHint: 'See the whole map and choose where to start.',
-  mapData: 'Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV, IGN, INGV, Natural Resources Canada, USGS, LINZ and Copernicus',
+  mapData: 'Map data © OpenStreetMap contributors, Overture Maps Foundation, swisstopo, BEV, IGN, INGV, Natural Resources Canada, USGS, LINZ, Copernicus and the others in the credits',
 }
 // When a phone is held upright, or the page is zoomed in.
 export const SCREEN = {
@@ -385,15 +385,16 @@ export const GLOBE = {
     andes: 'The Andes',
     rockies: 'Rocky Mountains',
     sierra: 'Sierra Nevada',
+    scandinavia: 'Scandinavia',
+    lapland: 'Lapland',
+    carpathians: 'The Carpathians',
+    balkans: 'The Balkans',
+    caucasus: 'The Caucasus',
     japan: 'Japan',
     korea: 'Korea and north-east China',
     snowy: 'Australian Alps',
     southern: 'Southern Alps',
   },
-  kinds: 'What kind of mountain', // read out by screen readers, for the two buttons below
-  groups: { resorts: 'Ski resorts', wild: 'Helicopter mountains' },
-  // Shown for a moment after you press one of the two buttons.
-  about: { resorts: 'Mountains with lifts, trains and marked runs.', wild: 'No lifts and no runs. A helicopter takes you up, and you ski off-piste.' },
   places: '{n} places in {countries} and {last}',
   oneLand: '{n} places in {last}',
   only: '{n} places', // in Japan, which says so already
@@ -555,6 +556,7 @@ export const MAP = {
   backFallen: 'Back',
   records: 'Records',
   mountain: 'Choose another mountain',
+  north: 'Turn north to the top', // on the compass
   // The two places on the first mountain. Keep "The" in front of them.
   top: 'The top',
   lift: 'The lift',
@@ -615,6 +617,7 @@ export const LESSONS = {
     pad: 'Push {lsSide} <b>a little</b> to make smooth turns.',
     touch: 'Push a little to <b>each side</b> to turn.',
   },
+  turn: { keys: '<b>Hold</b> longer to turn right round.', stick: 'Push <b>further</b> to turn right round.', pad: 'Push {lsSide} <b>further</b> to turn right round.', touch: 'Push <b>all the way to the side</b> to turn hard.' },
   skid: { keys: '<b>Hold</b> longer to turn harder and skid.', stick: 'Push <b>further</b> to turn harder and skid.', pad: 'Push {lsSide} <b>further</b> to turn harder and skid.', touch: 'Push <b>all the way to the side</b> to turn hard.' },
   skidSledge: { keys: '<b>Hold</b> longer to turn harder.', stick: 'Push <b>further</b> to turn harder.', pad: 'Push {lsSide} <b>further</b> to turn harder.' },
   flick: { keys: 'Tap <b>twice</b> quickly to make a quick turn.', stick: 'Push <b>twice</b> quickly to make a quick turn.', pad: 'Press {b} to make a quick turn.' },
@@ -926,6 +929,10 @@ export const RECORDS = {
 export const EXPLORE = {
   // Before the game starts.
   explored: '{percent}% explored',
+  // The whole game, with all of its mountains.
+  game: '{percent}% of the game explored',
+  been: '{been} of {of} mountains visited',
+  beenDone: '{been} of {of} mountains visited, {done} completed',
   goOnFrom: 'You continue from {place}',
   goOn: 'Continue exploring',
   blank: 'Blank map',
@@ -967,6 +974,9 @@ export const EXPLORE = {
   unlock: 'To start anywhere, turn on “Unlock the whole map” in Settings, under Game',
 
   // The page in the menu.
+  whole: 'Whole game',
+  wholeHow: 'Every mountain counts the same. To complete one, ski its runs, ride its lifts and find its starting points and hidden spots.',
+  others: 'Other mountains',
   count: '{have} of {of}',
   finished: '{have} of {of} completed, {km} of {allKm}',
   percent: '{n}%',
@@ -1918,6 +1928,9 @@ export const SPOTS = {
     lingtren: 'The glacier below Lingtren',
     basecamp: 'The boulder at Everest Base Camp',
     advanced: 'Advanced Base Camp',
+    top: 'What the first two left at the top',
+    bottles: 'Two old bottles on the South-East Ridge',
+    footprints: 'Strange footprints',
   },
   k2: {
     west: 'Below the west face of K2',
@@ -1932,6 +1945,8 @@ export const SPOTS = {
     spur: 'The foot of the Abruzzi Spur',
     gilkey: 'The Gilkey Memorial',
     basecamp: 'K2 Base Camp',
+    top: 'The top of K2',
+    'camp-1902': 'The camp of 1902',
   },
 }
 // What is said about some of them when they are found, below the name. Each one is a landmark that stands there. All of it is true, except on
@@ -1973,10 +1988,15 @@ export const FACTS = {
   everest: {
     basecamp: 'The colours of prayer flags stand for sky, air, fire, water and earth.',
     advanced: 'The last big camp on the north side, before the steep snow up to the North Col.',
+    top: 'In 1953 Tenzing Norgay left sweets for the gods here, and Edmund Hillary a cross.',
+    bottles: 'Two climbers turned back above here in 1953. Their oxygen helped the next two.',
+    footprints: 'Eric Shipton took a photo of some like these west of here in 1951. Was it a yeti?',
   },
   k2: {
     gilkey: 'It remembers Art Gilkey, who died here in 1953, and others whom K2 has kept.',
     basecamp: 'The first people to reach the top of K2 set off near here in 1954.',
+    top: 'In January 2021, ten climbers from Nepal waited below, to stand here together.',
+    'camp-1902': 'The first team to try K2 camped on this side in 1902. They got to about 6,500 m.',
   },
 }
 
@@ -2108,6 +2128,9 @@ export const PUBS = {
 /* ---------- things to do for the first time ---------- */
 // What is written at the top of a mountain, and on the arms of its posts: the name, and a small line below it.
 export const SIGNPOSTS = {
+  'lake-louise': ['Lake Louise', 'and the Chateau, 8 km'],
+  victoria: ['Mount Victoria', '3,464 m'],
+  temple: ['Mount Temple', '3,543 m'],
   top: ['Summit', 'Mount Everest', '8,849 m'],
   south: ['Ski route down', 'Follow the flags to Base Camp, 11.5 km'],
   north: ['North Col Route', 'Into Tibet. Rock on the way, skis off'],
@@ -2126,8 +2149,20 @@ export const SIGNPOSTS = {
   icefall: ['Khumbu Icefall', 'and Base Camp, 5,364 m'],
   base: ['Base Camp', '5,364 m'],
   summit: ['Summit', '8,849 m'],
+  'k2-top': ['Summit', 'K2', '8,611 m'],
+  'k2-down': ['Ski route down', 'Follow the flags to Base Camp, 8.5 km'],
+  'k2-north': ['North Ridge', 'Into China, away from Base Camp'],
+  'broad-peak': ['Broad Peak', '8,051 m'],
+  gasherbrum: ['Gasherbrum I', '8,080 m'],
+  masherbrum: ['Masherbrum', '7,821 m'],
+  'nanga-parbat': ['Nanga Parbat', '8,126 m'],
+  'k2-abruzzi': ['Abruzzi Spur', 'The ski route to Base Camp'],
+  'k2-cesen': ['Cesen Route', 'Another way up from Base Camp'],
+  'k2-summit': ['Summit', '8,611 m'],
+  'k2-spur': ['Abruzzi Spur', 'and the summit, 8,611 m'],
+  'k2-base': ['K2 Base Camp', '5,000 m'],
 }
-// The boards at the famous places on the way down from the top of Everest: the name, how high it is, and what there is to know about it.
+// The boards at the famous places on the way down from the top of Everest, and below them those of K2: the name, how high it is, and what there is to know about it.
 export const PLACES = {
   'hillary-step': ['Hillary Step', '8,790 m', 'First climbed by Tenzing Norgay and Edmund Hillary in 1953'],
   'south-summit': ['South Summit', '8,749 m', 'Higher than every other mountain on earth'],
@@ -2143,16 +2178,39 @@ export const PLACES = {
   icefall: ['Khumbu Icefall', '6,000 to 5,500 m', 'Stay between the flags and the rope'],
   'base-camp': ['Base Camp', '5,364 m', 'You made it down from the top of the world'],
   astray: ['Not the ski route', 'North Col Route, into Tibet', 'Turn round for the ski route: follow the orange flags'],
+  'k2-traverse': ['The Traverse', '8,300 m', 'The way across below a wall of hanging ice'],
+  'k2-bottleneck': ['The Bottleneck', '8,200 m', 'A steep gully, and the most feared part of the climb'],
+  'k2-shoulder': ['The Shoulder', 'Camp 4, 7,600 m', 'The last camp below the summit'],
+  'k2-camp-3': ['Camp 3', '7,300 m', 'The first good snow above the Black Pyramid'],
+  'k2-pyramid': ['Black Pyramid', '7,000 m', 'About 400 m of dark rock, the hardest of the climb'],
+  'k2-camp-2': ['Camp 2', '6,700 m', 'Tents out of the wind, above House’s Chimney'],
+  'k2-chimney': ['House’s Chimney', '6,600 m', 'First climbed by Bill House in 1938'],
+  'k2-camp-1': ['Camp 1', '6,000 m', 'The first camp on the Abruzzi Spur'],
+  'k2-spur': ['Abruzzi Spur', '5,300 m', 'The Duke of the Abruzzi tried to climb K2 here in 1909'],
+  'k2-advanced': ['Advanced Base Camp', '5,150 m', 'Where the glacier meets the mountain'],
+  'k2-base': ['K2 Base Camp', '5,000 m', 'You made it down from the top of K2'],
+  'k2-astray': ['Not the ski route', 'North Ridge, into China', 'Turn round for the ski route: follow the orange flags'],
 }
-export const ASTRAY = ['Wrong way for Base Camp', 'North side of Everest', 'The ski route goes down the other side of the summit. Look for the orange flags.']
+// By the id of the mountain.
+export const ASTRAY = {
+  everest: ['Wrong way for Base Camp', 'North side of Everest', 'The ski route goes down the other side of the summit. Look for the orange flags.'],
+  k2: ['Wrong way for Base Camp', 'The far side of K2', 'The ski route goes down the south-east side. Look for the orange flags.'],
+}
 export const SHRINE = ['In memory of', 'everyone who died', 'on Everest']
-// What is said to somebody who stands at the sign on the highest place on earth: over the name, the name, and below it.
+// What is said to somebody who stands at the sign on the top, by the id of the mountain: over the name, the name, and below it.
 export const TOPPED = {
-  first: ['The highest place on earth', 'Mount Everest', '8,849 m. Nobody in the world stands higher than you.'],
-  again: ['Back on top of the world', 'Mount Everest', '8,849 m'],
+  everest: {
+    first: ['The highest place on earth', 'Mount Everest', '8,849 m. Nobody in the world stands higher than you.'],
+    again: ['Back on top of the world', 'Mount Everest', '8,849 m'],
+  },
+  k2: {
+    first: ['The second highest place on earth', 'K2', '8,611 m. Climbers call it the Savage Mountain.'],
+    again: ['Back on top of K2', 'K2', '8,611 m'],
+  },
 }
 export const DEEDS = {
   'everest-summit': 'Stand on the summit of Mount Everest',
+  'k2-summit': 'Stand on the summit of K2',
   'first-run': 'Your first run',
   'last-lift': 'Take one of the last lifts of the day',
   'all-home-runs': 'Ski every run on Fresh Paint Mountain',
@@ -2175,11 +2233,15 @@ export const CREDITS = [
   {
     title: 'The mountains',
     lines: [
-      ['Heights of Wengen, Davos, Zermatt and Verbier', 'swissALTI3D © swisstopo. The Italian side of Zermatt: Digital terrain model (DTM) of the Regione Autonoma Valle d’Aosta, from Mapterhorn, CC BY 4.0'],
-      ['Heights of St. Anton, Mayrhofen and Kitzbühel', '© BEV, Bundesamt für Eich- und Vermessungswesen, and Land Salzburg, from Mapterhorn, CC BY 4.0'],
-      ['Heights of Whistler', 'HRDEM by Natural Resources Canada, from Mapterhorn. Contains information licensed under the Open Government Licence – Canada'],
-      ['Heights of Courchevel, Méribel, Val Thorens, Chamonix and Val d’Isère', 'LiDAR HD and RGE ALTI © IGN, from Mapterhorn, Licence Ouverte 2.0'],
-      ['Heights of Cortina d’Ampezzo', 'TINITALY 1.1 © INGV, Istituto Nazionale di Geofisica e Vulcanologia, CC BY 4.0, and Autonome Provinz Bozen, from Mapterhorn'],
+      ['Heights of Wengen, Davos, Zermatt, Verbier and St. Moritz', 'swissALTI3D © swisstopo. The Italian side of Zermatt and Mont Blanc: Digital terrain model (DTM) of the Regione Autonoma Valle d’Aosta, from Mapterhorn, CC BY 4.0'],
+      ['Heights of St. Anton, Mayrhofen, Kitzbühel and Ischgl', '© BEV, Bundesamt für Eich- und Vermessungswesen, Land Salzburg and swisstopo, from Mapterhorn, CC BY 4.0'],
+      ['Heights of Whistler and Lake Louise', 'HRDEM by Natural Resources Canada, from Mapterhorn. Contains information licensed under the Open Government Licence – Canada'],
+      ['Heights of Courchevel, Méribel, Val Thorens, Chamonix, Val d’Isère and Alpe d’Huez', 'LiDAR HD and RGE ALTI © IGN, from Mapterhorn, Licence Ouverte 2.0'],
+      ['Heights of Cortina d’Ampezzo, Val Gardena and the Italian side of Piz Bernina', 'TINITALY 1.1 © INGV, Istituto Nazionale di Geofisica e Vulcanologia, CC BY 4.0, Provincia Autonoma di Trento, CC BY 2.5, and Autonome Provinz Bozen, from Mapterhorn'],
+      ['Heights of the resorts in Norway, Sweden and Finland', '© Kartverket, CC BY 4.0, Lantmäteriet, and National Land Survey of Finland, 2025, CC BY 4.0, from Mapterhorn'],
+      ['Heights of Zakopane, Jasná and Špindlerův Mlýn', 'Head Office of Geodesy and Cartography (GUGiK), Poland, DMR 5.0 © ÚGKK SR, CC BY 4.0, and DMR 4G © ČÚZK, CC BY 4.0, from Mapterhorn'],
+      ['Heights of Kranjska Gora', 'Slovenian Environment Agency (ARSO), CC BY 4.0, © BEV, CC BY 4.0, and TINITALY 1.1 © INGV, CC BY 4.0, from Mapterhorn'],
+      ['Heights of Sierra Nevada and Grandvalira', 'MDT02 and MDT05, CC BY 4.0 scne.es, and RGE ALTI © IGN, Licence Ouverte 2.0, from Mapterhorn'],
       ['Heights of the resorts in the USA', 'U.S. Geological Survey, 3D Elevation Program, from Mapterhorn'],
       ['Heights of the resorts in New Zealand', 'Toitū Te Whenua Land Information New Zealand, from Mapterhorn, CC BY 4.0'],
       ['Trees of all real mountains but Wengen', 'Canopy Height Maps by Meta and WRI, CC BY 4.0. Source imagery © 2016 Vantor'],
@@ -2193,10 +2255,10 @@ export const CREDITS = [
       ],
       ['Woods that those maps of trees miss, on all real mountains', '© ESA WorldCover project 2021, CC BY 4.0. Contains modified Copernicus Sentinel data 2021, 2023, 2024 and 2025'],
       [
-        'Heights of the Mourne Mountains, Everest and K2, of the resorts in South America, Asia, Australia and Africa, and of the land round every mountain',
+        'Heights of the Mourne Mountains, Everest and K2, of the resorts in South America, Asia, Australia and Africa, of those in Russia, Georgia, Ukraine, Romania, Bulgaria, Serbia and Bosnia, and of the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
-      ['Where rock shows through the snow on Everest and K2', 'Contains modified Copernicus Sentinel data 2022 to 2024'],
+      ['Where rock shows through the snow on the famous mountains, and its colours', 'Contains modified Copernicus Sentinel data 2019 to 2025'],
       ['The globe', 'Made with Natural Earth. The mountains with places to ski from Copernicus GLO-90, as above, the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles, and the colours from the Blue Marble by NASA'],
     ],
     note: 'The mountains in the game are not exact. Do not use the game to find your way on the real mountains.',

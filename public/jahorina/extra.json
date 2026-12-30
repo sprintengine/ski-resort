@@ -1,0 +1,299 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -901,
+   "z": 47
+  },
+  {
+   "kind": "deer",
+   "x": 1139,
+   "z": 344
+  },
+  {
+   "kind": "deer",
+   "x": -833,
+   "z": -1148
+  },
+  {
+   "kind": "deer",
+   "x": 217,
+   "z": 736
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside 3a",
+    "x": -659,
+    "z": 555
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside 6a",
+    "x": 1192,
+    "z": -46
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside 9b",
+    "x": -1228,
+    "z": -46
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside 1b",
+    "x": -472,
+    "z": -725
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Ženski spust",
+    "x": 372,
+    "z": 789
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside 8b",
+    "x": -507,
+    "z": -83
+   },
+   {
+    "id": "s7",
+    "name": "The last trees near Jahorina",
+    "x": -850,
+    "z": -1130
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Šator"
+   },
+   "draw": "eiger",
+   "text": "Šator"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Klekovo brdo"
+   },
+   "draw": "schilthorn",
+   "text": "Klekovo brdo"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Zelena glava"
+   },
+   "draw": "wetterhorn",
+   "text": "Zelena glava"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Mali javor"
+   },
+   "draw": "tschuggen",
+   "text": "Mali javor"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Veliki javor"
+   },
+   "draw": "silver",
+   "text": "Veliki javor"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Šator",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Šator in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Jahorina at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Jahorina",
+   "x": -1091,
+   "z": -700,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Šator",
+   "name": "Šator",
+   "tall": 400
+  },
+  {
+   "id": "Klekovo brdo",
+   "name": "Klekovo brdo",
+   "tall": 400
+  },
+  {
+   "id": "Zelena glava",
+   "name": "Zelena glava",
+   "tall": 400
+  },
+  {
+   "id": "Mali javor",
+   "name": "Mali javor",
+   "tall": 400
+  },
+  {
+   "id": "Veliki javor",
+   "name": "Veliki javor",
+   "tall": 400
+  }
+ ]
+}

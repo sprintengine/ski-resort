@@ -58,6 +58,8 @@ export const newSkier = (x, z, world, kind) => ({
   edge: 0, // how far the skis are tipped over, from -1 to 1
   slide: 0, // how far the edges have been let go, from 0 to 1
   spin: 0, // how fast the skis are turning
+  sweeps: 0, // the side that they are turning to, and how far they have come round since that began
+  swept: 0,
   slip: 0, // 0 is a clean carve, 1 is fully sideways
   side: 0, // sideways speed over the snow
   drift: 0, // the same, and positive to the left of the skis
@@ -107,6 +109,7 @@ export const newSkier = (x, z, world, kind) => ({
   stood: 0, // for how long they have pulled back without moving
   fakie: false, // they ski on backwards, with their back to where they are going
   veered: 0, // how far round the skis have come since they left the snow
+  kicked: false, // it was off a jump in a snow park, where they may turn as far as they like
   hopped: false, // this jump was their own, and not a bump that threw them up
   pressed: -9, // when they last began to crouch
   wish: -9, // when a jump was asked for in the air, too late for one and too early for the next
@@ -194,6 +197,12 @@ const FLICK = 0.33 // how many seconds the tails take to swing round
 //   lead     how far the skis point ahead of the way that you go, in radians, `bite` how many times as hard the snow pushes, and `drag` how
 //            hard it brakes
 export const TIGHT = { first: 0.12, last: 0.5, lead: 0.5, bite: 1.9, drag: 5 }
+// `me.feel` is how skis answer the player: the turn that holding the stick makes, and the one that a brake makes of it. Without one, as on a board and
+// a sledge, holding it is a skid. TURNS is what everybody skis with. It imitates what players write about Lonely Mountains: Snow Riders, and is not a copy
+// of it. feels.js says what each number means, and has others to try on the test slope.
+export const WHIP = { lead: 1.1, rate: 7, snap: 18, bite: 2.5, keep: 0.65, drag: 2.5, last: 0.8, first: 0 }
+export const TURNS = { turn: { lead: 0.36, rate: 2.6, snap: 9, bite: 0.9, keep: 0.8, curve: 1 }, brake: WHIP, crouch: 0.5, push: 0.8, wide: 1, plough: 1.5 }
+const HELM = 4.5 // metres a second, below which skis are swung round as ever
 export const SHARP = { reach: 1.3, across: 1.45, bite: 2.4, last: 1 }
 
 // An edge holds on ice as well, but not nearly as much as on snow. Whoever stands upright or leans over a little goes on as before. Whoever leans
@@ -536,6 +545,8 @@ export const POWDER = {
   wind: 0.75, // how much more than the air the snow that flies up holds them back at speed
   push: 10.2, // how hard the snow pushes back in a turn, in metres a second every second. A groomed run gives 12
   swing: [3.2, 7], // how soon the skis follow the feet: pressed down in the snow, and light. On a groomed run it is 9
+  own: 0.4, // how much of the turn stays like that for a skier who has a `feel`
+  heavy: 0.4, // and how much slower that begins and goes round here than on a run
   hold: 0.12, // how much of a skid is left of one on a run. There is no hard snow under the skis for them to slide on
 }
 // Slush: how much of the weight it takes to pull through it, how much less an edge finds to push on, and how much longer a turn takes to begin.
@@ -608,9 +619,14 @@ export function step(me, input, world, dt, tell = () => {}) {
   // Back brings them down in the air and is no brake there, nor for a moment on the snow.
   if (!input.back || (!me.air && me.time - me.landed > HUSH)) me.dive = 0
   const { turn, forward, tuck } = input,
-    back = input.back && !(me.dive > 0.2 || (me.air && me.dive))
+    back = input.back && !(me.dive > 0.2 || (me.air && me.dive)),
+    feel = (me.kind || 'ski') === 'ski' ? me.feel : null,
+    tight = feel?.brake || TIGHT
   const { p, v, since } = me
   since.side = Math.abs(turn) > 0.2 ? since.side + dt : 0
+  // How far they have come round since they began to turn to this side.
+  if (Math.sign(turn) !== me.sweeps) Object.assign(me, { sweeps: Math.sign(turn), swept: 0 })
+  me.swept += Math.max(0, me.spin * me.sweeps * dt)
   since.forward = forward ? since.forward + dt : 0
   let speed = v.length()
   // Whoever has stopped and still pulls back, or pulls back while they stand, pushes themselves backwards. On a slope only a new press does
@@ -621,9 +637,10 @@ export function step(me, input, world, dt, tell = () => {}) {
   if (!back || forward || tuck || me.air || speed > 3) me.astern = false
   else if (still && (!since.back || (level && me.stood > 0.4))) me.astern = true
   if (me.astern) me.halt = 0
-  if (!back || !since.back) me.tightens = back && !me.air && !me.halt && since.side > TIGHT.first && speed > 4 && !!k.brake[1]
+  // Where a turn need not come before the brake, a stick that follows a moment after it is meant as well.
+  if (!back || !since.back || (!tight.first && since.back < 0.2)) me.tightens = back && !me.air && !me.halt && since.side > tight.first && speed > 4 && !!k.brake[1]
   since.back = back ? since.back + dt : 0
-  me.tight = me.tightens && !me.air && Math.abs(turn) > 0.2 && since.back < TIGHT.last ? since.back : 0
+  me.tight = me.tightens && !me.air && Math.abs(turn) > 0.2 && since.back < tight.last ? since.back : 0
   if (!me.tight) me.tightens = false // and turning again with the brake still on is a hard stop
   const letGo = me.tuck && !tuck
   if (tuck && !me.tuck) me.pressed = me.time
@@ -750,7 +767,11 @@ export function step(me, input, world, dt, tell = () => {}) {
     else if (quick && quick !== 'back') fromTheTips(() => swing(sideOf(quick), quick.startsWith('hard')))
     if (me.flick) me.yaw += swings(dt)
     else if (!tricks) {
-      me.spin = turn * 1.6
+      // A bump is not a jump. Over one the skis neither go on past across the hill nor so far off the way that they fly that an edge catches.
+      const bump = !me.hopped && !me.kicked,
+        dir = Math.sign(turn),
+        way = leads(me)
+      me.spin = turn * 1.6 * (bump ? roundTo(way, dir, 0) * (speed > 4 ? 1 - smooth(0.6, 0.95, wrap(way - Math.atan2(v.x, v.z)) * dir) : 1) : 1)
       me.yaw += me.spin * dt
     }
     reaches(me, input, dt)
@@ -765,7 +786,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.kept = null
     me.reach = 0
     me.veered = 0
-    me.hopped = false
+    me.hopped = me.kicked = false
     if (me.fakie && speed < SLOW) comeRound()
     fromTheTips(onSnow)
   }
@@ -848,6 +869,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       v.y = Math.max(v.y, Math.hypot(v.x, v.z) * lip.up)
       p.y = Math.max(p.y, lip.y)
       me.hopped = false
+      me.kicked = true
     }
   }
   const catches = world.parks?.rail(p, v, me.air && v.y < 1)
@@ -964,6 +986,20 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.flick = left
     return part
   }
+  // How much further the skis may come round to the side `dir`: 1 until they are nearly across the hill, and 0 from there on. It is the whole hill that
+  // counts. In a hollow between moguls the snow is flat or falls away to another side, and there they would go round and round. `ahead` is how far they
+  // still go by themselves. A road goes along the hill, so whoever follows one is across it already. Every new turn may therefore go a quarter round,
+  // wherever it began. Whoever pushes on may go up the hill, until they point nearly straight up it, or where they `aimed` for on the screen.
+  function roundTo(yaw, dir, ahead) {
+    const [fallLine, slant] = hillside(),
+      at = wrap(yaw - fallLine) * dir
+    if (slant < 0.8 || (input.aimed && !back)) return 1
+    const most = forward && !back ? 1 - smooth(2.6, 3, Math.abs(at) + ahead) : 1 - smooth(1.15, 1.55, at + ahead)
+    return Math.max(most, quarter(ahead))
+  }
+  function quarter(ahead = 0) {
+    return 1 - smooth(1.2, 1.6, me.swept + ahead)
+  }
   // The way down the hill and how hard it pulls, without the bump that you happen to be on.
   function hillside() {
     const [a, b] = falls(world, p.x, p.z),
@@ -1076,7 +1112,10 @@ export function step(me, input, world, dt, tell = () => {}) {
       steep = G * Math.hypot(n.x, n.z),
       a = Math.abs(turn),
       dir = Math.sign(turn),
-      stop = me.mode === 'stop'
+      stop = me.mode === 'stop',
+      helm = feel && dir && !stop && !me.flick && !me.halt && !me.sharp && !me.astern && speed > HELM ? (me.tight ? feel.brake : feel.turn) : null,
+      // How much of it is asked for, and how much a crouch or leaning forward leaves of that.
+      wants = helm ? (me.tight ? 1 : a ** helm.curve * (tuck ? (feel.crouch ?? 1) : forward ? (feel.wide ?? 1) : 1)) : 0
     // Too slow to be held up on an edge, the skis can only be swung round, with your weight over the tips.
     const slow = 1 - smooth(3.5, 7.5, speed)
     me.over = Math.max(slow * Math.min(1, a / 0.4), me.light)
@@ -1091,9 +1130,12 @@ export function step(me, input, world, dt, tell = () => {}) {
     const soft = me.deep * (1 - slow),
       eased = light(me),
       float = carried(me),
+      // A feel swings the skis round by hand. Deep snow lets nobody do that at once: they lean into a round turn there, which a feel only hurries on.
+      own = helm ? (me.tight ? 0 : POWDER.own * soft) : 1,
+      heavy = mix(1, POWDER.heavy, soft),
       plain = RIDE[me.kind || 'ski'] // off the runs it counts how wide a pair of skis is, and not how it is cut for a run
-    const want =
-      stop || me.flick ? 1 : me.tight ? 0.3 : Math.min(mix(k.skid, Math.max(k.skid, 0.8), slow), Math.max(smooth(0.5, 0.9, a), me.over)) * mix(1, POWDER.hold, soft)
+    const skids = Math.min(mix(k.skid, Math.max(k.skid, 0.8), slow), Math.max(smooth(0.5, 0.9, a), me.over)) * mix(1, POWDER.hold, soft),
+      want = stop || me.flick ? 1 : me.tight ? 0.3 : mix(0.25 * a, skids, own)
     me.slide += (want - me.slide) * ease(want > me.slide ? 7 : 4.5, dt)
     me.edge += (dir * Math.min(1, a / 0.45) * (1 - want) - me.edge) * ease(mix(k.bite * (dir * me.edge < 0 ? k.cross : 1), plain.bite * (dir * me.edge < 0 ? plain.cross : 1) * float ** 0.6, me.deep) * (1 - SLUSH.slow * wet), dt)
 
@@ -1111,16 +1153,21 @@ export function step(me, input, world, dt, tell = () => {}) {
     const reach = stop ? Math.min(1.4, Math.max(0.2, 1.75 - climbing)) : Math.max(mix(0.5, 1.15, smooth(0.5, 1, a)), 0.7 * slow) * mix(1, 0.3, soft), // in deep snow the skis stay close to the way they go
       room = speed > 1 ? clamp((reach - wrap(me.yaw - heading) * dir) / 0.5, -1, 1) : 0.9,
       fall = wrap(me.yaw - Math.atan2(n.x, n.z)) * dir,
-      past = forward || input.round || steep < 0.8 ? 1 : 1 - smooth(1.2, 1.7, fall)
+      past = forward || input.round || steep < 0.8 ? 1 : Math.max(quarter(), 1 - smooth(1.2, 1.7, fall))
     const swung = dir * want * mix(stop ? 4.5 : mix(k.swing[0], plain.swing[0] * float ** 0.4, me.deep), k.swing[1] * past, slow) * room
     // Away from the runs, whoever pushes on goes where they look. They turn first and then go, or they would soon be too fast to turn.
     const gap = input.face !== undefined && forward && !dir && !me.flick && !me.halt ? wrap(input.face - me.yaw) : 0,
       faced = clamp(gap * 4, -3, 3) * (1 - smooth(5, 9, speed)),
       lined = smooth(-0.2, 0.7, Math.cos(gap))
-    me.spin += (arc * (1 - want) + swung * mix(1, 0.4, soft) + faced - me.spin) * ease(mix(want ? 7 : 9, mix(...POWDER.swing, clamp(0.4 + eased, 0, 1)) * float ** 0.3, soft) * (1 - SLUSH.slow * wet), dt)
+    if (own) me.spin += own * (arc * (1 - want) + swung * mix(1, 0.4, soft) + faced - me.spin) * ease(mix(want ? 7 : 9, mix(...POWDER.swing, clamp(0.4 + eased, 0, 1)) * float ** 0.3, soft) * (1 - SLUSH.slow * wet), dt)
     const was = V(Math.sin(me.yaw), 0, Math.cos(me.yaw))
     if (me.flick) {
       swings(dt)
+    } else if (helm) {
+      const ahead = wrap(me.yaw - heading) * dir,
+        lead = helm.lead * wants * mix(1, 0.6, soft),
+        snap = helm.snap * heavy
+      me.spin += (1 - own) * (dir * clamp((lead - ahead) * 7, 0, helm.rate * heavy) * roundTo(me.yaw, dir, Math.max(0, me.spin * dir) / snap) - me.spin) * ease(snap, dt)
     } else if (me.tight) {
       const ahead = wrap(me.yaw - heading) * dir
       me.spin += (dir * clamp((TIGHT.lead - ahead) * 7, 0, 3.2) * (steep < 0.8 ? 1 : 1 - smooth(1.2, 1.6, fall)) - me.spin) * ease(12, dt)
@@ -1131,6 +1178,8 @@ export function step(me, input, world, dt, tell = () => {}) {
       me.spin = 5 * slow * rest
       if (speed < 0.3 && Math.abs(rest) < 0.1) me.halt = 0
     }
+    // Neither a brake nor a slow turn brings anybody past across the hill, unless they push on, to go up it.
+    if (dir && !me.flick && me.spin * dir > 0 && (feel || back || speed < HELM) && !input.round && !(forward && !feel)) me.spin *= roundTo(me.yaw, dir, 0)
     // A third tap comes while the skis are still light from the second one, and they do not drop back onto the snow for it.
     me.light = Math.max(Math.sin((Math.PI * me.flick) / FLICK), me.light - 10 * dt)
 
@@ -1166,14 +1215,14 @@ export function step(me, input, world, dt, tell = () => {}) {
       loosely = steep > 6 && me.piste < 0.5 ? 1 - 0.3 * smooth(1, 1.1, pitch(world.height, p.x, p.z)) : 1,
       // Sideways, whatever holds them back does so across the skis.
       firm = k.slips && me.slips !== 'stop' ? k.brake[1] * mix(0.12, 0.6, smooth(0.1, 1.1, since.back)) : k.brake[1],
-      bites = grip * (me.sharp && !me.flick ? SHARP.bite : me.tight ? TIGHT.bite : 0),
-      hold = (stop ? firm + steep : Math.max(bites, mix(grip, loose, me.slide))) * (1 - 0.7 * me.light) * (1 - gone) * loosely
+      bites = grip * (me.sharp && !me.flick ? SHARP.bite : helm ? helm.bite * mix(0.35, 1, wants) : me.tight ? TIGHT.bite : 0),
+      hold = (stop ? firm + steep : mix(bites, Math.max(helm ? 0 : bites, mix(grip, loose, me.slide)), own)) * (1 - 0.7 * me.light) * (1 - gone) * loosely
     me.side = lat.length()
     me.drift = me.side * Math.sign(lat.x * Math.cos(me.yaw) - lat.z * Math.sin(me.yaw))
     const lost = Math.min(me.side, hold * dt)
     if (me.side > 1e-4) {
       v.addScaledVector(lat, -lost / me.side)
-      if (!stop) v.addScaledVector(f, (lost * 0.65 * me.side) / Math.max(speed, me.side))
+      if (!stop) v.addScaledVector(f, (lost * (helm?.keep ?? 0.65) * me.side) / Math.max(speed, me.side))
     }
     const slip = speed > 1.5 ? smooth(0.1, 0.75, me.side / speed) : 0
     me.slip += (slip - me.slip) * ease(9, dt)
@@ -1188,8 +1237,10 @@ export function step(me, input, world, dt, tell = () => {}) {
       mix(mix(k.snow[0], k.snow[1] * (POWDER.drag[0] + POWDER.drag[1] * Math.max(0, me.sink)) / float ** 0.5, me.deep), 0.012, me.road) * G * (1 - 0.2 * hard) * (1 + 0.6 * heaps) + SLUSH.drag * wet * G
     let drag =
       ploughs + mix(k.wind[tuck ? 1 : 0], plain.wind[tuck ? 1 : 0], me.deep) * (tuck ? 1 : mix(1, 0.68, me.drive * (1 - 0.5 * me.deep))) * (1 + (POWDER.wind * me.deep) / float ** 1.2) * speed * speed
-    drag += (me.plough * k.brake[0] + (me.mode === 'stop' ? firm * mix(1, 7.5 / 11, me.deep) : me.tight ? TIGHT.drag : 0)) * (1 - Math.max(gone, 0.6 * ice)) * (1 - (0.25 * hard) / k.ice)
+    drag += (me.plough * k.brake[0] * (feel?.plough ?? 1) + (me.mode === 'stop' ? firm * mix(1, 7.5 / 11, me.deep) : me.tight ? tight.drag : 0)) * (1 - Math.max(gone, 0.6 * ice)) * (1 - (0.25 * hard) / k.ice)
     if (speed > 0.001) v.multiplyScalar(Math.max(0, 1 - (drag * dt) / speed))
+
+    if (feel?.push && me.drive) v.addScaledVector(f, feel.push * me.drive * dt)
 
     // Pushing with the poles: quick enough on the flat, and slow work uphill.
     const uphill = Math.max(0, f.y)

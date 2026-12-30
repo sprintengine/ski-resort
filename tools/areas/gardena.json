@@ -1,0 +1,35 @@
+{
+ "area": {
+  "name": "Val Gardena",
+  "where": "South Tyrol, Italy",
+  "globe": [
+   11.81,
+   46.5
+  ],
+  "fine": [-4500, -8900, 14400, 10],
+  "west": -7680,
+  "north": -7168,
+  "model": { "x": -7680, "z": -7168, "size": 14336, "wide": 15360, "turned": true },
+  "summit": "furnes",
+  "peaks": [
+   { "name": "Sassolungo", "x": -244, "z": 2295 },
+   { "name": "Piz Boè", "x": 6952, "z": 3824 },
+   { "name": "Grohmannspitze", "x": -366, "z": 3890 },
+   { "name": "Spallone del Sassolungo", "x": 238, "z": 3054 },
+   { "name": "Sass dai Ciamorces", "x": 5389, "z": 1376 }
+  ],
+  "starts": [
+   { "id": "furnes", "name": "Furnes", "x": -1334, "z": -5794, "yaw": 0.62 },
+   { "id": "pian-frataces", "name": "Pian Frataces", "x": 5264, "z": 6867, "yaw": -1.26 },
+   { "id": "florian", "name": "Florian", "x": -4101, "z": 3484, "yaw": -1.35 },
+   { "id": "frara", "name": "Frara", "x": 5494, "z": -1373, "yaw": -1.81 },
+   { "id": "piz-sella", "name": "Piz Sella", "x": 907, "z": 1454, "yaw": -1.36 },
+   { "id": "mont-seuc", "name": "Mont Sëuc", "x": -5791, "z": -1191, "yaw": -0.06 },
+   { "id": "salei", "name": "Salei", "x": 1102, "z": 5356, "yaw": -0.72 },
+   { "id": "san-giacomo", "name": "San Giacomo", "x": -5032, "z": -2633, "yaw": 2.87 },
+   { "id": "ruacia", "name": "Ruacia", "x": -1264, "z": -1139, "yaw": -2.06 },
+   { "id": "plan-da-tieja", "name": "Plan da Tieja", "x": -335, "z": -2241, "yaw": 0.07 }
+  ]
+ },
+ "known": { "name": "Col Turont", "height": 2927 }
+}

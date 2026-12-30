@@ -1,0 +1,245 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 2063,
+   "z": 1483
+  },
+  {
+   "kind": "deer",
+   "x": 222,
+   "z": -757
+  },
+  {
+   "kind": "deer",
+   "x": -882,
+   "z": -501
+  },
+  {
+   "kind": "deer",
+   "x": 1074,
+   "z": 490
+  },
+  {
+   "kind": "deer",
+   "x": -136,
+   "z": 233
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Hoppene",
+    "x": 1281,
+    "z": -148
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Lett nedfart",
+    "x": -1414,
+    "z": -361
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Nyseterløypa",
+    "x": 652,
+    "z": -1004
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Svegårdsløypa",
+    "x": -766,
+    "z": -1077
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Buåsløypa",
+    "x": 1375,
+    "z": -1042
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Storløypa",
+    "x": -945,
+    "z": 10
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Hafjelløypa",
+    "x": -517,
+    "z": -343
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Fjellløypa",
+    "x": 1886,
+    "z": 29
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Miniparken",
+    "x": -147,
+    "z": -1392
+   }
+  ],
+  "without": [
+   "10@2022,1673",
+   "lift:1830:1330",
+   "lift:2030:1690"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Hafjell at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Hafjell",
+   "x": -2290,
+   "z": -1501,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": []
+}

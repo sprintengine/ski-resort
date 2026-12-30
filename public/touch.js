@@ -25,10 +25,31 @@ export function thumbTo(x, y, cam, yaw) {
   if (far < 0.2) return { turn: 0, forward: false, back: false }
   const to = cam - Math.atan2(x, -y) - yaw,
     off = Math.atan2(Math.sin(to), Math.cos(to))
-  // They turn round first and push on afterwards. `round` lets them come right round, also up a hill.
+  // They turn round first and push on afterwards. `round` lets them come right round, also up a hill, and `aimed` says that
+  // they stop turning by themselves once they go that way.
   const on = far > 0.45,
     near = Math.abs(off) < 0.9
-  return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1), forward: on && near, back: false, ...(on && !near && { round: true }) }
+  return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1), forward: on && near, back: false, aimed: on, ...(on && !near && { round: true }) }
+}
+// The same for the stick of a pad, whose triggers go on and brake. Only pulling it nearly straight down brakes as well, and whoever pulls it to
+// one side and a little down goes across the hill and not back up it.
+export function stickTo({ x, y, forward, brake }, cam, yaw) {
+  const s = thumbTo(x, y > 0.5 && Math.abs(x) < 0.6 * Math.hypot(x, y) ? y : Math.min(0, y), cam, yaw)
+  return { turn: s.turn, forward: forward && !s.back, back: brake || s.back, aimed: !!s.aimed }
+}
+// A pad's stick turns them to their own left, and that is also the left of the screen until they come towards the camera. From there on it would bring them
+// round to the right of it. So a push that begins there takes them to the left of the screen by the shorter way, and one that began before
+// ends once they point nearly at the camera. `at` remembers the push that is going on.
+export function sided(at, turn, cam, yaw) {
+  const side = Math.sign(turn)
+  if (side !== at.side) Object.assign(at, { side, cam, back: Math.cos(yaw - cam) < Math.cos(2.2), over: false })
+  const to = at.cam + (at.back ? side * (Math.PI / 2) : 0) - yaw,
+    off = Math.atan2(Math.sin(to), Math.cos(to)) // how far it still is to their left
+  if (at.back) return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1) * Math.abs(turn), aimed: true }
+  // `over` keeps them from slipping past the camera and going round once more.
+  const round = -off * side
+  at.over = round > 2.8 || (at.over && round < 0)
+  return { turn: at.over ? 0 : turn * clamp((3 - round) / 0.4, 0, 1), aimed: false }
 }
 // The keys as a stick, for whoever steers them like a thumb. A key takes a moment to be all the way down, so a tap is a small turn. `at` is
 // where the stick is, and `x` and `y` are where the keys push it.
@@ -43,6 +64,12 @@ export function lean(at, x, y, dt) {
   at.x += (x / l - at.x) * k
   at.y += (y / l - at.y) * k
   return at
+}
+// Where the keys want to go. S is the brake and says nothing about the way: with A or D it would point back up the hill, and the skis would come round
+// past across it. Once they had, A on its own would turn them to the right again.
+export function keyed({ x, y }, brakes, cam, yaw) {
+  if (!brakes) return thumbTo(x, y, cam, yaw)
+  return { ...thumbTo(Math.sign(x) * Math.hypot(x, y), 0, cam, yaw), forward: false, back: true, round: false }
 }
 // In the air a thumb turns and flips them, but one that has only stayed where it was on the snow means nothing yet. `was` is where that was.
 export const stays = (was, x, y) => !!was && Math.hypot(x - was.x, y - was.y) < 0.4

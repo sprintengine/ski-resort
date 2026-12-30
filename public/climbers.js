@@ -1,4 +1,4 @@
-// Draws what climb.js knows: the path of boot prints up the highest mountain, the blue rope that is fixed beside it, and the people on it. Those who
+// Draws what climb.js knows: the path of boot prints up Everest or K2, the blue rope that is fixed beside it, and the people on it. Those who
 // are near are whole people, and the others are dots of paint, so that from far away one sees a line of them on the ridge.
 import * as THREE from 'three'
 import { climb, climbers as everybody, pass, roped, whereabouts } from './climb.js'

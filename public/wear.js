@@ -4,7 +4,7 @@
 // there are.
 import * as THREE from 'three'
 import { FIRST, LAST } from './conditions.js'
-import { COMMON, mat, U, UV } from './paint.js'
+import { COMMON, mat, U } from './paint.js'
 import { BATCH, ROW } from './worn.js'
 const WIDE = [48, 192, 768], // metres
   MANY = 1200, // rows that are drawn in one frame
@@ -35,10 +35,10 @@ const strip = (cuts) => {
   g.setIndex(ix)
   return g
 }
-export function wear(gl, tracks, home) {
+export function wear(gl, tracks) {
   const u = { mid: { value: new THREE.Vector2() }, broad: { value: 1 }, dot_: { value: 1 } },
-    // Skis leave less where it is ice now, which is worked out as in `snow` in paint.js.
-    fragment = COMMON + ACROSS.replace('ICE', `float cold=textureLod(trk,${UV('w')},0.).${home ? 'a' : 'b'};a*=1.-.7*smoothstep(.3,.7,cold+.5-freeze)*smoothstep(.03,.15,cold);`),
+    // Skis leave next to nothing where it is ice now.
+    fragment = COMMON + ACROSS.replace('ICE', 'a*=1.-.85*iceAt(w);'),
     look = { u, p: { transparent: true, depthTest: false, depthWrite: false } },
     row = new THREE.InstancedInterleavedBuffer(new Float32Array(MANY * ROW), ROW, BATCH),
     scene = new THREE.Scene(),

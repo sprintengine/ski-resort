@@ -8,6 +8,7 @@
   ],
   "west": -6656,
   "north": -6656,
+  "fine": [-6656, -2304, 5120, 4],
   "model": { "x": -6656, "z": -6656, "size": 13312, "turned": true },
   "summit": "klein-matterhorn",
   "peaks": [

@@ -4,7 +4,7 @@ A mountain made of brush strokes, and a day to ski it with your friends.
 
 First you choose a mountain on a painted globe, where gold shimmers over every place that you can ski. Press the Alps to come near to them, and
 then one of the places there. Drag to turn the globe, because Whistler is on the other side, and zoom with the wheel, two fingers or + and -.
-**Helicopter mountains** at the top shows the ones without lifts in place of the resorts, in the blue of a glacier.
+A few mountains have no lifts, such as Everest. They are among the others, and a helicopter takes you up.
 **All places** is a list of them, for whoever knows the name.
 Fresh Paint Mountain is on no map, so it has an island in the Atlantic. Press a mountain and you come down to it, with the names of the places
 where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
@@ -52,10 +52,11 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | --- | --- |
 | Carve on your edges | tap A or D |
 | Make a long carve | hold W, and turn with A or D |
-| Skid | keep holding A or D |
+| Turn right round, until you go across the hill | keep holding A or D |
+| Turn back up the hill and climb | drag the view round to look up it, and hold W. On a game pad, push the stick forward and to one side |
 | Flick the tails round to one side | tap A or D twice |
 | Turn very sharply, also among moguls | tap A or D three times |
-| Make a turn tighter, and lose a little speed | hold S for a moment while you turn |
+| Whip the skis round in a tight turn, and lose a little speed | hold S for a moment while you turn |
 | Slow down in a snowplough, and go backwards once you stand | hold S |
 | Stop hard, sideways | hold S and turn, hold S for longer in a turn, or tap S twice |
 | Push with your poles, kick off from your skis, or climb | hold W when you are slow |
@@ -152,6 +153,8 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 On the map, a triangle is the top of a lift, a square is a station and a dot is a place to start. Click or tap one, or go from one to the
 next with the arrow keys, and **Ski from here** takes you there. Your friends are on it as well. Drag to turn the map, and zoom with
 the wheel, two fingers or + and -. The model of a mountain turns and zooms in the same way.
+The compass on the map points north, because many mountains open with another side at the top. Press it to turn north to the top.
+
 The way back to the top of the last lift that you took is on the map and in the menu.
 
 **Back to the slope**, in the menu, gets you out of a hole, a wood or a gully. It is the first choice after a cliff as well. The picture
@@ -206,9 +209,8 @@ the sketchbook has a stamp for some of them. One job on each mountain earns you 
 helmet. When you ski alone, Ida and Lotti let you wait by the stove for the first light or the last. Your friends see your hat, but not what
 you carry, nor Tim.
 
-Turning moves only your skis, and the snow does the rest. On your edges you curve cleanly, but you need room, and more
-of it the faster you go. Turn further than that and the edges let go: the skis swing across, and you skid on the way
-you were going. When you are slow, you lean forward and swing the tails round. Groomed
+Turning moves only your skis, and the snow does the rest. Hold a key and you curve round until you go across the hill, or up the bank beside a road, but you need room, and more
+of it the faster you go. For a tight bend, brake for a moment while you turn, and the skis whip round. In a crouch you go faster and turn less. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Beside them the snow is deep. Stand still and you sink in to your thighs. As you pick up speed you come up and glide
 on top, and every turn presses you down into the snow and throws you up out of it again, so swing from side to side and let it carry you. Hold the key for a
 rounder turn, which does not skid there. A jump goes highest on the way up. It is slower than a run, and the snow flies. There are cliffs out there, and deer.
@@ -228,6 +230,8 @@ metres at a time, which is much faster. The rope is 60 metres long, and on a hig
 where you can stand again. Your friends see you and your rope. `public/abseil.js` is how it goes, and `public/ropework.js` draws the rope.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
+The snow that they throw in a turn lies beside the track as strokes of the brush, which point the way that it flew.
+The faster and the harder the turn, the more of it there is and the further it goes.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
 Whoever sprints on skis, or skates up a hill, leaves a line for each push, now to the left and now to the right. A snowboarder who pushes leaves footprints beside the
 board, and whoever runs with a sledge leaves them behind it.
@@ -273,7 +277,7 @@ lift and any other place on the map. Yellow and black ropes hang where a run goe
 at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
-smooth grey-blue patches are ice. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
+smooth, shiny patches of a colder white are ice, and skis hardly leave a track on them. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
 the side until you straighten up. If you go on forcing a hard turn or a hard stop there, you fall.
 
 Ice is snow that has melted and frozen again. It lies on the steepest parts of the runs, and at the bottom, on the roads and between the houses
@@ -308,6 +312,11 @@ of game, and what you had completed before counts too. Runs without a name or a 
 **Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
 trains and skis. Some of them are at a landmark, and tell you a line about it. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
+A mountain is at 100% when you have skied its runs, ridden its lifts, found its starting points and hidden spots, and seen 85% of the land round them.
+**The whole game** has a percentage as well, in which every mountain counts the same. It is on the home screen once you have skied somewhere, over the globe,
+and in **Map progress**, and the name of each mountain that you have been to says how far you are there. A new mountain in the game makes it go down a little.
+`total` in `public/mode.js` adds it up.
+
 With **Start anywhere** the whole map is there and you can start at any place. **Unlock the whole map**
 in the settings, under **Game**, changes between the two in the middle of the game, and your map goes on painting itself.
 
@@ -317,7 +326,7 @@ What people come to see on a mountain stands where it really does. The Mourne Wa
 towers, two old graves and an ice house. There are Piz Gloria, the Sphinx on the Jungfraujoch and the Staubbach Falls near Wengen, the twisted spire
 of Davos, the garnet chapel above Mayrhofen, the ski jumps of Le Praz, a bridge that hangs from the peak of Whistler Mountain, and more. A jump
 takes you over the Mourne Wall, and where people ski a lot the snow has drifted over it. There are prayer flags on
-the summit of Everest and tents at its camps, and the Gilkey Memorial stands above K2 Base Camp. On Fresh Paint Mountain somebody has left their things.
+the summit of Everest and tents at its camps, climbers go up and down K2 as well, and the Gilkey Memorial stands above K2 Base Camp. On Fresh Paint Mountain somebody has left their things.
 
 ## The glacier
 
@@ -360,7 +369,7 @@ The keys are the same for all three, but they do not do the same:
 | | Skis | Snowboard | Sledge |
 | --- | --- | --- | --- |
 | Turning | quick from edge to edge | a little wider, and slower over to the other edge | wide, with a foot in the snow |
-| Holding a turn | skids | skids | slides a little, but never goes across the hill |
+| Holding a turn | curves round until you go across the hill | skids | slides a little, but never goes across the hill |
 | S | a snowplough | goes across the hill and slides down on its edge, over the heels unless you steer | both heels in the snow |
 | Twice to one side | flicks the tails round | flicks the board round | nothing |
 | W when slow | poles and kicks | one foot out, as on a scooter | the feet |
@@ -533,19 +542,23 @@ npm install
 npm start
 ```
 
-and open <http://localhost:8080/?area=test>. **T** opens the panel, **R** starts again from the top and **L** changes the spray. On a touch screen they are buttons.
+and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** starts again from the top. On a touch screen both are buttons.
 
+- **Controls**: how the skis answer you. The third style is the one that the live game has, and the panel begins with it. The first is how the game was before, two are quicker ones of our own, four imitate what people write about
+  Snow Riders, SSX, Steep and Grand Mountain Adventure. They are not copies, because nobody outside those studios knows the numbers. With the last one the
+  stick of a game pad points where to go on the screen, as a thumb and the keys always do, and not to your own left or right. **1** to **8** choose one while you ski. On a game
+  pad a touch of L1 (LB) is the next one, and holding it starts again from the top. A slider makes the turns sharper or softer, and **Last turn, 45°** is how long it took from
+  when you pushed the stick until you went 45° further round. The styles are in `public/feels.js`, the live one is `TURNS` in `public/ski.js`, and `me.feel` there is what they change. They are only for skis.
 - **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.
 - **Snow**: groomed, deep, slush, ice, or all of them side by side, on any day that `public/conditions.js` knows or anything between them. A day or
   a number that is added there appears in the panel by itself. Give it a name in `TEST` of `public/testbed.js`.
 - **Run**: how fast you set off, and the time of day.
-- **Spray**: whether the snow that the skis throw lands as strokes of the brush, which point the way that it flew, or the spray is that of the
-  game. Deep snow is also thicker at the skis then. **L** changes between the two while you ski, and with a game pad it is in the pause menu.
-  Somebody skis in front of you, so that you see what others leave behind. `public/bank.js` says how much flies and how far, from the speed,
-  the turn, the skid and the snow, and `public/splash.js` paints it. Nothing but the test slope uses them.
 
 The panel shows the slope, the speed, how far the skis are on edge and how far they slide while you ski. The address always has what is chosen, so
-`?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill again, and `?area=test&surface=deep&spray=powder` has the spray of the game in deep snow.
+`?area=test&slope=34&surface=ice&bumps=moguls` opens the same hill again.
+
+`node tools/turns.js` does the same moves with every style on a plain slope and prints how long each takes: a turn with the stick held, half held and in a crouch, from side to
+side, with a dab of the brake, and stopping, leaning forward and crouching. `--slope`, `--snow` and `--speeds` change the slope, the snow and how fast they go.
 
 `public/.assetsignore` keeps its files off the public site, and `areaOf` in `public/areas.js` knows it only on your own computer or network.
 
@@ -598,14 +611,14 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/daylight.js` has what the richest pictures do with the sun: paint that stands up from the canvas, beams in the haze, and shadows
   with the shape of what throws them. An address with `?area=home&sandbox` opens `public/sandbox.js`, where each of them can be switched on
   and off, and measured.
-- `public/testbed.js` is the panel of the test slope, `public/splash.js` and `public/bank.js` are the strokes that thrown snow lands as there, `public/slope.js` makes its ground and `public/slopemaker.js` is the worker that does so.
+- `public/testbed.js` is the panel of the test slope, `public/slope.js` makes its ground and `public/slopemaker.js` is the worker that does so.
 - `public/fresco.js` paints the ground and the sky as one coat. The colours of the snow are worked out once,
   into pictures round you, and used again until you have moved on, and the strokes come from a small picture that says for every spot
   where the middle of its stroke is. That is a small part of the work of loose strokes, and as sharp as the screen. `relief` in
   `quality.js` makes the paint thick, so that it catches the sun.
 - `public/steady.js` keeps thin strokes far away from glittering from High up: every picture is drawn a part of a dot to the
   side of the last one, and mixed with those before it. A photo is drawn without it.
-- `public/ice.js` makes ice clear, from Medium up: the ground shows through it, with cracks that go down into it, and the sky and the sun lie on top.
+- `public/ice.js` gives ice its hard shine and the fine scratches of the edges, from Medium up. Its colour comes from `snow` in `paint.js`.
   `fresco.js` keeps how icy each place is in the last number of its pictures.
 - `public/film.js` is what a camera and its film do to the finished picture: vignette, bloom, depth of field, motion blur, lens flare,
   chromatic aberration, colour grading, film grain and sharpening. It also has the ambient occlusion. `quality.js` says which quality has
@@ -650,6 +663,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/yards.js` says where the snow is combed besides the runs: round the lifts and stations, and on the ways between lifts that `tools/links.js` finds.
 - `public/parks.js` knows the snow parks: how their jumps and halfpipes are built into the snow, where the lips and rails are, and who is on them. `tools/parks.js` lays them out from the list in `tools/parks.json`, and `public/parkland.js` draws the rails, boxes, flags and signs. `onRail` in `public/ski.js` is how a slide goes.
 - `public/tracks.js` works out what skis, a board or a sledge leave in the snow, and `tracks` in `paint.js` draws it.
+- `public/thrown.js` paints where the snow lands that skis throw, as strokes that point the way it flew, and `public/bank.js` works out how much of it there is and how far it goes.
 - `public/worn.js` lists the tracks that the whole day leaves on the runs and round the lifts, and `public/wear.js` draws them into three small pictures of the ground, which `fresco.js` looks at.
 - `public/skier.js` stands you and your friends on the snow, and knows what happens in a fall. The body itself is not made of strokes:
   `public/body.js` has its shape, `public/riders.js` its poses, `public/cloth.js` how it is lit, and `public/loadout.js` its colours.
@@ -686,14 +700,16 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/crevasse.js` knows the crevasses of a glacier. `chunks.js` takes them out of the ground, so they are real gaps, and `paint.js` paints their walls blue. `tools/glacier.js` says where they are.
 - `public/seracs.js` draws the ice towers of the Khumbu Icefall. `tools/icefall.js` says where they and the crevasses are, and keeps a way free between them.
 - `public/marker.js` has the flags that somebody drops to come back to, and the page that asks which one.
-- `public/waymarks.js` draws the orange flags along the ski route from the summit to Base Camp and the boards with the names of the famous places. `climb.js` says where they are.
-- `public/climb.js` knows the path that people climb Everest by, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
+- `public/waymarks.js` draws the orange flags along the ski route from the summit to Base Camp on Everest and K2, and the boards with the names of the famous places. `climb.js` says where they are.
+- `public/climb.js` knows the path that people climb Everest by, and the one up the Abruzzi Spur of K2, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
   draws them. `public/cornice.js` draws the snow that hangs over the ridge, and `tools/ridge.js` says where. The signposts of the way down are in `public/landmarks.js`, and
   their words are `SIGNPOSTS` in `public/text.js`. Whoever comes to the sign at the top has done a deed, see `TOPS` in `public/deeds.js`.
 - `public/foot.js` is how somebody walks who has taken their skis off, and where they can. `public/abseil.js` is how they go down a wall on a rope, and
   `public/ropework.js` draws it.
 - `public/rescue.js` finds the nearest part of a run for whoever is stuck, or open snow on a mountain without runs. Whatever makes holes in the
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
+- The famous mountains, such as the Matterhorn, the Eiger, Mont Blanc, Black Tusk, the Grand Teton and Everest, have a finer map, `fine.bin`, for how they look from far away, wherever `fine` is in the settings of an area. `peak` in `public/fresco.js` draws it in place of the rings of the ground from 1 km on. The colours of the rock
+  in it come from satellite pictures, see `tools/fine.js` and `tools/tint.py`. How fine it is depends on `peak` in `public/quality.js`.
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
   one is a line in that list, with a `kind` that has a shape already or gets one there. What is said about it when it is found is in `FACTS` in
   `public/text.js`. Piz Gloria is in `public/machines.js`, because a cable car ends in it.
@@ -746,10 +762,11 @@ Mayrhofen is made in the same way from the same survey, and Davos from swissALTI
 the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)) and of
 [IGN](https://www.data.gouv.fr/datasets/mnt-lidar-hd) in France (Licence Ouverte 2.0).
 The other resorts are made by the same tools. Their heights come by way of Mapterhorn from the U.S. Geological Survey (3D Elevation Program), swisstopo, the Regione Autonoma Valle d'Aosta (CC BY 4.0),
-BEV and Land Salzburg (CC BY 4.0), IGN, INGV (TINITALY 1.1, CC BY 4.0), Autonome Provinz Bozen and Toitū Te Whenua Land Information New Zealand (CC BY 4.0). In South America, Asia,
-Australia and Africa they are from Copernicus GLO-30. The survey of Japan may only be used with the leave of its office, so the resorts there have those of Copernicus too.
+BEV and Land Salzburg (CC BY 4.0), IGN, INGV (TINITALY 1.1, CC BY 4.0), Autonome Provinz Bozen, Provincia Autonoma di Trento (CC BY 2.5), Natural Resources Canada,
+Kartverket (CC BY 4.0), Lantmäteriet, the National Land Survey of Finland (CC BY 4.0), GUGiK, ÚGKK SR (CC BY 4.0), ČÚZK (CC BY 4.0), ARSO (CC BY 4.0), scne.es (CC BY 4.0) and Toitū Te Whenua Land Information New Zealand (CC BY 4.0). In South America, Asia,
+Australia and Africa, and in Russia, Georgia, Ukraine, Romania, Bulgaria, Serbia and Bosnia, they are from Copernicus GLO-30. The survey of Japan may only be used with the leave of its office, so the resorts there have those of Copernicus too.
 The heights of the Mourne Mountains are from Copernicus GLO-30, which has one every 30 metres, so the small bumps and crags there are made up.
-So are those of Everest and K2. Where rock is bare on them comes from modified Copernicus Sentinel data 2022 to 2024.
+So are those of Everest and K2. Where rock is bare on the famous mountains, and what colour it has comes from modified Copernicus Sentinel data 2019 to 2025.
 `tools/relief.js` makes the small model of it from the same survey and map.
 The globe is made with [Natural Earth](https://www.naturalearthdata.com) (public domain), Copernicus GLO-90 for the mountains with places to
 ski, ETOPO1 by NOAA and GMTED2010 by USGS for everything else, by way of [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and

@@ -1,0 +1,327 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -1284,
+   "z": 451
+  },
+  {
+   "kind": "deer",
+   "x": -1490,
+   "z": 1762
+  },
+  {
+   "kind": "deer",
+   "x": -409,
+   "z": -418
+  },
+  {
+   "kind": "deer",
+   "x": -2312,
+   "z": 2607
+  },
+  {
+   "kind": "deer",
+   "x": -758,
+   "z": -1872
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Suvo rudiste",
+    "x": -2037,
+    "z": 2307
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Mali Karaman",
+    "x": -1663,
+    "z": 980
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Vezna staza Gobelja - Jaram",
+    "x": -1322,
+    "z": -2050
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Vezna staza Krcmar - Duboka 1",
+    "x": -463,
+    "z": 1858
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Vezna staza Jaram - Gobelja",
+    "x": -721,
+    "z": -1890
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Bela reka 2",
+    "x": 510,
+    "z": 101
+   },
+   {
+    "id": "s7",
+    "name": "The slope near Vucak",
+    "x": -1101,
+    "z": 22
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Vezna staza Karaman greben - Pajino preslo",
+    "x": -1591,
+    "z": 1690
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Karaman",
+    "x": -1107,
+    "z": -661
+   }
+  ],
+  "without": [
+   "-@1490,235",
+   "-@3522,1395",
+   "15 Bela reka 1@1517,219",
+   "16 Bela reka 2@282,181",
+   "19 Vezna staza Bela reka - Gvozdac@282,181",
+   "lift:2960:420",
+   "lift:3390:1240",
+   "lift:3520:1390",
+   "s6",
+   "start:2900:390"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Pancicev vrh"
+   },
+   "draw": "eiger",
+   "text": "Pancicev vrh"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Suvo rudiste"
+   },
+   "draw": "schilthorn",
+   "text": "Suvo rudiste"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Vucak"
+   },
+   "draw": "wetterhorn",
+   "text": "Vucak"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Velika Gobelja"
+   },
+   "draw": "tschuggen",
+   "text": "Velika Gobelja"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Mali Karaman"
+   },
+   "draw": "silver",
+   "text": "Mali Karaman"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Pancicev vrh",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Pancicev vrh in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Kopaonik at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Kopaonik",
+   "x": -4513,
+   "z": 2487,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Pancicev vrh",
+   "name": "Pancicev vrh",
+   "tall": 400
+  },
+  {
+   "id": "Suvo rudiste",
+   "name": "Suvo rudiste",
+   "tall": 400
+  },
+  {
+   "id": "Vucak",
+   "name": "Vucak",
+   "tall": 400
+  },
+  {
+   "id": "Velika Gobelja",
+   "name": "Velika Gobelja",
+   "tall": 400
+  },
+  {
+   "id": "Mali Karaman",
+   "name": "Mali Karaman",
+   "tall": 400
+  }
+ ]
+}

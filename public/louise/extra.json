@@ -1,0 +1,280 @@
+{
+ "landmarks": [
+  {
+   "id": "lake-post",
+   "kind": "guide",
+   "x": -240,
+   "z": -796,
+   "arms": [
+    { "says": "lake-louise", "tone": "way", "to": [-6133, 4577] },
+    { "says": "victoria", "to": [-11997, 8896] },
+    { "says": "temple", "to": [-5006, 11706] }
+   ]
+  },
+  {
+   "id": "chateau",
+   "kind": "hotel",
+   "x": -5790,
+   "z": 4265,
+   "reach": 16000,
+   "wings": [
+    [142, 11, 78, -25, 44, 26],
+    [80, -26, 27, -32, 44, 30],
+    [30, -32, -30, -10, 44, 30],
+    [-95, -50, -25, 25, 46, 36],
+    [-36, 35, -26, 88, 29, 26],
+    [-100, -27, -152, -30, 16, 22]
+   ]
+  }
+ ],
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -1466,
+   "z": -1719
+  },
+  {
+   "kind": "deer",
+   "x": 1079,
+   "z": 971
+  },
+  {
+   "kind": "deer",
+   "x": 2046,
+   "z": 1938
+  },
+  {
+   "kind": "deer",
+   "x": -1568,
+   "z": 1731
+  },
+  {
+   "kind": "deer",
+   "x": -265,
+   "z": 2235
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Saddleback Bowl",
+    "x": 114,
+    "z": -1060
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Sunset Terrace",
+    "x": -697,
+    "z": -704
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Ski Out",
+    "x": 213,
+    "z": 2158
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Larch Poma",
+    "x": 1493,
+    "z": 1224
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Merlin",
+    "x": 1590,
+    "z": -93
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Two Thirds Shoulder",
+    "x": 675,
+    "z": -150
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Boundary Bowl",
+    "x": 65,
+    "z": -1894
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Rock Garden",
+    "x": 1990,
+    "z": 1924
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Egress",
+    "x": -1619,
+    "z": 82
+   }
+  ],
+  "without": [
+   "Egress@-2238,-1759"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Richardson Ridge"
+   },
+   "draw": "eiger",
+   "text": "Richardson Ridge"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Whitehorn Mountain"
+   },
+   "draw": "schilthorn",
+   "text": "Whitehorn Mountain"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Richardson Ridge",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Richardson Ridge in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [],
+ "peaks": [
+  {
+   "id": "Richardson Ridge",
+   "name": "Richardson Ridge",
+   "tall": 400
+  },
+  {
+   "id": "Whitehorn Mountain",
+   "name": "Whitehorn Mountain",
+   "tall": 400
+  }
+ ]
+}

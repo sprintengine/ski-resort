@@ -38,9 +38,9 @@ def cut(west, east, south, north, cell):
 # within 0.7 degrees of its edge, so it reaches at least that much further than the places on it.
 PARTS = dict(
     alps=(3.5, 17.5, 43, 49.2, 1400, 900),
-    canada=(-127.5, -117.5, 47.6, 52.4, 960, 700),
+    canada=(-127, -114, 47.6, 52.4, 1130, 670),
     ireland=(-10.8, -3.6, 51.2, 55.8, 580, 640),
-    rockies=cut(-114, -103.6, 36.2, 45.2, 0.9),
+    rockies=cut(-114, -103.6, 36.2, 46.2, 0.9),
     sierra=cut(-122.4, -116.6, 35.6, 41.2, 0.8),
     andes=cut(-74.4, -67.2, -43, -31, 0.9),
     fuego=cut(-71.6, -64.6, -56.2, -53, 0.8),
@@ -54,10 +54,20 @@ PARTS = dict(
     ruapehu=cut(173.2, 178, -41.2, -37.2, 0.7),
     atlas=cut(-10.4, -5, 29.2, 33.2, 0.8),
     lesotho=cut(26.2, 31.2, -31, -26.8, 0.8),
+    scandinavia=cut(5.4, 15.2, 59, 64.6, 0.8),
+    lapland=cut(15.2, 31.4, 65, 69.8, 0.8),
+    carpathians=cut(18, 27.2, 44.6, 50.2, 0.8),
+    sudetes=cut(13.6, 17.6, 49.4, 52, 0.7),
+    balkans=cut(17.2, 25.2, 40.8, 44.6, 0.8),
+    caucasus=cut(39, 46, 41.4, 44.8, 0.8),
+    pyrenees=cut(-2, 3.9, 41.2, 43.8, 0.7),
+    granada=cut(-5.4, -1.4, 35.8, 38.4, 0.7),
+    altai=cut(85, 90.8, 51, 54.8, 0.8),
+    vermont=cut(-75.4, -70.4, 42, 45.4, 0.7),
 )
 # The hills there would hardly show between the Alps and the Rockies, so they stand higher than they are. The highest mountains
 # on earth would be needles, because globe.js squares the heights, so they are a little lower. They are still the highest.
-TALLER = dict(ireland=2.6, fuego=1.9, japan=1.5, korea=1.9, snowy=1.6, kashmir=0.77, everest=0.77)
+TALLER = dict(ireland=2.6, fuego=1.9, japan=1.5, korea=1.9, snowy=1.6, kashmir=0.77, everest=0.77, scandinavia=1.5, lapland=2.2, carpathians=1.5, sudetes=1.8, balkans=1.3, altai=1.7, vermont=2.2)
 FRONTIERS = 'alps', 'andes'  # the maps on which the frontiers are drawn
 ISLE = (-23.9, -18.1, 43, 47, 480, 480)  # the island of Fresh Paint Mountain, which is on no map
 WORLD = (-180, 180, -90, 90, 3072, 1536)

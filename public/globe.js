@@ -9,12 +9,13 @@ import { away as offMap, compass, lonLat, spot, squared, STEEP, TALL } from './e
 import { drawn } from './glyphs.js'
 import { dots, hand, model } from './model.js'
 import { pad, rolled } from './pads.js'
+import { explored, percent, total } from './mode.js'
 import { facts, lastTime, more, titles } from './picker.js'
 import { continents, land, many, regions } from './regions.js'
 import { bristles, sample, THICK } from './relief.js'
 import { grow, spread, touch } from './spread.js'
 import { signed } from './buttons.js'
-import { fill as filled, GLOBE } from './text.js'
+import { EXPLORE, fill as filled, GLOBE } from './text.js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -26,7 +27,6 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   rad = Math.PI / 180
 const FOV = 26,
   EUROPE = [3, 44], // what you look at first
-  ASIA = [48, 42], // from here the mountains that only a helicopter goes up can all be seen, from Ireland to the Himalaya
   NEAR = 0.56, // from here on there is a way back to the whole globe
   FAR_TALL = 0.044, // how far a mountain of 4000 metres stands out of the globe, as a part of its radius: 70 times as high as it is
   NEAR_TALL = 0.0105, // and 17 times when you are near
@@ -39,7 +39,7 @@ const FOV = 26,
   DIVE = 1.3 // seconds from the globe to a mountain
 const SHOWN = AREAS.filter((a) => !a.hidden),
   // Mountains that are so close together that they share one name from far away. The others stand alone.
-  GROUPS = regions(SHOWN.filter((a) => !a.wild))
+  GROUPS = regions(SHOWN)
 
 /* ---------- the paint ---------- */
 const WAYS = 8, // that strokes can lie in, half a turn in all
@@ -203,9 +203,8 @@ void main(){
   float dab=length(s*vec2(1.,1.+star));c=mix(c,vec3(1.,.88,.62),step(.72,star)*step(1.12,far)*(smoothstep(.055,.03,dab)+.28*smoothstep(.2,.05,dab)*(.4+broad)));
   c+=(fine-.5)*.05;gl_FragColor=vec4(c,1.);}`
 // Gold that glitters over the places where you can ski: a soft light for each of them, and dabs that come and go.
-const GOLD = `uniform float time,wide,tall,near,px;uniform vec3 eye;uniform vec2 res;uniform vec4 lit[${Math.ceil(SHOWN.length / 4)}],there[${Math.ceil(SHOWN.length / 4)}];attribute vec4 at,seed;attribute float which;attribute float cold;varying vec2 q;varying float a;varying float kind,ice;
+const GOLD = `uniform float time,wide,tall,near,px;uniform vec3 eye;uniform vec2 res;uniform vec4 lit[${Math.ceil(SHOWN.length / 4)}];attribute vec4 at,seed;attribute float which;varying vec2 q;varying float a;varying float kind;
 void main(){
-  ice=cold;
   int own=int(which);float on=lit[own/4][own%4],glow=step(1.5,seed.w);kind=glow;
   vec3 up=at.xyz,east=normalize(vec3(up.z,0.,-up.x)),north=cross(up,east),p=up*(1.+at.w*tall*.8+.0008);
   float r=sqrt(seed.y)*wide*(1.+.35*on),t=seed.x*6.2832;
@@ -213,16 +212,15 @@ void main(){
   vec4 k=projectionMatrix*viewMatrix*vec4(p,1.);
   float beat=glow>.5?.72+.28*sin(time*1.7+which*1.9):pow(max(0.,sin(time*(1.1+1.3*seed.z)+seed.w*40.)),3.);
   float big=glow>.5?wide/k.w*foc_*2.1*(1.+.25*on):px*(4.6+mix(8.,10.,near)*seed.z)*(.45+.55*beat)*(1.+.3*on);
-  a=beat*smoothstep(.02,.22,dot(up,normalize(eye-p)))*(glow>.5?mix(.62,.95,near)+.3*on:1.)*there[int(which)/4][int(which)%4];
+  a=beat*smoothstep(.02,.22,dot(up,normalize(eye-p)))*(glow>.5?mix(.62,.95,near)+.3*on:1.);
   // What cannot be seen, on the other side of the globe or because it is dark, costs nothing.
   q=position.xy;gl_Position=k;gl_Position.xy+=position.xy*big/res*2.*k.w;if(a<.004)gl_Position=vec4(2.,2.,2.,1.);}`.replace('uniform float time', 'uniform float foc_,time')
-// Where only a helicopter goes, it is the blue of a glacier.
-const GLITTER = `varying vec2 q;varying float a;varying float kind,ice;void main(){
+const GLITTER = `varying vec2 q;varying float a;varying float kind;void main(){
   float d=length(q);
-  if(kind>.5){float g=smoothstep(1.,0.,d);gl_FragColor=vec4(mix(mix(vec3(1.,.47,.06),vec3(1.,.82,.36),g),mix(vec3(.05,.55,1.),vec3(.55,.95,1.),g),ice),g*g*g*a);return;}
+  if(kind>.5){float g=smoothstep(1.,0.,d);gl_FragColor=vec4(mix(vec3(1.,.47,.06),vec3(1.,.82,.36),g),g*g*g*a);return;}
   // Four points, as a glint has.
   vec2 s=abs(q);float star=max(smoothstep(.13,.02,s.x)*smoothstep(1.,.1,s.y),smoothstep(.13,.02,s.y)*smoothstep(1.,.1,s.x)),core=smoothstep(.36,.12,d),halo=smoothstep(.9,.1,d)*.4;
-  gl_FragColor=vec4(mix(mix(vec3(1.,.66,.16),vec3(.25,.75,1.),ice),mix(vec3(1.,.97,.82),vec3(.93,1.,1.),ice),max(core,star)),max(max(core,star),halo)*a);}`
+  gl_FragColor=vec4(mix(vec3(1.,.66,.16),vec3(1.,.97,.82),max(core,star)),max(max(core,star),halo)*a);}`
 
 const QUAD = () => new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)
 // The ground is made of square tiles, and how high each corner stands is in the maps. Only the tiles that can be seen are drawn.
@@ -294,7 +292,6 @@ function paint(gl, { boxes, maps, places }, colours) {
       wide: { value: 0.02 },
       px: { value: 1 },
       lit: { value: new Float32Array(Math.ceil(SHOWN.length / 4) * 4) },
-      there: { value: new Float32Array(Math.ceil(SHOWN.length / 4) * 4) }, // whether its kind of mountain is shown
     }
   const add = (to, g, vertexShader, fragmentShader, uniforms, order, more = {}) => {
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, ...more }))
@@ -344,15 +341,13 @@ function paint(gl, { boxes, maps, places }, colours) {
   const g = new THREE.InstancedBufferGeometry(),
     at = [],
     seed = [],
-    which = [],
-    cold = []
+    which = []
   SHOWN.forEach((a, i) => {
     const up = squared(highOf(places, a.id))
     for (let k = 0; k <= SPARKS; k++) {
       at.push(...spot(...a.globe), up)
       seed.push(...(k ? [Math.random(), Math.random(), Math.random(), Math.random()] : [0, 0, 0, 2]))
       which.push(i)
-      cold.push(a.wild ? 1 : 0)
     }
   })
   g.setAttribute('position', QUAD())
@@ -361,7 +356,6 @@ function paint(gl, { boxes, maps, places }, colours) {
     ['at', at, 4],
     ['seed', seed, 4],
     ['which', which, 1],
-    ['cold', cold, 1],
   ])
     g.setAttribute(k, new THREE.InstancedBufferAttribute(Float32Array.from(l), n))
   g.instanceCount = which.length
@@ -468,13 +462,13 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     cover = null, // the last picture of the globe, while it goes on towards a mountain that is not there yet
     here = null, // the region that you are near to, whose mountains have their own names
     was = null, // the same when the buttons were last looked at, and whether there was a way back
-    group = AREAS.find((a) => a.id === lately?.id)?.wild ? 'wild' : 'resorts', // which kind of mountain is shown
     listed = null, // the list of all places, while it is open
     picked
   const pick = new Promise((done) => (picked = done))
 
   /* ---------- what can be chosen ---------- */
-  const stops = []
+  const stops = [],
+    got = total() // how much of the game has been explored
   function stop(o) {
     const b = make('button', `stop ${o.kind}`, ...o.inside),
       s = { ...o, o: b, p: spot(...o.globe), x: 0, y: 0, seen: false, side: 0 }
@@ -495,36 +489,27 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   }
   // Each region has the `view` of all of its places, and how far `from` on they have their own names. The window says both, see size().
   const groups = GROUPS.map((g) => ({ ...g, p: spot(...g.globe), view: {}, from: 1 }))
-  for (const g of groups) g.stop = stop({ kind: 'region', group: 'resorts', globe: g.globe, in: g, all: g.all, ids: g.all.map((a) => a.id), inside: [make('b', '', g.name), make('em', '', many(g))] })
-  const kindOf = (a) => (a.wild ? 'wild' : 'resorts')
+  for (const g of groups) g.stop = stop({ kind: 'region', globe: g.globe, in: g, all: g.all, ids: g.all.map((a) => a.id), inside: [make('b', '', g.name), make('em', '', many(g))] })
   for (const a of SHOWN) {
     const g = groups.find((g) => g.all.includes(a))
-    stop({ kind: `${g ? 'place' : 'place alone'}${a.wild ? ' wild' : ''}`, group: kindOf(a), globe: a.globe, ids: [a.id], id: a.id, in: g, up: squared(highOf(shape.places, a.id)), inside: titles(a, about[a.id]) })
+    stop({ kind: g ? 'place' : 'place alone', globe: a.globe, ids: [a.id], id: a.id, in: g, up: squared(highOf(shape.places, a.id)), inside: titles(a, about[a.id], got.each[a.id]) })
   }
-  const main = () => stops.find((s) => s.group === group), // where Enter goes to at first
-    names = groups.flatMap((g) => (g.lands || []).map(([name, ...at]) => ({ g, o: make('i', 'country', name), p: spot(...at) }))),
+  const names = groups.flatMap((g) => (g.lands || []).map(([name, ...at]) => ({ g, o: make('i', 'country', name), p: spot(...at) }))),
     lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), // from the dots to the names that found no room beside them
     line = document.createElementNS('http://www.w3.org/2000/svg', 'path'),
     every = make('button', 'back every', drawn('menu'), GLOBE.all),
     away = make('button', 'back', drawn('back'), GLOBE.whole),
-    // The two kinds of mountain: with lifts and runs, and those where there is nothing but a helicopter.
-    kinds = Object.entries(GLOBE.groups).map(([k, text]) => {
-      const b = make('button', k, drawn(k === 'wild' ? 'heli' : 'lift'), text)
-      b.type = 'button'
-      b.onclick = () => sort(k)
-      return Object.assign(b, { kind: k })
-    }),
-    both = make('div', 'groups', ...kinds),
-    hint = make('p', 'hint')
+    hint = make('p', 'hint'),
+    full = make('i', ''),
+    whole = make('p', 'whole', make('b', '', filled(EXPLORE.game, { percent: percent(got.all) })), make('span', 'bar', full), make('small', '', filled(got.done ? EXPLORE.beenDone : EXPLORE.been, got)))
+  full.style.width = `${got.all * 100}%`
   away.type = every.type = 'button'
   away.onclick = () => back()
   every.onclick = () => list()
   for (const o of [lines, ...names.map((c) => c.o)]) o.ariaHidden = 'true'
   lines.classList.add('lines')
   lines.append(line)
-  both.role = 'group'
-  both.ariaLabel = GLOBE.kinds
-  el.append(...names.map((c) => c.o), lines, ...stops.map((s) => s.o), hint, both, away, every)
+  el.append(...names.map((c) => c.o), lines, ...stops.map((s) => s.o), hint, whole, away, every)
   stage.append(el)
 
   function light(s) {
@@ -544,29 +529,21 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   function nearTo() {
     const p = spot(view.lon, view.lat),
       off = (g) => Math.acos(clamp(dot(p, g.p), -1, 1))
-    return groups.filter((g) => group === 'resorts' && view.z > g.from && off(g) < Math.max(g.wide, g.high) / 2 + 0.12).sort((a, b) => off(a) - off(b))[0] || null
+    return groups.filter((g) => view.z > g.from && off(g) < Math.max(g.wide, g.high) / 2 + 0.12).sort((a, b) => off(a) - off(b))[0] || null
   }
   // Only what can be seen from here can be come to. Whistler is on the other side at first, and the globe turns to it when it gets the focus.
   function reachable() {
     const near = !!here || view.z > NEAR
-    if (was && was.here === here && was.near === near && was.group === group) return
-    was = { here, near, group }
-    for (const s of stops) s.o.disabled = s.group !== group || (s.all ? s.in === here : !!s.in && s.in !== here)
-    for (const b of kinds) b.ariaPressed = b.kind === group
+    if (was && was.here === here && was.near === near) return
+    was = { here, near }
+    for (const s of stops) s.o.disabled = s.all ? s.in === here : !!s.in && s.in !== here
     away.hidden = !near
+    whole.hidden = near
     el.classList.toggle('near', near)
     corners = null
     if (here && open) fetchNear(here)
   }
-  const home = () => ({ lon: (group === 'wild' ? ASIA : EUROPE)[0], lat: (group === 'wild' ? ASIA : EUROPE)[1], z: range.first })
-  // Shows the other kind of mountain. The globe turns to where they are.
-  function sort(k) {
-    if (down || !open || k === group) return
-    group = k
-    light(null)
-    say(GLOBE.about[k])
-    fly(home())
-  }
+  const home = () => ({ lon: EUROPE[0], lat: EUROPE[1], z: range.first })
   // Goes to a region, or down to a mountain.
   function choose(s) {
     if (down || !open) return
@@ -701,7 +678,6 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   function visit(id) {
     if (down || !open) return
     const s = stops.find((s) => s.id === id)
-    group = s.group // the list has both kinds
     if (s.in && view.z < NEAR) view.z = Math.max(view.z, 0.3)
     light(s)
     say()
@@ -828,8 +804,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       shut = button('back', end, drawn('close'), GLOBE.close)
     o.append(
       shut,
-      ...[...continents(SHOWN.filter((a) => !a.wild)), { name: GLOBE.groups.wild, all: SHOWN.filter((a) => a.wild) }].map((c) =>
-        make('section', '', make('h3', '', c.name), ...c.all.map((a) => button(a.id === lately?.id ? 'last' : '', () => (end(), visit(a.id)), make('b', '', a.name), ...(a.where ? [make('em', '', land(a))] : [])))),
+      ...continents(SHOWN).map((c) =>
+        make('section', '', make('h3', '', c.name), ...c.all.map((a) => button(a.id === lately?.id ? 'last' : '', () => (end(), visit(a.id)), make('b', '', a.name), ...(a.where ? [make('em', '', land(a))] : []), ...(a.id in got.each ? [make('em', 'explored', explored(got.each[a.id]))] : [])))),
       ),
     )
     o.setAttribute('role', 'dialog')
@@ -999,10 +975,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     const w = el.clientWidth,
       h = el.clientHeight,
       screen = [8, 8, w - 8, h - 8]
-    corners ||= [away, every, both].filter((o) => !o.hidden).map((o) => {
-      const left = o.offsetLeft - (o === both ? o.offsetWidth / 2 : 0)
-      return [left - 6, o.offsetTop - 6, left + o.offsetWidth + 6, o.offsetTop + o.offsetHeight + 6]
-    })
+    corners ||= [away, whole, every].filter((o) => !o.hidden).map((o) => [o.offsetLeft - 6, o.offsetTop - 6, o.offsetLeft + o.offsetWidth + 6, o.offsetTop + o.offsetHeight + 6])
     const mine = []
     for (const s of stops) {
       const [x, y, facing] = put(s, (s.up || 1) * 0.8 * shared.tall.value),
@@ -1137,14 +1110,11 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       }
     }
     SHOWN.forEach((a, i) => {
-      for (const [{ value }, to] of [
-        [shimmer.lit, lit?.ids.includes(a.id) ? 1 : 0],
-        [shimmer.there, kindOf(a) === group ? 1 : 0],
-      ]) {
-        value[i] = calm.matches ? to : value[i] + (to - value[i]) * ease(6, dt)
-        if (Math.abs(value[i] - to) < 0.01) value[i] = to
-        else busy = true
-      }
+      const { value } = shimmer.lit,
+        to = lit?.ids.includes(a.id) ? 1 : 0
+      value[i] = calm.matches ? to : value[i] + (to - value[i]) * ease(6, dt)
+      if (Math.abs(value[i] - to) < 0.01) value[i] = to
+      else busy = true
     })
     if (!calm.matches) shimmer.time.value += dt
     else shimmer.time.value = 2.2
@@ -1200,7 +1170,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     },
     stopOf = (e) => stops.find((s) => s.o === e.target.closest?.('.stop'))
   on(el, 'pointerdown', (e) => {
-    if (e.target.closest('.back, .groups') || down) return
+    if (e.target.closest('.back') || down) return
     if (e.pointerType !== 'mouse') {
       tips.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (tips.size === 2) {
@@ -1313,7 +1283,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     // Enter goes on from wherever you are, without looking for a button first.
     if (e.key === 'Enter' && document.activeElement === stage) {
       e.preventDefault()
-      const s = lit || stops.find((s) => s.id === lately?.id && s.group === group) || main()
+      const s = lit || stops.find((s) => s.id === lately?.id) || stops[0]
       choose(s)
     }
   })
@@ -1370,8 +1340,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       return true
     },
     back,
-    choose: () => choose(main()),
-    ...{ visit, list, sort },
+    choose: () => choose(stops[0]),
+    ...{ visit, list },
     // Lets go of everything. The canvas must be out of sight by then.
     free() {
       open = false

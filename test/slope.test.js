@@ -30,7 +30,7 @@ test('it stays off the public site', () => {
   }
   for (const host of ['localhost', '127.0.0.1', '192.168.1.20', '10.0.0.4', '172.20.3.4']) assert.equal(areaOf('test', host).id, 'test', host)
   const kept = readFileSync(new URL('../public/.assetsignore', import.meta.url), 'utf8').split('\n')
-  for (const file of ['slope.js', 'slopemaker.js', 'testbed.js', 'splash.js', 'bank.js']) {
+  for (const file of ['slope.js', 'slopemaker.js', 'testbed.js', 'feels.js']) {
     assert.ok(readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8'))
     assert.ok(kept.includes(file), file)
   }

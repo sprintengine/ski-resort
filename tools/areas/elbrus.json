@@ -1,0 +1,30 @@
+{
+ "area": {
+  "name": "Elbrus",
+  "where": "Kabardino-Balkaria, Russia",
+  "globe": [
+   42.46,
+   43.3
+  ],
+  "fine": [-7168, -10500, 8192, 8],
+  "west": -4608,
+  "north": -7168,
+  "model": { "x": -4608, "z": -7168, "size": 14336, "wide": 9216 },
+  "summit": "mount-elbrus",
+  "peaks": [
+   { "name": "Mount Elbrus", "x": -3307, "z": -6633 },
+   { "name": "Elbrus East", "x": -2120, "z": -6139 },
+   { "name": "Askerkolbashi-Tersak", "x": 4430, "z": -4583 },
+   { "name": "Azau-Cheget-Garabashi", "x": -3010, "z": 5492 },
+   { "name": "Terskolak", "x": 3880, "z": 58 }
+  ],
+  "starts": [
+   { "id": "mount-elbrus", "name": "Mount Elbrus", "x": -3281, "z": -6650, "yaw": 2.03 },
+   { "id": "cheget", "name": "Cheget", "x": 1928, "z": 5824, "yaw": 1.29 },
+   { "id": "elbrus", "name": "Elbrus", "x": -1728, "z": 395, "yaw": -2.25 },
+   { "id": "top-lift", "name": "Top lift", "x": -1695, "z": -1223, "yaw": 0.06 },
+   { "id": "elbrus-base", "name": "Elbrus base", "x": 3124, "z": 5553, "yaw": 2.44 }
+  ]
+ },
+ "known": { "name": "Azau-Cheget-Garabashi", "height": 3785 }
+}

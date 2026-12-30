@@ -1,0 +1,32 @@
+{
+ "area": {
+  "name": "Gudauri",
+  "where": "Greater Caucasus, Georgia",
+  "globe": [
+   44.5,
+   42.51
+  ],
+  "west": -3072,
+  "north": -4608,
+  "model": { "x": -3072, "z": -4608, "size": 9216, "wide": 6144 },
+  "summit": "sadzele-west",
+  "peaks": [
+   { "name": "Sadzele Main", "x": 1503, "z": -1733 },
+   { "name": "Sadzele West", "x": 750, "z": -1425 },
+   { "name": "Didi Bidara", "x": -600, "z": -1830 },
+   { "name": "Patara Bidara", "x": -1068, "z": -678 },
+   { "name": "Kudebi", "x": 1218, "z": -77 }
+  ],
+  "starts": [
+   { "id": "sadzele-west", "name": "Sadzele West", "x": 724, "z": -1352, "yaw": 0.09 },
+   { "id": "pirveli", "name": "Pirveli", "x": -608, "z": 2878, "yaw": -0.35 },
+   { "id": "soliko", "name": "Soliko", "x": 368, "z": 780, "yaw": -1.48 },
+   { "id": "kudebi", "name": "Kudebi", "x": 1062, "z": 17, "yaw": -0.76 },
+   { "id": "kobi-pass", "name": "Kobi Pass", "x": -114, "z": -1635, "yaw": 3.11 },
+   { "id": "new-goodaura", "name": "New Goodaura", "x": 289, "z": 1671, "yaw": -2.51 },
+   { "id": "gudauri-base", "name": "Gudauri base", "x": -829, "z": 3865, "yaw": 1.16 }
+  ]
+ },
+ "known": { "name": "Chrdili", "height": 2504 },
+ "treeless": true
+}

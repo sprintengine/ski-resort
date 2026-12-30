@@ -8,7 +8,7 @@ import { glaze } from './glaze.js'
 import { crevasses } from './crevasse.js'
 import { BANK, lay, paved, readRoads, traced } from './roads.js'
 import { byPiece, mark, readStreams } from './streams.js'
-import { COVER, inflate, nearest, trace, unpack, unpackFar, unpackRock } from './unpack.js'
+import { COVER, inflate, nearest, trace, unpack, unpackFar, unpackFine, unpackRock } from './unpack.js'
 import { cleared, level, trodden } from './ropeway.js'
 import { tread } from './tow.js'
 import { comb } from './yards.js'
@@ -432,6 +432,12 @@ async function work() {
   working = false
 }
 onmessage = ({ data: m }) => {
+  // The finer map of a famous mountain is only for the look of it, so it can come late or not at all.
+  if (m.fine)
+    return get('fine.bin')
+      .then((b) => b && unpackFine(b))
+      .then((fine) => fine && (delete fine.H, postMessage({ fine }, [fine.T.buffer])))
+      .catch(() => {})
   if (m.stands) return (stands = m.stands) // it comes before the first list
   // Before there is a game, pieces are only fetched. They are worked out later, once the stands are known.
   if (m.ahead) return (soon = m.ahead), load()

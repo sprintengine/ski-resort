@@ -84,6 +84,9 @@ digits.
 - `hidden`: `spots`, the easels to find, each with `id`, `name`, `x` and `z`, and `without`, what nobody can get to, which `tools/without.js` writes.
   A `fact` is a short line that is said when somebody finds it.
 - `landmarks`: what stands there to be seen, as in `public/landmarks.js`: `id`, `kind`, `x`, `z` and, for most of them, `yaw`.
+  A `guide` is a post whose `arms` point `to` a place, with the words for it in `SIGNPOSTS` of `public/text.js`. A `hotel` is one that is seen from across
+  the valley, such as the Chateau at Lake Louise: `reach` is how many metres away it is still drawn, and each of its `wings` is a line down the middle
+  of its roof in metres from `x` and `z`, then how wide and how high it is. Its outline is that of the map, and its heights are estimates.
 - `challenges`: the pages of the sketchbook, in the shape of those in `public/challenges.js`, with the `spots` and `peaks` that they are about.
 
 `tools/resorts.js` writes `public/resorts.js`, and `courses.js` beside `server.js`. Never change these two by hand. After a conflict in one of them,
@@ -180,6 +183,8 @@ between them, and says how steep it is and how far it climbs. The map and the mo
 
 These settings are for a place like the Mourne Mountains:
 
+- `more_runs` draws runs that the map has not got, where everybody skis all the same, as on Elbrus: the name of each, its colour and the places that it goes by.
+  They take the easiest line between those, and are groomed like the others.
 - `sea = True` makes everything at or below 0 m the sea, on the map and round it. `sea` in `public/areas.js` is what the game calls it.
 - `rough = True` adds small knolls and crags to a survey that is too coarse to have them. They are made up.
 - `summits` puts the height of a summit right where a coarse survey has cut it off.
@@ -216,6 +221,21 @@ them, out to 260 km and with the bend of the earth. The land up to where that be
 named top or pass, away from the lifts and the runs, and only if there is a way down from there beside the runs that is not too steep.
 Run it again after the map of a place has changed.
 
+A place that people ask for although no level snow lies near it, such as the top of the Matterhorn, is in `ASKED` there.
+
+## A famous mountain
+
+A mountain that everybody knows from far away has a finer map of its own. `far.bin` has a height every 16 m, and the game draws the ground coarser the further away it is, so
+the Matterhorn was a plain pyramid from Zermatt. `fine` in the settings, or in `public/areas.js`, is the square that has the mountain in it: `[west, north, size, cell]`, with a height every 4 to 10 m.
+It can be up to some 15 km wide and may go beyond the edge of the map, as it does for Black Tusk, Mont Blanc and the Grand Teton. What is there has two more steps:
+
+- `python3 -I tools/wider.py <area> <folder>` makes the land round the map wider, up to the new `rim` in `tools/areas/<area>.py`, or there would be only sky behind the mountain. It leaves what was there before as it is.
+- `python3 -I tools/beyond.py <area> <folder>` fetches the heights there, from the same surveys as those of the map. It writes `land.bin`. It needs pmtiles as well.
+
+1. `python3 -I tools/tint.py fetch <area> <folder>` and then `make` in place of `fetch` finds out from satellite pictures where rock shows, and what colour it has.
+   Choose clear days for `DAYS` in it: days with snow for `rock`, and days with as little as there is for `tone`. It needs scipy and rasterio.
+2. `node tools/fine.js <area> <folder>` writes `fine.bin`. Run `node tools/fine.js <area>` again whenever the chunks have changed, also after `ridge.js` and `icefall.js`. A test says when it is needed.
+
 ## A sharp ridge
 
 `node tools/ridge.js everest` makes the last 1,200 m of the ridge of Everest as sharp as it is. The survey has a height every 30 m, and a ridge that is a few metres wide becomes a
@@ -223,6 +243,11 @@ round hill in it. The tool cuts the Kangshung side into a wall with flutes, make
 snow into `area.json`, as `cornices`. It fills up the dip before the South Summit, which the survey makes 26 m deep, and takes
 the bare rock off the way down to Base Camp, so that all of it can be skied. `test/climb.test.js` skis it. It changes the chunks, `far.bin` and `rock.bin`, and refuses to do it twice. To change its numbers, take the files of an area that has just been
 made, or the ones from before the ridge, and give their folder: `node tools/ridge.js everest <folder>`.
+
+## A way without rock
+
+`node tools/clear.js k2` takes the bare rock off the way down from K2, about 13 m to each side, because the satellites saw a few patches right on it and nobody can ski over one. It
+changes only `rock.bin`, and doing it twice does no harm. `test/spur.test.js` skis the way from the summit to the base camp. Run it after the area has been made again.
 
 ## An icefall
 
@@ -344,6 +369,11 @@ those of a chunk but without any edge.
 - The first map is the area at 16 m. Its samples stand on the samples of the chunks. Named peaks keep their real height.
 - The second is the area and some kilometres of land round it at 64 m. Its cover outside the area is only a guess from how high and how
   steep the land is.
+
+## `fine.bin`
+
+It is there for a famous mountain. One zlib stream with one map, written like those of `far.bin`, but it begins with the number 0x454e4946. In place of the cover there are three numbers from 0 to 15 for
+each height, one byte each: how much rock shows there, how warm its colour is and how light. The game fetches it when it draws far mountains in detail, so not on a phone.
 
 ## `area.json`
 
@@ -488,7 +518,7 @@ which of them are worth a look, or what they look like, so read about each one b
   are bare: contains modified Copernicus Sentinel data 2022 and 2025.
 - Where a wood is that the canopy maps miss: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
   WorldCover consortium, CC BY 4.0, and modified Copernicus Sentinel data 2023 to 2025.
-- Where rock is bare on Everest and K2: contains modified Copernicus Sentinel data 2022 to 2024.
+- Where rock is bare on the famous mountains, and its colours: contains modified Copernicus Sentinel data 2019 to 2025.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
 

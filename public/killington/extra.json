@@ -1,0 +1,395 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -613,
+   "z": 423
+  },
+  {
+   "kind": "deer",
+   "x": 1268,
+   "z": 657
+  },
+  {
+   "kind": "deer",
+   "x": -836,
+   "z": 1653
+  },
+  {
+   "kind": "deer",
+   "x": 1362,
+   "z": 3240
+  },
+  {
+   "kind": "deer",
+   "x": 1304,
+   "z": 1921
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Solitude",
+    "x": -270,
+    "z": 3622
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Great Eastern",
+    "x": 3538,
+    "z": 1577
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Easy Street",
+    "x": -752,
+    "z": 103
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood near Bear Mountain",
+    "x": -132,
+    "z": 2378
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside High Road",
+    "x": -26,
+    "z": 1533
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Bear Trax",
+    "x": -952,
+    "z": 2377
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Northbrook Crossover",
+    "x": 1432,
+    "z": 1739
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Idler",
+    "x": -63,
+    "z": 825
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside The Jug - Lower",
+    "x": -457,
+    "z": 2834
+   }
+  ],
+  "without": [
+   "-@-3309,-2544",
+   "-@-3910,-3303",
+   "-@-3959,-2614",
+   "A Slope Cutoff@-3067,-3274",
+   "A Slope@-3077,-3291",
+   "A Slope@-3154,-3457",
+   "Ace of Clubs@-3928,-3248",
+   "B Slope Cutoff@-3063,-3266",
+   "B Slope@-3071,-3280",
+   "Birch Glades@-3033,-1815",
+   "Birch Woods@-3101,-1858",
+   "Bonanza 1@-3830,-3687",
+   "Bonanza 2@-3834,-3692",
+   "Bronco@-3923,-2626",
+   "Bushwhacker@-3077,-3291",
+   "C Slope@-3061,-2981",
+   "Charlie's Highway@-3249,-2560",
+   "Charlie's Highway@-3486,-2556",
+   "Easy Street@-2796,-1839",
+   "Exhibition@-3362,-3534",
+   "Expressway@-3630,-2330",
+   "Fool's Gold@-3650,-2324",
+   "Forty Niner@-2786,-1736",
+   "Forty Niner@-2809,-1408",
+   "Forty Niner@-2811,-1375",
+   "Forty Niner@-2835,-1367",
+   "Forty Niner@-2897,-1336",
+   "GLM@-3710,-3649",
+   "GLM@-3834,-3692",
+   "Gold Rush@-3473,-2860",
+   "Gold Rush@-3478,-2948",
+   "Gold Rush@-3569,-2350",
+   "Home Run@-3263,-3292",
+   "Lasso@-3747,-2529",
+   "Lift Line@-3893,-3273",
+   "Lower Giant Killer@-3227,-1818",
+   "Lower K.A.@-3249,-2560",
+   "Lower Pike@-3408,-3127",
+   "Lower Sunset 71@-2848,-1869",
+   "Mid Pike@-3078,-1943",
+   "Middle K.A.@-2970,-1926",
+   "Middle K.A.@-3115,-2364",
+   "Outpost Run@-3647,-2932",
+   "Panhandler@-3629,-2619",
+   "Peekaboo@-3463,-3350",
+   "Pipeline@-3959,-2614",
+   "Poma Loop@-3057,-1867",
+   "Prospector@-3650,-2324",
+   "Sidewinder@-3977,-2626",
+   "Stampede@-3802,-2551",
+   "Summit Glades East@-2820,-2292",
+   "Summit Glades West@-2820,-2292",
+   "Summit Glades@-2720,-1478",
+   "Summit Glades@-2737,-1443",
+   "Summit Glades@-2761,-2112",
+   "Sundowner@-3928,-3248",
+   "Sunset Schuss@-2930,-2245",
+   "Swinger@-3367,-2935",
+   "Swinger@-3494,-2949",
+   "That A Way@-3935,-2620",
+   "The Draw@-3823,-3176",
+   "The Draw@-3845,-3270",
+   "Triple Slope@-3928,-3248",
+   "Upper Giant Killer@-2899,-1372",
+   "Upper Giant Killer@-2930,-1333",
+   "Upper Giant Killer@-2935,-1311",
+   "Upper K.A.@-2897,-1336",
+   "Upper Pike@-2897,-1336",
+   "Upper Sunset 71@-2804,-1436",
+   "Wrangler@-3861,-2591",
+   "lift:-3390:-3100",
+   "lift:-3460:-3810",
+   "lift:-3600:-3660",
+   "lift:-3650:-2340",
+   "lift:-3670:-3640",
+   "lift:-3920:-3250",
+   "start:-2900:-1340",
+   "start:-3080:-3290"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Killington Peak"
+   },
+   "draw": "eiger",
+   "text": "Killington Peak"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Pico Peak"
+   },
+   "draw": "schilthorn",
+   "text": "Pico Peak"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Little Killington"
+   },
+   "draw": "wetterhorn",
+   "text": "Little Killington"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Bear Mountain"
+   },
+   "draw": "tschuggen",
+   "text": "Bear Mountain"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Skye Peak"
+   },
+   "draw": "silver",
+   "text": "Skye Peak"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Killington Peak",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Killington Peak in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Killington Village at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Killington Village",
+   "x": 1140,
+   "z": 121,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Killington Peak",
+   "name": "Killington Peak",
+   "tall": 400
+  },
+  {
+   "id": "Pico Peak",
+   "name": "Pico Peak",
+   "tall": 400
+  },
+  {
+   "id": "Little Killington",
+   "name": "Little Killington",
+   "tall": 400
+  },
+  {
+   "id": "Bear Mountain",
+   "name": "Bear Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Skye Peak",
+   "name": "Skye Peak",
+   "tall": 400
+  }
+ ]
+}

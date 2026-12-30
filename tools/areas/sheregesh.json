@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Sheregesh",
+  "where": "Kemerovo Oblast, Russia",
+  "globe": [
+   87.93,
+   52.98
+  ],
+  "west": -4096,
+  "north": -4096,
+  "model": { "x": -4096, "z": -4096, "size": 8192 },
+  "summit": "mustag",
+  "peaks": [
+   { "name": "Mustag South", "x": 1078, "z": -3546 },
+   { "name": "Kurgan", "x": -652, "z": -2936 },
+   { "name": "Bolshaya Polyana", "x": -570, "z": -1146 },
+   { "name": "Zelyonaya Mountain", "x": 694, "z": 372 },
+   { "name": "Utuya", "x": -3712, "z": 572 }
+  ],
+  "starts": [
+   { "id": "mustag", "name": "Mustag", "x": 760, "z": -2742, "yaw": 2.29 },
+   { "id": "asyr", "name": "Asyr", "x": -3273, "z": 2782, "yaw": 1.14 },
+   { "id": "zelyonaya-mountain", "name": "Zelyonaya Mountain", "x": 594, "z": 487, "yaw": -0.82 },
+   { "id": "khlebnitsa", "name": "Khlebnitsa", "x": 863, "z": -1622, "yaw": 1.66 },
+   { "id": "vostok", "name": "Vostok", "x": 1435, "z": -2658, "yaw": 1.54 },
+   { "id": "uchebnaya", "name": "Uchebnaya", "x": 1667, "z": 39, "yaw": 1.42 },
+   { "id": "bulochka", "name": "Bulochka", "x": 1637, "z": -1224, "yaw": 1.73 },
+   { "id": "sheregesh-base", "name": "Sheregesh base", "x": -2225, "z": 2653, "yaw": 1.95 },
+   { "id": "utuya-base", "name": "Utuya base", "x": 3127, "z": 319, "yaw": 1.74 },
+   { "id": "vostok-base", "name": "Vostok base", "x": 2799, "z": -1135, "yaw": 0.92 }
+  ]
+ },
+ "known": { "name": "Zelyonaya Mountain", "height": 1275 }
+}

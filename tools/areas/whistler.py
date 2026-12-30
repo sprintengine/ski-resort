@@ -4,7 +4,7 @@ grid, source, canopy = 'utm10', 'overture', 'EPSG:32610'
 # From Creekside to the Blackcomb Glacier, and from the villages to the Flute Bowl.
 middle = 504897, 5547491
 columns, rows = 20, 20
-rim = 6400, 6400, 6400, 6400
+rim = 6400, 6400, 6400, 9472
 tree_line, ice = 1900, 2050
 
 # Its towers are 65 m tall, and nothing stands in the valley between them.

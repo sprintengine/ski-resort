@@ -99,6 +99,9 @@ export const LANDMARKS = {
     { id: 'shrine-icefall-flags', kind: 'flags', x: -700.7, z: -352.0, n: 4, h: 2.4 },
     { id: 'shrine-ridge', kind: 'shrine', x: 4506, z: -816, yaw: -2.1 },
     { id: 'shrine-ridge-flags', kind: 'flags', x: 4501.7, z: -811.6, n: 4, h: 2.4 },
+    // Beside the ridge lies what climbers left there in 1953, and whoever goes looking in the quiet north-west finds something else.
+    { id: 'old-bottles', kind: 'bottles', x: 4441, z: 116, yaw: 0.7 },
+    { id: 'footprints', kind: 'prints', x: -4260, z: -5480, yaw: 0.6 },
     { id: 'shrine-base', kind: 'shrine', x: -2448, z: -2243, yaw: 3.13 },
     { id: 'shrine-base-flags', kind: 'flags', x: -2454.0, z: -2244.6, n: 4, h: 2.4 },
     // Bishop Rock is 39 m below the summit. The highest weather station in the world has stood there since 2022.
@@ -120,6 +123,28 @@ export const LANDMARKS = {
     { id: 'broad-camp', kind: 'tents', x: -458, z: 3696, n: 7, mess: 1 },
     { id: 'advanced-camp', kind: 'tents', x: 543, z: -545, n: 5 },
     { id: 'shoulder-camp', kind: 'tents', x: -697, z: -2673, n: 3 },
+    // The camp of 1902 stood on the glacier below the north-east ridge, and nobody knows the place to the metre.
+    { id: 'old-camp', kind: 'canvas', x: 2060, z: -3720, yaw: 2.2 },
+    { id: 'summit-flags', kind: 'flags', x: -1722, z: -3282, n: 4, h: 1.5 },
+    { id: 'summit', kind: 'summit', says: 'k2-top', x: -1726, z: -3284, yaw: -0.96 },
+    {
+      ...{ id: 'summit-post', kind: 'guide', x: -1722, z: -3297 },
+      arms: [
+        { says: 'k2-down', tone: 'way', to: [-1655, -3329] },
+        { says: 'k2-north', tone: 'far', to: [-1680, -3409] },
+        { says: 'broad-peak', to: [3142, 4170] },
+        { says: 'gasherbrum', to: [14800, 14200] },
+        { says: 'masherbrum', to: [-20500, 23400] },
+        { says: 'nanga-parbat', to: [-175000, 68000] },
+      ],
+    },
+    // The way down as the climbers go, wherever another one leaves it.
+    { id: 'shoulder-post', kind: 'guide', x: -742, z: -2636, arms: [{ says: 'k2-abruzzi', tone: 'way', to: [-649, -2618] }, { says: 'k2-cesen', tone: 'far', to: [-740, -2560] }, { says: 'k2-summit', tone: 'far', to: [-818, -2671] }] },
+    { id: 'advanced-post', kind: 'guide', x: 515, z: -525, arms: [{ says: 'k2-base', tone: 'way', to: [448, -367] }, { says: 'k2-spur', tone: 'far', to: [394, -545] }] },
+    { id: 'base-post', kind: 'guide', x: -1335, z: 2075, arms: [{ says: 'k2-base', tone: 'way', to: [-1350, 2152] }, { says: 'k2-spur', tone: 'far', to: [-1194, 1904] }] },
+    { id: 'camp-1', kind: 'tents', x: -48, z: -1392, n: 3 },
+    { id: 'camp-2', kind: 'tents', x: -160, z: -2127, n: 3 },
+    { id: 'camp-3', kind: 'tents', x: -293, z: -2624, n: 4 },
   ],
 }
 // What the file of a mountain says about its own, see local.js.
@@ -194,6 +219,12 @@ const SOLID = {
   tents: (m, ground) => camp(m).map(({ u, v, r, h }) => part(u, v, r * 1.6, r * 1.6, ground(m.x + u, m.z + v) - ground(m.x, m.z) + h * 0.8)),
   boulder: () => [part(0, 0, 4.4, 2.4, 2.3)],
   plates: () => [part(0, 0, 2.6, 2.6, 1.2), part(0, 0, 1.4, 1.4, 2.4)],
+  iron: () => [part(0, 0, 0.6, 0.6, 3.2)],
+  rope: () => [part(0, 0, 1.7, 0.6, 2.1)],
+  prints: () => [part(0, 0, 0.3, 0.3, 1.4)],
+  bottles: () => [part(0, 0, 0.9, 0.7, 0.5)],
+  canvas: () => [part(-1.7, 0, 2.2, 2.8, 1.5), part(1.8, 0.5, 2.2, 2.8, 1.5)],
+  hotel: ({ wings }) => wings.map(([x, z, u, v, wide, high]) => part((x + u) / 2, (z + v) / 2, wide, wide, high)),
   falls: () => [],
   stile: () => [],
 }

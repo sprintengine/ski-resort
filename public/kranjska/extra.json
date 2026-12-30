@@ -1,0 +1,335 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": 2458,
+   "z": 3178
+  },
+  {
+   "kind": "chamois",
+   "x": 1458,
+   "z": 2717
+  },
+  {
+   "kind": "ibex",
+   "x": -816,
+   "z": -1368
+  },
+  {
+   "kind": "chamois",
+   "x": -2815,
+   "z": -2095
+  },
+  {
+   "kind": "deer",
+   "x": -1282,
+   "z": -2486
+  },
+  {
+   "kind": "ibex",
+   "x": -319,
+   "z": 2747
+  },
+  {
+   "kind": "chamois",
+   "x": -2878,
+   "z": 2787
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Talabfahrt",
+    "x": -1616,
+    "z": -2214
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Slowenienabfahrt",
+    "x": -1613,
+    "z": -1594
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Stole",
+    "x": -2508,
+    "z": -1862
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Poligon",
+    "x": 949,
+    "z": 2455
+   }
+  ],
+  "without": [
+   "-@-1177,-1566",
+   "-@-1201,-1454",
+   "-@-1207,3093",
+   "-@-1249,3099",
+   "-@-1339,-1662",
+   "-@-1373,-1667",
+   "-@-1396,-1723",
+   "-@-1684,-1681",
+   "-@-2247,-1651",
+   "-@-2279,-3647",
+   "-@-2291,-3323",
+   "-@-2313,-1755",
+   "-@-2772,2853",
+   "1 Talabfahrt@-1327,-1769",
+   "1b Talabfahrt@-1331,-1801",
+   "1b@-1902,-3219",
+   "1c Talabfahrt@-1442,-3075",
+   "2@-841,-1219",
+   "3@-841,-1219",
+   "7@-2256,-1638",
+   "8 Stole@-2319,-1751",
+   "8b Stole@-2313,-1755",
+   "Slowenienabfahrt@-1373,-1667",
+   "lift:-1080:-1540",
+   "lift:-1200:-1460",
+   "lift:-1210:3090",
+   "lift:-1360:-1670",
+   "lift:-1400:2960",
+   "lift:-1690:-1660",
+   "lift:-1720:-1700",
+   "lift:-1750:3340",
+   "lift:-2170:3410",
+   "lift:-2210:-3680",
+   "lift:-2290:-3290",
+   "lift:-2350:-3700",
+   "lift:-2870:1820",
+   "lift:-2910:-2290",
+   "s1",
+   "s2",
+   "s3",
+   "start:-1330:-1820",
+   "start:-2250:-3680",
+   "start:-2280:-1720",
+   "start:-2790:2850",
+   "start:-800:-1190"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Ciprnik"
+   },
+   "draw": "eiger",
+   "text": "Ciprnik"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Steinberg"
+   },
+   "draw": "schilthorn",
+   "text": "Steinberg"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Visoka Bavha"
+   },
+   "draw": "wetterhorn",
+   "text": "Visoka Bavha"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Vitranc"
+   },
+   "draw": "tschuggen",
+   "text": "Vitranc"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Monte Larice"
+   },
+   "draw": "silver",
+   "text": "Monte Larice"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Ciprnik",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Ciprnik in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Podkoren at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Podkoren",
+   "x": 905,
+   "z": 1694,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Ciprnik",
+   "name": "Ciprnik",
+   "tall": 400
+  },
+  {
+   "id": "Steinberg",
+   "name": "Steinberg",
+   "tall": 400
+  },
+  {
+   "id": "Visoka Bavha",
+   "name": "Visoka Bavha",
+   "tall": 400
+  },
+  {
+   "id": "Vitranc",
+   "name": "Vitranc",
+   "tall": 400
+  },
+  {
+   "id": "Monte Larice",
+   "name": "Monte Larice",
+   "tall": 400
+  }
+ ]
+}

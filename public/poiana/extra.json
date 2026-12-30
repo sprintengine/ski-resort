@@ -1,0 +1,297 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -209,
+   "z": 251
+  },
+  {
+   "kind": "deer",
+   "x": -510,
+   "z": -680
+  },
+  {
+   "kind": "deer",
+   "x": 219,
+   "z": 1202
+  },
+  {
+   "kind": "deer",
+   "x": 237,
+   "z": -1198
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Drumul Roșu",
+    "x": 37,
+    "z": 316
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Lupului",
+    "x": -691,
+    "z": -61
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Sulinar",
+    "x": 596,
+    "z": 1239
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Bradul",
+    "x": 126,
+    "z": -1016
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Stadion",
+    "x": -382,
+    "z": -788
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Postăvaru"
+   },
+   "draw": "eiger",
+   "text": "Postăvaru"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Vârful Cristianul Mare"
+   },
+   "draw": "schilthorn",
+   "text": "Vârful Cristianul Mare"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Crucurul Mare"
+   },
+   "draw": "wetterhorn",
+   "text": "Crucurul Mare"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Varna"
+   },
+   "draw": "tschuggen",
+   "text": "Varna"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Pisiac"
+   },
+   "draw": "silver",
+   "text": "Pisiac"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Postăvaru",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Postăvaru in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Poiana Brașov at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Poiana Brașov",
+   "x": 113,
+   "z": -1737,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Postăvaru",
+   "name": "Postăvaru",
+   "tall": 400
+  },
+  {
+   "id": "Vârful Cristianul Mare",
+   "name": "Vârful Cristianul Mare",
+   "tall": 400
+  },
+  {
+   "id": "Crucurul Mare",
+   "name": "Crucurul Mare",
+   "tall": 400
+  },
+  {
+   "id": "Varna",
+   "name": "Varna",
+   "tall": 400
+  },
+  {
+   "id": "Pisiac",
+   "name": "Pisiac",
+   "tall": 400
+  }
+ ]
+}

@@ -39,10 +39,10 @@ const known = new Map(),
 // The mountains can be chosen without their numbers as well. `facts` has a line for each of them, and `more` all about the starts of one.
 export const facts = () => read('facts.json')
 export const more = (id) => read(`facts/${id}.json`)
-// Everything that is said of a mountain under its name.
-export function titles(a, f) {
+// Everything that is said of a mountain under its name. `part` is how much of it has been explored, from 0 to 1, if somebody has been there.
+export function titles(a, f, part) {
   const kinds = ['runs', a.wild ? 'heli' : 'lift', 'pin']
-  const head = [make('b', { textContent: a.name }), ...(a.where ? [make('em', { textContent: a.where })] : [])]
+  const head = [make('b', { textContent: a.name }), ...(a.where ? [make('em', { textContent: a.where })] : []), ...(part === undefined ? [] : [make('em', { className: 'explored', textContent: mode.explored(part) })])]
   if (!f) return head
   const bar = make(
     'i',
@@ -90,7 +90,7 @@ export async function picker(el, { id: only, back, go }) {
     stand: () => el.append(card, away),
     begin,
     away,
-    title: (id) => titles(AREAS.find((a) => a.id === id), about[id]),
+    title: (id) => titles(AREAS.find((a) => a.id === id), about[id], mode.total().each[id]),
     // The place to start that has been chosen on the mountain `id`, or nothing.
     show: (id, start, last) => show({ id, start, last }),
     // While the game loads. The answer moves the bar, to a part from 0 to 1.

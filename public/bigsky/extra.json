@@ -1,0 +1,331 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 3492,
+   "z": -1343
+  },
+  {
+   "kind": "deer",
+   "x": -2280,
+   "z": -5060
+  },
+  {
+   "kind": "deer",
+   "x": 2155,
+   "z": -685
+  },
+  {
+   "kind": "deer",
+   "x": -1416,
+   "z": 91
+  },
+  {
+   "kind": "deer",
+   "x": -1627,
+   "z": 3649
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Under the Rainbow",
+    "x": -1634,
+    "z": 1960
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Drover",
+    "x": -880,
+    "z": -4094
+   },
+   {
+    "id": "s3",
+    "name": "The quiet shelf beside Rainbow Road",
+    "x": -1024,
+    "z": -738
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Spotted Elk",
+    "x": 1136,
+    "z": -1662
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Homeward Bound",
+    "x": 1776,
+    "z": 373
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside K1 Return",
+    "x": 2560,
+    "z": 423
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Wide Receiver",
+    "x": -1881,
+    "z": 3709
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Lobo",
+    "x": -711,
+    "z": -1233
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Silver Tip 5",
+    "x": -1834,
+    "z": 6040
+   }
+  ],
+  "without": [
+   "Parachute@-2038,-2209",
+   "lift:-1330:-6320",
+   "lift:2720:1630",
+   "lift:3100:1830"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Lone Mountain"
+   },
+   "draw": "eiger",
+   "text": "Lone Mountain"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Castle Rock"
+   },
+   "draw": "schilthorn",
+   "text": "Castle Rock"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Mount Chipperfield"
+   },
+   "draw": "wetterhorn",
+   "text": "Mount Chipperfield"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Pioneer Mountain"
+   },
+   "draw": "tschuggen",
+   "text": "Pioneer Mountain"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Eglise Rock"
+   },
+   "draw": "silver",
+   "text": "Eglise Rock"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Lone Mountain",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Lone Mountain in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Big Sky Mountain Village at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Big Sky Mountain Village",
+   "x": 1306,
+   "z": -2284,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Lone Mountain",
+   "name": "Lone Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Castle Rock",
+   "name": "Castle Rock",
+   "tall": 400
+  },
+  {
+   "id": "Mount Chipperfield",
+   "name": "Mount Chipperfield",
+   "tall": 400
+  },
+  {
+   "id": "Pioneer Mountain",
+   "name": "Pioneer Mountain",
+   "tall": 400
+  },
+  {
+   "id": "Eglise Rock",
+   "name": "Eglise Rock",
+   "tall": 400
+  }
+ ]
+}

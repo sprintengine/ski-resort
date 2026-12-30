@@ -1,0 +1,260 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 2009,
+   "z": 1012
+  },
+  {
+   "kind": "deer",
+   "x": -2023,
+   "z": -771
+  },
+  {
+   "kind": "deer",
+   "x": -1293,
+   "z": 438
+  },
+  {
+   "kind": "deer",
+   "x": 1467,
+   "z": -1140
+  },
+  {
+   "kind": "deer",
+   "x": -478,
+   "z": -121
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside Transport",
+    "x": -2051,
+    "z": -394
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Ekspert'n",
+    "x": 36,
+    "z": -587
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Vihammerskogen",
+    "x": 286,
+    "z": -1705
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Fun Ride",
+    "x": -1335,
+    "z": -880
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Trysilfjellet"
+   },
+   "draw": "eiger",
+   "text": "Trysilfjellet"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Nordre Kanken"
+   },
+   "draw": "schilthorn",
+   "text": "Nordre Kanken"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Bygderkanken"
+   },
+   "draw": "wetterhorn",
+   "text": "Bygderkanken"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Trysilfjellet",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Trysilfjellet in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Trysil at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Trysil",
+   "x": -2105,
+   "z": -1065,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Trysilfjellet",
+   "name": "Trysilfjellet",
+   "tall": 400
+  },
+  {
+   "id": "Nordre Kanken",
+   "name": "Nordre Kanken",
+   "tall": 400
+  },
+  {
+   "id": "Bygderkanken",
+   "name": "Bygderkanken",
+   "tall": 400
+  }
+ ]
+}

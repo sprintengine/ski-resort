@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { area, AREAS, choose } from '../public/areas.js'
 import { carve, hit, lay, LAYOUT } from '../public/carve.js'
-import { framing, hand } from '../public/model.js'
+import { framing, hand, northward } from '../public/model.js'
 
 const SHOWN = AREAS.filter((a) => !a.hidden),
   maps = SHOWN.map(({ id }) => JSON.parse(readFileSync(new URL(`../public/relief/${id}.json`, import.meta.url))))
@@ -112,4 +112,15 @@ test('turning the model leaves all of it on the screen, from a camera that does 
       least = Math.min(least, far * screen.side - Math.abs(x * c - z * s), far * screen.above - over, far * screen.below + over)
     }
   assert.ok(least > -1e-9 && least < 0.01, `${least}`)
+})
+test('the needle of the compass points where north is on the screen, also on a mountain that has the south at its back', () => {
+  const near = (a, b) => assert.ok(Math.abs(Math.sin((a - b) / 2)) < 1e-9, `${a} is not ${b}`)
+  for (const up of [0.3, 0.5, 0.88]) {
+    near(northward(0, up, false), 0)
+    near(northward(0, up, true), Math.PI)
+    near(northward(Math.PI, up, true), 0)
+    // From the east you look west, so north is on the right.
+    near(northward(Math.PI / 2, up, false), Math.PI / 2)
+    near(northward(Math.PI / 2, up, true), -Math.PI / 2)
+  }
 })
