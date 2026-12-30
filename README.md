@@ -4,7 +4,7 @@ A mountain made of brush strokes, and a day to ski it with your friends.
 
 First you choose a mountain on a painted globe, where gold shimmers over every place that you can ski. Press the Alps to come near to them, and
 then one of the places there. Drag to turn the globe, because Whistler is on the other side, and zoom with the wheel, two fingers or + and -.
-**Helicopter mountains** at the top shows the ones without lifts in place of the resorts, in the blue of a glacier.
+A few mountains have no lifts, such as Everest. They are among the others, and a helicopter takes you up.
 **All places** is a list of them, for whoever knows the name.
 Fresh Paint Mountain is on no map, so it has an island in the Atlantic. Press a mountain and you come down to it, with the names of the places
 where a day can begin. The runs that you can ski to from the chosen place light up in their colours. Press it again, or **Ski from
