@@ -7,7 +7,7 @@ import { drawn as glyph } from './glyphs.js'
 import { pad } from './pads.js'
 import { picker, lastTime, remember } from './picker.js'
 import { towards } from './places.js'
-import { relief } from './relief.js'
+import { relief, sample } from './relief.js'
 import { free, kept } from './mode.js'
 import { sheet } from './sheet.js'
 import { landOf } from './explore.js'
@@ -114,6 +114,48 @@ export function beside({ x, y, w, h }, taken, screen, was = 0) {
   return all.reduce((m, o) => (cost(o) < cost(m) ? o : m))
 }
 
+// Has a worker make the shape of a mountain, see carve.js.
+function shaping(what) {
+  const carver = new Worker(new URL('./carve.js', import.meta.url), { type: 'module' })
+  return new Promise((done, failed) => {
+    carver.onmessage = ({ data }) => (data.failed ? failed(new Error(data.failed)) : done(data))
+    carver.onerror = (e) => failed(new Error(e.message || 'The model did not load'))
+    carver.postMessage(what)
+  }).finally(() => carver.terminate())
+}
+const painter = (canvas) => new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+// What the map of the mountain `id` needs, made before anybody asks for it and kept for the next time: the shape of the land, and a canvas
+// whose card has the shaders. Beside a famous mountain the card has big shaders of the game to make just after the start, and a map
+// that came to it after those would stay empty until they were done.
+export function keep(id) {
+  const make = () => {
+    const canvas = document.createElement('canvas'),
+      gl = painter(canvas),
+      { scene } = sample() // it is never let go of, or its shaders would go as well
+    gl.setSize(1, 1, false)
+    gl.compileAsync(scene, new THREE.PerspectiveCamera()).catch(() => {})
+    return { canvas, gl }
+  }
+  let card = make(),
+    last = null // the shape for a wide screen or for a tall one, whichever was asked for last
+  const kept = {
+    // A card can be taken away from a canvas that nobody looks at.
+    get card() {
+      if (card.gl.getContext().isContextLost()) card = make()
+      return card
+    },
+    shape(tall) {
+      if (last?.tall !== tall) {
+        const mine = (last = { tall, made: shaping({ id, tall, lights: false }) })
+        mine.made.catch(() => last === mine && (last = null)) // so that the next one tries again
+      }
+      return last.made
+    },
+  }
+  kept.shape(innerWidth < innerHeight)
+  return kept
+}
+
 // `el` gets a button for each place where you can start, with its name beside it, and pressing one that is chosen flies there. `pick` says
 // which mountain it is, as `id`, and has the `gl` that draws the globe as well, and `text`, which may be a promise of its relief file. `pick.back()` goes back to that, and
 // `pick.picked(where)` hears what has been chosen. With `map` in its place it is a map of the
@@ -121,18 +163,12 @@ export function beside({ x, y, w, h }, taken, screen, was = 0) {
 // `map.sheet` is the paper of explorer mode, see sheet.js, and `map.marks()` lists what is drawn on it with a pencil, as { x, z, kind, name }.
 // Once one of them is chosen `map.chosen(place)` hears of it, and `map.go(place)` when it is chosen a second time. `map.others()` are the
 // friends to show. With `map.drop(x, z)` there is a helicopter on it that can be put down anywhere: that says what the place is called there, in
-// the same form as those in `map.places`, or nothing where nobody can go. `map.begin` is where it stands first.
+// the same form as those in `map.places`, or nothing where nobody can go. `map.begin` is where it stands first. `map.gl` and `map.shape` are what
+// `keep` has made for it, with the canvas in `el` already, and `map.over()` is whether the map was closed, so that it leaves that canvas to the next one.
 export async function model(el, map, pick) {
   const upright = () => (el.clientWidth || innerWidth) < (el.clientHeight || innerHeight)
   const text = await pick?.text // the shape of the land, if the globe has fetched it already
-  const shape = (tall) => {
-    const carver = new Worker(new URL('./carve.js', import.meta.url), { type: 'module' })
-    return new Promise((done, failed) => {
-      carver.onmessage = ({ data }) => (data.failed ? failed(new Error(data.failed)) : done(data))
-      carver.onerror = (e) => failed(new Error(e.message || 'The model did not load'))
-      carver.postMessage({ id: map?.only || pick.id, tall, lights: !map, text })
-    }).finally(() => carver.terminate())
-  }
+  const shape = map?.shape || ((tall) => shaping({ id: map?.only || pick.id, tall, lights: !map, text }))
   // `pick.rest()` is waited for before each piece of work, so that nothing is done while the globe is on its way here.
   const shaped = await shape(upright())
   await pick?.rest()
@@ -157,7 +193,7 @@ export async function model(el, map, pick) {
   cover()
   for (const b of blocks) b.light.blank.value = blank(b.id) ? 1 : 0
   el.classList.toggle('close', !map)
-  const gl = pick?.gl || new THREE.WebGLRenderer({ canvas: el.querySelector('canvas'), antialias: true, powerPreference: 'high-performance' }),
+  const gl = pick?.gl || map.gl || painter(el.querySelector('canvas')),
     cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 40),
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     view = { yaw: 0, up: 0, spin: 0, tip: 0 },
@@ -975,7 +1011,7 @@ export async function model(el, map, pick) {
   await gl.compileAsync(made.scene, cam)
   if (pick) await made.feed(gl, cam, pick.rest)
   const draw = () => gl.render(made.scene, cam)
-  if (map) draw()
+  if (map && !map.over?.()) draw()
   return {
     wake,
     draw,
@@ -1044,6 +1080,7 @@ export async function model(el, map, pick) {
       made.free()
       for (const s of sheets.values()) if (s !== map?.sheet) s.free()
       if (!map) return // the globe has it
+      if (map.gl) return void (el.contains(gl.domElement) && gl.setSize(1, 1, false)) // a small one takes no room on the card
       gl.dispose()
       gl.forceContextLoss()
     },

@@ -556,6 +556,7 @@ export const MAP = {
   backFallen: 'Back',
   records: 'Records',
   mountain: 'Choose another mountain',
+  coming: 'Unfolding the map…',
   // The two places on the first mountain. Keep "The" in front of them.
   top: 'The top',
   lift: 'The lift',
