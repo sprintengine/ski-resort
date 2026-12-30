@@ -1,0 +1,340 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": -4505,
+   "z": 1819
+  },
+  {
+   "kind": "chamois",
+   "x": -1059,
+   "z": -168
+  },
+  {
+   "kind": "ibex",
+   "x": -3114,
+   "z": 3797
+  },
+  {
+   "kind": "chamois",
+   "x": 1997,
+   "z": 2186
+  },
+  {
+   "kind": "deer",
+   "x": -2445,
+   "z": -1903
+  },
+  {
+   "kind": "ibex",
+   "x": -1187,
+   "z": 1425
+  },
+  {
+   "kind": "chamois",
+   "x": -3538,
+   "z": -4479
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf beside 14a",
+    "x": -829,
+    "z": -310
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Ravaisch",
+    "x": 1670,
+    "z": 2377
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Alp Trida-Samnaun Laret",
+    "x": 3839,
+    "z": -777
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside 40b",
+    "x": -4273,
+    "z": 582
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside 14b",
+    "x": -1182,
+    "z": 523
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Idalp - Mittelstation",
+    "x": -2479,
+    "z": -2636
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside 40c",
+    "x": -4274,
+    "z": 1821
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside 68b",
+    "x": 2987,
+    "z": -1482
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Idalp - Nachtweide",
+    "x": -2036,
+    "z": -1410
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Piz Rots"
+   },
+   "draw": "eiger",
+   "text": "Piz Rots"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Piz Vadret"
+   },
+   "draw": "schilthorn",
+   "text": "Piz Vadret"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Bürkelkopf"
+   },
+   "draw": "wetterhorn",
+   "text": "Bürkelkopf"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Flimspitze"
+   },
+   "draw": "tschuggen",
+   "text": "Flimspitze"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Piz Chamins"
+   },
+   "draw": "silver",
+   "text": "Piz Chamins"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Piz Rots",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Piz Rots in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Ischgl at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Ischgl",
+   "x": -3882,
+   "z": -4717,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Piz Rots",
+   "name": "Piz Rots",
+   "tall": 400
+  },
+  {
+   "id": "Piz Vadret",
+   "name": "Piz Vadret",
+   "tall": 400
+  },
+  {
+   "id": "Bürkelkopf",
+   "name": "Bürkelkopf",
+   "tall": 400
+  },
+  {
+   "id": "Flimspitze",
+   "name": "Flimspitze",
+   "tall": 400
+  },
+  {
+   "id": "Piz Chamins",
+   "name": "Piz Chamins",
+   "tall": 400
+  }
+ ]
+}

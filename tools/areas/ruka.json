@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Ruka",
+  "where": "Kuusamo, Finland",
+  "globe": [
+   29.15,
+   66.17
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "ruka",
+  "peaks": [
+   { "name": "Ruka", "x": -153, "z": 236 },
+   { "name": "Valtavaara", "x": 1583, "z": -2182 },
+   { "name": "Juhannuskallio", "x": 155, "z": 1191 }
+  ],
+  "starts": [
+   { "id": "ruka", "name": "Ruka", "x": -151, "z": 220, "yaw": 0.98 },
+   { "id": "masto", "name": "Masto", "x": 65, "z": 840, "yaw": 1.72 },
+   { "id": "pessarin-jyrkka", "name": "Pessarin jyrkkä", "x": -220, "z": -417, "yaw": 2.3 },
+   { "id": "ruka-base", "name": "Ruka base", "x": 770, "z": -135, "yaw": -1.15 }
+  ]
+ },
+ "known": { "name": "Valtavaara", "height": 487, "within": 6 }
+}

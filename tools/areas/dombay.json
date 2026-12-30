@@ -1,0 +1,27 @@
+{
+ "area": {
+  "name": "Dombay",
+  "where": "Karachay-Cherkessia, Russia",
+  "globe": [
+   41.68,
+   43.29
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144 },
+  "summit": "mussa-achitara",
+  "peaks": [
+   { "name": "Mussa-Achitara", "x": 2559, "z": 72 },
+   { "name": "Teatralny Peak", "x": -1425, "z": 2721 },
+   { "name": "Mussa-Achitara", "x": 1581, "z": -545 },
+   { "name": "Mussat-Cheri", "x": 865, "z": -1083 }
+  ],
+  "starts": [
+   { "id": "mussa-achitara", "name": "Mussa-Achitara", "x": 1641, "z": -209, "yaw": 0.48 },
+   { "id": "dombay", "name": "Dombay", "x": -446, "z": -209, "yaw": -2.05 },
+   { "id": "top-lift", "name": "Top lift", "x": -626, "z": 820, "yaw": -1.15 },
+   { "id": "nursery", "name": "Nursery", "x": -1657, "z": -182, "yaw": -1.89 }
+  ]
+ },
+ "known": { "name": "the top of the Mussa-Achitara Six lift", "height": 3012, "within": 15, "x": 1634.9, "z": -225.9 }
+}

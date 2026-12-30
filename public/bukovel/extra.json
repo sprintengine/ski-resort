@@ -1,0 +1,292 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 78,
+   "z": 60
+  },
+  {
+   "kind": "deer",
+   "x": -1187,
+   "z": -1811
+  },
+  {
+   "kind": "deer",
+   "x": 620,
+   "z": 2311
+  },
+  {
+   "kind": "deer",
+   "x": 2062,
+   "z": 1810
+  },
+  {
+   "kind": "deer",
+   "x": -777,
+   "z": -733
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside 1A",
+    "x": 1700,
+    "z": 1563
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside 16B",
+    "x": -1173,
+    "z": -1782
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside 2B",
+    "x": 698,
+    "z": 1256
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside 8B",
+    "x": -161,
+    "z": -759
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside 5C",
+    "x": -263,
+    "z": -116
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside 22C",
+    "x": 1423,
+    "z": -2187
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside 14A",
+    "x": 893,
+    "z": -1298
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside 1E",
+    "x": 1256,
+    "z": 1081
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside 5B",
+    "x": -828,
+    "z": -406
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Dovha"
+   },
+   "draw": "eiger",
+   "text": "Dovha"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Chorna Kleva"
+   },
+   "draw": "schilthorn",
+   "text": "Chorna Kleva"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Bukovel"
+   },
+   "draw": "wetterhorn",
+   "text": "Bukovel"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Preluka Vysoka"
+   },
+   "draw": "tschuggen",
+   "text": "Preluka Vysoka"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Dovha",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Dovha in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Bukovel at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Bukovel",
+   "x": 1101,
+   "z": 889,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Dovha",
+   "name": "Dovha",
+   "tall": 400
+  },
+  {
+   "id": "Chorna Kleva",
+   "name": "Chorna Kleva",
+   "tall": 400
+  },
+  {
+   "id": "Bukovel",
+   "name": "Bukovel",
+   "tall": 400
+  },
+  {
+   "id": "Preluka Vysoka",
+   "name": "Preluka Vysoka",
+   "tall": 400
+  }
+ ]
+}

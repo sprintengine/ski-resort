@@ -1,0 +1,32 @@
+{
+ "area": {
+  "name": "Sierra Nevada",
+  "where": "Granada, Spain",
+  "globe": [
+   -3.37,
+   37.05
+  ],
+  "west": -3072,
+  "north": -3584,
+  "model": { "x": -3072, "z": -3584, "size": 7168, "wide": 6144, "turned": true },
+  "summit": "laguna",
+  "peaks": [
+   { "name": "Pico del Veleta", "x": 2033, "z": 1892 },
+   { "name": "Cerro de los Machos", "x": 2761, "z": 1765 },
+   { "name": "Tajos de la Virgen", "x": 904, "z": 2941 },
+   { "name": "Tajos del Nevero Occidental", "x": -174, "z": 3340 },
+   { "name": "Mojón del Trigo", "x": 608, "z": -1970 }
+  ],
+  "starts": [
+   { "id": "laguna", "name": "Laguna", "x": 1782, "z": 2018, "yaw": -0.6 },
+   { "id": "parador", "name": "Parador", "x": -341, "z": -2325, "yaw": -0.2 },
+   { "id": "monachil", "name": "Monachil", "x": -437, "z": 617, "yaw": -2.64 },
+   { "id": "stadium", "name": "Stadium", "x": 1429, "z": 980, "yaw": -1.99 },
+   { "id": "virgen-de-las-nieves", "name": "Virgen de las Nieves", "x": 524, "z": -1161, "yaw": -1.71 },
+   { "id": "borreguiles", "name": "Borreguiles", "x": 54, "z": 120, "yaw": 2.59 },
+   { "id": "sierra-nevada-base", "name": "Sierra Nevada base", "x": -1519, "z": -1107, "yaw": -2.56 }
+  ]
+ },
+ "known": { "name": "Fraile de Capileira", "height": 3188, "within": 7 },
+ "treeless": true
+}

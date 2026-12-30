@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Rosa Khutor",
+  "where": "Krasnodar Krai, Russia",
+  "globe": [
+   40.33,
+   43.61
+  ],
+  "west": -5632,
+  "north": -6656,
+  "model": { "x": -5632, "z": -6656, "size": 13312, "wide": 11264, "turned": true },
+  "summit": "edelweiss",
+  "peaks": [
+   { "name": "Mount Kamenny Stolb", "x": 3173, "z": 4728 },
+   { "name": "Aibga 3", "x": -1742, "z": 2582 },
+   { "name": "Aibga 2", "x": -2413, "z": 2286 },
+   { "name": "Aibga 1", "x": -3298, "z": 1808 },
+   { "name": "Black Pyramid", "x": -2392, "z": 1391 }
+  ],
+  "starts": [
+   { "id": "edelweiss", "name": "Edelweiss", "x": 1685, "z": 3672, "yaw": -0.29 },
+   { "id": "top-lift", "name": "Top lift", "x": 4192, "z": -4060, "yaw": 2.37 },
+   { "id": "summit", "name": "Summit", "x": -3343, "z": 1094, "yaw": -1.2 },
+   { "id": "mount-kamenny-stolb", "name": "Mount Kamenny Stolb", "x": 3242, "z": 4870, "yaw": -0.79 },
+   { "id": "chalet", "name": "Chalet", "x": 1966, "z": 328, "yaw": 2.56 },
+   { "id": "tundra", "name": "Tundra", "x": 2082, "z": 4260, "yaw": -1.72 },
+   { "id": "black-pyramid", "name": "Black Pyramid", "x": -2344, "z": 1617, "yaw": -0.13 },
+   { "id": "rosa-khutor-base", "name": "Rosa Khutor base", "x": -182, "z": -887, "yaw": 2.81 },
+   { "id": "waterfall-of-polikar-base", "name": "Waterfall of Polikar base", "x": -2009, "z": -1194, "yaw": -3.12 },
+   { "id": "volchya-skala-base", "name": "Volchya Skala base", "x": 3193, "z": 983, "yaw": 2.27 }
+  ]
+ },
+ "known": { "name": "Rosa Peak", "height": 2320, "within": 15, "x": 1485.3, "z": 3429.8 }
+}

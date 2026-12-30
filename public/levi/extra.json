@@ -1,0 +1,254 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 624,
+   "z": 339
+  },
+  {
+   "kind": "deer",
+   "x": 106,
+   "z": -1021
+  },
+  {
+   "kind": "deer",
+   "x": -1321,
+   "z": -266
+  },
+  {
+   "kind": "deer",
+   "x": 1492,
+   "z": 713
+  },
+  {
+   "kind": "deer",
+   "x": -215,
+   "z": 833
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Siirtymäreitti",
+    "x": 98,
+    "z": -523
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside South Park",
+    "x": 53,
+    "z": 602
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Alpine Training Park",
+    "x": -904,
+    "z": -642
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Levi"
+   },
+   "draw": "eiger",
+   "text": "Levi"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Hossanvaara"
+   },
+   "draw": "schilthorn",
+   "text": "Hossanvaara"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Rakkavaarat"
+   },
+   "draw": "wetterhorn",
+   "text": "Rakkavaarat"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Levi",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Levi in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Levi at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Levi",
+   "x": 1490,
+   "z": -132,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Levi",
+   "name": "Levi",
+   "tall": 400
+  },
+  {
+   "id": "Hossanvaara",
+   "name": "Hossanvaara",
+   "tall": 400
+  },
+  {
+   "id": "Rakkavaarat",
+   "name": "Rakkavaarat",
+   "tall": 400
+  }
+ ]
+}

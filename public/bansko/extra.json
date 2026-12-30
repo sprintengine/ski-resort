@@ -1,0 +1,323 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -13,
+   "z": 2536
+  },
+  {
+   "kind": "deer",
+   "x": -482,
+   "z": 3584
+  },
+  {
+   "kind": "deer",
+   "x": 36,
+   "z": 1159
+  },
+  {
+   "kind": "deer",
+   "x": 918,
+   "z": -601
+  },
+  {
+   "kind": "deer",
+   "x": 1128,
+   "z": 490
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Shiligarnik 1",
+    "x": 200,
+    "z": 1850
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Plato 1",
+    "x": 14,
+    "z": 3493
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Ski Road 2",
+    "x": 738,
+    "z": 896
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Bansko Ski Road 1",
+    "x": 91,
+    "z": 1094
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Plato 2",
+    "x": -491,
+    "z": 3933
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Shiligarnik 2",
+    "x": 747,
+    "z": 2901
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Chalin Valog 1",
+    "x": 1353,
+    "z": -1430
+   },
+   {
+    "id": "s8",
+    "name": "The flat spot beside Dalgata Pista",
+    "x": -751,
+    "z": 1692
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Chalin Valog 2",
+    "x": 1908,
+    "z": -1018
+   }
+  ],
+  "without": [
+   "-@2436,-3685",
+   "lift:-2610:580",
+   "lift:-440:830",
+   "lift:2480:-3830",
+   "lift:2520:-3870",
+   "start:2470:-3770"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Todorka"
+   },
+   "draw": "eiger",
+   "text": "Todorka"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Tsarna mogila"
+   },
+   "draw": "schilthorn",
+   "text": "Tsarna mogila"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Duninoto Kuche"
+   },
+   "draw": "wetterhorn",
+   "text": "Duninoto Kuche"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Kotechkoto"
+   },
+   "draw": "tschuggen",
+   "text": "Kotechkoto"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Shiligarnika"
+   },
+   "draw": "silver",
+   "text": "Shiligarnika"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Todorka",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Todorka in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Bansko at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Bansko",
+   "x": 3101,
+   "z": -4501,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Todorka",
+   "name": "Todorka",
+   "tall": 400
+  },
+  {
+   "id": "Tsarna mogila",
+   "name": "Tsarna mogila",
+   "tall": 400
+  },
+  {
+   "id": "Duninoto Kuche",
+   "name": "Duninoto Kuche",
+   "tall": 400
+  },
+  {
+   "id": "Kotechkoto",
+   "name": "Kotechkoto",
+   "tall": 400
+  },
+  {
+   "id": "Shiligarnika",
+   "name": "Shiligarnika",
+   "tall": 400
+  }
+ ]
+}

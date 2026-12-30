@@ -1,0 +1,316 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 1267,
+   "z": -36
+  },
+  {
+   "kind": "deer",
+   "x": -516,
+   "z": -706
+  },
+  {
+   "kind": "deer",
+   "x": 702,
+   "z": 835
+  },
+  {
+   "kind": "deer",
+   "x": 1150,
+   "z": 2764
+  },
+  {
+   "kind": "deer",
+   "x": 1705,
+   "z": -954
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Pretekárska",
+    "x": 845,
+    "z": -394
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Turistická",
+    "x": 2018,
+    "z": -1663
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Zadné Dereše",
+    "x": 389,
+    "z": 1960
+   },
+   {
+    "id": "s4",
+    "name": "The open snow near Konský grúň",
+    "x": 1424,
+    "z": -107
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Vrcholová Chopok - Luková",
+    "x": 724,
+    "z": 715
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Slalomák",
+    "x": 866,
+    "z": -1697
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Chaletová",
+    "x": -228,
+    "z": -1355
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Májová Rovná Hoľa - Priehyba",
+    "x": 1199,
+    "z": -955
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Zjazdárska",
+    "x": 690,
+    "z": 3033
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Chopok"
+   },
+   "draw": "eiger",
+   "text": "Chopok"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Dereše"
+   },
+   "draw": "schilthorn",
+   "text": "Dereše"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Zadný dereš"
+   },
+   "draw": "wetterhorn",
+   "text": "Zadný dereš"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Zákľuky"
+   },
+   "draw": "tschuggen",
+   "text": "Zákľuky"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Poľana"
+   },
+   "draw": "silver",
+   "text": "Poľana"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Chopok",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Chopok in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Jasná at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Jasná",
+   "x": 2085,
+   "z": 3078,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Chopok",
+   "name": "Chopok",
+   "tall": 400
+  },
+  {
+   "id": "Dereše",
+   "name": "Dereše",
+   "tall": 400
+  },
+  {
+   "id": "Zadný dereš",
+   "name": "Zadný dereš",
+   "tall": 400
+  },
+  {
+   "id": "Zákľuky",
+   "name": "Zákľuky",
+   "tall": 400
+  },
+  {
+   "id": "Poľana",
+   "name": "Poľana",
+   "tall": 400
+  }
+ ]
+}

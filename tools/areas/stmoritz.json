@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "St. Moritz",
+  "where": "Graubünden, Switzerland",
+  "globe": [
+   9.82,
+   46.42
+  ],
+  "west": -4608,
+  "north": -7680,
+  "model": { "x": -4608, "z": -7680, "size": 15360, "wide": 9216, "turned": true },
+  "summit": "murtel-corvatsch",
+  "peaks": [
+   { "name": "Piz Corvatsch", "x": -126, "z": 7086 },
+   { "name": "Piz Güglia - Piz Julier", "x": -4537, "z": -2038 },
+   { "name": "Piz Surlej", "x": 1894, "z": 2095 },
+   { "name": "Piz Saluver", "x": -1846, "z": -6460 },
+   { "name": "Munt Arlas", "x": 1884, "z": 3196 }
+  ],
+  "starts": [
+   { "id": "murtel-corvatsch", "name": "Murtèl-Corvatsch", "x": 275, "z": 6048, "yaw": 1.68 },
+   { "id": "trais-fluors", "name": "Trais Fluors", "x": -270, "z": -6273, "yaw": -0.71 },
+   { "id": "piz-nair", "name": "Piz Nair", "x": -2450, "z": -3665, "yaw": -2.28 },
+   { "id": "giand-alva", "name": "Giand' Alva", "x": 1022, "z": 2284, "yaw": -3.02 },
+   { "id": "sils-furtschellas", "name": "Sils-Furtschellas", "x": -2612, "z": 5599, "yaw": 2.51 },
+   { "id": "gluna", "name": "Glüna", "x": -1999, "z": -5730, "yaw": 1.16 },
+   { "id": "surlej-murtel", "name": "Surlej-Murtèl", "x": 464, "z": 4424, "yaw": 2.62 },
+   { "id": "celerina", "name": "Celerina", "x": 2605, "z": -4595, "yaw": 1.13 },
+   { "id": "samedan", "name": "Samedan", "x": 3457, "z": -6869, "yaw": 1.54 },
+   { "id": "st-moritz-base", "name": "St. Moritz base", "x": 1056, "z": -1199, "yaw": 2.49 }
+  ]
+ },
+ "known": { "name": "Bastiun", "height": 2615 }
+}

@@ -1,0 +1,275 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -1202,
+   "z": 618
+  },
+  {
+   "kind": "deer",
+   "x": 1597,
+   "z": -154
+  },
+  {
+   "kind": "deer",
+   "x": -421,
+   "z": -894
+  },
+  {
+   "kind": "deer",
+   "x": -345,
+   "z": 335
+  },
+  {
+   "kind": "deer",
+   "x": 535,
+   "z": -1010
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Dombayskaya Polyana",
+    "x": 174,
+    "z": -968
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Dombay 2",
+    "x": 696,
+    "z": -172
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Lesnaya",
+    "x": -280,
+    "z": 979
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Sulakhat",
+    "x": 1299,
+    "z": -243
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Mussa-Achitara",
+    "x": 2022,
+    "z": -152
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Lesnaya Link",
+    "x": -535,
+    "z": -273
+   },
+   {
+    "id": "s7",
+    "name": "The last trees near Dombay",
+    "x": -1771,
+    "z": -117
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Teatralny Peak"
+   },
+   "draw": "eiger",
+   "text": "Teatralny Peak"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Mussat-Cheri"
+   },
+   "draw": "schilthorn",
+   "text": "Mussat-Cheri"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Teatralny Peak",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Teatralny Peak in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Dombay at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Dombay",
+   "x": 103,
+   "z": -485,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Teatralny Peak",
+   "name": "Teatralny Peak",
+   "tall": 400
+  },
+  {
+   "id": "Mussat-Cheri",
+   "name": "Mussat-Cheri",
+   "tall": 400
+  }
+ ]
+}

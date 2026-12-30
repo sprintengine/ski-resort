@@ -1,0 +1,257 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -588,
+   "z": -2355
+  },
+  {
+   "kind": "deer",
+   "x": 90,
+   "z": -767
+  },
+  {
+   "kind": "deer",
+   "x": 232,
+   "z": 1381
+  },
+  {
+   "kind": "deer",
+   "x": -1132,
+   "z": -382
+  },
+  {
+   "kind": "deer",
+   "x": 778,
+   "z": 2491
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Bjødnaløypa",
+    "x": 330,
+    "z": 2013
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Vestlialøypa",
+    "x": 135,
+    "z": 1454
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Toneløypa",
+    "x": 890,
+    "z": 2565
+   },
+   {
+    "id": "s4",
+    "name": "The gap in the trees beside Slaata-svinget",
+    "x": 313,
+    "z": -783
+   }
+  ],
+  "without": [
+   "-@-60,2052",
+   "-@1280,2677",
+   "50 Bjødnastigen@291,1624",
+   "51 Bjødnaløypa@-4,2178",
+   "52 Eivaløypa@247,2139",
+   "53 Vestlialøypa@25,2190",
+   "54 Randiløypa@25,2190",
+   "56 Trollklubben@-51,1189",
+   "57 Trollbakken@-78,1378",
+   "58 Hallingen@-41,2103",
+   "59 Asleløypa@-41,2103",
+   "63 Davidløypa@835,2677",
+   "64 Guroløypa@835,2677",
+   "65 Toneløypa@832,2275",
+   "65 Toneløypa@835,2677",
+   "66 Eventyrløypa@735,2219",
+   "68 Kikutløypa@820,2679",
+   "lift:-140:1050",
+   "lift:-140:1430",
+   "lift:-210:1060",
+   "lift:-250:1060",
+   "lift:-260:1080",
+   "lift:-50:1190",
+   "lift:1260:2650",
+   "lift:1260:2720",
+   "lift:1410:2620",
+   "lift:340:1670",
+   "s1",
+   "s2",
+   "s3",
+   "start:-240:1120",
+   "start:-50:2120",
+   "start:820:2650"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Havsdalshovda"
+   },
+   "draw": "eiger",
+   "text": "Havsdalshovda"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Havsdalshovda",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Havsdalshovda in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Magnhildøyne at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Magnhildøyne",
+   "x": 1911,
+   "z": -1105,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Havsdalshovda",
+   "name": "Havsdalshovda",
+   "tall": 400
+  }
+ ]
+}

@@ -1,0 +1,411 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": -7394,
+   "z": 2717
+  },
+  {
+   "kind": "chamois",
+   "x": 713,
+   "z": -3709
+  },
+  {
+   "kind": "ibex",
+   "x": 4993,
+   "z": 6313
+  },
+  {
+   "kind": "chamois",
+   "x": 7063,
+   "z": -645
+  },
+  {
+   "kind": "deer",
+   "x": 2240,
+   "z": 5448
+  },
+  {
+   "kind": "ibex",
+   "x": 5969,
+   "z": -488
+  },
+  {
+   "kind": "chamois",
+   "x": -479,
+   "z": -5511
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The quiet shelf near Piz Sella",
+    "x": 563,
+    "z": 1441
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Punta d'Oro - Floralpina",
+    "x": -6027,
+    "z": 2419
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Resciesa - Furnes",
+    "x": -4007,
+    "z": -5591
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside La Ria",
+    "x": 3104,
+    "z": -1117
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Punta d'Oro 2",
+    "x": -7314,
+    "z": 3256
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Canazei",
+    "x": 3591,
+    "z": 6353
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Ciampinoi 6",
+    "x": 1611,
+    "z": 1146
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Florian - Zallinger - Floralpina",
+    "x": -4593,
+    "z": 4054
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Pordoi",
+    "x": 4863,
+    "z": 6430
+   }
+  ],
+  "without": [
+   "-@-4571,2256",
+   "-@-5362,1647",
+   "-@-5782,-1198",
+   "-@-5786,-1177",
+   "-@-5882,-702",
+   "-@-7071,-842",
+   "17 Paradiso@-7639,3204",
+   "19 Punta d'Oro 1@-7601,3467",
+   "20 Punta d'Oro 2@-7640,3530",
+   "26 Punta d'Oro - Floralpina@-6508,2469",
+   "27 Floralpina 1@-6785,2377",
+   "28 Floralpina 2@-6683,2385",
+   "29 Floralpina - Florian@-5207,1820",
+   "29 Floralpina - Florian@-5329,1883",
+   "30 Florian 1@-4098,3472",
+   "30 Florian 1@-4149,3461",
+   "31 Floralpina - Punta d'Oro@-6811,2356",
+   "32@-5019,1920",
+   "33 Florian 2@-4098,3472",
+   "34 Florian - Zallinger - Floralpina@-4098,3472",
+   "36 Ortisei - Mezdì@-5786,-1177",
+   "38 Ludy@-5841,-703",
+   "39 Mezdì@-6291,-1239",
+   "40 Mezdì@-6231,-840",
+   "41 Mezdì - Ortisei@-6291,-1239",
+   "43 Mezdì - Sanon 1@-6318,-1228",
+   "44 Leo Demetz - Mezdì@-7039,-502",
+   "45 Leo Demetz - Sanon@-6884,-467",
+   "46 Monte Piz - Icaro - Leo Demetz@-6938,-87",
+   "47 Leo Demetz@-7071,-842",
+   "48 Al Sole - Mezdì@-5984,-703",
+   "48 Al Sole@-6208,-929",
+   "50 Sanon 2@-6967,-77",
+   "51 Sanon 1@-6905,-128",
+   "55 Monte Piz@-6986,-72",
+   "85 Pilat@-5786,-1177",
+   "86 Pilat Direttissima@-5492,-1759",
+   "Collegamento Ronc - Furdenan@-5656,-2251",
+   "Furdenan - Ortisei@-5354,-2412",
+   "Furdenan - Palmer@-5267,-2471",
+   "Furdenan 1@-5357,-2425",
+   "Furdenan 2@-5195,-2526",
+   "Mezdì - Leo Demetz@-6522,-843",
+   "Palmer - Furdenan@-5046,-2486",
+   "Palmer@-5046,-2486",
+   "Pilat@-5772,-2116",
+   "Resciesa - Furnes@-4808,-5665",
+   "lift:-4920:-2680",
+   "lift:-5010:-2700",
+   "lift:-5050:-2490",
+   "lift:-5160:1800",
+   "lift:-5330:-2860",
+   "lift:-5330:1870",
+   "lift:-5400:-2390",
+   "lift:-5730:-520",
+   "lift:-5840:-700",
+   "lift:-5880:-430",
+   "lift:-5880:-730",
+   "lift:-6320:-1230",
+   "lift:-6370:40",
+   "lift:-6810:2360",
+   "lift:-6940:-90",
+   "lift:-6960:-280",
+   "lift:-7070:-840",
+   "s2",
+   "s5",
+   "s8",
+   "start:-4100:3480",
+   "start:-5030:-2630",
+   "start:-5790:-1190"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Sassolungo"
+   },
+   "draw": "eiger",
+   "text": "Sassolungo"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Piz Boè"
+   },
+   "draw": "schilthorn",
+   "text": "Piz Boè"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Grohmannspitze"
+   },
+   "draw": "wetterhorn",
+   "text": "Grohmannspitze"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Il Gran Campanile"
+   },
+   "draw": "tschuggen",
+   "text": "Il Gran Campanile"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Spallone del Sassolungo"
+   },
+   "draw": "silver",
+   "text": "Spallone del Sassolungo"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Sassolungo",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Sassolungo in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Val Gardena at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Val Gardena",
+   "x": -5702,
+   "z": -3105,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Sassolungo",
+   "name": "Sassolungo",
+   "tall": 400
+  },
+  {
+   "id": "Piz Boè",
+   "name": "Piz Boè",
+   "tall": 400
+  },
+  {
+   "id": "Grohmannspitze",
+   "name": "Grohmannspitze",
+   "tall": 400
+  },
+  {
+   "id": "Il Gran Campanile",
+   "name": "Il Gran Campanile",
+   "tall": 400
+  },
+  {
+   "id": "Spallone del Sassolungo",
+   "name": "Spallone del Sassolungo",
+   "tall": 400
+  }
+ ]
+}

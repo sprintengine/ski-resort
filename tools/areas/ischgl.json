@@ -1,0 +1,40 @@
+{
+ "event": {
+  "from": [
+   -35,
+   -1282
+  ]
+ },
+ "area": {
+  "name": "Ischgl",
+  "where": "Tyrol, Austria",
+  "globe": [
+   10.33,
+   46.97
+  ],
+  "west": -5120,
+  "north": -6144,
+  "model": { "x": -5120, "z": -6144, "size": 12288, "wide": 10240, "turned": true },
+  "summit": "lange-wandbahn",
+  "peaks": [
+   { "name": "Piz Rots", "x": -1774, "z": 4829 },
+   { "name": "Bürkelkopf", "x": 506, "z": -2356 },
+   { "name": "Flimspitze", "x": 233, "z": -1544 },
+   { "name": "Piz Chamins", "x": -526, "z": 5555 },
+   { "name": "Piz Chöglias", "x": -3348, "z": 5858 }
+  ],
+  "starts": [
+   { "id": "lange-wandbahn", "name": "Lange Wandbahn", "x": -535, "z": -26, "yaw": -2.78 },
+   { "id": "piz-val-gronda", "name": "Piz Val Gronda", "x": -3659, "z": 5073, "yaw": 0.71 },
+   { "id": "grivaleabahn", "name": "Grivaleabahn", "x": 3289, "z": -3164, "yaw": -0.86 },
+   { "id": "palinkopf", "name": "Palinkopf", "x": -2361, "z": 2137, "yaw": -1.75 },
+   { "id": "pardatschgratbahn", "name": "Pardatschgratbahn", "x": -1277, "z": -2559, "yaw": 3.01 },
+   { "id": "samnaun", "name": "Samnaun", "x": 2084, "z": -271, "yaw": -2.28 },
+   { "id": "ausser-viderjoch", "name": "Ausser Viderjoch", "x": -35, "z": -1282, "yaw": 0.21 },
+   { "id": "ischgl", "name": "Ischgl", "x": -4064, "z": -4414, "yaw": -2.17 },
+   { "id": "ischgl-base", "name": "Ischgl base", "x": -3081, "z": -3124, "yaw": 3.13 },
+   { "id": "ravaisch", "name": "Ravaisch", "x": 2589, "z": 1839, "yaw": 2.23 }
+  ]
+ },
+ "known": { "name": "Piler", "height": 2371 }
+}

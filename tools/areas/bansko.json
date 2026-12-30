@@ -1,0 +1,30 @@
+{
+ "area": {
+  "name": "Bansko",
+  "where": "Pirin, Bulgaria",
+  "globe": [
+   23.43,
+   41.76
+  ],
+  "west": -3584,
+  "north": -4608,
+  "model": { "x": -3584, "z": -4608, "size": 9216, "wide": 7168, "turned": true },
+  "summit": "todorka",
+  "peaks": [
+   { "name": "Todorka", "x": -1026, "z": 4489 },
+   { "name": "Tsarna mogila", "x": -3303, "z": 1020 },
+   { "name": "Duninoto Kuche", "x": -3213, "z": -895 },
+   { "name": "Kotechkoto", "x": -2958, "z": -1880 },
+   { "name": "Shiligarnika", "x": 822, "z": 494 }
+  ],
+  "starts": [
+   { "id": "todorka", "name": "Todorka", "x": -608, "z": 3533, "yaw": 2.13 },
+   { "id": "bansko-chalin-valog", "name": "Bansko-Chalin Valog", "x": 1645, "z": -683, "yaw": -2.92 },
+   { "id": "kolarski", "name": "Kolarski", "x": -310, "z": 2091, "yaw": -1.26 },
+   { "id": "chalin-valog-bunderishka-polyana", "name": "Chalin Valog-Bunderishka Polyana", "x": -496, "z": 1285, "yaw": 3.03 },
+   { "id": "vlek-chalin", "name": "Vlek Chalin", "x": 1278, "z": -1400, "yaw": 2.8 },
+   { "id": "bansko-base", "name": "Bansko base", "x": 2470, "z": -3771, "yaw": 2.87 }
+  ]
+ },
+ "known": { "name": "Kulia", "height": 1662, "within": 6 }
+}

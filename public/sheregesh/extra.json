@@ -1,0 +1,320 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 737,
+   "z": 1215
+  },
+  {
+   "kind": "deer",
+   "x": -1152,
+   "z": 1633
+  },
+  {
+   "kind": "deer",
+   "x": -2292,
+   "z": 2015
+  },
+  {
+   "kind": "deer",
+   "x": 889,
+   "z": 27
+  },
+  {
+   "kind": "deer",
+   "x": -2320,
+   "z": 1061
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside 1b",
+    "x": -1643,
+    "z": 2250
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Elena",
+    "x": 1536,
+    "z": -426
+   },
+   {
+    "id": "s3",
+    "name": "The last trees beside Mustag",
+    "x": 1131,
+    "z": -2952
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Dollar",
+    "x": 1350,
+    "z": -1509
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Asyr No. 1",
+    "x": -2213,
+    "z": 2735
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Sektor E No. 1",
+    "x": 423,
+    "z": 677
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Skyway 3",
+    "x": 965,
+    "z": 1688
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Verkhnyaya Snegokhodka",
+    "x": 1660,
+    "z": 1018
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Vostok",
+    "x": 1826,
+    "z": -2429
+   }
+  ],
+  "without": [
+   "Sektor E No. 8@-3712,572",
+   "Sektor E Utuya@-2891,681",
+   "lift:3310:-170"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Mustag South"
+   },
+   "draw": "eiger",
+   "text": "Mustag South"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Kurgan"
+   },
+   "draw": "schilthorn",
+   "text": "Kurgan"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Komsomolka"
+   },
+   "draw": "wetterhorn",
+   "text": "Komsomolka"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Bolshaya Polyana"
+   },
+   "draw": "tschuggen",
+   "text": "Bolshaya Polyana"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Verblyudy"
+   },
+   "draw": "silver",
+   "text": "Verblyudy"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Mustag South",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Mustag South in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Sheregesh at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Sheregesh",
+   "x": 3895,
+   "z": 1900,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Mustag South",
+   "name": "Mustag South",
+   "tall": 400
+  },
+  {
+   "id": "Kurgan",
+   "name": "Kurgan",
+   "tall": 400
+  },
+  {
+   "id": "Komsomolka",
+   "name": "Komsomolka",
+   "tall": 400
+  },
+  {
+   "id": "Bolshaya Polyana",
+   "name": "Bolshaya Polyana",
+   "tall": 400
+  },
+  {
+   "id": "Verblyudy",
+   "name": "Verblyudy",
+   "tall": 400
+  }
+ ]
+}

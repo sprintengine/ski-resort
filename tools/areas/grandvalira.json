@@ -1,0 +1,33 @@
+{
+ "area": {
+  "name": "Grandvalira",
+  "where": "Andorra",
+  "globe": [
+   1.72,
+   42.53
+  ],
+  "west": -7168,
+  "north": -4096,
+  "model": { "x": -7168, "z": -4096, "size": 8192, "wide": 14336, "turned": true },
+  "summit": "pic-blanc",
+  "peaks": [
+   { "name": "Alt del Griu", "x": -1017, "z": 2617 },
+   { "name": "Ensagents", "x": -283, "z": 3190 },
+   { "name": "2856", "x": 6854, "z": 3348 },
+   { "name": "Pic d'Envalira", "x": 4744, "z": 3611 },
+   { "name": "Pic Alt del Cubil", "x": 562, "z": 2377 }
+  ],
+  "starts": [
+   { "id": "pic-blanc", "name": "Pic Blanc", "x": 4958, "z": 2689, "yaw": -2.82 },
+   { "id": "canillo", "name": "Canillo", "x": -3843, "z": -809, "yaw": -0.64 },
+   { "id": "cortals", "name": "Cortals", "x": -135, "z": 671, "yaw": -1.59 },
+   { "id": "tarter", "name": "Tarter", "x": -1317, "z": -2176, "yaw": -1.08 },
+   { "id": "cubil", "name": "Cubil", "x": 1639, "z": 1587, "yaw": 2.73 },
+   { "id": "tossa-de-la-llosada", "name": "Tossa de la Llosada", "x": -1338, "z": -18, "yaw": -3.02 },
+   { "id": "planell-de-la-font", "name": "Planell de la Font", "x": 198, "z": -1188, "yaw": -1.34 },
+   { "id": "el-tarter", "name": "El Tarter", "x": -1283, "z": -3259, "yaw": -1.62 },
+   { "id": "soldeu", "name": "Soldeu", "x": 576, "z": -2774, "yaw": -2.79 }
+  ]
+ },
+ "known": { "name": "Alt del Griu", "height": 2875 }
+}

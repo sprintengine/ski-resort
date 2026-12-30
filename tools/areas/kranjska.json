@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Kranjska Gora",
+  "where": "Upper Carniola, Slovenia",
+  "globe": [
+   13.76,
+   46.48
+  ],
+  "west": -3584,
+  "north": -4608,
+  "model": { "x": -3584, "z": -4608, "size": 9216, "wide": 7168, "turned": true },
+  "summit": "vitranc",
+  "peaks": [
+   { "name": "Ciprnik", "x": -397, "z": 4399 },
+   { "name": "Steinberg", "x": 2476, "z": -982 },
+   { "name": "Visoka Bavha", "x": 3103, "z": -207 },
+   { "name": "Vitranc", "x": 360, "z": 3914 },
+   { "name": "Monte Larice", "x": -3393, "z": 3726 }
+  ],
+  "starts": [
+   { "id": "vitranc", "name": "Vitranc", "x": 1044, "z": 3682, "yaw": 2.35 },
+   { "id": "dreilander-jet", "name": "Dreiländer-Jet", "x": -1332, "z": -1822, "yaw": 0.2 },
+   { "id": "srednje-brdo", "name": "Srednje brdo", "x": -2787, "z": 2852, "yaw": -2.98 },
+   { "id": "velika-dolina", "name": "Velika dolina", "x": -302, "z": 3178, "yaw": -2.59 },
+   { "id": "top-lift", "name": "Top lift", "x": 1270, "z": 2773, "yaw": -1.69 },
+   { "id": "dreilandereck", "name": "Dreiländereck", "x": -2282, "z": -1724, "yaw": 2.9 },
+   { "id": "hahnenwipfel", "name": "Hahnenwipfel", "x": -805, "z": -1195, "yaw": -2.3 },
+   { "id": "seltschach", "name": "Seltschach", "x": -2252, "z": -3680, "yaw": 2.44 },
+   { "id": "kranjska-gora", "name": "Kranjska Gora", "x": 2528, "z": 2579, "yaw": 1.23 },
+   { "id": "podkoren", "name": "Podkoren", "x": 668, "z": 2046, "yaw": -2.3 }
+  ]
+ },
+ "known": { "name": "Colle Scenschi di sotto", "height": 1139 }
+}
