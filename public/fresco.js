@@ -42,10 +42,10 @@ function dip(gl) {
   look.dots.value = tile()
 }
 // `dots` is how wide the picture of the strokes is.
-const look = { dabs: { value: null }, dots: { value: 256 } }
+export const look = { dabs: { value: null }, dots: { value: 256 } }
 
 // Finds the stroke over a spot. `way` is twice the direction that it should lie in, as a vector, so that both of its ends are the same.
-const DAB = `uniform mediump sampler2DArray dabs;
+export const DAB = `uniform mediump sampler2DArray dabs;
 #ifdef RELIEF
 uniform highp float dots;uniform float impasto;
 // Thick paint catches the sun on the side of a stroke that faces it, and is dark on the other. b is the stroke, and to is the way to the sun.

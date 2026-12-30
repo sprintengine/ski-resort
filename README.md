@@ -709,7 +709,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/marker.js` has the flags that somebody drops to come back to, and the page that asks which one.
 - `public/waymarks.js` draws the orange flags along the ski route from the summit to Base Camp on Everest and K2, and the boards with the names of the famous places. `climb.js` says where they are.
 - `public/climb.js` knows the path that people climb Everest by, and the one up the Abruzzi Spur of K2, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
-  draws them. `public/cornice.js` draws the snow that hangs over the ridge, and `tools/ridge.js` says where. The signposts of the way down are in `public/landmarks.js`, and
+  draws them. `public/cornice.js` draws the snow that hangs over the edges of Everest and K2, with the colours and the strokes of the ground beside it. `public/lip.js` has its shape, and `tools/ridge.js` says where it is. The signposts of the way down are in `public/landmarks.js`, and
   their words are `SIGNPOSTS` in `public/text.js`. Whoever comes to the sign at the top has done a deed, see `TOPS` in `public/deeds.js`.
 - `public/foot.js` is how somebody walks who has taken their skis off, and where they can. `public/abseil.js` is how they go down a wall on a rope, and
   `public/ropework.js` draws it.
