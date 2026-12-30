@@ -1,4 +1,4 @@
-// What shows the way down from the top of the highest mountain: orange flags all along it, and a board with its name at every famous place. climb.js knows
+// What shows the way down from the top of Everest or K2: orange flags all along it, and a board with its name at every famous place. climb.js knows
 // where they are. Nobody runs into any of them.
 import * as THREE from 'three'
 import { flags, guide } from './climb.js'

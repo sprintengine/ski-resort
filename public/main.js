@@ -242,7 +242,7 @@ const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world
 // The wall, the towers and whatever else people come to see here. Without the line of a wall it is only not drawn.
 const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
   sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe),
-  // The path up the highest mountain with everybody on it, and the snow that hangs over its ridge.
+  // The path up Everest or K2 with everybody on it, and the snow that hangs over its ridge.
   ascent = area().wild ? await (await import('./climbers.js')).climbers(scene, world, area().id, breathe) : null,
   waymarks = ascent && (await import('./waymarks.js')).waymarks(scene, world, ascent.line),
   overhang = world.about?.cornices && (await import('./cornice.js')).cornices(scene, world, world.about.cornices),
@@ -3923,13 +3923,14 @@ function frame(now) {
   )
   const top = !TEST && topped({ x: body.x, z: body.z, carried: !!doll || me.air || heli.on || !!rides?.on })
   if (top) {
-    const [over, name, under] = deeds.deed(top) ? TOPPED.first : TOPPED.again
+    const [over, name, under] = deeds.deed(top) ? TOPPED[area().id].first : TOPPED[area().id].again
     trek.tell.show({ size: 'full', over, name, under, colour: [196, 42, 30] })
   }
   const famous = !TEST && !top && playing && !(doll || heli.on || rides?.on) && waymarks?.passes(body)
   if (famous) {
-    const [name, under] = PLACES[famous]
-    trek.tell.show(famous === 'astray' ? { size: 'full', over: ASTRAY[0], name: ASTRAY[1], under: ASTRAY[2], colour: [196, 42, 30] } : { size: 'half', over: 'Mount Everest', name, under, colour: [35, 80, 168] })
+    const [name, under] = PLACES[famous],
+      lost = ASTRAY[area().id]
+    trek.tell.show(famous === 'astray' ? { size: 'full', over: lost[0], name: lost[1], under: lost[2], colour: [196, 42, 30] } : { size: 'half', over: area().name, name, under, colour: [35, 80, 168] })
   }
   if (!TEST) remember(dt, {
     p: me.p,

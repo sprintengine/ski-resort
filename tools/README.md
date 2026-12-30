@@ -245,7 +245,12 @@ the bare rock off the way down to Base Camp, so that all of it can be skied. `te
 made, or the ones from before the ridge, and give their folder: `node tools/ridge.js everest <folder>`.
 
 `node tools/ridge.js k2` does less: the way along the top of K2 stays as it is. The tool cuts a wall on the west side of the summit and another to the left of the way down to the
-Bottleneck, and fills up the snow behind the first one, because the survey makes a dome of the summit. Run `node tools/fine.js k2` after it.
+Bottleneck, and fills up the snow behind the first one, because the survey makes a dome of the summit. Run `node tools/fine.js k2` after it. Then run `node tools/clear.js k2`, see below.
+
+## A way without rock
+
+`node tools/clear.js k2` takes the bare rock off the way down from K2, about 13 m to each side, because the satellites saw a few patches right on it and nobody can ski over one. It
+changes only `rock.bin`, and doing it twice does no harm. `test/spur.test.js` skis the way from the summit to the base camp. Run it after the area has been made again.
 
 ## An icefall
 

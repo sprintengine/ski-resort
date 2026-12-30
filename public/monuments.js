@@ -833,7 +833,7 @@ export function lettered(m) {
     }
   if (m.kind === 'summit') {
     const { w, h, y } = SUMMIT,
-      [over, name, high] = SIGNPOSTS.top
+      [over, name, high] = SIGNPOSTS[m.says || 'top']
     const canvas = words(w - 0.06, h - 0.08, 'way', (say, g) => {
       const mid = (w - 0.06) / 2
       say(over, mid, 0.17, 0.15, w - 0.5, 'center', 700)
