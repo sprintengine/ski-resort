@@ -1,0 +1,324 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -999,
+   "z": -359
+  },
+  {
+   "kind": "deer",
+   "x": 571,
+   "z": -2426
+  },
+  {
+   "kind": "deer",
+   "x": -3555,
+   "z": 363
+  },
+  {
+   "kind": "deer",
+   "x": 4565,
+   "z": 1437
+  },
+  {
+   "kind": "deer",
+   "x": -20,
+   "z": 812
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees near Grau Roig",
+    "x": 3277,
+    "z": 1583
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Torrallardona",
+    "x": 39,
+    "z": -2311
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside La Font",
+    "x": -2786,
+    "z": -976
+   },
+   {
+    "id": "s4",
+    "name": "The flat spot beside Menera",
+    "x": 3734,
+    "z": 2270
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Granota",
+    "x": 2458,
+    "z": 3286
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Gall de Bosc",
+    "x": 112,
+    "z": -1475
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Solanella XL",
+    "x": 2066,
+    "z": -245
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Serrat Pinós",
+    "x": 1393,
+    "z": 42
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Circuit Infantil",
+    "x": -1471,
+    "z": -2403
+   }
+  ],
+  "without": [
+   "Canaro 2@-218,-3357",
+   "Canaro@47,-3388",
+   "lift:-2650:1000",
+   "lift:-280:-3270",
+   "lift:-5020:-1940",
+   "lift:-6220:1420",
+   "lift:40:-3360"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Alt del Griu"
+   },
+   "draw": "eiger",
+   "text": "Alt del Griu"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Ensagents"
+   },
+   "draw": "schilthorn",
+   "text": "Ensagents"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "2856"
+   },
+   "draw": "wetterhorn",
+   "text": "2856"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Pic d'Envalira"
+   },
+   "draw": "tschuggen",
+   "text": "Pic d'Envalira"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Pic Negre d'Envalira"
+   },
+   "draw": "silver",
+   "text": "Pic Negre d'Envalira"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Alt del Griu",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Alt del Griu in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Canillo at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Canillo",
+   "x": -5273,
+   "z": -2095,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Alt del Griu",
+   "name": "Alt del Griu",
+   "tall": 400
+  },
+  {
+   "id": "Ensagents",
+   "name": "Ensagents",
+   "tall": 400
+  },
+  {
+   "id": "2856",
+   "name": "2856",
+   "tall": 400
+  },
+  {
+   "id": "Pic d'Envalira",
+   "name": "Pic d'Envalira",
+   "tall": 400
+  },
+  {
+   "id": "Pic Negre d'Envalira",
+   "name": "Pic Negre d'Envalira",
+   "tall": 400
+  }
+ ]
+}

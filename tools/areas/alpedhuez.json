@@ -1,0 +1,34 @@
+{
+ "area": {
+  "name": "Alpe d'Huez",
+  "where": "Isère, France",
+  "globe": [
+   6.13,
+   45.13
+  ],
+  "west": -5120,
+  "north": -6656,
+  "model": { "x": -5120, "z": -6656, "size": 13312, "wide": 10240 },
+  "summit": "pic-blanc",
+  "peaks": [
+   { "name": "Pic Bayle", "x": 4284, "z": -2832 },
+   { "name": "Pic de l'Étendard", "x": 5005, "z": -4661 },
+   { "name": "Pic de la Pyramide", "x": 3770, "z": -2287 },
+   { "name": "Pic Blanc", "x": 3608, "z": -1457 },
+   { "name": "Sommet Nord de Sarenne", "x": 4228, "z": -609 }
+  ],
+  "starts": [
+   { "id": "pic-blanc", "name": "Pic Blanc", "x": 3615, "z": -1443, "yaw": 2.35 },
+   { "id": "sures", "name": "Sures", "x": -1380, "z": 6010, "yaw": 2.85 },
+   { "id": "la-grande-sure", "name": "La Grande Sure", "x": -1951, "z": 1096, "yaw": -0.66 },
+   { "id": "vallonet", "name": "Vallonet", "x": 2712, "z": -5830, "yaw": 2.37 },
+   { "id": "chalvet", "name": "Chalvet", "x": 1557, "z": 1953, "yaw": 2.83 },
+   { "id": "alpette", "name": "Alpette", "x": 933, "z": -3091, "yaw": -1.36 },
+   { "id": "top-lift", "name": "Top lift", "x": 1682, "z": -703, "yaw": -0.34 },
+   { "id": "l-enversin-d-oz", "name": "L'Enversin d'Oz", "x": -274, "z": -4643, "yaw": -0.87 },
+   { "id": "la-vilette", "name": "La Vilette", "x": 866, "z": -5676, "yaw": -1.02 },
+   { "id": "station-d-oz-en-oisans", "name": "Station d'Oz en Oisans", "x": -834, "z": -1833, "yaw": 2.81 }
+  ]
+ },
+ "known": { "name": "Signal de l'Homme", "height": 2176 }
+}

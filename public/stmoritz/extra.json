@@ -1,0 +1,342 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": -436,
+   "z": -2346
+  },
+  {
+   "kind": "chamois",
+   "x": -1671,
+   "z": -5556
+  },
+  {
+   "kind": "ibex",
+   "x": 838,
+   "z": 2884
+  },
+  {
+   "kind": "chamois",
+   "x": -905,
+   "z": 4434
+  },
+  {
+   "kind": "deer",
+   "x": 275,
+   "z": -4135
+  },
+  {
+   "kind": "ibex",
+   "x": 923,
+   "z": 413
+  },
+  {
+   "kind": "chamois",
+   "x": -663,
+   "z": -6054
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope near Fuorcla Surlej",
+    "x": 1625,
+    "z": 4738
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Curtinella Run",
+    "x": -436,
+    "z": 3372
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Paradiso",
+    "x": -1598,
+    "z": -2676
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Standard",
+    "x": -49,
+    "z": -2960
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Talabfahrt St. Moritz",
+    "x": 743,
+    "z": -2475
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside Rabgiusa",
+    "x": -1156,
+    "z": 6263
+   },
+   {
+    "id": "s7",
+    "name": "The slope beside Pizzin",
+    "x": -1054,
+    "z": -5428
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Arlas",
+    "x": 925,
+    "z": 3806
+   },
+   {
+    "id": "s9",
+    "name": "The quiet shelf beside Talabfahrt Christolais-Samedan",
+    "x": 3349,
+    "z": -6677
+   }
+  ],
+  "without": [
+   "-@-4177,4649"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Piz Corvatsch"
+   },
+   "draw": "eiger",
+   "text": "Piz Corvatsch"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Piz Murtèl"
+   },
+   "draw": "schilthorn",
+   "text": "Piz Murtèl"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Piz Güglia - Piz Julier"
+   },
+   "draw": "wetterhorn",
+   "text": "Piz Güglia - Piz Julier"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Piz Surlej"
+   },
+   "draw": "tschuggen",
+   "text": "Piz Surlej"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Piz Saluver"
+   },
+   "draw": "silver",
+   "text": "Piz Saluver"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Piz Corvatsch",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Piz Corvatsch in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Samedan at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Samedan",
+   "x": 3893,
+   "z": -6899,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Piz Corvatsch",
+   "name": "Piz Corvatsch",
+   "tall": 400
+  },
+  {
+   "id": "Piz Murtèl",
+   "name": "Piz Murtèl",
+   "tall": 400
+  },
+  {
+   "id": "Piz Güglia - Piz Julier",
+   "name": "Piz Güglia - Piz Julier",
+   "tall": 400
+  },
+  {
+   "id": "Piz Surlej",
+   "name": "Piz Surlej",
+   "tall": 400
+  },
+  {
+   "id": "Piz Saluver",
+   "name": "Piz Saluver",
+   "tall": 400
+  }
+ ]
+}
