@@ -37,6 +37,20 @@ export function stickTo({ x, y, forward, brake }, cam, yaw) {
   const s = thumbTo(x, y > 0.5 && Math.abs(x) < 0.6 * Math.hypot(x, y) ? y : Math.min(0, y), cam, yaw)
   return { turn: s.turn, forward: forward && !s.back, back: brake || s.back, aimed: !!s.aimed }
 }
+// A pad's stick turns them to their own left, and that is also the left of the screen until they come towards the camera. From there on it would bring them
+// round to the right of it. So a push that begins there takes them to the left of the screen by the shorter way, and one that began before
+// ends once they point nearly at the camera. `at` remembers the push that is going on.
+export function sided(at, turn, cam, yaw) {
+  const side = Math.sign(turn)
+  if (side !== at.side) Object.assign(at, { side, cam, back: Math.cos(yaw - cam) < Math.cos(2.2), over: false })
+  const to = at.cam + (at.back ? side * (Math.PI / 2) : 0) - yaw,
+    off = Math.atan2(Math.sin(to), Math.cos(to)) // how far it still is to their left
+  if (at.back) return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1) * Math.abs(turn), aimed: true }
+  // `over` keeps them from slipping past the camera and going round once more.
+  const round = -off * side
+  at.over = round > 2.8 || (at.over && round < 0)
+  return { turn: at.over ? 0 : turn * clamp((3 - round) / 0.4, 0, 1), aimed: false }
+}
 // The keys as a stick, for whoever steers them like a thumb. A key takes a moment to be all the way down, so a tap is a small turn. `at` is
 // where the stick is, and `x` and `y` are where the keys push it.
 export function lean(at, x, y, dt) {
