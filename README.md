@@ -207,7 +207,7 @@ the sketchbook has a stamp for some of them. One job on each mountain earns you 
 helmet. When you ski alone, Ida and Lotti let you wait by the stove for the first light or the last. Your friends see your hat, but not what
 you carry, nor Tim.
 
-Turning moves only your skis, and the snow does the rest. Hold a key and you curve round until you go across the hill, but you need room, and more
+Turning moves only your skis, and the snow does the rest. Hold a key and you curve round until you go across the hill, or up the bank beside a road, but you need room, and more
 of it the faster you go. For a tight bend, brake for a moment while you turn, and the skis whip round. In a crouch you go faster and turn less. When you are slow, you lean forward and swing the tails round. Groomed
 runs are quick and quiet. Beside them the snow is deep. Stand still and you sink in to your thighs. As you pick up speed you come up and glide
 on top, and every turn presses you down into the snow and throws you up out of it again, so swing from side to side and let it carry you. Hold the key for a
