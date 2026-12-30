@@ -113,12 +113,12 @@ export const SETTINGS = {
 
     // Controls
     'controls.steering': {
-      label: 'Left and right keys',
-      hint: 'Choose whether you turn towards the left of your screen or the skier’s own left.',
+      label: 'Steering',
+      hint: 'Choose what left means, on the keys and on a controller. On your screen, pulling back also brings you back towards the camera.',
       options: { camera: 'Left on my screen', skier: 'The skier’s left' },
     },
     'controls.forward': { label: 'Go forward' },
-    'controls.back': { label: 'Slow down and go backwards' },
+    'controls.back': { label: 'Slow down and go back' },
     'controls.left': { label: 'Turn left' },
     'controls.right': { label: 'Turn right' },
     'controls.crouch': { label: 'Crouch, jump and do tricks' },
