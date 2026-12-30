@@ -1,0 +1,342 @@
+{
+ "herds": [
+  {
+   "kind": "ibex",
+   "x": -257,
+   "z": 4717
+  },
+  {
+   "kind": "chamois",
+   "x": 1780,
+   "z": -5698
+  },
+  {
+   "kind": "ibex",
+   "x": -2296,
+   "z": 1249
+  },
+  {
+   "kind": "chamois",
+   "x": 206,
+   "z": -4119
+  },
+  {
+   "kind": "deer",
+   "x": 911,
+   "z": 1700
+  },
+  {
+   "kind": "ibex",
+   "x": 638,
+   "z": 3806
+  },
+  {
+   "kind": "chamois",
+   "x": -1125,
+   "z": 1777
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Campanules",
+    "x": 1242,
+    "z": 1892
+   },
+   {
+    "id": "s2",
+    "name": "The flat spot beside Petit Prince",
+    "x": -2259,
+    "z": 1494
+   },
+   {
+    "id": "s3",
+    "name": "The quiet shelf beside Rousses",
+    "x": 1142,
+    "z": -2993
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Pré Rond",
+    "x": 331,
+    "z": 3781
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Sarenne",
+    "x": 3653,
+    "z": -416
+   },
+   {
+    "id": "s6",
+    "name": "The open snow beside La Mine",
+    "x": 1553,
+    "z": 3456
+   },
+   {
+    "id": "s7",
+    "name": "The quiet shelf beside Agneaux",
+    "x": 266,
+    "z": 1059
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Cristaux",
+    "x": 3103,
+    "z": 837
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Col de Cluy",
+    "x": 943,
+    "z": 4602
+   }
+  ],
+  "without": [
+   "lift:-3430:-1800"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Pic Bayle"
+   },
+   "draw": "eiger",
+   "text": "Pic Bayle"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Pic de l'Étendard"
+   },
+   "draw": "schilthorn",
+   "text": "Pic de l'Étendard"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Pic de la Pyramide"
+   },
+   "draw": "wetterhorn",
+   "text": "Pic de la Pyramide"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Pic Blanc"
+   },
+   "draw": "tschuggen",
+   "text": "Pic Blanc"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Sommet Nord de Sarenne"
+   },
+   "draw": "silver",
+   "text": "Sommet Nord de Sarenne"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Pic Bayle",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Pic Bayle in the evening sun"
+  },
+  {
+   "id": "ibex",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    }
+   },
+   "draw": "ibex"
+  },
+  {
+   "id": "ibex-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "ibex"
+    },
+    "hour": "dawn"
+   },
+   "draw": "ibex sun"
+  },
+  {
+   "id": "chamois",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "chamois",
+     "n": 2
+    }
+   },
+   "draw": "chamois"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Grand Vaujany at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Grand Vaujany",
+   "x": -110,
+   "z": -5292,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Pic Bayle",
+   "name": "Pic Bayle",
+   "tall": 400
+  },
+  {
+   "id": "Pic de l'Étendard",
+   "name": "Pic de l'Étendard",
+   "tall": 400
+  },
+  {
+   "id": "Pic de la Pyramide",
+   "name": "Pic de la Pyramide",
+   "tall": 400
+  },
+  {
+   "id": "Pic Blanc",
+   "name": "Pic Blanc",
+   "tall": 400
+  },
+  {
+   "id": "Sommet Nord de Sarenne",
+   "name": "Sommet Nord de Sarenne",
+   "tall": 400
+  }
+ ]
+}
