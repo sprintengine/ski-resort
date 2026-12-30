@@ -272,7 +272,7 @@ lift and any other place on the map. Yellow and black ropes hang where a run goe
 at speed you go through them. Further out there is only a sign, and a red edge at the top of the screen when you are heading for a cliff.
 
 On the steep pitches, flick from side to side and hold the second tap to brake, or hold one long skid after another. The
-smooth grey-blue patches are ice. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
+smooth, shiny patches of a colder white are ice, and skis hardly leave a track on them. Stay upright or lean over only a little, and your skis hold on them. Lean hard on your edges, and they slip away to
 the side until you straighten up. If you go on forcing a hard turn or a hard stop there, you fall.
 
 Ice is snow that has melted and frozen again. It lies on the steepest parts of the runs, and at the bottom, on the roads and between the houses
@@ -608,7 +608,7 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   `quality.js` makes the paint thick, so that it catches the sun.
 - `public/steady.js` keeps thin strokes far away from glittering from High up: every picture is drawn a part of a dot to the
   side of the last one, and mixed with those before it. A photo is drawn without it.
-- `public/ice.js` makes ice clear, from Medium up: the ground shows through it, with cracks that go down into it, and the sky and the sun lie on top.
+- `public/ice.js` gives ice its hard shine and the fine scratches of the edges, from Medium up. Its colour comes from `snow` in `paint.js`.
   `fresco.js` keeps how icy each place is in the last number of its pictures.
 - `public/film.js` is what a camera and its film do to the finished picture: vignette, bloom, depth of field, motion blur, lens flare,
   chromatic aberration, colour grading, film grain and sharpening. It also has the ambient occlusion. `quality.js` says which quality has

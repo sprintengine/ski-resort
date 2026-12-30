@@ -61,7 +61,7 @@ export const SETTINGS = {
     'graphics.own.ao': { label: 'Ambient occlusion', hint: 'Adds soft shadows where objects meet, such as a tree and the snow.' },
     'graphics.own.rays': { label: 'Volumetric lighting', hint: 'Shows sunbeams in the haze between mountains.' },
     'graphics.own.deep': { label: 'Subsurface scattering', hint: 'Lets light pass into the snow, which gives its shadows a soft blue glow.' },
-    'graphics.own.ice': { label: 'Ice reflections', hint: 'Makes ice clear, with cracks inside and reflections of the sky.' },
+    'graphics.own.ice': { label: 'Shiny ice', hint: 'Gives ice a hard shine and fine scratches.' },
 
     // Graphics, Custom: world detail
     'graphics.own.far': { label: 'Draw distance', hint: 'How far away you can see trees. Ultra reaches almost 10 km.' },

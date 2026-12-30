@@ -224,7 +224,7 @@ export function fresco(gl, scene, wraps) {
       gl_Position=seen(w,0.);}`,
           `precision mediump float;uniform highp vec3 sun,c_lit,c_deep,c_shade;${DAB}uniform sampler2D pic,next,nT;uniform highp vec4 at,then;uniform highp float size,grow;uniform highp vec3 me;uniform highp sampler2D lane;uniform float combs,tracked,wornF;uniform highp float thaw;uniform sampler2D trk;uniform sampler2D wornA,wornB;uniform highp vec4 inA,inB;varying highp vec4 tile,pick,other;varying vec4 haze,ray;varying highp vec4 way;
 #ifdef ICE
-${SKY}${ICE}
+${ICE}
 #endif
       // The same strokes lie there over and over, every few metres. So there are two lots of them, a big one and a smaller one, which repeat at different
       // places, and the noise at the middle of each stroke of the first says which of the two you see there.

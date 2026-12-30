@@ -20,7 +20,7 @@ const FULL = { relief: 2, rays: 1, cast: 2048, span: 150 }
 // spills over from what is bright. Some more are only for whoever chooses them, because not everybody likes them: `dof` is sharp at one distance only,
 // `motion` smears what goes past, `fringe` bends the colours apart, `film` has a grain, `crisp` makes every edge clearer, `flare` is the sun in the glass of the
 // lens, and `grade` is one of GRADES there. `deep` lets light seep through the snow, see paint.js, and `aniso` is how many looks the card takes at a stroke that lies flat.
-// `ice` makes ice clear, with cracks inside and the sky on top, see ice.js.
+// `ice` gives ice a hard shine and fine scratches, see ice.js.
 const LOOKS = { vignette: true, ao: true, bloom: true, deep: true, ice: true }
 // `relief` is how much depth the paint has: 1 lights its ridges, and 2 lets it throw shadows as well. `rays` is whether the sun
 // throws beams through the haze, and `cast` is how many dots wide the picture is that gives the shadows of trees and houses a shape.
