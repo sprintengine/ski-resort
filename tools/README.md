@@ -224,10 +224,14 @@ A place that people ask for although no level snow lies near it, such as the top
 
 A mountain that everybody knows from far away has a finer map of its own. `far.bin` has a height every 16 m, and the game draws the ground coarser the further away it is, so
 the Matterhorn was a plain pyramid from Zermatt. `fine` in the settings, or in `public/areas.js`, is the square that has the mountain in it: `[west, north, size, cell]`, with a height every 4 to 10 m.
+It can be up to some 15 km wide and may go beyond the edge of the map, as it does for Black Tusk, Mont Blanc and the Grand Teton. What is there has two more steps:
+
+- `python3 -I tools/wider.py <area> <folder>` makes the land round the map wider, up to the new `rim` in `tools/areas/<area>.py`, or there would be only sky behind the mountain. It leaves what was there before as it is.
+- `python3 -I tools/beyond.py <area> <folder>` fetches the heights there, from the same surveys as those of the map. It writes `land.bin`. It needs pmtiles as well.
 
 1. `python3 -I tools/tint.py fetch <area> <folder>` and then `make` in place of `fetch` finds out from satellite pictures where rock shows, and what colour it has.
    Choose clear days for `DAYS` in it: days with snow for `rock`, and days with as little as there is for `tone`. It needs scipy and rasterio.
-2. `node tools/fine.js <area> <folder>/tint.bin` writes `fine.bin`. Run `node tools/fine.js <area>` again whenever the chunks have changed, also after `ridge.js` and `icefall.js`. A test says when it is needed.
+2. `node tools/fine.js <area> <folder>` writes `fine.bin`. Run `node tools/fine.js <area>` again whenever the chunks have changed, also after `ridge.js` and `icefall.js`. A test says when it is needed.
 
 ## A sharp ridge
 
@@ -506,7 +510,7 @@ which of them are worth a look, or what they look like, so read about each one b
   are bare: contains modified Copernicus Sentinel data 2022 and 2025.
 - Where a wood is that the canopy maps miss: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
   WorldCover consortium, CC BY 4.0, and modified Copernicus Sentinel data 2023 to 2025.
-- Where rock is bare on Everest, K2 and the Matterhorn, and its colours: contains modified Copernicus Sentinel data 2021 to 2025.
+- Where rock is bare on the famous mountains, and its colours: contains modified Copernicus Sentinel data 2019 to 2025.
 - The land round the map: Copernicus GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   COPERNICUS by the European Union and ESA; all rights reserved.
 

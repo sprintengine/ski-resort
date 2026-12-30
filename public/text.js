@@ -2187,11 +2187,11 @@ export const CREDITS = [
   {
     title: 'The mountains',
     lines: [
-      ['Heights of Wengen, Davos, Zermatt, Verbier and St. Moritz', 'swissALTI3D © swisstopo. The Italian side of Zermatt: Digital terrain model (DTM) of the Regione Autonoma Valle d’Aosta, from Mapterhorn, CC BY 4.0'],
+      ['Heights of Wengen, Davos, Zermatt, Verbier and St. Moritz', 'swissALTI3D © swisstopo. The Italian side of Zermatt and Mont Blanc: Digital terrain model (DTM) of the Regione Autonoma Valle d’Aosta, from Mapterhorn, CC BY 4.0'],
       ['Heights of St. Anton, Mayrhofen, Kitzbühel and Ischgl', '© BEV, Bundesamt für Eich- und Vermessungswesen, Land Salzburg and swisstopo, from Mapterhorn, CC BY 4.0'],
       ['Heights of Whistler and Lake Louise', 'HRDEM by Natural Resources Canada, from Mapterhorn. Contains information licensed under the Open Government Licence – Canada'],
       ['Heights of Courchevel, Méribel, Val Thorens, Chamonix, Val d’Isère and Alpe d’Huez', 'LiDAR HD and RGE ALTI © IGN, from Mapterhorn, Licence Ouverte 2.0'],
-      ['Heights of Cortina d’Ampezzo and Val Gardena', 'TINITALY 1.1 © INGV, Istituto Nazionale di Geofisica e Vulcanologia, CC BY 4.0, Provincia Autonoma di Trento, CC BY 2.5, and Autonome Provinz Bozen, from Mapterhorn'],
+      ['Heights of Cortina d’Ampezzo, Val Gardena and the Italian side of Piz Bernina', 'TINITALY 1.1 © INGV, Istituto Nazionale di Geofisica e Vulcanologia, CC BY 4.0, Provincia Autonoma di Trento, CC BY 2.5, and Autonome Provinz Bozen, from Mapterhorn'],
       ['Heights of the resorts in Norway, Sweden and Finland', '© Kartverket, CC BY 4.0, Lantmäteriet, and National Land Survey of Finland, 2025, CC BY 4.0, from Mapterhorn'],
       ['Heights of Zakopane, Jasná and Špindlerův Mlýn', 'Head Office of Geodesy and Cartography (GUGiK), Poland, DMR 5.0 © ÚGKK SR, CC BY 4.0, and DMR 4G © ČÚZK, CC BY 4.0, from Mapterhorn'],
       ['Heights of Kranjska Gora', 'Slovenian Environment Agency (ARSO), CC BY 4.0, © BEV, CC BY 4.0, and TINITALY 1.1 © INGV, CC BY 4.0, from Mapterhorn'],
@@ -2212,7 +2212,7 @@ export const CREDITS = [
         'Heights of the Mourne Mountains, Everest and K2, of the resorts in South America, Asia, Australia and Africa, of those in Russia, Georgia, Ukraine, Romania, Bulgaria, Serbia and Bosnia, and of the land round every mountain',
         'Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved',
       ],
-      ['Where rock shows through the snow on Everest, K2 and the Matterhorn, and its colours', 'Contains modified Copernicus Sentinel data 2021 to 2025'],
+      ['Where rock shows through the snow on the famous mountains, and its colours', 'Contains modified Copernicus Sentinel data 2019 to 2025'],
       ['The globe', 'Made with Natural Earth. The mountains with places to ski from Copernicus GLO-90, as above, the other mountains from ETOPO1 by NOAA and GMTED2010 by USGS, through Terrain Tiles, and the colours from the Blue Marble by NASA'],
     ],
     note: 'The mountains in the game are not exact. Do not use the game to find your way on the real mountains.',

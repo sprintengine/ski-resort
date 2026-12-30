@@ -88,7 +88,7 @@ const STAND = `uniform vec4 crag;uniform vec2 mid;uniform float s,edge;float int
 // The ground as strokes: the two shaders of a ring, or of the mesh that stands alone on a famous mountain.
 const strokes = (lone, wraps = true) => [
   `${MIST}${BEAMED}${lone ? STAND : LIE}${EYE}uniform float size,grow;uniform vec4 shift,at,apart;varying vec4 tile,pick,haze,way,ray,other;${LEAN}void main(){vec2 l=position.xz*s,p=mid+l;vec3 w=lie();
-      tile=vec4(l,l/grow)/size+shift;other=vec4(l,l/grow)/(size*${LESS})+apart;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);${lone && !SEEN ? 'haze.a*=1.-.5*finer(p)*smoothstep(1000.,2200.,w.y);' : ''}ray=beamed(w,1.);
+      tile=vec4(l,l/grow)/size+shift;other=vec4(l,l/grow)/(size*${LESS})+apart;pick=vec4((p-at.xy)*at.z+.5,(p-cameraPosition.xz)/(s*${HALF - 1}.));haze=mist(w);${lone && !SEEN ? 'haze.a*=1.-.55*finer(p)*smoothstep(300.,1300.,w.y);' : ''}ray=beamed(w,1.);
       // They lie the way that the slope falls, more or less, and along the groomed runs. No machine combs a road. How well groomed it is, is how long the first half of way is.
       vec4 g=ground(p,log2(max(.5,s*(1.+into))));vec2 d=normalize(g.xy+vec2(.05,.11));float an=(nz.w-.5)*mix(2.2,.5,g.w),c=cos(an),q=sin(an);d=mat2(c,q,-q,c)*d;
       float K=0.;if(g.w>.5&&s<8.){vec2 st=${UV('p')};float h=textureLod(lane,st,0.).r;vec2 x=vec2(textureLod(lane,st+vec2(1./${S}.,0.),0.).r,textureLod(lane,st+vec2(0.,1./${S}.),0.).r)-h;x*=${f1(1 / CELL)};float sure=length(x);if(sure>.3){x=vec2(-x.y,x.x)/sure;d=normalize(mix(d,x*(dot(x,d)<0.?-1.:1.),smoothstep(.6,.95,g.w)));K=smoothstep(.7,.95,g.w)*(1.-smoothstep(.12,.3,abs(sure-1.)))${WRAPS ? '*(1.-smoothstep(.1,.5,textureLod(trk,st,0.).a*nearby(p)))' : ''};}}
@@ -307,9 +307,10 @@ export function fresco(gl, scene, wraps, crags) {
       come = false,
       spare = null,
       work = null
+    const wanted = () => 2 * Math.round((RICH.peak * Math.sqrt(size / 5120)) / 2) // a bigger square has more cells, or they would be too wide
     const room = () => new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false })
     function build() {
-      cells = RICH.peak
+      cells = wanted()
       const at = [],
         ix = [],
         n = cells + 1
@@ -352,7 +353,7 @@ export function fresco(gl, scene, wraps, crags) {
           if (o) o.visible = false
           return
         }
-        if (cells !== RICH.peak) build()
+        if (cells !== wanted()) build()
         if (!work && (!p.at || now - p.at > OLD * 1000 || p.lit.angleTo(U.sun.value) > MOVED || Math.abs(p.power - U.power.value) > 0.05)) {
           work = { strip: 0, lit: U.sun.value.clone(), power: U.power.value }
           spare ||= room()

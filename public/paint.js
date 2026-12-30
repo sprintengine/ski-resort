@@ -331,7 +331,7 @@ ${
 float bare(vec2 p,vec2 g,float wide){vec2 a=p-rockAt0.xy,b=rockAt0.xy+(rockIn.xy-1.)/rockAt0.z-p,all=vec2(textureSize(rocks,0));float k=clamp(min(min(a.x,a.y),min(b.x,b.y))/400.,0.,1.),
  m=mix(k<1.?textureLod(rocks,(onRock(p,rockAt1,rockIn.zw)+vec2(0.,rockIn.y+${GAP}.))/all,clamp(faint-6.,0.,5.)).r:0.,k>0.?textureLod(rocks,onRock(p,rockAt0,rockIn.xy)/all,clamp(faint-3.,0.,5.)).r:0.,k);
  ${FINE && 'float q=(1.-nearby(p))*finer(p);m=mix(m,stain.x+.08,q);wide=mix(wide,.5,.7*q);'}return max(smoothstep(.4,.56,m+(wide-.5)*.12+(nz.w-.5)*.24${FINE && '*(1.-.7*q)'}),smoothstep(.47,.53,1.-sqrt(max(.02,1.-dot(g,g))))${FLUTED ? `*smoothstep(${FLUTED[2].toFixed(1)},${FLUTED[3].toFixed(1)},distance(p,vec2(${FLUTED[0].toFixed(1)},${FLUTED[1].toFixed(1)})))` : ''});}`
-    : `float bare(vec2 p,vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09${FINE && '+(stain.x-.45)*.24*(1.-nearby(p))*finer(p)'});}`
+    : `float bare(vec2 p,vec2 g,float wide){return smoothstep(.26,.31,1.-sqrt(max(.02,1.-dot(g,g)))+(wide-.5)*.12+(nz.w-.5)*.09${FINE && '+(stain.x-.42)*.42*(1.-nearby(p))*finer(p)'});}`
 }
 vec4 face(vec2 p,vec2 g){${WRAPS ? 'float up=wall(g);' : ''}vec4 k=textureLod(nT,vec2(p.x+p.y*.4,hgt(p)*.7)/70.,${WRAPS ? 'max(1.,faint+2.4+3.*up)' : '1.'});${WRAPS ? 'if(up>0.)k=mix(k,hanging(p,g),up);k.z-=.13*up;' : ''}return k;}
 float lying(vec4 k,float more){return smoothstep(.55,.6,k.z+more);}

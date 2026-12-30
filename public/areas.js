@@ -30,6 +30,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'wengen', name: 'Lauterbrunnen', where: 'Wengen and Mürren, Switzerland', size: 2048, cell: 2, data: 'wengen/', west: -6400, north: -6912 },
+    fine: [-2200, -2800, 7680, 6],
     globe: [7.97, 46.57],
     stops: ['Lauterbrunnen', 'Wengen', 'Kleine Scheidegg', 'Eigergletscher', 'Jungfraujoch', 'Grindelwald', 'Mürren', 'Allmendhubel'],
     // No lift goes back up from there, so the helicopter also comes for whoever has skied down from this station.
@@ -87,6 +88,7 @@ export const AREAS = [
   },
   {
     ...{ id: 'whistler', name: 'Whistler', where: 'British Columbia, Canada', size: 2048, cell: 2, data: 'whistler/', west: -5120, north: -5120 },
+    fine: [-9200, -1700, 14400, 10],
     globe: [-122.93, 50.08],
     stops: [],
     model: { x: -5120, z: -5120, size: 10240, turned: true },
