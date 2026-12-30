@@ -135,11 +135,14 @@ for (const { id, name, stops } of REAL.filter((a) => !a.wild))
 
 for (const { id, name } of REAL.filter((a) => buildings(a.id)))
   test(`the buildings of ${name} stand where they really are`, async () => {
-    const real = buildings(id).filter((b) => b.w * b.d > 100),
+    // The stations of the lifts are left out, because the game builds those itself.
+    const { lifts } = JSON.parse(fs.readFileSync(new URL(`../public/${id}/area.json`, import.meta.url))),
+      ends = lifts.flatMap(({ points: p }) => [p[0], p.at(-1)]),
+      real = buildings(id).filter((b) => b.w * b.d > 100 && ends.every((p) => Math.hypot(p[0] - b.x, p[2] - b.z) > 15 + Math.max(b.w, b.d) / 2)),
       { houses } = await readVillage(fs.readFileSync(new URL(`../public/${id}/village.bin`, import.meta.url))),
       near = atlas(houses, 32, () => 6),
       there = real.filter((b) => near.at(b.x, b.z).some((h) => Math.hypot(h.x - b.x, h.z - b.z) < 3.3 && h.w * h.d > 0.6 * b.w * b.d))
-    // The others are stations, which the game builds itself, or stand on a run or a road.
+    // The others are parts of a station, or stand on a run or a road.
     // A small place has hardly more than those, so a few may always be missing.
     assert.ok(there.length > 0.9 * real.length - 3, `${there.length} of ${real.length}`)
   })

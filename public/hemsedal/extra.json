@@ -1,0 +1,279 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 533,
+   "z": 134
+  },
+  {
+   "kind": "deer",
+   "x": -1892,
+   "z": -870
+  },
+  {
+   "kind": "deer",
+   "x": -926,
+   "z": -167
+  },
+  {
+   "kind": "deer",
+   "x": -1541,
+   "z": 620
+  },
+  {
+   "kind": "deer",
+   "x": 65,
+   "z": -724
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Tottenløypa",
+    "x": -47,
+    "z": -72
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Fjelløypa",
+    "x": 254,
+    "z": 850
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Veslebreidalen",
+    "x": -1620,
+    "z": 415
+   },
+   {
+    "id": "s4",
+    "name": "The open snow beside Solløypa",
+    "x": 545,
+    "z": 1344
+   },
+   {
+    "id": "s5",
+    "name": "The quiet shelf beside Sentrumsløypa",
+    "x": 1269,
+    "z": -119
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Totteskogen Inn",
+    "x": 601,
+    "z": -945
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Fýriløypa",
+    "x": 1614,
+    "z": -845
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Veslestølløypa",
+    "x": -948,
+    "z": -383
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Røggeløypa",
+    "x": -2088,
+    "z": -695
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Systerskardfjellet"
+   },
+   "draw": "eiger",
+   "text": "Systerskardfjellet"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Totten"
+   },
+   "draw": "schilthorn",
+   "text": "Totten"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Røgjin"
+   },
+   "draw": "wetterhorn",
+   "text": "Røgjin"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Systerskardfjellet",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Systerskardfjellet in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Hemsedal at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Hemsedal",
+   "x": 2102,
+   "z": -1277,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Systerskardfjellet",
+   "name": "Systerskardfjellet",
+   "tall": 400
+  },
+  {
+   "id": "Totten",
+   "name": "Totten",
+   "tall": 400
+  },
+  {
+   "id": "Røgjin",
+   "name": "Røgjin",
+   "tall": 400
+  }
+ ]
+}

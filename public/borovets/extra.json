@@ -1,0 +1,316 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 338,
+   "z": -3266
+  },
+  {
+   "kind": "deer",
+   "x": -1529,
+   "z": 1504
+  },
+  {
+   "kind": "deer",
+   "x": -731,
+   "z": 3266
+  },
+  {
+   "kind": "deer",
+   "x": -1165,
+   "z": -1956
+  },
+  {
+   "kind": "deer",
+   "x": 1393,
+   "z": -1927
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees beside Yastrebetz 1",
+    "x": -228,
+    "z": -2644
+   },
+   {
+    "id": "s2",
+    "name": "The open snow beside Haramia",
+    "x": -804,
+    "z": 610
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Suhar",
+    "x": -1368,
+    "z": 1596
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood beside Yastrebetz 3",
+    "x": -1274,
+    "z": -1774
+   },
+   {
+    "id": "s5",
+    "name": "The last trees beside Martinovi baraki 1",
+    "x": 688,
+    "z": -2134
+   },
+   {
+    "id": "s6",
+    "name": "The edge of the wood beside Sitnyakovo Ski Way",
+    "x": 1440,
+    "z": -916
+   },
+   {
+    "id": "s7",
+    "name": "The last trees beside Malina",
+    "x": -920,
+    "z": -2254
+   },
+   {
+    "id": "s8",
+    "name": "The open snow beside Markudjik 3",
+    "x": -978,
+    "z": 3369
+   },
+   {
+    "id": "s9",
+    "name": "The slope beside Markudjik 1",
+    "x": -839,
+    "z": 2079
+   }
+  ],
+  "without": []
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Groba"
+   },
+   "draw": "eiger",
+   "text": "Groba"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Shatar"
+   },
+   "draw": "schilthorn",
+   "text": "Shatar"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Yastrebets"
+   },
+   "draw": "wetterhorn",
+   "text": "Yastrebets"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Ivanov Kamak"
+   },
+   "draw": "tschuggen",
+   "text": "Ivanov Kamak"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Metcha Glava"
+   },
+   "draw": "silver",
+   "text": "Metcha Glava"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Groba",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Groba in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cabin",
+   "need": {
+    "see": {
+     "kind": "cabin",
+     "moving": true
+    }
+   },
+   "draw": "cable",
+   "text": "A moving gondola"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Borovets at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Borovets",
+   "x": 704,
+   "z": -3126,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Groba",
+   "name": "Groba",
+   "tall": 400
+  },
+  {
+   "id": "Shatar",
+   "name": "Shatar",
+   "tall": 400
+  },
+  {
+   "id": "Yastrebets",
+   "name": "Yastrebets",
+   "tall": 400
+  },
+  {
+   "id": "Ivanov Kamak",
+   "name": "Ivanov Kamak",
+   "tall": 400
+  },
+  {
+   "id": "Metcha Glava",
+   "name": "Metcha Glava",
+   "tall": 400
+  }
+ ]
+}

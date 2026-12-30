@@ -1,0 +1,32 @@
+{
+ "area": {
+  "name": "Trysil",
+  "where": "Innlandet, Norway",
+  "globe": [
+   12.17,
+   61.31
+  ],
+  "west": -3584,
+  "north": -3072,
+  "model": { "x": -3584, "z": -3072, "size": 6144, "wide": 7168, "turned": true },
+  "summit": "toppekspressen",
+  "peaks": [
+   { "name": "Trysilfjellet", "x": -1188, "z": 612 },
+   { "name": "Stensæterkanken", "x": -2051, "z": 1075 },
+   { "name": "Nordre Kanken", "x": -260, "z": -592 },
+   { "name": "Bygderkanken", "x": -159, "z": 433 }
+  ],
+  "starts": [
+   { "id": "toppekspressen", "name": "Toppekspressen", "x": -955, "z": 500, "yaw": 2.45 },
+   { "id": "hgekspressen", "name": "Høgekspressen", "x": 185, "z": -207, "yaw": 1.28 },
+   { "id": "liekspressen", "name": "Liekspressen", "x": 184, "z": 741, "yaw": 1.91 },
+   { "id": "stjerna", "name": "Stjerna", "x": -1750, "z": -793, "yaw": 2.53 },
+   { "id": "hgegga", "name": "Høgegga", "x": 21, "z": -1108, "yaw": 2.18 },
+   { "id": "brynebekken", "name": "Brynebekken", "x": -726, "z": -977, "yaw": -2.85 },
+   { "id": "trysil-base", "name": "Trysil base", "x": 1539, "z": -1449, "yaw": 2.61 },
+   { "id": "trysilgondolen-base", "name": "Trysilgondolen base", "x": 2740, "z": 402, "yaw": 1.33 },
+   { "id": "oddtrekket-base", "name": "Oddtrekket base", "x": 1614, "z": 704, "yaw": 1.46 }
+  ]
+ },
+ "known": { "name": "Nordre Kanken", "height": 1024 }
+}

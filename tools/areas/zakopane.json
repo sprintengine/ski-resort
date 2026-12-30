@@ -1,0 +1,28 @@
+{
+ "area": {
+  "name": "Zakopane",
+  "where": "Tatra Mountains, Poland",
+  "globe": [
+   19.98,
+   49.23
+  ],
+  "west": -3584,
+  "north": -5120,
+  "model": { "x": -3584, "z": -5120, "size": 10240, "wide": 7168, "turned": true },
+  "summit": "kasprowy-wierch",
+  "peaks": [
+   { "name": "Małołączniak", "x": -2893, "z": 3797 },
+   { "name": "Beskid", "x": 2097, "z": 4710 },
+   { "name": "Kopa Kondracka", "x": -1942, "z": 3731 },
+   { "name": "Rozpadła Kopa", "x": -3145, "z": 4730 },
+   { "name": "Goryczkowa Czuba", "x": -105, "z": 4232 }
+  ],
+  "starts": [
+   { "id": "kasprowy-wierch", "name": "Kasprowy Wierch", "x": 1592, "z": 4244, "yaw": -0.63 },
+   { "id": "gubaowka", "name": "Gubałówka", "x": -2772, "z": -3696, "yaw": -0.21 },
+   { "id": "top-lift", "name": "Top lift", "x": 243, "z": 1517, "yaw": 2.04 },
+   { "id": "bor", "name": "Bór", "x": -2111, "z": -2664, "yaw": 0.64 }
+  ]
+ },
+ "known": { "name": "Koziniec", "height": 936 }
+}

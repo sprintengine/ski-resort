@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Geilo",
+  "where": "Buskerud, Norway",
+  "globe": [
+   8.18,
+   60.56
+  ],
+  "west": -3072,
+  "north": -3584,
+  "model": { "x": -3072, "z": -3584, "size": 7168, "wide": 6144 },
+  "summit": "geiloheisen",
+  "peaks": [
+   { "name": "Havsdalshovda", "x": -898, "z": -2865 }
+  ],
+  "starts": [
+   { "id": "geiloheisen", "name": "Geiloheisen", "x": -315, "z": -1135, "yaw": 2.88 },
+   { "id": "kikutheisen", "name": "Kikutheisen", "x": 821, "z": 2653, "yaw": 1.6 },
+   { "id": "fjellheisen", "name": "Fjellheisen", "x": -953, "z": -2703, "yaw": -0.21 },
+   { "id": "vestliheisen", "name": "Vestliheisen", "x": -47, "z": 2122, "yaw": 1.18 },
+   { "id": "halstensgardheisen", "name": "Halstensgårdheisen", "x": -1434, "z": -840, "yaw": 1.16 },
+   { "id": "geilo-hyttegrend", "name": "Geilo hyttegrend", "x": -241, "z": 1123, "yaw": -2.92 }
+  ]
+ },
+ "known": { "name": "Havsdalshovda", "height": 1173 }
+}

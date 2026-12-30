@@ -1,0 +1,27 @@
+{
+ "area": {
+  "name": "Hemsedal",
+  "where": "Buskerud, Norway",
+  "globe": [
+   8.53,
+   60.84
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "tindenheisen",
+  "peaks": [
+   { "name": "Systerskardfjellet", "x": -1683, "z": 2830 },
+   { "name": "Totten", "x": 1353, "z": 1414 },
+   { "name": "Røgjin", "x": -2838, "z": -354 }
+  ],
+  "starts": [
+   { "id": "tindenheisen", "name": "Tindenheisen", "x": -709, "z": 1275, "yaw": 2.08 },
+   { "id": "roniheisen", "name": "Roniheisen", "x": -2212, "z": -883, "yaw": 1.27 },
+   { "id": "totten", "name": "Totten", "x": 1143, "z": 1474, "yaw": -1.93 },
+   { "id": "hollvin", "name": "Hollvin", "x": 48, "z": 296, "yaw": 1.95 },
+   { "id": "holle", "name": "Holle", "x": 191, "z": -1130, "yaw": 2.98 }
+  ]
+ },
+ "known": { "name": "Systerskardfjellet", "height": 1498 }
+}

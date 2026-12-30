@@ -1,0 +1,28 @@
+{
+ "area": {
+  "name": "Bukovel",
+  "where": "Carpathians, Ukraine",
+  "globe": [
+   24.37,
+   48.37
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "dovha",
+  "peaks": [
+   { "name": "Dovha", "x": -1956, "z": -824 },
+   { "name": "Chorna Kleva", "x": -897, "z": 32 },
+   { "name": "Bukovel", "x": 1073, "z": 1435 },
+   { "name": "Preluka Vysoka", "x": 374, "z": 2840 }
+  ],
+  "starts": [
+   { "id": "dovha", "name": "Dovha", "x": -1971, "z": -815, "yaw": -1.32 },
+   { "id": "top-lift", "name": "Top lift", "x": 2149, "z": -1216, "yaw": -1.36 },
+   { "id": "bukovel", "name": "Bukovel", "x": 963, "z": 1478, "yaw": -1.02 },
+   { "id": "chorna-kleva", "name": "Chorna Kleva", "x": -849, "z": 17, "yaw": 1.71 },
+   { "id": "bukovel-base", "name": "Bukovel base", "x": 875, "z": 439, "yaw": -2.97 }
+  ]
+ },
+ "known": { "name": "Dovha", "height": 1371 }
+}

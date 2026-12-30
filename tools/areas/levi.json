@@ -1,0 +1,26 @@
+{
+ "area": {
+  "name": "Levi",
+  "where": "Lapland, Finland",
+  "globe": [
+   24.86,
+   67.78
+  ],
+  "west": -3072,
+  "north": -3072,
+  "model": { "x": -3072, "z": -3072, "size": 6144, "turned": true },
+  "summit": "levi",
+  "peaks": [
+   { "name": "Levi", "x": -34, "z": 114 },
+   { "name": "Hossanvaara", "x": 541, "z": -2940 }
+  ],
+  "starts": [
+   { "id": "levi", "name": "Levi", "x": -34, "z": 102, "yaw": -2.56 },
+   { "id": "north", "name": "North", "x": -1616, "z": -1556, "yaw": 3.11 },
+   { "id": "sunny", "name": "Sunny", "x": 396, "z": 636, "yaw": 0.72 },
+   { "id": "jakalalaki", "name": "Jäkälälaki", "x": -373, "z": -722, "yaw": 1.82 },
+   { "id": "levi-base", "name": "Levi base", "x": 753, "z": -1463, "yaw": -2.92 }
+  ]
+ },
+ "known": { "name": "Levi", "height": 531 }
+}

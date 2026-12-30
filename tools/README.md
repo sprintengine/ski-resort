@@ -180,6 +180,8 @@ between them, and says how steep it is and how far it climbs. The map and the mo
 
 These settings are for a place like the Mourne Mountains:
 
+- `more_runs` draws runs that the map has not got, where everybody skis all the same, as on Elbrus: the name of each, its colour and the places that it goes by.
+  They take the easiest line between those, and are groomed like the others.
 - `sea = True` makes everything at or below 0 m the sea, on the map and round it. `sea` in `public/areas.js` is what the game calls it.
 - `rough = True` adds small knolls and crags to a survey that is too coarse to have them. They are made up.
 - `summits` puts the height of a summit right where a coarse survey has cut it off.

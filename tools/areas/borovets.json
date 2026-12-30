@@ -1,0 +1,31 @@
+{
+ "area": {
+  "name": "Borovets",
+  "where": "Rila, Bulgaria",
+  "globe": [
+   23.58,
+   42.21
+  ],
+  "west": -3072,
+  "north": -4096,
+  "model": { "x": -3072, "z": -4096, "size": 8192, "wide": 6144, "turned": true },
+  "summit": "yastrebets",
+  "peaks": [
+   { "name": "Groba", "x": 226, "z": 2842 },
+   { "name": "Shatar", "x": 1416, "z": 2558 },
+   { "name": "Yastrebets", "x": -1255, "z": 1131 },
+   { "name": "Ivanov Kamak", "x": -1838, "z": -417 },
+   { "name": "Metcha Glava", "x": 2878, "z": -1599 }
+  ],
+  "starts": [
+   { "id": "yastrebets", "name": "Yastrebets", "x": -1247, "z": 1089, "yaw": -0.89 },
+   { "id": "sitnyakovo", "name": "Sitnyakovo", "x": 1100, "z": -1360, "yaw": 3.04 },
+   { "id": "markudjik", "name": "Markudjik", "x": -1522, "z": 2676, "yaw": -2.62 },
+   { "id": "yastrebetz", "name": "Yastrebetz", "x": -804, "z": -490, "yaw": 1.88 },
+   { "id": "martinovi-baraki", "name": "Martinovi Baraki", "x": 764, "z": -1931, "yaw": -2.58 },
+   { "id": "borovets", "name": "Borovets", "x": 412, "z": -3259, "yaw": 2.55 },
+   { "id": "borovets-base", "name": "Borovets base", "x": -599, "z": -2355, "yaw": 3.02 }
+  ]
+ },
+ "known": { "name": "Shatar", "height": 2495 }
+}

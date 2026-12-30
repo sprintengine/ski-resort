@@ -1,0 +1,302 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": -2554,
+   "z": -3183
+  },
+  {
+   "kind": "deer",
+   "x": 1570,
+   "z": 4455
+  },
+  {
+   "kind": "deer",
+   "x": 1202,
+   "z": 1036
+  },
+  {
+   "kind": "deer",
+   "x": 768,
+   "z": 2934
+  },
+  {
+   "kind": "deer",
+   "x": 2556,
+   "z": 3833
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The last trees near Myślenickie Turnie",
+    "x": 932,
+    "z": 2018
+   }
+  ],
+  "without": [
+   "-@-1454,-4364",
+   "-@-1573,-4105",
+   "-@-2188,-2833",
+   "-@-2222,-2863",
+   "-@-2323,-3038",
+   "-@-2765,-3702",
+   "-@-975,-2451",
+   "-@-985,-2293",
+   "-@-990,-2274",
+   "-@1970,-1244",
+   "-@2014,-1249",
+   "-@2028,-1257",
+   "-@2097,-1370",
+   "-@240,1512",
+   "-@535,-3205",
+   "lift:-1180:-4410",
+   "lift:-1450:-4360",
+   "lift:-1500:-3870",
+   "lift:-1580:-4150",
+   "lift:-2000:-2550",
+   "lift:-2070:-2580",
+   "lift:-2190:-2830",
+   "lift:-990:-2290",
+   "lift:-990:-2450",
+   "lift:1520:140",
+   "lift:1940:-1490",
+   "lift:1970:-1240",
+   "lift:1990:-1480",
+   "lift:390:-3250",
+   "lift:520:1290",
+   "lift:540:-3200",
+   "start:-2110:-2660",
+   "start:-2770:-3700",
+   "start:240:1520"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Małołączniak"
+   },
+   "draw": "eiger",
+   "text": "Małołączniak"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Beskid"
+   },
+   "draw": "schilthorn",
+   "text": "Beskid"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Kopa Kondracka"
+   },
+   "draw": "wetterhorn",
+   "text": "Kopa Kondracka"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Kasprowy Wierch"
+   },
+   "draw": "tschuggen",
+   "text": "Kasprowy Wierch"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Rozpadła Kopa"
+   },
+   "draw": "silver",
+   "text": "Rozpadła Kopa"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Małołączniak",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Małołączniak in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "cable",
+   "need": {
+    "see": {
+     "kind": "cable",
+     "moving": true
+    }
+   },
+   "draw": "cable"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Zakopane at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Zakopane",
+   "x": 301,
+   "z": -2301,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Małołączniak",
+   "name": "Małołączniak",
+   "tall": 400
+  },
+  {
+   "id": "Beskid",
+   "name": "Beskid",
+   "tall": 400
+  },
+  {
+   "id": "Kopa Kondracka",
+   "name": "Kopa Kondracka",
+   "tall": 400
+  },
+  {
+   "id": "Kasprowy Wierch",
+   "name": "Kasprowy Wierch",
+   "tall": 400
+  },
+  {
+   "id": "Rozpadła Kopa",
+   "name": "Rozpadła Kopa",
+   "tall": 400
+  }
+ ]
+}

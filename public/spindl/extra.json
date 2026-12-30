@@ -1,0 +1,330 @@
+{
+ "herds": [
+  {
+   "kind": "deer",
+   "x": 596,
+   "z": 873
+  },
+  {
+   "kind": "deer",
+   "x": -2029,
+   "z": -1839
+  },
+  {
+   "kind": "deer",
+   "x": -930,
+   "z": -1864
+  },
+  {
+   "kind": "deer",
+   "x": 2396,
+   "z": -79
+  },
+  {
+   "kind": "deer",
+   "x": -80,
+   "z": -919
+  }
+ ],
+ "hidden": {
+  "spots": [
+   {
+    "id": "s1",
+    "name": "The slope beside Vodovodní cesta - Vrcholová",
+    "x": -1720,
+    "z": -1812
+   },
+   {
+    "id": "s2",
+    "name": "The edge of the wood beside Horní Mísečky - Vodovodní cesta",
+    "x": 178,
+    "z": -944
+   },
+   {
+    "id": "s3",
+    "name": "The slope beside Labská",
+    "x": -1805,
+    "z": 151
+   },
+   {
+    "id": "s4",
+    "name": "The edge of the wood near Hromovka",
+    "x": 500,
+    "z": 1097
+   },
+   {
+    "id": "s5",
+    "name": "The slope beside Červená",
+    "x": -429,
+    "z": -1638
+   },
+   {
+    "id": "s6",
+    "name": "The flat spot beside Medvědín - Černá",
+    "x": 538,
+    "z": -1452
+   },
+   {
+    "id": "s7",
+    "name": "The slope near Medvědín",
+    "x": -1016,
+    "z": -2144
+   },
+   {
+    "id": "s8",
+    "name": "The edge of the wood beside Přehradní",
+    "x": -82,
+    "z": 178
+   },
+   {
+    "id": "s9",
+    "name": "The last trees beside Svatý Petr - Hřište",
+    "x": 1182,
+    "z": 1095
+   }
+  ],
+  "without": [
+   "-@-1467,1245",
+   "-@3064,1687",
+   "-@3871,2586",
+   "20 Labská@-1357,588",
+   "20 Labská@-1957,-217",
+   "7 Svatý Petr - Stoh@2714,52",
+   "7 Svatý Petr - Stoh@3058,405",
+   "lift:-1280:860",
+   "lift:-1340:1000",
+   "lift:-1470:1240",
+   "lift:-3220:-1540",
+   "lift:-3280:-1940",
+   "lift:-3750:2840",
+   "lift:-3980:2960",
+   "lift:1810:2060",
+   "lift:2000:2120",
+   "lift:2360:-310",
+   "lift:3230:2500",
+   "lift:3290:1840",
+   "lift:3910:2590",
+   "s3",
+   "start:-1960:-210",
+   "start:3060:1700",
+   "start:3080:450"
+  ]
+ },
+ "challenges": [
+  {
+   "id": "peak1",
+   "need": {
+    "peak": "Železný vrch"
+   },
+   "draw": "eiger",
+   "text": "Železný vrch"
+  },
+  {
+   "id": "peak2",
+   "need": {
+    "peak": "Stoh"
+   },
+   "draw": "schilthorn",
+   "text": "Stoh"
+  },
+  {
+   "id": "peak3",
+   "need": {
+    "peak": "Medvědín"
+   },
+   "draw": "wetterhorn",
+   "text": "Medvědín"
+  },
+  {
+   "id": "peak4",
+   "need": {
+    "peak": "Přední Planina"
+   },
+   "draw": "tschuggen",
+   "text": "Přední Planina"
+  },
+  {
+   "id": "peak5",
+   "need": {
+    "peak": "Mechovinec"
+   },
+   "draw": "silver",
+   "text": "Mechovinec"
+  },
+  {
+   "id": "peak1-evening",
+   "need": {
+    "peak": "Železný vrch",
+    "hour": "evening"
+   },
+   "draw": "eiger dusk",
+   "text": "Železný vrch in the evening sun"
+  },
+  {
+   "id": "deer",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    }
+   },
+   "draw": "deer"
+  },
+  {
+   "id": "stag",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": "stag"
+    }
+   },
+   "draw": "stag"
+  },
+  {
+   "id": "deer-3",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ],
+     "n": 3
+    }
+   },
+   "draw": "deer three"
+  },
+  {
+   "id": "deer-dawn",
+   "need": {
+    "see": {
+     "kind": "animal",
+     "id": [
+      "deer",
+      "stag"
+     ]
+    },
+    "hour": "dawn"
+   },
+   "draw": "deer sun"
+  },
+  {
+   "id": "lastchair",
+   "need": {
+    "see": {
+     "kind": "chair",
+     "moving": true
+    },
+    "hour": [
+     16.25,
+     17.1
+    ]
+   },
+   "draw": "chair dusk"
+  },
+  {
+   "id": "close",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend"
+     ],
+     "near": 9,
+     "speed": 6
+    }
+   },
+   "draw": "skier"
+  },
+  {
+   "id": "six",
+   "need": {
+    "see": {
+     "kind": [
+      "skier",
+      "friend",
+      "person"
+     ],
+     "n": 6
+    }
+   },
+   "draw": "six"
+  },
+  {
+   "id": "lights",
+   "need": {
+    "see": {
+     "kind": "village",
+     "id": "village"
+    },
+    "hour": [
+     17.3,
+     6
+    ]
+   },
+   "draw": "lights",
+   "text": "Špindlerův Mlýn at night"
+  },
+  {
+   "id": "moon",
+   "need": {
+    "moon": true
+   },
+   "draw": "moon"
+  },
+  {
+   "id": "friend",
+   "need": {
+    "see": {
+     "kind": "friend",
+     "air": true
+    }
+   },
+   "draw": "jump",
+   "together": true
+  }
+ ],
+ "spots": [
+  {
+   "kind": "village",
+   "id": "village",
+   "name": "Špindlerův Mlýn",
+   "x": -83,
+   "z": -170,
+   "y": 14,
+   "tall": 25,
+   "wide": 90,
+   "most": 3500
+  }
+ ],
+ "peaks": [
+  {
+   "id": "Železný vrch",
+   "name": "Železný vrch",
+   "tall": 400
+  },
+  {
+   "id": "Stoh",
+   "name": "Stoh",
+   "tall": 400
+  },
+  {
+   "id": "Medvědín",
+   "name": "Medvědín",
+   "tall": 400
+  },
+  {
+   "id": "Přední Planina",
+   "name": "Přední Planina",
+   "tall": 400
+  },
+  {
+   "id": "Mechovinec",
+   "name": "Mechovinec",
+   "tall": 400
+  }
+ ]
+}
