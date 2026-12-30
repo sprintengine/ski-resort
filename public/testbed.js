@@ -150,6 +150,10 @@ export async function testbed() {
         return now.snow
       },
       levels: (snow) => levels(now.set, snow),
+      // Whether the stick points where to go.
+      get points() {
+        return !!FEELS[now.feel].points
+      },
       hint: fill(TEST.hint, { n: STYLES.length }),
       menu: TEST.menu,
       // The clock stands still at the hour that was chosen.

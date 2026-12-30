@@ -30,6 +30,12 @@ export function thumbTo(x, y, cam, yaw) {
     near = Math.abs(off) < 0.9
   return { turn: Math.abs(off) < 0.05 ? 0 : clamp(off * 1.5, -1, 1), forward: on && near, back: false, ...(on && !near && { round: true }) }
 }
+// The same for the stick of a pad, whose triggers go on and brake. Only pulling it nearly straight down brakes as well, and whoever pulls it to
+// one side and a little down goes across the hill and not back up it.
+export function stickTo({ x, y, forward, brake }, cam, yaw) {
+  const s = thumbTo(x, y > 0.5 && Math.abs(x) < 0.6 * Math.hypot(x, y) ? y : Math.min(0, y), cam, yaw)
+  return { turn: s.turn, forward: forward && !s.back, back: brake || s.back }
+}
 // The keys as a stick, for whoever steers them like a thumb. A key takes a moment to be all the way down, so a tap is a small turn. `at` is
 // where the stick is, and `x` and `y` are where the keys push it.
 export function lean(at, x, y, dt) {
@@ -43,6 +49,12 @@ export function lean(at, x, y, dt) {
   at.x += (x / l - at.x) * k
   at.y += (y / l - at.y) * k
   return at
+}
+// Where the keys want to go. S is the brake and says nothing about the way: with A or D it would point back up the hill, and the skis would come round
+// past across it. Once they had, A on its own would turn them to the right again.
+export function keyed({ x, y }, brakes, cam, yaw) {
+  if (!brakes) return thumbTo(x, y, cam, yaw)
+  return { ...thumbTo(Math.sign(x) * Math.hypot(x, y), 0, cam, yaw), forward: false, back: true, round: false }
 }
 // In the air a thumb turns and flips them, but one that has only stayed where it was on the snow means nothing yet. `was` is where that was.
 export const stays = (was, x, y) => !!was && Math.hypot(x - was.x, y - was.y) < 0.4

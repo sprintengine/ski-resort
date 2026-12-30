@@ -60,7 +60,7 @@ import { banked, clatter, click, hear, level, scream, silent, startSound, thud, 
 import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
-import { lean, row, stays, steer, thumbs, thumbTo, tip as caption } from './touch.js'
+import { keyed, lean, row, stays, steer, stickTo, thumbs, thumbTo, tip as caption } from './touch.js'
 import { inUse, pad } from './pads.js'
 import { sign, signed } from './buttons.js'
 import { finished, PRIMER, wanted } from './lessons.js'
@@ -2295,7 +2295,18 @@ const gazes = new THREE.Vector3(),
 function towards({ x, y }) {
   // The drone has a view of its own.
   if (droning()) cam.getWorldDirection(gazes)
-  return thumbTo(x, y, droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw, leads(me))
+  return thumbTo(x, y, gaze(), leads(me))
+}
+const gaze = () => (droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.look.yaw)
+// Whether left or right is held where that means the side of the screen. The view may not come round behind them meanwhile, or the side that they
+// are turning to would go on round with it, and so would they.
+const sideways = () =>
+  pad.on ? !!bed?.points && Math.abs(pad.x) > 0.3 : !touch.on && settings.get('controls.steering') === 'camera' && !!key.KeyA !== !!key.KeyD
+// The stick of a pad on the test slope, where one of the styles points it like a thumb does.
+function byPad() {
+  if (!bed?.points || me.air) return pad
+  if (droning()) cam.getWorldDirection(gazes)
+  return { ...stickTo(pad, gaze(), leads(me)), x: pad.x, y: pad.y, sprint: pad.sprint }
 }
 // The same for the keys, unless the player would rather turn to their own left and right. In the air it gives nothing once they have
 // moved, and they do what they always do.
@@ -2312,7 +2323,8 @@ function byKeys(dt) {
   pressed = { x, y }
   lean(leant, x, y, dt)
   if (key.KeyS && !x) return steer(0, 1)
-  const to = towards(leant),
+  if (droning()) cam.getWorldDirection(gazes)
+  const to = keyed(leant, !!key.KeyS, gaze(), leads(me)),
     // As with their own left and right, a tap stays on the edges and only a key that is held ends in a skid.
     most = key.KeyS ? 1 : Math.abs(pressFor(turning, Math.sign(to.turn), !!key.KeyW, dt)),
     turn = to.turn * Math.min(1, Math.hypot(leant.x, leant.y) * 1.1)
@@ -2321,7 +2333,7 @@ function byKeys(dt) {
 function asked(dt = 0) {
   if (waits()) return { turn: 0, forward: false, back: false, tuck: false, grab: false, shape: false, sprint: false, quick: '' }
   const keyed = !pad.on && !touch.on && settings.get('controls.steering') === 'camera' ? byKeys(dt) : null,
-    thumb = keyed || (pad.on ? pad : touch.on ? byThumb() : touch),
+    thumb = keyed || (pad.on ? byPad() : touch.on ? byThumb() : touch),
     back = keyed ? keyed.back : !!key.KeyS || thumb.back,
     side = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0),
     now = flick,
@@ -4054,7 +4066,7 @@ function aim(body, speed, dt) {
               : Math.PI
             : comes(
                 rig,
-                stays ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
+                stays || (walking && sideways()) ? rig.yaw : walking ? leads(me) : doll || speed > (course.sure < 1 ? 1 : 4.5) || !rig.on ? ahead : rig.yaw,
                 dt,
               ),
       room = W.roomBehind(rides ? rides.way : (off || gaze !== undefined) && home?.off, body, rig.on ? rig.yaw : yaw),

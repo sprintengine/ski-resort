@@ -535,8 +535,9 @@ npm start
 
 and open <http://localhost:8080/?area=test>. **T** opens the panel and **R** starts again from the top. On a touch screen both are buttons.
 
-- **Controls**: how the skis answer you. The first style is the game as it is, two are quicker ones of our own, and the others imitate what people write about
-  Snow Riders, SSX, Steep and Grand Mountain Adventure. They are not copies, because nobody outside those studios knows the numbers. **1** to **7** choose one while you ski. On a game
+- **Controls**: how the skis answer you. The first style is the game as it is, two are quicker ones of our own, four imitate what people write about
+  Snow Riders, SSX, Steep and Grand Mountain Adventure. They are not copies, because nobody outside those studios knows the numbers. With the last one the
+  stick of a game pad points where to go on the screen, as a thumb and the keys always do, and not to your own left or right. **1** to **8** choose one while you ski. On a game
   pad a touch of L1 (LB) is the next one, and holding it starts again from the top. A slider makes the turns sharper or softer, and **Last turn, 45°** is how long it took from
   when you pushed the stick until you went 45° further round. The styles are in `public/feels.js`, and `me.feel` in `public/ski.js` is what they change.
 - **Slope**: how steep it is (0 to 45°), its shape, moguls, rollers, jumps or a half-pipe, and how far it tilts to one side.

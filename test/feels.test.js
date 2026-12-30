@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { FEELS, stronger } from '../public/feels.js'
-import { newSkier } from '../public/ski.js'
+import { choose } from '../public/areas.js'
+import { SNOW } from '../public/conditions.js'
+import { newSkier, step } from '../public/ski.js'
+import { keyed, stickTo, steer } from '../public/touch.js'
+import { open } from '../public/world.js'
 import { goes, measure, plain, ride } from '../tools/turns.js'
 
 const at50 = Object.fromEntries(Object.keys(FEELS).map((f) => [f, measure(f, { speeds: [50] })[0]]))
@@ -47,4 +51,46 @@ test('they can be made sharper and softer', () => {
 })
 test('what is an imitation of another game says where it comes from', () => {
   for (const { name, from } of Object.values(FEELS)) assert.equal(/style$/.test(name), !!from, name)
+})
+choose('test')
+const { apart, levels, make, RUNS, START, tidy } = await import('../public/slope.js')
+test('among moguls nobody goes round in a circle, however they turn and brake', () => {
+  const world = apart(open({ ...make({ slope: 20, bumps: 'moguls' }), runs: RUNS }))
+  world.snow = { ...SNOW.good }
+  world.freeze = levels(tidy(), world.snow).cold
+  const hands = { held: () => [1, true], late: (t) => [1, t > 0.6], dabs: (t) => [1, t % 1.2 > 0.7], swings: (t) => [t % 2.4 < 1.2 ? 1 : -1, t % 1.2 > 0.4] }
+  for (const [f, { ride }] of Object.entries(FEELS))
+    for (const [how, does] of Object.entries(hands))
+      for (let k = 0; k < 8; k++) {
+        const me = Object.assign(newSkier(START.x - 20 + k * 4, START.z + 120 + k * 2, world), { feel: ride })
+        me.v.set(0, 0, 8 + (k % 3) * 3)
+        let round = 0,
+          fell = false
+        for (let i = 0; i < 600 && !fell; i++) {
+          const [turn, back] = does(i / 120),
+            was = me.yaw
+          step(me, { turn, back, forward: false, tuck: false }, world, 1 / 120, (what) => (fell ||= what === 'crash'))
+          round += Math.atan2(Math.sin(me.yaw - was), Math.cos(me.yaw - was))
+          assert.ok(Math.abs(round) < 2.8, `${f}, ${how}, ${k}: ${round}`)
+        }
+      }
+})
+test('a stick that points turns them until they go that way and no further, and does not turn them back up the hill', () => {
+  const world = plain()
+  for (const [x, y, to] of [[-0.7, -0.7, Math.PI / 4], [0.5, -0.87, -Math.PI / 6], [-0.8, 0.6, Math.PI / 2]]) {
+    const me = Object.assign(newSkier(0, 0, world), { feel: FEELS.point.ride })
+    me.v.set(0, 0, 14)
+    for (let i = 0; i < 400; i++) step(me, { ...steer(0, 0), tuck: false, ...stickTo({ x, y }, 0, me.yaw) }, world, 1 / 120)
+    assert.ok(Math.abs(goes(me) - to) < 0.2, `${x} ${y}: ${goes(me)}`)
+  }
+  assert.ok(stickTo({ x: 0.1, y: 0.9 }, 0, 0).back && stickTo({ x: 1, y: 0, brake: true }, 0, 0).back)
+  assert.ok(!stickTo({ x: 0.8, y: 0.6 }, 0, 0).back)
+})
+test('S with A or D turns across the hill and not back up it, and A never turns them to the right after that', () => {
+  for (const [x, side] of [[-1, 1], [1, -1]])
+    for (let yaw = 0; yaw < 1.5; yaw += 0.1) {
+      const to = keyed({ x: x * 0.7, y: 0.7 }, true, 0, yaw * side)
+      assert.ok(to.back && !to.round && !to.forward && to.turn * side > 0, `${x} ${yaw}`)
+    }
+  assert.ok(Math.abs(keyed({ x: -0.7, y: 0.7 }, true, 0, Math.PI / 2).turn) < 0.01, 'and there it is done')
 })

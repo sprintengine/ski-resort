@@ -107,6 +107,7 @@ export const newSkier = (x, z, world, kind) => ({
   stood: 0, // for how long they have pulled back without moving
   fakie: false, // they ski on backwards, with their back to where they are going
   veered: 0, // how far round the skis have come since they left the snow
+  kicked: false, // it was off a jump in a snow park, where they may turn as far as they like
   hopped: false, // this jump was their own, and not a bump that threw them up
   pressed: -9, // when they last began to crouch
   wish: -9, // when a jump was asked for in the air, too late for one and too early for the next
@@ -755,7 +756,11 @@ export function step(me, input, world, dt, tell = () => {}) {
     else if (quick && quick !== 'back') fromTheTips(() => swing(sideOf(quick), quick.startsWith('hard')))
     if (me.flick) me.yaw += swings(dt)
     else if (!tricks) {
-      me.spin = turn * 1.6
+      // A bump is not a jump. Over one the skis neither go on past across the hill nor so far off the way that they fly that an edge catches.
+      const bump = !me.hopped && !me.kicked,
+        dir = Math.sign(turn),
+        way = leads(me)
+      me.spin = turn * 1.6 * (bump ? roundTo(way, dir, 0) * (speed > 4 ? 1 - smooth(0.6, 0.95, wrap(way - Math.atan2(v.x, v.z)) * dir) : 1) : 1)
       me.yaw += me.spin * dt
     }
     reaches(me, input, dt)
@@ -770,7 +775,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.kept = null
     me.reach = 0
     me.veered = 0
-    me.hopped = false
+    me.hopped = me.kicked = false
     if (me.fakie && speed < SLOW) comeRound()
     fromTheTips(onSnow)
   }
@@ -853,6 +858,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       v.y = Math.max(v.y, Math.hypot(v.x, v.z) * lip.up)
       p.y = Math.max(p.y, lip.y)
       me.hopped = false
+      me.kicked = true
     }
   }
   const catches = world.parks?.rail(p, v, me.air && v.y < 1)
@@ -968,6 +974,13 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.spin = part / dt
     me.flick = left
     return part
+  }
+  // How much further the skis may come round to the side `dir`: 1 until they are nearly across the hill, and 0 from there on. It is the whole hill that
+  // counts. In a hollow between moguls the snow is flat or falls away to another side, and there they would go round and round. `ahead` is how far they
+  // still go by themselves.
+  function roundTo(yaw, dir, ahead) {
+    const [fallLine, slant] = hillside()
+    return slant < 0.8 ? 1 : 1 - smooth(1.15, 1.55, wrap(yaw - fallLine) * dir + ahead)
   }
   // The way down the hill and how hard it pulls, without the bump that you happen to be on.
   function hillside() {
@@ -1131,9 +1144,8 @@ export function step(me, input, world, dt, tell = () => {}) {
       swings(dt)
     } else if (helm) {
       const ahead = wrap(me.yaw - heading) * dir,
-        lead = helm.lead * wants * mix(1, 0.6, soft),
-        round = fall + Math.max(0, me.spin * dir) / helm.snap // skis that come round fast go on for a moment, and would end up pointing up the hill
-      me.spin += (dir * clamp((lead - ahead) * 7, 0, helm.rate) * (steep < 0.8 ? 1 : 1 - smooth(1.1, 1.5, round)) - me.spin) * ease(helm.snap, dt)
+        lead = helm.lead * wants * mix(1, 0.6, soft)
+      me.spin += (dir * clamp((lead - ahead) * 7, 0, helm.rate) * roundTo(me.yaw, dir, Math.max(0, me.spin * dir) / helm.snap) - me.spin) * ease(helm.snap, dt)
     } else if (me.tight) {
       const ahead = wrap(me.yaw - heading) * dir
       me.spin += (dir * clamp((TIGHT.lead - ahead) * 7, 0, 3.2) * (steep < 0.8 ? 1 : 1 - smooth(1.2, 1.6, fall)) - me.spin) * ease(12, dt)
@@ -1144,6 +1156,8 @@ export function step(me, input, world, dt, tell = () => {}) {
       me.spin = 5 * slow * rest
       if (speed < 0.3 && Math.abs(rest) < 0.1) me.halt = 0
     }
+    // Neither a brake nor a slow turn brings anybody past across the hill, unless they push on, to go up it.
+    if (dir && !me.flick && me.spin * dir > 0 && (feel || back || speed < HELM) && !input.round && !(forward && (!feel || speed < 2))) me.spin *= roundTo(me.yaw, dir, 0)
     // A third tap comes while the skis are still light from the second one, and they do not drop back onto the snow for it.
     me.light = Math.max(Math.sin((Math.PI * me.flick) / FLICK), me.light - 10 * dt)
 
