@@ -186,9 +186,11 @@ async function atHome() {
   return { world, built, lines, beams, masts }
 }
 // The test slope has a worker of its own, which goes on making it anew. `bed` is what testbed.js has made, and nothing on every mountain.
-let bed = null
+let bed = null,
+  bank = null // and bank.js, for whoever skis in front of you there
 async function onTestSlope() {
   bed = await (await import('./testbed.js')).testbed()
+  bank = await import('./bank.js')
   const { world, pictures } = bed
   paint.setup(world, pictures)
   world.stone = stone(world, pictures.drifts, false)
@@ -779,11 +781,48 @@ function moveCrowd(sec, taken) {
     if (guest.p.speed > 0.5) follows(guest, Object.assign(guest.p, { x: guest.x, z: guest.z, yaw: guest.yaw, skid: 0 }), snowTime, true, guest.d || 0)
     else guest.trail = newTrail()
   }
+  if (TEST) goesAhead()
   // Those who are nearest move in their own way, and the others take the poses that anybody can.
   close.sort(nearer)
   close.forEach((o, i) => paintOne(o, (o.own = i < quality.live)))
   close.length = 0
   pack.end()
+}
+// On the test slope somebody can ski in front of you, so that you see what others leave in the snow. See `lead` in bank.js.
+let front = null
+function goesAhead() {
+  if (!bed.spray.lead || !playing) return (front = null)
+  const far = front ? front.z - me.p.z : 0
+  if (!front || Math.abs(far) > 60 || Math.abs(front.mid - me.p.x) > 40) {
+    front = Object.assign(bank.leader(me.p.x, me.p.z + bank.AHEAD), { speed: me.v.length(), n: UPRIGHT, kind: 0, goofy: false, outfit: GUEST, trail: newTrail(), throws: thrown.thrower(), stride: 0 })
+  }
+  // The clock stands still here, so the time is that of the tracks.
+  const o = front,
+    dt = clamp(snowTime - (o.when ?? snowTime), 0, 0.1)
+  o.when = snowTime
+  if (dt) bank.lead(o, dt, me.v.length(), o.z - me.p.z)
+  const deep = deepAt(world, o.x, o.z),
+    pull = clamp((o.bend * o.speed) / 10, -1, 1),
+    v = { x: o.speed * Math.sin(o.yaw), z: o.speed * Math.cos(o.yaw) }
+  o.y = world.height(o.x, o.z) - sunk(deep, o.speed)
+  o.n = world.normal(o.x, o.z)
+  o.p = { x: o.x, z: o.z, yaw: o.yaw, skid: 0, pull, crouch: 0.25 + 0.35 * Math.abs(pull), plough: 0, slip: 0, brake: 0, still: o.speed < 0.6 ? 1 : 0, down: 0, speed: o.speed }
+  show(o)
+  if (o.speed < 0.6 || !dt) return
+  follows(o, o.p, snowTime, true, 0)
+  splash.skis(o.throws, dt, { x: o.x, z: o.z, v, snow: { deep, ice: 0, slush: 0 }, life: 40 })
+  // And some of it is in the air, thrown to the outside of the turn.
+  const hard = Math.min(1, Math.abs(pull)) * clamp(o.speed / 14, 0, 1.4),
+    out = -Math.sign(o.bend) || 1,
+    n = Math.floor(dt * hard * (quality.close ? 1 : 0.5) * mix(90, 420, deep) + Math.random())
+  for (let i = 0; i < n; i++) {
+    const s = out * (1 + 0.16 * o.speed) * (0.4 + 0.8 * Math.random()),
+      along = 0.3 + 0.35 * Math.random(),
+      soft = deep > 0.5 && i % 4,
+      x = o.x + (Math.random() - 0.5) * 0.7,
+      z = o.z - Math.random()
+    spray.put(V(x, world.height(x, z) + 0.05, z), V(v.x * along + Math.cos(o.yaw) * s, (0.6 + 0.08 * o.speed) * (0.4 + Math.random()) * mix(0.8, 1.6, deep), v.z * along - Math.sin(o.yaw) * s), soft ? 0.2 + 0.3 * Math.random() : 0.04 + 0.09 * Math.random() ** 2, 0.4 + 0.5 * Math.random(), soft ? 2 : 0, Math.random() < 0.7 ? 1 : 0.5)
+  }
 }
 // What everybody else leaves in the snow. It fades once they are gone, and stays longer in powder.
 const PIECE = 1.1, // metres of track between two spots, for people close by
@@ -890,15 +929,15 @@ const rig = newRig(),
   held = new Set() // the places that players have had, see `pass` in queue.js
 const MOST = 3600,
   spray = paint.dabs(scene, MOST, 40),
-  // On the test slope the snow can fly like paint instead.
-  splash = TEST ? (await import('./splash.js')).splash(scene, { world, asked: bed.spray, less: () => (quality.close ? 1 : 0.5) }) : null
+  // On the test slope the snow can land as strokes of the brush.
+  thrown = TEST ? await import('./splash.js') : null,
+  splash = thrown?.splash(scene, { asked: bed.spray, less: () => (quality.close ? 1 : 0.5) })
 mine = paint.tracks(scene, 3200, 22)
 mine.limit(quality.tracks)
 let loose = false, // away from the runs, where you go the way that you look
   steers = 0 // which way you last steered
 // One bit of snow in the air. The `soft` ones are clouds, and the others flecks that fly on and fall. A `tone` near 0 is stone.
 function fling(p, d, size, life, soft, tone) {
-  if (soft && splash?.on) return // the wall of paint stands in for the clouds
   spray.put(p, d, size, life, soft ? 1 : 0, tone ?? (soft ? 0.45 + Math.random() * 0.5 : Math.random() < 0.55 ? 1 : 0.4 + Math.random() * 0.25))
 }
 function puff(p, v, n, spread, size = 1, life = 1) {
@@ -931,7 +970,7 @@ function heard(what, how, cause) {
   } else if (what === 'crash') {
     const bumped = cause === 'body' || cause === 'ball' // by somebody, and there is snow in the air already
     if (!bumped) puff(me.p, v.clone().multiplyScalar(0.4), 60 + 60 * deep, 7, 1.2)
-    if (splash?.on && !bumped) splash.land(me.p, V(0, 0, 0), 0.6 * v.length(), me)
+    if (!bumped) splash?.down(me.p.x, me.p.z, v, 0.6 * v.length(), 0.3 + 0.7 * deep)
     thud(clamp(how / 14, 0.4, 1))
     doll = ragdoll(hero, v, world, false, me.tumble, bumped ? clamp((how - 6) / 14, 0, 1) : 0)
     me.v.set(0, 0, 0)
@@ -943,7 +982,7 @@ function heard(what, how, cause) {
     if (cause === 'track') doll.over = { x: v.x, z: v.z }
   } else if (what === 'land') {
     puff(me.p, v.multiplyScalar(0.45), ((6 + how * 4) * (0.5 + deep)) | 0, 2 + how * 0.4)
-    if (splash?.on) splash.land(me.p, me.v, how, me)
+    splash?.down(me.p.x, me.p.z, me.v, how, 0.3 + 0.7 * deep)
     look.squash = clamp(how / 9, 0, 1)
     tread(clamp(how / 9, 0.25, 1))
     if (how > 5) thud(how / 40)
@@ -1032,7 +1071,6 @@ function boom(dt) {
 // A turn in deep snow throws it up over the tips, past the head and into the camera.
 function faceShot(much, v) {
   tread(0.5 * much)
-  if (splash?.on) return
   const ahead = V(Math.sin(leads(me)), 0, Math.cos(leads(me))),
     any = () => Math.random() - 0.5,
     n = (quality.close ? 70 : 30) * much
@@ -1079,6 +1117,32 @@ function powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less }) 
     else spray.put(from, d, (0.16 + 0.3 * Math.random()) * big * (1 + 0.5 * main), 0.4 + 0.55 * Math.random() * (1 + 0.4 * main), 2, Math.random())
   }
 }
+// On the test slope deep snow has some weight: thick and white at the skis, with clods in it that drop back beside the track.
+let lumps = 0,
+  thick = 0
+function clods(dt, { speed, deep, ahead, right, way, turn, less }) {
+  const fast = clamp((speed - 2) / 12, 0, 1.4)
+  lumps += dt * deep * less * fast * (14 + 210 * turn)
+  thick += dt * deep * less * fast * (30 + 330 * turn)
+  while (lumps > 1 || thick > 1) {
+    const lump = lumps > 1
+    lump ? lumps-- : thick--
+    const side = Math.random() < 0.5 + 0.48 * Math.min(1, turn * 1.5) ? way : -way,
+      main = side === way ? turn : 0,
+      from = me.p
+        .clone()
+        .addScaledVector(ahead, 0.7 - 1.5 * Math.random() - speed * dt * Math.random())
+        .addScaledVector(right, side * (0.2 + 0.15 * Math.random())),
+      d = me.v
+        .clone()
+        .multiplyScalar(0.35 + 0.35 * Math.random())
+        .addScaledVector(right, side * (0.8 + 0.12 * speed) * (0.4 + 0.8 * Math.random()) * (1 + main))
+    from.y = world.height(from.x, from.z) + 0.05
+    d.y += (0.6 + 0.09 * speed) * (0.4 + 0.8 * Math.random()) * (1 + 1.1 * main)
+    if (lump) spray.put(from, d, 0.05 + 0.12 * Math.random() ** 2, 0.5 + 0.5 * Math.random(), 0, Math.random() < 0.7 ? 1 : 0.5)
+    else spray.put(from, d, (0.2 + 0.22 * Math.random()) * (1 + 0.4 * main), 0.3 + 0.3 * Math.random(), 2, 0.6 + 0.4 * Math.random())
+  }
+}
 let flecks = 0,
   puffs = 0,
   path = newTrail(), // your own
@@ -1105,11 +1169,10 @@ function trails(dt) {
     dug = clamp(me.sink / 0.35, 0, 1) // how far a turn has pressed them down into deep snow, which is when the most of it flies
   // Slush is too heavy to hang in the air, and flies in lumps.
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  if (splash?.on) splash.skis(dt, { p: me.p, v: me.v, speed, front: ahead, right, slide: Math.max(me.side, 0.26 * me.plough * speed), both: me.plough > 0.4, way, snow: me })
-  else {
-    flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
-    puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
-  }
+  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
+  puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
+  splash?.skis((me.throws ??= thrown.thrower()), dt, { x: me.p.x, z: me.p.z, v: me.v, slide: Math.max(me.side, 0.26 * me.plough * speed), both: me.plough > 0.4, way, snow: me })
+  if (splash?.on && deep > 0.02) clods(dt, { speed, deep, ahead, right, way, turn: clamp(carve * 1.3 + bite, 0, 1.2), less })
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -1134,7 +1197,7 @@ function trails(dt) {
       soft,
     )
   }
-  if (deep > 0.02 && !splash?.on) powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less: quality.close ? 1 : 0.34 })
+  if (deep > 0.02) powder(dt, { speed, deep, ahead, right, way, carve, bite, dug, less: quality.close ? 1 : 0.34 })
   // The more the skis go sideways, the wider they sweep. Pieces are longer at speed, so that there are always enough of them.
   const slide = speed > 1 ? -Math.atan2(me.drift, Math.max(0.1, me.v.dot(ahead))) : 0,
     firm = givesAt(me.p.x, me.p.z),
@@ -1491,6 +1554,7 @@ async function newHill(lost = false) {
 }
 function smoothed() {
   splash?.wipe()
+  front = null
   mine.wipe(() => true)
   old.wipe()
   path = newTrail()
@@ -1501,6 +1565,7 @@ function toTop() {
   fate = null
   const { x, z, yaw } = bed.start
   put(x, z, yaw, Math.max(2, bed.speed))
+  front = null
   rig.on = false
   document.querySelector('#dark').style.opacity = 0
 }
@@ -3902,7 +3967,7 @@ function frame(now) {
   if (!playing) return // a test can ask for frames before play begins
   if (heli.hands) write('#speed', !settings.get('game.speed') ? '' : `${Math.round(heli.hands.speed * 3.6)}<small>km/h</small>`)
   else write('#speed', !settings.get('game.speed') || heli.on || ride || wait || doll || rides?.on ? '' : `${Math.round(speed * 3.6)}<small>km/h</small>`)
-  bed?.step(dt, !!doll || waits(), splash?.high)
+  bed?.step(dt, !!doll || waits())
   // A moment to say what has been discovered: on the snow and in nobody's way.
   if (!TEST) trek.step(
     dt,

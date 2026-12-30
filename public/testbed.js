@@ -11,13 +11,13 @@ const { abs, max, min, round } = Math
 // What it says is here and not in text.js, because none of it goes on the public site.
 export const TEST = {
   title: 'Test slope',
-  hint: 'Press <b>L</b> to change between the wall of paint and the old spray, <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
+  hint: 'Press <b>L</b> to change between the new spray and the old one, <b>T</b> to change the slope and the snow, and <b>R</b> to start again from the top.',
   change: 'Change',
   close: 'Close',
   again: 'Restart',
   menu: 'Change the test slope',
   // What stands in the panel while you ski.
-  now: { spray: 'Spray', high: 'Snow thrown up', surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
+  now: { spray: 'Spray', surface: 'Snow', slope: 'Slope here', speed: 'Speed', top: 'Top speed', time: 'Time', edge: 'On edge', skid: 'Sliding sideways', sink: 'Depth in snow' },
   onIce: 'On ice',
   inSlush: 'In slush',
   beside: 'Beside the slope',
@@ -25,9 +25,11 @@ export const TEST = {
 
   spray: 'Spray',
   look: 'Kind',
-  looks: { paint: 'Wall of paint', powder: 'As in the game' },
+  looks: { paint: 'Lands as brush strokes', powder: 'As in the game' },
   next: 'Spray: {name}',
-  much: 'Size of the wall',
+  much: 'How far it flies',
+  lead: 'Skier in front',
+  leads: { on: 'Yes', off: 'No' },
 
   hill: 'Slope',
   slope: 'Steepness',
@@ -99,7 +101,8 @@ function read(asked) {
     hour: number('hour', ...HOURS, 9.5),
     spray: {
       look: LOOKS.includes(asked.get('spray')) ? asked.get('spray') : LOOKS[0],
-      size: number('wall', 50, 200, 100) / 100,
+      size: number('throw', 50, 200, 100) / 100,
+      lead: asked.get('lead') !== 'off',
     },
   }
 }
@@ -111,7 +114,8 @@ function write({ set, snow, speed, hour, spray }) {
   put('speed', speed, 0)
   put('hour', hour, 9.5)
   put('spray', spray.look, LOOKS[0])
-  put('wall', round(spray.size * 100), 100)
+  put('throw', round(spray.size * 100), 100)
+  put('lead', spray.lead ? 'on' : 'off', 'on')
   history.replaceState(history.state, '', url)
 }
 
@@ -296,6 +300,7 @@ export async function testbed() {
       el('h3', { textContent: TEST.spray }),
       looks,
       slider(TEST.much, [50, 200], 5, now.spray.size * 100, whole('%'), (v) => paintWith('size', v / 100), true),
+      choice(TEST.lead, TEST.leads, ['on', 'off'], now.spray.lead ? 'on' : 'off', (v) => paintWith('lead', v === 'on')),
       el('h3', { textContent: TEST.hill }),
       slider(TEST.slope, LIMITS.slope, 1, set.slope, grade, hill('slope')),
       choice(TEST.shape, TEST.shapes, SHAPES, set.shape, hill('shape')),
@@ -358,7 +363,7 @@ export async function testbed() {
       return true
     }
     // For every picture. The numbers change a few times a second, or nobody could read them.
-    api.step = (dt, down, high = 0) => {
+    api.step = (dt, down) => {
       const v = me.v.length() * 3.6
       if (!api.open && !down) {
         if (v > 2) since += dt
@@ -369,7 +374,6 @@ export async function testbed() {
       const surface = surfaceAt(set, me.p.x),
         text = {
           spray: TEST.looks[now.spray.look],
-          high: now.spray.look === 'paint' ? `${round(high * 100)} cm` : '–',
           surface: me.ice > 0.5 ? TEST.onIce : me.slush > 0.5 ? TEST.inSlush : TEST.surfaces[surface] || TEST.beside,
           slope: `${round(degrees(height, me.p.x, me.p.z))}°`,
           speed: `${round(v)} km/h`,

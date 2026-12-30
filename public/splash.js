@@ -1,56 +1,65 @@
-// Snow that the skis push up as a wall of brush strokes. It is only on the test slope for now, see README.md. Every bit of the way raises a
-// column of strokes, which stands on the snow beside the ski, folds outwards and sinks back in. The columns are so close that their strokes
-// cover each other, so there is no air in it. How high it gets is what the skier puts into the snow, see bank.js.
+// Where the snow lands that skis have thrown. Each bit of it is a stroke of the brush that lies on the ground and points the way that it flew,
+// so the strokes beside a track fan out from every turn. The harder the turn, the more of them there are and the further they reach, see
+// bank.js. What is in the air is still the spray of the game. It is only on the test slope for now, see README.md.
 import * as THREE from 'three'
-import { energy, lasts, loose } from './bank.js'
-import { mat } from './paint.js'
+import { energy, lasts, reach } from './bank.js'
+import { COMMON, mat } from './paint.js'
 
-const MANY = 9000,
-  { abs, atan2, exp, max, min, PI, random, sign, sin } = Math,
+const MANY = 16000,
+  { abs, atan2, exp, max, min, random, sign, sin } = Math,
   clamp = (x, a = 0, b = 1) => min(b, max(a, x))
 
-// `path` is a column from the snow, where k is 0, to its top. Each stroke goes along a part of it.
-const VERTEX = `attribute vec4 from,way,info,more;uniform float now;varying vec2 u;varying vec3 c;varying float dry;
-  vec3 path(float k,float age,float H,float up){float o=(.12+.42*k*k)*H*(1.-exp(-6.*age))+.25*H*k*age;return vec3(way.x,0.,way.y)*o+vec3(way.z,0.,way.w)*.07*age*k+vec3(0.,H*up*(1.22*k-.3*k*k),0.);}
-  void main(){gl_Position=vec4(2.,2.,2.,1.);u=vec2(0.);c=vec3(0.);dry=0.;float age=now-info.x,L=info.y;if(age<0.||age>=L)return;float f=age/L,k=info.z,H=from.w;
-   float up=smoothstep(0.,.2,f+.03)*(1.-smoothstep(.38,1.,f)),d=more.x;vec3 p=from.xyz,a=p+path(k-d,age,H,up),b=p+path(k+d,age,H,up);
-   a.y=max(a.y,hgt(a.xz)-.05);b.y=max(b.y,hgt(b.xz)-.02);
-   vec4 A=viewMatrix*vec4(a,1.),B=viewMatrix*vec4(b,1.);if(A.z>-2.||B.z>-2.)return;vec4 cA=projectionMatrix*A,cB=projectionMatrix*B;vec2 e=(cB.xy/cB.w-cA.xy/cA.w)*res*.5;float n=length(e);vec2 t=n>.5?e/n:vec2(1.,0.),s=vec2(-t.y,t.x);
-   float w=more.y*foc/-A.z*(1.-.35*f)*smoothstep(2.,4.5,-A.z);vec4 q=mix(cA,cB,position.x);vec2 o=s*position.y*w*.5+t*(position.x-.5)*.7*w;q.xy+=o/res*2.*q.w;gl_Position=q;
-   u=position.xy;float lit=ground(p.xz,1.).z,tone=info.w,x=.7*k-.55*smoothstep(.8,1.,k)*step(.45,tone)+.95*(tone-.5)+.08;vec3 cool=mix(c_deep,c_shade,smoothstep(-.25,.22,x));c=mix(cool,mix(cool,c_lit,smoothstep(.3,.5,x)),.25+.75*lit);dry=smoothstep(.55,1.,f)*.4+.12*step(.8,k);}`,
-  FRAGMENT = `uniform sampler2D brush;varying vec2 u;varying vec3 c;varying float dry;void main(){vec4 b=texture2D(brush,vec2(u.x,u.y*.5+.5));float a=smoothstep(.14+dry,.34+dry,b.a*(.86+.3*b.r));if(a<.25)discard;gl_FragColor=vec4(c+(b.r-.5)*.17,a);}`
+const VERTEX = `attribute vec4 from,size,more;uniform float now;uniform vec2 ring;varying vec2 u,w,way;varying float lit,on,tone,seed,flat_;
+  void main(){gl_Position=vec4(2.,2.,2.,1.);u=w=way=vec2(0.);lit=on=tone=seed=flat_=0.;float age=now-size.z,life=size.w;if(age<0.||age>=life)return;
+   // The oldest ones make room for new ones, and none of them goes all at once.
+   on=smoothstep(0.,.12,age)*(1.-smoothstep(.55,1.,age/life))*smoothstep(0.,.15,mod(float(gl_InstanceID)-ring.x-1.+ring.y,ring.y)/ring.y);if(on<=0.)return;
+   float vz=-(viewMatrix*vec4(from.x,hgt(from.xy),from.y,1.)).z;if(vz<-2.||vz>150.)return;vz=max(vz,.6);on*=smoothstep(150.,90.,vz);
+   way=from.zw;vec2 side=vec2(way.y,-way.x);
+   // It is laid on from where it comes down to its far end, and is never thinner than a dot or two.
+   float wide=max(size.y,1.6*vz/foc);w=from.xy+way*size.x*(position.x-.5)*smoothstep(-.1,.16,age)+side*wide*.5*position.y;on*=mix(.55,1.,size.y/wide);
+   vec4 g=ground(w,0.);lit=g.z*smoothstep(.1,.46,dot(vec3(g.x,sqrt(max(.02,1.-dot(g.xy,g.xy))),g.y),sun));u=position.xy;tone=more.x;seed=more.y;flat_=smoothstep(70.,20.,vz);
+   gl_Position=place(vec3(w.x,hgt(w)+.02,w.y),vec2(0.),.05+.004*vz);}`,
+  FRAGMENT = `${COMMON}uniform sampler2D brush;varying vec2 u,w,way;varying float lit,on,tone,seed,flat_;
+  void main(){vec2 at=vec2(u.x,u.y*.5+.5);vec4 b=texture2D(brush,at);
+   // Bristles run along it, and it comes apart where the brush was lifted.
+   float hair=vn(vec2(u.y*5.+seed*91.,u.x*1.6+seed*37.)),thin=smoothstep(.25,1.,u.x),body=1.-u.y*u.y*(1.+1.6*thin+2.*smoothstep(.3,0.,u.x+.2*(hair-.5)));
+   float a=smoothstep(.1,.34,b.a*(.7+.6*b.r)*smoothstep(0.,.45,body)-thin*(1.-hair)*.75)*on;if(a<.02)discard;
+   // The whole of it has one colour, as every stroke of the snow has. Only the bristles and the side towards the sun change it a little.
+   float to=dot(normalize(vec2(way.y,-way.x)),normalize(sun.xz)),edge=to*u.y*.16+(hair-.5)*.42;
+   float light=clamp(tone+edge*flat_,0.,1.)*mix(.3,1.,lit);vec3 c=mix(mix(c_deep,c_shade,.62+.38*smoothstep(0.,.35,light)),c_lit*1.03,smoothstep(.16,.62,light));c=mix(c,c_warm,.12*lit*step(.6,seed));
+   gl_FragColor=vec4(fogc(c+(b.r-.5)*.05,vec3(w.x,cameraPosition.y,w.y)),a*.93);}`
 
-// `asked` is what the panel says: which `look`, and the `size` that all of it is multiplied with. `less` is below 1 where a phone has to draw it.
-export function splash(scene, { world, asked, less = () => 1 }) {
+// Everybody who throws snow has one of these, for what has to be known about them from one picture to the next.
+export const thrower = () => ({ due: 0, far: 0, heading: null, bend: 0, high: 0, bow: 0, side: 1, seen: -1, x: 0, z: 0 })
+
+// `asked` is what the panel says: which `look`, and the `size` that how far it flies is multiplied with. `less` is below 1 where a phone has to draw it.
+export function splash(scene, { asked, less = () => 1 }) {
   const g = new THREE.InstancedBufferGeometry(),
-    now = { value: 0 }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3))
-  g.setIndex([0, 1, 2, 0, 2, 3])
-  const parts = ['from', 'way', 'info', 'more'].map((k) => {
+    now = { value: 0 },
+    ring = { value: new THREE.Vector2(-1, MANY) },
+    // In four pieces along the way, so that a long one follows the ground.
+    at = [],
+    ix = []
+  for (let k = 0; k <= 4; k++) {
+    at.push(k / 4, -1, 0, k / 4, 1, 0)
+    if (k) ix.push(2 * k - 2, 2 * k - 1, 2 * k + 1, 2 * k - 2, 2 * k + 1, 2 * k)
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setIndex(ix)
+  const parts = ['from', 'size', 'more'].map((k) => {
     const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 4), 4)
     a.setUsage(THREE.DynamicDrawUsage)
     g.setAttribute(k, a)
     return a
   })
   g.instanceCount = 0
-  const o = new THREE.Mesh(g, mat(VERTEX, FRAGMENT, { u: { now }, p: { transparent: true, depthWrite: true } }))
+  const o = new THREE.Mesh(g, mat(VERTEX, FRAGMENT, { u: { now, ring }, p: { transparent: true, depthWrite: false } }))
   o.frustumCulled = false
-  o.renderOrder = 39
+  o.renderOrder = 22.5 // after the tracks
   scene.add(o)
-  let i = -1,
-    till = 0, // when the last stroke is gone
-    due = 0, // metres since the last column
-    far = 0,
-    ahead = 0, // how far this frame has got beyond `now`
-    heading = null,
-    bend = 0, // radians a second
-    was = [0, 0],
-    seen = -1, // when the skis were last on the snow
-    side = 1,
-    high = 0,
-    bow = 0
+  let i = -1
   const put = (...rows) => {
-    i = (i + 1) % MANY
+    i = ring.value.x = (i + 1) % MANY
     rows.forEach((r, n) => {
       parts[n].setXYZW(i, ...r)
       parts[n].addUpdateRange(i * 4, 4)
@@ -58,95 +67,82 @@ export function splash(scene, { world, asked, less = () => 1 }) {
     })
     g.instanceCount = max(g.instanceCount, i + 1)
   }
-  // One column that is `H` high, on the snow at x and z, which folds towards `out` and goes along with `v` a little.
-  function column(x, z, H, out, v, born) {
-    const y = world.height(x, z),
-      rows = Math.round(clamp(3 + 3.5 * H, 3, 9) * (less() < 1 ? 0.7 : 1)),
-      life = lasts(H)
-    for (let r = 0; r < rows; r++) {
-      const k = clamp((r + 0.15 + 0.8 * random()) / rows),
-        any = () => (random() - 0.5) * 0.12
+  // What `n` strokes look like that come off a ski at x and z. `hand` is the side, as a vector, and `v` how the skier moves.
+  function land(n, x, z, hand, v, high, born, life) {
+    const wide = reach(high) * asked.size,
+      late = lasts(high)
+    for (let k = 0; k < n; k++) {
+      const t = random() ** 1.5, // most of it lies close by
+        fly = 0.12 + wide * t,
+        // It leaves sideways and keeps some of the way that the skier goes, the more of it the further it flies.
+        on = 0.1 + 0.16 * random(),
+        dx = hand[0] * fly + v.x * late * on * (0.4 + t),
+        dz = hand[1] * fly + v.z * late * on * (0.4 + t),
+        l = Math.hypot(dx, dz) || 1,
+        turn = (random() - 0.5) * 0.45,
+        ux = dx / l + (turn * dz) / l,
+        uz = dz / l - (turn * dx) / l,
+        u = Math.hypot(ux, uz),
+        big = (0.7 + 0.6 * random()) * (1 - 0.35 * t)
       put(
-        [x + any(), y, z + any(), H * (0.86 + 0.28 * random())],
-        [out[0], out[1], v.x, v.z],
-        [born, life * (0.85 + 0.3 * random()), k, random()],
-        [0.17 + 0.1 * random(), (0.16 + 0.45 * min(H, 1.2)) * (0.7 + 0.6 * random()) * (less() < 1 ? 1.3 : 1), 0, 0],
+        [x + dx, z + dz, ux / u, uz / u],
+        [(0.5 + 0.65 * min(1.2, high ** 0.5)) * big, (0.15 + 0.17 * min(1.2, high ** 0.5)) * big, born + late * (0.35 + 0.65 * t), life * (0.75 + 0.5 * random())],
+        [random() < 0.36 ? 0.24 + 0.16 * random() : 0.5 + 0.4 * random(), random(), 0, 0],
       )
     }
-    till = max(till, born + life * 1.15)
   }
   return {
     get on() {
       return asked.look !== 'powder'
     },
-    // How high the wall is at the skis now, in metres.
-    get high() {
-      return this.on && now.value - seen < 0.2 ? max(high, bow) : 0
-    },
-    // What the skis do to the snow in `dt` seconds. The names are those of trails() in main.js.
-    skis(dt, { p, v, speed, front, right, slide, both, way, snow }) {
-      const t = now.value + ahead + dt,
+    // What somebody's skis do to the snow in `dt` seconds. `who` is their thrower. The other names are those of trails() in main.js.
+    skis(who, dt, { x, z, v, slide = 0, both = false, way = 1, snow, life = 40, share = 1 }) {
+      if (!this.on || dt <= 0) return
+      const t = now.value,
+        speed = Math.hypot(v.x, v.z),
         to = atan2(v.x, v.z)
       // Somebody who has been in the air, or was put somewhere else, begins afresh.
-      if (heading === null || t - seen > 0.2 || Math.hypot(p.x - was[0], p.z - was[1]) > 3) {
-        heading = to
-        bend = high = due = 0
-      }
-      was = [p.x, p.z]
-      const by = atan2(sin(to - heading), Math.cos(to - heading)) / dt
-      heading = to
-      seen = t
-      bend += (clamp(by, -4, 4) - bend) * (1 - exp(-dt * 10))
-      const e = energy({ speed, bend, slide, snow }),
+      if (who.heading === null || t - who.seen > 0.25 || Math.hypot(x - who.x, z - who.z) > 4) Object.assign(who, { heading: to, bend: 0, high: 0, due: 0 })
+      const by = atan2(sin(to - who.heading), Math.cos(to - who.heading)) / dt
+      Object.assign(who, { heading: to, seen: t, x, z })
+      who.bend += (clamp(by, -4, 4) - who.bend) * (1 - exp(-dt * 10))
+      if (speed < 1) return
+      const e = energy({ speed, bend: who.bend, slide, snow }),
         // It goes to the outside of the turn, in a skid to where the skis slide, and in a snowplough to both sides.
-        aim = both ? side : abs(slide) > 1.5 ? way : -sign(bend) || side
-      if (aim !== side && e.out > 0.05) {
-        side = aim
-        high = 0
-      }
-      high += ((aim === side ? e.out * asked.size : 0) - high) * (1 - exp(-dt * 10))
-      bow = e.bow * asked.size
-      due += speed * dt
-      far += speed * dt
-      const gap = (0.085 + 0.045 * min(high, 1.5)) / (less() < 1 ? 0.6 : 1)
-      for (; due > gap; due -= gap) {
-        const back = (due - gap) / max(speed, 1),
-          s = far - due + gap,
-          swell = 0.74 + 0.16 * sin(s * 1.9) + 0.1 * sin(s * 4.7 + 1)
-        for (const hand of [side, -side]) {
-          const H = max(hand === side || both ? high : 0, bow) * swell
-          if (H < 0.04) continue
-          const x = p.x - v.x * back + right.x * hand * 0.3 - front.x * 0.35,
-            z = p.z - v.z * back + right.z * hand * 0.3 - front.z * 0.35
-          column(x, z, H, [right.x * hand, right.z * hand], v, t - back)
+        aim = both ? who.side : abs(slide) > 1.5 ? way : -sign(who.bend) || who.side
+      if (aim !== who.side && e.out > 0.03) Object.assign(who, { side: aim, high: 0 })
+      who.high += ((aim === who.side ? e.out : 0) - who.high) * (1 - exp(-dt * 10))
+      who.bow = e.bow
+      const right = [v.z / speed, -v.x / speed],
+        off = 0.2 + 0.28 * (snow.deep || 0) // beside the trench, and not in it
+      for (const side of [who.side, -who.side]) {
+        const high = max(side === who.side || both ? who.high : 0, who.bow * 0.6)
+        if (high < 0.025) continue
+        // So many for each metre of the way.
+        const many = speed * dt * (6 + 46 * min(1, high ** 0.5)) * share * (less() < 1 ? 0.55 : 1),
+          n = Math.floor(many + random())
+        for (let k = 0; k < n; k++) {
+          const back = random() * dt
+          land(1, x - v.x * back + right[0] * side * off, z - v.z * back + right[1] * side * off, [right[0] * side, right[1] * side], v, high, t + dt - back, life)
         }
       }
-      ahead += dt
     },
     // A ring of it, where somebody comes down with `hard` metres a second.
-    land(p, v, hard, snow) {
-      const H = min(1.4, 0.022 * hard * hard * loose(snow)) * asked.size,
-        n = Math.round(clamp(20 + 40 * H, 20, 70))
-      if (H < 0.05) return
-      for (let k = 0; k < n; k++) {
-        const a = ((k + random()) / n) * 2 * PI,
-          out = [sin(a), Math.cos(a)],
-          r = 0.35 + 0.15 * random(),
-          // Little goes back against the way they were going, so the ring stays open behind them.
-          back = clamp(-(out[0] * v.x + out[1] * v.z) / Math.max(4, Math.hypot(v.x, v.z)), 0, 1)
-        column(p.x + out[0] * r, p.z + out[1] * r, H * (0.75 + 0.35 * random()) * (1 - 0.75 * back), out, v, now.value + ahead + 0.03 * random())
+    down(x, z, v, hard, soft) {
+      if (!this.on) return
+      const high = min(1, 0.02 * hard * hard * soft)
+      if (high < 0.03) return
+      for (let k = 0; k < 20 + 60 * high; k++) {
+        const a = random() * 7
+        land(1, x, z, [sin(a), Math.cos(a)], v, high, now.value, 40)
       }
     },
     step(dt) {
       now.value += dt
-      ahead = 0
-      o.visible = this.on && till > now.value
+      o.visible = this.on && g.instanceCount > 0
     },
     wipe() {
-      heading = null
-      due = 0
-      i = -1
-      till = 0
+      i = ring.value.x = -1
       g.instanceCount = 0
     },
   }
