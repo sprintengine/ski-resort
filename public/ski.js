@@ -983,10 +983,15 @@ export function step(me, input, world, dt, tell = () => {}) {
   }
   // How much further the skis may come round to the side `dir`: 1 until they are nearly across the hill, and 0 from there on. It is the whole hill that
   // counts. In a hollow between moguls the snow is flat or falls away to another side, and there they would go round and round. `ahead` is how far they
-  // still go by themselves.
+  // still go by themselves. Whoever pushes on may go up the hill, until they point nearly straight up it, or where they `aimed` for on the screen. And
+  // whoever stands facing up it may turn away to either side.
   function roundTo(yaw, dir, ahead) {
-    const [fallLine, slant] = hillside()
-    return slant < 0.8 ? 1 : 1 - smooth(1.15, 1.55, wrap(yaw - fallLine) * dir + ahead)
+    const [fallLine, slant] = hillside(),
+      at = wrap(yaw - fallLine) * dir
+    if (slant < 0.8) return 1
+    if (input.aimed && !back) return 1
+    if (forward && !back) return 1 - smooth(2.6, 3, at + ahead)
+    return Math.max(1 - smooth(1.15, 1.55, at + ahead), back || speed > 2 ? 0 : smooth(1.9, 2.2, at))
   }
   // The way down the hill and how hard it pulls, without the bump that you happen to be on.
   function hillside() {
@@ -1167,7 +1172,7 @@ export function step(me, input, world, dt, tell = () => {}) {
       if (speed < 0.3 && Math.abs(rest) < 0.1) me.halt = 0
     }
     // Neither a brake nor a slow turn brings anybody past across the hill, unless they push on, to go up it.
-    if (dir && !me.flick && me.spin * dir > 0 && (feel || back || speed < HELM) && !input.round && !(forward && (!feel || speed < 2))) me.spin *= roundTo(me.yaw, dir, 0)
+    if (dir && !me.flick && me.spin * dir > 0 && (feel || back || speed < HELM) && !input.round && !(forward && !feel)) me.spin *= roundTo(me.yaw, dir, 0)
     // A third tap comes while the skis are still light from the second one, and they do not drop back onto the snow for it.
     me.light = Math.max(Math.sin((Math.PI * me.flick) / FLICK), me.light - 10 * dt)
 

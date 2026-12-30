@@ -2302,7 +2302,7 @@ const gaze = () => (droning() ? Math.atan2(gazes.x, gazes.z) : rig.yaw + rig.loo
 // Whether left or right is held where that means the side of the screen. The view may not come round behind them meanwhile, or the side that they
 // are turning to would go on round with it, and so would they.
 const sideways = () =>
-  pad.on ? !!bed?.points && Math.abs(pad.x) > 0.3 : !touch.on && settings.get('controls.steering') === 'camera' && !!key.KeyA !== !!key.KeyD
+  pad.on ? !!bed?.points && Math.abs(pad.x) > 0.3 : touch.on ? Math.abs(touch.x) > Math.max(0.3, Math.abs(touch.y)) : settings.get('controls.steering') === 'camera' && !!key.KeyA !== !!key.KeyD
 // On a run it may, because a run can turn a corner. A key that is held then goes on meaning the way that it did when it went down. `by` is how far the
 // view has come round since, without what the player turned it, and `side` is which key that is.
 const swung = { by: 0, side: 0 }
@@ -2360,6 +2360,7 @@ function asked(dt = 0) {
     forward: ((!keyed && !!key.KeyW) || thumb.forward || (sprint && !thumb.round)) && !((pad.on || touch.on || keyed) && back),
     back,
     round: !!thumb.round,
+    aimed: !!thumb.aimed,
     about,
     tuck: !!key.Space,
     grab,

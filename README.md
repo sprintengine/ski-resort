@@ -53,6 +53,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Carve on your edges | tap A or D |
 | Make a long carve | hold W, and turn with A or D |
 | Turn right round, until you go across the hill | keep holding A or D |
+| Turn back up the hill and climb | drag the view round to look up it, and hold W. On a game pad, push the stick forward and to one side |
 | Flick the tails round to one side | tap A or D twice |
 | Turn very sharply, also among moguls | tap A or D three times |
 | Whip the skis round in a tight turn, and lose a little speed | hold S for a moment while you turn |
