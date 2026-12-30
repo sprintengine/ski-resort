@@ -62,7 +62,7 @@ import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
 import { lean, newPush, pushTo, row, sideOf, stays, steer, thumbs, tip as caption } from './touch.js'
-import { inUse, pad } from './pads.js'
+import { inUse, pad, whirls } from './pads.js'
 import { sign, signed } from './buttons.js'
 import { finished, PRIMER, wanted } from './lessons.js'
 import './options.js'
@@ -2354,7 +2354,8 @@ const onScreen = () => touch.on || settings.get('controls.steering') === 'camera
 // it may turn a corner. The push goes on meaning the way that it did.
 const pushing = newPush(),
   leant = { x: 0, y: 0 }
-let took = null // where the push was when they left the snow, until it moves
+let took = null, // where the push was when they left the snow, until it moves
+  flew = null // and where the stick of a pad was in a trick, until they have come down and it moves
 // Whether the player pushes to a side or back on the screen. The view may not come round behind them meanwhile, or the way that they are turning to would
 // go on round with it, and so would they.
 const sideways = () => pushing.side !== 0
@@ -2365,11 +2366,15 @@ function onTheScreen(dt) {
     { x, y } = raw
   if (me.air) {
     pushing.side = sideOf(x, y)
+    flew = pad.on && me.trick ? { x, y } : null
     leant.x = leant.y = 0
-    if (stays(took, x, y)) return { ...NO_WISH, x, y, forward: pad.on && pad.go, back: pad.on && pad.brake, sprint: raw.sprint }
+    if (!me.kept?.asks && stays(took, x, y)) return { ...NO_WISH, x, y, forward: pad.on && pad.go, back: pad.on && pad.brake, sprint: raw.sprint }
     return (took = null)
   }
   took = { x, y }
+  // Whoever has pulled the stick for a trick has not let go of it yet when they come down, and does not mean to turn round there.
+  if (flew && pad.on && me.time - me.landed < 0.5 && Math.hypot(x, y) > 0.3 && stays(flew, x, y)) return { ...NO_WISH, x, y, forward: pad.go, back: pad.brake, sprint: raw.sprint }
+  flew = null
   // S brakes at once, and A or D with it all the way.
   if (keys) lean(leant, x, y, dt)
   const push = keys ? (y > 0 ? { x: x * Math.SQRT1_2, y: x ? Math.SQRT1_2 : 1 } : leant) : { x, y, brake: pad.on && pad.brake, on: pad.on && pad.go },
@@ -2398,7 +2403,8 @@ function asked(dt = 0) {
     now = flick,
     // `tapped` only knows back, so this is told of forward as if it were that. It listens on the snow as well, or a key that has been
     // held since then would count as the first push.
-    push = pad.on ? -pad.y : touch.on ? -touch.y : 0,
+    // The stick of a pad flips them in the air, so there it is a trigger.
+    push = pad.on ? +pad.go : touch.on ? -touch.y : 0,
     about = !!tapped(round, 0, Math.max(key.KeyW ? 1 : 0, push), dt, pad.on || touch.on ? SOON.stick : SOON.keys) && me.air,
     // The same key grabs a ski in the air, and that is not yet a wish to skate off once they are down.
     grab = !!(key.ShiftLeft || key.ShiftRight),
@@ -2425,6 +2431,8 @@ function asked(dt = 0) {
     round: !!thumb.round,
     aimed: !!thumb.aimed,
     about,
+    // In the air the stick of a pad flips and spins them by itself, and its triggers say how far they fly.
+    ...(pad.on && { stick: whirls(pad), further: pad.go, sooner: pad.brake }),
     tuck: !!key.Space,
     grab,
     shape: !!key.KeyQ,

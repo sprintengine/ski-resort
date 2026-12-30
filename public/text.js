@@ -666,17 +666,17 @@ export const TRICKS = {
   points: 'points',
   // How to do a flip, for players who have jumped high but never tried a trick.
   tryKeys: 'Press <b>Space</b> again in the air and hold <b>S</b> to do a back flip',
-  tryPad: 'Press {a} again in the air and pull {lsDown} to do a back flip',
+  tryPad: 'Pull {lsDown} in the air to do a back flip',
   tryTouch: 'Press <b>Trick</b> in the air and pull the stick <b>down</b> to do a back flip',
   // How to choose how far a jump goes, for players who have not found it yet.
   reachKeys: 'In the air, hold <b>W</b> to fly further, or <b>S</b> to land sooner',
-  reachPad: 'In the air, push {lsUp} to fly further, or {lsDown} to land sooner',
+  reachPad: 'In the air, hold {rt} to fly further, or {lt} to land sooner',
   reachStick: 'In the air, push the stick <b>up</b> to fly further, or <b>down</b> to land sooner',
 
   // The page with all of them in the menu.
   pages: {
     reach: { title: 'How far you jump', note: 'Press these after you leave the snow. They give no points, and they do not work during a trick.' },
-    turns: { title: 'Flips and spins', note: 'Hold the button to keep turning, and let go before you land. Point your skis the way you are going, or you will fall.' },
+    turns: { title: 'Flips and spins', note: 'Keep holding to keep turning, and let go before you land. Point your skis the way you are going, or you will fall.' },
     grabs: { title: 'Grabs', note: 'You can do a grab during a flip or a spin.' },
     shapes: { title: 'Poses', note: 'These are easiest on a big, straight jump.' },
     points: { title: 'Points', note: 'Each flip, spin, grab or pose in one jump multiplies your points, up to {most} times. If you fall, you get no points for that jump.' },
@@ -690,7 +690,7 @@ export const TRICKS = {
     'front-flip': ['Front flip', 'Turn over forwards.'],
     'spin-left': ['Left 180, 360, 540, 720', 'Spin to the left. A higher jump gives you time for more turns.'],
     'spin-right': ['Right 180, 360, 540, 720', 'Spin to the right. A higher jump gives you time for more turns.'],
-    switch: ['Turn to ski backwards', 'Push forward twice quickly in the air to make a half turn. Do it again to face forwards.'],
+    switch: ['Turn to ski backwards', 'Do this twice quickly in the air to make a half turn. Do it again to face forwards.'],
     cork: ['Cork 720 or rodeo 540', 'A back flip and a spin at the same time.'],
     misty: ['Misty 540 or 720', 'A front flip and a spin at the same time.'],
   },

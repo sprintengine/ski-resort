@@ -34,6 +34,12 @@ export function read({ axes, buttons, mapping }) {
     held: Object.fromEntries(BUTTONS.map((name, i) => [name, (known || !i) && down(buttons[i])])),
   }
 }
+// Which way a stick turns somebody over in the air. It has to be pushed well out, and a little off straight still means straight.
+export function whirls({ x, y }) {
+  const across = Math.abs(x),
+    along = Math.abs(y)
+  return { far: Math.hypot(x, y) > 0.6, side: across > 0.3 && across > along / 2 ? -Math.sign(x) : 0, forward: y < -0.3 && along > across / 2, back: y > 0.3 && along > across / 2 }
+}
 // What is written on the buttons, and which `kind` of pad it is. buttons.js draws them.
 export function labels(id = '') {
   const { up, down, left, right } = KEYS.cross,

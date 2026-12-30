@@ -138,9 +138,9 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
-| Spread your skis in the air to fly further, or tuck to land sooner | the left stick up or down |
-| Turn round in the air to ski backwards, or to the front again | push the left stick up twice |
-| Do a trick in the air | the lowest button again, a bumper or the right button, see [Tricks](#tricks) |
+| Spread your skis in the air to fly further, or tuck to land sooner | the right trigger or the left one |
+| Turn round in the air to ski backwards, or to the front again | the right trigger twice |
+| Do a trick in the air | pull the left stick to flip or spin, or hold a bumper or the right button, see [Tricks](#tricks) |
 | Turn the globe | the left stick, and the earth goes the way that you push it. The triggers bring it nearer |
 | Choose a place on the globe | turn it until the place lights up, and then the lowest button. The cross goes from one name to the next |
 | Move the camera, or turn the model of a mountain | the right stick, and the triggers bring them nearer |
@@ -404,11 +404,12 @@ About three in ten of the others are on boards, and a few are on sledges, where 
 
 ## Tricks
 
-Crouch, let go two to four metres before the lip of a jump, and press again in the air. Then steer.
+Crouch, let go two to four metres before the lip of a jump, and press again in the air. Then steer. On a game pad you only pull the stick in the air.
+A short press jumps high enough for a half spin or a grab. A flip needs a longer crouch, or a real jump.
 
 | In the air | Keys | Game pad | Touch |
 | --- | --- | --- | --- |
-| Flip or spin | hold space, and steer | hold A, and steer | hold Trick, and steer |
+| Flip or spin | hold space, and steer | pull the left stick, or hold A and steer | hold Trick, and steer |
 | Grab a ski | hold shift, and steer | hold a bumper, and steer | hold Grab, and steer |
 | Strike a shape | hold Q, and steer | hold B, and steer | tap Grab, hold it, and steer |
 
@@ -424,7 +425,9 @@ Crouch, let go two to four metres before the lip of a jump, and press again in t
 
 Without a button, forward and back choose how far you go. Hold forward and you spread out on the air and fly about a fifth further. Hold back and
 you tuck in and land about a fifth sooner, for a landing that you would have jumped over. A key that you have held since the snow does nothing until you
-press it again, so a jump that you leave alone is the same as ever.
+press it again, so a jump that you leave alone is the same as ever. On a game pad the right trigger takes you further and the left one brings you
+down sooner, because the stick is for flips and spins. A stick that you have pushed since the snow does nothing until you let it go once. The trick button,
+space or A, also takes the way that you have been steering since the snow, if you press it in the first half second of the jump.
 
 A turn goes on for as long as you hold the button, so let go of it once you are round, or it takes you over again if there is air
 for it. If you let go of a flip early you still come round, but more slowly, so begin early. A spin that you let go of may stop half way. While you hold a
@@ -433,7 +436,7 @@ a trick, and two of them make the jump worth twice as much, three of them three 
 you have landed. If you come down a little crooked you only keep half of them. More than about 40 degrees off, or with your skis across the way
 that you fly, you catch an edge and fall, and they are all gone.
 
-If you land backwards, you ski on backwards. You steer as you always do, and look over your shoulder. Push forward twice in the air, without the
+If you land backwards, you ski on backwards. You steer as you always do, and look over your shoulder. Push forward twice in the air (the right trigger on a game pad), without the
 trick button, to turn round to the front again, or from the front to the back. You cannot push yourself along backwards, and when you get slow
 you come round to the front by yourself.
 
