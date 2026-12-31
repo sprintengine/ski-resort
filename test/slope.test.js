@@ -21,7 +21,7 @@ test('the test slope can only be reached by its address, and has no room on the 
 })
 test('it has nothing that belongs to a mountain', async () => {
   const { local } = await import('../public/local.js')
-  assert.deepEqual(await local('test'), { course: {}, drops: [], extra: {}, finds: [] })
+  assert.deepEqual(await local('test'), { course: {}, drops: [], extra: {}, finds: [], rockets: null })
 })
 test('it stays off the public site', () => {
   for (const host of ['freshpaint.gamedog.dev', 'fresh-paint.example.workers.dev', 'localhost.example.com', '10.example.com']) {

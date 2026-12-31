@@ -82,6 +82,26 @@ function rotor() {
   }
   return b
 }
+// The rockets: a deep roar with a crackle in it, as a big fire has.
+function roar() {
+  const long = 5,
+    b = ctx.createBuffer(1, long * ctx.sampleRate, ctx.sampleRate),
+    d = b.getChannelData(0)
+  let low = 0,
+    mid = 0,
+    pop = 0
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ctx.sampleRate,
+      hiss = Math.random() * 2 - 1
+    low += (hiss - low) * 0.018
+    mid += (hiss - mid) * 0.16
+    if (Math.random() < 34 / ctx.sampleRate) pop = 0.5 + 0.5 * Math.random()
+    pop *= 0.9965
+    const beat = 1 + 0.22 * Math.sin(2 * Math.PI * 7 * t) + 0.14 * Math.sin(2 * Math.PI * 11.4 * t + 1)
+    d[i] = Math.tanh((low * 6.5 + mid * 0.75) * beat + hiss * pop * 0.55 + 0.16 * Math.sin(2 * Math.PI * 46 * t)) * 0.6
+  }
+  return b
+}
 export async function startSound() {
   if (ctx) return
   try {
@@ -115,6 +135,8 @@ export async function startSound() {
     loop('engine', 300)
     buf.rotor = rotor()
     loop('rotor', 300)
+    buf.rocket = seamless(roar())
+    loop('rocket', 400)
   } catch (e) {
     console.warn('The game is playing without sound:', e.message)
   }
@@ -128,7 +150,7 @@ const set = (n, v, freq) => {
 }
 // Called on every frame with how the skier is moving. The recordings always play at the speed they were made at,
 // because snow sounds wrong when it is slowed down or sped up. Going faster makes them louder and brighter instead.
-export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice = 0, slush = 0, lost = 0, hard = 0, side, edge, liftNear, pubNear = 0, machineNear = 0, heliNear = 0, riding }) {
+export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, slip, ice = 0, slush = 0, lost = 0, hard = 0, side, edge, liftNear, pubNear = 0, machineNear = 0, heliNear = 0, rocket = 0, idling = 0, riding }) {
   music(hour)
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
@@ -156,6 +178,8 @@ export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, s
   set('engine', machineNear ** 2 * 0.45, 160 + 900 * machineNear ** 2)
   // Far away only its low beat is left.
   set('rotor', heliNear ** 2.2 * 0.75, 180 + 6500 * heliNear ** 3)
+  // From near the hidden pair it is a low purr, and somebody who fires them hears all of it.
+  set('rocket', Math.max(rocket * 0.85, idling ** 2 * 0.22), 260 + 5200 * rocket ** 1.5 + 500 * idling)
   set('pub', pubNear * 0.9, 700 + 9000 * pubNear) // from far away it is only a murmur
 }
 function play(name, volume, at, length) {
@@ -245,6 +269,33 @@ export const lostAll = () => notes([-5, -9, -14], 0.13, 0.12)
 export const ticked = (left) => notes([left ? 7 : 19], 0, 0.16)
 // Something has been discovered: one wide stroke of a wet brush, and then a deep bell that is a long time dying away. `soft` is for the
 // smaller finds, which have a higher and shorter one. The music steps back for it.
+// The rockets catch: a thump, and a rush of air that rises.
+export function ignite() {
+  if (!ctx || silent() || !buf.rocket) return
+  const t = ctx.currentTime,
+    s = ctx.createBufferSource(),
+    f = ctx.createBiquadFilter(),
+    g = ctx.createGain(),
+    o = ctx.createOscillator(),
+    h = ctx.createGain()
+  s.buffer = buf.rocket
+  f.type = 'bandpass'
+  f.Q.value = 0.7
+  f.frequency.setValueAtTime(300, t)
+  f.frequency.exponentialRampToValueAtTime(3200, t + 0.35)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(1.1, t + 0.06)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7)
+  s.connect(f).connect(g).connect(effects)
+  s.start(t, Math.random() * 3, 0.8)
+  o.frequency.setValueAtTime(120, t)
+  o.frequency.exponentialRampToValueAtTime(38, t + 0.25)
+  h.gain.setValueAtTime(0.7, t)
+  h.gain.exponentialRampToValueAtTime(0.0001, t + 0.35)
+  o.connect(h).connect(effects)
+  o.start(t)
+  o.stop(t + 0.4)
+}
 export function found(soft = false) {
   if (!ctx || silent()) return
   const t = ctx.currentTime + 0.05,

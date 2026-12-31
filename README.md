@@ -81,6 +81,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 | Walk, with your skis off | W A S D, the way that you look, and hold shift to hurry |
 | Go down a wall of rock on a rope | E, at the edge of it. S goes down and W back up, A and D go to the side, and space kicks off from the rock |
 | Pick up a snowball, and throw it at whatever the dot is on | F, and F again or a click |
+| Fire your rockets, once you have found them | hold Z |
 | See the records | Tab, or Records in the menu and on the map |
 | Open the map, to see where you are or to go somewhere else | M |
 | Drop a marker where you stand, to try a bit again | B |
@@ -113,7 +114,7 @@ faces down the run.
 On a tablet or a phone, a stick on the left steers and a button on the right crouches. Push the stick
 where you want to go on the screen, and you turn that way and push on. Pull it down to stop, and hold it there to turn round and come back. In the air it turns you and flips you. Drag on the right to move the camera.
 The button says what it does now, such as Leave in the queue for a lift and Skip on the lift. Others come beside it when there is
-something for them to do, such as Get on near a lift, Snowball on the snow, Grab in the air, or Start run at the sign of a timed run. The small button in the corner opens the menu, which has
+something for them to do, such as Get on near a lift, Snowball on the snow, or Rockets once you have found them, Grab in the air, or Start run at the sign of a timed run. The small button in the corner opens the menu, which has
 everything else: the map, the camera, where two fingers zoom, and the other views.
 
 Hold a phone or a tablet on its side. The game waits while it is upright, and when you go away to another page. It begins with a plain
@@ -136,6 +137,7 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Take your skis off to walk | the cross (D-pad) to the right, or the left button beside rock. Then the left stick walks, and the cross to the right or the lowest button puts them on again |
 | Go down a wall of rock on a rope | the left button, at the edge of it. Then the left stick down, and the lowest button to kick off |
 | Pick up a snowball, and throw it | the button over the right trigger (RB on many pads), twice |
+| Fire your rockets, once you have found them | hold the button over the left trigger (LB on many pads) |
 | See the records | Records in the menu. The buttons over the triggers change between today and all time |
 | Flick the tails round | the right button (B on many pads). With the stick in the middle it swaps sides each time |
 | Spread your skis in the air to fly further, or tuck to land sooner | the right trigger or the left one |
@@ -408,6 +410,18 @@ the ones that the game goes by.
 Friends see that you have wide skis, but not which ones. A timed run may be skied on any of them.
 
 About three in ten of the others are on boards, and a few are on sledges, where it is not too steep for them.
+
+## Rocket skis
+
+A pair of rocket skis is hidden on every mountain, in the same place for everybody. They glow in neon orange and red, far from the runs and from everything
+else that there is to find, and no map shows them. If you come across them, go up to them and press E, and you take your own skis off and put them on.
+
+From then on you have them anywhere on that mountain. Hold Z, the button over the left trigger or Rockets on a phone, and they fire: about twice as fast
+down the hill as other skis, and straight up it as well. Braking puts them out. Behind you burns a trail of fire in red, orange and yellow, all
+the way down the mountain, and it glows for 20 minutes. Friends see your rockets and your trail too.
+
+The menu takes them off and puts them on again, once you stand still, and the browser remembers that you have found them. Timed runs are skied on your own skis, and
+nothing that you do on the rockets counts for a record.
 
 ## Tricks
 
@@ -738,6 +752,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
   one is a line in that list, with a `kind` that has a shape already or gets one there. What is said about it when it is found is in `FACTS` in
   `public/text.js`. Piz Gloria is in `public/machines.js`, because a cable car ends in it.
+- `public/rocketry.js` draws the rocket skis: the pair that is hidden, the flames, their light and the trail of fire. How they go is `blastOff` in `public/ski.js`. Where
+  they are is in `public/rockets/<area>.json`, and `tools/rockets.js` looks for the places. Do not open those files if you want to find them yourself.
 - `public/ropes.js` hangs the ropes and the warning signs in front of the cliffs. `tools/cliffs.js` finds where they are needed.
 - `public/clock.js` is the day that everyone shares. `public/break.js` is the page where you choose until when to take a break.
 - `public/conditions.js` says from that clock how fresh and how frozen the snow is, how much the runs have been skied and how deep a ski sinks into them, `public/glaze.js` where it can freeze, and

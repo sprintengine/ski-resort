@@ -43,9 +43,28 @@ export const RIDE = {
     ...{ brake: [6.2, 0], push: 3.6, skate: 6, sprint: [9.5, 6], climb: [0.28, 0.45], hop: [0.7, 1.8], float: 0.85, hard: 10, ice: 1.6, slips: false, flicks: false },
   },
 }
+// The rocket skis that are hidden on every mountain, see rocketry.js. Whoever has them on their feet has `me.rocket`, whatever else they ride.
+// They are hardly made for turning, but they forgive a landing after the long jumps that they make.
+const ROCKET = { ...RIDE.ski, ...{ grip: [12.5, 1.1], arc: 15, float: 1.2, hard: 19, ice: 1.3 } }
+export const BLAST = {
+  most: 54, // metres a second that they go at the most
+  flat: 26, // and on level snow
+  up: 15, // and straight up a hill as steep as `steep`, where 1 would be a wall
+  steep: 0.75,
+  push: 15, // metres a second that they win every second
+  grip: 2.4, // how many times as well the edges hold while they burn, or nobody would get round a bend
+  down: 1.7, // how many times as fast they come back to the snow after a bump
+}
+// How fast the rockets go along snow that goes up by `rise` metres for every metre along it, which is less than 0 down the hill. That is
+// twice as fast as ordinary skis run there when nobody turns or brakes.
+export const blastOff = (rise) => {
+  if (rise >= 0) return mix(BLAST.flat, BLAST.up, smooth(0, BLAST.steep, rise)) * (1 - smooth(0.88, 0.97, rise))
+  const { snow, wind } = RIDE.ski
+  return clamp(2 * Math.sqrt(Math.max(0, G * (-rise - snow[0])) / (wind[0] * 0.68)), BLAST.flat, BLAST.most)
+}
 // The same for each pair of skis in skis.js, and how somebody goes who rides `kind`, which is on the skis with the number `skis`.
 const PAIRS = SKIS.map(({ ride }) => ({ ...RIDE.ski, ...ride }))
-export const rideOf = ({ kind = 'ski', skis = 0 }) => (kind === 'ski' ? PAIRS[skis] || PAIRS[0] : RIDE[kind])
+export const rideOf = ({ kind = 'ski', skis = 0, rocket }) => (rocket ? ROCKET : kind === 'ski' ? PAIRS[skis] || PAIRS[0] : RIDE[kind])
 // Gives somebody something else to ride. `float` is how well it floats in deep snow, where a board and a sledge have numbers of their own in RIDE.
 export const equip = (me, kind, skis = 0) => Object.assign(me, { kind, skis, float: kind === 'ski' ? (SKIS[skis] || SKIS[0]).float : 1 })
 // Without a `kind` they ski. Whoever is put somewhere else keeps the one that they had.
@@ -87,6 +106,7 @@ export const newSkier = (x, z, world, kind) => ({
   plough: 0,
   poling: 0,
   sprint: 0, // how far they skate off as hard as they can, from 0 to 1
+  blast: 0, // how hard the rockets push, from 0 to 1
   drive: 0, // how far they press forward in their boots to go faster, from 0 to 1
   stride: 0,
   time: 0,
@@ -642,8 +662,11 @@ export function step(me, input, world, dt, tell = () => {}) {
   me.wobble = Math.max(0, me.wobble - dt / 0.9)
   // Back brings them down in the air and is no brake there, nor for a moment on the snow.
   if (!input.back || (!me.air && me.time - me.landed > HUSH)) me.dive = 0
-  const { turn, forward, tuck } = input,
+  const { turn, tuck } = input,
     back = input.back && !(me.dive > 0.2 || (me.air && me.dive)),
+    // The brake wins against the rockets. Whoever fires them pushes on, so they may go straight up a hill.
+    fires = !!me.rocket && !!input.rocket && !me.rail && (me.air || !back),
+    forward = input.forward || (fires && !me.air),
     feel = (me.kind || 'ski') === 'ski' ? me.feel : null,
     tight = feel?.brake || TIGHT
   const { p, v, since } = me
@@ -656,6 +679,8 @@ export function step(me, input, world, dt, tell = () => {}) {
   let speed = v.length()
   // Whoever has stopped and still pulls back, or pulls back while they stand, pushes themselves backwards. On a slope only a new press does
   // that, because there people hold on to the brake to stay where they are.
+  if (fires && me.blast < 0.05) emit('blast', 1)
+  me.blast = me.rocket ? me.blast + ((fires ? 1 : 0) - me.blast) * ease(fires ? 9 : 5, dt) : 0
   const still = speed < 0.5 && !me.air && !me.trick,
     level = Math.hypot(...falls(world, p.x, p.z)) < 40 * 0.12
   me.stood = back && still ? me.stood + dt : 0
@@ -808,14 +833,24 @@ export function step(me, input, world, dt, tell = () => {}) {
     me.over = me.light = me.pace = 0
     me.sprint -= me.sprint * ease(6, dt)
     me.edge += (turn * 0.3 - me.edge) * ease(4, dt)
-    v.y -= G * weight(me, speed) * dt
+    v.y -= G * weight(me, speed) * (me.hopped || me.kicked || me.trick ? 1 : mix(1, BLAST.down, me.blast)) * dt
+    if (me.blast > 0.02) {
+      // In the air they only push on the way that the skis point, and never up.
+      const h = leads(me),
+        [a, b] = [Math.sin(h), Math.cos(h)],
+        going = v.x * a + v.z * b
+      if (!me.trick && going < BLAST.flat * 1.4) {
+        v.x += a * BLAST.push * 0.6 * me.blast * dt
+        v.z += b * BLAST.push * 0.6 * me.blast * dt
+      }
+    }
     v.multiplyScalar(1 - (tuck ? 0.0012 : 0.0032) * speed * dt)
   } else {
     me.kept = null
     me.reach = 0
     me.veered = 0
     me.hopped = me.kicked = false
-    if (me.fakie && speed < SLOW) comeRound()
+    if (me.fakie && (speed < SLOW || fires)) comeRound()
     fromTheTips(onSnow)
   }
 
@@ -837,7 +872,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     p.y = over[0]
     if (over[1].track) return emit('crash', Math.max(hit, speed * 0.6), 'track')
     if (hit > 0) {
-      if (felt(me, hit) > 12.5) return emit('crash', hit, 'fall')
+      if (felt(me, hit) > (me.rocket ? k.hard : 12.5)) return emit('crash', hit, 'fall')
       const made = me.trick && judge(me.trick, me.yaw, v, felt(me, hit))
       if (made?.landing === 'crash') return emit('crash', Math.max(hit, speed * 0.6), 'trick')
       me.turned = !!(made && (made.flips || made.halves))
@@ -1169,7 +1204,7 @@ export function step(me, input, world, dt, tell = () => {}) {
 
     // On its edge a ski bends into an arc. The faster you go, the wider the arc, or the edge would let go.
     const forth = Math.max(0, v.x * Math.sin(me.yaw) + v.z * Math.cos(me.yaw)),
-      grip = mix(k.grip[0], POWDER.push * k.grip[1] * float ** 0.4 * (1 + 0.3 * smooth(0.45, 1, a)) * (1 - 0.5 * eased), me.deep) * (tuck ? 1.1 : 1) * (1 - (0.3 * hard) / k.ice) * (1 - SLUSH.grip * wet) * (1 - 0.08 * chop - 0.08 * heaps),
+      grip = mix(k.grip[0], POWDER.push * k.grip[1] * float ** 0.4 * (1 + 0.3 * smooth(0.45, 1, a)) * (1 - 0.5 * eased), me.deep) * (tuck ? 1.1 : 1) * (1 - (0.3 * hard) / k.ice) * (1 - SLUSH.grip * wet) * (1 - 0.08 * chop - 0.08 * heaps) * mix(1, BLAST.grip, me.blast),
       bend = mix(k.arc, plain.arc / float ** 0.7, me.deep),
       // The hill helps the tips round towards the way down through deep snow, and holds them back on the way across.
       downhill = -Math.sin(wrap(me.yaw - Math.atan2(n.x, n.z))) * Math.sign(me.edge) * Math.min(1, steep / 2),
@@ -1268,6 +1303,14 @@ export function step(me, input, world, dt, tell = () => {}) {
     drag += (me.plough * k.brake[0] * (feel?.plough ?? 1) + (me.mode === 'stop' ? firm * mix(1, 7.5 / 11, me.deep) : me.tight ? tight.drag : 0)) * (1 - Math.max(gone, 0.6 * ice)) * (1 - (0.25 * hard) / k.ice)
     if (speed > 0.001) v.multiplyScalar(Math.max(0, 1 - (drag * dt) / speed))
 
+    // The rockets carry them up a hill as if it were level, and nothing that holds them back counts while they burn.
+    if (fires) {
+      const going = v.dot(f),
+        goal = blastOff(f.y),
+        left = goal - going
+      if (left > 0) v.addScaledVector(f, Math.min(left, (BLAST.push * smooth(0, 6, left) + drag + G * Math.max(0, f.y)) * me.blast * dt))
+    }
+
     if (feel?.push && me.drive) v.addScaledVector(f, feel.push * me.drive * dt)
 
     // Pushing with the poles: quick enough on the flat, and slow work uphill.
@@ -1288,14 +1331,16 @@ export function step(me, input, world, dt, tell = () => {}) {
       me.poling = Math.min(1, me.poling + dt * 9)
     }
     // Whoever skates off hard takes quicker steps, and leans into the hill. It fades by itself as they get faster.
-    const dash = input.sprint && !me.fakie && !me.gripped && !back && !tuck && !me.halt,
+    const dash = input.sprint && !fires && !me.fakie && !me.gripped && !back && !tuck && !me.halt,
       top = k.sprint[0] * mix(0.8, 1, Math.max(me.piste, 1 - me.deep)) * (1 - 0.8 * smooth(0, 0.4, uphill)),
       fade = dash ? 1 - smooth(top * 0.45, top, going) : 0
     me.sprint += ((dash ? 1 : 0) - me.sprint) * ease(6, dt)
     // Up a hill nobody is pushed all the time. Each push of a leg makes them faster, and then they slide on it for as long as it lasts, a little
     // slower all the while, until the next one. On average that is just as fast as `cruise`.
     const hilly = uphill > 1 / 12 && going < cruise * 1.5
-    if (fade * climb > 0.01) {
+    if (fires) {
+      // Nobody pushes with their poles while the rockets do.
+    } else if (fade * climb > 0.01) {
       stroke(mix(1.05, 0.62, me.sprint))
       const push = k.sprint[1] * lined * (a > 0.3 ? 0.7 : 1) * (0.75 + 0.5 * Math.abs(Math.cos(me.stride * Math.PI * 2)))
       v.addScaledVector(f, (push + 0.85 * G * uphill) * fade * climb * dt)

@@ -34,7 +34,7 @@ off silent.
 10. **Picked up late.** Connect it in the middle of a run and press any button. The stick and the round buttons go, and the small one in
     the corner gets faint. Touch the snow: they come back. Press a button: they go again. The skier never goes on turning by himself.
 11. **All of it by hand.** Left stick steers, its click skates, A crouches, B flicks the skis on the snow and does a pose in the air, LB and RB grab in the air, X talks and
-    starts races, Y changes the view, RB the snowball, the D-pad has the camera (up), the marker (down), back to the marker (left) and skis on or off (right), View the map and Menu the menu. The words on the screen
+    starts races, Y changes the view, RB the snowball, LB the rockets once you have found them, the D-pad has the camera (up), the marker (down), back to the marker (left) and skis on or off (right), View the map and Menu the menu. The words on the screen
     name the buttons of your controller: Cross and Circle on one from PlayStation. On one from Switch the names go by the place of the button.
 12. **Out again without the glass.** In the menu, the map, the camera, the board of records and the sketchbook, B leads back.
     If B leaves the page instead, say which iOS it is: that is known of those before 26.1.

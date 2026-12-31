@@ -56,9 +56,9 @@ import { newPlants, plant } from './plants.js'
 import * as score from './score.js'
 import { plan, village } from './village.js'
 import { between, connect } from './net.js'
-import { AIR, BALL, ELSEWHERE, FALLEN, FOOT, HIT, kindBits, kindOf, LEFT, OPEN, OPENBALL, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, ROPE, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
+import { AIR, BALL, BLAST, ELSEWHERE, FALLEN, FOOT, HIT, kindBits, kindOf, LEFT, OPEN, OPENBALL, pageOf, PHOTO, PLOUGH, QUEUE, RIDING, RIGHT, ROCKETS, ROPE, shapeBits, shapeOf, TRICK, TUCK, withPage } from './flags.js'
 import { enter as herdsOf, HERDS, wildlife } from './wildlife.js'
-import { banked, clatter, click, hear, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
+import { banked, clatter, click, found as chime, hear, ignite, level, scream, silent, startSound, thud, tread, whoosh } from './sound.js'
 import { glass, placeIn } from './glass.js'
 import { drawn as sketch, glyph } from './glyphs.js'
 import { input, offers } from './input.js'
@@ -71,8 +71,9 @@ import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
 import { thrower, thrown } from './thrown.js'
+import { hidden, NEON, newBlaze, rocketry } from './rocketry.js'
 import { big } from './bank.js'
-import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, DISCOVERY, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, TOPPED } from './text.js'
+import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, DISCOVERY, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, ROCKETS as ROCKET_TEXT, TOPPED } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
@@ -144,13 +145,13 @@ const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 // Lets the page draw and listen between two pieces of work, once they have taken long enough to be noticed.
 loaded(0.12) // all of its files have come
 // What only this mountain needs. It has been on its way since somebody looked at the model, and goes on coming beside the ground.
-const brought = local(area().id).then(({ course, drops, extra, finds }) => {
+const brought = local(area().id).then(({ course, drops, extra, finds, rockets }) => {
   coursesOf(area().id, course)
   for (const f of [herdsOf, hiddenOf, landmarksOf, pagesFor]) f(area().id, extra)
   findsOf(area().id, finds)
   if (!TEST) endsOf(area().id)
   if (!TEST) tinyOf(area().id)
-  return { drops, finds }
+  return { drops, finds, rockets }
 })
 brought.catch(() => {}) // whoever waits for it hears of it
 const rest = () => new Promise((r) => setTimeout(r))
@@ -864,10 +865,12 @@ let playing = false, // until then the title or the model is in front
 // Puts on something else. Whoever is in the air or on the ground changes what they ride when they are back on their feet.
 const bodies = { [hero.kind]: hero } // one for each kind that has been ridden
 let laid = null // what lies ready for that moment
-function wear(next) {
+function wear(look_) {
   laid = null
+  // The rocket skis are skis, whatever else somebody rides, and they are always the same colour.
+  const next = me.rocket ? { ...look_, kind: 0, skis: 0, colours: look_.colours.map((c, i) => (i === 5 ? NEON : c)) } : look_
   if (!hero.wear(next)) {
-    if (doll || me.air) return void (laid = next)
+    if (doll || me.air) return void (laid = look_)
     scene.remove(hero)
     hero = bodies[KINDS[next.kind]] ??= skier(next)
     hero.wear(next)
@@ -876,8 +879,9 @@ function wear(next) {
     calm(me)
     Object.assign(look, { crouch: 0, lean: 0, skid: 0, over: 0, reach: 0, grab: 0, brake: 0, glance: 0, air: 0, astern: 0, land: 0, idle: 0 })
   }
-  worn = next
-  equip(me, hero.kind, worn.skis)
+  worn = look_
+  equip(me, hero.kind, next.skis)
+  me.rocket ? fire.fit(hero) : fire.unfit(hero)
   me.goofy = worn.goofy
 }
 // What lies over the menu may take a moment to come. Nobody gets two of them for pressing twice, or one after they have gone on.
@@ -915,6 +919,7 @@ const MOST = 3600,
   spray = paint.dabs(scene, MOST, 40)
 mine = paint.tracks(scene, 3200, 22)
 mine.limit(quality.tracks)
+const fire = rocketry(scene, world, { room: hand ? 2000 : 4500, rich: quality.close ? 1 : 0.55 })
 let loose = false, // away from the runs, where you go the way that you look
   steers = 0 // which way you last steered
 // One bit of snow in the air. The `soft` ones are clouds, and the others flecks that fly on and fall. A `tone` near 0 is stone.
@@ -967,6 +972,9 @@ function heard(what, how, cause) {
     look.squash = clamp(how / 9, 0, 1)
     tread(clamp(how / 9, 0.25, 1))
     if (how > 5) thud(how / 40)
+  } else if (what === 'blast') {
+    ignite()
+    puff(me.p, v.multiplyScalar(0.3), 30, 5)
   } else if (what === 'boost') {
     puff(me.p, v.multiplyScalar(0.5), 26, 4)
     tread(0.6)
@@ -1683,14 +1691,16 @@ function dress(f, flags) {
   if (part && (f.pages[part.n - 1] !== part.page || f.wears.skin !== part.skin || !!f.wears.hat !== part.hat)) {
     f.pages[part.n - 1] = part.page
     f.wears = unpack(f.pages, part.skin, part.hat) || f.wears
-  } else if (f.wears.kind === kind) return
+  } else if (f.wears.kind === kind && f.rocket === !!(flags & ROCKETS)) return
   if (f.wears.kind !== kind) f.wears = { ...f.wears, kind }
-  if (f.o.wear(f.wears)) return
+  f.rocket = !!(flags & ROCKETS)
+  if (f.o.wear(f.rocket ? { ...f.wears, skis: 0, colours: f.wears.colours.map((c, i) => (i === 5 ? NEON : c)) } : f.wears)) return void (f.rocket ? fire.fit(f.o) : fire.unfit(f.o))
   const o = skier(f.wears)
   o.visible = f.o.visible
   scene.remove(f.o)
   scene.add(o)
   Object.assign(f, { o, doll: null, trail: newTrail() })
+  if (f.rocket) fire.fit(o)
 }
 const goodbye = (id) => {
   const f = friends.get(id)
@@ -1814,7 +1824,7 @@ const ticketOf = (f) => {
 // Sends a report, with what you ride and the next third of what you wear.
 function tellNow(s) {
   part = (part % 3) + 1
-  s[9] = withPage(s[9] | kindBits(worn.kind), packed(worn)[part - 1], part, worn.skin, worn.hat)
+  s[9] = withPage(s[9] | (me.rocket ? 0 : kindBits(worn.kind)), packed(worn)[part - 1], part, worn.skin, worn.hat)
   net.send(s)
 }
 const OVER = 0.22 // how far round the body of somebody who skis backwards turns. The head does the rest
@@ -1861,6 +1871,8 @@ function report(now) {
           (clash.mayFall() ? OPEN : 0) |
           (clash.mayBall() ? OPENBALL : 0) |
           (me.afoot && !doll && !ride && !wait && !rides?.on ? FOOT : 0) |
+          (me.rocket ? ROCKETS : 0) |
+          (me.rocket && me.blast > 0.3 && !doll ? BLAST : 0) |
           (me.rope?.on && !doll && !ride && !wait && !rides?.on ? ROPE : 0) |
           ((me.air ? me.reach > 0.35 : me.plough > 0.35) && !doll && !ride && !wait && !rides?.on ? PLOUGH : 0) |
           (ride || wait || rides?.on || me.trick || !me.pace ? 0 : me.pace > 0 ? LEFT : RIGHT),
@@ -1912,7 +1924,7 @@ function plumbed(n, yaw, plumb, rolled = true) {
 }
 // How fast a friend goes who has come this far since the last picture. Whoever was put elsewhere, or whose reports were held up for a
 // moment, has not skied there, and must not run into anybody with that speed.
-const pace = (way, dt) => (way.length() > 20 ? way.set(0, 0, 0) : way.divideScalar(Math.max(dt, 0.001)).clampLength(0, 40))
+const pace = (way, dt) => (way.length() > 20 ? way.set(0, 0, 0) : way.divideScalar(Math.max(dt, 0.001)).clampLength(0, 60))
 // Nobody sends which keys they press, so their turns are seen from how they lean.
 const planting = (f, x, z, lean, flags, pole, dt) =>
   plant((f.plants ??= newPlants()), { x, z, speed: f.v.length(), turn: -lean * 2.5, free: !(flags & (AIR | TRICK | TUCK | PLOUGH | LEFT | RIGHT)) && pole < 0.3 }, world.height, dt)
@@ -2009,6 +2021,13 @@ function showFriends(now, dt) {
               },
         )
       }
+    }
+    if (f.rocket && !chair && !f.doll) {
+      f.push = (f.push || 0) + ((flags & BLAST ? 1 : 0) - (f.push || 0)) * ease(8, dt)
+      f.blaze ??= newBlaze()
+      fire.trail(f.blaze, x, z, f.push, y - world.height(x, z))
+      f.o.updateMatrixWorld()
+      if (f.v) fire.burn(f.blaze, f.o, f.v, f.push, dt, p.distanceTo(cam.position))
     }
     f.taking = !!(flags & PHOTO)
     f.air = !!(flags & AIR)
@@ -2175,6 +2194,96 @@ function hint(sec) {
   if (pad.on && silent() && performance.now() < intro) return hand ? HINTS.soundTouch : HINTS.soundClick
   return TEST ? '' : night.lastCall(sec)
 }
+/* ---------- the rocket skis ---------- */
+// They hover somewhere on every mountain. Whoever finds them takes their own skis off there and puts these on, and from then on they have
+// them whenever they are on that mountain, see rocketry.js. In a timed run everybody is on their own skis.
+const { rockets: hides } = await brought,
+  rockets = (() => {
+    const { id, name } = area(),
+      kept = () => load('rockets')[id], // 1 while they wear them, and 2 when they have found them and go without
+      blaze = newBlaze(),
+      pair = hides && hidden(scene, world, fire, hides),
+      gear = () => dyes(worn)[3]
+    let had = kept(),
+      swap = '', // what they put on: 'rockets' or 'own'
+      fresh = false // whether they have only found them now
+    pair?.show(!had)
+    // What is on their feet follows from what they have chosen, and from the race.
+    const suit = () => {
+      const on = had === 1 && !race.on
+      if (!!me.rocket === on || doll || me.air) return
+      me.rocket = on
+      wear(laid || worn)
+    }
+    const keep = (v) => {
+      had = v
+      save('rockets', { ...load('rockets'), [id]: v })
+    }
+    const change = (to) => {
+      if (swap) return
+      if (!walks(me)) {
+        if (me.air || me.v.length() > 3.5) return tell(ROCKET_TEXT.slow, 4000)
+        me.v.set(0, 0, 0)
+        takeOff(me)
+      }
+      swap = to
+    }
+    const self = {
+      get found() {
+        return !!had
+      },
+      get on() {
+        return had === 1
+      },
+      get swap() {
+        return swap
+      },
+      pair,
+      change: () => change(had === 1 ? 'own' : 'rockets'),
+      arm: () => input.add('rocket', { when: () => !!me.rocket && onSkis() && !walks(me) && !race.on }),
+      take() {
+        fresh = !had
+        change('rockets')
+      },
+      step(dt) {
+        // Whoever is knocked over in the middle of it, or carried off, has what they were about to put on.
+        const torn = swap && (!onSkis() || !walks(me))
+        if (swap && (torn || me.foot === 1)) {
+          keep(swap === 'rockets' ? 1 : 2)
+          if (swap === 'rockets') self.arm()
+          suit()
+          if (fresh) pair?.show(false, gear())
+          clatter(0.2)
+          if (me.afoot && (torn || mayPutOn(me, world))) putOn(me)
+          swap = ''
+          if (fresh) {
+            fresh = false
+            chime()
+            trek.tell.show({ size: 'full', over: ROCKET_TEXT.over, name: ROCKET_TEXT.name, under: fill(ROCKET_TEXT.under, { mountain: name.replace(/^The /, 'the ') }), colour: [226, 62, 16] })
+            tell(ROCKET_TEXT.how, 14000)
+          }
+        }
+        suit()
+        pair?.step(snowTime, dt, cam.position)
+        if (!me.rocket || ride || rides?.on || heli.on) return void (blaze.last = null)
+        const { x, y, z } = doll ? doll.hip : me.p,
+          power = doll ? 0 : me.blast
+        fire.trail(blaze, x, z, power, y - world.height(x, z))
+        if (doll || !hero.visible) return
+        hero.updateMatrixWorld()
+        fire.burn(blaze, hero, me.v, power, dt, hero.position.distanceTo(cam.position))
+      },
+      loud: () => (me.rocket && !doll ? me.blast : 0),
+      // The hidden pair can be heard before it is seen, by whoever comes near.
+      hums: () => (pair?.there ? clamp(1 - Math.hypot(me.p.x - pair.x, me.p.z - pair.z) / 90, 0, 1) : 0),
+    }
+    if (pair)
+      use.offer('rockets', {
+        ...{ x: pair.x, z: pair.z, r: 6, fast: 3, rank: 2, words: ROCKET_TEXT.take, label: ROCKET_TEXT.takeButton },
+        ...{ when: () => pair.there && !swap && onSkis() && !race.on && !me.air, act: self.take },
+      })
+    return self
+  })()
 /* ---------- walking ---------- */
 // Whether somebody stands where the way on may be over rock. Nothing changes while they stand, so it is only looked at now and then.
 let stands = { at: -1e9, is: false }
@@ -2234,6 +2343,7 @@ function ropeView() {
   Object.assign(rig.look, { yaw: 0, up: 0 })
 }
 function stepOut() {
+  if (rockets.swap) return // they are busy with their skis
   if (walks(me)) {
     // Whoever has only just begun with either of them may think again.
     if (!me.afoot) me.afoot = true
@@ -2244,7 +2354,7 @@ function stepOut() {
 }
 // Which way they want to walk: always the way that the keys, the stick or a thumb point on the screen, because the view does not turn with them.
 function strolling() {
-  if (waits()) return { go: null, run: false }
+  if (waits() || rockets.swap) return { go: null, run: false }
   const by = pad.on ? pad : touch.on ? touch : null,
     x = (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0) || by?.x || 0,
     y = (key.KeyS ? 1 : 0) - (key.KeyW ? 1 : 0) || by?.y || (pad.on ? (pad.back ? 1 : 0) - (pad.forward ? 1 : 0) : 0), // its triggers go on and back as well
@@ -2441,6 +2551,7 @@ function asked(dt = 0) {
     // In the air the stick of a pad flips and spins them by itself, and its triggers say how far they fly.
     ...(pad.on && { stick: whirls(pad), further: pad.go, sooner: pad.brake }),
     tuck: !!key.Space,
+    rocket: !!me.rocket && !!key.KeyZ,
     grab,
     shape: !!key.KeyQ,
     quick,
@@ -2860,6 +2971,7 @@ const pause = menu({
       !TEST && { text: MENU.helicopter, icon: 'heli', place: 'big', does: dropMap },
       !TEST && { text: MENU.map, icon: 'map', place: 'big', does: toggleMap, fresh: $('#icons').classList.contains('new') },
       onSkis() && !race.on && !inAir() && { text: me.afoot ? ACTIONS.rideOn[hero.kind] : MENU.walk[hero.kind], icon: me.afoot ? 'ski' : 'walk', place: 'big', does: stepOut },
+      rockets.found && onSkis() && !race.on && !inAir() && !walks(me) && { text: rockets.on ? ROCKET_TEXT.off : ROCKET_TEXT.on, icon: 'rocket', place: 'big', does: rockets.change },
       { text: MENU.settings, icon: 'settings', place: 'big', does: () => pause.open('last'), stays: true },
       canPhoto() && seat() !== 'queue' && { text: MENU.photo, icon: 'camera', does: togglePhoto },
       { text: MENU.view, icon: 'view', does: nextView },
@@ -3402,7 +3514,7 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
         cheer: (m) => trek.tell.show({ size: 'half', soon: true, colour: [255, 90, 46], ...m }),
       }),
   ),
-  feat = feats(traps, stage, { records: book, cheer: news.cheer, onJump: score.onJump, onTrick: score.onTrick }),
+  feat = feats(traps, stage, { records: book, cheer: news.cheer, onJump: score.onJump, onTrick: (f) => score.onTrick((e) => me.rocket || f(e)) }),
   board = ledger(area().id, { records: book, where: () => [me.p.x, me.p.z] }),
   titles = new Map(categories(area().id).map((o) => [o.c, o.title]))
 // The shared board has taken something down, of yours or of somebody else.
@@ -3477,7 +3589,7 @@ function passed(dt, x, z, at) {
   const from = [x, z],
     to = [at.x, at.z]
   race.step(dt, from, to, !!doll)
-  feat.step(dt, from, to, { air: me.air, speed: me.v.length(), off: !!doll })
+  feat.step(dt, from, to, { air: me.air, speed: me.v.length(), off: !!doll || !!me.rocket }) // nothing that rockets do is a record
 }
 /* ---------- running into people, and snowballs ---------- */
 const QUIET = [
@@ -3570,6 +3682,7 @@ input.add('walk', {
 })
 input.add('skipFall', { does: skipFall, when: () => plunges() && doll.age > 0.4 && !race.on })
 input.add('sprint', {})
+if (rockets.found) rockets.arm()
 input.add('ball', { does: balls.go, when: balls.ready, text: balls.text })
 input.add('view', { does: nextView })
 input.add('photo', { does: togglePhoto, when: canPhoto })
@@ -4023,6 +4136,8 @@ function frame(now) {
   ropes?.swing(dt)
   snowTime += dt
   mine.now.value = others.now.value = snowTime
+  fire.step(snowTime)
+  rockets.step(dt)
   theirs.step(snowTime)
   myThrown.step(snowTime)
   const seats = [ride, ...[...friends.values()].map(onChair)].filter(Boolean)
@@ -4067,7 +4182,7 @@ function frame(now) {
   }
   if (!TEST) remember(dt, {
     p: me.p,
-    speed,
+    speed: me.rocket ? Math.min(speed, 20) : speed,
     hour,
     carried: !!(wait || ride || rides?.on || heli.on),
     lift: !!(ride || rides?.riding),
@@ -4106,6 +4221,8 @@ function frame(now) {
       liftNear: Math.max(rides?.hum || 0, clock.liftOpen(sec, HOURS) || ride ? clamp(ride ? 0.5 : 1 - liftFar / 90, 0, 1) : 0),
       pubNear: chatter(pubs, body),
       machineNear: machines?.hum || 0,
+      rocket: waits() ? 0 : rockets.loud(),
+      idling: waits() ? 0 : rockets.hums(),
       heliNear: heli.near,
       riding: !!ride || !!rides?.riding,
     })
@@ -4227,7 +4344,7 @@ function aim(body, speed, dt) {
     pushing.by = Math.abs(came) > 0.3 ? 0 : pushing.by + came
   }
   loose &&= chased || calm
-  fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15) - fov) * (calm ? 1 : ease(3, dt))
+  fov += (settings.get('camera.wide') + (calm ? 0 : clamp(speed, 0, 32) * 0.15 + 9 * me.blast) - fov) * (calm ? 1 : ease(3, dt))
   const seen = photo ? inHand : through(rig, fov, world, body, doll ? V() : me.v, dt, rig.yaw + rig.look.yaw, peaks, chased && !heli.on),
     { eye, at } = seen
   if (photo) {
@@ -4405,6 +4522,8 @@ window.G = {
   begin,
   heard,
   thrown: [myThrown, theirs],
+  rockets,
+  fire,
   seconds,
   look,
   score,

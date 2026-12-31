@@ -488,6 +488,8 @@ minute. Every tree that is there stays where it is. Run it once after the area h
 - `node tools/finds.js <area>` finds a place for each discovery in `public/finds/<area>.json` that has `at` instead of one, and works out the snow round it.
 - `node tools/hosts.js <area>` does the same for whoever lives beside the board of a village, and `node tools/ends.js <area>` and `node tools/tiny.js <area>` print a line
   for the list in `public/ends.js` or `public/tiny.js`.
+- `node tools/rockets.js <area>` hides the rocket skis of a mountain, and writes `public/rockets/<area>.json`. It never says where, so that whoever runs it can still look for
+  them. With `--keep` it leaves a place alone that is still good. Run it for a new mountain, and when `test/hideout.test.js` fails because something was built beside them.
 - `node tools/spots.js <area>` lists the places that stay clear although no map shows them: people, pubs, animals, hidden things, places to start and
   walks. If any of those moves into a wood, start from the chunks without the new trees and run it again.
 
