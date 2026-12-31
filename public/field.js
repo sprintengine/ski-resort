@@ -406,7 +406,7 @@ export function field(lane, who, seed, level = 'red', { world, plan = null, othe
   }
   // With friends one game leads, and the racers of the others drift to where that one has them, a little at a time.
   function drawn(a) {
-    const go = clamp(a.fix, -1.6 * DT, 1.6 * DT),
+    const go = clamp(a.fix, -3 * DT, 3 * DT),
       p = spot(lane, a.s, 0, to)
     a.me.p.x += p.ux * go
     a.me.p.z += p.uz * go

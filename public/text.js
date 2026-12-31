@@ -821,8 +821,8 @@ export const STAMPEDE = {
   half: 'HALFWAY',
   left: '{far} TO GO',
 }
-// The people in that race, by their names in rivals.js. They are the same on every mountain. `about` says who they are, and is not on any screen now, and then
-// comes what they shout: when they pass you, when you pass them, and when they fall.
+// The people in that race, by their names in rivals.js. They are the same on every mountain. `about` says who they are, and then comes what
+// they shout when they pass you, when you pass them, and when they fall. None of it is on any screen now, because a race has nothing written over it.
 export const RACERS = {
   max: { name: 'Max', about: 'He wears all black or all red, and he never brakes.', says: ['Move!', 'No way!', 'Who put snow here?'] },
   ingrid: { name: 'Ingrid', about: 'She has won more cups than she can carry.', says: ['On your left.', 'Not bad.', 'That never happens!'] },

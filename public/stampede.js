@@ -17,7 +17,7 @@ import { asking, enter as ask } from './racecards.js'
 import { lineup, RIVALS } from './rivals.js'
 import { ticked } from './sound.js'
 import { talk } from './talk.js'
-import { fill, HINTS, RACE, RACERS, STAMPEDE } from './text.js'
+import { fill, HINTS, RACE, STAMPEDE } from './text.js'
 import { use } from './use.js'
 import { stepsBack, watchers } from './watchers.js'
 
@@ -38,12 +38,11 @@ const ABLE = 3, // the version of the server that passes on races, see ABLE in g
   SAYS = 4, // seconds between two reports of how it goes
   WIDER = 12, // metres beside a gate that still count. In a crowd nobody can choose their line
   AFTER = 14, // seconds for which the card with the result stays
-  LABELS = 2, // of those who shout at once
-  NEAR = 45, // metres from which a name can be read
   CELL = 8,
   SEEN = 420, // metres from which those who watch are there
   BESIDE = 12 // metres beside the way that are closed as well
 const $ = (q) => document.querySelector(q)
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const write = (el, text) => el.textContent !== text && (el.textContent = text)
 const [IN, , DOWN, OUT] = [0, 1, 2, 3]
 
@@ -56,7 +55,6 @@ const [IN, , DOWN, OUT] = [0, 1, 2, 3]
 //   told(text)          a line at the bottom of the screen
 //   finished(best)      they are down        puff()   snow in the air
 //   cheer(m)            a stroke of paint with how it went, see found.js
-//   over(el, x, y, z)   puts a name over a place, and hides it when that is out of the picture. The answer is where on the page it is
 //   dress(i, rival)     what a racer wears. The answer is the number of their look
 //   trail()             tracks that begin
 export function stampede(area, event, stage, game) {
@@ -91,14 +89,6 @@ export function stampede(area, event, stage, game) {
       ground.add(cell(x, z))
     }
   }
-  const labels = Array.from({ length: LABELS }, () => {
-    const el = document.createElement('span')
-    el.append('', document.createElement('small'))
-    el.className = 'racer'
-    el.hidden = true
-    $('#tags').append(el)
-    return el
-  })
   let heat = null, // the race that there is now: { id, start, solo, field, racers, people, first }
     idle = null, // those who wait for one
     mine = null, // your part in it: { slot, next, s, best, done, lost, opened }
@@ -111,8 +101,8 @@ export function stampede(area, event, stage, game) {
     until = 0, // when the card goes, by the clock of the page
     flashed = 0,
     drawn = 0,
+    before = 0, // when the racers skied last
     dies = 0,
-    spoke = 0,
     stands = null
 
   const online = () => (game.net()?.can >= ABLE ? game.net() : null),
@@ -124,7 +114,7 @@ export function stampede(area, event, stage, game) {
         field: field(lane, who, seed, level, { world, plan, others }),
         racers: who.map((o, i) => ({
           ...{ i: FIRST + i, n: [0, 1, 0], p: {}, trail: game.trail(), there: 1, aside: 0, side: i % 2 ? 1 : -1, level: { plough: false } },
-          ...{ kind: o.kind, goofy: o.goofy, outfit: looks[o.other && seed % 2 ? 1 : 0][o.i], who: o, words: RACERS[o.id], was: 0, says: '', saysTo: 0 },
+          ...{ kind: o.kind, goofy: o.goofy, outfit: looks[o.other && seed % 2 ? 1 : 0][o.i], who: o },
           knock: (dx, dz, at, sure) => T >= 0 && !!heat && heat.racers[i]?.who === o && heat.field.knock(i, T, dx, dz, sure),
           leans: (dx, dz, x, z) => T >= 0 && heat?.racers[i]?.who === o && heat.field.push(i, dx, dz, x, z),
         })),
@@ -313,42 +303,6 @@ export function stampede(area, event, stage, game) {
       under: [clockOf(t, 1), best && (better ? STAMPEDE.better : faster && STAMPEDE.faster)].filter(Boolean).join('. '),
     })
   }
-  // On the way down nothing is written anywhere. They only have something to say when one of you passes the other.
-  function board() {
-    const { racers, field } = heat
-    for (const [i, o] of racers.entries()) {
-      const d = field.gone(i, T) - mine.s
-      if (o.was && Math.sign(d) !== Math.sign(o.was) && Math.abs(d) < 10 && T > 6) speak(o, d > 0 ? 0 : 1)
-      o.was = d
-    }
-  }
-  function speak(o, what) {
-    const now = performance.now()
-    if (now < spoke) return
-    spoke = now + 1500
-    o.says = o.words.says[what]
-    o.saysTo = now + 3200
-  }
-  // Whoever shouts something has their name over it. Nobody else has one, because there is enough to see.
-  function names(now) {
-    const racing = heat && mine && mine.done === null && !going,
-      near = racing ? heat.racers.filter((o) => o.d < NEAR && o.saysTo > now).sort((a, b) => a.d - b.d) : []
-    const used = []
-    let k = 0
-    for (const o of heat?.seen ? near : []) {
-      const el = labels[k]
-      if (!el) break
-      write(el.lastChild, o.says)
-      if (el.firstChild.data !== o.words.name) el.firstChild.data = o.words.name
-      el.classList.add('says')
-      // Two names in the same place could not be read, so the nearer one has it.
-      const at = game.over(el, o.x, o.y + (o.p.down ? 1.2 : 2.3), o.z)
-      if (!at || used.some((p) => Math.abs(p[0] - at[0]) < 70 && Math.abs(p[1] - at[1]) < 20)) continue
-      used.push(at)
-      k++
-    }
-    for (; k < labels.length; k++) labels[k].hidden = true
-  }
 
   const offer = {
     label: STAMPEDE.button,
@@ -404,7 +358,9 @@ export function stampede(area, event, stage, game) {
       if (heat) {
         if (!heat.solo) T = game.seconds() - heat.start
         else if (!still && !going) T += dt
-        heat.field.ready(Math.max(0, T), 4)
+        // A slow machine draws few pictures and has more to catch up on in each of them.
+        heat.field.ready(Math.max(0, T), clamp((now - before) * 0.3, 4, 150))
+        before = now
         leads(now)
         for (const o of pals()) {
           if (!game.friends.has(o.id)) heat.people.delete(o.id)
@@ -440,7 +396,6 @@ export function stampede(area, event, stage, game) {
       if (dies > 1.6) return void back(mine.best - 10, STAMPEDE.lost)
       if (mine.lost > 4) return void back(mine.best, STAMPEDE.lost)
       if (at.off < 40 && at.s > marks[mine.next] + 45 && mine.next < marks.length) return void back(marks[mine.next] - 15, STAMPEDE.missed)
-      if (now - drawn > 100) (drawn = now), board()
     },
     // Holds the skier on their place until it begins.
     hold() {
@@ -501,13 +456,10 @@ export function stampede(area, event, stage, game) {
       }
       const t = it === heat ? T : -1
       for (const [i, o] of it.racers.entries()) {
-        const was = o.p.down
         it.field.at(i, t, o.p)
-        if (o.p.down && !was && mine && T > 3 && o.d < 40) speak(o, 2)
       }
       return it.racers
     },
-    show: () => names(performance.now()),
     closed: (x, z) => !!heat && T > -8 && !heat.first && ground.has(cell(x, z)),
     // Those who watch it from the side, as long as they can be seen.
     watchers() {
@@ -567,7 +519,6 @@ export const either = (runs, event) =>
         press: () => runs.press() || event.press(),
         show() {
           runs.show()
-          event.show()
         },
         ghost: runs.ghost,
         place: runs.place,

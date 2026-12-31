@@ -484,15 +484,19 @@ Every mountain with timed runs has one race against everybody at once, such as t
 wait in rows. Press E there and choose how good they are: Easy, Medium or Hard. You are put behind them, and after three, two, one all forty set off at the same time. The first one to the bottom wins.
 
 Nothing is written on the screen on the way down but your speed. Flags stand along both sides, boards with arrows on the outside of every bend,
-and arches halfway and a kilometre before the finish. They are only there for the race, and the run is closed to everybody else. If you miss a gate or
+and arches halfway and a kilometre before the finish. They are only there for the race. Nobody else skis on the run then, and people stand beside it and watch. If you miss a gate or
 lose your way you are put back on the course, which costs time but does not end the race. You can run into the others and throw snowballs at them, and whoever
 falls loses the time. A small stroke of paint at the finish says your place and your time. Your best place and your fastest time are kept for each mountain and each level.
 
 The racers are the same on every mountain, each with a name, clothes and a way of skiing of their own. Max wears all black or all red and never brakes, Hans is only there for lunch,
-and Piet has brought a sledge. They shout at you when they pass you, when you pass them and when they fall.
+and Piet has brought a sledge.
+
+They ski by the same physics as you, so none of them can turn, brake or speed up in a way that you could not. How to ski each race they have learned by skiing it thousands of times:
+`tools/practise.js` changes a little of where they go and how fast, and keeps what was quicker. On Hard the best of them come close to that, and on Easy they are much more careful.
+Shoulder to shoulder you lean on each other and slide apart. It takes a real crash, at 27 km/h or more, to knock somebody over.
 
 With friends the card also has **Wait for others**. Everybody on the mountain is told, and can join with E from wherever they are. The card with the time shows how many people and how
-many racers there are. It begins after 45 seconds, or when whoever opened it presses E. The same 39 racers are there for all of you, in the same places.
+many racers there are. It begins after 45 seconds, or when whoever opened it presses E. The same 39 racers are there for all of you.
 
 ## Running the shared mountain
 
@@ -742,8 +746,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/racecards.js` is the page at its start, where you choose the level. `LEVELS` in `public/stampede.js` has them, and `STAMPEDE.levels` in `public/text.js` their names.
 - `public/stampede.js` is the race from the top to the bottom as you meet it, with the count, the places and what friends tell each other about it.
   `public/field.js` works out where each of the racers is, `public/rivals.js` says who they are and how they ski, and `public/banners.js` puts up
-  what stands beside the way. Nothing about the racers is sent: every game works them out from the number of the race, so `public/field.js` may only
-  use sums that come out the same everywhere, and a change to it needs a new game for everybody who races together. `tools/courses.js` finds the way down for each mountain.
+  what stands beside the way, `public/watchers.js` the people there. Every game skis the racers by itself, and with friends one of the games says once a second
+  where they are, so that they stay together. What they have learned about each race is in `public/lines/<area>.js`. Run `node tools/practise.js <area>` after the
+  race of a mountain has moved, and `node tools/practise.js --all` after the way that people ski has changed in `public/ski.js`. `tools/courses.js` finds the way down for each mountain.
 - `public/book.js` is the book of records, which the browser and the servers use alike. `public/records.js` keeps your own and talks to the
   shared one, and `public/ledger.js` shows them.
 - `public/net.js` lets friends ski together. `group.js` holds the rules of a group, `server.js` runs them on your own

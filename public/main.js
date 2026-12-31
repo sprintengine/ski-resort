@@ -2061,17 +2061,6 @@ function point() {
   }
 }
 const marked = new Map() // the names that hang over what a job is about
-// Puts a name over a place, but only while that is in the picture.
-const above = V()
-function overhead(el, x, y, z) {
-  const ahead = above.set(x, y, z).applyMatrix4(cam.matrixWorldInverse).z < -0.5,
-    q = above.set(x, y, z).project(cam)
-  el.hidden = !ahead || Math.abs(q.x) > 1 || Math.abs(q.y) > 0.95
-  if (el.hidden) return null
-  const at = [(q.x * 0.5 + 0.5) * page.wide, (0.5 - q.y * 0.5) * page.high]
-  el.style.transform = `translate(${at[0]}px,${at[1]}px) translate(-50%,-100%)`
-  return at
-}
 
 /* ---------- the words and the keys ---------- */
 // The lessons show how to move. How to look round is only said, once they are over.
@@ -3355,7 +3344,6 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
           pack.look(RACER + i, dyes({ colours, skin }), bag)
           return RACER + i
         },
-        over: overhead,
         looks: LOOKS,
         cheer: (m) => trek.tell.show({ size: 'half', soon: true, colour: [255, 90, 46], ...m }),
       }),
