@@ -380,26 +380,22 @@ export const GLOBE = {
   touch: 'Tap a glowing place. Drag to turn the globe and see more places.',
   pad: 'Turn the globe with {ls}. Press {a} to go to the place that is lit up.',
   countries: { ch: 'Switzerland', at: 'Austria', fr: 'France', it: 'Italy', de: 'Germany', cl: 'Chile', ar: 'Argentina' },
-  // Places that are close together share one of these names while you are far away.
+  // Places that are close together share one of these names while you are far away. Each is one or two words, so that there is room for all of them.
   regions: {
-    alps: 'The Alps',
-    andes: 'The Andes',
-    rockies: 'Rocky Mountains',
-    sierra: 'Sierra Nevada',
+    alps: 'Alps',
+    andes: 'Andes',
+    rockies: 'Rockies',
+    sierra: 'California',
     scandinavia: 'Scandinavia',
     lapland: 'Lapland',
-    carpathians: 'The Carpathians',
-    balkans: 'The Balkans',
-    caucasus: 'The Caucasus',
+    carpathians: 'Carpathians',
+    balkans: 'Balkans',
+    caucasus: 'Caucasus',
     japan: 'Japan',
-    korea: 'Korea and north-east China',
-    snowy: 'Australian Alps',
-    southern: 'Southern Alps',
+    korea: 'Korea',
+    snowy: 'Australia',
+    southern: 'New Zealand',
   },
-  places: '{n} places in {countries} and {last}',
-  oneLand: '{n} places in {last}',
-  only: '{n} places', // in Japan, which says so already
-  the: { USA: 'the USA' }, // countries that need more than their name in a sentence
   whole: 'Whole globe',
   all: 'All places', // the button that opens a list of them, under the names of the continents
   close: 'Close',

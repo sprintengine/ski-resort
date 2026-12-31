@@ -14,7 +14,7 @@ import { dots, hand, model } from './model.js'
 import { pad, rolled } from './pads.js'
 import { explored, percent, total } from './mode.js'
 import { facts, lastTime, more, titles } from './picker.js'
-import { continents, land, many, regions } from './regions.js'
+import { continents, land, regions } from './regions.js'
 import { bristles, sample, THICK } from './relief.js'
 import { grow, spread, touch } from './spread.js'
 import { signed } from './buttons.js'
@@ -562,10 +562,12 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   }
   // Each region has the `view` of all of its places, and how far `from` on they have their own names. The window says both, see size().
   const groups = GROUPS.map((g) => ({ ...g, p: spot(...g.globe), view: {}, from: 1 }))
-  for (const g of groups) g.stop = stop({ kind: 'region', globe: g.globe, in: g, all: g.all, ids: g.all.map((a) => a.id), inside: [make('b', '', g.name), make('em', '', many(g))] })
+  for (const g of groups) g.stop = stop({ kind: 'region', globe: g.globe, in: g, all: g.all, ids: g.all.map((a) => a.id), inside: [make('b', '', g.name)] })
   for (const a of SHOWN) {
     const g = groups.find((g) => g.all.includes(a))
-    stop({ kind: g ? 'place' : 'place alone', globe: a.globe, ids: [a.id], id: a.id, in: g, up: squared(highOf(shape.places, a.id)), inside: titles(a, about[a.id], got.each[a.id]) })
+    // One that has the names of several villages only shows the first. The list has all of them.
+    const inside = titles({ ...a, name: a.name.split(/, | and /)[0] }, about[a.id], got.each[a.id])
+    stop({ kind: g ? 'place' : 'place alone', globe: a.globe, ids: [a.id], id: a.id, in: g, up: squared(highOf(shape.places, a.id)), inside })
   }
   const names = groups.flatMap((g) => (g.lands || []).map(([name, ...at]) => ({ g, o: make('i', 'country', name), p: spot(...at) }))),
     lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), // from the dots to the names that found no room beside them
@@ -940,7 +942,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       g.from = mix(range.first, view.z, 0.42)
     }
     Object.assign(view, { lon, lat, z })
-    for (const s of stops) s.w = 0
+    for (const s of stops) s.w = s.big = 0
     corners = null
     stale = true
   }
@@ -1052,13 +1054,17 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       paintEarth(moving)
     }
     if (stale || renamed) name()
-    stale = renamed = false
+    stale = false
+    renamed = sliding
     gl.clear()
     gl.render(made.gold, cam)
   }
 
   /* ---------- the names ---------- */
-  const point = new THREE.Vector3()
+  const point = new THREE.Vector3(),
+    FADE = 350 // milliseconds that a name takes to go
+  let sliding = false, // whether a name is on its way to another spot, or fading
+    slide = 0.2 // which part of that way it goes until the next picture
   function put(s, high) {
     point.fromArray(s.p).multiplyScalar(1 + high)
     const facing = point.dot(target.copy(cam.position).sub(point).normalize())
@@ -1079,48 +1085,94 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     const { w, h } = page,
       screen = [8, 8, w - 8, h - 8]
     corners ||= [away, whole, every].filter((o) => !o.hidden).map((o) => [o.offsetLeft - 6, o.offsetTop - 6, o.offsetLeft + o.offsetWidth + 6, o.offsetTop + o.offsetHeight + 6])
-    const mine = []
+    const now = performance.now(),
+      near = [], // the places of the region that you are near to
+      far = [] // and what has its name straight over it
+    sliding = false
     for (const s of stops) {
       const [x, y, facing] = put(s, (s.up || 1) * 0.8 * shared.tall.value),
-        seen = !s.o.disabled && facing > 0.1 && x > 0 && x < w && y > 0 && y < h
-      if (s.seen !== seen || !s.at) s.o.classList.toggle('far', !(s.seen = seen))
-      if (seen) {
+        edge = s.seen ? 0 : 1, // what has just gone does not come back at once
+        seen = !s.o.disabled && facing > 0.1 + 0.05 * edge && x > 12 * edge && x < w - 12 * edge && y > 12 * edge && y < h - 12 * edge
+      if (s.seen !== seen || !s.at) {
+        if (s.seen) s.gone = now
+        s.o.classList.toggle('far', !(s.seen = seen))
+      }
+      if (seen || now - s.gone < FADE) {
+        // It stays with its place until it has faded out.
         ;[s.x, s.y] = [x, y]
         if (!s.w && s !== lit) [s.w, s.h] = [s.o.offsetWidth, s.o.offsetHeight]
-        mine.push(s)
+        if (s.in && s.id) near.push(s)
+        else far.push(s)
+        if (!seen) sliding = true
       } else {
         // What is on the other side waits beside the screen on the side that is nearer to it, and further out the further it has to come, so
         // that a game pad finds the next one there.
         const by = turned(s.globe[0] - view.lon)
         ;[s.x, s.y] = [by < 0 ? by * 2 - s.w : w - by * -2, clamp(h * 0.4 - (s.globe[1] - view.lat) * 2, 0, h)]
-        s.spot = undefined
+        s.off = s.spot = undefined
         move(s, s.x, s.y)
       }
     }
-    // From far away a name keeps away from the mountains that stand there as well, and not only from the gold.
-    const gap = (s) => (s.in && s.id ? 3 : Math.min(w, h) * (s.all ? 0.036 : 0.02)),
-      found = spread(mine.map((s) => ({ x: s.x, y: s.y, w: (s.w || s.o.offsetWidth) + 2 * gap(s), h: (s.h || s.o.offsetHeight) + 2 * gap(s), spot: s.spot })), corners, screen)
+    const boxes = [],
+      size = (s) => [s.w || s.o.offsetWidth, s.h || s.o.offsetHeight],
+      hits = (a, b, by) => a[0] < b[2] + by && a[2] > b[0] - by && a[1] < b[3] + by && a[3] > b[1] - by,
+      show = (s, on) => s.crowded === !on || s.o.classList.toggle('crowded', (s.crowded = !on)),
+      lay = (s, b) => (s === lit ? move(s, ...grow(s, b, ...(s.big ||= [s.o.offsetWidth, s.o.offsetHeight]), screen)) : move(s, b[0], b[1]))
     let path = ''
-    mine.forEach((s, i) => {
-      const { box, line, spot } = found[i],
-        by = gap(s),
-        b = [box[0] + by, box[1] + by, box[2] - by, box[3] - by]
-      s.spot = spot
-      if (s === lit) move(s, ...grow(s, b, ...(s.big ||= [s.o.offsetWidth, s.o.offsetHeight]), screen))
-      else move(s, b[0], b[1])
-      if (line) path += `M${s.x.toFixed(1)} ${s.y.toFixed(1)}L${touch(s.x, s.y, b).map((v) => v.toFixed(1)).join(' ')}`
-      found[i].box = b
-    })
+    // The mountains of a region stand close together, so their names lie round them, with lines. They only find new room while the globe stands still,
+    // and go there slowly. While it turns each of them stays where it is beside its mountain, or they would leap about.
+    const mine = near.filter((s) => s.seen),
+      ready = !trip // on the way there all of them would still move apart
+    if (ready && (!moving || mine.some((s) => !s.off))) {
+      const found = spread(mine.map((s) => ({ x: s.x, y: s.y, w: size(s)[0] + 6, h: size(s)[1] + 6, spot: s.spot })), corners, screen)
+      mine.forEach((s, i) => {
+        if (moving && s.off) return
+        const { box, line, spot } = found[i]
+        s.spot = spot
+        s.to = [box[0] + 3 - s.x, box[1] + 3 - s.y]
+        s.line = !!line
+        s.off ||= s.to
+      })
+    }
+    for (const s of near) {
+      show(s, ready && !!s.off)
+      if (!s.off) continue
+      const left = [s.to[0] - s.off[0], s.to[1] - s.off[1]]
+      if (Math.hypot(...left) < 0.5 || calm.matches) s.off = s.to
+      else {
+        s.off = s.off.map((v, k) => v + left[k] * slide)
+        sliding = true
+      }
+      const [x, y] = [s.x + s.off[0], s.y + s.off[1]],
+        [a, c] = size(s),
+        b = [x, y, x + a, y + c]
+      lay(s, b)
+      if (!s.seen || !ready) continue
+      boxes.push(b)
+      if (s.line) path += `M${s.x.toFixed(1)} ${s.y.toFixed(1)}L${touch(s.x, s.y, b).map((v) => v.toFixed(1)).join(' ')}`
+    }
+    // All others have their name straight over them, whatever happens. Where two of them meet, the one with fewer places fades out until there is room.
+    const first = (s) => (s === lit ? 1000 : s.ids.length)
+    for (const s of far.sort((a, b) => first(b) - first(a))) {
+      const [a, c] = size(s),
+        y = s.y - 13 - Math.min(w, h) * (s.all ? 0.036 : 0.02) - c,
+        b = [s.x - a / 2, y, s.x + a / 2, y + c]
+      lay(s, b)
+      if (!s.seen) continue
+      const free = s === lit || ![...corners, ...boxes].some((o) => hits(b, o, s.crowded ? 10 : -2))
+      show(s, free)
+      if (free) boxes.push(b)
+    }
     if (line.at !== path) for (const l of [shade, line]) l.setAttribute('d', (line.at = path))
     // The names of the countries give way to all of this.
     for (const c of names) {
       if ((c.o.hidden = c.g !== here)) continue
       const [x, y] = put(c, 0.006),
         [a, b] = [(c.w ||= c.o.offsetWidth) / 2, (c.h ||= c.o.offsetHeight) / 2],
-        near = clamp(x, Math.min(a + 10, x + 90), Math.max(w - a - 10, x - 90)), // one that has nearly left the screen comes back
-        mine_ = [near - a, y - b, near + a, y + b]
-      move(c, near - a, y - b)
-      c.o.classList.toggle('off', [...corners, ...found.map((f) => f.box)].some((o) => o[0] < mine_[2] && o[2] > mine_[0] && o[1] < mine_[3] && o[3] > mine_[1]))
+        mid = clamp(x, Math.min(a + 10, x + 90), Math.max(w - a - 10, x - 90)), // one that has nearly left the screen comes back
+        mine_ = [mid - a, y - b, mid + a, y + b]
+      move(c, mid - a, y - b)
+      c.o.classList.toggle('off', [...corners, ...boxes].some((o) => o[0] < mine_[2] && o[2] > mine_[0] && o[1] < mine_[3] && o[3] > mine_[1]))
     }
   }
   const box = () => el.getBoundingClientRect()
@@ -1174,6 +1226,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     keepUp(now - last, moves)
     const dt = Math.min((now - last) / 1000, 0.05)
     last = now
+    slide = ease(9, dt)
     let busy = false
     if (landed.length) land_()
     for (const { uniforms } of made.grounds.values()) {
@@ -1193,7 +1246,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
         const { then } = trip
         trip = null
         view.lon = turned(view.lon)
-        for (const s of stops) s.spot = undefined // on the way there were others beside them
+        for (const s of stops) s.off = s.spot = undefined // on the way there were others beside them
         draw() // the names have to be there before one of them can have the focus
         then?.()
         if (!open || cover) return
@@ -1238,7 +1291,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       }
     }
     // Whoever has asked for less motion has gold that lies still, and then nothing has to be drawn at all.
-    if (!calm.matches || busy || trip || moves || rough) wake()
+    if (!calm.matches || busy || trip || moves || rough || renamed) wake()
   }
   function wake() {
     if (going || !open) return
@@ -1487,7 +1540,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       return mountain
     },
     get steady() {
-      return !trip && !stale && !rough && !landed.length && !asked.size
+      return !trip && !stale && !rough && !renamed && !landed.length && !asked.size
     },
     // Ends the way that the globe is on, without the pictures in between.
     finish() {

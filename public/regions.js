@@ -48,14 +48,6 @@ export function regions(areas) {
       return { ...r, globe: [(west + east) / 2, lat], wide: (east - west) * rad * Math.cos(lat * rad), high: (north - south) * rad }
     })
 }
-// What stands under the name of a region.
-export function many({ name, all }) {
-  const lands = [...new Set(all.map(land))].filter((l) => l && l !== name).map((l) => GLOBE.the[l] || l),
-    n = all.length
-  if (!lands.length) return GLOBE.only.replace('{n}', n)
-  const last = lands.pop()
-  return (lands.length ? GLOBE.places : GLOBE.oneLand).replace('{n}', n).replace('{countries}', lands.join(', ')).replace('{last}', last)
-}
 // The mountains under the name of each continent, those of one country together.
 export const continents = (areas) =>
   CONTINENTS.map(([name, ...box]) => ({
