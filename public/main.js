@@ -2120,7 +2120,10 @@ let said = '',
   roof = 0, // on a tablet the words are at the top, and what hangs over a place stays below them
   intro = 0,
   notice = { text: '', until: 0 }
-const tell = (text, ms = 7e3) => (notice = { text, until: performance.now() + ms })
+// While the world stands still its clock does too, and moveOn() adds all of that time. So it counts from when that began, or words that came late in
+// a long break would stay for as long as the break had been.
+const tell = (text, ms = 7e3) => (notice = { text, until: (stopped || performance.now()) + ms })
+const untell = (text) => notice.text === text && (notice = { text: '', until: 0 })
 for (const back of ['keydown', 'pointerdown']) addEventListener(back, () => notice.until === Infinity && tell(notice.text), true)
 const say = (h) => {
   if (h) h = input.words(h)
@@ -2327,6 +2330,7 @@ input.now = doing
 input.heard(() => {
   for (const k in key) if (key[k]) release(k)
   if (notice.until === Infinity) tell(notice.text)
+  if (pad.on) untell(HINTS.padGone) // it is back
   // An iPad keeps the bumpers and the triggers of a pad to itself for as long as a page fills the screen.
   if (pad.on && hand && document.fullscreenElement && /Mac|iPad/.test(navigator.userAgent)) {
     shrunk = true
@@ -2336,7 +2340,7 @@ input.heard(() => {
 let shrunk = false // whether the game itself has left the full screen
 pad.gone(() => {
   if (!playing) return
-  tell(hand ? HINTS.padGoneTouch : HINTS.padGone)
+  tell(HINTS.padGone)
   if (!net && !waits(false)) pause.open()
 })
 // What the keys, and the thumbs or a game pad, ask for between them.

@@ -9,6 +9,7 @@
 //
 // How to write it:
 //   - Short, plain sentences. Say what a thing does or what to do next.
+//   - A message about something that happened only says what happened. It gives no advice.
 //   - Use the word that players know, such as "lift", "run" and "graphics".
 //   - No riddles and no poetry.
 //   - What people say has to fit on a card: at most 109 characters for a greeting, 134 for a job and 59 for an answer to a snowball. A test
@@ -233,7 +234,7 @@ export const HELICOPTER = {
   keys: '<b>W A S D</b> to fly, <b>Space</b> to go up and <b>Shift</b> to go down. <b>E</b> to land',
   pad: '{ls} to fly, {rt} to go up and {lt} to go down. {a} to land',
   touch: 'Fly with the stick. Go down to the snow, or press Land',
-  tooSteep: 'You can’t land here. Fly to flatter snow',
+  tooSteep: 'You can’t land here',
 }
 
 // The page where you skip time.
@@ -462,8 +463,8 @@ export const HINTS = {
   cliff: 'You fell off a cliff',
   sea: 'You fell into {sea}',
   crevasse: 'You fell into a crevasse.',
-  edge: 'You fell because your skis were sideways when you landed. Point them the way you are going.',
-  ice: 'Ice is slippery. Turn gently, or wait until you are past it.',
+  edge: 'You fell because your skis were sideways when you landed',
+  ice: 'You slipped on ice',
   rock: 'You can’t ski on bare rock. Stop above it and press <b>X</b> to walk.',
 
   // Walking, for each thing that people ride.
@@ -478,7 +479,7 @@ export const HINTS = {
     sledge: 'Press <b>X</b> to sit on your sledge',
   },
   stopToWalk: 'Stop first, and then press <b>X</b> to walk',
-  noSnow: 'There is no snow here. Walk on until you are standing on snow.',
+  noSnow: 'There is no snow here',
   // On a rope, down a wall that is too steep to walk.
   rope: {
     keys: 'Hold <b>S</b> to go down and <b>W</b> to climb back up. Press <b>Space</b> to kick off from the rock.',
@@ -488,8 +489,8 @@ export const HINTS = {
   orWalk: ', or <b>X</b> to walk', // after "Press E to go down on a rope"
   ropeEnds: 'That is all of the rope. You tie a new one here.',
   ropeDown: 'You came down {m} m on the rope',
-  train: 'You were hit by a train. Watch out for trains when you cross the railway.',
-  rails: 'You tripped on the railway. Only cross it at a crossing.',
+  train: 'You were hit by a train',
+  rails: 'You tripped on the railway',
   retryInstead: 'Go back to a marker',
   slopeInstead: 'Back to the slope',
   mapInstead: 'Choose on the map',
@@ -499,7 +500,7 @@ export const HINTS = {
   markOnSnow: 'You can drop a marker when you are standing on the snow',
 
   // The helicopter.
-  noLanding: 'The helicopter can’t land here. Move to a more open place.',
+  noLanding: 'The helicopter can’t land here',
   offPiste: 'There are no lifts on this mountain. A helicopter takes you to the top. When you stop further down, you can call it again and fly it yourself.',
 
   // Skiing with others.
@@ -512,17 +513,16 @@ export const HINTS = {
   shared: 'Other players can see your best times and jumps. You can turn this off in Settings, under Game.',
 
   // Loading, sound and controls.
-  failed: 'That did not load. Please try again in a moment.',
-  mapFailed: 'The map did not load. Please try again in a moment.',
-  groundFailed: 'This part of the mountain did not load. Please try again in a moment.',
+  failed: 'That did not load',
+  mapFailed: 'The map did not load',
+  groundFailed: 'This part of the mountain did not load',
   loading: 'The mountain ahead is still loading',
   soundTouch: 'Touch the screen once to turn on the sound',
   soundClick: 'Click once or press any key to turn on the sound',
-  padGoneTouch: 'The controller has disconnected. Touch the screen to continue.',
-  padGone: 'The controller has disconnected. You can use the keyboard instead.',
-  slow: 'For a smoother game, set the maximum frames per second to 30 in Settings, under Graphics',
+  padGone: 'The controller has disconnected',
+  slow: 'The game is running slower on this device now, so the picture is less detailed',
   tooMuch: 'Your graphics settings are too high for this computer, so distant details are turned off',
-  ultraTooMuch: 'Ultra is too high for this computer, so distant details are turned off. Very high will run better.',
+  ultraTooMuch: 'Ultra is too high for this computer, so distant details are turned off',
   time: 'It is {time}', // after a break
 }
 // What a key does, after "Press E to", and the word on the button of a phone.
