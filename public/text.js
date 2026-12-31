@@ -200,6 +200,7 @@ export const MENU = {
   tricks: 'Tricks',
   jobs: 'Jobs',
   progress: 'Map progress',
+  finds: 'Discoveries',
   black: 'Black runs',
   records: 'Records',
   together: 'Ski together',
@@ -928,11 +929,20 @@ export const RECORDS = {
 // The discoveries, see finds.js: the line above the name when one is made, what the key E does beside it, and the page with its story.
 export const DISCOVERY = {
   made: 'Discovery {n} of {of}',
+  some: '{n} of {of} discoveries', // at the top of the map
   read: 'read its story',
   label: 'Read',
   count: 'Discovery {n} of {of} here',
   painted: 'Painted near {place}',
   on: 'Ski on',
+  back: 'Back', // when the story has been opened from the menu
+
+  // The page in the menu.
+  how: 'Every mountain has true stories, legends and mysteries hidden on it. Look for something that does not belong there, on a patch of groomed snow.',
+  here: 'Found on this mountain',
+  all: 'Found on all mountains',
+  unknown: '?',
+  near: '{sort}, somewhere near {place}',
 }
 export const EXPLORE = {
   // Before the game starts.

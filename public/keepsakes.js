@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { pick } from './chalet.js'
 import { tint } from './paint.js'
 import { beam, blend, box, brushed, dice, dye, pillow, pipe, sheet, spin } from './shapes.js'
-const { PI, cos, max, sin } = Math
+const { PI, cos, hypot, max, min, sin } = Math
 const SNOW = 'fdf4e8',
   BLUE = 'b3b4ea',
   SHADE = '3b2247',
@@ -126,6 +126,21 @@ const sideways = (g) => along(g, new THREE.Matrix4().makeRotationZ(PI / 2))
 const tilted = (g, c) => (c ? tint(g, c) : g).rotateX(-0.3).translate(0, 0.82, 0)
 // The animals: how high the legs are, how long and how thick the body is, how the head is carried, and what is on it.
 const BEASTS = {
+  stbernard: { legs: 0.42, long: 0.95, thick: 0.42, head: [0.34, 0.34, 0.36], neck: 0.26, ears: 'hang', tail: 'down', colour: 'b5703a', keg: true },
+  fox: { legs: 0.28, long: 0.62, thick: 0.22, head: [0.22, 0.2, 0.26], neck: 0.18, ears: 'up', tail: 'brush', colour: 'd9682e' },
+  wolf: { legs: 0.45, long: 0.85, thick: 0.3, head: [0.26, 0.25, 0.34], neck: 0.26, ears: 'up', tail: 'brush', colour: '7f7a92' },
+  tiger: { legs: 0.38, long: 1, thick: 0.38, head: [0.34, 0.32, 0.3], neck: 0.18, ears: 'up', tail: 'up', colour: 'e0853a', stripes: true },
+  horse: { legs: 0.62, long: 0.85, thick: 0.36, head: [0.2, 0.26, 0.44], neck: 0.46, ears: 'up', tail: 'down', colour: '8a5230' },
+  reindeer: { legs: 0.55, long: 0.75, thick: 0.32, head: [0.2, 0.22, 0.36], neck: 0.4, ears: 'up', horns: 'antlers', colour: '9a7450' },
+  chamois: { legs: 0.5, long: 0.65, thick: 0.29, head: [0.18, 0.2, 0.3], neck: 0.38, ears: 'up', horns: 'hooks', colour: '8d6a4c' },
+  goat: { legs: 0.46, long: 0.68, thick: 0.32, head: [0.19, 0.22, 0.32], neck: 0.32, ears: 'hang', horns: 'back', colour: 'd8cdb8' },
+  // Its legs are shorter on one side, because it always walks round the mountain the same way.
+  dahu: { legs: 0.5, long: 0.65, thick: 0.29, head: [0.18, 0.2, 0.3], neck: 0.38, ears: 'up', horns: 'hooks', colour: 'a8733c', lean: 0.26 },
+  llama: { legs: 0.5, long: 0.62, thick: 0.36, head: [0.18, 0.2, 0.32], neck: 0.66, ears: 'up', tail: 'up', colour: 'e6d6b8' },
+  bison: { legs: 0.4, long: 1, thick: 0.52, head: [0.36, 0.4, 0.36], neck: 0.02, ears: 'hang', horns: 'short', tail: 'down', colour: '5f4334' },
+  beaver: { legs: 0.14, long: 0.66, thick: 0.36, head: [0.28, 0.26, 0.3], neck: 0.12, ears: 'up', tail: 'flat', colour: '7a4a30' },
+  marmot: { legs: 0.14, long: 0.5, thick: 0.32, head: [0.24, 0.22, 0.26], neck: 0.22, ears: 'up', tail: 'down', colour: 'a07850' },
+  monkey: { legs: 0.24, long: 0.42, thick: 0.34, head: [0.3, 0.3, 0.26], neck: 0.32, ears: 'up', tail: null, colour: '9a8a86', face: 'e08a7a' },
   dog: {
     legs: 0.36,
     long: 0.72,
@@ -137,7 +152,7 @@ const BEASTS = {
     colour: 'a8733c',
   },
 }
-function beast({ legs, long, thick, head: [w, h, d], neck, ears, tail, colour }) {
+function beast({ legs, long, thick, head: [w, h, d], neck, ears, tail, colour, horns, keg, stripes, face, lean = 0 }) {
   const y = legs + thick / 2,
     f = -long / 2,
     top = [0, y + neck, f - 0.12],
@@ -180,6 +195,104 @@ function beast({ legs, long, thick, head: [w, h, d], neck, ears, tail, colour })
     )
   return all
 }
+
+// A plain block, a ball, an upright round thing, and a ring that stands (`flat` lies).
+const slab = (w, h, d, x, y, z, c, em = 0) => brushed(tint(box(w, h, d, x, y, z), c, em), 0.26, 0.06, 2)
+const ball = (r, x, y, z, c, em = 0) =>
+  brushed(em ? tint(pillow(r * 2, r * 2, r * 2, c, 1), c, em).translate(x, y, z) : pillow(r * 2, r * 2, r * 2, c, 1).translate(x, y, z), min(0.3, r * 0.9), 0.05, 2)
+const drum = (r, h, x, y, z, c, top = r) =>
+  brushed(
+    lathe(
+      [
+        [0.01, 0],
+        [r, 0],
+        [top, h],
+        [0.01, h],
+      ],
+      c,
+    ).translate(x, y, z),
+    0.26,
+    0.06,
+    2,
+  )
+const ring = (r, t, x, y, z, c, flat = false) =>
+  brushed(
+    pipe(
+      Array.from({ length: 25 }, (_, i) => [x + cos((i / 12) * PI) * r, y + (flat ? 0 : sin((i / 12) * PI) * r), z + (flat ? sin((i / 12) * PI) * r : 0)]),
+      t,
+      c,
+      { steps: 36 },
+    ),
+    0.22,
+    0.05,
+    2,
+  )
+// A flat piece cut out along some points, as [x, y], and `thick` metres deep. `round` makes a smooth line of them.
+function cut(points, thick, c, { round = false, em = 0 } = {}) {
+  const v = points.map(([x, y]) => new THREE.Vector2(x, y)),
+    line = round ? new THREE.SplineCurve([...v, v[0]]).getPoints(points.length * 5) : v
+  return brushed(
+    tint(new THREE.ExtrudeGeometry(new THREE.Shape(line), { depth: thick, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -thick / 2), c, em, [0, 1, 0]),
+    0.24,
+    0.06,
+    2,
+  )
+}
+const drift = (w, d, x = 0, z = 0) => snowy(pillow(w, 0.26, d, SNOW, 0.8).translate(x, -0.03, z))
+// The outline of the same thing on both sides of the middle, from the points of its right side.
+const twice = (half) => [...half, ...half.toReversed().map(([x, y]) => [-x, y])]
+const flame = (x, y, z, s = 1) => [
+  brushed(
+    tint(
+      lathe(
+        [
+          [0.01, 0],
+          [0.13, 0.1],
+          [0.12, 0.26],
+          [0.05, 0.42],
+          [0.01, 0.55],
+        ],
+        'ff8a3a',
+        9,
+      ),
+      'ff8a3a',
+      0.9,
+    )
+      .scale(s, s, s)
+      .translate(x, y, z),
+    0.14,
+    0.05,
+    2,
+  ),
+  brushed(
+    tint(
+      lathe(
+        [
+          [0.01, 0.02],
+          [0.08, 0.1],
+          [0.06, 0.24],
+          [0.01, 0.36],
+        ],
+        'ffe08a',
+        8,
+      ),
+      'ffe08a',
+      0.95,
+    )
+      .scale(s, s, s)
+      .translate(x, y, z - 0.07 * s),
+    0.1,
+    0.05,
+    2,
+  ),
+]
+const GOLD = 'e0a63a',
+  STEEL = 'aab0cc',
+  RED = 'd8452e',
+  CREAM = 'fbecd0',
+  GREEN = '3f7a55',
+  BRONZE = 'a8733c'
+const FINE = [0.25, 0.06, 2]
 
 export const KEEPSAKES = {
   // An old door of planks in a heap of rock, open by a hand. It is dark outside, and somebody has left a light on behind it.
@@ -533,5 +646,2237 @@ export const KEEPSAKES = {
   // An animal of bronze on a stone, see BEASTS.
   animal({ as }) {
     return [[plinth(0.8, 0.6, 1.5), ...beast(BEASTS[as] || BEASTS.dog).map((g) => brushed(g.translate(0, 0.72, 0), g.brush?.[0] || 0.2, 0.06, 2))], 0.25, 0.06, 2]
+  },
+  anvil() {
+    return [
+      [
+        drum(0.42, 0.4, 0, 0, 0, OAK),
+        ring(0.43, 0.03, 0, 0.3, 0, IRON, true),
+        slab(0.42, 0.14, 0.34, 0, 0.47, 0, IRON),
+        slab(0.24, 0.2, 0.22, 0, 0.62, 0, IRON),
+        slab(0.72, 0.2, 0.32, 0.03, 0.8, 0, '5f5b82'),
+        brushed(
+          pipe(
+            [
+              [-0.3, 0.82, 0],
+              [-0.5, 0.84, 0],
+              [-0.72, 0.88, 0],
+            ],
+            [0.14, 0.1, 0.02],
+            '5f5b82',
+          ),
+          0.2,
+          0.06,
+          2,
+        ),
+        beam([0.15, 0.96, 0.1], [0.55, 1.06, -0.25], 0.05, 0.05, OAK),
+        slab(0.14, 0.14, 0.3, 0.12, 0.98, 0.1, STEEL),
+        drift(1.5, 1.4),
+      ],
+      ...FINE,
+    ]
+  },
+  apple() {
+    const all = [plinth(1, 0.5, 1)]
+    for (const s of [-1, 1]) all.push(brushed(pillow(0.62, 0.8, 0.75, RED, 0.95).translate(s * 0.16, 0.92, 0), 0.3, 0.07, 2))
+    all.push(
+      pipe(
+        [
+          [0, 1.2, 0],
+          [0.02, 1.36, 0],
+          [0.09, 1.48, 0],
+        ],
+        0.03,
+        OAK,
+      ),
+      cut(
+        [
+          [0.05, 1.33],
+          [0.2, 1.48],
+          [0.42, 1.46],
+          [0.25, 1.34],
+        ],
+        0.04,
+        GREEN,
+        { round: true },
+      ),
+    )
+    return [all, ...FINE]
+  },
+  atom() {
+    const all = [plinth(1, 0.6, 1), beam([0, 0.5, 0], [0, 1.6, 0], 0.08, 0.08, IRON)]
+    for (const [x, y, z, c] of [
+      [0, 1.7, 0, RED],
+      [0.14, 1.8, 0.04, CREAM],
+      [-0.13, 1.8, -0.04, CREAM],
+      [0.02, 1.86, -0.12, RED],
+      [0.02, 1.88, 0.12, CREAM],
+      [0, 1.95, 0, RED],
+    ])
+      all.push(ball(0.12, x, y, z, c))
+    for (let k = 0; k < 3; k++) {
+      const a = (k * PI) / 3,
+        at = (t) => [cos(t) * 0.72 * cos(a) - sin(t) * 0.24 * sin(a), 1.82 + cos(t) * 0.72 * sin(a) + sin(t) * 0.24 * cos(a), sin(t) * 0.15]
+      all.push(
+        brushed(
+          pipe(
+            Array.from({ length: 25 }, (_, i) => at((i / 12) * PI)),
+            0.022,
+            STEEL,
+            { steps: 40 },
+          ),
+          0.2,
+          0.04,
+          2,
+        ),
+        ball(0.08, ...at(0.9 + k * 1.9), GOLD, 0.6),
+      )
+    }
+    return [all, ...FINE]
+  },
+  barrel() {
+    const all = [
+      brushed(
+        lathe(
+          [
+            [0.01, 0],
+            [0.38, 0],
+            [0.48, 0.3],
+            [0.5, 0.55],
+            [0.48, 0.8],
+            [0.38, 1.1],
+            [0.01, 1.08],
+          ],
+          '9c6238',
+        ),
+        0.4,
+        0.09,
+        2,
+      ),
+    ]
+    for (const [y, r] of [
+      [0.12, 0.43],
+      [0.36, 0.5],
+      [0.74, 0.5],
+      [0.98, 0.43],
+    ])
+      all.push(ring(r, 0.035, 0, y, 0, IRON, true))
+    all.push(
+      beam([0, 0.3, -0.46], [0, 0.3, -0.66], 0.07, 0.07, GOLD),
+      beam([0, 0.24, -0.62], [0, 0.42, -0.62], 0.05, 0.05, GOLD),
+      snowy(pillow(0.85, 0.22, 0.85, SNOW, 0.8).translate(0, 1.12, 0)),
+      drift(1.5, 1.4),
+    )
+    return [all, ...FINE]
+  },
+  bat() {
+    const wing = twice([
+      [0, 1.72],
+      [0.1, 1.6],
+      [0.5, 1.95],
+      [0.85, 1.85],
+      [0.72, 1.62],
+      [0.66, 1.45],
+      [0.48, 1.55],
+      [0.36, 1.32],
+      [0.2, 1.42],
+      [0, 1.15],
+    ])
+    return [
+      [
+        plinth(0.8, 0.5, 0.8),
+        beam([0, 0.4, 0.05], [0, 1.4, 0.05], 0.08, 0.08, OAK),
+        cut(wing, 0.06, '3a3350'),
+        brushed(pillow(0.26, 0.5, 0.2, '4d4468', 0.9).translate(0, 1.45, -0.05), 0.15, 0.05, 2),
+        ball(0.13, 0, 1.76, -0.08, '4d4468'),
+        cut(
+          [
+            [0.04, 1.84],
+            [0.13, 1.84],
+            [0.12, 2],
+          ],
+          0.04,
+          '4d4468',
+        ),
+        cut(
+          [
+            [-0.04, 1.84],
+            [-0.13, 1.84],
+            [-0.12, 2],
+          ],
+          0.04,
+          '4d4468',
+        ),
+        ball(0.03, 0.05, 1.78, -0.2, GOLD, 0.9),
+        ball(0.03, -0.05, 1.78, -0.2, GOLD, 0.9),
+      ],
+      ...FINE,
+    ]
+  },
+  // The head of an old man of the mountains, whose beard goes down into the snow.
+  beard() {
+    const all = [rock(1.05, 1.3, 0.95, dice(3)).translate(0, 1.7, 0.1)]
+    for (let i = 0; i < 9; i++) {
+      const x = (i - 4) * 0.13
+      all.push(
+        brushed(
+          pipe(
+            [
+              [x * 0.8, 1.6, -0.36],
+              [x * 1.1, 1, -0.5],
+              [x * 1.4 + 0.05 * sin(i * 2), 0.4, -0.45],
+              [x * 1.6, -0.1, -0.55],
+            ],
+            [0.1, 0.12, 0.1, 0.03],
+            i % 2 ? SNOW : 'cfd3ee',
+          ),
+          0.4,
+          0.06,
+          2,
+        ),
+      )
+    }
+    for (const s of [-1, 1])
+      all.push(
+        ball(0.07, s * 0.2, 1.92, -0.38, 'dfe9ff', 0.7),
+        brushed(
+          pipe(
+            [
+              [s * 0.06, 2.06, -0.42],
+              [s * 0.24, 2.1, -0.42],
+              [s * 0.42, 1.98, -0.34],
+            ],
+            0.07,
+            SNOW,
+          ),
+          0.2,
+          0.05,
+          2,
+        ),
+        brushed(
+          pipe(
+            [
+              [s * 0.04, 1.62, -0.52],
+              [s * 0.25, 1.58, -0.5],
+              [s * 0.45, 1.68, -0.35],
+            ],
+            [0.08, 0.07, 0.02],
+            SNOW,
+          ),
+          0.2,
+          0.05,
+          2,
+        ),
+      )
+    all.push(rock(0.2, 0.36, 0.24, dice(4)).translate(0, 1.8, -0.45), snowy(pillow(1.1, 0.4, 1, SNOW, 0.8).translate(0, 2.3, 0.1)), drift(1.9, 1.7))
+    return [all, ...FINE]
+  },
+  bell() {
+    const all = []
+    for (const s of [-1, 1]) all.push(slab(0.16, 2.3, 0.16, s * 0.75, 0.95, 0, OAK), beam([s * 0.75, 1.6, 0], [s * 0.4, 2.02, 0], 0.1, 0.1, OAK))
+    all.push(slab(1.8, 0.17, 0.2, 0, 2.1, 0, OAK), beam([0, 2.1, 0], [0, 1.8, 0], 0.1, 0.1, IRON))
+    all.push(
+      brushed(
+        lathe(
+          [
+            [0.48, 0.92],
+            [0.5, 1],
+            [0.38, 1.12],
+            [0.32, 1.4],
+            [0.27, 1.68],
+            [0.14, 1.82],
+            [0.01, 1.84],
+          ],
+          'c08a3c',
+        ),
+        0.35,
+        0.08,
+        2,
+      ),
+      ball(0.1, 0, 0.88, 0, IRON),
+      snowy(pillow(1.9, 0.18, 0.36, SNOW, 0.7).translate(0, 2.23, 0)),
+      drift(2, 1),
+    )
+    return [all, ...FINE]
+  },
+  // The top of a church tower that looks out of the snow.
+  belltower() {
+    const all = [slab(1.25, 3, 1.25, 0, 0.8, 0, 'cfc4c8')]
+    for (const [x, z] of [
+      [0, -0.64],
+      [0.64, 0],
+      [-0.64, 0],
+    ])
+      all.push(slab(z ? 0.4 : 0.06, 0.7, z ? 0.06 : 0.4, x, 1.65, z, SHADE), slab(z ? 0.52 : 0.1, 0.1, z ? 0.1 : 0.52, x, 1.26, z, 'a79fb4'))
+    all.push(
+      brushed(
+        lathe(
+          [
+            [0.95, 2.28],
+            [0.5, 2.75],
+            [0.01, 3.45],
+          ],
+          '8c4a3c',
+          4,
+        ).rotateY(PI / 4),
+        0.3,
+        0.1,
+        2,
+      ),
+      beam([0, 3.35, 0], [0, 3.95, 0], 0.05, 0.05, GOLD),
+      beam([-0.17, 3.75, 0], [0.17, 3.75, 0], 0.05, 0.05, GOLD),
+    )
+    all.push(
+      brushed(
+        lathe(
+          [
+            [0.17, 1.45],
+            [0.11, 1.6],
+            [0.08, 1.78],
+            [0.01, 1.8],
+          ],
+          GOLD,
+        ).translate(0, 0, -0.62),
+        0.15,
+        0.05,
+        2,
+      ),
+      snowy(pillow(2.2, 0.5, 2.1, SNOW, 0.8)),
+    )
+    return [all, 0.35, 0.09, 2]
+  },
+  bike() {
+    const all = [drift(0.9, 2.2)],
+      tube = (a, b, c = RED) => all.push(brushed(pipe([a, a.map((v, i) => (v + b[i]) / 2), b], 0.035, c, { steps: 6 }), 0.2, 0.05, 2))
+    for (const z of [-0.62, 0.62]) {
+      all.push(
+        brushed(
+          pipe(
+            Array.from({ length: 25 }, (_, i) => [0, 0.42 + 0.4 * sin((i / 12) * PI), z + 0.4 * cos((i / 12) * PI)]),
+            0.04,
+            SHADE,
+            { steps: 36 },
+          ),
+          0.2,
+          0.05,
+          2,
+        ),
+      )
+      for (let i = 0; i < 4; i++)
+        all.push(beam([0, 0.42 - 0.38 * sin((i * PI) / 4), z - 0.38 * cos((i * PI) / 4)], [0, 0.42 + 0.38 * sin((i * PI) / 4), z + 0.38 * cos((i * PI) / 4)], 0.012, 0.012, STEEL))
+    }
+    ;(tube([0, 0.42, 0.62], [0, 0.4, 0.05]),
+      tube([0, 0.4, 0.05], [0, 0.95, 0.2]),
+      tube([0, 0.95, 0.2], [0, 0.42, 0.62]),
+      tube([0, 0.9, 0.18], [0, 0.95, -0.42]),
+      tube([0, 0.4, 0.05], [0, 0.85, -0.44]),
+      tube([0, 0.42, -0.62], [0, 1.08, -0.4]))
+    tube([-0.26, 1.1, -0.36], [0.26, 1.1, -0.36], IRON)
+    all.push(brushed(pillow(0.16, 0.08, 0.3, SHADE, 0.7).translate(0, 1, 0.22), 0.15, 0.05, 2), beam([0.1, 0.4, 0.05], [0.4, -0.1, 0.15], 0.03, 0.03, STEEL))
+    return [all, 0.2, 0.05, 2]
+  },
+  bird({ tone = '3a3350' }) {
+    const wing = (s) =>
+      cut(
+        [
+          [0, 0],
+          [0.3, 0.42],
+          [0.95, 0.62],
+          [0.9, 0.36],
+          [0.72, 0.26],
+          [0.68, 0.05],
+          [0.46, 0.04],
+          [0.36, -0.14],
+          [0, -0.22],
+        ].map(([x, y]) => [s * x, 1.85 + y]),
+        0.06,
+        blend(tone, 'ffffff', 0.08),
+      )
+    return [
+      [
+        plinth(1, 0.7, 0.9),
+        beam([0, 0.6, 0.1], [0, 1.45, 0.1], 0.09, 0.09, OAK),
+        wing(1),
+        wing(-1),
+        brushed(pillow(0.34, 0.66, 0.36, tone, 0.9).translate(0, 1.75, -0.08), 0.22, 0.06, 2),
+        cut(
+          [
+            [-0.14, 1.45],
+            [0.14, 1.45],
+            [0.2, 1.1],
+            [0, 1.16],
+            [-0.2, 1.1],
+          ],
+          0.05,
+          tone,
+        ),
+        ball(0.15, 0, 2.18, -0.14, blend(tone, 'ffffff', 0.25)),
+        brushed(
+          pipe(
+            [
+              [0, 2.18, -0.26],
+              [0, 2.17, -0.38],
+              [0, 2.09, -0.43],
+            ],
+            [0.06, 0.05, 0.01],
+            GOLD,
+          ),
+          0.1,
+          0.04,
+          2,
+        ),
+        ball(0.025, 0.08, 2.22, -0.25, GOLD, 0.8),
+        ball(0.025, -0.08, 2.22, -0.25, GOLD, 0.8),
+      ],
+      ...FINE,
+    ]
+  },
+  bolt() {
+    return [
+      [
+        plinth(0.9, 0.5, 0.9),
+        cut(
+          [
+            [0.1, 2.6],
+            [-0.42, 1.45],
+            [-0.05, 1.5],
+            [-0.2, 0.42],
+            [0.42, 1.72],
+            [0.06, 1.68],
+            [0.45, 2.6],
+          ],
+          0.16,
+          'ffd257',
+          { em: 0.75 },
+        ),
+      ],
+      ...FINE,
+    ]
+  },
+  bulb() {
+    const all = [
+      plinth(0.8, 0.5, 0.8),
+      drum(0.17, 0.4, 0, 0.5, 0, STEEL),
+      brushed(
+        tint(
+          lathe(
+            [
+              [0.15, 0.88],
+              [0.2, 1.05],
+              [0.42, 1.4],
+              [0.44, 1.65],
+              [0.33, 1.9],
+              [0.15, 2.02],
+              [0.01, 2.04],
+            ],
+            'ffe9a8',
+          ),
+          'ffe9a8',
+          0.85,
+        ),
+        0.3,
+        0.08,
+        2,
+      ),
+    ]
+    for (const y of [0.6, 0.72, 0.84]) all.push(ring(0.18, 0.025, 0, y, 0, IRON, true))
+    return [all, ...FINE]
+  },
+  // A small hut of logs with a light in its window.
+  cabin() {
+    const all = []
+    for (let i = 0; i < 6; i++) {
+      const y = 0.1 + i * 0.22,
+        c = i % 2 ? '9c6238' : '7d4a2e'
+      for (const s of [-1, 1])
+        all.push(
+          brushed(beam([-1.15, y, s * 0.85], [1.15, y, s * 0.85], 0.2, 0.21, c), 0.5, 0.07, 2),
+          brushed(beam([s * 0.98, y, -1], [s * 0.98, y, 1], 0.2, 0.21, c), 0.5, 0.07, 2),
+        )
+    }
+    for (const z of [-0.87, 0.87])
+      all.push(
+        cut(
+          [
+            [-1.05, 1.28],
+            [1.05, 1.28],
+            [0, 2.1],
+          ],
+          0.14,
+          '8a5230',
+        ).translate(0, 0, z),
+      )
+    for (const s of [-1, 1])
+      all.push(brushed(beam([0, 2.22, 0], [s * 1.35, 1.17, 0], 2.3, 0.1, '6d3f28'), 0.5, 0.1, 2), snowy(beam([0, 2.36, 0], [s * 1.37, 1.29, 0], 2.36, 0.2, SNOW)))
+    all.push(
+      slab(0.6, 1.1, 0.08, -0.35, 0.5, -0.98, '4a2b22'),
+      slab(0.42, 0.4, 0.06, 0.45, 0.8, -0.98, GLOW, 0.95),
+      slab(0.04, 0.44, 0.08, 0.45, 0.8, -0.99, OAK),
+      slab(0.46, 0.04, 0.08, 0.45, 0.8, -0.99, OAK),
+      slab(0.3, 0.7, 0.3, 0.6, 2.1, 0.4, '8d86ad'),
+      snowy(pillow(0.36, 0.14, 0.36, SNOW, 0.6).translate(0.6, 2.48, 0.4)),
+      drift(3, 2.7),
+    )
+    return [all, 0.35, 0.08, 2]
+  },
+  candle() {
+    const all = [plinth(1, 0.5, 1)]
+    for (const [x, z, h, r] of [
+      [0, 0.05, 0.62, 0.14],
+      [0.3, -0.1, 0.36, 0.12],
+      [-0.28, -0.12, 0.24, 0.13],
+    ])
+      all.push(drum(r, h, x, 0.5, z, 'f3e3c4', r * 0.94), ...flame(x, 0.52 + h, z, 0.55))
+    return [all, 0.2, 0.05, 2]
+  },
+  cart() {
+    const all = [
+      cut(
+        [
+          [-0.5, 0.42],
+          [0.5, 0.42],
+          [0.68, 1.12],
+          [-0.68, 1.12],
+        ],
+        1.4,
+        '6b5a52',
+      ),
+    ]
+    for (let i = 0; i < 4; i++) all.push(slab(0.05, 0.05, 1.46, (i - 1.5) * 0.3, 1.13, 0, IRON))
+    const roll = dice(11)
+    for (let i = 0; i < 14; i++)
+      all.push(brushed(pillow(0.4, 0.34, 0.42, i % 4 ? pick(CRAG, roll) : GOLD, 0.7).translate((roll() - 0.5) * 0.85, 1.12 + roll() * 0.18, (roll() - 0.5) * 1.05), 0.2, 0.07, 2))
+    for (const s of [-1, 1]) {
+      for (const z of [-0.42, 0.42])
+        all.push(
+          brushed(
+            sideways(
+              lathe(
+                [
+                  [0.01, -0.05],
+                  [0.23, -0.05],
+                  [0.23, 0.05],
+                  [0.01, 0.05],
+                ],
+                IRON,
+              ),
+            ).translate(s * 0.5, 0.24, z),
+            0.15,
+            0.05,
+            2,
+          ),
+        )
+      all.push(slab(0.08, 0.09, 2.4, s * 0.5, 0, 0, STEEL))
+    }
+    for (let i = 0; i < 5; i++) all.push(slab(1.4, 0.08, 0.16, 0, -0.07, (i - 2) * 0.5, OAK))
+    return [all, 0.28, 0.07, 2]
+  },
+  chain() {
+    const all = [plinth(1.4, 0.4, 1.1)]
+    for (let i = 0; i < 6; i++) {
+      const x = (i - 2.5) * 0.3,
+        y = 0.6 + 0.42 * sin(((i + 0.5) / 6) * PI)
+      all.push(
+        brushed(
+          ring(0.2, 0.055, 0, 0, 0, IRON)
+            .rotateX(i % 2 ? PI / 2 : 0)
+            .rotateZ(0.6 * cos(((i + 0.5) / 6) * PI))
+            .translate(x, y, 0),
+          0.2,
+          0.05,
+          2,
+        ),
+      )
+    }
+    all.push(ball(0.34, 0.85, 0.32, -0.35, IRON))
+    return [all, 0.2, 0.05, 2]
+  },
+  // A seat of one of the first chairlifts.
+  chairlift() {
+    const all = [slab(0.9, 0.08, 0.5, 0, 0.72, 0, '9c6238')]
+    for (let i = 0; i < 3; i++) all.push(slab(0.9, 0.1, 0.05, 0, 0.92 + i * 0.16, 0.25, i % 2 ? '7d4a2e' : '9c6238'))
+    all.push(
+      brushed(
+        pipe(
+          [
+            [0.45, 0.72, -0.2],
+            [0.5, 0.75, 0.25],
+            [0.5, 1.5, 0.25],
+            [0.5, 2.3, 0.05],
+            [0.1, 2.5, 0],
+          ],
+          0.045,
+          IRON,
+        ),
+        0.3,
+        0.05,
+        2,
+      ),
+      brushed(
+        pipe(
+          [
+            [-0.45, 0.72, -0.2],
+            [-0.47, 0.98, -0.18],
+            [-0.47, 1, 0.25],
+          ],
+          0.035,
+          IRON,
+        ),
+        0.2,
+        0.05,
+        2,
+      ),
+    )
+    for (const s of [-1, 1]) all.push(slab(0.13, 2.8, 0.13, s * 0.85, 1.2, 0.05, OAK))
+    all.push(
+      slab(1.9, 0.14, 0.15, 0, 2.6, 0.05, OAK),
+      snowy(pillow(0.86, 0.16, 0.46, SNOW, 0.6).translate(0, 0.82, 0)),
+      snowy(pillow(1.95, 0.16, 0.3, SNOW, 0.6).translate(0, 2.7, 0.05)),
+      drift(2, 1.1),
+    )
+    return [all, ...FINE]
+  },
+  chest() {
+    const all = [slab(1.2, 0.55, 0.75, 0, 0.27, 0, '8a5230'), slab(1.06, 0.06, 0.6, 0, 0.55, 0, GOLD, 0.35)]
+    all.push(
+      brushed(
+        sideways(
+          lathe(
+            [
+              [0.01, -0.6],
+              [0.38, -0.6],
+              [0.38, 0.6],
+              [0.01, 0.6],
+            ],
+            '7d4a2e',
+            14,
+          ),
+        )
+          .scale(1, 0.62, 1)
+          .rotateX(0.95)
+          .translate(0, 0.85, 0.46),
+        0.35,
+        0.07,
+        2,
+      ),
+    )
+    for (const s of [-1, 0, 1]) all.push(slab(0.09, 0.58, 0.8, s * 0.5, 0.27, 0, IRON))
+    const roll = dice(5)
+    for (let i = 0; i < 16; i++)
+      all.push(ball(0.075, (roll() - 0.5) * 0.95, 0.6 + roll() * 0.1, (roll() - 0.5) * 0.5, i % 5 ? 'f2c14e' : pick([RED, '3f74e0', '3f9a77'], roll), 0.3))
+    all.push(slab(0.18, 0.22, 0.05, 0, 0.42, -0.4, GOLD), drift(1.9, 1.5))
+    return [all, 0.22, 0.06, 2]
+  },
+  // A crown on a cushion.
+  circlet() {
+    const all = [
+      plinth(1, 0.8, 1),
+      brushed(pillow(0.9, 0.24, 0.9, '8c2f4c', 0.7).translate(0, 0.9, 0), 0.3, 0.07, 2),
+      brushed(
+        lathe(
+          [
+            [0.32, 1.02],
+            [0.34, 1.02],
+            [0.37, 1.26],
+            [0.34, 1.26],
+            [0.32, 1.04],
+          ],
+          GOLD,
+        ),
+        0.16,
+        0.05,
+        2,
+      ),
+    ]
+    for (let i = 0; i < 8; i++) {
+      const [x, z] = [cos((i * PI) / 4) * 0.37, sin((i * PI) / 4) * 0.37]
+      all.push(
+        brushed(
+          pipe(
+            [
+              [x * 0.97, 1.2, z * 0.97],
+              [x * 1.04, 1.4, z * 1.04],
+              [x * 1.1, 1.58, z * 1.1],
+            ],
+            [0.075, 0.05, 0.015],
+            GOLD,
+          ),
+          0.12,
+          0.05,
+          2,
+        ),
+        ball(0.05, x * 1.12, 1.6, z * 1.12, i % 2 ? RED : '3f74e0', 0.3),
+      )
+    }
+    return [all, 0.2, 0.05, 2]
+  },
+  compass() {
+    const up = (g) => Object.assign(g.rotateX(-0.45).translate(0, 0.88, 0), { brush: g.brush })
+    const needle = (s, c) =>
+      up(
+        cut(
+          [
+            [0, 0],
+            [0.09, 0],
+            [0, 0.42],
+            [-0.09, 0],
+          ],
+          0.03,
+          c,
+        )
+          .rotateX(-PI / 2)
+          .rotateY(0.5 + (s < 0 ? PI : 0))
+          .translate(0, 0.17, 0),
+      )
+    const all = [
+      plinth(1.3, 0.7, 1.3),
+      up(drum(0.6, 0.12, 0, 0, 0, GOLD)),
+      up(drum(0.52, 0.03, 0, 0.12, 0, CREAM)),
+      needle(1, RED),
+      needle(-1, '3a3350'),
+      up(ball(0.05, 0, 0.19, 0, GOLD)),
+    ]
+    for (let i = 0; i < 8; i++) all.push(up(slab(0.03, 0.02, i % 2 ? 0.06 : 0.13, 0, 0.16, 0.43, SHADE).rotateY((i * PI) / 4)))
+    return [all, 0.2, 0.05, 2]
+  },
+  cradle() {
+    const all = [
+      cut(
+        [
+          [-0.32, 0.2],
+          [0.32, 0.2],
+          [0.45, 0.62],
+          [-0.45, 0.62],
+        ],
+        1.1,
+        '9c6238',
+      ),
+    ]
+    for (const z of [-0.56, 0.56])
+      all.push(
+        cut(
+          [
+            [-0.38, 0.2],
+            [0.38, 0.2],
+            [0.5, 0.66],
+            [0.3, z > 0 ? 1.05 : 0.78],
+            [-0.3, z > 0 ? 1.05 : 0.78],
+            [-0.5, 0.66],
+          ],
+          0.07,
+          '7d4a2e',
+        ).translate(0, 0, z),
+        brushed(
+          pipe(
+            [
+              [-0.6, 0.2, z],
+              [0, 0.05, z],
+              [0.6, 0.2, z],
+            ],
+            0.06,
+            OAK,
+          ),
+          0.3,
+          0.05,
+          2,
+        ),
+      )
+    all.push(
+      brushed(pillow(0.78, 0.3, 1, 'e8dcf0', 0.7).translate(0, 0.64, 0), 0.25, 0.07, 2),
+      brushed(pillow(0.8, 0.26, 0.6, '7f8fd0', 0.7).translate(0, 0.72, -0.18), 0.25, 0.07, 2),
+      drift(1.4, 1.8),
+    )
+    return [all, ...FINE]
+  },
+  doll() {
+    const all = [
+      plinth(0.8, 0.5, 0.8),
+      brushed(
+        lathe(
+          [
+            [0.01, 0.5],
+            [0.3, 0.5],
+            [0.42, 0.75],
+            [0.4, 1.1],
+            [0.27, 1.35],
+            [0.31, 1.55],
+            [0.27, 1.8],
+            [0.01, 1.92],
+          ],
+          RED,
+        ),
+        0.28,
+        0.07,
+        2,
+      ),
+    ]
+    all.push(
+      brushed(pillow(0.38, 0.38, 0.14, 'f6d8bd', 0.95).translate(0, 1.6, -0.24), 0.15, 0.05, 2),
+      brushed(pillow(0.5, 0.55, 0.16, CREAM, 0.9).translate(0, 0.93, -0.33), 0.2, 0.05, 2),
+    )
+    for (const s of [-1, 1]) all.push(ball(0.03, s * 0.08, 1.64, -0.32, SHADE), ball(0.035, s * 0.12, 1.55, -0.3, 'ef8f86'))
+    for (let i = 0; i < 5; i++) all.push(ball(0.065, cos(i * 1.26) * 0.11, 0.95 + sin(i * 1.26) * 0.11, -0.42, i % 2 ? '3f74e0' : 'e5487f'))
+    all.push(ball(0.05, 0, 0.95, -0.43, GOLD))
+    return [all, 0.2, 0.05, 2]
+  },
+  // A fence with wire on it, and flowers that somebody has laid there.
+  fence() {
+    const all = [drift(3.6, 0.9)]
+    for (const x of [-1.5, 0, 1.5]) all.push(slab(0.13, 1.7, 0.13, x, 0.5, 0, '6b5a52'), snowy(pillow(0.2, 0.12, 0.2, SNOW, 0.7).translate(x, 1.38, 0)))
+    for (const y of [0.45, 0.8, 1.15]) {
+      all.push(
+        brushed(
+          pipe(
+            [
+              [-1.55, y, -0.08],
+              [-0.75, y - 0.05, -0.08],
+              [0, y, -0.08],
+              [0.75, y - 0.04, -0.08],
+              [1.55, y, -0.08],
+            ],
+            0.018,
+            IRON,
+          ),
+          0.3,
+          0.03,
+          2,
+        ),
+      )
+      for (let i = 0; i < 9; i++) all.push(beam([-1.35 + i * 0.34, y - 0.08, -0.12], [-1.28 + i * 0.34, y + 0.04, -0.04], 0.015, 0.015, IRON))
+    }
+    for (let i = 0; i < 5; i++)
+      all.push(ball(0.09, 0.15 + (i % 3) * 0.14, 0.2 + (i > 2) * 0.1, -0.35, i % 2 ? RED : 'fff4dc'), beam([0.3, 0.2, -0.35], [0.55, 0.12, -0.55 + i * 0.05], 0.02, 0.02, GREEN))
+    return [all, 0.2, 0.05, 2]
+  },
+  flag({ tone = RED }) {
+    const cloth = sheet(12, 4, (u, v) => [0.05 + u * 1.3, 2.7 - v * 0.8 - 0.08 * u, 0.13 * sin(u * 6) * u, [1, 0, 0]], tone)
+    return [
+      [
+        brushed(
+          pipe(
+            [
+              [0, -0.6, 0],
+              [0, 1.2, 0],
+              [0, 2.8, 0],
+            ],
+            0.045,
+            OAK,
+          ),
+          0.4,
+          0.05,
+          2,
+        ),
+        ball(0.07, 0, 2.84, 0, GOLD),
+        brushed(cloth, 0.3, 0.07, 2),
+        rock(0.6, 0.5, 0.6, dice(2)).translate(0.1, 0.1, 0.05),
+        drift(1.3, 1.2),
+      ],
+      ...FINE,
+    ]
+  },
+  // The shell of an ammonite in a slab of rock.
+  fossil() {
+    const turns = Array.from({ length: 50 }, (_, i) => {
+      const a = i * 0.33,
+        r = 0.06 + i * 0.0125
+      return [cos(a) * r, 1.05 + sin(a) * r, -0.32 + i * 0.001]
+    })
+    const all = [
+      rock(1.75, 1.95, 0.6, dice(8)).translate(0, 0.95, 0.1),
+      brushed(
+        pipe(
+          turns,
+          turns.map((_, i) => 0.03 + i * 0.0024),
+          'd8b98c',
+          { steps: 100 },
+        ),
+        0.14,
+        0.05,
+        2,
+      ),
+    ]
+    for (let i = 14; i < 50; i += 2) {
+      const [x, y] = turns[i],
+        [u, v] = [x / hypot(x, y - 1.05), (y - 1.05) / hypot(x, y - 1.05)],
+        t = 0.03 + i * 0.0022
+      all.push(beam([x - u * t, y - v * t, -0.36 - t * 0.7], [x + u * t, y + v * t, -0.36 - t * 0.7], 0.022, 0.03, '9a7450'))
+    }
+    all.push(snowy(pillow(1.4, 0.2, 0.6, SNOW, 0.8).translate(0, 1.92, 0.12)), drift(2.2, 1.4))
+    return [all, 0.2, 0.05, 2]
+  },
+  gem({ tone = 'eaf6ff' }) {
+    const all = [plinth(1.2, 0.6, 1.2)]
+    for (const [x, z, h, r, a, b] of [
+      [0, 0, 1, 0.24, 0, 0.05],
+      [0.32, 0.05, 0.7, 0.17, 0, -0.42],
+      [-0.3, 0, 0.65, 0.17, 0, 0.45],
+      [0.08, -0.28, 0.5, 0.14, -0.5, 0],
+      [-0.1, 0.3, 0.6, 0.15, 0.4, 0.1],
+    ]) {
+      const g = lathe(
+        [
+          [0.01, 0],
+          [r, 0.02],
+          [r * 0.92, h * 0.72],
+          [0.01, h],
+        ],
+        tone,
+        6,
+      ).toNonIndexed()
+      g.computeVertexNormals()
+      const o = tint(g, tone, 0.28)
+      dye(o, (_, y, __, n) => blend(tone, n > 0.3 ? 'ffffff' : '3a3f8a', n > 0.3 ? 0.5 : max(0, 0.45 - y * 0.4)))
+      all.push(brushed(o.rotateX(a).rotateZ(b).translate(x, 0.5, z), 0.24, 0.06, 2))
+    }
+    return [all, ...FINE]
+  },
+  // A hand of ice that reaches out of the snow.
+  hand() {
+    const c = 'cfdcf6',
+      all = [
+        brushed(
+          pipe(
+            [
+              [0, -0.4, 0],
+              [0, 0.6, 0],
+              [0, 1.05, 0],
+            ],
+            [0.34, 0.26, 0.3],
+            c,
+          ),
+          0.35,
+          0.09,
+          2,
+        ),
+        brushed(pillow(0.86, 0.85, 0.36, c, 0.75).translate(0, 1.3, 0), 0.3, 0.09, 2),
+      ]
+    for (let i = 0; i < 4; i++) {
+      const x = (i - 1.5) * 0.22,
+        h = [0.62, 0.8, 0.76, 0.55][i]
+      all.push(
+        brushed(
+          pipe(
+            [
+              [x, 1.6, 0],
+              [x * 1.25, 1.6 + h * 0.55, -0.04],
+              [x * 1.35, 1.6 + h, -0.18],
+            ],
+            [0.115, 0.105, 0.06],
+            c,
+          ),
+          0.22,
+          0.07,
+          2,
+        ),
+      )
+    }
+    all.push(
+      brushed(
+        pipe(
+          [
+            [0.36, 1.15, 0],
+            [0.64, 1.4, -0.06],
+            [0.72, 1.72, -0.14],
+          ],
+          [0.14, 0.12, 0.06],
+          c,
+        ),
+        0.22,
+        0.07,
+        2,
+      ),
+      snowy(pillow(1.7, 0.45, 1.3, SNOW, 0.8)),
+    )
+    return [all, 0.3, 0.08, 2]
+  },
+  heart() {
+    return [
+      [
+        plinth(1.1, 0.5, 0.9),
+        cut(
+          [
+            [0, 0.55],
+            [0.36, 0.92],
+            [0.6, 1.28],
+            [0.52, 1.58],
+            [0.24, 1.66],
+            [0, 1.45],
+            [-0.24, 1.66],
+            [-0.52, 1.58],
+            [-0.6, 1.28],
+            [-0.36, 0.92],
+          ],
+          0.3,
+          RED,
+          { round: true, em: 0.2 },
+        ),
+        snowy(pillow(0.4, 0.12, 0.34, SNOW, 0.7).translate(-0.3, 1.68, 0)),
+        snowy(pillow(0.4, 0.12, 0.34, SNOW, 0.7).translate(0.3, 1.68, 0)),
+      ],
+      ...FINE,
+    ]
+  },
+  // A soldier's helmet on a wooden cross-piece, with snow on it.
+  helmet() {
+    return [
+      [
+        slab(0.12, 1.4, 0.12, 0, 0.3, 0, OAK),
+        slab(0.7, 0.11, 0.1, 0, 0.72, -0.02, OAK),
+        brushed(
+          lathe(
+            [
+              [0.44, 0.96],
+              [0.42, 1],
+              [0.32, 1.06],
+              [0.29, 1.2],
+              [0.18, 1.33],
+              [0.01, 1.37],
+            ],
+            '66705a',
+          ).scale(1, 1, 1.12),
+          0.22,
+          0.06,
+          2,
+        ),
+        brushed(
+          pipe(
+            [
+              [-0.28, 1, -0.05],
+              [-0.12, 0.72, -0.12],
+              [0.1, 0.68, -0.12],
+              [0.28, 1, -0.05],
+            ],
+            0.022,
+            '5a3a2a',
+          ),
+          0.15,
+          0.03,
+          2,
+        ),
+        snowy(pillow(0.5, 0.14, 0.55, SNOW, 0.8).translate(0, 1.37, 0.03)),
+        drift(1.3, 1.2),
+      ],
+      ...FINE,
+    ]
+  },
+  // A long alphorn, whose mouth lies on the snow.
+  horn() {
+    return [
+      [
+        brushed(
+          pipe(
+            [
+              [0, 1.35, 1.45],
+              [0, 0.85, 0.5],
+              [0, 0.35, -0.6],
+              [0, 0.12, -1.1],
+              [0, 0.22, -1.42],
+              [0, 0.42, -1.56],
+            ],
+            [0.035, 0.05, 0.075, 0.11, 0.17, 0.27],
+            'b5763c',
+            { steps: 30, sides: 10 },
+          ),
+          0.4,
+          0.07,
+          2,
+        ),
+        brushed(
+          lathe(
+            [
+              [0.01, 0],
+              [0.24, 0.02],
+            ],
+            SHADE,
+          )
+            .rotateX(-0.6)
+            .translate(0, 0.43, -1.57),
+          0.15,
+          0.05,
+          2,
+        ),
+        ring(0.075, 0.025, 0, 0.62, 0.02, CREAM),
+        beam([-0.35, -0.3, 0.9], [0.04, 1.05, 0.9], 0.07, 0.07, OAK),
+        beam([0.35, -0.3, 0.9], [-0.04, 1.05, 0.9], 0.07, 0.07, OAK),
+        drift(1.1, 1.2, 0, -1.2),
+      ],
+      ...FINE,
+    ]
+  },
+  hourglass() {
+    const all = [
+      plinth(0.9, 0.4, 0.9),
+      drum(0.42, 0.09, 0, 0.42, 0, OAK),
+      drum(0.42, 0.09, 0, 1.85, 0, OAK),
+      brushed(
+        lathe(
+          [
+            [0.3, 0.52],
+            [0.33, 0.7],
+            [0.25, 0.98],
+            [0.05, 1.17],
+            [0.25, 1.38],
+            [0.33, 1.65],
+            [0.3, 1.85],
+          ],
+          'cfe0f0',
+        ),
+        0.25,
+        0.06,
+        1.3,
+      ),
+      brushed(
+        lathe(
+          [
+            [0.345, 0.52],
+            [0.345, 0.66],
+            [0.2, 0.86],
+            [0.01, 0.95],
+          ],
+          GOLD,
+        ),
+        0.2,
+        0.06,
+        2,
+      ),
+    ]
+    for (let i = 0; i < 3; i++)
+      all.push(beam([cos(i * 2.09 + 0.5) * 0.38, 0.45, sin(i * 2.09 + 0.5) * 0.38], [cos(i * 2.09 + 0.5) * 0.38, 1.9, sin(i * 2.09 + 0.5) * 0.38], 0.06, 0.06, OAK))
+    return [all, ...FINE]
+  },
+  lamppost() {
+    return [
+      [
+        brushed(
+          pipe(
+            [
+              [0, -0.6, 0],
+              [0, 1.3, 0],
+              [0, 2.75, 0],
+            ],
+            [0.07, 0.05, 0.045],
+            '2f4a44',
+          ),
+          0.35,
+          0.05,
+          2,
+        ),
+        drum(0.16, 0.5, 0, -0.1, 0, '2f4a44', 0.09),
+        beam([-0.28, 2.45, 0], [0.28, 2.45, 0], 0.04, 0.04, '2f4a44'),
+        brushed(
+          tint(
+            lathe(
+              [
+                [0.13, 2.75],
+                [0.22, 3.15],
+              ],
+              GLOW,
+              6,
+            ),
+            GLOW,
+            0.95,
+          ),
+          0.2,
+          0.07,
+          2.2,
+        ),
+        brushed(
+          lathe(
+            [
+              [0.28, 3.15],
+              [0.1, 3.36],
+              [0.01, 3.46],
+            ],
+            '2f4a44',
+            6,
+          ),
+          0.18,
+          0.06,
+          2,
+        ),
+        snowy(pillow(0.42, 0.16, 0.42, SNOW, 0.8).translate(0, 3.38, 0)),
+        drift(1.3, 1.3),
+      ],
+      ...FINE,
+    ]
+  },
+  lantern() {
+    return [
+      [
+        slab(0.12, 2.1, 0.12, 0.3, 0.55, 0.1, OAK),
+        beam([0.32, 1.52, 0.1], [-0.18, 1.52, -0.1], 0.08, 0.08, OAK),
+        beam([0.3, 1.2, 0.1], [0, 1.5, -0.03], 0.06, 0.06, OAK),
+        ...lamp(-0.14, 1.5, -0.1, 1.5),
+        snowy(pillow(0.24, 0.14, 0.24, SNOW, 0.7).translate(0.3, 1.63, 0.1)),
+        drift(1.3, 1.2),
+      ],
+      ...FINE,
+    ]
+  },
+  // A carved mask with horns, as people wear them in the nights of winter.
+  mask() {
+    const all = [
+      slab(0.13, 1.5, 0.13, 0, 0.3, 0.12, OAK),
+      brushed(pillow(0.72, 0.95, 0.44, '8c4a30', 0.8).translate(0, 1.3, 0), 0.3, 0.08, 2),
+      brushed(pillow(0.16, 0.34, 0.3, '7a3c28', 0.8).translate(0, 1.28, -0.24), 0.15, 0.05, 2),
+      brushed(pillow(0.46, 0.16, 0.1, SHADE, 0.8).translate(0, 0.98, -0.2), 0.15, 0.05, 2),
+    ]
+    for (const s of [-1, 1]) {
+      all.push(
+        brushed(
+          pipe(
+            [
+              [s * 0.24, 1.62, 0],
+              [s * 0.5, 1.85, 0.02],
+              [s * 0.52, 2.15, -0.06],
+              [s * 0.36, 2.32, -0.1],
+            ],
+            [0.11, 0.09, 0.06, 0.015],
+            'e2cfa4',
+          ),
+          0.18,
+          0.05,
+          2,
+        ),
+        brushed(pillow(0.2, 0.13, 0.08, 'ffd257', 0.9).translate(s * 0.18, 1.44, -0.2), 0.1, 0.04, 2),
+        ball(0.035, s * 0.18, 1.44, -0.26, SHADE),
+        beam([s * 0.05, 1.5, -0.24], [s * 0.32, 1.6, -0.18], 0.07, 0.07, SHADE),
+        cut(
+          [
+            [s * 0.1, 1.02],
+            [s * 0.18, 1.02],
+            [s * 0.14, 0.86],
+          ],
+          0.05,
+          CREAM,
+        ).translate(0, 0, -0.26),
+      )
+      for (let i = 0; i < 4; i++)
+        all.push(
+          brushed(
+            pipe(
+              [
+                [s * (0.3 + i * 0.02), 1.5 - i * 0.18, 0.05],
+                [s * 0.52, 1.35 - i * 0.2, 0.08],
+                [s * 0.56, 1.05 - i * 0.2, 0.05],
+              ],
+              [0.07, 0.07, 0.02],
+              '5a3a2a',
+            ),
+            0.2,
+            0.05,
+            2,
+          ),
+        )
+    }
+    return [[...all, drift(1.3, 1.1)], ...FINE]
+  },
+  mic() {
+    const all = [
+      drum(0.3, 0.1, 0, 0.05, 0, IRON),
+      brushed(
+        pipe(
+          [
+            [0, 0.1, 0],
+            [0, 0.8, 0],
+            [0, 1.4, 0],
+          ],
+          0.03,
+          STEEL,
+        ),
+        0.3,
+        0.04,
+        2,
+      ),
+      brushed(pillow(0.36, 0.52, 0.32, STEEL, 0.75).translate(0, 1.62, 0), 0.2, 0.06, 2),
+    ]
+    for (let i = 0; i < 4; i++) all.push(slab(0.34, 0.035, 0.05, 0, 1.47 + i * 0.1, -0.16, IRON))
+    return [[...all, slab(0.05, 0.5, 0.05, 0, 1.62, -0.17, GOLD), drift(1, 1)], 0.2, 0.05, 2]
+  },
+  // The mouth of a mine: three beams, darkness, and rails that come out of it.
+  mine() {
+    const roll = dice(21),
+      all = []
+    for (const [w, h, d, x, y, z] of [
+      [1, 2.2, 1.3, -1.25, 0.2, 0.35],
+      [1, 2.4, 1.3, 1.25, 0.2, 0.35],
+      [2.6, 1.1, 1.3, 0, 1.7, 0.45],
+      [2.2, 2.2, 0.8, 0, 0.7, 0.95],
+    ])
+      all.push(brushed(crag(w, h, d, roll).translate(x, y + h * 0.3, z), 0.6, 0.14, 2))
+    for (const s of [-1, 1]) all.push(slab(0.2, 1.8, 0.2, s * 0.66, 0.75, -0.3, OAK), slab(0.06, 0.07, 1.6, s * 0.28, 0.06, -0.85, STEEL))
+    for (let i = 0; i < 4; i++) all.push(slab(0.85, 0.07, 0.14, 0, 0, -0.35 - i * 0.38, '6d3f28'))
+    all.push(
+      slab(1.75, 0.22, 0.24, 0, 1.72, -0.3, OAK),
+      slab(1.2, 1.7, 0.05, 0, 0.75, 0.02, '1f1838'),
+      ...lamp(0.42, 1.58, -0.42, 1),
+      snowy(pillow(2.7, 0.34, 1.3, SNOW, 0.8).translate(0, 2.55, 0.4)),
+      snowy(pillow(1.7, 0.14, 0.3, SNOW, 0.7).translate(0, 1.88, -0.32)),
+    )
+    return [all, 0.35, 0.08, 2]
+  },
+  moth() {
+    const c = 'c9b48f',
+      wing = (s) => [
+        cut(
+          [
+            [0, 1.05],
+            [0.3, 1.42],
+            [0.72, 1.5],
+            [0.66, 1.18],
+            [0.4, 0.98],
+            [0, 0.95],
+          ].map(([x, y]) => [s * x, y]),
+          0.04,
+          c,
+          { round: true },
+        ),
+        cut(
+          [
+            [0, 0.98],
+            [0.42, 0.98],
+            [0.52, 0.72],
+            [0.3, 0.6],
+            [0, 0.8],
+          ].map(([x, y]) => [s * x, y]),
+          0.04,
+          blend(c, OAK, 0.3),
+          { round: true },
+        ),
+        ball(0.08, s * 0.48, 1.3, -0.05, 'e08a4a'),
+        ball(0.035, s * 0.48, 1.3, -0.12, SHADE),
+        brushed(
+          pipe(
+            [
+              [s * 0.03, 1.32, -0.04],
+              [s * 0.12, 1.5, -0.08],
+              [s * 0.24, 1.58, -0.08],
+            ],
+            0.015,
+            SHADE,
+          ),
+          0.1,
+          0.03,
+          2,
+        ),
+      ]
+    return [
+      [
+        plinth(0.8, 0.5, 0.8),
+        beam([0, 0.4, 0.06], [0, 1, 0.06], 0.07, 0.07, OAK),
+        ...wing(1),
+        ...wing(-1),
+        brushed(pillow(0.15, 0.62, 0.16, '7d5a40', 0.9).translate(0, 1.04, -0.04), 0.12, 0.05, 2),
+      ],
+      0.2,
+      0.05,
+      2,
+    ]
+  },
+  // A painting on the snow in a golden frame.
+  painting() {
+    const all = [slab(1.2, 0.9, 0.05, 0, 1.25, 0, '7fa6d8')]
+    all.push(
+      cut(
+        [
+          [-0.6, 0.8],
+          [0.6, 0.8],
+          [0.6, 1.05],
+          [0.3, 1.2],
+          [0.1, 1.42],
+          [-0.12, 1.2],
+          [-0.3, 1.33],
+          [-0.6, 1.02],
+        ],
+        0.03,
+        '55487a',
+      ).translate(0, 0, -0.035),
+      cut(
+        [
+          [0.1, 1.42],
+          [0.19, 1.32],
+          [0.1, 1.28],
+          [0.02, 1.33],
+        ],
+        0.03,
+        SNOW,
+      ).translate(0, 0, -0.055),
+      cut(
+        [
+          [-0.6, 0.8],
+          [0.6, 0.8],
+          [0.6, 0.92],
+          [0, 1],
+          [-0.6, 0.9],
+        ],
+        0.03,
+        'f3dcc0',
+      ).translate(0, 0, -0.06),
+      ball(0.08, -0.36, 1.53, -0.02, 'ffd257', 0.6),
+    )
+    for (const s of [-1, 1])
+      all.push(
+        slab(0.12, 1.12, 0.12, s * 0.63, 1.25, 0, GOLD),
+        slab(1.38, 0.12, 0.12, 0, 1.25 + s * 0.5, 0, GOLD),
+        beam([s * 0.6, -0.3, -0.1], [s * 0.35, 1.7, 0.1], 0.07, 0.07, OAK),
+      )
+    all.push(beam([0, -0.3, 0.7], [0, 1.6, 0.1], 0.07, 0.07, OAK), snowy(pillow(1.35, 0.14, 0.22, SNOW, 0.7).translate(0, 1.84, 0)), drift(1.6, 1.1))
+    return [all, 0.18, 0.05, 2]
+  },
+  // A parachute that has come down on the snow, with what hung from it.
+  parachute() {
+    const dome = sheet(
+      20,
+      6,
+      (u, v) => {
+        const a = u * 2 * PI,
+          r = sin(v * PI * 0.5) * 1.35
+        return [0.15 + cos(a) * r, 0.95 * cos(v * PI * 0.5) + 0.12 + 0.07 * sin(a * 8) * v, 0.45 + sin(a) * r * 0.85, [cos(a), 0, sin(a)]]
+      },
+      'e9dcc4',
+    )
+    const all = [brushed(dome, 0.4, 0.1, 2), slab(0.55, 0.45, 0.45, -0.35, 0.2, -1, GREEN), slab(0.6, 0.06, 0.1, -0.35, 0.32, -1.2, CREAM)]
+    for (let i = 0; i < 6; i++)
+      all.push(
+        brushed(
+          pipe(
+            [
+              [-0.35, 0.45, -0.95],
+              [-0.5 + i * 0.25, 0.28, -0.8],
+              [-0.8 + i * 0.4, 0.2, -0.55 - 0.1 * sin(i)],
+            ],
+            0.014,
+            OAK,
+          ),
+          0.2,
+          0.03,
+          2,
+        ),
+      )
+    return [[...all, drift(2.6, 2.4, 0, 0.3)], ...FINE]
+  },
+  pinetree({ tone = '6b4a3a' }) {
+    const roll = dice(31),
+      all = [
+        brushed(
+          pipe(
+            [
+              [0, -0.5, 0],
+              [0.12, 0.6, 0],
+              [-0.05, 1.5, 0.05],
+              [0.18, 2.5, 0],
+            ],
+            [0.26, 0.2, 0.13, 0.04],
+            tone,
+          ),
+          0.45,
+          0.08,
+          2,
+        ),
+      ]
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4,
+        y = 0.95 + i * 0.17,
+        r = 0.75 - i * 0.045,
+        [x, z] = [cos(a) * r, sin(a) * r]
+      all.push(
+        brushed(
+          pipe(
+            [
+              [0.05, y, 0],
+              [x * 0.5, y + 0.14, z * 0.5],
+              [x, y + 0.16 + 0.1 * roll(), z],
+            ],
+            [0.06, 0.045, 0.015],
+            tone,
+          ),
+          0.25,
+          0.05,
+          2,
+        ),
+      )
+      if (i % 3)
+        all.push(
+          brushed(pillow(0.62, 0.26, 0.6, GREEN, 0.8).translate(x * 0.9, y + 0.25, z * 0.9), 0.25, 0.08, 2),
+          snowy(pillow(0.5, 0.14, 0.48, SNOW, 0.8).translate(x * 0.9, y + 0.37, z * 0.9)),
+        )
+    }
+    return [
+      [
+        ...all,
+        brushed(pillow(0.7, 0.34, 0.7, GREEN, 0.8).translate(0.18, 2.6, 0), 0.25, 0.08, 2),
+        snowy(pillow(0.55, 0.16, 0.55, SNOW, 0.8).translate(0.18, 2.77, 0)),
+        drift(1.6, 1.6),
+      ],
+      0.3,
+      0.07,
+      2,
+    ]
+  },
+  // A pot over a fire.
+  pot() {
+    const all = []
+    for (let i = 0; i < 3; i++) all.push(beam([cos(i * 2.09 + 0.5) * 0.7, -0.2, sin(i * 2.09 + 0.5) * 0.7], [0, 1.75, 0], 0.06, 0.06, OAK))
+    all.push(
+      beam([0, 1.7, 0], [0, 1.05, 0], 0.02, 0.02, IRON),
+      brushed(
+        lathe(
+          [
+            [0.01, 0.48],
+            [0.26, 0.52],
+            [0.37, 0.72],
+            [0.33, 0.92],
+            [0.36, 0.97],
+          ],
+          IRON,
+        ),
+        0.25,
+        0.07,
+        2,
+      ),
+      brushed(
+        lathe(
+          [
+            [0.01, 0.9],
+            [0.32, 0.9],
+          ],
+          'ffd98a',
+        ),
+        0.15,
+        0.06,
+        2,
+      ),
+      brushed(
+        pipe(
+          [
+            [-0.33, 0.93, 0],
+            [0, 1.2, 0],
+            [0.33, 0.93, 0],
+          ],
+          0.02,
+          IRON,
+        ),
+        0.2,
+        0.03,
+        2,
+      ),
+    )
+    for (let i = 0; i < 4; i++) all.push(beam([cos(i * 1.6) * 0.42, 0.04, sin(i * 1.6) * 0.42], [cos(i * 1.6) * -0.1, 0.14, sin(i * 1.6) * -0.1], 0.1, 0.1, '5a3a2a'))
+    return [[...all, ...flame(0, 0.08, -0.05, 0.75), ...flame(0.16, 0.06, 0.08, 0.55)], ...FINE]
+  },
+  // The propeller and the nose of an aircraft in the snow.
+  propeller() {
+    const all = [
+        brushed(
+          turned(
+            lathe(
+              [
+                [0.5, -0.5],
+                [0.52, 0],
+                [0.42, 0.25],
+                [0.01, 0.3],
+              ],
+              '7f8a7c',
+            ),
+            0.35,
+          ).translate(0.1, 0.62, 0.25),
+          0.4,
+          0.1,
+          2,
+        ),
+      ],
+      tip = [0.1, 0.72, -0.06]
+    for (let i = 0; i < 3; i++) {
+      const a = 0.4 + i * 2.09,
+        [u, v] = [cos(a), sin(a)]
+      all.push(
+        brushed(
+          pipe(
+            [tip, [tip[0] + u * 0.5, tip[1] + v * 0.5, -0.12], [tip[0] + u * 1.08, tip[1] + v * 1.02, i === 1 ? -0.45 : -0.1]],
+            [0.06, 0.15, 0.06],
+            i === 1 ? '8d6a4c' : 'b8bed6',
+            { flat: 1, steps: 12 },
+          ),
+          0.3,
+          0.06,
+          2,
+        ),
+      )
+    }
+    return [
+      [
+        ...all,
+        ball(0.17, ...tip, RED),
+        rock(0.6, 0.4, 0.5, dice(6)).translate(-0.8, 0.1, 0.2),
+        snowy(pillow(1.1, 0.3, 0.9, SNOW, 0.8).translate(0.1, 1.1, 0.4)),
+        drift(2.4, 1.4, 0, 0.3),
+      ],
+      ...FINE,
+    ]
+  },
+  radio() {
+    const all = [
+      slab(0.85, 0.34, 0.6, 0, 0.17, 0, OAK),
+      slab(0.78, 0.52, 0.42, 0, 0.62, 0, '66705a'),
+      slab(0.32, 0.32, 0.04, -0.17, 0.66, -0.22, '2f2a55'),
+      slab(0.2, 0.12, 0.05, 0.2, 0.75, -0.22, 'ffe08a', 0.7),
+      brushed(
+        pipe(
+          [
+            [0.3, 0.85, 0.1],
+            [0.33, 1.5, 0.12],
+            [0.42, 2.1, 0.14],
+          ],
+          [0.02, 0.015, 0.008],
+          STEEL,
+        ),
+        0.3,
+        0.03,
+        2,
+      ),
+    ]
+    for (const x of [0.12, 0.28]) all.push(ball(0.05, x, 0.52, -0.24, CREAM))
+    for (let i = 0; i < 4; i++) all.push(slab(0.3, 0.02, 0.05, -0.17, 0.55 + i * 0.075, -0.24, STEEL))
+    all.push(
+      brushed(
+        pipe(
+          [
+            [-0.2, 0.9, 0],
+            [-0.24, 1.1, 0],
+            [0.02, 1.18, 0],
+            [0.24, 1.06, 0],
+            [0.2, 0.9, 0],
+          ],
+          0.03,
+          SHADE,
+        ),
+        0.2,
+        0.04,
+        2,
+      ),
+      ball(0.09, -0.22, 0.92, 0, SHADE),
+      ball(0.09, 0.22, 0.92, 0, SHADE),
+      drift(1.6, 1.3),
+    )
+    return [all, 0.2, 0.05, 2]
+  },
+  // The five rings, cut out of steel.
+  ring() {
+    const all = [plinth(1.9, 0.6, 0.6)]
+    for (const [i, c] of ['3f74e0', '2f2a45', RED, 'f2c14e', GREEN].entries())
+      all.push(ring(0.27, 0.045, [-0.62, 0, 0.62, -0.31, 0.31][i], i < 3 ? 1.35 : 1.05, i < 3 ? 0 : -0.05, c))
+    for (const x of [-0.31, 0.31]) all.push(beam([x, 0.4, 0], [x, 0.8, -0.03], 0.05, 0.05, IRON))
+    return [all, 0.2, 0.05, 2]
+  },
+  roses() {
+    const roll = dice(41),
+      all = [brushed(pillow(1, 0.5, 0.8, GREEN, 0.8).translate(0, 0.3, 0), 0.25, 0.08, 2)]
+    for (let i = 0; i < 11; i++) {
+      const [x, z] = [(roll() - 0.5) * 0.95, (roll() - 0.5) * 0.7],
+        y = 0.62 + roll() * 0.45
+      all.push(
+        beam([x * 0.6, 0.3, z * 0.6], [x, y, z], 0.03, 0.03, GREEN),
+        ball(0.13, x, y, z, i % 3 ? 'd8456a' : 'f08aa6'),
+        ball(0.07, x, y + 0.08, z - 0.05, i % 3 ? 'f08aa6' : 'fbd0dc'),
+      )
+    }
+    return [[...all, drift(1.6, 1.4)], 0.16, 0.05, 2]
+  },
+  sack() {
+    const all = [
+      brushed(
+        lathe(
+          [
+            [0.01, 0],
+            [0.4, 0.04],
+            [0.47, 0.3],
+            [0.38, 0.62],
+            [0.16, 0.8],
+            [0.13, 0.85],
+            [0.24, 1.02],
+            [0.01, 0.95],
+          ],
+          'b08d5a',
+        ),
+        0.3,
+        0.08,
+        2,
+      ),
+      ring(0.15, 0.035, 0, 0.83, 0, RED, true),
+    ]
+    const roll = dice(51)
+    for (let i = 0; i < 9; i++) all.push(ball(0.075, 0.4 + roll() * 0.45, 0.08 + (i > 6) * 0.1, -0.45 + roll() * 0.4, 'f2c14e', 0.25))
+    return [[...all, drift(1.6, 1.3)], ...FINE]
+  },
+  // A telescope on three legs.
+  scope() {
+    const all = [],
+      up = (g) => turned(g, 0.5).translate(0, 1.4, 0)
+    for (const a of [0.5, 2.6, 4.7]) all.push(beam([cos(a) * 0.62, -0.3, sin(a) * 0.62], [cos(a) * 0.06, 1.3, sin(a) * 0.06], 0.07, 0.07, OAK))
+    all.push(
+      brushed(
+        up(
+          lathe(
+            [
+              [0.01, -0.75],
+              [0.07, -0.74],
+              [0.07, -0.45],
+              [0.1, -0.44],
+              [0.1, 0],
+              [0.14, 0.02],
+              [0.14, 0.7],
+              [0.18, 0.72],
+              [0.18, 0.82],
+              [0.13, 0.8],
+              [0.01, 0.76],
+            ],
+            GOLD,
+          ),
+        ),
+        0.3,
+        0.06,
+        2,
+      ),
+      ball(0.12, 0, 1.33, 0, IRON),
+      drift(1.5, 1.5),
+    )
+    return [all, ...FINE]
+  },
+  // A serpent whose back comes out of the snow three times.
+  serpent() {
+    const line = [
+      [0.1, -0.5, 2.1],
+      [0.05, 0.3, 1.8],
+      [0, -0.5, 1.3],
+      [0, -0.3, 1.05],
+      [0, 0.65, 0.55],
+      [0, -0.45, 0],
+      [0, -0.3, -0.3],
+      [0, 0.75, -0.75],
+      [0, 1.25, -1.15],
+      [0, 1.45, -1.5],
+      [0, 1.32, -1.95],
+    ]
+    const all = [brushed(pipe(line, [0.03, 0.1, 0.16, 0.2, 0.25, 0.27, 0.27, 0.26, 0.2, 0.2, 0.09], '3f8a7a', { steps: 60, sides: 10 }), 0.25, 0.08, 2)]
+    for (const [y, z] of [
+      [1, 0.55],
+      [1.08, -0.72],
+      [1.5, -1.06],
+      [1.72, -1.4],
+    ])
+      all.push(
+        cut(
+          [
+            [-0.16, 0],
+            [0.16, 0],
+            [0.05, 0.28],
+          ],
+          0.05,
+          'e08a4a',
+        )
+          .rotateY(PI / 2)
+          .translate(0, y - 0.12, z),
+      )
+    for (const s of [-1, 1])
+      all.push(
+        ball(0.055, s * 0.13, 1.5, -1.66, 'ffd257', 0.85),
+        brushed(
+          pipe(
+            [
+              [s * 0.1, 1.6, -1.45],
+              [s * 0.18, 1.8, -1.3],
+              [s * 0.17, 1.95, -1.12],
+            ],
+            [0.05, 0.035, 0.01],
+            CREAM,
+          ),
+          0.12,
+          0.04,
+          2,
+        ),
+      )
+    for (const z of [1.8, 0.55, -0.6]) all.push(snowy(pillow(0.95, 0.22, 1.35, SNOW, 0.85).translate(0, -0.05, z)))
+    return [all, ...FINE]
+  },
+  shoes({ tone = RED }) {
+    const all = [plinth(1, 0.5, 1.1)]
+    for (const s of [-1, 1])
+      all.push(
+        ...[
+          pillow(0.24, 0.16, 0.66, tone, 0.75, [0, 0, 1]).translate(0, 0.62, 0),
+          pillow(0.25, 0.26, 0.26, tone, 0.75).translate(0, 0.69, 0.2),
+          tint(box(0.22, 0.05, 0.68, 0, 0.53, 0), SHADE),
+          beam([-0.12, 0.74, -0.02], [0.12, 0.74, -0.02], 0.05, 0.03, GOLD),
+        ].map((g) => brushed(spin(g, s * 0.12).translate(s * 0.22, 0, s * 0.05), 0.16, 0.05, 2)),
+      )
+    return [all, 0.18, 0.05, 2]
+  },
+  // A wooden sledge.
+  sledge() {
+    const all = []
+    for (const s of [-1, 1])
+      all.push(
+        brushed(
+          pipe(
+            [
+              [s * 0.32, 0.05, 0.85],
+              [s * 0.32, 0.05, -0.5],
+              [s * 0.32, 0.18, -0.85],
+              [s * 0.32, 0.5, -0.95],
+              [s * 0.3, 0.55, -0.75],
+            ],
+            0.05,
+            'b5763c',
+          ),
+          0.4,
+          0.06,
+          2,
+        ),
+        ...[-0.4, 0.15, 0.65].map((z) => slab(0.06, 0.36, 0.07, s * 0.32, 0.22, z, OAK)),
+      )
+    for (let i = -2; i < 3; i++) all.push(slab(0.12, 0.05, 1.45, i * 0.155, 0.43, 0.08, i % 2 ? '9c6238' : 'c08a52'))
+    return [
+      [
+        ...all,
+        brushed(
+          pipe(
+            [
+              [-0.3, 0.5, -0.92],
+              [0, 0.2, -1.25],
+              [0.3, 0.5, -0.92],
+            ],
+            0.022,
+            RED,
+          ),
+          0.2,
+          0.04,
+          2,
+        ),
+        brushed(pillow(0.6, 0.16, 0.6, '8c2f4c', 0.7).translate(0, 0.54, 0.35), 0.25, 0.07, 2),
+        drift(1.5, 2.2),
+      ],
+      ...FINE,
+    ]
+  },
+  snowflake() {
+    const all = [plinth(0.8, 0.5, 0.7), beam([0, 0.4, 0], [0, 0.9, 0], 0.06, 0.06, STEEL)]
+    for (let i = 0; i < 6; i++) {
+      const a = (i * PI) / 3 + PI / 6,
+        at = (r, o = 0) => [cos(a) * r - sin(a) * o, 1.6 + sin(a) * r + cos(a) * o, 0]
+      all.push(beam(at(0), at(0.78), 0.07, 0.06, 'e6f0ff', 0.45))
+      for (const [r, l] of [
+        [0.3, 0.17],
+        [0.52, 0.2],
+      ])
+        for (const s of [-1, 1]) all.push(beam(at(r), at(r + l * 0.8, s * l), 0.05, 0.05, 'bcd4ff', 0.4))
+    }
+    return [all, 0.18, 0.05, 2]
+  },
+  snowman() {
+    const all = [snowy(ball(0.62, 0, 0.45, 0, SNOW)), snowy(ball(0.45, 0, 1.22, 0, SNOW)), snowy(ball(0.32, 0, 1.8, 0, SNOW))]
+    for (const s of [-1, 1])
+      all.push(
+        ball(0.045, s * 0.11, 1.88, -0.28, SHADE),
+        brushed(
+          pipe(
+            [
+              [s * 0.38, 1.3, 0],
+              [s * 0.7, 1.5, -0.05],
+              [s * 0.85, 1.72, -0.05],
+            ],
+            [0.035, 0.03, 0.015],
+            OAK,
+          ),
+          0.2,
+          0.04,
+          2,
+        ),
+      )
+    for (const y of [1.05, 1.22, 1.39]) all.push(ball(0.045, 0, y, -0.44, SHADE))
+    return [
+      [
+        ...all,
+        brushed(
+          pipe(
+            [
+              [0, 1.8, -0.28],
+              [0, 1.79, -0.42],
+              [0, 1.77, -0.6],
+            ],
+            [0.06, 0.045, 0.01],
+            'f08a3a',
+          ),
+          0.12,
+          0.04,
+          2,
+        ),
+        drum(0.36, 0.05, 0, 2.05, 0, '3a3350'),
+        drum(0.23, 0.34, 0, 2.08, 0, '3a3350'),
+        ring(0.24, 0.035, 0, 2.15, 0, RED, true),
+        brushed(ring(0.33, 0.07, 0, 1.55, 0, RED, true), 0.2, 0.06, 2),
+        drift(2, 1.8),
+      ],
+      ...FINE,
+    ]
+  },
+  // Somebody of bronze who looks out over the valley.
+  statue() {
+    const c = BRONZE,
+      all = [
+        plinth(0.95, 0.7, 0.95),
+        brushed(
+          lathe(
+            [
+              [0.36, 0.7],
+              [0.3, 1.1],
+              [0.24, 1.55],
+              [0.27, 1.8],
+              [0.1, 1.95],
+              [0.01, 1.96],
+            ],
+            c,
+          ),
+          0.35,
+          0.08,
+          2,
+        ),
+        ball(0.17, 0, 2.14, 0, c),
+        brushed(
+          pipe(
+            [
+              [-0.25, 1.78, 0],
+              [-0.4, 1.5, -0.1],
+              [-0.3, 1.25, -0.22],
+            ],
+            [0.09, 0.08, 0.06],
+            c,
+          ),
+          0.2,
+          0.06,
+          2,
+        ),
+        brushed(
+          pipe(
+            [
+              [0.24, 1.8, 0],
+              [0.48, 1.9, -0.12],
+              [0.36, 2.18, -0.24],
+              [0.17, 2.24, -0.25],
+            ],
+            [0.09, 0.075, 0.065, 0.05],
+            c,
+          ),
+          0.2,
+          0.06,
+          2,
+        ),
+      ]
+    return [[...all, snowy(pillow(0.36, 0.14, 0.36, SNOW, 0.8).translate(0, 2.31, 0)), snowy(pillow(0.55, 0.12, 0.34, SNOW, 0.8).translate(0, 1.92, 0.08))], ...FINE]
+  },
+  // A hot spring: a pool in a ring of stones, with steam over it.
+  steam() {
+    const roll = dice(61),
+      all = [brushed(tint(pillow(1.7, 0.1, 1.7, '58b8c4', 0.9), '58b8c4', 0.2).translate(0, 0.16, 0), 0.35, 0.09, 2)]
+    for (let i = 0; i < 12; i++)
+      all.push(
+        brushed(pillow(0.42 + 0.15 * roll(), 0.36 + 0.2 * roll(), 0.42, pick(CRAG, roll), 0.6).translate(cos((i * PI) / 6) * 0.95, 0.14, sin((i * PI) / 6) * 0.95), 0.25, 0.08, 2),
+      )
+    for (let i = 0; i < 4; i++) {
+      const x = (i - 1.5) * 0.34
+      all.push(
+        brushed(
+          pipe(
+            [
+              [x, 0.25, 0.1 * sin(i)],
+              [x + 0.16, 0.75, 0.05],
+              [x - 0.12, 1.25, 0],
+              [x + 0.1, 1.8 + 0.2 * (i % 2), 0],
+            ],
+            [0.05, 0.09, 0.08, 0.01],
+            'eef2ff',
+            { steps: 20 },
+          ),
+          0.3,
+          0.07,
+          1.2,
+        ),
+      )
+    }
+    return [all, ...FINE]
+  },
+  // A stone with letters cut into it.
+  stone() {
+    const all = [
+      cut(
+        [
+          [-0.48, -0.4],
+          [0.5, -0.4],
+          [0.46, 1.05],
+          [0.28, 1.34],
+          [-0.22, 1.38],
+          [-0.45, 1.1],
+        ],
+        0.32,
+        '8d86ad',
+      ),
+    ]
+    for (let i = 0; i < 4; i++) all.push(slab([0.4, 0.58, 0.5, 0.3][i], 0.05, 0.03, 0, 1.05 - i * 0.18, -0.17, '4f4a70'))
+    return [[...all, snowy(pillow(0.85, 0.16, 0.42, SNOW, 0.7).translate(0, 1.4, 0)), drift(1.5, 1)], ...FINE]
+  },
+  // Stones that somebody has put on top of each other.
+  stones() {
+    const roll = dice(71),
+      all = []
+    let y = 0.1
+    for (let i = 0; i < 7; i++) {
+      const w = 1.25 - i * 0.15,
+        h = 0.34 - i * 0.02
+      all.push(rock(w, h * 1.2, w * 0.85, roll).translate((roll() - 0.5) * 0.12, y, (roll() - 0.5) * 0.1))
+      y += h * 0.92
+    }
+    return [[...all, snowy(pillow(0.42, 0.14, 0.38, SNOW, 0.8).translate(0, y - 0.1, 0)), drift(1.8, 1.6)], 0.25, 0.08, 2]
+  },
+  sunglasses() {
+    const all = [plinth(1.6, 0.6, 0.6)]
+    for (const s of [-1, 1])
+      all.push(
+        cut(
+          [
+            [0.08, 1.1],
+            [0.72, 1.15],
+            [0.68, 0.8],
+            [0.45, 0.64],
+            [0.18, 0.72],
+          ].map(([x, y]) => [s * x, y]),
+          0.06,
+          '2f2a55',
+          { round: true },
+        ),
+        cut(
+          [
+            [0.2, 1.02],
+            [0.36, 1.04],
+            [0.28, 0.82],
+          ].map(([x, y]) => [s * x, y]),
+          0.03,
+          'e5487f',
+        ).translate(0, 0, -0.04),
+        beam([s * 0.74, 1.08, 0], [s * 0.7, 1, 0.6], 0.05, 0.05, RED),
+      )
+    return [[...all, slab(0.3, 0.07, 0.07, 0, 1.05, 0, RED), slab(1.52, 0.06, 0.08, 0, 1.15, 0, RED)], 0.2, 0.05, 2]
+  },
+  // A sword in a stone.
+  sword() {
+    return [
+      [
+        rock(0.95, 1, 0.8, dice(81)).translate(0, 0.25, 0),
+        cut(
+          [
+            [-0.06, 0.5],
+            [0.06, 0.5],
+            [0.07, 1.3],
+            [-0.07, 1.3],
+          ],
+          0.04,
+          'd4d9ee',
+          { em: 0.15 },
+        ),
+        slab(0.46, 0.08, 0.09, 0, 1.32, 0, GOLD),
+        slab(0.07, 0.26, 0.07, 0, 1.48, 0, '8c2f4c'),
+        ball(0.065, 0, 1.65, 0, GOLD),
+        snowy(pillow(0.7, 0.2, 0.6, SNOW, 0.8).translate(-0.05, 0.72, 0.1)),
+        drift(1.5, 1.4),
+      ],
+      ...FINE,
+    ]
+  },
+  tent() {
+    const c = 'e08a3a',
+      all = []
+    for (const s of [-1, 1])
+      all.push(brushed(beam([0, 1.45, 0], [s * 0.98, -0.02, 0], 2.2, 0.05, s > 0 ? c : 'f2a24e'), 0.4, 0.1, 2), beam([s * 0.6, 0.6, -1.1], [s * 1.2, 0, -1.4], 0.015, 0.015, CREAM))
+    all.push(
+      cut(
+        [
+          [-0.95, 0],
+          [0.95, 0],
+          [0, 1.42],
+        ],
+        0.04,
+        'c8702e',
+      ).translate(0, 0, 1.05),
+      cut(
+        [
+          [-0.95, 0],
+          [-0.25, 0],
+          [0, 1.42],
+        ],
+        0.04,
+        'c8702e',
+      ).translate(0, 0, -1.05),
+      cut(
+        [
+          [0.95, 0],
+          [0.4, 0],
+          [0, 1.42],
+        ],
+        0.04,
+        'c8702e',
+      ).translate(0, 0, -1.05),
+      cut(
+        [
+          [-0.9, 0],
+          [0.9, 0],
+          [0, 1.35],
+        ],
+        0.03,
+        GLOW,
+        { em: 0.75 },
+      ).translate(0, 0, -0.7),
+      beam([0, -0.1, -1.08], [0, 1.6, -1.08], 0.05, 0.05, OAK),
+      snowy(pillow(0.5, 0.16, 2.2, SNOW, 0.8).translate(0, 1.46, 0)),
+      drift(2.6, 2.7),
+    )
+    return [all, ...FINE]
+  },
+  thermometer() {
+    const all = [
+      slab(0.62, 2.7, 0.12, 0, 1.2, 0, CREAM),
+      slab(0.12, 1.7, 0.05, 0, 1.5, -0.08, 'cfd6ea'),
+      slab(0.07, 0.35, 0.07, 0, 0.75, -0.1, '3f74e0', 0.3),
+      ball(0.13, 0, 0.55, -0.08, '3f74e0', 0.3),
+    ]
+    for (let i = 0; i < 9; i++) all.push(slab(i % 2 ? 0.08 : 0.14, 0.025, 0.03, 0.16, 0.75 + i * 0.19, -0.07, SHADE))
+    return [[...all, snowy(pillow(0.7, 0.18, 0.3, SNOW, 0.7).translate(0, 2.58, 0)), drift(1.3, 1)], 0.2, 0.05, 2]
+  },
+  // An outhouse with a heart in its door.
+  toilet() {
+    const all = [
+      slab(1.1, 2.1, 1.1, 0, 0.9, 0, '9c6238'),
+      slab(0.72, 1.6, 0.06, 0, 0.85, -0.57, '7d4a2e'),
+      cut(
+        [
+          [0, 1.18],
+          [0.13, 1.32],
+          [0.1, 1.42],
+          [0, 1.36],
+          [-0.1, 1.42],
+          [-0.13, 1.32],
+        ],
+        0.03,
+        GLOW,
+        { em: 0.8 },
+      ).translate(0, 0, -0.62),
+      ball(0.04, 0.27, 0.85, -0.62, GOLD),
+    ]
+    for (let i = 0; i < 5; i++) all.push(slab(0.03, 2, 0.03, -0.5 + i * 0.25, 0.95, -0.555, '6d3f28'))
+    return [
+      [...all, brushed(beam([0, 1.98, -0.78], [0, 2.3, 0.78], 1.4, 0.08, '6d3f28'), 0.35, 0.08, 2), snowy(beam([0, 2.12, -0.8], [0, 2.44, 0.8], 1.45, 0.2, SNOW)), drift(1.9, 1.8)],
+      ...FINE,
+    ]
+  },
+  torch() {
+    return [
+      [
+        brushed(
+          pipe(
+            [
+              [0, -0.4, 0],
+              [0, 0.7, 0],
+              [0, 1.45, 0],
+            ],
+            [0.05, 0.05, 0.08],
+            OAK,
+          ),
+          0.35,
+          0.05,
+          2,
+        ),
+        brushed(
+          lathe(
+            [
+              [0.07, 1.35],
+              [0.17, 1.5],
+              [0.2, 1.68],
+              [0.12, 1.66],
+              [0.01, 1.62],
+            ],
+            GOLD,
+          ),
+          0.18,
+          0.05,
+          2,
+        ),
+        ...flame(0, 1.6, 0, 1.25),
+        ring(0.09, 0.025, 0, 1.3, 0, GOLD, true),
+        rock(0.55, 0.4, 0.5, dice(91)).translate(0.1, 0.08, 0.1),
+        drift(1.2, 1.2),
+      ],
+      ...FINE,
+    ]
+  },
+  // Something that has landed here, or fallen.
+  ufo() {
+    const tip = (g) => Object.assign(g.rotateZ(0.2).rotateX(-0.12).translate(0, 0.85, 0), { brush: g.brush })
+    const all = [
+      tip(
+        brushed(
+          lathe(
+            [
+              [0.01, -0.32],
+              [0.9, -0.25],
+              [1.95, 0.05],
+              [1.95, 0.12],
+              [1, 0.36],
+              [0.7, 0.42],
+            ],
+            'b8bed6',
+            28,
+          ),
+          0.45,
+          0.1,
+          2,
+        ),
+      ),
+      tip(
+        brushed(
+          tint(
+            lathe(
+              [
+                [0.72, 0.4],
+                [0.66, 0.75],
+                [0.4, 1.02],
+                [0.01, 1.12],
+              ],
+              '8fe0d0',
+              18,
+            ),
+            '8fe0d0',
+            0.5,
+          ),
+          0.3,
+          0.08,
+          2,
+        ),
+      ),
+    ]
+    for (let i = 0; i < 10; i++) all.push(tip(ball(0.11, cos(i * 0.628) * 1.55, 0.24, sin(i * 0.628) * 1.55, i % 2 ? 'ffd257' : 'ff7a4a', 0.95)))
+    return [[...all, drift(3.6, 3.2, -0.6, 0)], ...FINE]
+  },
+  // A wave of ice.
+  wave() {
+    const curl = sheet(
+      10,
+      16,
+      (u, v) => {
+        const a = v * 4.1,
+          r = 0.62 - 0.32 * v,
+          x = (u - 0.5) * 2 * (1 - 0.25 * v)
+        return [x, 0.55 + (v < 0.35 ? v * 0.6 : 0.21 + (v - 0.35) * 0.1) - cos(a + 0.4) * r * 0.75, 0.3 - sin(a) * r * 0.95 + 0.05 * sin(u * 12), [0, 1, 0]]
+      },
+      '4f9fd0',
+    )
+    dye(curl, (_, y) => blend('3f7fc0', 'eaf6ff', max(0, y - 0.35)))
+    return [[brushed(curl, 0.35, 0.09, 2), brushed(pillow(2.1, 0.7, 0.9, '4f8fcc', 0.7).translate(0, 0.15, 0.4), 0.35, 0.09, 2), drift(2.7, 1.9)], ...FINE]
   },
 }

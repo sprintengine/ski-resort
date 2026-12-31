@@ -9,7 +9,15 @@
   "source": "https://en.wikipedia.org/wiki/Slieve_Donard",
   "x": 1420,
   "z": -729,
-  "yaw": 2.84
+  "yaw": 2.84,
+  "flat": [
+   1419.1,
+   -726.1,
+   7.8,
+   847.8,
+   -0.021,
+   0.054
+  ]
  },
  {
   "id": "hermit",
@@ -22,7 +30,15 @@
   "source": "https://en.wikipedia.org/wiki/Slieve_Donard",
   "x": 1547,
   "z": -821,
-  "yaw": 1.28
+  "yaw": 1.28,
+  "flat": [
+   1544.1,
+   -821.9,
+   7.8,
+   827.1,
+   -0.086,
+   -0.026
+  ]
  },
  {
   "id": "survey",
@@ -35,7 +51,15 @@
   "source": "https://en.wikipedia.org/wiki/Slieve_Donard",
   "x": 1283,
   "z": -646,
-  "yaw": -1.05
+  "yaw": -1.05,
+  "flat": [
+   1285.6,
+   -647.5,
+   7.8,
+   820.5,
+   0.078,
+   -0.045
+  ]
  },
  {
   "id": "marauder",
@@ -48,7 +72,15 @@
   "source": "https://wartimeni.com/article/aviation-incidents/martin-b-26b-marauder-41-18150",
   "x": 2628,
   "z": 977,
-  "yaw": 1.83
+  "yaw": 1.83,
+  "flat": [
+   2625.1,
+   977.8,
+   7.8,
+   451.7,
+   -0.036,
+   0.01
+  ]
  },
  {
   "id": "narnia",
@@ -60,7 +92,15 @@
   "source": "https://en.wikipedia.org/wiki/Mourne_Mountains",
   "x": 871,
   "z": -2386,
-  "yaw": 1.33
+  "yaw": 1.33,
+  "flat": [
+   868.1,
+   -2386.7,
+   7.8,
+   545.8,
+   -0.088,
+   -0.017
+  ]
  },
  {
   "id": "smugglers",
@@ -73,6 +113,14 @@
   "source": "https://www.irishtimes.com/life-and-style/travel/smugglers-trail-1.928471",
   "x": -502,
   "z": -768,
-  "yaw": -1.23
+  "yaw": -1.23,
+  "flat": [
+   -499.2,
+   -769,
+   7.8,
+   562.2,
+   0.085,
+   -0.029
+  ]
  }
 ]

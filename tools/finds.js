@@ -21,6 +21,7 @@ const here = area(),
   { ceil, cos, hypot, max, min, sin, PI, abs, atan2, round } = Math,
   file = (name) => new URL(`../public/${name}`, import.meta.url),
   read = (name) => JSON.parse(readFileSync(file(name), 'utf8'))
+if (asked === 'home') throw new Error('The first mountain is made in public/world.js, which has the places of its discoveries')
 if (here.id !== asked) throw new Error(`public/areas.js has no area called ${asked}`)
 if (existsSync(file(`${asked}/extra.json`))) for (const f of [enterHidden, enterMarks, enterHerds]) f(asked, read(`${asked}/extra.json`))
 

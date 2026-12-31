@@ -7,9 +7,16 @@
   "fact": "A dragon in the pond up here fell in love with a princess, and would not take no.",
   "story": "The great serpent of Ōnuma pond asked for Princess Kurohime in the shape of a young man. Her father, a lord in the valley, tricked him and drove him off, and the dragon sent storms and floods. To save the people the princess went with him. Every August there is a festival for the two of them at the pond.",
   "source": "https://www.mlit.go.jp/tagengo-db/en/R1-02228.html",
-  "at": [
-   -234,
-   1969
+  "x": 3,
+  "z": 5366,
+  "yaw": 0.82,
+  "flat": [
+   0.8,
+   5364,
+   8.7,
+   529.7,
+   -0.059,
+   -0.057
   ]
  },
  {
@@ -22,6 +29,16 @@
   "fact": "Wild monkeys down the valley take hot baths when it snows. They taught themselves.",
   "story": "It began when young monkeys played in the outdoor bath of an inn, and found that it was warm. Their mothers took it up and taught their babies. People did not want to share the water with them, so the monkeys were given a bath of their own.",
   "source": "https://www.mlit.go.jp/tagengo-db/en/R1-02200.html",
-  "at": "any"
+  "x": -131,
+  "z": 5404,
+  "yaw": -2.67,
+  "flat": [
+   -129.6,
+   5406.7,
+   7.8,
+   493.4,
+   0.04,
+   0.081
+  ]
  }
 ]

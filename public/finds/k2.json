@@ -8,9 +8,16 @@
   "fact": "K2 only means the second mountain on a surveyor’s list. No other name ever stuck.",
   "story": "In 1856 Thomas Montgomerie drew the peaks that he saw from 200 km away, and wrote K1 and K2 beside them, with a K for Karakoram. K1 turned out to have a name, Masherbrum. K2 was so far from every village that nobody had a name for it, and so it kept its number.",
   "source": "https://en.wikipedia.org/wiki/K2",
-  "at": [
-   -1529,
-   -2088
+  "x": -1636,
+  "z": -2234,
+  "yaw": 0.32,
+  "flat": [
+   -1636.9,
+   -2236.8,
+   7.8,
+   2415.4,
+   -0.005,
+   -0.09
   ]
  },
  {
@@ -22,9 +29,16 @@
   "fact": "In 1953 one man held five falling friends with a rope round an ice axe.",
   "story": "A team from America was bringing a sick friend, Art Gilkey, down through a storm. One climber slipped and pulled the others off with him. Pete Schoening, at the top, had put his axe behind a rock and held them all. Climbers still call it “The Belay”, and many people are alive today because of it.",
   "source": "https://en.wikipedia.org/wiki/K2",
-  "at": [
-   93,
-   -2336
+  "x": -22,
+  "z": -2330,
+  "yaw": 0.38,
+  "flat": [
+   -23.1,
+   -2332.8,
+   7.8,
+   1903,
+   -0.031,
+   -0.084
   ]
  },
  {
@@ -38,7 +52,15 @@
   "source": "https://en.wikipedia.org/wiki/K2",
   "x": -742,
   "z": -2883,
-  "yaw": 0.62
+  "yaw": 0.62,
+  "flat": [
+   -743.7,
+   -2885.4,
+   7.8,
+   2757.2,
+   -0.048,
+   -0.076
+  ]
  },
  {
   "id": "bargiel",
@@ -51,7 +73,15 @@
   "source": "https://en.wikipedia.org/wiki/Andrzej_Bargiel",
   "x": -1531,
   "z": -969,
-  "yaw": -1.09
+  "yaw": -1.09,
+  "flat": [
+   -1528.3,
+   -970.4,
+   7.8,
+   1073.6,
+   0.081,
+   -0.039
+  ]
  },
  {
   "id": "beast",
@@ -64,7 +94,15 @@
   "source": "https://en.wikipedia.org/wiki/K2",
   "x": 1218,
   "z": -3000,
-  "yaw": 1.77
+  "yaw": 1.77,
+  "flat": [
+   1215.1,
+   -2999.4,
+   7.8,
+   669.4,
+   -0.088,
+   0.019
+  ]
  },
  {
   "id": "higher",
@@ -77,6 +115,14 @@
   "source": "https://en.wikipedia.org/wiki/K2",
   "x": -1714,
   "z": -3338,
-  "yaw": 3.12
+  "yaw": 3.12,
+  "flat": [
+   -1714.1,
+   -3335,
+   7.8,
+   3607.3,
+   -0.034,
+   0.083
+  ]
  }
 ]

@@ -7,10 +7,11 @@ import { newBlack, totals } from './black.js'
 import { deed } from './deeds.js'
 import { easels } from './easel.js'
 import { teller } from './found.js'
+import { COUNTS, foundOn } from './finds.js'
 import { HIDDEN } from './hidden.js'
 import { explored, free as anywhere, keep, kept, percent, total } from './mode.js'
 import { sheet } from './sheet.js'
-import { BLACK, DISCOVERY, EXPLORE, fill } from './text.js'
+import { BLACK, DISCOVERY, EXPLORE, fill, MENU } from './text.js'
 
 const EVERY = 20, // seconds between two times that the map is kept, besides when something has been found
   CALM = 0.8, // seconds that a moment waits after a lift has let go of you
@@ -77,6 +78,11 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
   }
   const lifted = (l) => (/lift|bahn|express|gondola/i.test(l.name) ? the(l.name) : fill(EXPLORE.lift, { name: l.name }))
   // What is said of each thing that somebody can find.
+  // The hidden spots without the discoveries, which are counted by themselves.
+  const hidden = () => {
+    const list = facts.spots.filter((s) => !s.find)
+    return { have: list.filter((s) => map.spots.has(s.id)).length, of: list.length }
+  }
   function say(e) {
     if (e.kind === 'place') {
       const { place, lift: l } = e,
@@ -89,7 +95,8 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     if (e.kind === 'spot') {
       if (e.spot.find) return { size: 'full', small: true, over: fill(DISCOVERY.made, api.found), name: e.spot.name, under: e.spot.fact, colour: COLOURS.find }
       const { name, fact } = e.spot,
-        many = { n: map.spots.size, of: facts.spots.length }
+        spots = hidden(),
+        many = { n: spots.have, of: spots.of }
       return { size: 'full', over: fact ? fill(EXPLORE.landmark, many) : EXPLORE.spot[0], name, under: fact || fill(EXPLORE.spot[1], many), colour: COLOURS.spot }
     }
     if (e.kind === 'foot') return { size: 'half', over: EXPLORE.foot[0], name: e.lift.name, under: EXPLORE.foot[1], colour: COLOURS.foot }
@@ -214,7 +221,8 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         make('span', { textContent: [
           s.lifts.of && fill(EXPLORE.lifts, s.lifts),
           fill(area.wild ? EXPLORE.waysDown : EXPLORE.runs, s.runs),
-          s.spots.of && fill(EXPLORE.spots, s.spots),
+          hidden().of && fill(EXPLORE.spots, hidden()),
+          mine.length && fill(DISCOVERY.some, api.found),
         ].filter(Boolean).join(', ') }),
         !area.wild && make('small', { textContent: EXPLORE.unlock }),
       )
@@ -250,6 +258,36 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         others.length && make('h3', { textContent: BLACK.others }),
         ...others.map(([id, o]) => row(AREAS.find((a) => a.id === id).name, '', fill(BLACK.other, o), o.clean === o.of ? 'gold' : '')),
       ].filter(Boolean)
+    },
+    // The page of the menu with the discoveries: the stories of those that have been made, which `read` opens, and what sort of thing the others are.
+    findsPage: (read) => () => {
+      const { n, of } = api.found,
+        bar = (title, have, all) => {
+          const full = make('i')
+          full.style.width = `${(have / all) * 100}%`
+          return make('div', { className: 'row part move', tabIndex: 0 }, make('div', { className: 'what' }, make('span', { textContent: title }), make('small', { textContent: fill(EXPLORE.count, { have, of: all }) })), make('div', { className: 'bar' }, full))
+        },
+        names = facts.places.filter((p) => anywhere() || E.knows(map, p)),
+        near = (s) => names.reduce((best, p) => (hypot(p.x - s.x, p.z - s.z) < (best ? hypot(best.x - s.x, best.z - s.z) : 1500) ? p : best), null),
+        others = AREAS.filter((a) => a.id !== area.id && COUNTS[a.id]).map((a) => ({ a, n: Math.min(COUNTS[a.id], foundOn(kept(a.id))) })),
+        all = AREAS.filter((a) => COUNTS[a.id] && !a.hidden).reduce((sum, a) => sum + COUNTS[a.id], 0)
+      return [
+        make('h3', { className: 'total', textContent: area.name }),
+        make('p', { className: 'names', textContent: DISCOVERY.how }),
+        bar(DISCOVERY.here, n, of),
+        ...mine.map((s) => {
+          const has = map.spots.has(s.id),
+            by = near(s),
+            note = has ? [s.sort, s.when].filter(Boolean).join(', ') : by ? fill(DISCOVERY.near, { sort: s.sort, place: by.name }) : s.sort,
+            what = make('div', { className: 'what' }, make('span', { textContent: has ? s.name : DISCOVERY.unknown }), make('small', { textContent: note }))
+          return has
+            ? make('button', { type: 'button', className: 'row move find', onclick: () => read(s) }, what, make('span', { className: 'mark', textContent: DISCOVERY.label }))
+            : make('div', { className: 'row move find unknown', tabIndex: 0 }, what)
+        }),
+        make('h3', { textContent: EXPLORE.whole }),
+        bar(DISCOVERY.all, n + others.reduce((sum, o) => sum + o.n, 0), all),
+        ...others.filter((o) => o.n).map((o) => bar(o.a.name, o.n, COUNTS[o.a.id])),
+      ]
     },
     // A page of the menu, see `page` in menu.js. `again` is called when somebody begins with a blank map again.
     page: (again) => (redraw) => {
@@ -291,11 +329,12 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         bar(area.wild ? EXPLORE.barWaysDown : EXPLORE.barRuns, { have: s.metres.have, of: s.metres.of }, fill(EXPLORE.finished, { ...s.runs, km: km(s.metres.have), allKm: km(s.metres.of) })),
         s.lifts.of && bar(EXPLORE.barLifts, s.lifts),
         bar(area.wild ? EXPLORE.barSummits : EXPLORE.barPlaces, s.places),
-        s.spots.of && bar(EXPLORE.barSpots, s.spots),
+        hidden().of && bar(EXPLORE.barSpots, hidden()),
+        mine.length && bar(MENU.finds, { have: api.found.n, of: api.found.of }),
         bar(EXPLORE.barLand, s.land, fill(EXPLORE.percent, { n: Math.floor((100 * s.land.have) / s.land.of) })),
         ...list(EXPLORE.listPlaces, facts.places.filter((p) => E.knows(map, p)).map((p) => p.name), ''),
         ...list(EXPLORE.listRuns, facts.groups.filter((g) => map.done.has(g.name)).map((g) => g.name), EXPLORE.noRuns),
-        ...(s.spots.of ? list(EXPLORE.listSpots, facts.spots.filter((o) => map.spots.has(o.id)).map((o) => o.name), EXPLORE.noSpots) : []),
+        ...(hidden().of ? list(EXPLORE.listSpots, facts.spots.filter((o) => !o.find && map.spots.has(o.id)).map((o) => o.name), EXPLORE.noSpots) : []),
         reset,
         make('h3', { textContent: EXPLORE.whole }),
         bar(fill(EXPLORE.game, { percent: percent(game.all) }), { have: game.all, of: 1 }, fill(game.done ? EXPLORE.beenDone : EXPLORE.been, game)),

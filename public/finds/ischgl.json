@@ -10,7 +10,35 @@
   "source": "https://ischgl.com/en/magazine/The-smugglers-of-Ischgl_bba_112018651",
   "x": -2417,
   "z": 2022,
-  "yaw": -1.61
+  "yaw": -2.49,
+  "flat": [
+   -2415.2,
+   2024.4,
+   7.8,
+   1633.7,
+   0.049,
+   0.012
+  ],
+  "way": [
+   -2402.2,
+   2041.5,
+   -2403.4,
+   2040,
+   -2404.5,
+   2038.5,
+   -2405.6,
+   2037,
+   -2406.8,
+   2035.5,
+   -2407.9,
+   2034,
+   -2409.1,
+   2032.5,
+   -2410.2,
+   2031,
+   -2411.3,
+   2029.5
+  ]
  },
  {
   "id": "dutyfree",
@@ -23,7 +51,15 @@
   "source": "https://en.wikipedia.org/wiki/Samnaun",
   "x": 2181,
   "z": 1957,
-  "yaw": 0.35
+  "yaw": 0.35,
+  "flat": [
+   2180,
+   1954.2,
+   7.8,
+   589.5,
+   -0.028,
+   -0.085
+  ]
  },
  {
   "id": "fluchthorn",
@@ -34,9 +70,62 @@
   "fact": "On 11 June 2023 the top of a mountain near here broke off and fell into the valley.",
   "story": "The Fluchthorn had been 3,399 m high. The ice deep inside the rock, which had held it together for thousands of years, had melted. Nobody was hurt. The mountain is 19 m lower now, and maps had to be changed: its middle summit is the highest one.",
   "source": "https://en.wikipedia.org/wiki/Fluchthorn",
-  "at": [
-   -8493,
-   8848
+  "x": -3432,
+  "z": 5055,
+  "yaw": -2.85,
+  "flat": [
+   -3431.1,
+   5057.9,
+   7.8,
+   1514,
+   -0.088,
+   0.019
+  ],
+  "way": [
+   -3417.7,
+   5102.1,
+   -3418.3,
+   5100.2,
+   -3418.8,
+   5098.3,
+   -3419.4,
+   5096.4,
+   -3420,
+   5094.5,
+   -3420.6,
+   5092.7,
+   -3421.1,
+   5090.8,
+   -3421.7,
+   5088.9,
+   -3422.3,
+   5087,
+   -3422.8,
+   5085.1,
+   -3423.4,
+   5083.2,
+   -3424,
+   5081.4,
+   -3424.6,
+   5079.5,
+   -3425.1,
+   5077.6,
+   -3425.7,
+   5075.7,
+   -3426.3,
+   5073.8,
+   -3426.8,
+   5071.9,
+   -3427.4,
+   5070.1,
+   -3428,
+   5068.2,
+   -3428.6,
+   5066.3,
+   -3429.1,
+   5064.4,
+   -3429.7,
+   5062.5
   ]
  }
 ]

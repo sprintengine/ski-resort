@@ -2774,10 +2774,18 @@ const journal = newJournal({
 for (const s of journal.stamps()) if (s.has && s.lens) lens.lengthen(s.lens)
 // Beside a discovery the key E opens the page with its story, and a picture of the place is painted for it: from a little way in front of
 // it, without the skier.
+const storyOf = (o, more) =>
+  tale.open(o, {
+    ...trek.found,
+    place: nearest(spots, o.x, o.z, 1e5)?.name || area().name,
+    // From far away there is only the coarse ground, and nothing to paint.
+    picture: Math.hypot(o.x - me.p.x, o.z - me.p.z) < 150 ? portrait(o) : null,
+    ...more,
+  })
 for (const o of trek.finds)
   use.offer(o.id, {
     ...{ x: o.x, z: o.z, r: 9, fast: 3, rank: 1, words: o.press || DISCOVERY.read, label: DISCOVERY.label },
-    act: () => tale.open(o, { ...trek.found, place: nearest(spots, o.x, o.z, 1e5)?.name || area().name, picture: portrait(o) }),
+    act: () => storyOf(o),
   })
 function portrait({ x, z, yaw = 0 }) {
   // It stands in the part of the screen that the words leave free: to the left, or above them on a tall screen.
@@ -2796,6 +2804,7 @@ function portrait({ x, z, yaw = 0 }) {
   draw(true)
   const picture = new Promise((done) => (gl.getContext().isContextLost() ? done(null) : canvas.toBlob(done, 'image/jpeg', 0.92)))
   hero.visible = was
+  if (stopped) setTimeout(() => stopped && frame(last)) // behind the menu nothing else would paint the picture anew
   return picture
 }
 const openBook = () =>
@@ -2857,6 +2866,7 @@ const pause = menu({
       { text: MENU.tricks, icon: 'tricks', does: () => pause.show(MENU.tricks, moves(hero.kind)), stays: true },
       !TEST && { text: MENU.jobs, icon: 'jobs', does: () => pause.show(MENU.jobs, errands.page()), stays: true },
       !TEST && trek.black && { text: MENU.black, icon: 'ski', does: () => pause.page(MENU.black, trek.blackPage()), stays: true },
+      !TEST && trek.finds.length && { text: MENU.finds, icon: 'find', does: () => pause.page(MENU.finds, trek.findsPage((o) => storyOf(o, { on: DISCOVERY.back }))), stays: true },
       !TEST && { text: MENU.progress, icon: 'explore', does: () => pause.page(MENU.progress, trek.page(cleanSheet)), stays: true },
       !TEST && { text: MENU.records, icon: 'records', does: () => board.open(true) },
       globalThis.desktop

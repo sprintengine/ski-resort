@@ -61,10 +61,10 @@ export const tale = {
   close: () => now?.(),
   // `find` is an entry of finds.js, `picture` a promise of a picture as a blob or null, and `n` of `of` discoveries here have been made, near
   // `place`. `done` is called when it has been closed.
-  open(find, { picture, n, of, place, done = () => {} }) {
+  open(find, { picture, n, of, place, on: next = DISCOVERY.on, done = () => {} }) {
     now?.()
     const from = document.activeElement,
-      on = make('button', { type: 'button', textContent: DISCOVERY.on }),
+      on = make('button', { type: 'button', textContent: next }),
       sort = make('span', { className: 'sort', textContent: find.sort }),
       dabs = make('div', { className: 'dabs', ariaHidden: true }, ...Array.from({ length: of }, (_, i) => make('i', { className: i < n ? 'have' : '' }))),
       paint = make('canvas', {}),
@@ -76,7 +76,7 @@ export const tale = {
         make('p', { className: 'story', textContent: find.story }),
         make('footer', {}, make('div', {}, make('b', { textContent: fill(DISCOVERY.count, { n, of }) }), dabs), on),
       ),
-      el = make('div', { id: 'tale' }, make('p', { className: 'under', textContent: fill(DISCOVERY.painted, { place }) }), make('div', { className: 'side' }, paint, words))
+      el = make('div', { id: 'tale', className: picture ? '' : 'bare' }, picture && make('p', { className: 'under', textContent: fill(DISCOVERY.painted, { place }) }), make('div', { className: 'side' }, paint, words))
     el.setAttribute('role', 'dialog')
     el.setAttribute('aria-modal', true)
     el.setAttribute('aria-labelledby', 'tale-name')
@@ -112,7 +112,7 @@ export const tale = {
         if (!e.repeat) close()
       }
       // Nothing else goes on to the skier.
-      e.stopPropagation()
+      e.stopImmediatePropagation()
     }
     addEventListener('keydown', onKey, true)
     on.onclick = close

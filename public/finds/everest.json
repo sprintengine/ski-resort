@@ -10,7 +10,15 @@
   "source": "https://en.wikipedia.org/wiki/Mount_Everest",
   "x": 3377,
   "z": -292,
-  "yaw": -0.93
+  "yaw": -0.93,
+  "flat": [
+   3379.4,
+   -293.8,
+   7.8,
+   2956.1,
+   0.064,
+   -0.064
+  ]
  },
  {
   "id": "seabed",
@@ -21,12 +29,16 @@
   "fact": "The highest rock on earth was once the floor of a warm sea.",
   "story": "The top of Everest is limestone, and in it are tiny pieces of trilobites, sea lilies and other animals that lived in the sea more than 400 million years ago. India pushed into Asia and lifted the sea floor up into the sky. It still rises by some millimetres a year.",
   "source": "https://en.wikipedia.org/wiki/Mount_Everest",
-  "x": 4344,
-  "z": -96,
-  "yaw": 0.79,
-  "at": [
-   4172,
-   -432
+  "x": 4093,
+  "z": -472,
+  "yaw": -1.73,
+  "flat": [
+   4096,
+   -471.5,
+   7.8,
+   3777.5,
+   0.087,
+   -0.024
   ]
  },
  {
@@ -40,7 +52,15 @@
   "source": "https://en.wikipedia.org/wiki/Andrew_Irvine_(mountaineer)",
   "x": 1676,
   "z": -2813,
-  "yaw": -1.57
+  "yaw": -1.57,
+  "flat": [
+   1679,
+   -2813,
+   7.8,
+   1074.4,
+   0.062,
+   0
+  ]
  },
  {
   "id": "tabei",
@@ -54,7 +74,15 @@
   "source": "https://en.wikipedia.org/wiki/Junko_Tabei",
   "x": 2755,
   "z": 622,
-  "yaw": -0.03
+  "yaw": -0.03,
+  "flat": [
+   2755.1,
+   619,
+   7.8,
+   1834.6,
+   -0.009,
+   -0.09
+  ]
  },
  {
   "id": "miura",
@@ -67,7 +95,15 @@
   "source": "https://en.wikipedia.org/wiki/Yuichiro_Miura",
   "x": 4623,
   "z": 1232,
-  "yaw": -1.89
+  "yaw": -1.89,
+  "flat": [
+   4625.8,
+   1232.9,
+   8.1,
+   2843.9,
+   0.077,
+   0.027
+  ]
  },
  {
   "id": "houston",
@@ -80,6 +116,14 @@
   "source": "https://en.wikipedia.org/wiki/Houston-Mount_Everest_flight_expedition",
   "x": 4210,
   "z": -568,
-  "yaw": 3.06
+  "yaw": 3.06,
+  "flat": [
+   4209.8,
+   -565,
+   7.8,
+   3758.6,
+   0.005,
+   0.09
+  ]
  }
 ]

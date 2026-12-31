@@ -10,7 +10,15 @@
   "source": "https://en.wikipedia.org/wiki/Mount_Stirling",
   "x": 1431,
   "z": -799,
-  "yaw": -0.9
+  "yaw": -0.9,
+  "flat": [
+   1433.3,
+   -800.9,
+   8.2,
+   266.8,
+   0.066,
+   -0.061
+  ]
  },
  {
   "id": "seven",
@@ -23,7 +31,15 @@
   "source": "https://www.mtbuller.com.au/winter/100-years-of-skiing-on-mt-buller",
   "x": -1160,
   "z": -386,
-  "yaw": 0.18
+  "yaw": 0.18,
+  "flat": [
+   -1160.5,
+   -389,
+   7.8,
+   600.9,
+   -0.011,
+   -0.089
+  ]
  },
  {
   "id": "kelly",
@@ -36,6 +52,26 @@
   "source": "https://en.wikipedia.org/wiki/Mansfield,_Victoria",
   "x": 700,
   "z": -867,
-  "yaw": -3
+  "yaw": -1.98,
+  "flat": [
+   702.8,
+   -865.8,
+   7.8,
+   274.8,
+   0.008,
+   0.09
+  ],
+  "way": [
+   714.7,
+   -860.7,
+   712.9,
+   -861.5,
+   711,
+   -862.3,
+   709.2,
+   -863,
+   707.3,
+   -863.8
+  ]
  }
 ]

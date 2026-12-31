@@ -11,7 +11,15 @@
   "source": "https://en.wikipedia.org/wiki/Mammoth_Lakes,_California",
   "x": 913,
   "z": -98,
-  "yaw": 2.24
+  "yaw": 0.91,
+  "flat": [
+   910.6,
+   -99.8,
+   7.8,
+   1510,
+   -0.072,
+   0.054
+  ]
  },
  {
   "id": "fossett",
@@ -24,7 +32,15 @@
   "source": "https://en.wikipedia.org/wiki/Steve_Fossett",
   "x": -2889,
   "z": -645,
-  "yaw": 0.63
+  "yaw": 0.63,
+  "flat": [
+   -2890.8,
+   -647.4,
+   7.8,
+   1665.2,
+   -0.054,
+   -0.072
+  ]
  },
  {
   "id": "breathing",
@@ -38,6 +54,20 @@
   "source": "https://en.wikipedia.org/wiki/Mammoth_Mountain",
   "x": 386,
   "z": 1521,
-  "yaw": 1.91
+  "yaw": 2.99,
+  "flat": [
+   385.5,
+   1524,
+   7.8,
+   1639.7,
+   -0.081,
+   0.039
+  ],
+  "way": [
+   384.4,
+   1531.7,
+   384.7,
+   1529.9
+  ]
  }
 ]
