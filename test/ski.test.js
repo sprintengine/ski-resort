@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BALANCE, deepAt, equip, newSkier, PACE, press, slipping, SOON, step, sunk, tapped, TIGHT, way } from '../public/ski.js'
+import { BALANCE, deepAt, equip, newSkier, PACE, press, slipping, SOON, SETTLED, step, sunk, tapped, TIGHT, wadeAt, way, drifted } from '../public/ski.js'
 import { SKIS } from '../public/skis.js'
 import { build } from '../public/world.js'
 import { joints } from '../public/riders.js'
@@ -9,7 +9,7 @@ import { facing, towardsView } from '../public/skier.js'
 // A plain slope that falls away towards positive z.
 const slope = (fall, piste = 1, wall = () => null) => {
   const l = Math.hypot(1, fall)
-  return { height: (x, z) => -z * fall, normal: () => [0, 1 / l, fall / l], piste: () => piste, wall }
+  return { height: (x, z) => -z * fall, normal: () => [0, 1 / l, fall / l], piste: () => piste, powder: () => 1, wall }
 }
 const still = { turn: 0, forward: false, back: false, tuck: false }
 function ski(world, input, seconds, speed = 14, heard = [], skis = 0) {
@@ -467,6 +467,46 @@ test('deep snow turns less on an edge than a run does, and comes further round w
   assert.ok(degrees(0, 1) > degrees(1, 1) + 3, `${degrees(0, 1)} and ${degrees(1, 1)}`)
   const held = ski(powder(0.45), { turn: 1 }, 1, 14)
   assert.ok(held.slip < 0.35 && ski(slope(0.45, 1), { turn: 1 }, 1, 14).slip > 0.6, `${held.slip}`)
+})
+// Beside a run where nobody has put any powder.
+const settled = (fall) => ({ ...slope(fall, 0), powder: undefined })
+test('beside a run the snow is firm: skis go in to the ankles at most, however they stand, turn and crouch', () => {
+  const rests = ski(settled(0), {}, 6, 0)
+  assert.ok(rests.sink > 0.08 && rests.sink < 0.15, `${rests.sink}`)
+  for (const input of [{}, { turn: 0.45 }, { turn: 1 }, { tuck: true }, { back: true }, (t) => ({ turn: t % 3 < 1.5 ? 0.45 : -0.45 })])
+    for (const speed of [3, 8, 14, 22]) {
+      const me = newSkier(0, 0, settled(0.4))
+      me.v.set(0, 0, speed)
+      let most = 0
+      for (let i = 0; i < 960; i++) {
+        step(me, { ...still, ...(typeof input === 'function' ? input(i / 120) : input) }, settled(0.4), 1 / 120, (what) => assert.notEqual(what, 'shot'))
+        most = Math.max(most, me.sink)
+      }
+      assert.ok(most < 0.16, `${most} at ${speed} with ${JSON.stringify(input)}`)
+    }
+})
+test('it is much faster than powder and a little slower than a run, and turns nearly as a run does', () => {
+  const speed = (world) => ski(world, {}, 20, 5).v.length()
+  for (const fall of [0.25, 0.4, 0.6]) {
+    const [deep, firm, run] = [powder(fall), settled(fall), slope(fall)].map(speed)
+    assert.ok(firm > deep * 1.15 && firm < run && firm > run * 0.88, `${deep}, ${firm} and ${run}`)
+  }
+  const round = (world) => path(ski(world, { turn: 0.45 }, 1.5, 14))
+  assert.ok(round(settled(0.2)) > round(slope(0.2)) * 0.85)
+})
+test('on foot nobody is carried, and only the wind makes it less deep', () => {
+  assert.equal(deepAt(settled(0), 0, 0), SETTLED)
+  assert.equal(wadeAt(settled(0), 0, 0), 1)
+  assert.equal(wadeAt({ ...settled(0), packed: 0.36 }, 0, 0), 0.36)
+  assert.equal(wadeAt(slope(0), 0, 0), 0)
+})
+test('powder lies where it has been put, and nowhere else', () => {
+  const world = { ...settled(0), powder: drifted([[100, 0, 30], [200, 0, 60]]) }
+  assert.deepEqual([0, 100, 200, 131, 300].map((x) => deepAt(world, x, 0)), [SETTLED, 1, 1, SETTLED, SETTLED])
+  const edge = deepAt(world, 125, 0)
+  assert.ok(edge > SETTLED && edge < 1, `${edge}`)
+  assert.equal(deepAt({ ...world, piste: () => 1 }, 100, 0), 0, 'a run through it is groomed')
+  assert.equal(drifted(), null)
 })
 test('whoever stands in deep snow is in it to the thighs, and fast skis glide on top', () => {
   const rests = ski(powder(0), {}, 6, 0),

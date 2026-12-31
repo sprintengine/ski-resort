@@ -25,6 +25,7 @@ import {
   SOON,
   step,
   sunk,
+  wadeAt,
   leads,
   tapped,
   tumbled as drops,
@@ -126,6 +127,8 @@ import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
 import { lay as apronsOf } from './apron.js'
 import { enter as findsOf } from './finds.js'
+import { enter as endsOf } from './ends.js'
+import { enter as tinyOf } from './tiny.js'
 import { enter as hiddenOf } from './hidden.js'
 import { enter as landmarksOf } from './landmarks.js'
 import { enter as pagesFor } from './challenges.js'
@@ -146,6 +149,8 @@ const brought = local(area().id).then(({ course, drops, extra, finds, rockets })
   coursesOf(area().id, course)
   for (const f of [herdsOf, hiddenOf, landmarksOf, pagesFor]) f(area().id, extra)
   findsOf(area().id, finds)
+  if (!TEST) endsOf(area().id)
+  if (!TEST) tinyOf(area().id)
   return { drops, finds, rockets }
 })
 brought.catch(() => {}) // whoever waits for it hears of it
@@ -730,7 +735,7 @@ function moveCrowd(sec, taken) {
     } else if (d > reach + 30 && o.trail.last) o.trail = newTrail()
     o.x = p.x
     o.z = p.z
-    // Whoever is close by sinks into deep snow as you do.
+    // Whoever is close by sinks into the snow as you do.
     o.y = world.height(p.x, p.z) - (d < 60 ? sunk(deepAt(world, p.x, p.z), p.speed) * clamp((60 - d) / 15, 0, 1) : 0)
     o.n = world.normal(p.x, p.z)
     o.yaw = turnsTo(o, p.yaw, sees.dt)
@@ -1156,9 +1161,10 @@ function trails(dt) {
   const slides = Math.max(me.side, 0.26 * me.plough * speed),
     hard = me.mode === 'stop' ? 1 : big({ speed, bend: throws.bend, slide: slides, snow: me })
   // Slush is too heavy to hang in the air, and flies in lumps.
-  // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130 * hard) + deep * less * (60 * fast + bite * 260 + carve * 260))
-  puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
+  // A groomed run and the settled snow beside it are firm, so only an edge throws snow. Powder flies whenever you move.
+  const settled = Math.max(me.piste, 1 - deep)
+  flecks += dt * fast * (settled * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130 * hard) + deep * less * (60 * fast + bite * 260 + carve * 260))
+  puffs += dt * fast * settled * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
   if (!stony(world, me.p.x, me.p.z)) myThrown.skis(throws, snowTime, { x: me.p.x, z: me.p.z, slide: slides, both: me.plough > 0.4, way, snow: me, life: 90 })
   if (deep > 0.02) clods(dt, { speed, deep, ahead, right, way, turn: hard * clamp(carve * 1.3 + bite, 0, 1.2), less })
   while (flecks > 1 || puffs > 1) {
@@ -1956,7 +1962,7 @@ function showFriends(now, dt) {
       f.glance = (f.glance || 0) + ((back && !(flags & (AIR | TRICK)) ? 1 : 0) - (f.glance || 0)) * ease(5, dt)
       f.lift += ((flags & AIR && flags & TUCK ? 0.42 : 0) - f.lift) * ease(10, dt)
       // How deep they are in the snow follows from where they are and how fast they go, so nobody has to send it.
-      f.sink += ((flags & (AIR | QUEUE) || chair ? 0 : sunk(deepAt(world, x, z), flags & FOOT ? 0 : f.v.length()) * (flags & FOOT ? 0.6 : 1)) - f.sink) * ease(5, dt)
+      f.sink += ((flags & (AIR | QUEUE) || chair ? 0 : (flags & FOOT ? sunk(wadeAt(world, x, z), 0) * 0.6 : sunk(deepAt(world, x, z), f.v.length()))) - f.sink) * ease(5, dt)
       // Everybody takes as long for it, so it is enough to know that they do.
       f.gear = clamp((f.gear || 0) + (flags & FOOT ? dt : -dt) / W.GEAR, 0, 1)
       f.still = mix(f.still ?? 1, flags & (AIR | QUEUE | TRICK) || pole > 0.3 ? 0 : 1 - smooth(0.2, 0.9, f.v.length()), ease(3, dt))
@@ -2027,7 +2033,7 @@ function showFriends(now, dt) {
     else if (f.v.lengthSq() > 1) {
       const heading = Math.atan2(f.v.x, f.v.z),
         slide = Math.atan2(Math.sin(yaw - heading), Math.cos(yaw - heading)),
-        deep = deepAt(world, x, z),
+        deep = (flags & FOOT ? wadeAt : deepAt)(world, x, z),
         off = { x, z, way: [f.v.x, f.v.z], stride, pole: flags & (LEFT | RIGHT) ? 0 : pole, ...pushing, slide, goofy: f.o.goofy, snow: { deep, firm: givesAt(x, z) } }
       if (flags & FOOT) {
         offSnow(f.trail)
@@ -2906,7 +2912,10 @@ function portrait({ x, z, yaw = 0 }) {
   // It stands in the part of the screen that the words leave free: to the left, or above them on a tall screen.
   const tall = cam.aspect < 1,
     [s, c] = [Math.sin(yaw), Math.cos(yaw)],
-    from = [x - s * 9 + c * 1.6, z - c * 9 - s * 1.6],
+    // From nearer by where a wall is in the way.
+    before = (v) => [x - s * v + c * v * 0.18, z - c * v - s * v * 0.18],
+    level = (v) => new THREE.Vector3(before(v)[0], world.height(...before(v)) + 1.6, before(v)[1]),
+    from = before(clamp(2 + 7 * world.sight(level(2), level(9)), 4, 9)),
     aside = tall ? 0 : 3.4,
     foot = world.height(x, z),
     was = hero.visible
@@ -3542,6 +3551,7 @@ const errands = await openErrands({
   seen: (x, z) => noticed(x, z) === 1,
   wait: later,
   signs: homes?.signs,
+  hosts: TEST ? [] : trek.hosts,
 })
 const pubs = pubsOf(area().id),
   inns = await bars(scene, world, pubs, breathe),

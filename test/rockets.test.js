@@ -1,5 +1,6 @@
-// The rocket skis: how they go, see `blastOff` in ski.js.
+// The rocket skis: how they go, see `blastOff` in ski.js, and that no mountain is without them. hideout.test.js looks at each place.
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { BLAST, blastOff, equip, newSkier, step } from '../public/ski.js'
 
@@ -66,4 +67,14 @@ test('over bumps they come back to the snow, and land on their feet', () => {
   ski(world, { rocket: true }, 12, { heard, each: (me) => (air += me.air / 120) })
   assert.ok(!heard.some(([what]) => what === 'crash'), JSON.stringify(heard.filter(([w]) => w === 'crash')))
   assert.ok(air < 10, `${air}`)
+})
+
+test('every mountain has one pair, in a small file of its own', async () => {
+  const TOP = new URL('../public/rockets/', import.meta.url),
+    { AREAS } = await import('../public/areas.js')
+  assert.deepEqual(readdirSync(TOP).sort(), AREAS.map((a) => `${a.id}.json`).sort())
+  for (const f of readdirSync(TOP)) {
+    const at = JSON.parse(readFileSync(new URL(f, TOP), 'utf8'))
+    assert.ok(at.length === 3 && at.every(Number.isFinite), f)
+  }
 })

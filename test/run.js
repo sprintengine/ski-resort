@@ -24,6 +24,7 @@ const TOP = fileURLToPath(new URL('../', import.meta.url)),
   // Those that load the ground of one place, and which places have something for them.
   EACH = {
     ...{ rides: lifts, arrivals: lifts, departures: lifts, groomers: lifts },
+    hideout: () => true,
     ...{ night: (a) => LIT[a.id], people: (a) => PEOPLE[a.id], pubs: (a) => PUBS[a.id], resort: (a) => small(a.id) },
     parks: (a) => existsSync(join(TOP, 'public', a.id, 'parks.json')),
   }
@@ -43,6 +44,7 @@ const COST = {
     ...{ departures: [3, 1.15], arrivals: [2, 0.16], groomers: [2, 0, 0, 0.09], pistes: [2, 0, 0, 0.075], past: [4, 0.03] },
     ...{ courses: [18], resort: [4, 0.15, 0.2], drops: [4], people: [5], parks: [8], pubs: [3], night: [5], land: [2], houses: [1.5] },
     ...{ whistler: [55], valleys: [42], ways: [50], shaders: [95], picker: [41], crowd: [22], explore: [12], photo: [10], davos: [10], cliffs: [9] },
+    hideout: [2],
     ...{ ski: [9], mayrhofen: [9], rocks: [9], along: [9], stanton: [7], syntax: [7], model: [7] },
   },
   OTHER = 1,

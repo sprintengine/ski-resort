@@ -11,6 +11,7 @@ const { area } = await import('../public/areas.js'),
   { enter: enterHidden, HIDDEN } = await import('../public/hidden.js'),
   { LANDMARKS, enter: enterMarks } = await import('../public/landmarks.js'),
   { enter: enterHerds } = await import('../public/wildlife.js'),
+  { PLACES: TINY } = await import('../public/tiny.js'),
   { build, LIFT } = await import('../public/world.js'),
   { approaches } = await import('./explore.js'),
   { spots } = await import('./spots.js')
@@ -69,6 +70,7 @@ const dots = lines.flatMap((l) => along(l, 12)),
     ...(await spots(id)).filter(([, , r]) => r !== 5), // without the walks through a wood
     ...read(`finds/${id}.json`).map((f) => [f.x, f.z]),
     ...(LANDMARKS[id] || []).map((m) => [m.x, m.z]),
+    ...(TINY[id] ? [TINY[id]] : []),
   ].map(([x, z]) => [x, z])
 // How many metres there have to be to each kind of thing.
 export const APART = [
@@ -108,9 +110,21 @@ function seen(x, z) {
   }
   return n / (from.length || 1)
 }
+// What is wrong with a place, as words, which say nothing about where it is.
+export async function faults([x, z]) {
+  await bring(x, z)
+  return [
+    !within(x, z) && 'it is at the edge of the map',
+    ...APART.map(([name, far, least]) => far(x, z) < least && `a ${name} is too near`),
+    APART[0][1](x, z) >= MOST && 'it is too far from every run',
+    !fits(x, z) && 'they do not stand well there',
+    (await ways(x, z)).length < 4 && 'nobody gets there',
+  ].filter(Boolean)
+}
 export const place = () => read(`rockets/${id}.json`)
 
-if (main) {
+// `node tools/rockets.js <id> --keep` only looks for a new place when the old one is no longer good.
+if (main && !(process.argv.includes('--keep') && existsSync(file(`rockets/${id}.json`)) && !(await faults(place())).length)) {
   if (id !== process.argv[2]) throw new Error(`public/areas.js has no area called ${process.argv[2]}`)
   let seed = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 11)
   const roll = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32

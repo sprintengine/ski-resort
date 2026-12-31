@@ -210,6 +210,7 @@ if (CELL !== 1) console.warn('The test slope needs an area whose cells are one m
 // The number of the ice lane is high enough for slush as well, but where there is ice there is none.
 export function apart(world) {
   const { slush, ice } = world
+  world.powder = () => 1 // whatever is not groomed here is there to try powder on
   world.slush = (x, z) => slush(x, z) * (1 - ice(x, z))
   return world
 }

@@ -155,8 +155,9 @@ export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, s
   if (!loops.lift) return
   const s = clamp(speed / 22, 0, 1),
     on = onSnow ? Math.sqrt(s) : 0,
-    turn = clamp(slip * 0.8 + side / 9 + edge * 0.35, 0, 1)
-  set('glide', on * piste * 0.55 * (1 - turn * 0.5) * (1 - 0.75 * Math.max(ice, slush)), 2500 + 6500 * s)
+    turn = clamp(slip * 0.8 + side / 9 + edge * 0.35, 0, 1),
+    firm = Math.max(piste, 0.6 * (1 - deep)) // settled snow beside a run sounds of both
+  set('glide', on * firm * 0.55 * (1 - turn * 0.5) * (1 - 0.75 * Math.max(ice, slush)), 2500 + 6500 * s)
   // Straight over ice the skis only rattle. Edges that find no hold on it scrape and chatter, loudly and high, and on a frozen run
   // every turn has a little of that.
   const scrapes = clamp(Math.max(lost * 4, turn), 0, 1)
@@ -166,12 +167,12 @@ export function hear({ hour, speed, onSnow, piste, deep = 1 - piste, rise = 0, s
   // Deep snow has no edge to scrape on.
   set(
     'carve',
-    on * (1 - 0.9 * deep) * turn * (0.25 + 0.75 * piste) * 0.8 * (1 - 0.85 * ice) * (1 - 0.6 * slush),
+    on * (1 - 0.9 * deep) * turn * (0.25 + 0.75 * firm) * 0.8 * (1 - 0.85 * ice) * (1 - 0.6 * slush),
     4000 + 9000 * s,
   )
   // It breathes with the skis as they ride up and down: a whump, a hush, and a whump again.
   const breath = clamp(1 - 0.9 * rise, 0.45, 1.9)
-  set('powder', on * Math.max(1 - piste, deep) * 0.8 * mix(1, breath, deep), mix(1200 + 2600 * s, (500 + 1400 * s) * breath, deep))
+  set('powder', on * Math.max(1 - firm, deep) * 0.8 * mix(1, breath, deep), mix(1200 + 2600 * s, (500 + 1400 * s) * breath, deep))
   set('wind', (0.06 + s * s * 0.4) * (1 + 0.2 * deep) + (onSnow || riding ? 0 : 0.08), 1200 + 5000 * s)
   set('lift', liftNear * 0.7)
   set('engine', machineNear ** 2 * 0.45, 160 + 900 * machineNear ** 2)

@@ -128,8 +128,9 @@ pad.screen({ on: () => glass.on, first: true, stops: () => [...document.querySel
 let off = null // takes the model away from the pad
 
 // The title comes first, and the rest is fetched while it is being read.
-let coming = null
-const fetchGlobe = () => (coming ||= import('./globe.js').then((m) => m.globe(stage, { near, left: leave })))
+let coming = null,
+  leaves = null // goes back from the globe to the title
+const fetchGlobe = () => (coming ||= import('./globe.js').then((m) => m.globe(stage, { near, left: leave, leave: () => leaves?.() })))
 const ahead = async () => {
   if (linked) near(linked.id, start())
   else {
@@ -158,7 +159,7 @@ async function choice() {
     stops: () => buttonsOf(stage)().filter((b) => b.offsetParent), // the places, the card and the way back come and go
     walk: true,
     begin: () => globe.begin(),
-    roam: (x, y) => globe.roam(x, y),
+    step: (dx, dy) => globe.step(dx, dy),
     look: (x, y, nearer) => globe.spin(-x, y, nearer),
     back: () => globe.back(),
   })
@@ -168,7 +169,19 @@ async function choice() {
   await fade(title)
   stage.inert = false
   stage.focus() // so that the next thing that the keyboard comes to is the first place, and Enter goes to the last one
-  const { id, from, explore, arrived, loaded } = await globe.picked
+  const picked = await Promise.race([globe.picked, new Promise((r) => (leaves = r))])
+  leaves = null
+  if (!picked) {
+    off()
+    globe.hide()
+    title.hidden = false
+    await next()
+    title.style.opacity = 1
+    title.inert = false
+    await fade(stage)
+    return null
+  }
+  const { id, from, explore, arrived, loaded } = picked
   choose(id, from, explore)
   onLoaded(loaded)
   await arrived
@@ -213,8 +226,9 @@ form.onsubmit = async (e) => {
   try {
     // Whoever follows a link to a spot begins there, also with a map that is still blank.
     if (linked) choose(linked.id, from, !named() && !mode.free())
-    const model = linked ? null : await choice(),
-      game = await import('./main.js')
+    const model = linked ? null : await choice()
+    if (!linked && !model) return turnOff(false)
+    const game = await import('./main.js')
     await game.ready
     await game.play({ name, together })
     // The first pictures of the game are the slowest, so they are drawn before anything gives way to them.
