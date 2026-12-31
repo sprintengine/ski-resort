@@ -115,11 +115,12 @@ export async function marked(id, folder, say = () => {}) {
   for (const r of about.lifts.length ? about.downs || [] : []) out.push({ name: r.name, points: r.points })
   const { guided } = await import('../test/guided.js')
   const { list, lifts, trains, boxes, pads, level } = rooms(about, maps, place.stops),
+    { houses } = unpackVillage(JSON.parse(zlib.inflateSync(opened.read('village.bin')))),
     runs = about.runs.map((r) => r.points),
     links = Object.values(about.ways?.links || {}).map((l) => Array.from({ length: l.length / 2 }, (_, i) => [l[2 * i], l[2 * i + 1]])),
     lines = [...runs, ...links, ...out.map((o) => o.points)],
     called = ({ ends }) => about.lifts.find((l) => [l.points[0], l.points.at(-1)].every(([x, , z]) => ends.some((e) => hypot(e.x - x, e.z - z) < 30)))?.name || '',
-    tops = lifts.filter(({ ends }) => ends[1].off && abs(ends[1].top - ends[0].top) > LEAST).map((l) => ({ from: l.ends[1].off.to, of: called(l) || l.kind })),
+    tops = lifts.filter(({ ends }) => ends[1].off && abs(ends[1].top - ends[0].top) > LEAST).map((l) => ({ from: l.ends[1].off.to, gaze: l.ends[1].off.gaze, of: called(l) || l.kind })),
     lost = tops.filter((t) => off(lines, ...t.from) > FAR)
   if (lost.length) {
     const { west, north } = about,
@@ -164,7 +165,7 @@ export async function marked(id, folder, say = () => {}) {
       },
       rock = stone({ height, normal, piste: () => 0 }, BLOTCHES, true),
       edge = [west + about.first * SIZE + 80, west + about.columns * SIZE - 80, north + 80, north + about.rows * SIZE - 80],
-      solid = [...boxes.filter((b) => b.stops), ...unpackVillage(JSON.parse(zlib.inflateSync(opened.read('village.bin')))).houses],
+      solid = [...boxes.filter((b) => b.stops), ...houses],
       halls = new Map(),
       built = (x, z) => (halls.get(floor(x / 64) * 1e5 + floor(z / 64)) || []).some((b) => apart(b, x, z) < 3),
       treed = (x, z) => at(x, z).trees.get(floor(x / 2) * 1e5 + floor(z / 2)) || 0,
@@ -208,7 +209,7 @@ export async function marked(id, folder, say = () => {}) {
     }
     for (const l of lifts) put(l.ends[0].x, l.ends[0].z, { lift: l })
     for (const s of trains.stations) put(s.x, s.z, { station: s })
-    for (const { from, of } of lost) {
+    for (const { from, gaze, of } of lost) {
       Object.assign(net, { x: from[0] - ROUND - 40, z: from[1] - ROUND - 40 })
       net.y.fill(0)
       if (out.some((o) => hypot(o.points[0][0] - from[0], o.points[0][1] - from[1]) < 90)) continue
@@ -250,15 +251,15 @@ export async function marked(id, folder, say = () => {}) {
         continue
       }
       const { run, lift, station } = way.found
-      out.push({ name: run ? run.name || run.number : lift ? called(lift) : station.name, kind: run ? undefined : lift?.kind || 'rail', of, points: line })
+      out.push({ name: run ? run.name || run.number : lift ? called(lift) : station.name, kind: run ? undefined : lift?.kind || 'rail', of, gaze, points: line })
     }
-    for (const o of out) if (o.of) o.sign = signed(o, height, list)
+    for (const o of out) if (o.of) o.sign = signed(o, height, list, houses, lifts.flatMap((l) => l.ends))
   }
   for (const o of out) if (!o.of) {
     const near = new Set()
     for (const [x, z] of o.points.slice(0, 8)) for (const a of [-60, 0, 60]) for (const b of [-60, 0, 60]) near.add(`${floor((x + a - about.west) / SIZE)}_${floor((z + b - about.north) / SIZE)}`)
     const at = await chunks(opened, (c) => c.height, near)
-    o.sign = signed(o, (x, z) => level(x, z, at(x, z)(x, z)), list)
+    o.sign = signed(o, (x, z) => level(x, z, at(x, z)(x, z)), list, houses, lifts.flatMap((l) => l.ends))
   }
   return {
     dir,
@@ -272,32 +273,52 @@ export async function marked(id, folder, say = () => {}) {
     })),
   }
 }
-// A place for the board beside the first metres of the way, where it can be read from the top.
-function signed({ points: q }, height, rooms) {
+// A place for the board where it can be read from the top: beside the first metres of the way, or in front of whoever gets off there if the way goes off behind
+// something. `way` is where its arrow points, as in public/boards.js.
+function signed({ points: q, gaze = 0 }, height, rooms, houses, ends) {
   let best = null,
     least = Infinity
-  const at = (d) => {
-    let i = 0
-    while (i < q.length - 2 && d > hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1])) d -= hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i++][1])
-    const l = hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) || 1
-    return [q[i][0] + ((q[i + 1][0] - q[i][0]) * d) / l, q[i][1] + ((q[i + 1][1] - q[i][1]) * d) / l]
+  const [x0, z0] = q[0],
+    eye = height(x0, z0) + 2,
+    at = (d) => {
+      let i = 0
+      while (i < q.length - 2 && d > hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1])) d -= hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i++][1])
+      const l = hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) || 1
+      return [q[i][0] + ((q[i + 1][0] - q[i][0]) * d) / l, q[i][1] + ((q[i + 1][1] - q[i][1]) * d) / l]
+    }
+  const attempt = (x, z, cost, way) => {
+    const a = atan2(x - x0, z - z0), // whoever stands at the top looks straight at it
+      sides = [-2.6, 0, 2.6].map((u) => [x + cos(a) * u, z - sin(a) * u]),
+      y = sides.map((p) => height(...p)),
+      leans = max(...y) - min(...y)
+    if (cost + 8 * leans >= least || leans > 2.4 || abs(y[1] + 2 - eye) > 12) return
+    if (rooms.some((r) => (r.under === undefined || r.under < y[1] + 6) && sides.some((p) => apart(r, ...p) < 2)) || houses.some((h) => sides.some((p) => apart(h, ...p) < 2))) return
+    // Nothing may stand between, and nor may the snow.
+    for (const k of [0.2, 0.4, 0.6, 0.8, 1]) {
+      const [u, v] = [x0 + (x - x0) * k, z0 + (z - z0) * k]
+      if (houses.some((h) => apart(h, u, v) < 1) || ends.some((e) => hypot(e.x - u, e.z - v) < 9)) return
+      if (k < 1 && height(u, v) > eye + (y[1] + 2 - eye) * k) return
+    }
+    least = cost + 8 * leans
+    best = { x: tidy(x), y: tidy(y[1]), z: tidy(z), a: tidy(a, 3), way: way(a) }
   }
   for (let d = 14; d <= 70; d += 4)
     for (const o of [6, 7.5, 9, 12])
       for (const side of [-1, 1]) {
         const [px, pz] = at(d),
           [nx, nz] = at(d + 12),
-          a = atan2(px - q[0][0], pz - q[0][1]), // whoever stands at the top looks straight at it
-          b = atan2(nx - px, nz - pz),
-          [x, z] = [px + cos(b) * o * side, pz - sin(b) * o * side],
-          ends = [-2.6, 0, 2.6].map((u) => [x + cos(a) * u, z - sin(a) * u]),
-          y = ends.map((p) => height(...p)),
-          cost = abs(d - 26) + o * 2 + 8 * (max(...y) - min(...y))
-        if (cost >= least || max(...y) - min(...y) > 2.4) continue
-        if (rooms.some((r) => (r.under === undefined || r.under < y[1] + 6) && ends.some((p) => apart(r, ...p) < 2))) continue
-        least = cost
-        best = { x: tidy(x), y: tidy(y[1]), z: tidy(z), a: tidy(a, 3) }
+          b = atan2(nx - px, nz - pz)
+        attempt(px + cos(b) * o * side, pz - sin(b) * o * side, abs(d - 26) + o * 2, () => 0)
       }
+  if (best) return best
+  const [gx, gz] = at(50)
+  for (let t = -1.2; t <= 1.2; t += 0.1)
+    for (let d = 12; d <= 34; d += 3)
+      attempt(x0 + sin(gaze + t) * d, z0 + cos(gaze + t) * d, 20 * abs(t) + abs(d - 18), (a) => {
+        const turn = atan2(gx - x0, gz - z0) - a,
+          left = atan2(sin(turn), cos(turn))
+        return left > 0.45 ? -1 : left < -0.45 ? 1 : 0
+      })
   return best || undefined
 }
 

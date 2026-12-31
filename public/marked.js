@@ -25,4 +25,4 @@ export function flags({ points: q }) {
 }
 // The signposts, in the shape of those of the village. `down` is what is on one that leads to nothing with a name.
 export const signs = (marked, down) =>
-  marked.filter((m) => m.sign).map(({ name, long, kind, sign }) => ({ ...sign, rows: [{ name: name || down, colour: 'marked', way: 0, kind, long: Math.round(long / 10) * 10 }] }))
+  marked.filter((m) => m.sign).map(({ name, long, kind, sign: { way, ...at } }) => ({ ...at, rows: [{ name: name || down, colour: 'marked', way, kind, long: Math.round(long / 10) * 10 }] }))
