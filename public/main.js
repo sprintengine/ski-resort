@@ -736,20 +736,21 @@ function moveCrowd(sec, taken) {
       d = (o.d = hypot(p.x - eye.x, p.z - eye.z))
     if (o.shaken > 0) o.shaken -= sees.dt / 0.9
     if (d < 60) {
-      // Some of them go round you, and the others do not care.
-      if (o.who.shove < 0.8) swerve(o, p, players, sees.dt, line)
       nearby.push(o)
-    } else o.aside = 0
+    }
     if (d < reach) follows(o, p, snowTime, d < 25, d)
     else if (o.trail.last) o.trail = newTrail()
-    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw, here: true }))
+    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z) + p.lift, n: world.normal(p.x, p.z), yaw: p.yaw, here: true }))
   }
+  for (const o of race.watchers()) show(Object.assign(o, { y: world.height(o.x, o.z), n: UPRIGHT }))
   // Those who are on their way to a queue, or have come up with a lift. They take no part in a collision, but they make way, and a snowball
   // finds them as it does the others.
-  const all = nearby.slice()
+  // Racers go round each other by themselves, see field.js.
+  const all = nearby.filter((o) => !o.who)
   const passes = (o) => {
     const { p } = o,
       d = hypot(p.x - eye.x, p.z - eye.z)
+    if (race.closed(p.x, p.z)) return
     if (d < 60) {
       swerve(o, p, players, sees.dt, line)
       all.push(o)
@@ -1749,6 +1750,7 @@ const join = (name) =>
         e: (e) => {
           const { 1: what } = e
           if (what === 'race') race.heard(e)
+          if (what === 'pack') race.pack(e)
           else if (what === 'hit') clash.hit(e)
           else if (what === 'down') clash.down(e)
           else if (what === 'throw') balls.thrown(e)
@@ -3354,6 +3356,7 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
           return RACER + i
         },
         over: overhead,
+        looks: LOOKS,
       }),
   ),
   feat = feats(traps, stage, { records: book, cheer: news.cheer, onJump: score.onJump, onTrick: score.onTrick }),

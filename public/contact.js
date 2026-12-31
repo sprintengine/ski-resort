@@ -10,18 +10,18 @@ const BOUNCE = 0.25, // how much of it throws them apart again
 // `a` and `b` are { x, z, vx, vz } at the beginning of `dt` seconds, and both weigh the same. Nothing comes back when they do not touch on
 // the way. Otherwise `close` is how fast they came together, `a` and `b` are how much their speeds change, `n` is the way from a to b
 // at the moment that they first touch, and `deep` is how far they are inside each other at the end of it.
-export function meet(a, b, dt) {
+export function meet(a, b, dt, reach = REACH) {
   const px = b.x - a.x,
     pz = b.z - a.z,
     ux = b.vx - a.vx,
     uz = b.vz - a.vz,
     uu = ux * ux + uz * uz,
     pu = px * ux + pz * uz,
-    out = px * px + pz * pz - REACH * REACH,
+    out = px * px + pz * pz - reach * reach,
     // Where they are closest at the end of the frame could be past each other, so the way is what counts and not the end of it.
     t = uu ? Math.max(0, Math.min(dt, -pu / uu)) : 0
   // Asked this way round, a place that is not a number touches nobody, or it would spread to whoever is close by.
-  if (!(Math.hypot(px + ux * t, pz + uz * t) <= REACH)) return null
+  if (!(Math.hypot(px + ux * t, pz + uz * t) <= reach)) return null
   const root = pu * pu - uu * out,
     first = out > 0 && uu && root > 0 ? Math.max(0, (-pu - Math.sqrt(root)) / uu) : 0
   let nx = px + ux * first,
@@ -34,7 +34,7 @@ export function meet(a, b, dt) {
     ;[nx, nz] = uu ? [-ux / u, -uz / u] : [1, 0]
   }
   const close = Math.max(0, -(ux * nx + uz * nz)),
-    deep = Math.max(0, REACH - Math.hypot(px + ux * dt, pz + uz * dt))
+    deep = Math.max(0, reach - Math.hypot(px + ux * dt, pz + uz * dt))
   if (!close) return { close, deep, n: [nx, nz], a: [0, 0], b: [0, 0] }
   const j = ((1 + BOUNCE) * close) / 2,
     sx = (ux + nx * close) * RUB,
@@ -64,6 +64,14 @@ export function queued(send) {
       send(all.shift().m)
     },
   }
+}
+// In a race people ski shoulder to shoulder. They lean on each other there and slide apart, without a bounce, and it takes a real crash to knock
+// anybody over.
+export const RACE = {
+  reach: 0.72, // metres between their middles when they touch
+  fall: 7.5, // metres a second that they come together with
+  press: 0.6, // how much of that they take out of each other
+  apart: [0.2, 0.03], // how much of what they are inside each other goes in a step, and how many metres of it at most
 }
 export const judge = (close) => (close > FALL ? 'fall' : close > STAGGER ? 'stagger' : 'brush')
 

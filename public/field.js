@@ -1,15 +1,15 @@
-// The crowd of a race from the top to the bottom: the way that it goes, and where each of the racers is at every moment. All of it follows
-// from one number, the seed, so that everybody who races together sees the same racers in the same places and nothing has to be sent. That
-// only works while every machine comes to exactly the same result. What decides a race may therefore add, multiply, divide and take roots, and
-// never use a sine or a power, which browsers work out a little differently. Nothing here draws, so it can be tested by itself.
-import { chance, fallen, past } from './crowd.js'
+// The crowd of a race from the top to the bottom: the way that it goes, and the racers on it. Each of them is a skier like you. What they do with their
+// skis goes through `step` in ski.js, sixty times a second, so nobody turns, brakes or speeds up in a way that you could not. What they know is where
+// to ski and how fast they can be there, which they have learned by skiing the race over and over, see tools/practise.js. Nothing here draws, so it
+// can be tested by itself.
+import { RACE } from './contact.js'
+import { fallen, past } from './crowd.js'
+import { calm, newSkier, step as ski, TURNS } from './ski.js'
 import { hypot } from './sums.js'
 
 const D = 2, // metres between two points of the way
-  DT = 1 / 20, // seconds in one step, of which
-  KEPT = 4, // so many go by from one entry to the next
-  EVERY = DT * KEPT,
-  LONGEST = 20 * 60, // seconds that a race can last
+  DT = 1 / 60, // seconds in one step, and
+  THINKS = 3, // after so many of them they decide what to do next
   G = 9.81,
   IN = 0.6 // metres that everybody keeps from the edge of the run
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
@@ -115,19 +115,97 @@ export function grid(lane, n) {
   return { s: Math.max(0.5, lane.start - 1.5 - row * ROWS), w: clamp((side - (many % 2 ? 0 : 0.5)) * ACROSS, -room, room) }
 }
 
+/* ---------- what they have learned ---------- */
+// For every KNOT metres of the way, how far to the left to be, from -1 to 1 of the room that there is, and how many times as fast as `HOLDS` alone would
+// let them they can be there. It is kept as two letters for each, in public/lines/<area>.js.
+export const KNOT = 25
+const HOLDS = 9, // metres a second every second that a bend may push, before anybody has learned better
+  BRAKES = 4.5, // and how much they count on their brakes for
+  [SLOW, QUICK] = [0.3, 2.2],
+  TOP = 60 // metres a second. Nobody gets there
+const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+export const packed = (plan) => plan.map(([w, k]) => A[Math.round(((clamp(w, -1, 1) + 1) / 2) * 62)] + A[Math.round((clamp((k - SLOW) / (QUICK - SLOW), 0, 1)) * 63)]).join('')
+export const learned = (text) => Array.from({ length: text.length / 2 }, (_, i) => [(A.indexOf(text[2 * i]) / 62) * 2 - 1, SLOW + (A.indexOf(text[2 * i + 1]) / 63) * (QUICK - SLOW)])
+export const unlearned = (lane) => Array.from({ length: Math.ceil(lane.long / KNOT) + 1 }, () => [0, 1])
+// How it is skied: for each point of the way how far to the left, and how fast at most, with the brakes in mind.
+export function drill(lane, plan) {
+  const w = new Float32Array(lane.n),
+    v = new Float32Array(lane.n)
+  for (let i = 0; i < lane.n; i++) {
+    const f = Math.min((i * D) / KNOT, plan.length - 1.001),
+      k = f | 0,
+      t = smooth(0, 1, f - k)
+    w[i] = mix(plan[k][0], plan[k + 1][0], t) * lane.room[i]
+    v[i] = Math.min(TOP, mix(plan[k][1], plan[k + 1][1], t) * Math.sqrt(HOLDS / Math.max(lane.bend[i], 1e-3)))
+  }
+  for (let i = lane.n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] * v[i + 1] + 2 * BRAKES * D))
+  return { w, v }
+}
+
+/* ---------- skiing it ---------- */
+const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)),
+  KIND = ['ski', 'board', 'sledge']
+// How somebody steers, from where they are, where they want to be and how fast. `HANDS` is how, and tools/practise.js can try others.
+export const HANDS = {
+  ski: { near: 5, far: 0.62, turn: 3.4, calm: 0.12, most: 1, whip: 0.62, over: 1, nerve: 1 },
+  board: { near: 5.5, far: 0.96, turn: 4.5, calm: 1.5, most: 0.59, whip: 9, over: 0.75, nerve: 2.4 },
+  sledge: { near: 7.5, far: 1.4, turn: 1.64, calm: 0.62, most: 0.97, whip: 9, over: 1, nerve: 0.55 },
+}
+const to = {}
+// `a` is { me, s, w }, `aims` how far to the left they want to be, `most` how fast. The answer is what a player would press.
+export function steer(lane, a, aims, most, input, hands = HANDS[a.me.kind || 'ski']) {
+  const { me } = a,
+    v = hypot(me.v.x, me.v.z),
+    far = hands.near + hands.far * v
+  spot(lane, a.s + far, aims, to)
+  const goes = v > 1.5 ? Math.atan2(me.v.x, me.v.z) : me.yaw,
+    off = wrap(Math.atan2(to.x - me.p.x, to.z - me.p.z) - goes),
+    turn = clamp(off * hands.turn - me.spin * hands.calm, -hands.most, hands.most),
+    fast = v - most * hands.nerve
+  input.turn = Math.abs(turn) < 0.04 ? 0 : turn
+  // The brake in a turn whips the skis round, see TURNS in ski.js. A board has none, and goes right across the hill for it, so there it is only for when
+  // turning alone does not slow it down enough.
+  input.back = v > 3 && (me.kind === 'board' ? fast > hands.over && Math.abs(off) < 0.3 : fast > hands.over || (Math.abs(off) > hands.whip && v > 7))
+  input.forward = !input.back && fast < 0
+  input.sprint = input.forward && v < 11
+  return input
+}
+export const newInput = () => ({ turn: 0, forward: false, back: false, tuck: false, sprint: false, grab: false, shape: false, quick: '' })
+// Puts somebody on the way, who stands or has `speed`.
+export function put(lane, world, a, s, w, speed = 0) {
+  const p = spot(lane, s, w, {}),
+    { me } = a
+  me.p.set(p.x, world.height(p.x, p.z), p.z)
+  me.v.set(p.ux * speed, 0, p.uz * speed)
+  me.yaw = Math.atan2(p.ux, p.uz)
+  me.air = false
+  Object.assign(calm(me), { airTime: 0, halt: 0, flick: 0, sharp: 0, spin: 0, edge: 0, slide: 0, lost: 0, strain: 0, bare: 0, below: 0, ground: null })
+  Object.assign(a, { s, w })
+}
+
 /* ---------- the race ---------- */
-// `who` are the racers, see rivals.js, in the order in which they stand at the start. Each has
-//   pace    how fast they dare to go at most, in metres a second     push    how fast they get where it is flat
-//   grip    how hard they hold a bend, in metres a second, each second     wind    what the air holds back
-//   falls   how often they fall by themselves in ten kilometres      shove   from 0 to 1: 1 goes through people, and 0 round them
-//   swing   how wide their turns are, in metres                       wakes   seconds until they have noticed that it has begun
-export function field(lane, who, seed) {
+// How good they are at each level: how close the best and the worst of them come to what they have learned, and how fast they dare to go at most, in
+// metres a second. Easy is for somebody who has just learned to turn, and nobody wins Hard with a run that has a fall in it.
+export const LEVELS = {
+  blue: { nerve: [0.6, 0.74], top: [11, 15.5], falls: 1.2 },
+  red: { nerve: [0.74, 0.92], top: [15.5, 23], falls: 1 },
+  black: { nerve: [0.84, 0.975], top: [22, 38], falls: 0.6 },
+}
+const OVER = 150000, // from this number on it is a time and not a place, see `says`
+  FAR = 30, // metres that nobody drifts, so they are put there
+  NEAR = 1.5 // metres to the side that they leave when they go past somebody
+// `who` are the racers, see rivals.js, in the order in which they stand at the start. `live` is what they need of the rest:
+//   world     the ground, as `step` in ski.js wants it         plan      what they have learned here, see `learned`
+//   others()  the players in it, as { p, v }                    met(o, dx, dz)   tells one of those that a racer has touched them
+export function field(lane, who, seed, level = 'red', { world, plan = null, others = () => [], met = () => {} } = {}) {
   const n = who.length,
-    most = Math.ceil(LONGEST / EVERY),
-    S = new Float32Array(n * most),
-    W = new Float32Array(n * most)
+    L = LEVELS[level],
+    { w: line, v: fast } = drill(lane, plan || unlearned(lane)),
+    // Nobody takes the rails of a snow park in a race.
+    ground = Object.create(world, { parks: { value: undefined } })
   let state = Math.floor(seed) >>> 0 || 1,
-    step = 0
+    step = 0,
+    home = 0 // how many are behind the finish
   // Mulberry32: the same numbers everywhere.
   const roll = () => {
     state = (state + 0x6d2b79f5) >>> 0
@@ -140,227 +218,291 @@ export function field(lane, who, seed) {
   const all = who.map((o, i) => {
     const { s, w } = grid(lane, i),
       // Nobody has the same day twice, or the same one would always win.
-      day = 0.94 + 0.12 * (roll() + roll()) * 0.5,
-      limit = new Float32Array(lane.n)
-    for (let k = 0; k < lane.n; k++) limit[k] = Math.min(o.pace * day, Math.sqrt((o.grip * day) / Math.max(lane.bend[k], 1e-4)))
-    // They brake before a bend, and not in it.
-    for (let k = lane.n - 2; k >= 0; k--) limit[k] = Math.min(limit[k], Math.sqrt(limit[k + 1] * limit[k + 1] + 2 * 3.2 * D))
-    return { ...{ i, o, limit, s, w, v: 0, vw: 0, home: w, turns: 0, down: 0, rises: 0, wakes: o.wakes * (0.6 + 0.8 * roll()), stop: 0, falls: [], done: null } }
+      skill = clamp(o.skill + 0.16 * (roll() + roll() - 1), 0, 1),
+      kind = KIND[o.kind || 0],
+      a = {
+        ...{ i, o, me: newSkier(0, 0, world, kind), input: newInput(), s, w, v: 0, done: null, stop: 0, parked: false },
+        ...{ nerve: mix(...L.nerve, skill), top: mix(...L.top, skill), likes: (roll() * 2 - 1) * 0.75, skill, sways: roll() * 6 },
+        ...{ aims: w, down: 0, lies: 0, slips: 0, errs: 0, lost: 0, stuck: 0, pull: 0, goes: 0, wakes: o.wakes * (0.6 + 0.8 * roll()), fix: 0 },
+        was: { x: 0, y: 0, z: 0, yaw: 0, pull: 0 },
+      }
+    if (kind === 'ski') a.me.feel = TURNS
+    put(lane, world, a, s, w)
+    a.goes = a.me.yaw
+    keep(a)
+    return a
   })
   const order = all.slice()
-  let home = 0 // how many are behind the finish
-  function tumble(a, t) {
-    a.down = 3.4 + 2.4 * roll()
-    a.falls.push([t, a.down])
+  function keep(a) {
+    const { p, yaw } = a.me
+    Object.assign(a.was, { x: p.x, y: p.y - world.height(p.x, p.z), z: p.z, yaw, pull: a.pull, s: a.s })
+  }
+  function fall(a, t, long = 2.6 + 1.8 * roll()) {
+    if (a.down) return
+    a.down = long
+    a.lies = 0
+    a.slips = 0
+    a.me.air = false
+  }
+  // Whoever is slower and in front, and where to go round them.
+  function traffic(a, k, people, aims, room) {
+    let limit = TOP
+    const see = (s, w, v) => {
+      const far = s - a.s,
+        soon = 5 + Math.max(0, a.v - v) * 2
+      if (far <= 0.2 || far > soon || Math.abs(w - a.w) > NEAR + 0.4) return
+      // Somebody just as fast is no hindrance until they are very close.
+      if (v > a.v + 0.5 && far > 3) return
+      const [left, right] = [w + NEAR, w - NEAR],
+        fits = [left < room, right > -room],
+        goes = a.w >= w ? (fits[0] ? left : fits[1] ? right : null) : fits[1] ? right : fits[0] ? left : null
+      if (goes !== null && Math.abs(aims - w) < NEAR) aims = goes
+      if (goes === null || (far < 2.6 && Math.abs(w - a.w) < RACE.reach)) limit = Math.min(limit, v + Math.max(0, far - 1.6) * mix(0.8, 3, a.o.shove))
+    }
+    for (let j = k - 1; j >= 0 && order[j].s - a.s < 60; j--) if (order[j].done === null || a.done !== null) see(order[j].s, order[j].w, order[j].down ? 0 : order[j].v)
+    for (const q of people) see(q.s, q.w, q.v)
+    return [aims, limit]
+  }
+  function think(a, k, people) {
+    const i = clamp((a.s / D) | 0, 0, lane.n - 1),
+      room = lane.room[i],
+      ahead = Math.min(lane.n - 1, i + ((4 + a.v * 0.6) / D) | 0)
+    let most = Math.min(fast[i], fast[ahead] + 2) * a.nerve,
+      // At first there are too many of them for one line, so they ski side by side. Later on the good ones come back to what they have learned.
+      aims = line[ahead] + a.likes * room * (1 - smooth(250, 900, a.s) * mix(0.35, 0.85, a.skill))
+    // Whoever is faster than they like turns from side to side, as people do, and only brakes before a bend.
+    const eager = a.v - a.top
+    if (eager > -1.5 && a.done === null) aims += Math.sin(a.s / (5 + a.v * 0.55) + a.sways) * Math.min(3.2, room * 0.45) * smooth(-1.5, 2, eager)
+    if (a.errs > 0) aims += (a.i % 2 ? 1 : -1) * 2.4 // a turn that went wrong
+    if (a.done !== null) {
+      aims = a.likes
+      most = Math.min(most, Math.sqrt(Math.max(0, 2 * 3 * (a.stop - a.s))))
+    }
+    aims = clamp(aims, -room, room)
+    const [round, limit] = traffic(a, k, people, aims, room)
+    // They make up their minds quickly, but do not jump from one side to the other.
+    a.aims += clamp(clamp(round, -room, room) - a.aims, -0.45, 0.45)
+    most = Math.min(most, limit)
+    steer(lane, a, a.aims, most, a.input)
+    if (a.v > a.top) a.input.forward = a.input.sprint = false
+    if (a.v > a.top + 4 && lane.fall[i] > 0.1) a.input.back = true
+  }
+  function move(a, k, t, people) {
+    const { me } = a
+    if (a.down) {
+      // They slide on the way that they were going, and slower all the time.
+      a.lies += DT
+      const v = hypot(me.v.x, me.v.z),
+        left = Math.max(0, v - 8 * DT) / (v || 1)
+      me.v.set(me.v.x * left, 0, me.v.z * left)
+      me.p.x += me.v.x * DT
+      me.p.z += me.v.z * DT
+      me.p.y = world.height(me.p.x, me.p.z)
+      // Not into the trees.
+      const at = along(lane, me.p.x, me.p.z, a.s),
+        edge = lane.room[clamp((at.s / D) | 0, 0, lane.n - 1)] + 0.5
+      if (Math.abs(at.w) > edge && at.off < 40) {
+        const p = spot(lane, at.s, clamp(at.w, -edge, edge), to)
+        me.p.x += clamp(p.x - me.p.x, -0.1, 0.1)
+        me.p.z += clamp(p.z - me.p.z, -0.1, 0.1)
+      }
+      a.pull = 0
+      if (a.lies >= a.down) {
+        a.down = 0
+        put(lane, world, a, a.s, clamp(a.w, -lane.room[(a.s / D) | 0], lane.room[(a.s / D) | 0]))
+        a.aims = a.w
+        keep(a)
+      }
+    } else {
+      if ((step + a.i) % THINKS === 0) think(a, k, people)
+      ski(me, a.input, ground, DT, (what, how, cause) => what === 'crash' && ((a.why = cause), fall(a, t, cause === 'drop' ? 5 : undefined)))
+      const v = hypot(me.v.x, me.v.z),
+        goes = v > 1 ? Math.atan2(me.v.x, me.v.z) : me.yaw,
+        round = wrap(goes - a.goes) / DT
+      a.goes = goes
+      a.pull += (clamp(Math.atan((v * round) / G) * 1.25, -0.95, 0.95) - a.pull) * 0.12
+    }
+    const at = along(lane, me.p.x, me.p.z, a.s),
+      room = lane.room[clamp((at.s / D) | 0, 0, lane.n - 1)]
+    a.s = at.s
+    a.w = at.w
+    a.v = hypot(me.v.x, me.v.z)
+    if (a.done === null && a.s >= lane.finish) {
+      a.done = a.told ?? t + DT - (a.s - lane.finish) / Math.max(1, a.v)
+      // They stop one behind the other, on both sides of the run, so that nobody stands in the way.
+      a.stop = Math.min(lane.long - 3, lane.finish + 16 + (Math.floor(home / 2) % 10) * 2.6 + 2 * roll())
+      a.likes = (home++ % 2 ? 1 : -1) * Math.max(1, lane.room[Math.min(lane.n - 1, (a.stop / D) | 0)] - 0.4 - 1.5 * roll())
+      a.errs = 0
+    }
+    if (a.done !== null && !a.down && (a.v < 1.2 || a.s > lane.long - 4)) {
+      a.parked = true
+      me.v.set(0, 0, 0)
+      a.v = a.pull = 0
+      return
+    }
+    if (a.down || a.done !== null) return
+    // Whoever has lost the way, or gets nowhere, goes on from it, as you do.
+    a.lost = at.off > room + 14 ? a.lost + DT : 0
+    a.stuck = a.v < 0.8 && t > a.wakes + 3 ? a.stuck + DT : 0
+    if (a.lost > 3 || a.stuck > 4) {
+      put(lane, world, a, a.s, 0, 3)
+      a.lost = a.stuck = a.aims = 0
+      keep(a)
+    }
+    // Everybody makes mistakes. A turn goes wrong, and now and then that ends in the snow.
+    if ((a.errs -= DT) < -1 && a.v > 7 && a.s > lane.start + 80 && roll() < (a.o.falls * L.falls * a.v * DT) / 2500) {
+      a.errs = 0.7
+      if (roll() < 0.12) ((a.why = 'slip'), fall(a, t))
+    }
+  }
+  // Two who touch lean on each other and slide apart. Neither of them shakes, and it takes a real crash to knock one over.
+  function touch(a, b, t) {
+    const [p, q] = [a.me.p, b.me.p],
+      dx = q.x - p.x,
+      dz = q.z - p.z,
+      d = hypot(dx, dz)
+    if (d >= RACE.reach || a.down || b.down) return
+    const [nx, nz] = d > 0.01 ? [dx / d, dz / d] : [1, 0],
+      close = (a.me.v.x - b.me.v.x) * nx + (a.me.v.z - b.me.v.z) * nz,
+      part = (b.o.shove + 0.4) / (a.o.shove + b.o.shove + 0.8), // how much of it `a` feels
+      apart = Math.min((RACE.reach - d) * RACE.apart[0], RACE.apart[1]),
+      press = Math.max(0, close) * RACE.press
+    p.x -= nx * apart * part
+    p.z -= nz * apart * part
+    q.x += nx * apart * (1 - part)
+    q.z += nz * apart * (1 - part)
+    a.me.v.x -= nx * press * part
+    a.me.v.z -= nz * press * part
+    b.me.v.x += nx * press * (1 - part)
+    b.me.v.z += nz * press * (1 - part)
+    if (close > RACE.fall && t > 8) fall(roll() < part ? a : b, t)
   }
   function next() {
     const t = step * DT
-    if (step % KEPT === 0) {
-      const at = (step / KEPT) * n
-      for (const a of all) {
-        S[at + a.i] = a.s
-        W[at + a.i] = a.w
-      }
-    }
-    // The first one comes first. They hardly change places from one step to the next.
+    // The fine ground may have come since they were put there.
+    if (!step) for (const { me } of all) me.p.y = world.height(me.p.x, me.p.z)
     for (let i = 1; i < n; i++) {
       const a = order[i]
       let j = i
       for (; j && order[j - 1].s < a.s; j--) order[j] = order[j - 1]
       order[j] = a
     }
-    for (let k = 0; k < n; k++) {
-      const a = order[k],
-        { o } = a,
-        i = Math.min(lane.n - 1, (a.s / D) | 0),
-        room = lane.room[i]
-      if (t < a.wakes) continue
-      if (a.down > 0) {
-        a.down -= DT
-        a.v = Math.max(0, a.v - 9 * DT)
-        a.s += a.v * DT
-        continue
-      }
-      // The snow, the air and the slope, and on flat ground their own legs.
-      const g = lane.fall[i],
-        push = a.v < o.push ? 4.2 * (1 - (a.v * a.v) / (o.push * o.push)) : 0
-      let pull = (G * g) / Math.sqrt(1 + g * g) - 0.34 - o.wind * a.v * a.v + push
-      let limit = a.limit[i]
-      if (a.done !== null) limit = Math.min(limit, Math.sqrt(Math.max(0, 2 * 3 * (a.stop - a.s))))
-      // Somebody slower is in front: round them where there is room, and behind them where there is none.
-      let to = a.done !== null ? a.home : clamp(a.home, -room, room)
-      for (let j = k - 1; j >= 0; j--) {
-        const b = order[j],
-          far = b.s - a.s
-        if (far > 4 + Math.max(0, a.v - b.v) * 2.2) {
-          if (far > 45) break
-          continue
-        }
-        const side = b.w - a.w,
-          apart = side < 0 ? -side : side
-        if (apart > 1.7) continue
-        const [left, right] = [b.w + 2, b.w - 2],
-          fits = [left < room, right > -room],
-          goes = a.w >= b.w ? (fits[0] ? left : fits[1] ? right : null) : fits[1] ? right : fits[0] ? left : null
-        if (goes !== null) to = goes
-        if ((goes === null || far < 2.2) && o.shove < 0.8) limit = Math.min(limit, b.v + Math.max(0, far - 1.2) * 1.2)
-        break
-      }
-      if (a.v > limit) pull = Math.min(pull, -Math.min(8, (a.v - limit) * 4))
-      a.v = Math.max(0, a.v + pull * DT)
-      a.s += a.v * DT
-      const fastest = Math.min(3.4, 0.5 + 0.2 * a.v),
-        want = clamp((to - a.w) * 1.1, -fastest, fastest)
-      a.vw += (want - a.vw) * 3 * DT
-      a.w = clamp(a.w + a.vw * DT, -room, room)
-      // Every now and then they like another part of the run better.
-      if ((a.turns -= a.v * DT) < 0 && a.done === null) {
-        a.turns = 60 + 160 * roll()
-        a.home = (roll() * 2 - 1) * 0.8 * room
-      }
-      if (a.done === null && a.s >= lane.finish) {
-        a.done = t + DT - (a.s - lane.finish) / Math.max(1, a.v)
-        // They stop one behind the other, on both sides of the run, so that nobody stands in the way.
-        a.stop = Math.min(lane.long - 2, lane.finish + 14 + (Math.floor(home / 2) % 10) * 2.6 + 2 * roll())
-        a.home = (home++ % 2 ? 1 : -1) * Math.max(1, lane.room[Math.min(lane.n - 1, (a.stop / D) | 0)] - 0.4 - 1.5 * roll())
-      }
-      if (a.done === null && a.v > 6 && a.s > lane.start + 80 && roll() < (o.falls * a.v * DT) / 10000) tumble(a, t)
+    const people = others()
+    for (const q of people) {
+      const at = along(lane, q.p.x, q.p.z, q.s ?? null)
+      q.s = at.s
+      q.w = at.w
+      q.v = hypot(q.vx, q.vz)
     }
-    // Two who touch push each other apart, and when they are fast it can take one of them off their feet.
-    for (let k = 1; k < n; k++)
-      for (let j = k - 1; j >= 0; j--) {
-        const [a, b] = [order[k], order[j]],
-          far = b.s - a.s
-        if (far > 1.5) break
-        const side = a.w - b.w,
-          apart = side < 0 ? -side : side
-        if (apart > 0.95 || a.down > 0 || b.down > 0) continue
-        const way = side < 0 ? -1 : 1,
-          part = (a.o.shove + 0.3) / (a.o.shove + b.o.shove + 0.6), // how much of it the other one feels
-          much = (0.95 - apart) * 6 * DT
-        a.vw += way * (1 - part) * much * 6
-        b.vw -= way * part * much * 6
-        a.w += way * (1 - part) * much
-        b.w -= way * part * much
-        if (a.done === null && b.done === null && a.v > 8 && t > 8 && roll() < 0.1 * DT * (1 + 3 * (a.o.shove + b.o.shove))) tumble(roll() < part ? b : a, t)
-      }
+    for (let k = 0; k < n; k++) {
+      const a = order[k]
+      keep(a)
+      if (t < a.wakes || a.parked) continue
+      if (a.fix) drawn(a)
+      move(a, k, t, people)
+    }
+    for (let k = 1; k < n; k++) for (let j = k - 1; j >= 0 && order[j].s - order[k].s < 1.5; j--) if (!(order[j].parked && order[k].parked)) touch(order[k], order[j], t)
     step++
   }
-  const hits = who.map(() => []),
-    read = (list, i, t) => {
-      // Curves without corners, or everybody would jerk five times a second.
-      const f = clamp(t / EVERY, 1, most - 3),
-        k = f | 0,
-        u = f - k,
-        e = 1 - u,
-        at = (j) => list[(k + j) * n + i]
-      return (e * e * e * at(-1) + (3 * u * u * u - 6 * u * u + 4) * at(0) + (3 * e * e * e - 6 * e * e + 4) * at(1) + u * u * u * at(2)) / 6
-    }
-  // Whoever is knocked over by a player loses the time for good: from then on they are that much behind what was worked out.
-  const RISING = 3, // seconds until they are as fast again
-    late = (i, t) => {
-      let sum = 0
-      for (const h of hits[i]) {
-        const s = t - h.at
-        if (s <= 0) continue
-        const up = s - h.down
-        sum += up <= 0 ? s : h.down + (up < RISING ? up - (up * up) / (2 * RISING) : RISING / 2)
-      }
-      return sum
-    }
+  // With friends one game leads, and the racers of the others drift to where that one has them, a little at a time.
+  function drawn(a) {
+    const go = clamp(a.fix, -1.6 * DT, 1.6 * DT),
+      p = spot(lane, a.s, 0, to)
+    a.me.p.x += p.ux * go
+    a.me.p.z += p.uz * go
+    a.fix = Math.abs(a.fix) < 0.05 ? 0 : a.fix - go
+  }
+  const now = () => step * DT
   const api = {
     lane,
     who,
-    late,
-    // Works out what happens up to a moment, for at most `ms` milliseconds. The answer is whether it is done.
+    level,
+    get now() {
+      return now()
+    },
+    // Lets them ski up to a moment, for at most `ms` milliseconds. The answer is whether it is done.
     ready(t, ms = Infinity) {
-      const end = Math.min(most * KEPT, Math.ceil(Math.max(0, t) / DT) + 4 * KEPT),
-        from = ms < Infinity ? performance.now() : 0
-      while (step < end) {
+      const from = ms < Infinity ? performance.now() : 0
+      while (now() < t) {
         next()
-        if (ms < Infinity && step % 16 === 0 && performance.now() - from > ms) return step >= end
+        if (ms < Infinity && step % 8 === 0 && performance.now() - from > ms) return now() >= t
       }
       return true
     },
-    // Whether it has been worked out where they are by then.
-    knows: (t) => t < step * DT - EVERY * 2,
-    // How far down somebody is after `t` seconds.
-    gone: (i, t) => read(S, i, Math.max(0, t - late(i, t))),
+    // Whether this is where they are then, and not where they were long before.
+    knows: (t) => t < now() + 2,
+    // How far down somebody is.
+    gone: (i) => all[i].s,
     // When they came to the finish, or null while they are on their way.
-    done(i, t) {
-      const { done } = all[i]
-      if (done === null) return null
-      const at = done + late(i, Infinity > t ? t : 1e9)
-      return at <= t ? at : null
-    },
-    // Whether somebody could be knocked over now, and does it with a push of `dx` and `dz` metres a second.
-    // `sure` is for what somebody else has seen, which the server has let through: it counts instead of what this game thought.
-    knock(i, t, dx, dz, sure = false) {
-      if (sure && hits[i].length && Math.abs(hits[i].at(-1).at - t) < 5) hits[i].pop()
-      const last = hits[i].at(-1)
-      if (t < 0 || (last && t < last.at + last.down + 4) || api.at(i, t, {}).down) return false
-      const p = api.at(i, t, {}),
-        go = hypot(p.vx + dx, p.vz + dz) || 1,
-        far = Math.min(9, go * 0.55)
-      hits[i].push({ at: t, down: 4 + 2 * chance(i, hits[i].length), x: ((p.vx + dx) / go) * far, z: ((p.vz + dz) / go) * far })
+    done: (i, t = Infinity) => (all[i].done !== null && all[i].done <= t ? all[i].done : null),
+    // Somebody is knocked over, with a push of `dx` and `dz` metres a second. The answer is whether they were on their feet.
+    knock(i, t, dx, dz) {
+      const a = all[i]
+      if (t < 0 || a.down || a.parked) return false
+      a.me.v.x += dx
+      a.me.v.z += dz
+      fall(a, now())
       return true
+    },
+    // And here they are only pushed.
+    push(i, dx, dz, x = 0, z = 0) {
+      const { me, down, parked } = all[i]
+      if (down || parked) return
+      me.v.x += dx
+      me.v.z += dz
+      me.p.x += x
+      me.p.z += z
+    },
+    // How it goes in this game, as three letters for each of them, for the games of friends: how far down they are, or when they were at the finish.
+    says: () =>
+      all
+        .map(({ s, done }) => (done === null ? Math.min(OVER - 1, Math.round(s * 10)) : OVER + Math.round(done * 50)))
+        .map((v) => A[(v >> 12) & 63] + A[(v >> 6) & 63] + A[v & 63])
+        .join(''),
+    // What the game that leads has said about `t`. Whoever is only a little further there drifts to that place, and nobody can see it.
+    hears(t, text) {
+      if (text.length !== 3 * n) return
+      for (const [i, a] of all.entries()) {
+        const [x, y, z] = [0, 1, 2].map((k) => A.indexOf(text[3 * i + k])),
+          v = x * 4096 + y * 64 + z
+        if (v >= OVER) {
+          a.told = (v - OVER) / 50
+          if (a.done !== null) a.done = a.told
+          else a.fix = lane.finish + 2 - a.s
+        } else if (a.done === null) a.fix = v / 10 + (a.down ? 0 : a.v * (now() - t)) - a.s
+        if (a.done === null && !a.down && Math.abs(a.fix) > FAR) {
+          put(lane, world, a, clamp(a.s + a.fix, 1, lane.finish - 1), clamp(a.w, -1, 1), a.v)
+          a.fix = 0
+          keep(a)
+        }
+      }
     },
     // Where somebody is, in the shape that the crowd has, see `place` in crowd.js.
     at(i, t, p) {
-      const o = who[i],
-        behind = late(i, t),
-        u = Math.max(0, t - behind),
-        [A, B, C] = spots,
-        // Their turns are only to be seen, and have nothing to do with who wins.
-        put = (u, to) => {
-          const s = read(S, i, u),
-            v = (read(S, i, u + 0.1) - read(S, i, u - 0.1)) / 0.2,
-            i2 = Math.min(lane.n - 1, (s / D) | 0),
-            open = smooth(3, 9, v) * smooth(lane.start, lane.start + 60, s) * (1 - smooth(lane.finish - 20, lane.finish + 5, s)),
-            long = 24 + v * 1.7,
-            w = read(W, i, u) + Math.sin((s / long) * Math.PI * 2 + i * 1.7) * Math.min(o.swing, lane.room[i2] * 0.35) * open,
-            room = Math.min(lane.room[i2], lane.room[Math.min(lane.n - 1, i2 + 1)])
-          spot(lane, s, clamp(w, -room, room), to)
-          to.w = clamp(w, -room, room)
-          to.s = s
-          return to
-        }
-      put(Math.max(0, u - 0.15), A)
-      put(u, B)
-      put(u + 0.15, C)
-      const last = hits[i].findLast((h) => t >= h.at),
-        since = last ? t - last.at - last.down : 1e9,
-        rate = since < 0 ? 0 : Math.min(1, since / RISING),
-        [vx, vz] = [((C.x - A.x) / 0.3) * rate, ((C.z - A.z) / 0.3) * rate],
-        speed = hypot(vx, vz),
-        still = 1 - smooth(0.3, 1.6, hypot(C.x - A.x, C.z - A.z) / 0.3),
-        y1 = Math.atan2(B.x - A.x + B.ux * 0.02, B.z - A.z + B.uz * 0.02),
-        y2 = Math.atan2(C.x - B.x + B.ux * 0.02, C.z - B.z + B.uz * 0.02),
-        turn = Math.atan2(Math.sin(y2 - y1), Math.cos(y2 - y1)) / 0.15,
-        ended = B.s > lane.finish + 5,
-        fall = all[i].falls.findLast(([at]) => u >= at)
-      Object.assign(p, { x: B.x, z: B.z, s: B.s, vx, vz, speed, still, off: -B.w, room: B.room, lap: 0, phi: 0, slip: 0, brake: 0, plough: 0 })
+      const a = all[i],
+        { me, was } = a,
+        u = t < 0 || a.parked ? 1 : clamp((t - now()) / DT + 1, 0, 1),
+        x = mix(was.x, me.p.x, u),
+        z = mix(was.z, me.p.z, u),
+        speed = hypot(me.v.x, me.v.z),
+        still = 1 - smooth(0.3, 1.6, speed),
+        q = spot(lane, a.s, 0, to)
       p.across ??= [0, 0]
-      p.across[0] = -B.uz
-      p.across[1] = B.ux
-      p.down = fall ? fallen(u - fall[0], fall[1]) : 0
-      if (last) {
-        if (since < 0) p.down = fallen(t - last.at, last.down)
-        // They slide to where they were thrown, and find their line again as they go on.
-        const k = (since < 0 ? 1 - (1 - Math.min(1, (t - last.at) / 0.9)) ** 2 : 1) * (1 - smooth(0, 6, since))
-        p.x += last.x * k
-        p.z += last.z * k
-      }
-      const go = 1 - still
-      p.pull = clamp(Math.atan((speed * turn) / G) * 1.25, -0.95, 0.95) * go
-      // Behind the finish they come to a stop across the hill.
-      p.skid = clamp(turn * 0.12, -0.4, 0.4) * go + (ended ? smooth(0.25, 1, still) * (i % 2 ? 1.2 : -1.2) : 0)
-      p.yaw = y1 + turn * 0.075 + p.skid
-      const pushes = t > 0 && !ended && !p.down ? (1 - smooth(o.push * 0.75, o.push * 1.05, speed)) * smooth(0, 0.6, t) : 0
-      p.push = pushes
-      p.stride = B.s * 0.16 + i * 0.37
+      p.across[0] = -q.uz
+      p.across[1] = q.ux
+      Object.assign(p, { x, z, s: a.s, vx: me.v.x, vz: me.v.z, speed, still, off: -a.w, room: q.room, lap: 0, phi: 0 })
+      p.lift = Math.max(0, mix(was.y, me.p.y - world.height(me.p.x, me.p.z), u))
+      p.yaw = was.yaw + wrap(me.yaw - was.yaw) * u
+      p.skid = speed > 1.5 && !a.down ? wrap(me.yaw - a.goes) : 0
+      p.pull = mix(was.pull, a.pull, u) * (1 - still)
+      p.down = a.down ? fallen(a.lies, a.down) : 0
+      p.slip = me.mode === 'stop' && speed > 1 ? me.slip : 0
+      p.brake = 0
+      p.plough = me.plough
+      p.push = t > 0 && !a.down && !a.parked && a.input.forward && speed < 9 ? 1 - smooth(6, 9, speed) : 0
+      p.stride = me.stride + i * 0.37
       // Whoever is fast is low, and tucks where it goes straight on.
-      p.crouch = (0.22 + 0.4 * Math.abs(p.pull) + 0.5 * smooth(13, 22, speed) * (1 - Math.min(1, Math.abs(turn) * 2))) * go + 0.06
+      p.crouch = (0.22 + 0.4 * Math.abs(p.pull) + 0.5 * smooth(15, 26, speed) * (1 - Math.min(1, Math.abs(p.pull) * 2))) * (1 - still) + 0.06
       return p
     },
     // What place somebody has who is `s` metres down at `t`, or who came to the finish at `mine`. `others` are the players, as { s, done }.
@@ -368,7 +510,7 @@ export function field(lane, who, seed) {
       let ahead = 0
       for (let i = 0; i < n; i++) {
         const done = api.done(i, mine ?? t)
-        if (mine !== null ? done !== null && done < mine : done !== null || api.gone(i, t) > s) ahead++
+        if (mine !== null ? done !== null && done < mine : done !== null || api.gone(i) > s) ahead++
       }
       for (const o of others) if (mine !== null ? o.done && o.done < mine : o.done || o.s > s) ahead++
       return ahead + 1
@@ -379,8 +521,7 @@ export function field(lane, who, seed) {
         .map((_, i) => [i, api.done(i, t)])
         .filter(([, d]) => d !== null)
         .sort((a, b) => a[1] - b[1]),
+    all,
   }
-  const spots = [{}, {}, {}]
-  api.ready(0)
   return api
 }

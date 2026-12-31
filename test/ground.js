@@ -24,6 +24,10 @@ export const about = { ...JSON.parse(file('area.json')), ways: JSON.parse(file('
   planned = plan({ ...about, stops, edge }, far)
 
 export const cracks = crevasses(about.crevasses)
+// How many of them are in memory at once, and which trees stand there. A tool may want more of the one and fewer of the other.
+let keep = 24,
+  stands = () => true
+export const holds = (n, trees) => void ([keep, stands] = [n, trees])
 const pieces = new Map(),
   at = (v, from) => Math.floor((v - from) / LONG)
 export async function bring(x, z) {
@@ -49,11 +53,11 @@ export async function bring(x, z) {
       shape(parks, H, 264, 2, x0 - 8, z0 - 8)
       const near = planned.stands.clear.filter((c) => c.x + c.r > x0 && c.z + c.r > z0 && c.x - c.r < x0 + LONG && c.z - c.r < z0 + LONG)
       const wood = Array.from({ length: trees.length / 5 }, (_, i) => Array.from(trees.subarray(i * 5, i * 5 + 5)))
-        .filter(([x, , z]) => !cleared(near, x, z) && !parks.some((p) => floored(p, x, z)))
+        .filter(([x, , z]) => stands(x, z) && !cleared(near, x, z) && !parks.some((p) => floored(p, x, z)))
         .map(([x, y, z, h]) => [x, level(pads, x, z, y), z, h])
       world.plant(wood)
       pieces.set(key, { H, raw, x0, z0, wood })
-      if (pieces.size > 24) {
+      if (pieces.size > keep) {
         const [old, { wood }] = pieces.entries().next().value
         world.fell(wood)
         pieces.delete(old)

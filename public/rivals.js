@@ -1,19 +1,20 @@
 // The people who race from the top to the bottom. They are the same on every mountain, so that you get to know them: each has a name, clothes that
 // you can tell from far away, and a way of skiing. text.js has their names and what they shout. Another one is one more line here and one there.
-// How they ski, which field.js explains. `shove` is how little they care for whoever is in front of them.
+// How they ski, see field.js: `skill` is how close they come to the best that anybody has learned, from 0 to 1, and `falls` how often a turn goes wrong.
+// `shove` is how little they care for whoever is in front of them, and `wakes` how many seconds it takes them to notice that it has begun.
 const STYLES = {
   // The ones to beat.
-  ace: { pace: 20, push: 11, grip: 9.4, wind: 0.0031, falls: 0.5, shove: 0.4, swing: 1.1, wakes: 0.1 },
+  ace: { skill: 1, falls: 0.5, shove: 0.4, wakes: 0.1 },
   // As fast as those, and twice as often in the snow.
-  wild: { pace: 20.2, push: 11, grip: 9.8, wind: 0.003, falls: 3.4, shove: 1, swing: 0.8, wakes: 0.05 },
+  wild: { skill: 0.97, falls: 3.4, shove: 1, wakes: 0.05 },
   // Good skiers with nice turns.
-  neat: { pace: 18, push: 10, grip: 8, wind: 0.0036, falls: 0.3, shove: 0.1, swing: 2.2, wakes: 0.35 },
-  solid: { pace: 16.8, push: 9.5, grip: 7.2, wind: 0.0038, falls: 0.7, shove: 0.5, swing: 1.8, wakes: 0.3 },
+  neat: { skill: 0.82, falls: 0.3, shove: 0.1, wakes: 0.35 },
+  solid: { skill: 0.68, falls: 0.7, shove: 0.5, wakes: 0.3 },
   // They ride straight at everything and hope.
-  brave: { pace: 18.6, push: 9, grip: 6.4, wind: 0.0036, falls: 4, shove: 0.8, swing: 1, wakes: 0.2 },
+  brave: { skill: 0.8, falls: 4, shove: 0.8, wakes: 0.2 },
   // Here for the fun of it.
-  merry: { pace: 15, push: 8.5, grip: 6.2, wind: 0.0042, falls: 1.6, shove: 0.3, swing: 2.8, wakes: 0.6 },
-  calm: { pace: 13.2, push: 8, grip: 5.6, wind: 0.0045, falls: 0.4, shove: 0, swing: 3, wakes: 1.1 },
+  merry: { skill: 0.42, falls: 1.6, shove: 0.3, wakes: 0.6 },
+  calm: { skill: 0.12, falls: 0.4, shove: 0, wakes: 1.1 },
 }
 // A look: coat, trousers, helmet, goggles, bag, gear, boots and gloves, by their numbers in PALETTE of loadout.js. One number alone is a colour from
 // head to toe.
@@ -66,8 +67,7 @@ export const RIVALS = [
   ...o,
   i,
   // Nobody is quite like the next one of their kind.
-  ...((k) => ({ pace: STYLES[o.style].pace * k, grip: STYLES[o.style].grip * k }))(0.97 + 0.06 * (((i * 7) % 11) / 10)),
-  ...(o.kind === SLEDGE && { swing: 0.6 }),
+  skill: STYLES[o.style].skill * (0.92 + 0.08 * (((i * 7) % 11) / 10)),
 }))
 // The order in which they stand at the start of one race. The seed shuffles them, so everybody who races together sees the same.
 export function lineup(seed, many = RIVALS.length) {
