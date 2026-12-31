@@ -237,8 +237,8 @@ metres at a time, which is much faster. The rope is 60 metres long, and on a hig
 where you can stand again. Your friends see you and your rope. `public/abseil.js` is how it goes, and `public/ropework.js` draws the rope.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
-The snow that they throw in a turn lies beside the track as strokes of the brush, which point the way that it flew.
-The faster and the harder the turn, the more of it there is and the further it goes.
+The snow that they throw in a big turn or with the brake lies beside the track as strokes of the brush, which point the way that it flew.
+The faster and the harder the turn, the more of it there is and the further it goes. Skis that are only tipped over a little throw none.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
 Whoever sprints on skis, or skates up a hill, leaves a line for each push, now to the left and now to the right. A snowboarder who pushes leaves footprints beside the
 board, and whoever runs with a sledge leaves them behind it.
