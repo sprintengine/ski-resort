@@ -97,8 +97,8 @@ export function thrown(scene, most, order) {
     count: () => g.instanceCount,
     // What somebody's skis have done to the snow on the way to a spot where they are at the time `when`. `who` is their thrower. `slide` is how
     // fast the skis slide sideways, or `turned` is that as a part of the speed, and `way` to which side if that is known. `both` is for a
-    // snowplough, `share` how much of it to paint, and `gain` is for the crowd, whose turns are so gentle that nobody would see what they throw.
-    skis(who, when, { x, z, slide = 0, turned = 0, both = false, way = 0, snow, life = 40, share = 1, gain = 1 }) {
+    // snowplough, `share` how much of it to paint, and `crowd` is for people whose turns are so gentle that nobody would see what they throw.
+    skis(who, when, { x, z, slide = 0, turned = 0, both = false, way = 0, snow, life = 40, share = 1, crowd = false }) {
       const dt = when - who.when,
         gone = Math.hypot(x - who.x, z - who.z)
       if (dt <= 0) return
@@ -115,8 +115,7 @@ export function thrown(scene, most, order) {
         soon = 1 - exp(-dt * 10)
       who.heading = to
       who.bend += (clamp(by, -4, 4) - who.bend) * soon
-      const { bow, ...e } = energy({ speed, bend: who.bend, slide, snow }),
-        out = e.out * gain,
+      const out = energy({ speed, bend: who.bend, slide, snow, crowd }) * (crowd ? 2 : 1),
         // It goes to the outside of the turn, in a skid to where the skis slide, and in a snowplough to both sides.
         aim = both ? who.side : (slide > 1.5 && way) || -sign(who.bend) || who.side
       if (aim !== who.side && out > 0.03) Object.assign(who, { side: aim, high: 0 })
@@ -124,10 +123,10 @@ export function thrown(scene, most, order) {
       const right = [v.z / speed, -v.x / speed],
         off = 0.2 + 0.28 * (snow.deep || 0) // beside the trench, and not in it
       for (const side of [who.side, -who.side]) {
-        const high = max(side === who.side || both ? who.high : 0, bow * 0.6)
+        const high = side === who.side || both ? who.high : 0
         if (high < 0.025) continue
         // So many for each metre of the way.
-        const n = Math.floor(gone * (6 + 46 * min(1, high ** 0.5)) * share * room + random())
+        const n = Math.floor(gone * (3 + 34 * min(1, high ** 0.5)) * share * room + random())
         for (let k = 0; k < n; k++) {
           const back = random() * dt
           land(x - v.x * back + right[0] * side * off, z - v.z * back + right[1] * side * off, [right[0] * side, right[1] * side], v, high, when - back, life)

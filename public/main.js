@@ -70,6 +70,7 @@ import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
 import { thrower, thrown } from './thrown.js'
+import { big } from './bank.js'
 import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, DISCOVERY, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, TOPPED } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
@@ -813,7 +814,7 @@ function follows(o, p, when, live, d) {
     piece = PIECE * clamp(d / 30, 1, 2.4)
   if (last && !live && hypot(p.x - last[0], p.z - last[1]) < piece) return
   const way = p.yaw - p.skid
-  o.trail.gain = 2
+  o.trail.crowd = true
   track(o.trail, KINDS[o.kind], p.x, p.z, Math.sin(way), Math.cos(way), p.down ? 1.3 : p.skid, p.plough || p.brake, p.pull, when, live, piece)
 }
 // Cars have packed the snow of a road harder than any machine packs a run.
@@ -827,7 +828,7 @@ function track(trail, kind, x, z, dx, dz, slide, plough, edge, when, live, piece
     const { hard = 0, soft = 0 } = world.snow || {}
     trail.throws ??= thrower()
     if (!last) trail.throws.heading = null
-    theirs.skis(trail.throws, when, { x, z, turned: 0.5 * Math.abs(Math.sin(slide)), both: plough > 0.4, snow: { deep, ice: 0.7 * hard, slush: 0.4 * soft }, share: clamp(1.4 - d / 70, 0, 1), gain: trail.gain })
+    theirs.skis(trail.throws, when, { x, z, turned: Math.abs(Math.sin(slide)), both: plough > 0.4, snow: { deep, ice: 0.7 * hard, slush: 0.4 * soft }, share: clamp(1.4 - d / 70, 0, 1), crowd: trail.crowd })
   }
   if ((trail.luck ??= Math.floor(Math.random() * SOME)) === 0) imprinted(trail, last)
 }
@@ -1096,8 +1097,8 @@ let lumps = 0,
   thick = 0
 function clods(dt, { speed, deep, ahead, right, way, turn, less }) {
   const fast = clamp((speed - 2) / 12, 0, 1.4)
-  lumps += dt * deep * less * fast * (14 + 210 * turn)
-  thick += dt * deep * less * fast * (30 + 330 * turn)
+  lumps += dt * deep * less * fast * 170 * turn
+  thick += dt * deep * less * fast * 270 * turn
   while (lumps > 1 || thick > 1) {
     const lump = lumps > 1
     lump ? lumps-- : thick--
@@ -1143,12 +1144,15 @@ function trails(dt) {
   // Much of it is a lot to paint close to the eye.
   const less = quality.close ? 1 : 0.5,
     dug = clamp(me.sink / 0.35, 0, 1) // how far a turn has pressed them down into deep snow, which is when the most of it flies
+  // Skis that are only tipped over a little throw next to nothing, see bank.js.
+  const slides = Math.max(me.side, 0.26 * me.plough * speed),
+    hard = me.mode === 'stop' ? 1 : big({ speed, bend: throws.bend, slide: slides, snow: me })
   // Slush is too heavy to hang in the air, and flies in lumps.
   // A groomed run is packed hard, so only an edge throws snow. Powder flies whenever you move.
-  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130) + deep * less * (60 * fast + bite * 260 + carve * 260))
+  flecks += dt * fast * (me.piste * (1 - 0.7 * me.ice) * (1 + 0.8 * me.slush) * (bite * 1200 + carve * 130 * hard) + deep * less * (60 * fast + bite * 260 + carve * 260))
   puffs += dt * fast * me.piste * (1 - deep) * (1 - 0.7 * me.ice) * (1 - 0.7 * me.slush) * (bite * 170 + carve * 5)
-  if (!stony(world, me.p.x, me.p.z)) myThrown.skis(throws, snowTime, { x: me.p.x, z: me.p.z, slide: Math.max(me.side, 0.26 * me.plough * speed), both: me.plough > 0.4, way, snow: me, life: 90 })
-  if (deep > 0.02) clods(dt, { speed, deep, ahead, right, way, turn: clamp(carve * 1.3 + bite, 0, 1.2), less })
+  if (!stony(world, me.p.x, me.p.z)) myThrown.skis(throws, snowTime, { x: me.p.x, z: me.p.z, slide: slides, both: me.plough > 0.4, way, snow: me, life: 90 })
+  if (deep > 0.02) clods(dt, { speed, deep, ahead, right, way, turn: hard * clamp(carve * 1.3 + bite, 0, 1.2), less })
   while (flecks > 1 || puffs > 1) {
     const soft = puffs > 1
     soft ? puffs-- : flecks--
@@ -1347,7 +1351,7 @@ async function carry(x, z, set) {
 async function cleanSheet() {
   pause.close()
   W.tops.last = trek.last
-  if (await goTo(lastTop())) tell(trek.welcome(lastTop()), 12e3)
+  if (await goTo(lastTop())) tell(trek.welcome(), 12e3)
 }
 const goTo = (place) =>
   // Whoever explores only goes to where they have been, whoever asks for it.
@@ -2029,11 +2033,8 @@ function point() {
       .filter((f) => f.at && f.reports.length)
       .sort((a, b) => a.at.distanceTo(from) - b.at.distanceTo(from))
   for (const f of near) hang(f.tag, f.at, f.taking ? ' takes a photo' : '')
-  // So has whatever somebody has asked you to go to, and until anybody asks, the lift to begin a blank map with. One thing to go to is
-  // enough, and a job is the one that you chose yourself.
-  const now = errands.marks(),
-    begin = !now.length && playing && !free() && !(ride || wait || rides?.on) && trek.first(start)
-  if (begin) now.push({ id: 'first', name: begin.name[0].toUpperCase() + begin.name.slice(1), x: begin.x, z: begin.z, up: 5 })
+  // So has whatever a job that you took on asks you to go to. Nothing else hangs in the picture: whoever explores finds their own way.
+  const now = errands.marks()
   for (const m of now) {
     if (!marked.has(m.id)) marked.set(m.id, tag(m.name))
     const o = marked.get(m.id)
@@ -3021,7 +3022,7 @@ async function begin(name) {
   glass.awake(true)
   intro = performance.now() + 8e3
   if (TEST) toTop()
-  const hello = TEST ? !touch.on && bed.hint : lonely ? HINTS.offPiste : !free() && trek.welcome(first)
+  const hello = TEST ? !touch.on && bed.hint : lonely ? HINTS.offPiste : !free() && trek.welcome()
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()

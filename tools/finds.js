@@ -71,7 +71,7 @@ function open({ x, z }, reach) {
 async function level({ x, z }, reach) {
   await bring(x, z)
   const y = height(x, z)
-  for (const r of [1.5, 3]) for (let k = 0; k < 8; k++) if (abs(height(x + r * cos((k * PI) / 4), z + r * sin((k * PI) / 4)) - y) > (here.wild ? 0.55 : 0.38) * r) return false
+  for (const r of [1.5, 3]) for (let k = 0; k < 8; k++) if (abs(height(x + r * cos((k * PI) / 4), z + r * sin((k * PI) / 4)) - y) > (here.wild ? 0.72 : 0.38) * r) return false
   if (inHouse(x, z, reach + 1) || world.wall({ x, y: y + 0.5, z }, reach)) return false
   if (here.wild && cracks.brink(x, z)) return false
   return world.clear(x, z, reach + 0.6)
@@ -85,6 +85,7 @@ const facts = survey(here, {
     hidden: HIDDEN[asked] || {},
   }),
   dots = facts.pieces.filter((p) => p.counts).flatMap((p) => p.dots.filter((d) => d.s > 60 + 0.15 * p.long)),
+  byRun = new Set(dots.flatMap((d) => [-1, 0, 1].flatMap((u) => [-1, 0, 1].map((v) => cell(d.x + u * GRID, d.z + v * GRID))))),
   reached = async (s) => {
     if (here.wild) return true
     const from = dots.filter((d) => hypot(d.x - s.x, d.z - s.z) < 200)
@@ -120,7 +121,9 @@ for (const f of want.toSorted((a, b) => (a.at === 'any') - (b.at === 'any'))) {
   if (here.wild) list.sort((a, b) => a.d - b.d)
   let looked = 0
   for (const { s } of list) {
-    if (good.length >= TRY || looked > 400) break
+    if (good.length >= TRY || looked > (here.wild ? 9000 : 400)) break
+    // Beside a run that nobody gets to there is nothing to look for.
+    if (!here.wild && !byRun.has(cell(s.x, s.z))) continue
     if (!good.every((g) => hypot(g.x - s.x, g.z - s.z) > (here.wild ? 6 : 60)) || !free(s, here.wild ? 24 : APART) || !open(s, reach)) continue
     looked++
     if ((await level(s, reach)) && (await reached(s))) good.push({ x: round(s.x), z: round(s.z) })

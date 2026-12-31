@@ -237,8 +237,8 @@ metres at a time, which is much faster. The rope is 60 metres long, and on a hig
 where you can stand again. Your friends see you and your rope. `public/abseil.js` is how it goes, and `public/ropework.js` draws the rope.
 
 Everybody leaves tracks: faint thin lines on a groomed run, a wide wedge in a snowplough, a smear in a skid and in powder one deep trough with crumbled edges.
-The snow that they throw in a turn lies beside the track as strokes of the brush, which point the way that it flew.
-The faster and the harder the turn, the more of it there is and the further it goes.
+The snow that they throw in a big turn or with the brake lies beside the track as strokes of the brush, which point the way that it flew.
+The faster and the harder the turn, the more of it there is and the further it goes. Skis that are only tipped over a little throw none.
 Powder flies off the skis to both sides, and in a turn high and wide to the outside of it. The graphics card works out where each bit of it goes.
 Whoever sprints on skis, or skates up a hill, leaves a line for each push, now to the left and now to the right. A snowboarder who pushes leaves footprints beside the
 board, and whoever runs with a sledge leaves them behind it.
@@ -304,7 +304,7 @@ of the villages. The menu says what the snow is like, beside the time of day:
 After **Ski alone** or **Ski together** the game asks whether you want to explore or to start anywhere. Choose **Explore**, and you begin at the
 very top of a mountain with a blank map. It paints itself in wherever you go, and shows a run in its colour once you have skied most of it and come out at its end, however many days that takes.
 
-Ski down to the first lift. It has its name over it, and is on the map. Whoever explores alone does not wait long for a cable car, because the
+Ski wherever you like. Nothing on the screen tells you where to go, but the first lift is on the map if you want one. Whoever explores alone does not wait long for a cable car, because the
 clock goes on in the dark until the next cabin comes in.
 
 Go up with a lift, and you have discovered its top. From then on you can start there. A map to explore only takes you to places that you

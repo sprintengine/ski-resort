@@ -542,7 +542,7 @@
     .model .melt { position: absolute; inset: 0; pointer-events: none }
     /* The places on the globe where you can ski have their names beside them, and the one that is pointed at has its numbers as well. */
     .earth > button { position: absolute; left: 0; top: 0; translate: none }
-    .stop { padding: 5px 12px 6px; border-radius: 11px; --face: #12103ab8; --edge: #ffd25759; text-align: center; white-space: nowrap; line-height: 1.12; transition: opacity 0.3s, background 0.2s, box-shadow 0.2s }
+    .stop { padding: 5px 12px 6px; border-radius: 11px; --face: #12103ab8; --edge: #ffd25759; text-align: center; white-space: nowrap; line-height: 1.12; transition: opacity 0.3s, visibility 0.3s, background 0.2s, box-shadow 0.2s }
     .stop::before { content: none !important }
     .stop b { display: block; max-width: 12.5em; margin: auto; font: 400 20px/1.12 var(--show); white-space: normal; text-wrap: balance }
     .stop em { display: block; margin-top: 3px; font-style: normal; font-size: 14px; font-weight: 500 }
@@ -551,9 +551,9 @@
     .stop small .glyph { width: 1.2em; height: 1.2em }
     .stop .share { display: flex; gap: 3px; height: 4px; max-width: 200px; margin: 8px auto 3px }
     .stop:is(.region, .alone) b { font-size: 24px }
-    .stop:not(.lit, .region) em, .stop:not(.lit) :is(small, .share) { display: none }
+    .stop:not(.lit) em, .stop:not(.lit) :is(small, .share) { display: none }
     .stop.lit { z-index: 1; --face: #12103af2; --edge: var(--gold) }
-    .stop:is(.far, :disabled) { opacity: 0; pointer-events: none }
+    .stop:is(.far, .crowded, :disabled) { opacity: 0; pointer-events: none }
     /* Each name is a picture of its own, which only has to be moved while the globe turns. */
     .stop:not(.far, :disabled), .near .country:not([hidden]), .lines { will-change: transform }
     .stop:disabled { visibility: hidden }
