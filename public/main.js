@@ -1346,7 +1346,7 @@ async function carry(x, z, set) {
 async function cleanSheet() {
   pause.close()
   W.tops.last = trek.last
-  if (await goTo(lastTop())) tell(trek.welcome(lastTop()), 12e3)
+  if (await goTo(lastTop())) tell(trek.welcome(), 12e3)
 }
 const goTo = (place) =>
   // Whoever explores only goes to where they have been, whoever asks for it.
@@ -2028,11 +2028,8 @@ function point() {
       .filter((f) => f.at && f.reports.length)
       .sort((a, b) => a.at.distanceTo(from) - b.at.distanceTo(from))
   for (const f of near) hang(f.tag, f.at, f.taking ? ' takes a photo' : '')
-  // So has whatever somebody has asked you to go to, and until anybody asks, the lift to begin a blank map with. One thing to go to is
-  // enough, and a job is the one that you chose yourself.
-  const now = errands.marks(),
-    begin = !now.length && playing && !free() && !(ride || wait || rides?.on) && trek.first(start)
-  if (begin) now.push({ id: 'first', name: begin.name[0].toUpperCase() + begin.name.slice(1), x: begin.x, z: begin.z, up: 5 })
+  // So has whatever a job that you took on asks you to go to. Nothing else hangs in the picture: whoever explores finds their own way.
+  const now = errands.marks()
   for (const m of now) {
     if (!marked.has(m.id)) marked.set(m.id, tag(m.name))
     const o = marked.get(m.id)
@@ -2994,7 +2991,7 @@ async function begin(name) {
   glass.awake(true)
   intro = performance.now() + 8e3
   if (TEST) toTop()
-  const hello = TEST ? !touch.on && bed.hint : lonely ? HINTS.offPiste : !free() && trek.welcome(first)
+  const hello = TEST ? !touch.on && bed.hint : lonely ? HINTS.offPiste : !free() && trek.welcome()
   if (hello) tell(hello, 12e3)
   document.activeElement?.blur()
   startSound()

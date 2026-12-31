@@ -942,10 +942,9 @@ export const EXPLORE = {
   blankNote: 'You start at the top. The map fills in as you ski.',
   start: 'Start exploring',
 
-  // The first message on a blank map, and where the first lift is.
-  welcome: 'Your map is blank and fills in as you ski. Ski down to {lift}, {far} {side}.',
+  // The first message on a blank map.
+  welcome: 'Your map is blank and fills in as you ski.',
   notKept: 'This browser can’t save your map, so it will be gone when you leave.',
-  sides: { ahead: 'ahead of you', behind: 'behind you', left: 'to your left', right: 'to your right' },
   kinds: { cable: 'the cable car', gondola: 'the gondola', chair: 'the chairlift', drag: 'the drag lift' },
   lift: 'the {name} lift', // for a lift whose name does not say that it is one
   startWith: 'Start with {lift}', // on the map
