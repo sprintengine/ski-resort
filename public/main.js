@@ -2631,7 +2631,7 @@ let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
 let resting = false // during a break
-const waits = (starts = race.holds) => !!(map || bed?.open || pause.on || primer || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
+const waits = (starts = race.holds) => !!(map || bed?.open || pause.on || primer || glass.on || input.waits || board.holds || errands.on || fate || resting || race.asks || starts)
 const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
 settings.on(['camera.view', 'camera.calm'], () => document.body.classList.toggle('drone', droning()))
@@ -3354,6 +3354,7 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
           return RACER + i
         },
         over: overhead,
+        cheer: (m) => trek.tell.show({ size: 'half', soon: true, colour: [255, 90, 46], ...m }),
       }),
   ),
   feat = feats(traps, stage, { records: book, cheer: news.cheer, onJump: score.onJump, onTrick: score.onTrick }),

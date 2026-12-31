@@ -91,7 +91,7 @@ function drops(g, w, h, colour, n) {
 
 // `show(moment)` puts one in the queue: { size: 'full' or 'half', over, name, under, colour }, with the colour as [r, g, b] up to 255. Call
 // `step(dt, free, holds)` on every frame, where `free` says that nothing else has the player's attention, and `holds` that whatever waits
-// has to wait for as long as it takes.
+// has to wait for as long as it takes. What is `soon` waits for nothing, such as the end of a race.
 export function teller(parent = document.body) {
   const shade = make('div', 'shade'),
     paper = make('canvas', ''),
@@ -142,6 +142,7 @@ export function teller(parent = document.body) {
     el,
     // The big ones go before the small ones that still wait.
     show(m) {
+      if (m.soon) return void queue.unshift({ ...m, waited: 0 })
       const at = m.size === 'half' ? -1 : queue.findIndex((o) => o.size === 'half')
       queue.splice(at < 0 ? queue.length : at, 0, { ...m, waited: 0 })
     },
@@ -153,9 +154,9 @@ export function teller(parent = document.body) {
     },
     step(dt, free, holds) {
       if (!now) {
-        if (!queue.length || holds) return
+        if (!queue.length || (holds && !queue[0].soon)) return
         queue[0].waited += dt
-        if (free || queue[0].waited > PATIENCE) begin(queue.shift())
+        if (free || queue[0].soon || queue[0].waited > PATIENCE) begin(queue.shift())
         return
       }
       const lasts = LASTS[now.size] + LETTER * max(0, (now.under?.length || 0) - READ),

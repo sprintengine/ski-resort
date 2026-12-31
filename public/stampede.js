@@ -11,12 +11,19 @@ import { clockOf, KM, through } from './course.js'
 import { along, field, grid, lay, spot } from './field.js'
 import { load, save } from './progress.js'
 import { nth } from './race.js'
+import { asking, enter as ask } from './racecards.js'
 import { lineup, RIVALS } from './rivals.js'
 import { ticked } from './sound.js'
 import { talk } from './talk.js'
 import { fill, HINTS, RACE, RACERS, STAMPEDE } from './text.js'
 import { use } from './use.js'
 
+// How good the others are. Easy, medium and hard have the colours of the runs. Everybody who races together has to have the same one, so it is
+// in the number of the race: what is left of it after dividing by three.
+export const LEVELS = ['blue', 'red', 'black']
+const levelOf = (id) => LEVELS[id % LEVELS.length]
+// The best results on a mountain, by level. Before there were levels there was only one, which was the easiest.
+export const bests = (o) => (o?.place ? { blue: { place: o.place, time: o.time } } : o || {})
 export const FIRST = 4000 // the racers have numbers from here on, where the crowd has none
 const ABLE = 3, // the version of the server that passes on races, see ABLE in group.js
   COUNT = 3,
@@ -41,6 +48,7 @@ const [IN, , DOWN, OUT] = [0, 1, 2, 3]
 //   busy(), dead()      whether something else has the skier, and whether they need to be fetched
 //   told(text)          a line at the bottom of the screen
 //   finished(best)      they are down        puff()   snow in the air
+//   cheer(m)            a stroke of paint with how it went, see found.js
 //   over(el, x, y, z)   puts a name over a place, and hides it when that is out of the picture. The answer is where on the page it is
 //   dress(i, rival)     what a racer wears. The answer is the number of their look
 //   trail()             tracks that begin
@@ -55,10 +63,9 @@ export function stampede(area, event, stage, game) {
     bar = $('#race'),
     [title, time, note] = bar.children,
     grand = $('#grand'),
-    card = $('#result'),
     // Whoever has something else to wear changes from one race to the next.
     looks = [RIVALS, RIVALS.map((r) => (r.other ? { ...r, colours: r.other } : r))].map((all, n) => all.map((r, i) => (n && !r.other ? 0 : game.dress(r.other && n ? RIVALS.length : i, r)))),
-    kept = () => load('stampede')[area],
+    kept = () => bests(load('stampede')[area]),
     // The part of the hill that is closed while they come down, in squares.
     ground = new Set(),
     cell = (x, z) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL)
@@ -95,10 +102,10 @@ export function stampede(area, event, stage, game) {
   const online = () => (game.net()?.can >= ABLE ? game.net() : null),
     clock = () => game.seconds() - game.began,
     // Every ten minutes others are in front.
-    make = (seed, at) => {
+    make = (seed, at, level) => {
       const who = lineup(Math.floor(at / 600) + 1)
       return {
-        field: field(lane, who, seed),
+        field: field(lane, who, seed, level),
         racers: who.map((o, i) => ({
           ...{ i: FIRST + i, n: [0, 1, 0], p: {}, trail: game.trail(), there: 1, aside: 0, side: i % 2 ? 1 : -1, level: { plough: false } },
           ...{ kind: o.kind, goofy: o.goofy, outfit: looks[o.other && seed % 2 ? 1 : 0][o.i], who: o, words: RACERS[o.id], was: 0, says: '', saysTo: 0 },
@@ -107,7 +114,7 @@ export function stampede(area, event, stage, game) {
       }
     },
     set = (id, start, solo = false) => {
-      heat = { id, start, solo, people: new Map(), ...make(id + 1, id) }
+      heat = { id, start, solo, level: levelOf(id), people: new Map(), ...make(id + 1, id, levelOf(id)) }
       if (!solo) T = game.seconds() - start
       return heat
     },
@@ -160,31 +167,27 @@ export function stampede(area, event, stage, game) {
   async function choose() {
     if (asked) return
     asked = true
+    until = 0
     const best = kept(),
-      star = RACERS[lineup(Math.floor(clock() / 600) + 1)[Math.floor(Math.random() * RIVALS.length)].id],
       waits = theirs(),
-      text = [
-        fill(STAMPEDE.about, { long: KM(event.long), drop: event.drop, n: RIVALS.length }),
-        best && fill(STAMPEDE.best, { place: nth(best.place), time: clockOf(best.time, 1) }),
-        waits ? many() : fill(STAMPEDE.watch, star),
-      ],
-      choices = [
-        ...(waits ? [['join', STAMPEDE.join]] : []),
-        ...(waits ? [] : [['now', STAMPEDE.now]]),
-        ...(!waits && online() ? [['wait', STAMPEDE.wait]] : []),
-        ['', STAMPEDE.notNow],
-      ],
-      how = await talk({ name, text: text.filter(Boolean).join(' '), choices })
+      about = fill(STAMPEDE.about, { long: KM(event.long), drop: event.drop.toLocaleString('en'), n: RIVALS.length }),
+      levels = (waits ? [waits.level] : LEVELS).map((id) => ({
+        ...{ id, words: STAMPEDE.levels[id].name, note: waits ? `${STAMPEDE.levels[id].name}. ${many()}` : STAMPEDE.levels[id].about },
+        best: best[id] && fill(STAMPEDE.best, { place: nth(best[id].place) }),
+      })),
+      how = await ask({ name, about, levels, chosen: load('stampede').level, wait: !waits && !!online(), join: waits ? STAMPEDE.join : '' })
     asked = false
     if (!how || api.on || going || game.busy()) return
     // Somebody may have opened one while this was read.
     if (theirs()) return enter()
-    if (how === 'join') return game.told(STAMPEDE.tooLate)
-    open(how === 'wait')
+    if (waits) return game.told(STAMPEDE.tooLate)
+    save('stampede', { ...load('stampede'), level: how.id })
+    open(how.id, how.waits)
   }
-  function open(waits) {
-    const net = game.net()
-    set(Math.max(0, Math.floor(clock())), game.seconds() + (waits ? LOBBY : SOON + 2), !net)
+  function open(level, waits) {
+    const net = game.net(),
+      n = LEVELS.length
+    set(Math.floor(Math.max(0, clock()) / n) * n + LEVELS.indexOf(level), game.seconds() + (waits ? LOBBY : SOON + 2), !net)
     enter(waits)
   }
   // Brings you to your place behind the others.
@@ -195,7 +198,6 @@ export function stampede(area, event, stage, game) {
     while (taken.has(slot)) slot++
     mine = { slot, next: 1, s: 0, best: 0, done: null, lost: 0, opened }
     until = 0
-    card.hidden = true
     tell(IN, slot)
     const { s, w } = grid(lane, RIVALS.length + slot),
       p = spot(lane, s, w)
@@ -213,8 +215,10 @@ export function stampede(area, event, stage, game) {
     counted = -1
     drawn = 0
     stage.flags(course, 1)
-    bar.className = 'black event'
-    bar.hidden = false
+    bar.className = 'event'
+    write(title, '')
+    write(time, '')
+    write(note, '')
   }
   function quit() {
     if (!mine) return
@@ -259,67 +263,32 @@ export function stampede(area, event, stage, game) {
   function finish() {
     const t = (mine.done = Math.max(0, T)),
       place = heat.field.place(T, lane.finish, t, pals()),
-      best = kept(),
+      all = kept(),
+      best = all[heat.level],
       better = !best || place < best.place,
       faster = !best || t < best.time
     tell(DOWN, t * 1000)
-    save('stampede', { ...load('stampede'), [area]: { place: better ? place : best.place, time: faster ? t : best.time } })
+    save('stampede', { ...load('stampede'), [area]: { ...all, [heat.level]: { place: better ? place : best.place, time: faster ? t : best.time } } })
     bar.hidden = true
     stage.flags(null)
     game.puff()
     game.finished(better || place <= 3)
     until = performance.now() + AFTER * 1000
-    card.className = 'event'
-    const [head, big, line, , goals, foot] = card.children
-    write(head, name)
-    write(big, place === 1 ? STAMPEDE.won : fill(STAMPEDE.place, { place: nth(place), of: size() }))
-    line.className = place <= 3 ? 'ahead' : ''
-    write(line, place > 1 && place <= 3 ? `${STAMPEDE.podium} ${fill(STAMPEDE.done, { time: clockOf(t, 1) })}` : fill(STAMPEDE.done, { time: clockOf(t, 1) }))
-    goals.replaceChildren()
-    write(foot, !best ? fill(STAMPEDE.first, { race: name }) : better ? STAMPEDE.better : faster ? STAMPEDE.faster : fill(STAMPEDE.same, { place: nth(best.place), time: clockOf(best.time, 1) }))
-    podium()
-    card.hidden = false
-    card.shown = until // so that no timed run puts it away
+    // One small stroke of paint, as for something that was found.
+    game.cheer({
+      over: `${name}, ${STAMPEDE.levels[heat.level].name}`,
+      name: place === 1 ? STAMPEDE.won : fill(STAMPEDE.place, { place: nth(place), of: size() }),
+      under: [clockOf(t, 1), best && (better ? STAMPEDE.better : faster && STAMPEDE.faster)].filter(Boolean).join('. '),
+    })
   }
-  // The first three, and you. Some of them may still be on their way.
-  function podium() {
-    const all = heat.field
-      .home(T)
-      .map(([i, t]) => ({ name: heat.racers[i].words.name, t }))
-      .concat(pals().filter((o) => o.done).map((o) => ({ name: o.name, t: o.done })), { name: STAMPEDE.you, t: mine.done, me: true })
-      .sort((a, b) => a.t - b.t)
-      .map((o, i) => ({ ...o, i }))
-      .filter((o) => o.i < 3 || o.me)
-    card.children[3].replaceChildren(
-      ...all.map((o) => Object.assign(document.createElement('li'), { textContent: `${o.i + 1}. ${o.name} ${clockOf(o.t, 1)}`, className: o.me ? 'ahead' : '' })),
-    )
-  }
-  // The place, and who is just in front.
+  // On the way down nothing is written anywhere. They only have something to say when one of you passes the other.
   function board() {
     const { racers, field } = heat
-    let next = null,
-      last = null
-    const look = (who, s) => {
-      const d = s - mine.s
-      if (d > 0 && (!next || d < next.d)) next = { who, d }
-      if (d <= 0 && (!last || d > last.d)) last = { who, d }
-    }
     for (const [i, o] of racers.entries()) {
-      const s = field.gone(i, T),
-        d = s - mine.s
-      if (field.done(i, T) === null) look(o.words.name, s)
-      // They have something to say when one of you passes the other.
+      const d = field.gone(i, T) - mine.s
       if (o.was && Math.sign(d) !== Math.sign(o.was) && Math.abs(d) < 10 && T > 6) speak(o, d > 0 ? 0 : 1)
       o.was = d
     }
-    for (const o of pals()) if (!o.done && o.s !== null) look(o.name, o.s)
-    const place = field.place(T, mine.s, null, pals().map((o) => ({ s: o.s ?? -1, done: o.done })))
-    write(title, fill(STAMPEDE.place, { place: nth(place), of: size() }))
-    write(time, clockOf(Math.max(0, T), 1))
-    if (performance.now() < flashed) return
-    note.className = ''
-    const who = next && next.d < 200 ? fill(STAMPEDE.behind, { name: next.who, gap: Math.max(1, Math.round(next.d)) }) : !next && last && place === 1 ? fill(STAMPEDE.leads, { name: last.who, gap: Math.max(1, Math.round(-last.d)) }) : ''
-    write(note, [who, fill(STAMPEDE.toGo, { far: KM(Math.max(10, lane.finish - mine.s)) })].filter(Boolean).join(', '))
   }
   function speak(o, what) {
     const now = performance.now()
@@ -356,7 +325,7 @@ export function stampede(area, event, stage, game) {
     act: choose,
   }
   use.offer('stampede', { ...offer, x: top.x, z: top.z, r: 22, rank: 1 })
-  use.offer('stampede again', { ...offer, r: Infinity, fast: Infinity, rank: 5, words: fill(STAMPEDE.offer, { name }), when: () => offer.when() && until > performance.now() && !theirs(), act: () => open(false) })
+  use.offer('stampede again', { ...offer, r: Infinity, fast: Infinity, rank: 5, words: STAMPEDE.again.toLowerCase(), when: () => offer.when() && until > performance.now() && !theirs() })
   // An invitation holds wherever you are.
   function invites() {
     const all = pals(),
@@ -381,6 +350,10 @@ export function stampede(area, event, stage, game) {
     get told() {
       return until > performance.now()
     },
+    // Whether the page at the start is there, for which the skier waits.
+    get asks() {
+      return asking()
+    },
     get course() {
       return mine && mine.done === null ? course : undefined
     },
@@ -394,6 +367,7 @@ export function stampede(area, event, stage, game) {
     // The clock of the race, once for every picture. `still` is whether the world waits.
     tick(step, still) {
       dt = step
+      document.body.classList.toggle('racing', api.on)
       const now = performance.now()
       if (heat) {
         if (!heat.solo) T = game.seconds() - heat.start
@@ -410,23 +384,21 @@ export function stampede(area, event, stage, game) {
         if ((far && T > far + 20) || T > 1100) if (!mine || mine.done !== null) (heat = null), (mine = null)
       }
       if (mine && mine.done !== null && until < now) mine = null
-      if (!card.hidden && card.className === 'event') {
-        if (until < now) card.hidden = true
-        else if (mine && now - drawn > 500) (drawn = now), podium()
-      }
       if (!mine || mine.done !== null || going) return
       if (T < 0) {
         count()
         if (now - drawn < 100) return
         drawn = now
-        write(title, name)
-        write(time, clockOf(Math.max(0, -T), 0))
+        // Alone there is only the count. With others it says how long it takes, and who is there.
+        bar.hidden = heat.solo || T > -COUNT
+        write(title, fill(STAMPEDE.starts, { time: clockOf(Math.max(0, -T), 0) }))
         if (now < flashed) return
         note.className = ''
         const n = heat.people.size + 1
-        return write(note, heat.solo || !heat.people.size ? (mine.opened ? fill(STAMPEDE.people.one, { bots: RIVALS.length }) : KM(event.long)) : fill(STAMPEDE.people.more, { n, bots: RIVALS.length }))
+        return write(note, heat.people.size ? fill(STAMPEDE.people.more, { n, bots: RIVALS.length }) : mine.opened ? fill(STAMPEDE.people.one, { bots: RIVALS.length }) : '')
       }
       count()
+      bar.hidden = true
       const at = along(lane, me.p.x, me.p.z, mine.s)
       mine.s = at.s
       if (at.off < 30) mine.best = Math.max(mine.best, at.s)
@@ -461,7 +433,11 @@ export function stampede(area, event, stage, game) {
     later: (gone) => void (until += until && gone),
     end(why) {
       if (!mine || (going && !why)) return
-      if (mine.done !== null) return why || (mine = null)
+      if (mine.done !== null) {
+        if (!why) mine = null
+        until = 0 // whoever goes somewhere else has read it
+        return
+      }
       quit()
       if (why === 'gone') game.told(RACE.gone)
     },
@@ -520,6 +496,9 @@ export const either = (runs, event) =>
         },
         get told() {
           return runs.told || event.told
+        },
+        get asks() {
+          return event.asks
         },
         get course() {
           return runs.course || event.course
