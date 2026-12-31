@@ -7,6 +7,7 @@ import { newBlack, totals } from './black.js'
 import { deed } from './deeds.js'
 import { easels } from './easel.js'
 import { teller } from './found.js'
+import { END, ended, endPicture } from './ends.js'
 import { COUNTS, foundOn } from './finds.js'
 import { HIDDEN } from './hidden.js'
 import { explored, free as anywhere, keep, kept, percent, total } from './mode.js'
@@ -152,6 +153,14 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
     write()
     heard?.()
   }
+  // Nobody gets any further than this.
+  function finished() {
+    map.towns.add(END)
+    tell.show({ size: 'full', over: DISCOVERY.end[0], name: DISCOVERY.end[1], under: fill(DISCOVERY.end[2], { name: area.name }), colour: COLOURS.place, picture: endPicture })
+    deed('map-end')
+    write()
+    heard?.()
+  }
   addEventListener('pagehide', write)
 
   const api = {
@@ -190,6 +199,7 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
         news(E.step(map, { x, z, riding, snow }, dt))
         const town = come({ x, z, riding, snow })
         if (town) met(town)
+        if (!riding && snow && !map.towns.has(END) && ended(area.id, world.play, { x, z })) finished()
         black.step(dt, { x, z, snow, fell, riding }).forEach(cheer)
       }
       tell.step(talks ? 0 : dt, free > CALM, races) // it stands still under the card of somebody who talks
@@ -308,6 +318,7 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
               make('p', { className: 'names', textContent: villages.filter((v) => map.towns.has(v.id)).map((v) => v.name).join(', ') || DISCOVERY.noTown }),
             ]
           : []),
+        make('div', { className: 'row part move', tabIndex: 0 }, make('div', { className: 'what' }, make('span', { textContent: DISCOVERY.end[1] }), make('small', { textContent: map.towns.has(END) ? DISCOVERY.endDone : DISCOVERY.endOpen }))),
         make('h3', { textContent: EXPLORE.whole }),
         bar(DISCOVERY.all, n + others.reduce((sum, o) => sum + o.n, 0), all),
         ...others.filter((o) => o.n).map((o) => bar(o.a.name, o.n, COUNTS[o.a.id])),

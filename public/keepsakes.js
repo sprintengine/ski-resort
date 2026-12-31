@@ -3143,4 +3143,50 @@ export const KEEPSAKES = {
     }
     return [[...all, drift(3.2, 1.2)], ...FINE]
   },
+  // A finish over the last road of a map: two posts, a chequered cloth between them, and flags. `wide` metres lie between the posts.
+  finish({ wide = 8, x = 0, z = 0, yaw = 0 }, ground) {
+    const half = wide / 2,
+      at = (u, v) => ground(x + u * cos(yaw) + v * sin(yaw), z - u * sin(yaw) + v * cos(yaw)) - ground(x, z),
+      all = [],
+      n = Math.round(wide / 0.36),
+      step = wide / n
+    for (const s of [-1, 1]) {
+      const y = at(s * half, 0)
+      all.push(
+        brushed(
+          pipe(
+            [
+              [s * half, y - 1, 0],
+              [s * half, 2, 0],
+              [s * half, 4.9, 0],
+            ],
+            0.1,
+            RED,
+          ),
+          0.4,
+          0.07,
+          2,
+        ),
+        ball(0.17, s * half, 5, 0, GOLD),
+        drift(1.3, 1.2, s * half, 0).translate(0, y, 0),
+      )
+      all.push(
+        brushed(
+          sheet(8, 3, (u, v) => [s * (half + 0.05 + u * 1.1), 4.8 - v * 0.6 - 0.1 * u, 0.12 * sin(u * 6) * u, [1, 0, 0]], s > 0 ? '3f74e0' : 'f2c14e'),
+          0.25,
+          0.06,
+          2,
+        ),
+      )
+    }
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < 3; k++) {
+        const u = -half + (i + 0.5) * step
+        // The cloth hangs down a little in the middle.
+        all.push(slab(step, 0.36, 0.05, u, 4.45 - k * 0.36 - 0.25 * cos((u / wide) * PI), 0, (i + k) % 2 ? CREAM : '2f2a45'))
+        // And the line lies on the snow.
+        if (k < 2) all.push(slab(step, 0.06, 0.36, u, at(u, (k - 0.5) * 0.36) + 0.02, (k - 0.5) * 0.36, (i + k) % 2 ? CREAM : '2f2a45'))
+      }
+    return [all, 0.16, 0.05, 2]
+  },
 }

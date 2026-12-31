@@ -242,6 +242,7 @@ const SOLID = {
   hotel: ({ wings }) => wings.map(([x, z, u, v, wide, high]) => part((x + u) / 2, (z + v) / 2, wide, wide, high)),
   falls: () => [],
   stile: () => [],
+  finish: ({ wide }) => [-1, 1].map((s) => part((s * wide) / 2, 0, 0.3, 0.3, 5)),
   ...Object.fromEntries(Object.entries(SMALL).map(([kind, [w, d, top]]) => [kind, () => [part(0, 0, w, d, top)]])),
 }
 // How high the way in of a ski jump is above the snow at its top, at `t` from 0 to 1. It is steep, and bends flat before the edge.

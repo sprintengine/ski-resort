@@ -941,6 +941,10 @@ export const DISCOVERY = {
   town: ['You have come to', 'Village {n} of {of} on this mountain', 'It lies here in real life too'],
   camp: ['You have come to', 'Camp {n} of {of} on this mountain', 'It stands here in real life too'],
   board: 'A painted board here tells its story', // when it has one, after the line below its name
+  // Somebody has skied as far as the map goes.
+  end: ['You have reached', 'The end of the map', 'This is as far as {name} goes'],
+  endDone: 'You have been there',
+  endOpen: 'Not reached yet. Follow a valley as far as it goes.',
   towns: 'Villages',
   camps: 'Camps',
   visited: 'Skied into',
@@ -2245,6 +2249,7 @@ export const DEEDS = {
   flip: 'Land a flip',
   'night-run': 'Ski in the dark',
   photo: 'Take a photo',
+  'map-end': 'Ski to the end of a map',
   together: 'Ski a run with another player',
   'speed-100': 'Ski at 100 km/h',
   'black-run': 'Ski a black run from top to bottom',
