@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { area, exploring, named, start as chosen } from './areas.js'
+import { lookOf } from './signage.js'
 import { drawOn, LIFT, open } from './world.js'
 import * as paint from './paint.js'
 import { fresco } from './fresco.js'
@@ -257,7 +258,7 @@ if (led) {
   scene.add((await import('./waymarks.js')).flagged(world.about.marked.flatMap(led.flags)))
 }
 // The houses, the poles and the signposts of a place that is made from a map.
-const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
+const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe, lookOf(area().id)))
 // The wall, the towers and whatever else people come to see here. Without the line of a wall it is only not drawn.
 const drystone = area().walls && (await fetch(`${area().data}walls.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)),
   sights = await (await import('./monuments.js')).monuments(scene, world, area(), drystone, breathe),

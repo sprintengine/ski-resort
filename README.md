@@ -717,6 +717,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   ways off. `onLift` in it tells whoever wants to know when you board a lift or get off, and `tops.last` is the top where you got off last.
 - `public/signs.js` puts up signposts where the ways part, and `public/boards.js` letters them. The boards are the only things that
   are not strokes, because they have to be read.
+- `public/signage.js` says what the signposts of each mountain look like, after photos of the real ones: the posts, the colours of the boards,
+  and how they show how hard a run is. In North America that is a green circle, a blue square or a black diamond. A mountain without an entry
+  has our own signs of wood, and a comment says where no photo was found and the signs follow those of the neighbours.
 - `public/roads.js` lays the roads of a valley into its snow. `tools/roads.js` has found them on the map, and also how to get from the
   end of every run to a station or a lift.
 - `public/solids.js` knows what is solid of a building: its walls, its roof and its balconies. Skiers are pushed out of them, and the
