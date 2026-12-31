@@ -21,9 +21,9 @@
   "starts": [
    { "id": "mount-elbrus", "name": "Mount Elbrus", "x": -3281, "z": -6650, "yaw": 2.03 },
    { "id": "cheget", "name": "Cheget", "x": 1928, "z": 5824, "yaw": 1.29 },
-   { "id": "elbrus", "name": "Elbrus", "x": -1728, "z": 395, "yaw": -2.25 },
-   { "id": "top-lift", "name": "Top lift", "x": -1695, "z": -1223, "yaw": 0.06 },
-   { "id": "elbrus-base", "name": "Elbrus base", "x": 3124, "z": 5553, "yaw": 2.44 }
+   { "id": "elbrus", "name": "Mir", "x": -1728, "z": 395, "yaw": -2.25 },
+   { "id": "top-lift", "name": "Garabashi", "x": -1695, "z": -1223, "yaw": 0.06 },
+   { "id": "elbrus-base", "name": "Cheget base", "x": 3124, "z": 5553, "yaw": 2.44 }
   ]
  },
  "known": { "name": "Azau-Cheget-Garabashi", "height": 3785 }

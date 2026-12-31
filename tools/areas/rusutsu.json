@@ -20,7 +20,7 @@
    { "id": "east", "name": "East", "x": -225, "z": 1399, "yaw": -2.98 },
    { "id": "isola", "name": "Isola", "x": 1462, "z": 2817, "yaw": -2.11 },
    { "id": "mt-sorioi", "name": "Mt. Sorioi", "x": -2243, "z": -2263, "yaw": -0.57 },
-   { "id": "top-lift", "name": "Top lift", "x": 60, "z": 677, "yaw": 2.49 },
+   { "id": "top-lift", "name": "Top of East Quad", "x": 60, "z": 677, "yaw": 2.49 },
    { "id": "rusutsu-base", "name": "Rusutsu base", "x": -1355, "z": -2037, "yaw": 2.08 },
    { "id": "east-base", "name": "East base", "x": -244, "z": -540, "yaw": -1.93 },
    { "id": "isola-base", "name": "Isola base", "x": 1140, "z": -464, "yaw": 2.52 }

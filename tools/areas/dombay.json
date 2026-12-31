@@ -19,7 +19,7 @@
   "starts": [
    { "id": "mussa-achitara", "name": "Mussa-Achitara", "x": 1641, "z": -209, "yaw": 0.48 },
    { "id": "dombay", "name": "Dombay", "x": -446, "z": -209, "yaw": -2.05 },
-   { "id": "top-lift", "name": "Top lift", "x": -626, "z": 820, "yaw": -1.15 },
+   { "id": "top-lift", "name": "Top of Dombay 2", "x": -626, "z": 820, "yaw": -1.15 },
    { "id": "nursery", "name": "Nursery", "x": -1657, "z": -182, "yaw": -1.89 }
   ]
  },

@@ -44,3 +44,5 @@ renamed = {
 broken = ((-517, -504),)
 moved = {(230.3,-1213.6): ((202.8, -1225.6), None), (-681.1,648.8): ((-708.7, 660.7), None)}
 # end
+
+renamed['2000'] = 'Lift 2000'  # the number alone says nothing

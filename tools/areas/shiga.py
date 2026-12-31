@@ -174,3 +174,8 @@ renamed = {
 broken = ((-2596, -5937), (292, 1765))
 moved = {(1939.6,-609.9,2770.9,-32.8): ((1956.7, -634.5), None), (1937.2,-584.9,2236.5,-379.0): ((1920.2, -560.2), None), (340.5,1371.2): (None, (347.0, 2235.0)), (1505.6,6193.8): (None, (2345.7, 6778.7))}
 # end
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('292', 'National Route 292'): ('', 'National Route 292'),
+}

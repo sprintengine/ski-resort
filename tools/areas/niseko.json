@@ -19,7 +19,7 @@
   "starts": [
    { "id": "ace", "name": "Ace", "x": -170, "z": -331, "yaw": 3.03 },
    { "id": "annupuri", "name": "Annupuri", "x": -2588, "z": 626, "yaw": 0.02 },
-   { "id": "top-lift", "name": "Top lift", "x": 1261, "z": 15, "yaw": 2.97 },
+   { "id": "top-lift", "name": "Top of Ace Gondola", "x": 1261, "z": 15, "yaw": 2.97 },
    { "id": "niseko-annupuri", "name": "Niseko Annupuri", "x": -270, "z": 388, "yaw": 0.17 },
    { "id": "hanazono-symphony", "name": "Hanazono Symphony", "x": 1555, "z": -2388, "yaw": 2.1 },
    { "id": "mori-no", "name": "Mori-no", "x": 479, "z": 1441, "yaw": -0.84 },

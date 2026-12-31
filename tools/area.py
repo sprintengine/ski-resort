@@ -53,6 +53,7 @@ SETTINGS = dict(
     forget=(),  # words to take out of the names of runs, such as races and sponsors
     wild=(),  # how hard the runs are, as the map says it, that count only if it also says that they are groomed, such as 'expert'
     renamed={},  # other names for runs, lifts and places that are called after a business, a race or a brand, by the one on the map
+    renumbered={},  # the number and the name to show for a run, by both of them on the map, where they say the same thing twice
     renamed_runs={},  # the same for runs alone, where a lift keeps the name
     nameless=(),  # how the names begin that are none, such as those of timed stretches
     widths={},  # metres from the middle of a run to its edge where the map has no shape for it, by the number of the run
@@ -723,6 +724,9 @@ def find_runs(S, tracks):
         if name.startswith(tuple(A.nameless)) or name.isdigit():
             name = ''
         name = {**A.renamed, **A.renamed_runs}.get(name, name)
+        # Some maps have Cyrillic letters in the numbers that look like ours, and a run with two numbers has them in many ways.
+        plain = re.sub('[;,]', '/', number.translate(str.maketrans('асеоАВСЕНКМОРТХ', 'aceoABCEHKMOPTX')))
+        number, name = A.renumbered.get((number, name), (plain, name))
         ways.append(
             dict(
                 number=number,
@@ -1158,7 +1162,7 @@ def find_lifts(H):
             added += 1
         h = h[:-1]
         print(kind, tag(e, 'name'), len(q), 'pylons and stations,', added, 'of them added, the tallest', round(h.max()), 'm')
-        lift = dict(kind=kind, name=A.renamed.get(tag(e, 'name'), tag(e, 'name')), points=[[one(x), one(g), one(z), one(t)] for (x, z), g, t in zip(q, y, h)])
+        lift = dict(kind=kind, name=A.renamed.get((kind, tag(e, 'name')), A.renamed.get(tag(e, 'name'), tag(e, 'name'))), points=[[one(x), one(g), one(z), one(t)] for (x, z), g, t in zip(q, y, h)])
         for key, name in (('seats', 'aerialway:occupancy'), ('minutes', 'aerialway:duration')):
             try:
                 lift[key] = float(tag(e, name))
@@ -1779,6 +1783,8 @@ def make():
         name = A.titles.get(tag(e, 'name'), A.renamed.get(tag(e, 'name'), tag(e, 'name')))
         if e['type'] != 'node' or kind not in ('village', 'hamlet', 'peak', 'saddle') or not name:
             continue
+        if name.isdigit():  # a top without a name, which has its height for one
+            name = f'{"Peak" if kind == "peak" else "Pass"} {name}'
         x, z = place(e['lat'], e['lon'])
         if not inside(np.array([[x, z]]), 20)[0]:
             continue

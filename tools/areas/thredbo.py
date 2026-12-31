@@ -40,3 +40,8 @@ renamed = {
     'Thredbo Bobsled Lift': 'Merritts Tow',
 }
 # end of names
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('', 'Upper Village Trail, Supertrail'): ('', 'Upper Village Trail'),
+}
