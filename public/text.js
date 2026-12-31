@@ -788,12 +788,17 @@ export const STAMPEDE = {
   joins: 'join {who} in the {name}',
   several: '{n} people',
   // On the card at the start.
-  about: 'Everybody starts together at the top. First one to the bottom wins. {long} long, {drop} m down, {n} racers and you.',
-  best: 'Your best: {place} in {time}.',
-  watch: 'Watch out for {name}. {about}',
+  about: '{long} long, {drop} m down, against {n} racers',
+  choose: 'Choose a difficulty',
+  level: 'Difficulty',
+  levels: {
+    blue: { name: 'Easy', about: 'The others take their time.' },
+    red: { name: 'Medium', about: 'The others race to win.' },
+    black: { name: 'Hard', about: 'The others hardly make a mistake.' },
+  },
+  best: 'Your best: {place}',
   waiting: { one: '{name} is waiting at the start.', more: '{n} people are waiting at the start.' },
-  now: 'Race now',
-  wait: 'Wait for others',
+  wait: 'Wait for others to join',
   join: 'Join them',
   notNow: 'Not now',
   // While you wait for others.
@@ -803,27 +808,20 @@ export const STAMPEDE = {
   joined: '{name} joined the race',
   tooLate: 'That race has already started',
   // On the way down.
-  place: '{place} of {of}',
-  behind: '{name} is {gap} m ahead',
-  leads: 'You are in the lead! {name} is {gap} m behind',
-  toGo: '{far} to go',
   missed: 'You missed a gate, so you are back on the course',
   lost: 'You left the course, so you are back on it',
   // After the finish.
+  place: '{place} of {of}',
   won: 'You won!',
-  podium: 'You made the podium!',
-  done: 'Your time: {time}',
-  first: 'Your first {race}',
   better: 'Your best place so far',
   faster: 'Your fastest time so far',
-  same: 'Your best is {place} in {time}',
-  you: 'You',
+  again: 'Race again',
   // On the arches and boards, in capital letters.
   start: 'START',
   half: 'HALFWAY',
   left: '{far} TO GO',
 }
-// The people in that race, by their names in rivals.js. They are the same on every mountain. `about` is for the card at the start, and then
+// The people in that race, by their names in rivals.js. They are the same on every mountain. `about` says who they are, and is not on any screen now, and then
 // comes what they shout: when they pass you, when you pass them, and when they fall.
 export const RACERS = {
   max: { name: 'Max', about: 'He wears all black or all red, and he never brakes.', says: ['Move!', 'No way!', 'Who put snow here?'] },
