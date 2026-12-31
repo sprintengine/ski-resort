@@ -18,7 +18,7 @@
   ],
   "starts": [
    { "id": "dovha", "name": "Dovha", "x": -1971, "z": -815, "yaw": -1.32 },
-   { "id": "top-lift", "name": "Top lift", "x": 2149, "z": -1216, "yaw": -1.36 },
+   { "id": "top-lift", "name": "Top of Lift 13", "x": 2149, "z": -1216, "yaw": -1.36 },
    { "id": "bukovel", "name": "Bukovel", "x": 963, "z": 1478, "yaw": -1.02 },
    { "id": "chorna-kleva", "name": "Chorna Kleva", "x": -849, "z": 17, "yaw": 1.71 },
    { "id": "bukovel-base", "name": "Bukovel base", "x": 875, "z": 439, "yaw": -2.97 }

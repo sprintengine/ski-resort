@@ -20,7 +20,7 @@
   "starts": [
    { "id": "poljice", "name": "Poljice", "x": -1212, "z": 464, "yaw": -2.88 },
    { "id": "rajska", "name": "Rajska", "x": -289, "z": 967, "yaw": 2.28 },
-   { "id": "top-lift", "name": "Top lift", "x": -820, "z": -535, "yaw": 3.01 },
+   { "id": "top-lift", "name": "Top of Poljice II", "x": -820, "z": -535, "yaw": 3.01 },
    { "id": "praca", "name": "Prača", "x": 275, "z": 182, "yaw": 2.99 },
    { "id": "jahorina-base", "name": "Jahorina base", "x": 1406, "z": 128, "yaw": 1.24 }
   ]

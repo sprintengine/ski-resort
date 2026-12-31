@@ -52,3 +52,11 @@ relief = dict(
         (50.0945, -122.9885, 18, 350),  # Creekside
     ],
 )
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('', 'Secrect Bowl Traverse (High Side)'): ('', 'Secret Bowl Traverse (High Side)'),
+    ('', 'Rendevous Drive'): ('', 'Rendezvous Drive'),
+    ('', 'Buzz Cut Connecter'): ('', 'Buzz Cut Connector'),
+    ('', 'Jersey Cream wall'): ('', 'Jersey Cream Wall'),
+}

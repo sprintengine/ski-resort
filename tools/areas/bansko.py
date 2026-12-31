@@ -66,3 +66,11 @@ renamed = {
 # Found by the tests: where a run cannot be passed or skied, and lifts whose queue had no room at the foot.
 broken = ((-447, 1340),)
 # end
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('1', 'Bansko Ski Road 1'): ('1', 'Bansko Ski Road'),
+    ('1а', 'Ski Road 1a'): ('1a', 'Ski Road'),
+    ('1а', 'Ski Road 1A'): ('1a', 'Ski Road'),
+    ('2', 'Ski Road 2'): ('2', 'Ski Road'),
+}

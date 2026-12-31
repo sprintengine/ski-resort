@@ -22,7 +22,7 @@
    { "id": "dreilander-jet", "name": "Dreiländer-Jet", "x": -1332, "z": -1822, "yaw": 0.2 },
    { "id": "srednje-brdo", "name": "Srednje brdo", "x": -2787, "z": 2852, "yaw": -2.98 },
    { "id": "velika-dolina", "name": "Velika dolina", "x": -302, "z": 3178, "yaw": -2.59 },
-   { "id": "top-lift", "name": "Top lift", "x": 1270, "z": 2773, "yaw": -1.69 },
+   { "id": "top-lift", "name": "Top of Vitranc 1", "x": 1270, "z": 2773, "yaw": -1.69 },
    { "id": "dreilandereck", "name": "Dreiländereck", "x": -2282, "z": -1724, "yaw": 2.9 },
    { "id": "hahnenwipfel", "name": "Hahnenwipfel", "x": -805, "z": -1195, "yaw": -2.3 },
    { "id": "seltschach", "name": "Seltschach", "x": -2252, "z": -3680, "yaw": 2.44 },

@@ -74,3 +74,12 @@ more_runs = {
     'Garabashi': ('red', (43.304, 42.46022), (43.29015, 42.46068)),
     'Cheget': ('black', (43.24128, 42.50693), (43.24512, 42.52192)),
 }
+
+# The map calls these lifts Elbrus-1 to Elbrus-3, so they get the names of the stations that they go to.
+renamed.update({
+    ('cable', 'Elbrus-1'): 'Azau - Krugozor',
+    ('cable', 'Elbrus-2'): 'Krugozor - Mir',
+    ('gondola', 'Elbrus-1'): 'Krugozor Gondola',
+    ('gondola', 'Elbrus-2'): 'Mir Gondola',
+    ('gondola', 'Elbrus-3'): 'Garabashi Gondola',
+})

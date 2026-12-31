@@ -43,3 +43,9 @@ renamed = {
 broken = ((-1404, -2802), (4006, 5133))
 moved = {(-6064.6,-2386.1): ((-6094.3, -2390.4), None)}
 # end
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('32a', 'Skiroute 32a Hieslegg'): ('32a', 'Skiroute Hieslegg'),
+    ('56', 'Skiroute 56 Schwarzkogel'): ('56', 'Skiroute Schwarzkogel'),
+}

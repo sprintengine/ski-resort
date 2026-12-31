@@ -3,7 +3,7 @@
 //
 // A run may be cut into pieces, or fork, so that nobody can ski all of it in one go. It is without a fall once every piece of it has been
 // skied that way from its top to its end, and the pieces need not come on the same day.
-import { BIT, DONE } from './explore.js'
+import { BIT, DONE, nowCalled, nowKey } from './explore.js'
 import { load, save } from './progress.js'
 
 const PART = 'black',
@@ -24,9 +24,10 @@ export function newBlack(area, facts, done = new Set()) {
     of = new Map(runs.flatMap((g) => g.pieces.map((p) => [p, g]))),
     kept = load(PART)[area],
     names = (k) => (Array.isArray(kept?.[k]) ? kept[k] : []),
-    skied = new Set(names('skied')),
-    clean = new Set(names('clean')),
-    pieces = new Set(names('pieces')), // the keys of those that were skied without a fall
+    called = (old) => nowCalled(area, old),
+    skied = new Set(names('skied').map(called)),
+    clean = new Set(names('clean').map(called)),
+    pieces = new Set(names('pieces').map((k) => nowKey(area, k))), // the keys of those that were skied without a fall
     tries = new Map(), // the parts of each piece that they have skied since they last fell or were carried
     owed = new Set() // runs that are done, while it is still open whether that was without a fall
   for (const g of runs) if (done.has(g.name) || clean.has(g.name)) skied.add(g.name)

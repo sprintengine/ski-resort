@@ -21,7 +21,7 @@
   "starts": [
    { "id": "panorama", "name": "Panorama", "x": -1155, "z": 913, "yaw": -2.53 },
    { "id": "lincoln-mountain", "name": "Lincoln Mountain", "x": 282, "z": 232, "yaw": 0.39 },
-   { "id": "top-lift", "name": "Top lift", "x": -2059, "z": 275, "yaw": 1.48 },
+   { "id": "top-lift", "name": "Top of Chair 14", "x": -2059, "z": 275, "yaw": 1.48 },
    { "id": "broadway", "name": "Broadway", "x": -1320, "z": -344, "yaw": 0.56 },
    { "id": "eagle", "name": "Eagle", "x": 992, "z": 420, "yaw": 0.66 },
    { "id": "discovery", "name": "Discovery", "x": -1945, "z": -919, "yaw": -2.88 },

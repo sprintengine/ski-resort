@@ -113,10 +113,10 @@
   {
    "id": "peak3",
    "need": {
-    "peak": "2856"
+    "peak": "Peak 2856"
    },
    "draw": "wetterhorn",
-   "text": "2856"
+   "text": "Peak 2856"
   },
   {
    "id": "peak4",
@@ -306,8 +306,8 @@
    "tall": 400
   },
   {
-   "id": "2856",
-   "name": "2856",
+   "id": "Peak 2856",
+   "name": "Peak 2856",
    "tall": 400
   },
   {

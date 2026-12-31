@@ -101,3 +101,13 @@ renamed = {
 broken = ((1603, -655),)
 moved = {(1470.2,-532.5): ((1492.4, -552.7), None), (1142.6,-841.4): ((1170.8, -851.6), None)}
 # end
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('1E/2A', '1E'): ('1E/2A', ''),
+    ('14*', 'Lift 14'): ('14', ''),
+    ('12A/12B', '12A'): ('12A/12B', ''),
+    ('14*/22A', '14A'): ('14/22A', ''),
+    ('15A/15E', '15A'): ('15A/15E', ''),
+    ('2С', '2C'): ('2C', '2C'),
+}
