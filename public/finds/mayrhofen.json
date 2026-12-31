@@ -91,5 +91,21 @@
    5491.4,
    2007.5
   ]
+ },
+ {
+  "id": "town-mayrhofen",
+  "name": "Mayrhofen",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1200",
+  "fact": "This town began as the farm of a bishop.",
+  "story": "The name comes from a big farm that a steward looked after for a bishop. It was written down in a list of land around 1200. The first big mountain hut near here opened in 1879, and then the climbers came. The railway followed in 1902. In 1945 the writer Erich Kästner, who wrote Emil and the Detectives, spent three months in Mayrhofen, saw the war end here, and wrote it all down in his diary.",
+  "source": "https://austria-forum.org/af/AustriaWiki/Mayrhofen",
+  "press": "read about Mayrhofen",
+  "road": true,
+  "town": "Mayrhofen",
+  "x": 5383,
+  "z": 422,
+  "yaw": 2.82
  }
 ]

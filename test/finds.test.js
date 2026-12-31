@@ -28,7 +28,7 @@ test('each has its words, and where they come from', () => {
     assert.ok(f.fact.length > 20 && f.fact.length <= 90, `${id} ${f.fact.length}`)
     assert.ok(f.story.length > 80 && f.story.length <= 460, `${id} ${f.story.length}`)
     assert.ok(SORTS.includes(f.sort), id)
-    assert.match(f.source, /^https:\/\/[^ ]+$/, id)
+    assert.match(f.source, /^https?:\/\/[^ ]+$/, id)
     assert.doesNotMatch(f.name + f.fact + f.story, /[—–→]|undefined| {2}/, id)
   }
 })

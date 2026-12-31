@@ -157,5 +157,21 @@
   "x": -3372,
   "z": 57,
   "yaw": 0.74
+ },
+ {
+  "id": "town-zurs",
+  "name": "Zürs",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1937",
+  "fact": "The first T-bar lift of Austria was built here.",
+  "story": "In 1897 a road over the Flexen Pass was finished, and at last Zürs had a way out into the world. The first ski course was held here in 1906. In 1937 the engineer Sepp Bildstein and Emil Doppelmayr built the first T-bar lift in Austria, on the practice slope of Zürs. The firm Doppelmayr has built lifts all over the world since then. One year later there were 500 beds for guests here.",
+  "source": "https://en.wikipedia.org/wiki/Z%C3%BCrs",
+  "press": "read about Zürs",
+  "road": true,
+  "town": "Zürs",
+  "x": -3253,
+  "z": -3430,
+  "yaw": 1.9
  }
 ]

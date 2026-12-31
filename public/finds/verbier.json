@@ -112,5 +112,21 @@
   "x": -3114,
   "z": 1005,
   "yaw": 2.44
+ },
+ {
+  "id": "town-iserables",
+  "name": "Isérables",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1942",
+  "fact": "Until 1960 no road went to this village. You came by mule, or through the air.",
+  "story": "People lived on this steep slope more than 2,000 years ago, and bracelets of theirs have been found. Fires burned down much of the village in 1691 and in 1881, and then it was built up again partly in stone. The way up was a mule path that took an hour and a half. In 1942 one of the first cable cars of the canton took its place. The road only came in 1960. There is a maple leaf in the coat of arms, because érable is French for maple.",
+  "source": "https://hls-dhs-dss.ch/fr/articles/002730/2005-08-16/",
+  "press": "read about Isérables",
+  "road": true,
+  "town": "Isérables",
+  "x": -1806,
+  "z": -6338,
+  "yaw": 1.12
  }
 ]

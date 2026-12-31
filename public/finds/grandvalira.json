@@ -231,5 +231,21 @@
   "x": -5933,
   "z": -602,
   "yaw": -2.65
+ },
+ {
+  "id": "town-canillo",
+  "name": "Canillo",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1176",
+  "fact": "People scratched pictures into a rock near here in the Bronze Age.",
+  "story": "The rock is called Roc de les Bruixes, the rock of the witches, and people went on scratching signs into it until the Middle Ages. The name of Canillo is found in very old church papers, and again in 1176 as Canilau. The little church of Sant Joan de Caselles, at the edge of the village, is from the end of the 11th century. There is still a painting from the 12th century inside.",
+  "source": "https://en.wikipedia.org/wiki/Canillo",
+  "press": "read about Canillo",
+  "road": true,
+  "town": "Canillo",
+  "x": -5329,
+  "z": -2065,
+  "yaw": -2.1
  }
 ]

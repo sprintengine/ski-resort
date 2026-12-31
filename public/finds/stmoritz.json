@@ -298,5 +298,21 @@
   "x": -4178,
   "z": 4892,
   "yaw": 0.76
+ },
+ {
+  "id": "town-silvaplana",
+  "name": "Silvaplana",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1356",
+  "fact": "The Romans went over the pass above this village, and left two pillars there.",
+  "story": "Broken Roman pillars still stand up on the Julier Pass. The church of Silvaplana was first written down in 1356, and the one that you see today is from 1491. In 1880 nearly three out of four people here spoke Romansh as their first language. In 1941 it was still more than half of them, and that was the last time. Today the wind on the lake brings sailors here in summer.",
+  "source": "https://en.wikipedia.org/wiki/Silvaplana",
+  "press": "read about Silvaplana",
+  "road": true,
+  "town": "Silvaplana",
+  "x": -1734,
+  "z": 1357,
+  "yaw": -0.6
  }
 ]

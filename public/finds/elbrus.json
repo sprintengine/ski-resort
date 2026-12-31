@@ -314,5 +314,21 @@
    2696.8,
    4286.4
   ]
+ },
+ {
+  "id": "town-terskol",
+  "name": "Terskol",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1910",
+  "fact": "In 1910 only 21 people lived here, in four houses.",
+  "story": "The name is Balkar and means something like crooked gorge. The families here kept animals and built their houses of logs. In winter no cart got through, so they walked out along the river. In March 1944 all Balkars were taken away from their homes to Central Asia, and they could only come back about 13 years later. In 1957 scientists from Moscow began to study the glaciers and avalanches from here. Terskol is still the last real village of the valley.",
+  "source": "http://assia.info/poseleniya/posbaksan/item/227-terskol-tersk-ol.html",
+  "press": "read about Terskol",
+  "road": true,
+  "town": "Terskol",
+  "x": 2478,
+  "z": 4242,
+  "yaw": -2.12
  }
 ]

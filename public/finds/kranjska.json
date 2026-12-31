@@ -165,5 +165,21 @@
   "x": -2201,
   "z": 1168,
   "yaw": -2.98
+ },
+ {
+  "id": "town-arnoldstein",
+  "name": "Arnoldstein",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1085",
+  "fact": "A castle here became a monastery, and the monastery became a ruin.",
+  "story": "The castle was first written down around 1085, and it was named after a knight called Arnold. In 1106 a bishop put monks into it. In 1348 a great earthquake, and then the plague, brought them very hard times. Later the Fuggers, the richest merchants of their day, melted copper and silver near here. An emperor closed the monastery in 1783, and in 1883 it burned down. People have been mending its walls since 1980.",
+  "source": "https://en.wikipedia.org/wiki/Arnoldstein",
+  "press": "read about Arnoldstein",
+  "road": true,
+  "town": "Arnoldstein",
+  "x": -2791,
+  "z": -4496,
+  "yaw": -0.68
  }
 ]
