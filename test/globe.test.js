@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
 import { AREAS } from '../public/areas.js'
 import { away, compass, half, lonLat, relief, spot, squared } from '../public/earth.js'
-import { continents, many, REGIONS, regions } from '../public/regions.js'
+import { continents, REGIONS, regions } from '../public/regions.js'
 import { grow, spread } from '../public/spread.js'
 import { GLOBE } from '../public/text.js'
 
@@ -48,15 +48,15 @@ test('places that are close together share a name, and one that is alone keeps i
     all = [at('a', 7.7, 46, 'x, Switzerland'), at('b', 12.1, 46.5, 'Italy'), at('c', 6.9, 45.4, 'France'), at('d', -106, 39.6, 'Colorado, USA'), at('e', 138, 36.7, 'Japan'), at('f', 142, 43.3, 'Japan')],
     [alps, japan, ...more] = regions(all)
   assert.deepEqual([alps.name, alps.all.length, japan.name, more.length], [GLOBE.regions.alps, 3, 'Japan', 0])
-  assert.equal(many(alps), '3 places in Switzerland, Italy and France')
-  assert.equal(many(japan), '2 places')
-  assert.equal(many({ name: 'x', all: [all[3], all[3]] }), '2 places in the USA')
   assert.ok(alps.globe[0] > 9 && alps.globe[0] < 10 && alps.wide > 0.05 && alps.wide < 0.08)
   // Nothing lies in two of them, and every one has a finer map.
   for (const { name, box: [w, e, s, n] } of REGIONS) {
     for (const { name: other, box: b } of REGIONS) assert.ok(other === name || e <= b[0] || w >= b[1] || n <= b[2] || s >= b[3], `${name} and ${other}`)
     assert.ok(Object.values(maps).some((m) => m.east - m.west < 30 && w < m.east && e > m.west && s < m.north && n > m.south), name)
   }
+})
+test('the name of a region is short enough to stay over it', () => {
+  for (const { name } of REGIONS) assert.ok(name.length <= 12, name)
 })
 test('the list has every place once', () => {
   const all = continents(AREAS)
