@@ -37,8 +37,12 @@ test('what nobody has added has no button anywhere', () => {
 })
 test('the thumbs offer what makes sense in each state', () => {
   for (const name of slots) input.add(name, { does() {} })
+  let found = false
+  input.add('rocket', { when: () => found })
   const at = (mode, more) => codes(offers({ mode, ...more }))
   assert.deepEqual(at('snow'), { big: BUTTONS.crouch, second: BUTTONS.ball, third: BUTTONS.use })
+  found = true
+  assert.deepEqual(at('snow'), { big: BUTTONS.crouch, second: BUTTONS.rocket, third: BUTTONS.use }, 'the rockets take the place of the snowball')
   assert.deepEqual(at('air'), { big: BUTTONS.trick, second: BUTTONS.grab, third: null })
   assert.deepEqual(at('air', { kept: true }), { big: BUTTONS.crouch, second: BUTTONS.grab, third: null })
   assert.deepEqual(at('queue'), { big: BUTTONS.leave, second: null, third: null })
@@ -90,7 +94,9 @@ test('beside rock a thumb can walk, and on foot the big button ends it', () => {
 test('a button of the pad means another thing in the air', () => {
   for (const name of slots) input.add(name, { does() {} })
   assert.deepEqual([input.button('rb', 'snow'), input.button('rb', 'air')], ['ball', 'grab'])
-  assert.deepEqual([input.button('lb', 'snow'), input.button('lb', 'air')], ['', 'grab'], 'a bumper that is pressed too early does no harm')
+  assert.deepEqual([input.button('lb', 'snow'), input.button('lb', 'air')], ['rocket', 'grab'])
+  input.add('rocket', { when: () => false })
+  assert.equal(input.button('lb', 'snow'), '', 'without the rocket skis a bumper that is pressed too early does no harm')
   assert.deepEqual([input.button('b', 'snow'), input.button('b', 'air'), input.button('b', 'queue')], ['flick', 'shape', 'leave'])
   assert.deepEqual([input.button('x', 'snow'), input.button('x', 'air'), input.button('x', 'ride')], ['use', 'crouch', 'skip'])
 })

@@ -20,13 +20,19 @@ async function findsOf(id) {
   if (!r.ok) throw new Error(`finds/${id}.json ${r.status}`)
   return r.json()
 }
+// Where the rocket skis are, see rocketry.js.
+async function rocketsOf(id) {
+  const r = await fetch(new URL(`rockets/${id}.json`, import.meta.url))
+  if (!r.ok) throw new Error(`rockets/${id}.json ${r.status}`)
+  return r.json()
+}
 let last = null
 export function local(id) {
   if (last?.id === id) return last.all
   // The test slope is no mountain, and has nothing of the kind.
-  if (!AREAS.some((a) => a.id === id)) return Promise.resolve({ course: {}, drops: [], extra: {}, finds: [] })
-  const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id)), findsOf(id)]).then(
-    ([course, { drops }, extra, finds]) => ({ course, drops, extra, finds }),
+  if (!AREAS.some((a) => a.id === id)) return Promise.resolve({ course: {}, drops: [], extra: {}, finds: [], rockets: null })
+  const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id)), findsOf(id), rocketsOf(id)]).then(
+    ([course, { drops }, extra, finds, rockets]) => ({ course, drops, extra, finds, rockets }),
   )
   last = { id, all }
   all.catch(() => last?.all === all && (last = null)) // whoever needs it tries again

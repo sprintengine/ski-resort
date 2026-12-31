@@ -127,6 +127,7 @@ export const SETTINGS = {
     'controls.shape': { label: 'Do a pose in the air' },
     'controls.use': { label: 'Talk, use something or skip a lift ride' },
     'controls.walk': { label: 'Take your skis off to walk, and put them on again' },
+    'controls.rocket': { label: 'Fire your rockets' },
     'controls.ball': { label: 'Pick up and throw a snowball' },
     'controls.view': { label: 'Change the camera view' },
     'controls.photo': { label: 'Take a photo' },
@@ -317,6 +318,7 @@ export const BUTTONS = {
   leave: 'Leave',
   use: 'Use',
   walk: 'Walk',
+  rocket: 'Rockets',
   ball: 'Snowball',
   view: 'View',
   photo: 'Camera',
@@ -927,6 +929,18 @@ export const RECORDS = {
 
 /* ---------- the map that fills in as you ski ---------- */
 // The discoveries, see finds.js: the line above the name when one is made, what the key E does beside it, and the page with its story.
+// The rocket skis that are hidden on every mountain. Nobody reads any of this before they have found a pair, so nothing here says where they are.
+export const ROCKETS = {
+  take: 'put on the rocket skis',
+  takeButton: 'Put on',
+  over: 'You found them',
+  name: 'Rocket skis',
+  under: 'They work anywhere on {mountain}, even straight uphill',
+  how: 'Hold <b>Z</b> to blast off. It works uphill too.',
+  on: 'Put your rocket skis on', // in the menu
+  off: 'Take your rocket skis off',
+  slow: 'Stop on the snow first to change your skis',
+}
 export const DISCOVERY = {
   made: 'Discovery {n} of {of}',
   some: '{n} of {of} discoveries', // at the top of the map

@@ -52,6 +52,9 @@ export const TABLE = {
   // It shares its key with walking, which has the words in the settings, so it comes after that.
   skipFall: { code: 'KeyX', touch: 'big', icon: 'skip', pad: { falling: 'x' } },
   ball: { code: 'KeyF', touch: 'second', icon: 'ball', pad: { snow: 'rb' } },
+  // It is held. Whoever has not found the rocket skis yet never hears of it, because nobody adds it before that. In the air the bumper grabs, but
+  // whoever still holds it from the snow goes on firing.
+  rocket: { code: 'KeyZ', touch: 'second', icon: 'rocket', pad: { snow: 'lb' } },
   sprint: { code: 'ShiftLeft', touch: 'rim', pad: { snow: 'l3', foot: 'l3' } },
   view: {
     code: 'KeyC',
@@ -209,7 +212,7 @@ export function offers({ mode, rise = false, kept = false, rock = false }) {
     put('grab')
   } else if (mode === 'snow') {
     put('crouch')
-    maybe('ball')
+    maybe('rocket') || maybe('ball')
     ;(rock && maybe('walk')) || maybe('use') || maybe('retry')
   } else if (mode === 'foot') {
     if (maybe('walk')) o.big = o.third
