@@ -15,7 +15,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 export function plain({ slope = 16, snow = 'groomed' } = {}) {
   const fall = Math.tan(slope * RAD),
     l = Math.hypot(1, fall)
-  return { height: (x, z) => -z * fall, normal: () => [0, 1 / l, fall / l], piste: () => (snow === 'deep' ? 0 : 1), ice: () => (snow === 'ice' ? 1 : 0), wall: () => null }
+  return { height: (x, z) => -z * fall, normal: () => [0, 1 / l, fall / l], piste: () => (snow === 'groomed' || snow === 'ice' ? 1 : 0), powder: () => (snow === 'deep' ? 1 : 0), ice: () => (snow === 'ice' ? 1 : 0), wall: () => null }
 }
 // Skis for `seconds`. `hands(t)` is where the stick is asked to be, as { x, y, brake, go, crouch }, and `each(me, t)` looks on. Left is minus, as on a stick.
 export function ride(feel, world, { from = 0, speed = 14, seconds = 3, hands = () => ({}), each = () => {} }) {
