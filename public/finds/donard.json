@@ -1,0 +1,142 @@
+[
+ {
+  "id": "slanga",
+  "name": "The first doctor of Ireland",
+  "kind": "stones",
+  "sort": "Legend",
+  "fact": "Legend says that Slángha lies here. He was the first doctor Ireland ever had.",
+  "story": "Before it was Slieve Donard, this was Sliabh Slángha. The old books say that Slángha, son of Partholón, was the first physician of Ireland and was buried under the cairn at the top in the year of the world 2533. The stone tomb is real, and is about 5,000 years old.",
+  "source": "https://en.wikipedia.org/wiki/Slieve_Donard",
+  "x": 1420,
+  "z": -729,
+  "yaw": 2.84,
+  "flat": [
+   1419.1,
+   -726.1,
+   7.8,
+   847.8,
+   -0.021,
+   0.054
+  ]
+ },
+ {
+  "id": "hermit",
+  "name": "The guardian of the mountain",
+  "kind": "lantern",
+  "sort": "Legend",
+  "when": "400s",
+  "fact": "Saint Donard lived on the summit as a hermit, and is said to guard it to this day.",
+  "story": "Donard was a follower of Saint Patrick, who promised that he would never die but watch over the land from this mountain. He made his cell in one cairn and his chapel in the other. In one story there is a cave from the shore up to the top, and he is still in it. People climbed up to him every July until the 1830s.",
+  "source": "https://en.wikipedia.org/wiki/Slieve_Donard",
+  "x": 1547,
+  "z": -821,
+  "yaw": 1.28,
+  "flat": [
+   1544.1,
+   -821.9,
+   7.8,
+   827.1,
+   -0.086,
+   -0.026
+  ]
+ },
+ {
+  "id": "survey",
+  "name": "The map makers in the storm",
+  "kind": "scope",
+  "sort": "History",
+  "when": "1826",
+  "fact": "Soldiers camped up here for four months in 1826 to measure Ireland.",
+  "story": "The Royal Engineers were on the summit from July to November 1826, for the first exact map of Ireland. From here they measured angles to mountains in Scotland and Wales. Storms tore at their tents, and two men died in the snow on the way down.",
+  "source": "https://en.wikipedia.org/wiki/Slieve_Donard",
+  "x": 1283,
+  "z": -646,
+  "yaw": -1.05,
+  "flat": [
+   1285.6,
+   -647.5,
+   7.8,
+   820.5,
+   0.078,
+   -0.045
+  ]
+ },
+ {
+  "id": "marauder",
+  "name": "The plane on Chimney Rock",
+  "kind": "propeller",
+  "sort": "Wartime",
+  "when": "1944",
+  "fact": "On 10 April 1944 an American bomber hit this mountain in the clouds. Five men died.",
+  "story": "The Martin B-26 Marauder was on a training flight from its base in Northern Ireland, less than two months before D-Day. Chimney Rock Mountain was hidden in cloud. The five young men on board were buried near Belfast. If you ever walk here in summer, leave whatever you find where it is.",
+  "source": "https://wartimeni.com/article/aviation-incidents/martin-b-26b-marauder-41-18150",
+  "x": 2628,
+  "z": 977,
+  "yaw": 1.83,
+  "flat": [
+   2625.1,
+   977.8,
+   7.8,
+   451.7,
+   -0.036,
+   0.01
+  ]
+ },
+ {
+  "id": "narnia",
+  "name": "The way to Narnia",
+  "kind": "lamppost",
+  "sort": "Film and books",
+  "fact": "These mountains helped C. S. Lewis to dream up Narnia.",
+  "story": "Lewis was born in Belfast and knew the Mournes as a child. They were one of the places that he had in mind when he made up Narnia, the land where it was always winter and never Christmas. If you see a lamp post in the snow, keep an eye out for a faun.",
+  "source": "https://en.wikipedia.org/wiki/Mourne_Mountains",
+  "x": 871,
+  "z": -2386,
+  "yaw": 1.33,
+  "flat": [
+   868.1,
+   -2386.7,
+   7.8,
+   545.8,
+   -0.088,
+   -0.017
+  ]
+ },
+ {
+  "id": "smugglers",
+  "name": "The Brandy Pad",
+  "kind": "barrel",
+  "sort": "History",
+  "when": "1700s",
+  "fact": "Smugglers took brandy over the mountains at night on this path.",
+  "story": "Boats came in at quiet beaches south of Newcastle, where nobody asked for tax. The goods went up past the Bloody Bridge, round the back of Slieve Donard and through Hare’s Gap to the other side of the mountains. The path is still called the Brandy Pad.",
+  "source": "https://www.irishtimes.com/life-and-style/travel/smugglers-trail-1.928471",
+  "x": -502,
+  "z": -768,
+  "yaw": -1.23,
+  "flat": [
+   -499.2,
+   -769,
+   7.8,
+   562.2,
+   0.085,
+   -0.029
+  ]
+ },
+ {
+  "id": "town-newcastle",
+  "name": "Newcastle",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1843",
+  "fact": "In January 1843 one storm took 73 fishermen from this coast.",
+  "story": "On 13 January 1843 a gale caught the fishing boats at sea. Fourteen of them were lost and 73 men died, 46 of them from Newcastle. An old song says that the town was one long street entirely stripped of men. People from all over gave money, and houses were built for the families that were left. That row of houses has been called Widows Row ever since.",
+  "source": "https://en.wikipedia.org/wiki/Newcastle,_County_Down",
+  "press": "read about Newcastle",
+  "road": true,
+  "town": "Newcastle",
+  "x": 3603,
+  "z": -4130,
+  "yaw": -1.91
+ }
+]

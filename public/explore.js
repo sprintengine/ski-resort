@@ -258,6 +258,7 @@ export const newMap = (facts) => ({
   done: new Set(), // the names of whole runs
   places: new Set(), // their ids
   spots: new Set(),
+  towns: new Set(), // the villages that somebody has skied into, see towns.js
   met: new Set(), // the keys of lifts whose lower end you have come to, and of those that you have ridden
   rode: new Set(),
   last: null,
@@ -391,7 +392,8 @@ export function share(map) {
     part = (list, f) => ({ have: list.filter(f).length, of: list.length }),
     places = part(facts.places.filter((p) => p.counts), (p) => knows(map, p)),
     lifts = part(facts.lifts.filter((l) => l.counts), (l) => map.rode.has(l.key)),
-    spots = part(facts.spots, (s) => map.spots.has(s.id)),
+    // Nobody has to go to those that are far from the runs, beside a road in a valley.
+    spots = part(facts.spots.filter((s) => !s.road), (s) => map.spots.has(s.id)),
     runs = part(facts.groups, (g) => map.done.has(g.name)),
     metres = { have: 0, of: 0 },
     land = { have: 0, of: ceil(facts.land * DONE) }
@@ -465,7 +467,7 @@ export const save = (map, { all } = share(map)) => ({
   born: map.born,
   land: pack(map.land),
   runs: pack(map.runs),
-  ...Object.fromEntries(['done', 'places', 'spots', 'met', 'rode'].map((k) => [k, [...map[k]]])),
+  ...Object.fromEntries(['done', 'places', 'spots', 'towns', 'met', 'rode'].map((k) => [k, [...map[k]]])),
   last: map.last,
   told: map.told,
   all: percent(all), // for whoever has not loaded the mountain
@@ -492,6 +494,7 @@ export function load(kept, facts) {
     if (p) map.places.add(p.id)
   }
   for (const id of list('spots')) if (facts.spots.some((s) => s.id === id)) map.spots.add(id)
+  for (const id of list('towns')) map.towns.add(id)
   for (const k of ['met', 'rode'])
     for (const key of list(k)) {
       const at = where(key),
@@ -508,6 +511,6 @@ export function load(kept, facts) {
 // The same map may be open in two windows. Puts what the other one has found, which is a map as well, on this one.
 export function join(map, other) {
   for (const k of ['land', 'runs']) for (let i = 0; i < map[k].length; i++) map[k][i] |= other[k][i]
-  for (const k of ['done', 'places', 'spots', 'met', 'rode']) for (const v of other[k]) map[k].add(v)
+  for (const k of ['done', 'places', 'spots', 'towns', 'met', 'rode']) for (const v of other[k]) map[k].add(v)
   map.told = max(map.told, other.told)
 }

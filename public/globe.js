@@ -483,8 +483,8 @@ const make = (tag, className, ...inside) => {
 }
 
 // `stage` holds the canvas. `picked` is a promise of where somebody wants to ski, see model.js. `near(id, start)` hears of each place to
-// start that is looked at, and `left()` of going back to the globe.
-export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
+// start that is looked at, and `left()` of going back to the globe, and `leave()` of going back from there.
+export async function globe(stage, { near = () => {}, left = () => {}, leave = () => {} } = {}) {
   const [shape, about, colours] = await Promise.all([load((GROUPS[0] || SHOWN[0]).globe), facts(), new THREE.TextureLoader().loadAsync('globe/colours.webp')]),
     canvas = stage.querySelector('canvas'),
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }),
@@ -499,8 +499,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     el = make('div', 'earth'),
     view = { lon: EUROPE[0], lat: EUROPE[1], z: 0 }, // z goes from the whole globe, at 0, to a region as big as the Alps, at 1
     spin = { lon: 0, lat: 0 },
-    push = { x: 0, y: 0, in: 0 }, // the right stick of a pad, and its triggers
-    roams = { x: 0, y: 0 }, // and its left one
+    push = { x: 0, y: 0, in: 0 }, // the right stick of a pad, and its triggers. The left one goes from one place to the next, see pads.js.
     keys = new Set(),
     finger = hand(),
     tips = new Map(),
@@ -552,8 +551,10 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       if (aims) return
       aiming = false
       if (s.id) fetchSoon(s.id)
-      // A region only has its name from further away.
-      if (!s.seen && !trip) fly({ lon: s.globe[0], lat: clamp(s.globe[1], -50, 50), z: s.all ? Math.min(view.z, s.in.from - 0.04) : view.z })
+      // The globe comes round to what cannot be seen, or only from the side. A region only has its name from further away. A pad may already go on to the
+      // next one on the way there.
+      const aside = !s.seen || (pad.on && !here && s.facing < 0.4)
+      if (aside && (!trip || (pad.on && !trip.chosen))) fly({ lon: s.globe[0], lat: clamp(s.globe[1], -50, 50), z: s.all ? Math.min(view.z, s.in.from - 0.04) : view.z })
     }
     b.onblur = () => lit === s && !down && light(null)
     b.onclick = (e) => (e.detail === 0 || !dragged) && choose(s)
@@ -624,18 +625,19 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   const home = () => ({ lon: EUROPE[0], lat: EUROPE[1], z: range.first })
   // Goes to a region, or down to a mountain.
   function choose(s) {
-    if (down || !open) return
+    if (down || !open || trip?.chosen) return // a second press on the way there is not meant for what flies past
     say()
     if (s.all) {
       const by = document.activeElement === s.o || pad.on
       fly(s.in.view, 1.7, () => by && first(s.all).o.focus({ preventScroll: true, focusVisible: true }))
+      trip.chosen = true
     } else visit(s.id)
   }
   const first = (all) => stops.find((s) => s.id === (all.some((a) => a.id === lately?.id) ? lately.id : all[0].id))
   function fly(to, long = 1.4, then, by = soft) {
     spin.lon = spin.lat = 0
     aiming = false
-    ignored = !!(roams.x || roams.y || push.x || push.y)
+    ignored = !!(push.x || push.y)
     // Whoever goes far takes longer, and goes up in between.
     const far = Math.acos(clamp(dot(spot(view.lon, view.lat), spot(to.lon, to.lat)), -1, 1)),
       over = Math.max(0, Math.min(view.z, to.z) - range.first) * ss(0.2, 0.9, far)
@@ -765,7 +767,9 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     const { ready } = fetchOf(id)
     let there = false,
       model = null
+    const way = down // somebody may turn back on the way
     const land = () => {
+      if (down !== way) return
       if (there && model) return show(model)
       if (there) melt(0) // it still has to come
     }
@@ -776,6 +780,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       },
       (e) => {
         console.error(e)
+        if (down !== way) return
         down = null
         cover?.remove()
         cover = null
@@ -842,14 +847,29 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       if (!pad.on) stage.focus({ preventScroll: true })
     })
   }
+  // Not to the mountain after all, while it is still on its way.
+  function turnBack() {
+    const { from } = down
+    left()
+    down = null
+    cover?.remove()
+    cover = null
+    el.inert = false
+    stale = true
+    light(null)
+    fly(from, 1.3)
+  }
   // One step back. The answer says whether there was one.
   function back() {
     if (down) {
-      if (open) return false
-      rise()
+      if (open) turnBack()
+      else rise()
       return true
     }
-    if (view.z <= NEAR && !here) return false
+    if (view.z <= range.first + 0.05 && !here && !trip?.chosen) {
+      leave()
+      return false
+    }
     const from = here,
       first = home(),
       over = offMap([first.lon, first.lat], { west: view.lon, east: view.lon, south: view.lat, north: view.lat }) < 14 // from there all of Europe can be seen
@@ -1091,7 +1111,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     sliding = false
     for (const s of stops) {
       const [x, y, facing] = put(s, (s.up || 1) * 0.8 * shared.tall.value),
-        edge = s.seen ? 0 : 1, // what has just gone does not come back at once
+        edge = (s.facing = facing) && s.seen ? 0 : 1, // what has just gone does not come back at once
         seen = !s.o.disabled && facing > 0.1 + 0.05 * edge && x > 12 * edge && x < w - 12 * edge && y > 12 * edge && y < h - 12 * edge
       if (s.seen !== seen || !s.at) {
         if (s.seen) s.gone = now
@@ -1155,8 +1175,10 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     const first = (s) => (s === lit ? 1000 : s.ids.length)
     for (const s of far.sort((a, b) => first(b) - first(a))) {
       const [a, c] = size(s),
-        y = s.y - 13 - Math.min(w, h) * (s.all ? 0.036 : 0.02) - c,
-        b = [s.x - a / 2, y, s.x + a / 2, y + c]
+        // At the edge it waits for its place to go too, so that all of it can be read and pressed.
+        x = clamp(s.x - a / 2, 8, w - a - 8),
+        y = clamp(s.y - 13 - Math.min(w, h) * (s.all ? 0.036 : 0.02) - c, 8, h - c - 8),
+        b = [x, y, x + a, y + c]
       lay(s, b)
       if (!s.seen) continue
       const free = s === lit || ![...corners, ...boxes].some((o) => hits(b, o, s.crowded ? 10 : -2))
@@ -1195,10 +1217,14 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     return (p && groups.filter((g) => g.stop.seen && far(g) < 0.06).sort((a, b) => far(a) - far(b))[0]?.stop) || null
   }
 
-  // Gives the focus to the place that is nearest to the middle of the screen, so that a pad only has to turn the globe to choose one.
+  // The place that is nearest to the middle of the screen.
+  function middle() {
+    const off = (s) => Math.hypot(s.x - page.w / 2, s.y - page.h / 2) - (s === lit ? 12 : 0) // it does not go to and fro between two
+    return stops.filter((s) => s.seen).sort((a, b) => off(a) - off(b))[0]
+  }
+  // Gives the focus to it, so that a pad only has to turn the globe to choose one.
   function aim() {
-    const off = (s) => Math.hypot(s.x - page.w / 2, s.y - page.h / 2) - (s === lit ? 12 : 0), // it does not go to and fro between two
-      s = stops.filter((s) => s.seen).sort((a, b) => off(a) - off(b))[0]
+    const s = middle()
     if (!s || document.activeElement === s.o) return
     aims = true
     s.o.focus({ preventScroll: true, focusVisible: true })
@@ -1212,7 +1238,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     return Math.max(...stops.map((s) => mix(s.in ? s.in.view.z + CLOSER : CLOSEST, 0.52, ss(0.09, 0.2, Math.acos(clamp(dot(p, s.p), -1, 1))))))
   }
   // Whether somebody has a hand on the globe, or it still goes on by itself.
-  const steered = () => !!(trip || finger.dragging || pinch || aiming || push.x || push.y || push.in || roams.x || roams.y || keys.size || spin.lon || spin.lat)
+  const steered = () => !!(trip || finger.dragging || pinch || aiming || push.x || push.y || push.in || keys.size || spin.lon || spin.lat)
   function frame(now) {
     going = 0
     if (!open || cover) return
@@ -1254,7 +1280,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     } else if (!down) {
       const x = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0),
         y = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0),
-        by = rolled(clamp(roams.x - push.x, -1, 1), clamp(roams.y + push.y, -1, 1)), // the right stick does the same as the left one
+        by = rolled(-push.x, push.y),
         rest = aiming ? 9 : 3.2, // a pad stops where you let go, or it would run past the place
         nearer = (keys.has('+') ? 1 : 0) - (keys.has('-') ? 1 : 0) + push.in,
         fast = Math.min(70, (grain / rad) * 620)
@@ -1285,7 +1311,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     if (aiming && !down) {
       aim()
       // Once it stands still, the mountain there may be fetched.
-      if (!roams.x && !roams.y && !push.x && !push.y && !push.in && !spin.lon && !spin.lat) {
+      if (!push.x && !push.y && !push.in && !spin.lon && !spin.lat) {
         aiming = false
         if (lit?.id) fetchSoon(lit.id)
       }
@@ -1315,7 +1341,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
 
   // A pad turns the globe, or brings it nearer. That ends the way that it is on, unless the stick was pushed before you set off.
   function pushed(turns, nearer) {
-    if (ignored && trip && (turns || roams.x || roams.y || push.x || push.y) && !nearer) return
+    if (trip?.chosen) return wake() // nor does a thumb that still rests on the stick after a place was chosen. B turns back.
+    if (ignored && trip && (turns || push.x || push.y) && !nearer) return
     ignored = false
     if (turns || nearer) {
       trip = null
@@ -1499,18 +1526,31 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       Object.assign(push, { x, y, in: nearer })
       pushed(x || y, nearer)
     },
-    // The left stick, which turns the globe. On a mountain it goes from one place to the next, so there the answer is false.
-    roam(x, y) {
-      if (down || listed) {
-        roams.x = roams.y = 0
-        return false
-      }
-      if (!x && !y && !roams.x && !roams.y) return true
-      Object.assign(roams, { x, y })
-      pushed(x || y)
-      return true
+    // Until it is shown again.
+    hide() {
+      open = false
+      trip = null
+      push.x = push.y = push.in = 0
+      light(null)
     },
     back,
+    // Where a pad begins when nothing has the focus: at the place that is nearest to the middle. On the way to somewhere it is at none.
+    begin: () => (trip || down ? (open ? null : stage.querySelector('.peak:not([hidden]) button:not(:disabled, .behind)')) : middle()?.o),
+    // The next place on one side of the one that has the focus, as they lie on the screen. When there is none higher up, it is the button there.
+    step(dx, dy) {
+      const from = !down && stops.find((s) => s.o === document.activeElement)
+      if (!from) return null
+      const all = stops
+        .filter((s) => s !== from && !s.o.disabled)
+        .map((s) => {
+          const [x, y] = [s.x - from.x, s.y - from.y],
+            far = Math.hypot(x, y) || 1
+          return { s, far: far * (1 + 2.5 * (1 - (x * dx + y * dy) / far)), on: (x * dx + y * dy) / far }
+        })
+        .filter((o) => o.on > 0.45)
+        .sort((a, b) => a.far - b.far)
+      return all[0]?.s.o || (dy < 0 ? (away.hidden ? every : away) : null)
+    },
     choose: () => choose(stops[0]),
     ...{ visit, list },
     // Lets go of everything. The canvas must be out of sight by then.

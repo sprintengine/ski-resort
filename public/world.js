@@ -1,6 +1,7 @@
 // The first mountain: its heights, its runs and its trees. A worker makes it, and workers cannot find three.js, so nothing
 // here may need that.
 import { area } from './areas.js'
+import { press, trail } from './apron.js'
 import { frozenBy } from './frost.js'
 import { glaze } from './glaze.js'
 import { apart } from './houses.js'
@@ -342,6 +343,17 @@ const at = (A, x, z) => {
     i = zi * S + xi
   return (A[i] * (1 - u) + A[i + 1] * u) * (1 - v) + (A[i + S] * (1 - u) + A[i + S + 1] * u) * v
 }
+// Where the discoveries of this mountain are, see apron.js, as public/finds/home.json has them.
+export const APRONS = [
+    [-223, 294.6, 8, 140.57, 0.003, -0.09, 1.44],
+    [57.3, -16.9, 8, 292.24, -0.03, -0.008, -0.87],
+    [207.8, 553, 8, 86.52, 0.086, -0.026, 0.84],
+  ].map(([x, z, r, y, gx, gz, yaw]) => ({ x, z, r, y, gx, gz, yaw })),
+  TRAILS = [
+    [-241.2, 292.3, -229.6, 293.8],
+    [69.4, -27.1, 62.2, -21],
+    [195.8, 542.2, 202.9, 548.6],
+  ]
 // Works everything out, and answers with plain numbers that can be handed from a worker to the page.
 export function make() {
   const H = new Float32Array(S * S),
@@ -479,6 +491,9 @@ export function make() {
       },
     )
   }
+  // The level snow round the discoveries, and the way to each of them.
+  const combed = [...trail(TRAILS, S, -HALF, -HALF), ...press(APRONS, H, S, 1, -HALF, -HALF)].filter(({ id, firm }) => firm > M[id])
+  for (const { id, firm } of combed) M[id] = firm
   const NX = new Float32Array(S * S),
     NZ = new Float32Array(S * S)
   for (let j = 1; j < S - 1; j++)
@@ -531,7 +546,7 @@ export function make() {
     B[i * 4 + 2] = 255
     B[i * 4 + 3] = M[i] * 255
   }
-  return { H, M, I, NX, NZ, T, B, trees, runs: [...RUNS, SHELF], patches: ice }
+  return { H, M, I, NX, NZ, T, B, trees, runs: [...RUNS, SHELF], patches: ice, combed }
 }
 export const build = () => open(make())
 
@@ -630,7 +645,7 @@ export function obstacles() {
   }
 }
 // The numbers of a mountain, with the questions that the game asks about them.
-export function open({ H, M, I, NX, NZ, T, B, trees, runs, patches }) {
+export function open({ H, M, I, NX, NZ, T, B, trees, runs, patches, combed }) {
   const things = obstacles()
   things.plant(trees)
   const world = {
@@ -640,6 +655,7 @@ export function open({ H, M, I, NX, NZ, T, B, trees, runs, patches }) {
     trees,
     runs,
     patches,
+    combed,
     ...things,
     lean: 0.25, // every run here goes towards positive z, and so does the view beside them
     edge: [-1000, 1000, -850, 990],
