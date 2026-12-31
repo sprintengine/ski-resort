@@ -947,6 +947,21 @@ export const HOSTS = {
   ways: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
   splat: ['We do that better in this village!', 'Good throw! Now help me shovel.', 'Is that how you say hello?', 'Brr! That went down my neck.'],
 }
+// The smallest ski area of a mountain, see tiny.js.
+export const TINY = {
+  found: ['Far away from everybody', 'The smallest ski area', 'One hut, one rope and {n} m of snow'],
+  done: 'You have been there',
+  open: 'Somebody is said to have a ski lift of their own, far from all the others.',
+  rumour: 'Somebody has built a ski lift of their own, {far} {way} of here. Hardly anybody knows.',
+  keeper: 'Sam',
+  says: [
+    'Welcome! This must be the smallest ski area of them all. We have one hut, one rope and one run.',
+    'The rope is frozen today, so you have to walk up. It is only {n} metres.',
+    'We met on another mountain? No, that was my cousin. All of us are called Sam.',
+    'You are the first guest this week. You are also the biggest crowd that we have ever had.',
+  ],
+  splat: 'No snowballs in the ski area, please!',
+}
 export const DISCOVERY = {
   made: 'Discovery {n} of {of}',
   some: '{n} of {of} discoveries', // at the top of the map
@@ -2270,6 +2285,7 @@ export const DEEDS = {
   'night-run': 'Ski in the dark',
   photo: 'Take a photo',
   'map-end': 'Ski to the end of a map',
+  'smallest-area': 'Find the smallest ski area on a mountain',
   'first-discovery': 'Make your first discovery',
   'all-discoveries': 'Make every discovery on one mountain',
   'fifty-discoveries': 'Make 50 discoveries',

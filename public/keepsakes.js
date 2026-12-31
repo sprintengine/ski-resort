@@ -441,6 +441,7 @@ const GOLD = 'e0a63a',
   BRONZE = 'a8733c'
 const FINE = [0.25, 0.06, 2]
 
+const final = (g) => brushed(g, 0.14, 0.03, 2.5, true) // painted after what is behind it
 export const KEEPSAKES = {
   // An old door of planks in a heap of rock, open by a hand. It is dark outside, and somebody has left a light on behind it.
   door() {
@@ -3188,5 +3189,119 @@ export const KEEPSAKES = {
         if (k < 2) all.push(slab(step, 0.06, 0.36, u, at(u, (k - 0.5) * 0.36) + 0.02, (k - 0.5) * 0.36, (i + k) % 2 ? CREAM : '2f2a45'))
       }
     return [all, 0.16, 0.05, 2]
+  },
+  // The smallest ski area of a mountain, see tiny.js: a painted hut, and a rope on two wheels that goes up the slope behind it, along +v.
+  tiny({ x = 0, z = 0, yaw = 0 }, ground) {
+    const at = (u, v) => ground(x + u * cos(yaw) + v * sin(yaw), z - u * sin(yaw) + v * cos(yaw)) - ground(x, z),
+      TOP = 32,
+      ROPE = [2.4, 3.6], // where the rope goes up, and where it comes down again
+      all = [],
+      paints = [RED, 'f2c14e', '3f74e0', '4fa58a', CREAM],
+      post = (u, v, high, r = 0.09, c = OAK) =>
+        brushed(
+          pipe(
+            [
+              [u, at(u, v) - 1, v],
+              [u, at(u, v) + high / 2, v],
+              [u, at(u, v) + high, v],
+            ],
+            r,
+            c,
+          ),
+          0.4,
+          0.07,
+          2,
+        ),
+      line = (a, b, sag, r, c) => {
+        const n = 10
+        return pipe(
+          Array.from({ length: n + 1 }, (_, i) => [0, 1, 2].map((k) => a[k] + ((b[k] - a[k]) * i) / n - (k === 1 ? sag * sin((PI * i) / n) : 0))),
+          r,
+          c,
+        )
+      }
+    // The hut, half red and half cream, with a pair of old skis crossed over its door.
+    const [hu, w, d, h] = [-2.8, 1.5, 1.3, 2.1]
+    for (let i = 0; i < 8; i++) {
+      const y = 0.12 + i * 0.27
+      for (const s of [-1, 1]) all.push(slab(w * 2, 0.26, 0.14, hu, y, s * d, i % 2 ? 'c8453a' : 'b63a34'), slab(0.14, 0.26, d * 2, hu + s * w, y, 0, i % 2 ? 'b63a34' : 'a5332f'))
+    }
+    for (const s of [-1, 1])
+      all.push(
+        cut(
+          [
+            [-w - 0.05, h],
+            [w + 0.05, h],
+            [0, h + 1.15],
+          ],
+          0.14,
+          CREAM,
+        ).translate(hu, 0, s * d),
+      )
+    for (const s of [-1, 1])
+      all.push(
+        brushed(beam([hu, h + 1.25, 0], [hu + s * (w + 0.4), h - 0.12, 0], d * 2 + 0.8, 0.1, '6d3f28'), 0.5, 0.1, 2),
+        snowy(beam([hu, h + 1.45, 0], [hu + s * (w + 0.45), h + 0.05, 0], d * 2 + 0.9, 0.26, SNOW)),
+        brushed(beam([hu - s * 0.62, h + 0.12, -d - 0.14], [hu + s * 0.5, h + 0.95, -d - 0.16 - 0.03 * s], 0.05, 0.13, s > 0 ? 'f2c14e' : '3f74e0'), 0.3, 0.05, 2),
+      )
+    all.push(
+      slab(0.8, 1.5, 0.1, hu - 0.55, 0.78, -d - 0.08, '3b6fb5'),
+      slab(0.7, 0.62, 0.08, hu + 0.72, 1.15, -d - 0.08, GLOW, 0.95),
+      slab(0.05, 0.66, 0.1, hu + 0.72, 1.15, -d - 0.1, CREAM),
+      slab(0.74, 0.05, 0.1, hu + 0.72, 1.15, -d - 0.1, CREAM),
+      slab(0.86, 0.1, 0.26, hu + 0.72, 0.76, -d - 0.2, OAK),
+      slab(0.34, 0.9, 0.34, hu + 0.85, h + 1.05, 0.5, '8d86ad'),
+      snowy(pillow(0.42, 0.16, 0.42, SNOW, 0.6).translate(hu + 0.85, h + 1.54, 0.5)),
+      drift(4.2, 3.7, hu, 0),
+    )
+    // The wheels at both ends, and posts with rollers between them.
+    const wheel = (v, high) => {
+      const mid = (ROPE[0] + ROPE[1]) / 2
+      all.push(
+        post(mid, v, high, 0.13, '4a4a72'),
+        ring(0.6, 0.07, mid, at(mid, v) + high, v, 'f2c14e', true),
+        drum(0.14, 0.18, mid, at(mid, v) + high, v, '4a4a72'),
+        drift(1.5, 1.4, mid, v).translate(0, at(mid, v), 0),
+      )
+    }
+    wheel(0.5, 1.25)
+    wheel(TOP, 1.35)
+    const stops = [0.5, 11, 21.5, TOP]
+    for (const u of ROPE)
+      for (let i = 1; i < stops.length; i++) all.push(final(line([u, at(u, stops[i - 1]) + 1.27, stops[i - 1]], [u, at(u, stops[i]) + 1.27, stops[i]], 0.12, 0.025, '3b3560')))
+    for (const v of [11, 21.5]) for (const u of ROPE) all.push(post(u + (u > 3 ? 0.18 : -0.18), v, 1.35, 0.06), drum(0.09, 0.1, u, at(u, v) + 1.24, v, RED))
+    // Handles to hold on to.
+    for (const v of [4, 8, 14, 18, 25, 29])
+      all.push(slab(0.3, 0.06, 0.06, ROPE[0] + 0.1, at(ROPE[0], v) + 1.12, v, RED), slab(0.04, 0.16, 0.04, ROPE[0], at(ROPE[0], v) + 1.2, v, '3b3560'))
+    // Little flags on a string, from the hut to a pole in front of the lift.
+    const [a, b] = [
+      [hu + w, h + 0.5, -d - 0.1],
+      [5.2, at(5.2, -1.6) + 3, -1.6],
+    ]
+    all.push(post(5.2, -1.6, 3.1, 0.08), ball(0.13, 5.2, at(5.2, -1.6) + 3.15, -1.6, GOLD), final(line(a, b, 0.5, 0.02, '3b3560')))
+    for (let i = 1; i < 12; i++) {
+      const t = i / 12,
+        p = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t - (k === 1 ? 0.5 * sin(PI * t) : 0))
+      all.push(
+        final(
+          cut(
+            [
+              [-0.17, 0],
+              [0.17, 0],
+              [0, -0.36],
+            ],
+            0.03,
+            paints[i % 5],
+          ),
+        ).translate(...p),
+      )
+    }
+    // The run has four gates.
+    for (const [i, v] of [27, 21, 15, 9].entries()) {
+      const u = 6.6 + (i % 2 ? 1.1 : -1.1)
+      for (const s of [-0.55, 0.55]) all.push(post(u + s, v, 1.35, 0.035, i % 2 ? '3f74e0' : RED))
+      all.push(slab(1.05, 0.36, 0.04, u, at(u, v) + 1.08, v, i % 2 ? '3f74e0' : RED))
+    }
+    return [all, 0.3, 0.07, 2]
   },
 }

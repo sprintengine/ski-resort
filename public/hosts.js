@@ -2,7 +2,8 @@
 // the mountain and has not been found yet. Where they stand is in public/finds/<area>.json, see tools/hosts.js, and errands.js lets them talk.
 import { ENDS } from './ends.js'
 import { deed } from './deeds.js'
-import { fill, HOSTS } from './text.js'
+import { fill, HOSTS, TINY } from './text.js'
+import { keeperOf, PLACES } from './tiny.js'
 
 const { atan2, hypot, max, round, PI } = Math
 const COATS = [19, 6, 11, 16, 24, 5, 31, 4, 29, 18, 12, 2],
@@ -18,17 +19,22 @@ const COATS = [19, 6, 11, 16, 24, 5, 31, 4, 29, 18, 12, 2],
 export const towards = (dx, dz) => HOSTS.ways[(round((atan2(dx, -dz) / PI) * 4) + 8) % 8]
 export const distance = (m) => (m < 950 ? fill(HOSTS.metres, { n: max(1, round(m / 100)) * 100 }) : fill(HOSTS.kilometres, { n: round(m / 500) / 2 }))
 // What they say the `n`th time. `hidden` are the discoveries that nobody has made yet.
-export function says({ x, z, town }, n, hidden, more) {
+export function says({ x, z, town }, n, hidden, more, tiny) {
   const rumours = hidden
     .map((s) => ({ s, far: hypot(s.x - x, s.z - z) }))
     .sort((a, b) => a.far - b.far)
     .map(({ s, far }) => fill(HOSTS.rumours[s.sort] || HOSTS.rumour, { far: distance(far), way: towards(s.x - x, s.z - z) }))
-  const all = [fill(HOSTS.hello, { town }), ...(rumours.length ? rumours : [HOSTS.none]), ...(more ? [HOSTS.end] : [])]
+  const all = [
+    fill(HOSTS.hello, { town }),
+    ...(rumours.length ? rumours : [HOSTS.none]),
+    ...(tiny ? [fill(TINY.rumour, { far: distance(hypot(tiny[0] - x, tiny[1] - z)), way: towards(tiny[0] - x, tiny[1] - z) })] : []),
+    ...(more ? [HOSTS.end] : []),
+  ]
   return all[n % all.length]
 }
-// `finds` are the discoveries of a mountain, and `has(id)` says whether one has been made.
-export const hostsOf = (area, finds, has) =>
-  finds
+// `finds` are the discoveries of a mountain, `has(id)` says whether one has been made, and `been()` whether the smallest ski area has been found.
+export const hostsOf = (area, finds, has, been = () => false) => [
+  ...finds
     .filter((f) => f.host?.name)
     .map((f, i) => {
       const seed = [...f.host.name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, i),
@@ -46,7 +52,10 @@ export const hostsOf = (area, finds, has) =>
             n++,
             finds.filter((s) => !s.road && !has(s.id)),
             !!ENDS[area],
+            !been() && PLACES[area],
           )
         },
       }
-    })
+    }),
+  ...keeperOf(area),
+]

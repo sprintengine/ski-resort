@@ -126,6 +126,7 @@ import { local } from './local.js'
 import { lay as apronsOf } from './apron.js'
 import { enter as findsOf } from './finds.js'
 import { enter as endsOf } from './ends.js'
+import { enter as tinyOf } from './tiny.js'
 import { enter as hiddenOf } from './hidden.js'
 import { enter as landmarksOf } from './landmarks.js'
 import { enter as pagesFor } from './challenges.js'
@@ -147,6 +148,7 @@ const brought = local(area().id).then(({ course, drops, extra, finds }) => {
   for (const f of [herdsOf, hiddenOf, landmarksOf, pagesFor]) f(area().id, extra)
   findsOf(area().id, finds)
   if (!TEST) endsOf(area().id)
+  if (!TEST) tinyOf(area().id)
   return { drops, finds }
 })
 brought.catch(() => {}) // whoever waits for it hears of it

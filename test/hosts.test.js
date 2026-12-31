@@ -32,7 +32,7 @@ test('every line fits on the card, and every sort of discovery has one', () => {
   for (const l of HOSTS.splat) assert.ok(l.length < 60, l)
 })
 test('one of them stands in each village with a host', () => {
-  const [who, ...more] = hostsOf(
+  const [who, keeper, ...more] = hostsOf(
     'wengen',
     [
       { id: 'town-a', name: 'A', town: 'A', road: true, x: 0, z: 0, host: { name: 'Resi', x: 3, z: 0, yaw: 0 } },
@@ -41,6 +41,7 @@ test('one of them stands in each village with a host', () => {
     () => false,
   )
   assert.equal(more.length, 0)
+  assert.equal(keeper.id, 'host-tiny')
   assert.equal(who.name, 'Resi')
   assert.ok(who.look.colours.length === 8 && who.look.colours.every((c) => c >= 0 && c < 32))
   assert.match(who.says(), /A!/)
