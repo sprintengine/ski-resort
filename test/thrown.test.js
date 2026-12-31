@@ -11,7 +11,7 @@ const made = (most = 4000) => {
   round = (t, who, { snow = { deep: 0 }, seconds = 2, radius = 14, from = 0 } = {}) => {
     for (let k = 0; k <= seconds * 60; k++) {
       const a = ((k / 60) * 12) / radius
-      t.skis(who, from + k / 60, { x: radius * Math.cos(a), z: -radius * Math.sin(a), snow })
+      t.skis(who, from + k / 60, { slide: 5, x: radius * Math.cos(a), z: -radius * Math.sin(a), snow })
       t.step(from + k / 60)
     }
   }
@@ -29,11 +29,11 @@ test('what a turn throws lies on the outside of it, and points away from it', ()
   }
   assert.ok(out > 0.95 * t.count())
 })
-test('nobody leaves any where they stand, go straight on a run, or have come from somewhere else', () => {
+test('nobody leaves any where they stand, go straight, or have come from somewhere else', () => {
   const t = made(),
     who = thrower()
   for (let k = 0; k < 60; k++) t.skis(who, k / 60, { x: 0, z: 0, snow: { deep: 1 } })
-  for (let k = 60; k < 120; k++) t.skis(who, k / 60, { x: 0, z: k / 5, snow: { deep: 0 } })
+  for (let k = 60; k < 120; k++) t.skis(who, k / 60, { x: 0, z: k / 5, snow: { deep: 1 } })
   t.skis(who, 2.1, { x: 300, z: 0, snow: { deep: 1 } })
   assert.equal(t.count(), 0)
 })
