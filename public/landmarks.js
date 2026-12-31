@@ -160,7 +160,7 @@ export const SMALL = {
   ...{ radio: [1.2, 0.9, 1.2], ring: [0.5, 1.5, 1.7], roses: [1.5, 1.2, 1.2], sack: [1, 0.9, 1.1], scope: [1.3, 1.3, 1.9], serpent: [0.9, 4.4, 1.5] },
   ...{ shoes: [0.9, 1, 0.7], skis: [1, 0.6, 2.3], sledge: [0.9, 2, 0.8], snowflake: [0.6, 0.6, 2.4], snowman: [1.3, 1.3, 2.2], statue: [1, 1, 2.3] },
   ...{ steam: [2, 2, 0.8], stone: [1.2, 0.6, 1.4], stones: [1.4, 1.4, 1.8], sunglasses: [1.9, 0.7, 1.1], sword: [0.7, 0.4, 1.6], tent: [2.2, 2.6, 1.6] },
-  ...{ thermometer: [0.7, 0.4, 2.7], toilet: [1.4, 1.4, 2.4], torch: [0.7, 0.7, 2.2], ufo: [4, 4, 2.6], wave: [2.2, 1.4, 1.2] },
+  ...{ thermometer: [0.7, 0.4, 2.7], toilet: [1.4, 1.4, 2.4], torch: [0.7, 0.7, 2.2], ufo: [4, 4, 2.6], wave: [2.2, 1.4, 1.2], winch: [1.8, 1.2, 1.4] },
 }
 // What the file of a mountain says about its own, see local.js.
 export const enter = (id, { landmarks }) => landmarks && (LANDMARKS[id] = landmarks)
