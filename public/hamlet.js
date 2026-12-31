@@ -8,6 +8,7 @@ import { DETAIL, FACADE, FACADE_IN } from './facade.js'
 import { bake, CHURCH, chimney, choose, FOOT, lamps, lantern, MADE, parts, pieces, SHAPES, speck } from './homes.js'
 import { KIND, rise, roof } from './houses.js'
 import { face, frame, letters, sheet, TALL, WIDE } from './boards.js'
+import { gradeOf, lookOf, paints } from './signage.js'
 const REC = 16, // numbers for each house
   // Where each level begins and ends, in metres from the eye.
   LEVELS = [
@@ -263,7 +264,8 @@ const COLOUR = {
     marked: [0.76, 0.25, 0.05],
   },
   POLE = 1300 // metres. No pole is drawn beyond this.
-function markers(scene, poles) {
+const parsed = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)
+function markers(scene, poles, look) {
   const shaft = new THREE.CylinderGeometry(1, 1, 2.05, 7, 1, true).translate(0, 0.725, 0),
     top = new THREE.CylinderGeometry(1.25, 1.25, 0.3, 7).translate(0, 1.72, 0),
     n = shaft.attributes.position.count,
@@ -293,7 +295,7 @@ function markers(scene, poles) {
       g.setAttribute('cap', new THREE.Float32BufferAttribute(kind, 1))
       g.setIndex(ix)
       g.setAttribute('spot', new THREE.InstancedBufferAttribute(Float32Array.from(l.flatMap((p) => [p.x, p.z])), 2))
-      g.setAttribute('ink', new THREE.InstancedBufferAttribute(Float32Array.from(l.flatMap((p) => COLOUR[p.colour])), 3))
+      g.setAttribute('ink', new THREE.InstancedBufferAttribute(Float32Array.from(l.flatMap((p) => (look.grades === 'alps' || !gradeOf(look, p.colour) ? COLOUR[p.colour] : parsed(gradeOf(look, p.colour)[0])))), 3))
       g.instanceCount = l.length
       const mid = ['x', 'z'].map((k) => l.reduce((a, p) => a + p[k], 0) / l.length)
       return {
@@ -316,18 +318,18 @@ const SEEN = 420, // metres
   READ = 220 // metres from which the words are there
 // A sign grows with the distance, so that it can be read in good time: up to `most` times, which is less where houses are near.
 const grown = (d, most) => Math.max(1, Math.min(most, d / 24))
-function posts(scene, world, signs, houses) {
+function posts(scene, world, signs, houses, look) {
   const near = { soft: true, from: 0, to: 90, snug: true },
     far = { soft: false, from: 90, to: SEEN, snug: true },
     kit = (make, most) => [stock(scene, () => bake(make(true)), most, near), stock(scene, () => bake(make(false)), most, far)],
-    frames = [1, 2, 3, 4].map((n) => kit((fine) => frame(n, fine), 12)),
-    faces = [-1, 0, 1].map((way) => kit((fine) => face(way, fine), 24)),
+    frames = [1, 2, 3, 4].map((n) => kit((fine) => frame(n, fine, look), 12)),
+    faces = [-1, 0, 1].map((way) => kit((fine) => face(way, fine, look), 24)),
     list = signs.map((s) => ({
       ...s,
       most: houses.some((h) => Math.hypot(h.x - s.x, h.z - s.z) < 25) ? 1.7 : 2.2,
       foot: Float32Array.of(s.x, 0, s.z, s.a, 1, 1, 1, 1, 1, 0, 0.5, 0, 0.9, 0.9, 0.9, 1),
       rows: s.rows.map((r, i) => {
-        const c = COLOUR[r.colour],
+        const c = parsed(paints(look, r)[0]),
           up = 1.5 + (s.rows.length - i - 0.5) * (TALL + 0.12)
         return { ...r, up, rec: Float32Array.of(s.x, up, s.z, s.a, 1, 1, 1, 1, 1, 0, 0.5, 0, ...c, 1) }
       }),
@@ -373,7 +375,7 @@ function posts(scene, world, signs, houses) {
         if (!fresh--) break
         p = sheets.find((p) => !read.some(({ r }) => r === p.of))
         p.of = r
-        letters(p.c, r)
+        letters(p.c, r, look)
         p.o.material.uniforms.map.value.needsUpdate = true
       }
       p.o.visible = true
@@ -394,7 +396,7 @@ function posts(scene, world, signs, houses) {
 
 // Builds everything. `breathe` lets the page draw and listen between two pieces of work. The answer has `draw`, which is called for
 // every frame, and `again`, which is called when the graphics card has been lost and is back.
-export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
+export async function hamlet(scene, world, { houses, poles, signs }, breathe, look = lookOf()) {
   const before = new Set(scene.children)
   world.build(houses.map((h) => ({ x: h.x, z: h.z, reach: Math.hypot(h.w, h.d) / 2 + 1, parts: parts(h) })))
   world.build(
@@ -513,8 +515,8 @@ export async function hamlet(scene, world, { houses, poles, signs }, breathe) {
     puffs = smoke(scene),
     airs = halos(scene),
     hung = SHAPES.map(lantern),
-    marks = markers(scene, poles),
-    boards = posts(scene, world, signs, houses),
+    marks = markers(scene, poles, look),
+    boards = posts(scene, world, signs, houses, look),
     view = new THREE.Frustum(),
     m = new THREE.Matrix4(),
     ball = new THREE.Sphere(),
