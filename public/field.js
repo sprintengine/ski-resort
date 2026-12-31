@@ -197,7 +197,7 @@ export function put(lane, world, a, s, w, speed = 0) {
 // metres a second. Easy is for somebody who has just learned to turn, and nobody wins Hard with a run that has a fall in it.
 export const LEVELS = {
   blue: { nerve: [0.6, 0.74], top: [11, 15.5], falls: 1.2 },
-  red: { nerve: [0.74, 0.92], top: [15.5, 23], falls: 1 },
+  red: { nerve: [0.72, 0.9], top: [15.5, 23], falls: 1 },
   black: { nerve: [0.84, 0.975], top: [22, 38], falls: 0.6 },
 }
 const OVER = 150000, // from this number on it is a time and not a place, see `says`
@@ -232,7 +232,7 @@ export function field(lane, who, seed, level = 'red', { world, plan = null, othe
       a = {
         ...{ i, o, me: newSkier(0, 0, world, kind), input: newInput(), s, w, v: 0, done: null, stop: 0, parked: false },
         ...{ nerve: mix(...L.nerve, skill), top: mix(...L.top, skill), likes: (roll() * 2 - 1) * 0.75, skill, sways: roll() * 6 },
-        ...{ aims: w, down: 0, lies: 0, slips: 0, errs: 0, lost: 0, stuck: 0, pull: 0, goes: 0, wakes: o.wakes * (0.6 + 0.8 * roll()), fix: 0 },
+        ...{ aims: w, down: 0, lies: 0, slips: 0, up: -9, errs: 0, lost: 0, stuck: 0, pull: 0, goes: 0, wakes: o.wakes * (0.6 + 0.8 * roll()), fix: 0 },
         was: { x: 0, y: 0, z: 0, yaw: 0, pull: 0 },
       }
     if (kind === 'ski') a.me.feel = TURNS
@@ -318,6 +318,7 @@ export function field(lane, who, seed, level = 'red', { world, plan = null, othe
       a.pull = 0
       if (a.lies >= a.down) {
         a.down = 0
+        a.up = t
         put(lane, world, a, a.s, clamp(a.w, -lane.room[(a.s / D) | 0], lane.room[(a.s / D) | 0]))
         a.aims = a.w
         keep(a)
@@ -371,6 +372,8 @@ export function field(lane, who, seed, level = 'red', { world, plan = null, othe
       dz = q.z - p.z,
       d = hypot(dx, dz)
     if (d >= RACE.reach || a.down || b.down) return
+    // Whoever has just got up is not run over again at once.
+    if (t - Math.max(a.up, b.up) < 1.5) return
     const [nx, nz] = d > 0.01 ? [dx / d, dz / d] : [1, 0],
       close = (a.me.v.x - b.me.v.x) * nx + (a.me.v.z - b.me.v.z) * nz,
       part = (b.o.shove + 0.4) / (a.o.shove + b.o.shove + 0.8), // how much of it `a` feels
