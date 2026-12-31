@@ -30,7 +30,7 @@ void main(){gl_Position=vec4(2.,2.,2.,1.);w=run=vec2(0.);q=age=on=px=lit=vz=0.;/
  vec4 g=ground(m,0.);float ny=sqrt(max(.02,1.-dot(g.xy,g.xy)));vec3 l=normalize(vec3(side.x,-dot(g.xy,side)/ny,side.y)),e=normalize(at-cameraPosition);
  // From far away it is never thinner than two dots of the screen, or it would fall apart.
  px=vz/foc/max(.12,length(l-e*dot(l,e)));float wide=max(mix(a.w,b.w,position.x)*mix(.22,1.,smoothstep(0.,.32,age)),1.8*px);q=position.y*1.9;w=m+side*wide*q;run=vec2(made.z+position.x*made.w,wide);
- lit=g.z*smoothstep(.1,.46,dot(vec3(g.x,ny,g.y),sun));gl_Position=place(vec3(w.x,hgt(w)+.03,w.y),vec2(0.),.06+min(9.,.005*vz));}`,
+ lit=g.z*smoothstep(.1,.46,dot(vec3(g.x,ny,g.y),sun));gl_Position=place(vec3(w.x,hgt(w)+.03,w.y),vec2(0.),.25+min(9.,.012*vz));}`,
   TRAIL_F = `${COMMON}${FIRE}varying vec2 w,run;varying float q,age,on,px,lit,vz;
 void main(){float burn=exp(-age*.22),near=smoothstep(.5,.06,px),d=abs(q),x=q*run.y;
  // Tongues of it, which move while it burns. The strokes run along the way.
@@ -62,12 +62,12 @@ void main(){vec4 b=texture2D(brush,vec2(u.x,u.y*.5+.5));float n=texture2D(nT,vec
  a*=dim;if(a<.02)discard;gl_FragColor=vec4(fire(clamp(h,0.,1.))*(1.+(b.r-.5)*.12)+mist*.2,a);}`
 
 /* ---------- the glow ---------- */
-// Light round something hot. It covers what is behind it as well as lighting it up, or nobody would see it on white snow by day. It is a ball of it in the air, or, with a `how.y` of 1, a pool of it on the snow.
-const GLOW_V = `attribute vec4 at;attribute vec2 how;varying vec2 u;varying float k;
-void main(){gl_Position=vec4(2.,2.,2.,1.);u=vec2(position.x*2.-1.,position.y);k=how.x;float vz=-(viewMatrix*vec4(at.xyz,1.)).z;if(k<=0.||vz<.4)return;
- if(how.y>.5){vec2 p=at.xz+u*at.w;k*=.62;gl_Position=place(vec3(p.x,hgt(p)+.04,p.y),vec2(0.),.1+.004*vz);return;}
- float r=max(at.w*foc/vz,5.);k*=smoothstep(.4,3.,vz);gl_Position=place(at.xyz,u*r,.5);}`,
-  GLOW_F = `varying vec2 u;varying float k;void main(){float d=length(u);if(d>1.)discard;float s=1.-d;float a=s*s*.85*k;gl_FragColor=vec4(vec3(1.,.36,.06)*a+vec3(1.,.72,.30)*pow(s,5.)*.45*k,a*.9);}`,
+// Light round something hot. It covers what is behind it as well as lighting it up, or nobody would see it on white snow by day. It is a ball of it in the air, or, with a `how.y` of 1, a pool of it on the snow. The ball fades out towards the snow, which would cut it off along a line.
+const GLOW_V = `attribute vec4 at;attribute vec2 how;varying vec2 u;varying float k,low;
+void main(){gl_Position=vec4(2.,2.,2.,1.);low=-9.;u=vec2(position.x*2.-1.,position.y);k=how.x;float vz=-(viewMatrix*vec4(at.xyz,1.)).z;if(k<=0.||vz<.4)return;
+ if(how.y>.5){vec2 p=at.xz+u*at.w;k*=.62;gl_Position=place(vec3(p.x,hgt(p)+.04,p.y),vec2(0.),.3+.012*vz);return;}
+ float r=max(at.w*foc/vz,5.);k*=smoothstep(.4,3.,vz);low=-(at.y-hgt(at.xz)+.15)/at.w;gl_Position=place(at.xyz,u*r,.5);}`,
+  GLOW_F = `varying vec2 u;varying float k,low;void main(){float d=length(u);if(d>1.)discard;float s=1.-d;s*=smoothstep(low,low+.6,u.y);float a=s*s*.85*k;gl_FragColor=vec4(vec3(1.,.36,.06)*a+vec3(1.,.72,.30)*pow(s,5.)*.45*k,a*.9);}`,
   ADDS = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }
 
 /* ---------- their shape ---------- */
