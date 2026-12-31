@@ -69,3 +69,10 @@ renamed = {
 broken = ((-114, 69),)
 moved = {(-1033.2,-82.1): ((-1056.6, -63.3), None), (44.9,390.9,-296.1,962.2): ((3.7, 366.3), None)}
 # end
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('1,', '1b'): ('1/1b', ''),
+    ('1a,', '1c'): ('1a/1c', ''),
+    ('8,', '8b'): ('8/8b', ''),
+}

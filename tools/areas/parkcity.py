@@ -60,3 +60,10 @@ no_run = ((4335.9, 3372.8), (2491.9, 3215.4))
 moved = {(-3170,-1888.4): ((-3173.1, -1840.2), None)}
 left_out = ((6619.7, 4892.0, 5150.7, 4262.2),)
 # end
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('1166', 'Western Trail'): ('', 'Western Trail'),
+    ('', 'Dutch Hallow'): ('', 'Dutch Hollow'),
+    ('', 'Headwall Forrest'): ('', 'Headwall Forest'),
+}

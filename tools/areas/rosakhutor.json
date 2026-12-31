@@ -19,7 +19,7 @@
   ],
   "starts": [
    { "id": "edelweiss", "name": "Edelweiss", "x": 1685, "z": 3672, "yaw": -0.29 },
-   { "id": "top-lift", "name": "Top lift", "x": 4192, "z": -4060, "yaw": 2.37 },
+   { "id": "top-lift", "name": "Top of Lift G", "x": 4192, "z": -4060, "yaw": 2.37 },
    { "id": "summit", "name": "Summit", "x": -3343, "z": 1094, "yaw": -1.2 },
    { "id": "mount-kamenny-stolb", "name": "Mount Kamenny Stolb", "x": 3242, "z": 4870, "yaw": -0.79 },
    { "id": "chalet", "name": "Chalet", "x": 1966, "z": 328, "yaw": 2.56 },

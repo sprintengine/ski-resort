@@ -85,3 +85,17 @@ test('what was skied before this was counted is there from the start, and every 
   both('other')
   assert.deepEqual(totals(), [['test', { of: 2, skied: 1, clean: 0 }], ['other', { of: 2, skied: 0, clean: 0 }]])
 })
+test('a black run that was given another name is still skied, and without a fall', () => {
+  const named = E.survey({ id: 'bansko', model: { x: -500, z: -500, size: 2000 } }, { runs: [run('9a Dalgata Pista', BLACK, 0, 0, 600)], places: [] }),
+    was = '9\u0430 Dalgata Pista'
+  kept.clear()
+  const [key] = named.pieces.map((p) => p.key),
+    first = newBlack('bansko', named)
+  ski(first, E.newMap(named), 0, 0, 660)
+  const all = [...kept].map(([k, v]) => [k, v.replaceAll('9a Dalgata Pista', was)])
+  kept.clear()
+  for (const [k, v] of all) kept.set(k, v)
+  assert.ok(all.some(([, v]) => v.includes(was)))
+  assert.deepEqual(newBlack('bansko', named).count(), { of: 1, skied: 1, clean: 1 })
+  assert.equal(E.nowKey('bansko', key.replace('9a Dalgata Pista', was)), key)
+})

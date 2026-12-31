@@ -34,3 +34,8 @@ renamed = {
 # Found by the tests: where a run cannot be passed or skied, and lifts whose queue had no room at the foot.
 broken = ((1757, -1299), (872, 140), (729, -2053), (804, 351))
 # end
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('', "Wozzley's Way"): ('', "Woozley's Way"),
+}

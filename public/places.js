@@ -41,6 +41,7 @@ export function places(area, about = {}, planned = { lifts: [], trains: { statio
         kind: 'lift',
         rank: kind === 'cable' ? 2 : 3,
         y: e.foot,
+        low: kind === 'cable' && e === ends[0],
         name,
         ...(out(e) || mouth(e.lane)),
       })
@@ -67,22 +68,26 @@ export function places(area, about = {}, planned = { lifts: [], trains: { statio
     const landmark = (about.places || []).filter((q) => far(p, q) < 220).sort((a, b) => far(p, a) - far(p, b))[0]
     p.name = p.names[0] || landmark?.name || ''
   }
-  // A lift that nobody has named is called after what is near it.
-  for (const p of list)
-    p.name ||= `Near ${list.filter((q) => q.names.length).sort((a, b) => far(p, a) - far(p, b))[0]?.name || area.name}`
+  // A lift that nobody has named is called after what is near it, and no two of them after the same. "Top of" some lift is no help there.
+  const known = list.filter((q) => q.name && !q.name.startsWith('Top ')),
+    seen = new Set(),
+    beside = (p) => {
+      const near = known.filter((q) => q !== p && q.name !== p.name).sort((a, b) => far(p, a) - far(p, b))
+      return [...near.map((q) => q.name), area.name].map((name) => `Near ${name}`)
+    }
   // Two places never have the same name. The village keeps it, and the station there and the lower end of a lift say what they are.
-  const seen = new Set()
   for (const p of [...list].sort((a, b) => a.rank - b.rank || b.y - a.y)) {
-    const { name } = p,
+    const name = p.name || beside(p).find((n) => !seen.has(n)) || area.name,
       twin = p.rank > 1 && list.some((q) => q !== p && q.rank === p.rank && q.name === name),
       others = [
         p.rank === 1 ? `${name} station` : p.names.find((n) => !seen.has(n)),
-        `${name}, the ${twin ? 'lower one' : 'lift'}`,
+        p.low && twin ? `${name}, bottom station` : twin ? `Lower ${name}` : /lift|bahn|express|gondola/i.test(name) ? '' : `${name} lift`,
+        ...beside(p),
       ]
-    if (seen.has(name)) p.name = others.find((n) => n && !seen.has(n)) || p.id
+    p.name = seen.has(name) ? others.find((n) => n && !seen.has(n)) || p.id : name
     seen.add(p.name)
   }
-  return list.map(({ rank, y, ...p }) => p)
+  return list.map(({ rank, y, low, ...p }) => p)
 }
 export const nearest = (list, x, z, within = Infinity) => {
   let best = null

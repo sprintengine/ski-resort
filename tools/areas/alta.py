@@ -51,3 +51,12 @@ moved = {(1483.0,-820.4): ((1470.0, -793.4), None), (-1534.7,-990.3): (None, (-6
 
 # By hand
 moved = {**globals().get('moved', {}), 'Mineral Basin': (None, (-574.6, 1318.5))}
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('1005', 'Upper Big Emma'): ('', 'Upper Big Emma'),
+    ('1005', 'Lautrenoe'): ('', 'Lautrenoe'),
+    ('1019', 'Cirque Trail'): ('', 'Cirque Trail'),
+    ('1025', 'Regulator Johnson'): ('', 'Regulator Johnson'),
+    ('1025', "Miner's Road"): ('', "Miner's Road"),
+}

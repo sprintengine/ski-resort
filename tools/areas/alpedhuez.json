@@ -24,7 +24,7 @@
    { "id": "vallonet", "name": "Vallonet", "x": 2712, "z": -5830, "yaw": 2.37 },
    { "id": "chalvet", "name": "Chalvet", "x": 1557, "z": 1953, "yaw": 2.83 },
    { "id": "alpette", "name": "Alpette", "x": 933, "z": -3091, "yaw": -1.36 },
-   { "id": "top-lift", "name": "Top lift", "x": 1682, "z": -703, "yaw": -0.34 },
+   { "id": "top-lift", "name": "Top of Pic Blanc 2", "x": 1682, "z": -703, "yaw": -0.34 },
    { "id": "l-enversin-d-oz", "name": "L'Enversin d'Oz", "x": -274, "z": -4643, "yaw": -0.87 },
    { "id": "la-vilette", "name": "La Vilette", "x": 866, "z": -5676, "yaw": -1.02 },
    { "id": "station-d-oz-en-oisans", "name": "Station d'Oz en Oisans", "x": -834, "z": -1833, "yaw": 2.81 }

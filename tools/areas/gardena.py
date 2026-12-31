@@ -143,3 +143,14 @@ renamed = {
 broken = ((-963, 756), (5507, -1362))
 moved = {(1549.6,2051.8): ((1520.2, 2045.7), None), (-1841.5,-505.7,-967.4,752.5): ((-1866.1, -488.6), None)}
 # end
+
+# Runs whose number and name say the same thing twice, or are misspelt on the map: the number and the name there, and those to show.
+renumbered = {
+    ('3', 'Ciampinoi 3'): ('3', 'Ciampinoi'),
+    ('4', 'Ciampinoi 4'): ('4', 'Ciampinoi'),
+    ('5', 'Ciampinoi 5'): ('5', 'Ciampinoi'),
+    ('6', 'Ciampinoi 6'): ('6', 'Ciampinoi'),
+    ('526C', 'Città dei Sassi'): ('', 'Città dei Sassi'),
+}
+
+titles = {**globals().get('titles', {}), 'Piz': None}  # that is only the word for a peak
