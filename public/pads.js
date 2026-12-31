@@ -167,6 +167,7 @@ input.names = pad.names
 //   look(x, y, nearer)   the right stick, and the triggers, on every frame, from -1 to 1
 //   roam(x, y)   the left stick, on every frame, for something that is moved about. Only the cross goes from button to button then.
 //             With `walk` as well, the stick is only for that while the answer is not false, and the cross goes to the nearest button.
+//   step(dx, dy)   with `walk`, which button comes next on that side, or nothing to let the pad find it
 //   begin()   which button is chosen when none is, or nothing if none should be now. Without it that is the first one.
 //   also      what any other button does, such as { view() {}, y() {} }
 const screens = []
@@ -253,7 +254,7 @@ function work(s, pushed, hit, fresh) {
         rows = s.walk === 'rows',
         place = rows ? box : mid,
         [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[way]
-      go(list[(rows ? nextRow : toward)(place(list[i]), list.map(place), dx, dy)])
+      go(s.step?.(dx, dy) || list[(rows ? nextRow : toward)(place(list[i]), list.map(place), dx, dy)])
     }
   } else {
     const sides = list[i]?.adjust,

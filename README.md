@@ -141,8 +141,8 @@ pad to the keys or the screen and back at any time. To ski with others or to tur
 | Spread your skis in the air to fly further, or tuck to land sooner | the right trigger or the left one |
 | Turn round in the air to ski backwards, or to the front again | the right trigger twice |
 | Do a trick in the air | pull the left stick to flip or spin, or hold a bumper or the right button, see [Tricks](#tricks) |
-| Turn the globe | the left stick, and the earth goes the way that you push it. The triggers bring it nearer |
-| Choose a place on the globe | turn it until the place lights up, and then the lowest button. The cross goes from one name to the next |
+| Turn the globe | the right stick, and the earth goes the way that you push it. The triggers bring it nearer |
+| Choose a place on the globe | the left stick or the cross goes to the next name on that side, and the globe comes round to it. Then the lowest button |
 | Move the camera, or turn the model of a mountain | the right stick, and the triggers bring them nearer |
 | Choose from a list | the left stick or the cross, and then the lowest button. The right one goes back |
 | See yourself from near, from far or from a drone | the highest button (Y on many pads) |

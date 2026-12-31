@@ -380,7 +380,7 @@ export const SCREEN = {
 export const GLOBE = {
   mouse: 'Choose a glowing place. Drag to turn the globe and see more places.',
   touch: 'Tap a glowing place. Drag to turn the globe and see more places.',
-  pad: 'Turn the globe with {ls}. Press {a} to go to the place that is lit up.',
+  pad: 'Choose a place with {ls} and press {a} to go there. Turn the globe with {rs}.',
   countries: { ch: 'Switzerland', at: 'Austria', fr: 'France', it: 'Italy', de: 'Germany', cl: 'Chile', ar: 'Argentina' },
   // Places that are close together share one of these names while you are far away. Each is one or two words, so that there is room for all of them.
   regions: {
