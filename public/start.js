@@ -157,6 +157,7 @@ async function choice() {
     on: shown(stage),
     stops: () => buttonsOf(stage)().filter((b) => b.offsetParent), // the places, the card and the way back come and go
     walk: true,
+    begin: () => globe.begin(),
     roam: (x, y) => globe.roam(x, y),
     look: (x, y, nearer) => globe.spin(-x, y, nearer),
     back: () => globe.back(),

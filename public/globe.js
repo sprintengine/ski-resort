@@ -624,11 +624,12 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
   const home = () => ({ lon: EUROPE[0], lat: EUROPE[1], z: range.first })
   // Goes to a region, or down to a mountain.
   function choose(s) {
-    if (down || !open) return
+    if (down || !open || trip?.chosen) return // a second press on the way there is not meant for what flies past
     say()
     if (s.all) {
       const by = document.activeElement === s.o || pad.on
       fly(s.in.view, 1.7, () => by && first(s.all).o.focus({ preventScroll: true, focusVisible: true }))
+      trip.chosen = true
     } else visit(s.id)
   }
   const first = (all) => stops.find((s) => s.id === (all.some((a) => a.id === lately?.id) ? lately.id : all[0].id))
@@ -765,7 +766,9 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     const { ready } = fetchOf(id)
     let there = false,
       model = null
+    const way = down // somebody may turn back on the way
     const land = () => {
+      if (down !== way) return
       if (there && model) return show(model)
       if (there) melt(0) // it still has to come
     }
@@ -776,6 +779,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       },
       (e) => {
         console.error(e)
+        if (down !== way) return
         down = null
         cover?.remove()
         cover = null
@@ -842,14 +846,26 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       if (!pad.on) stage.focus({ preventScroll: true })
     })
   }
+  // Not to the mountain after all, while it is still on its way.
+  function turnBack() {
+    const { from } = down
+    left()
+    down = null
+    cover?.remove()
+    cover = null
+    el.inert = false
+    stale = true
+    light(null)
+    fly(from, 1.3)
+  }
   // One step back. The answer says whether there was one.
   function back() {
     if (down) {
-      if (open) return false
-      rise()
+      if (open) turnBack()
+      else rise()
       return true
     }
-    if (view.z <= NEAR && !here) return false
+    if (view.z <= range.first + 0.05 && !here && !trip?.chosen) return false
     const from = here,
       first = home(),
       over = offMap([first.lon, first.lat], { west: view.lon, east: view.lon, south: view.lat, north: view.lat }) < 14 // from there all of Europe can be seen
@@ -1195,10 +1211,14 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
     return (p && groups.filter((g) => g.stop.seen && far(g) < 0.06).sort((a, b) => far(a) - far(b))[0]?.stop) || null
   }
 
-  // Gives the focus to the place that is nearest to the middle of the screen, so that a pad only has to turn the globe to choose one.
+  // The place that is nearest to the middle of the screen.
+  function middle() {
+    const off = (s) => Math.hypot(s.x - page.w / 2, s.y - page.h / 2) - (s === lit ? 12 : 0) // it does not go to and fro between two
+    return stops.filter((s) => s.seen).sort((a, b) => off(a) - off(b))[0]
+  }
+  // Gives the focus to it, so that a pad only has to turn the globe to choose one.
   function aim() {
-    const off = (s) => Math.hypot(s.x - page.w / 2, s.y - page.h / 2) - (s === lit ? 12 : 0), // it does not go to and fro between two
-      s = stops.filter((s) => s.seen).sort((a, b) => off(a) - off(b))[0]
+    const s = middle()
     if (!s || document.activeElement === s.o) return
     aims = true
     s.o.focus({ preventScroll: true, focusVisible: true })
@@ -1315,6 +1335,7 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
 
   // A pad turns the globe, or brings it nearer. That ends the way that it is on, unless the stick was pushed before you set off.
   function pushed(turns, nearer) {
+    if (trip?.chosen) return wake() // nor does a thumb that still rests on the stick after a place was chosen. B turns back.
     if (ignored && trip && (turns || roams.x || roams.y || push.x || push.y) && !nearer) return
     ignored = false
     if (turns || nearer) {
@@ -1511,6 +1532,8 @@ export async function globe(stage, { near = () => {}, left = () => {} } = {}) {
       return true
     },
     back,
+    // Where a pad begins when nothing has the focus: at the place that is nearest to the middle. On the way to somewhere it is at none.
+    begin: () => (trip || down ? (open ? null : stage.querySelector('.peak:not([hidden]) button:not(:disabled, .behind)')) : middle()?.o),
     choose: () => choose(stops[0]),
     ...{ visit, list },
     // Lets go of everything. The canvas must be out of sight by then.
