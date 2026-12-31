@@ -118,7 +118,7 @@ export const newSkier = (x, z, world, kind) => ({
   bare: 0, // how many seconds they have been sliding on bare rock
   below: 0, // how many metres of rock wall have gone by beneath them since they last stood on snow
   firm: 0, // for how many seconds they have stood on snow since then
-  deep: 0, // how much the skis float in deep snow, from 0 on a run to 1
+  deep: 0, // how much the skis float in deep snow, from 0 on a run to 1 in powder
   sink: 0, // how far under the snow they are, in metres. `p` stays on top of it
   rise: 0, // and how fast they come up
   shot: -9, // when the snow last flew up into their face
@@ -545,7 +545,7 @@ const jumpOver = (me, landed, points, tell) => {
   tell('jump', Math.hypot(me.p.x - me.left.x, me.p.z - me.left.z), { height: me.high, air: me.airTime, points, landed })
 }
 
-// Deep snow. Whoever stands in it is in it to the thighs, and with speed the skis come up and glide on top. It is a soft spring: a turn
+// Powder. It lies only where somebody has put it, see `drifted`. Whoever stands in it is in it to the thighs, and with speed the skis come up and glide on top. It is a soft spring: a turn
 // presses them down into it, and letting go of the turn throws them up again, right out of the snow and light on their feet. The next turn
 // is easy to begin just then, so turns from side to side fall into a rhythm.
 export const POWDER = {
@@ -568,14 +568,22 @@ export const POWDER = {
 // Slush: how much of the weight it takes to pull through it, how much less an edge finds to push on, and how much longer a turn takes to begin.
 const SLUSH = { drag: 0.045, grip: 0.35, slow: 0.55 }
 const NEW = 0.3 // how deep new snow is on a run, where 1 is the snow beside it
-// How deep the snow is at a place, from 0 to 1. On a run and on a road it is packed, and none stays on rock. On the highest mountains the wind packs
-// all of it, and `world.packed` says how much is left there of that depth.
+// Beside the runs the snow has settled and is firm. It carries skis, which only go in to the ankles, and this is how deep that is where powder is 1.
+export const SETTLED = 0.2
+const beside = (world, x, z) => 1 - smooth(0.05, 0.5, world.piste(x, z))
+// On a road it is packed, and none stays on rock.
+const stays = (world, x, z, deep) => deep && deep * (1 - (world.road?.(x, z) || 0)) * (1 - smooth(0.9, ROCK, pitch(world.height, x, z)))
+// How deep the snow is for skis at a place, from 0 on a run to 1 in powder. `world.powder` says how much of that there is.
 export const deepAt = (world, x, z) => {
-  const loose = (1 - smooth(0.05, 0.5, world.piste(x, z))) * (world.packed ?? 1)
+  const loose = beside(world, x, z) * Math.max(SETTLED, world.powder?.(x, z) || 0)
   // New snow lies on the runs as well, but not so deep, and on no road for long.
-  const deep = Math.max(loose, NEW * (world.snow?.fresh || 0))
-  return deep && deep * (1 - (world.road?.(x, z) || 0)) * (1 - smooth(0.9, ROCK, pitch(world.height, x, z)))
+  return stays(world, x, z, Math.max(loose, NEW * (world.snow?.fresh || 0)))
 }
+// The same for somebody on foot, whom only a run carries. On the highest mountains the wind packs the snow, and `world.packed` says how much is
+// left there of that depth.
+export const wadeAt = (world, x, z) => stays(world, x, z, Math.max(beside(world, x, z) * (world.packed ?? 1), NEW * (world.snow?.fresh || 0)))
+// Where powder has been put down: `powder` of an area in areas.js is a list of [x, z, radius] in metres. It thins out over the last third.
+export const drifted = (list) => (list?.length ? (x, z) => Math.max(...list.map(([a, b, r]) => 1 - smooth(r * 0.67, r, Math.hypot(x - a, z - b)))) : null)
 // How far under the snow somebody is who goes at so many metres a second there, before the spring and the turns.
 export const sunk = (deep, speed, float = 1) =>
   (deep * mix(POWDER.under, POWDER.over, smooth(...POWDER.float, speed * Math.sqrt(float)))) / Math.sqrt(float)
@@ -1281,7 +1289,7 @@ export function step(me, input, world, dt, tell = () => {}) {
     }
     // Whoever skates off hard takes quicker steps, and leans into the hill. It fades by itself as they get faster.
     const dash = input.sprint && !me.fakie && !me.gripped && !back && !tuck && !me.halt,
-      top = k.sprint[0] * mix(0.8, 1, me.piste) * (1 - 0.8 * smooth(0, 0.4, uphill)),
+      top = k.sprint[0] * mix(0.8, 1, Math.max(me.piste, 1 - me.deep)) * (1 - 0.8 * smooth(0, 0.4, uphill)),
       fade = dash ? 1 - smooth(top * 0.45, top, going) : 0
     me.sprint += ((dash ? 1 : 0) - me.sprint) * ease(6, dt)
     // Up a hill nobody is pushed all the time. Each push of a leg makes them faster, and then they slide on it for as long as it lasts, a little

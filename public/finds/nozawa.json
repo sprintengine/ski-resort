@@ -76,5 +76,21 @@
    -565.9,
    -1070.3
   ]
+ },
+ {
+  "id": "town-nozawa-onsen",
+  "name": "Nozawa Onsen",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1870",
+  "fact": "In 1870 there were 24 inns here, and 24,863 people came to bathe.",
+  "story": "In the time of the samurai this place was already called Yuyama, the mountain village with the hot springs. In 1870 somebody counted the guests who came to get well in the hot water: 24,863 in one year. The village got the name Nozawa Onsen in 1955, and onsen means hot spring. In 1971 it became a sister of St. Anton in Austria, and in 1998 the biathlon of the Winter Olympics was held here.",
+  "source": "https://en.wikipedia.org/wiki/Nozawaonsen,_Nagano",
+  "press": "read about Nozawa Onsen",
+  "road": true,
+  "town": "Nozawa Onsen",
+  "x": -1111,
+  "z": -1563,
+  "yaw": -2.71
  }
 ]

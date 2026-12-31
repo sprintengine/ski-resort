@@ -2,7 +2,7 @@
 // They carry it, walk where they are pointed, and put it on again on the next snow. Nothing here draws or makes a sound.
 //
 // On foot nobody slides and nobody falls off anything. Where the ground gets too steep they stop at the edge of it, or go along it.
-import { calm, deepAt, pitch, ROCK, stony, sunk } from './ski.js'
+import { calm, pitch, ROCK, stony, sunk, wadeAt } from './ski.js'
 import { GEAR } from './ways.js'
 const { abs, atan2, cos, exp, hypot, max, min, sin, sqrt, PI } = Math
 const clamp = (v, a, b) => max(a, min(b, v))
@@ -83,7 +83,7 @@ export function settle(me, world, dt) {
   Object.assign(me, { flick: 0, sharp: 0, tight: 0, light: 0, lost: 0, strain: 0, halt: 0, pace: 0, spin: 0, astern: false, bare: 0, below: 0, ground: null, ice: 0, slush: 0, rise: 0 })
   me.piste = world.piste(p.x, p.z)
   me.road = world.road?.(p.x, p.z) || 0
-  me.deep += (deepAt(world, p.x, p.z) - me.deep) * ease(4, dt)
+  me.deep += (wadeAt(world, p.x, p.z) - me.deep) * ease(4, dt)
   me.sink += (sunk(me.deep, 0) * 0.6 - me.sink) * ease(4, dt)
 }
 // One step of the time. `go` is { yaw, much } for whoever wants to walk, or nothing, and `run` whether they are in a hurry. `emit` hears

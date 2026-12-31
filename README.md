@@ -91,7 +91,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 
 The snow in the villages and round the lifts and the stations is trodden down or combed, and so are the gentle ways from one lift to the next, so
 it is as firm as a run. So is the track under a drag lift, where everybody's
-skis have worn grooves. Everywhere else beside the runs it is deep.
+skis have worn grooves. Everywhere else beside the runs it has settled: skis go in to the ankles there, and whoever walks sinks in deeper.
 
 The keys, the stick of a game pad and a thumb all steer in the same way: the way that you push is the way that you go on the screen, whichever way you or the
 hill face. Up is where the camera looks, and left is the left as you see it, even when that is up a bank. Pulling back brakes while you are moving. Once you
@@ -218,9 +218,12 @@ you carry, nor Tim.
 
 Turning moves only your skis, and the snow does the rest. Hold a key and you curve round until you go across the hill, or up the bank beside a road, but you need room, and more
 of it the faster you go. For a tight bend, brake for a moment while you turn, and the skis whip round. In a crouch you go faster and turn less. When you are slow, you lean forward and swing the tails round. Groomed
-runs are quick and quiet. Beside them the snow is deep. Stand still and you sink in to your thighs. As you pick up speed you come up and glide
+runs are quick and quiet. Beside them the snow is firm as well. You sink in to your ankles, glide on top as you pick up speed, and are only a little slower than on
+a run. There are cliffs out there, and deer.
+
+Powder is another snow, and it only lies where an area in `public/areas.js` has some, and on the test slope. Stand still in it and you sink in to your thighs. As you pick up speed you come up and glide
 on top, and every turn presses you down into the snow and throws you up out of it again, so swing from side to side and let it carry you. Hold the key for a
-rounder turn, which does not skid there. A jump goes highest on the way up. It is slower than a run, and the snow flies. There are cliffs out there, and deer.
+rounder turn, which does not skid there. A jump goes highest on the way up. It is slower than a run, and the snow flies.
 
 Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
@@ -323,7 +326,8 @@ of game, and what you had completed before counts too. Runs without a name or a 
 trains and skis. Some of them are at a landmark, and tell you a line about it. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
 Every mountain also has discoveries: small things that stand on a patch of combed snow and tell a true story, a legend or a mystery of that place.
-Press E at one to read it, or read it again on the Discoveries page of the menu. Whoever skis into a real village gets to know its name.
+Press E at one to read it, or read it again on the Discoveries page of the menu. Whoever skis into a real village gets to know its name. Most of the bigger ones have a painted board with their
+real history, and somebody beside it who has heard rumours of what is still hidden, and roughly where. A finish stands where a valley leaves the map.
 
 A mountain is at 100% when you have skied its runs, ridden its lifts, found its starting points and hidden spots, and seen 85% of the land round them.
 **The whole game** has a percentage as well, in which every mountain counts the same. It is on the home screen once you have skied somewhere, over the globe,
@@ -730,7 +734,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   in it come from satellite pictures, see `tools/fine.js` and `tools/tint.py`. How fine it is depends on `peak` in `public/quality.js`.
 - `public/finds.js` puts the discoveries of a mountain among its hidden spots and its landmarks. They are in `public/finds/<area>.json`, and whoever
   opens one of those files knows them before they have been found. `public/keepsakes.js` draws them, `public/apron.js` lays the combed snow round
-  them, `public/tale.js` shows a story, and `tools/finds.js` looks for a place for new ones. `public/towns.js` has the villages.
+  them, `public/tale.js` shows a story, and `tools/finds.js` looks for a place for new ones. `public/towns.js` has the villages. `public/hosts.js` has who lives there,
+  `public/ends.js` the ends of the map and `public/tiny.js` one more thing far from the runs. `tools/hosts.js`, `tools/ends.js` and `tools/tiny.js` look for their places.
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
   one is a line in that list, with a `kind` that has a shape already or gets one there. What is said about it when it is found is in `FACTS` in
   `public/text.js`. Piz Gloria is in `public/machines.js`, because a cable car ends in it.

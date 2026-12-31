@@ -138,5 +138,27 @@
    -221.9,
    -323
   ]
+ },
+ {
+  "id": "town-poiana-brasov",
+  "name": "Poiana Brașov",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1427",
+  "fact": "Two villages once argued about this meadow, and a judge had to decide.",
+  "story": "Poiana means a clearing in the woods. In 1427 a judge gave this one to the people of Brașov. In the 1600s the pupils of the famous school in the town came up here in August to welcome the new ones. The first ski race of Romania was held here around 1909. In 1951 more than 400 students from 23 countries came for their winter games. In those days the place was called Poiana Stalin.",
+  "source": "https://zilesinopti.ro/?p=191430",
+  "press": "read about Poiana Brașov",
+  "road": true,
+  "town": "Poiana Brașov",
+  "x": 162,
+  "z": -1825,
+  "yaw": -1.71,
+  "host": {
+   "name": "Ileana",
+   "x": 165.5,
+   "z": -1821.1,
+   "yaw": 2.72
+  }
  }
 ]
