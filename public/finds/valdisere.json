@@ -102,7 +102,13 @@
   "town": "Val d'Isère",
   "x": 2035,
   "z": 1061,
-  "yaw": -0.52
+  "yaw": -0.52,
+  "host": {
+   "name": "Odile",
+   "x": 2038.5,
+   "z": 1061.6,
+   "yaw": -2.93
+  }
  },
  {
   "id": "town-les-brevieres",
@@ -118,6 +124,12 @@
   "town": "Tignes les Brevières",
   "x": -2332,
   "z": -5480,
-  "yaw": 2.78
+  "yaw": 2.78,
+  "host": {
+   "name": "Marcel",
+   "x": -2335.6,
+   "z": -5480.1,
+   "yaw": 0.37
+  }
  }
 ]

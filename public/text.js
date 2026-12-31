@@ -927,6 +927,41 @@ export const RECORDS = {
 
 /* ---------- the map that fills in as you ski ---------- */
 // The discoveries, see finds.js: the line above the name when one is made, what the key E does beside it, and the page with its story.
+// Whoever stands beside the painted board of a village, see hosts.js. They know roughly where something is, and not what it is.
+export const HOSTS = {
+  hello: 'Welcome to {town}! Have a look at our board. We painted it ourselves.',
+  rumours: {
+    History: 'Something happened {far} {way} of here, long ago. You can still find a trace of it.',
+    Legend: 'My grandmother told me an old legend. It is about a place {far} {way} of here.',
+    Mystery: 'Nobody has ever explained what is {far} {way} of here. Will you go and look?',
+    Wartime: 'There is something from the war {far} {way} of here. We do not forget it.',
+    Nature: 'Nature did something very strange {far} {way} of here. You should see it.',
+    Sport: 'Skiers still talk about what somebody dared to do {far} {way} of here.',
+    'Film and books': 'There is a famous story about a place {far} {way} of here.',
+  },
+  rumour: 'People say that there is something to be found {far} {way} of here.',
+  none: 'You have found everything that is hidden on this mountain. I never thought that anybody would!',
+  end: 'If you go down the valley as far as you can, you come to a finish. Hardly anybody has crossed it.',
+  metres: 'about {n} m',
+  kilometres: 'about {n} km',
+  ways: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
+  splat: ['We do that better in this village!', 'Good throw! Now help me shovel.', 'Is that how you say hello?', 'Brr! That went down my neck.'],
+}
+// The smallest ski area of a mountain, see tiny.js.
+export const TINY = {
+  found: ['Far away from everybody', 'The smallest ski area', 'One hut, one rope and {n} m of snow'],
+  done: 'You have been there',
+  open: 'Somebody is said to have a ski lift of their own, far from all the others.',
+  rumour: 'Somebody has built a ski lift of their own, {far} {way} of here. Hardly anybody knows.',
+  keeper: 'Sam',
+  says: [
+    'Welcome! This must be the smallest ski area of them all. We have one hut, one rope and one run.',
+    'The rope is frozen today, so you have to walk up. It is only {n} metres.',
+    'We met on another mountain? No, that was my cousin. All of us are called Sam.',
+    'You are the first guest this week. You are also the biggest crowd that we have ever had.',
+  ],
+  splat: 'No snowballs in the ski area, please!',
+}
 export const DISCOVERY = {
   made: 'Discovery {n} of {of}',
   some: '{n} of {of} discoveries', // at the top of the map
@@ -941,6 +976,10 @@ export const DISCOVERY = {
   town: ['You have come to', 'Village {n} of {of} on this mountain', 'It lies here in real life too'],
   camp: ['You have come to', 'Camp {n} of {of} on this mountain', 'It stands here in real life too'],
   board: 'A painted board here tells its story', // when it has one, after the line below its name
+  // Somebody has skied as far as the map goes.
+  end: ['You have reached', 'The end of the map', 'This is as far as {name} goes'],
+  endDone: 'You have been there',
+  endOpen: 'Not reached yet. Follow a valley as far as it goes.',
   towns: 'Villages',
   camps: 'Camps',
   visited: 'Skied into',
@@ -2245,6 +2284,13 @@ export const DEEDS = {
   flip: 'Land a flip',
   'night-run': 'Ski in the dark',
   photo: 'Take a photo',
+  'map-end': 'Ski to the end of a map',
+  'smallest-area': 'Find the smallest ski area on a mountain',
+  'first-discovery': 'Make your first discovery',
+  'all-discoveries': 'Make every discovery on one mountain',
+  'fifty-discoveries': 'Make 50 discoveries',
+  'ten-villages': 'Ski into 10 villages on one mountain',
+  villager: 'Talk to somebody in a real village',
   together: 'Ski a run with another player',
   'speed-100': 'Ski at 100 km/h',
   'black-run': 'Ski a black run from top to bottom',

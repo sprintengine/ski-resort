@@ -171,6 +171,12 @@
   "town": "Cortina d'Ampezzo",
   "x": 2456,
   "z": -1054,
-  "yaw": 2
+  "yaw": 2,
+  "host": {
+   "name": "Ester",
+   "x": 2453.5,
+   "z": -1056.6,
+   "yaw": -0.41
+  }
  }
 ]

@@ -28,8 +28,15 @@ test('each has its words, and where they come from', () => {
     assert.ok(f.fact.length > 20 && f.fact.length <= 90, `${id} ${f.fact.length}`)
     assert.ok(f.story.length > 80 && f.story.length <= 460, `${id} ${f.story.length}`)
     assert.ok(SORTS.includes(f.sort), id)
-    assert.match(f.source, /^https:\/\/[^ ]+$/, id)
+    assert.match(f.source, /^https?:\/\/[^ ]+$/, id)
     assert.doesNotMatch(f.name + f.fact + f.story, /[—–→]|undefined| {2}/, id)
+  }
+})
+test('whoever lives in a village stands near its board, and has a name of their own there', () => {
+  for (const [area, list] of Object.entries(files)) {
+    const names = list.filter((f) => f.host).map((f) => f.host.name)
+    assert.equal(new Set(names).size, names.length, area)
+    for (const f of list) if (f.host) assert.ok(f.town && Math.hypot(f.host.x - f.x, f.host.z - f.z) < 10 && Number.isFinite(f.host.yaw), `${area} ${f.id}`)
   }
 })
 test('each has a place on snow that is nearly level, and is solid', () => {

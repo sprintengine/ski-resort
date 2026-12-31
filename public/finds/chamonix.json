@@ -328,6 +328,12 @@
   "town": "Chamonix-Mont-Blanc",
   "x": -3223,
   "z": 4153,
-  "yaw": -0.59
+  "yaw": -0.59,
+  "host": {
+   "name": "Margot",
+   "x": -3219.5,
+   "z": 4153.9,
+   "yaw": -3
+  }
  }
 ]

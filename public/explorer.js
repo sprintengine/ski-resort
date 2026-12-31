@@ -7,12 +7,15 @@ import { newBlack, totals } from './black.js'
 import { deed } from './deeds.js'
 import { easels } from './easel.js'
 import { teller } from './found.js'
+import { END, ended, endPicture } from './ends.js'
 import { COUNTS, foundOn } from './finds.js'
 import { HIDDEN } from './hidden.js'
 import { explored, free as anywhere, keep, kept, percent, total } from './mode.js'
 import { sheet } from './sheet.js'
+import { hostsOf } from './hosts.js'
+import { FOUND, PLACES, reached, UP } from './tiny.js'
 import { towns, townPicture, visits } from './towns.js'
-import { BLACK, DISCOVERY, EXPLORE, fill, MENU } from './text.js'
+import { BLACK, DISCOVERY, EXPLORE, fill, MENU, TINY } from './text.js'
 
 const EVERY = 20, // seconds between two times that the map is kept, besides when something has been found
   CALM = 0.8, // seconds that a moment waits after a lift has let go of you
@@ -138,17 +141,41 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
       if (e.kind === 'spot') stand.again(e.spot.id)
     }
     write()
+    if (events.some((e) => e.spot?.find)) made()
     if (!anywhere()) heard?.()
+  }
+  // What there is to be proud of when a discovery has been made. The map has been kept, so all mountains can be counted.
+  function made() {
+    const { n, of } = api.found
+    deed('first-discovery')
+    if (n === of) deed('all-discoveries')
+    if (AREAS.reduce((sum, a) => sum + (a.id === area.id ? n : COUNTS[a.id] ? foundOn(kept(a.id)) : 0), 0) >= 50) deed('fifty-discoveries')
   }
   // Somebody has skied into a village, and it is told in its own picture.
   function met(t) {
     map.towns.add(t.id)
     const n = villages.filter((v) => map.towns.has(v.id)).length,
       words = area.wild ? DISCOVERY.camp : DISCOVERY.town
+    if (n >= 10) deed('ten-villages')
     tell.show({
       ...{ size: 'full', over: words[0], name: t.name, colour: COLOURS.town, picture: (g, w, h) => townPicture(g, w, h, t) },
       under: [fill(words[villages.length > 1 ? 1 : 2], { n, of: villages.length }), mine.some((s) => s.town === t.name) && DISCOVERY.board].filter(Boolean).join('. '),
     })
+    write()
+    heard?.()
+  }
+  // Nobody gets any further than this.
+  function finished() {
+    map.towns.add(END)
+    tell.show({ size: 'full', over: DISCOVERY.end[0], name: DISCOVERY.end[1], under: fill(DISCOVERY.end[2], { name: area.name }), colour: COLOURS.place, picture: endPicture })
+    deed('map-end')
+    write()
+    heard?.()
+  }
+  function smallest() {
+    map.towns.add(FOUND)
+    tell.show({ size: 'full', small: true, over: TINY.found[0], name: TINY.found[1], under: fill(TINY.found[2], { n: UP }), colour: COLOURS.spot })
+    deed('smallest-area')
     write()
     heard?.()
   }
@@ -161,6 +188,8 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
     get map() {
       return map
     },
+    // Whoever lives in the villages.
+    hosts: hostsOf(area.id, mine, (id) => map.spots.has(id), () => map.towns.has(FOUND)),
     // The discoveries of this mountain, and how many have been made.
     finds: mine,
     get found() {
@@ -190,6 +219,8 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
         news(E.step(map, { x, z, riding, snow }, dt))
         const town = come({ x, z, riding, snow })
         if (town) met(town)
+        if (!riding && snow && !map.towns.has(END) && ended(area.id, world.play, { x, z })) finished()
+        if (!riding && snow && !map.towns.has(FOUND) && reached(area.id, { x, z })) smallest()
         black.step(dt, { x, z, snow, fell, riding }).forEach(cheer)
       }
       tell.step(talks ? 0 : dt, free > CALM, races) // it stands still under the card of somebody who talks
@@ -308,10 +339,13 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
               make('p', { className: 'names', textContent: villages.filter((v) => map.towns.has(v.id)).map((v) => v.name).join(', ') || DISCOVERY.noTown }),
             ]
           : []),
+        PLACES[area.id] &&
+          make('div', { className: 'row part move', tabIndex: 0 }, make('div', { className: 'what' }, make('span', { textContent: TINY.found[1] }), make('small', { textContent: map.towns.has(FOUND) ? TINY.done : TINY.open }))),
+        make('div', { className: 'row part move', tabIndex: 0 }, make('div', { className: 'what' }, make('span', { textContent: DISCOVERY.end[1] }), make('small', { textContent: map.towns.has(END) ? DISCOVERY.endDone : DISCOVERY.endOpen }))),
         make('h3', { textContent: EXPLORE.whole }),
         bar(DISCOVERY.all, n + others.reduce((sum, o) => sum + o.n, 0), all),
         ...others.filter((o) => o.n).map((o) => bar(o.a.name, o.n, COUNTS[o.a.id])),
-      ]
+      ].filter(Boolean)
     },
     // A page of the menu, see `page` in menu.js. `again` is called when somebody begins with a blank map again.
     page: (again) => (redraw) => {

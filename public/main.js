@@ -126,6 +126,8 @@ import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
 import { lay as apronsOf } from './apron.js'
 import { enter as findsOf } from './finds.js'
+import { enter as endsOf } from './ends.js'
+import { enter as tinyOf } from './tiny.js'
 import { enter as hiddenOf } from './hidden.js'
 import { enter as landmarksOf } from './landmarks.js'
 import { enter as pagesFor } from './challenges.js'
@@ -146,6 +148,8 @@ const brought = local(area().id).then(({ course, drops, extra, finds }) => {
   coursesOf(area().id, course)
   for (const f of [herdsOf, hiddenOf, landmarksOf, pagesFor]) f(area().id, extra)
   findsOf(area().id, finds)
+  if (!TEST) endsOf(area().id)
+  if (!TEST) tinyOf(area().id)
   return { drops, finds }
 })
 brought.catch(() => {}) // whoever waits for it hears of it
@@ -2797,7 +2801,10 @@ function portrait({ x, z, yaw = 0 }) {
   // It stands in the part of the screen that the words leave free: to the left, or above them on a tall screen.
   const tall = cam.aspect < 1,
     [s, c] = [Math.sin(yaw), Math.cos(yaw)],
-    from = [x - s * 9 + c * 1.6, z - c * 9 - s * 1.6],
+    // From nearer by where a wall is in the way.
+    before = (v) => [x - s * v + c * v * 0.18, z - c * v - s * v * 0.18],
+    level = (v) => new THREE.Vector3(before(v)[0], world.height(...before(v)) + 1.6, before(v)[1]),
+    from = before(clamp(2 + 7 * world.sight(level(2), level(9)), 4, 9)),
     aside = tall ? 0 : 3.4,
     foot = world.height(x, z),
     was = hero.visible
@@ -3432,6 +3439,7 @@ const errands = await openErrands({
   seen: (x, z) => noticed(x, z) === 1,
   wait: later,
   signs: homes?.signs,
+  hosts: TEST ? [] : trek.hosts,
 })
 const pubs = pubsOf(area().id),
   inns = await bars(scene, world, pubs, breathe),

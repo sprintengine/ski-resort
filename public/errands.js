@@ -29,9 +29,9 @@ const V = () => new THREE.Vector3(),
 // lets that much of it pass in the dark. `racing()` is whether a run is being timed, `riding()` whether a lift has you, and `off()` is
 // 'air' or 'down' for somebody who is in the air or lies in the snow. `tell` puts words on the screen, `cheer` is the sound for something
 // that is done, `lying(words)` says something while you lie in the snow, `give(hat)` puts something on the skier, and `seen(x, z)` says whether somebody there would be noticed. `signs` are the
-// signposts, as { x, z }.
-export async function errands({ area, scene, world, breathe, me, hero, worn, seconds, alone, wait, racing, riding, off, tell, lying, cheer, give, seen, signs = [] }) {
-  const people = peopleOf(area),
+// signposts, as { x, z }, and `hosts` more people who only talk, see hosts.js.
+export async function errands({ area, scene, world, breathe, me, hero, worn, seconds, alone, wait, racing, riding, off, tell, lying, cheer, give, seen, signs = [], hosts = [] }) {
+  const people = [...peopleOf(area), ...hosts],
     list = jobs.jobsOf(area),
     benches = list.filter((j) => j.to.note !== undefined || j.note).map((j) => j.to),
     there = await folk(scene, world, people, { benches, breathe }),
@@ -124,7 +124,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
     let answer
     if (wish && !wish.again) answer = await ask()
     else {
-      const all = who.stove && !job && !alone() && hellos % 3 === 2 ? TALK.noWaiting : greeting(who, hour, hellos)
+      const all = who.stove && !job && !alone() && hellos % 3 === 2 ? TALK.noWaiting : who.says ? who.says() : greeting(who, hour, hellos)
       hellos++
       answer = await say(who.name, who.id, all, [...(wish ? [['ask', TALK.anything]] : []), ...(stove ? [['stove', stove.text]] : []), ['', TALK.goodbye]])
       if (answer === 'ask') answer = await ask()
@@ -137,7 +137,7 @@ export async function errands({ area, scene, world, breathe, me, hero, worn, sec
   }
   for (const who of people)
     use.offer(`talk ${who.id}`, {
-      ...{ x: who.x, z: who.z, r: 5, fast: 4, label: ACTIONS.talkButton, words: fill(ACTIONS.talk, { name: who.name }) },
+      ...{ x: who.x, z: who.z, r: 5, fast: 4, rank: who.says ? 1 : 0, label: ACTIONS.talkButton, words: fill(ACTIONS.talk, { name: who.name }) },
       when: () => !racing() && !talk.on,
       act: () => meet(who),
     })

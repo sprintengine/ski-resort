@@ -323,7 +323,8 @@ of game, and what you had completed before counts too. Runs without a name or a 
 trains and skis. Some of them are at a landmark, and tell you a line about it. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
 Every mountain also has discoveries: small things that stand on a patch of combed snow and tell a true story, a legend or a mystery of that place.
-Press E at one to read it, or read it again on the Discoveries page of the menu. Whoever skis into a real village gets to know its name.
+Press E at one to read it, or read it again on the Discoveries page of the menu. Whoever skis into a real village gets to know its name. Most of the bigger ones have a painted board with their
+real history, and somebody beside it who has heard rumours of what is still hidden, and roughly where. A finish stands where a valley leaves the map.
 
 A mountain is at 100% when you have skied its runs, ridden its lifts, found its starting points and hidden spots, and seen 85% of the land round them.
 **The whole game** has a percentage as well, in which every mountain counts the same. It is on the home screen once you have skied somewhere, over the globe,
@@ -728,7 +729,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   in it come from satellite pictures, see `tools/fine.js` and `tools/tint.py`. How fine it is depends on `peak` in `public/quality.js`.
 - `public/finds.js` puts the discoveries of a mountain among its hidden spots and its landmarks. They are in `public/finds/<area>.json`, and whoever
   opens one of those files knows them before they have been found. `public/keepsakes.js` draws them, `public/apron.js` lays the combed snow round
-  them, `public/tale.js` shows a story, and `tools/finds.js` looks for a place for new ones. `public/towns.js` has the villages.
+  them, `public/tale.js` shows a story, and `tools/finds.js` looks for a place for new ones. `public/towns.js` has the villages. `public/hosts.js` has who lives there,
+  `public/ends.js` the ends of the map and `public/tiny.js` one more thing far from the runs. `tools/hosts.js`, `tools/ends.js` and `tools/tiny.js` look for their places.
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
   one is a line in that list, with a `kind` that has a shape already or gets one there. What is said about it when it is found is in `FACTS` in
   `public/text.js`. Piz Gloria is in `public/machines.js`, because a cable car ends in it.
