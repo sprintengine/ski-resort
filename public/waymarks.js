@@ -1,5 +1,5 @@
 // What shows the way down from the top of Everest or K2: orange flags all along it, and a board with its name at every famous place. climb.js knows
-// where they are. Nobody runs into any of them.
+// where they are. The ways down in marked.js have the same flags. Nobody runs into any of them.
 import * as THREE from 'three'
 import { flags, guide } from './climb.js'
 import { lettered, shapeOf } from './monuments.js'
@@ -13,7 +13,7 @@ const FAR = 2400, // metres to the flags that can be seen
 const { hypot } = Math
 
 // Far away there is only every second of them, and then every fourth, so that they stay a line of dots. Each is one sheet that looks at the eye, with the pole and the cloth painted on it.
-function flagged(list) {
+export function flagged(list) {
   const g = new THREE.InstancedBufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.1, 0, 0, 1, 0, 0, 1, 1, 0, -0.1, 1, 0], 3))
   g.setAttribute('spot', new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap((f) => [f.x, f.z, (f.s * 0.37) % 6.28, f.n])), 4))

@@ -260,6 +260,7 @@ const COLOUR = {
     black: [0.09, 0.07, 0.12],
     road: [0.95, 0.45, 0.16],
     lift: [0.17, 0.18, 0.42],
+    marked: [0.76, 0.25, 0.05],
   },
   POLE = 1300 // metres. No pole is drawn beyond this.
 function markers(scene, poles) {

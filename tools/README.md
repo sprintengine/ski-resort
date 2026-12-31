@@ -35,6 +35,7 @@ outside the repository. `<area>` is a short name in small letters, such as `weng
 9. **Fit what stands on the ground**, in this order, because each of them reads what the ones before have made. Do this after every time
    that the area has been made:
    `node tools/ways.js <area> && node tools/roads.js <area> && node tools/village.js <area> && node tools/cliffs.js <area>`
+   Then run `node tools/marked.js <area>`, which marks a way down from every lift that ends where no run begins. It says where it found none.
    Then fill the woods with `python3 -I tools/woods.py fetch <area> <folder>` and `make` in place of `fetch`. It comes last, because it keeps
    trees out of the queues, the roads and the ways to the lifts. See below.
 10. **Make the small copy** with `node tools/relief.js <area> <folder>`, which writes `public/relief/<area>.json`. It is the map that opens
