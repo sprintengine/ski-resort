@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 const [, , asked] = process.argv
 if (asked) process.env.AREAS = asked
-const { about, bring, cracks, height, inHouse, planned, world } = await import('../test/ground.js'),
+const { about, bring, cracks, height, height: snowAt, inHouse, planned, world } = await import('../test/ground.js'),
   { area } = await import('../public/areas.js'),
   { enter: enterHidden, HIDDEN } = await import('../public/hidden.js'),
   { enter: enterMarks, keeps, LANDMARKS } = await import('../public/landmarks.js'),
@@ -14,10 +14,11 @@ const { about, bring, cracks, height, inHouse, planned, world } = await import('
   { survey } = await import('../public/explore.js'),
   { places } = await import('../public/places.js'),
   { readRoads } = await import('../public/roads.js'),
+  { roundIt } = await import('../public/apron.js'),
   { approaches } = await import('./explore.js'),
   { spots: kept } = await import('./spots.js')
 const here = area(),
-  { cos, hypot, max, min, sin, PI, abs, atan2, round } = Math,
+  { ceil, cos, hypot, max, min, sin, PI, abs, atan2, round } = Math,
   file = (name) => new URL(`../public/${name}`, import.meta.url),
   read = (name) => JSON.parse(readFileSync(file(name), 'utf8'))
 if (here.id !== asked) throw new Error(`public/areas.js has no area called ${asked}`)
@@ -145,5 +146,46 @@ for (const [f, good] of options) {
   delete f.at
   picked.push(f)
   console.log(`${asked} ${f.id}: ${s.x}, ${s.z}${away}`)
+}
+// The level snow round each of them, and the combed track from a run a little higher up. See public/apron.js.
+const natural = snowAt
+for (const f of finds) {
+  if (f.at || (f.flat && !want.includes(f))) continue
+  await bring(f.x, f.z)
+  const reach = max(1.8, ...keeps({ ...f, x: 0, z: 0 }).map((c) => c.reach)),
+    y0 = natural(f.x, f.z)
+  // The best way in is short, goes down gently and has nothing in its way.
+  let best = null
+  for (const pts of here.wild ? [] : lines)
+    for (const [x, z, w = 8] of pts) {
+      const d = hypot(x - f.x, z - f.z)
+      if (d > 75 || d < reach + 8) continue
+      const n = ceil(d / 2),
+        way = Array.from({ length: n + 1 }, (_, i) => [x + ((f.x - x) * i) / n, z + ((f.z - z) * i) / n]),
+        ys = way.map((p) => natural(...p)),
+        slopes = ys.slice(1).map((y, i) => (ys[i] - y) / (d / n)),
+        bad = slopes.reduce((sum, s) => sum + max(0, s - 0.3) * 40 + max(0, -s - 0.02) * 40, 0),
+        // Whoever stands before it sees the mountain that it belongs to behind it.
+        turned = f.behind ? abs(atan2(sin(atan2(f.x - x, f.z - z) - f.behind), cos(atan2(f.x - x, f.z - z) - f.behind))) : 0,
+        cost = d + bad + turned * 60 + max(0, 1.5 - (ys[0] - y0)) * 20
+      if (way.slice(0, -2).some(([a, b]) => inHouse(a, b, 3))) continue
+      if (!best || cost < best.cost) best = { cost, way, x, z, w }
+    }
+  if (best && best.cost < 130) f.yaw = round(atan2(f.x - best.x, f.z - best.z) * 100) / 100
+  const a = roundIt(f, reach)
+  await bring(a.x, a.z)
+  let n = 0,
+    [y, gx, gz] = [0, 0, 0]
+  for (let u = -a.r; u <= a.r; u += 2) for (let v = -a.r; v <= a.r; v += 2) if (hypot(u, v) <= a.r) (n++, (y += natural(a.x + u, a.z + v)))
+  for (const s of [-1, 1]) ((gx += (s * natural(a.x + (s * a.r) / 1.4, a.z)) / (a.r * 1.43)), (gz += (s * natural(a.x, a.z + (s * a.r) / 1.4)) / (a.r * 1.43)))
+  const much = min(0.4, 0.09 / (hypot(gx, gz) || 1))
+  f.flat = [a.x, a.z, a.r, y / n, gx * much, gz * much].map((v, i) => +v.toFixed(i < 4 ? 1 : 3))
+  delete f.way
+  if (best && best.cost < 130) {
+    const from = best.way.findIndex(([x, z]) => hypot(x - best.x, z - best.z) > best.w - 3),
+      to = best.way.findIndex(([x, z]) => hypot(x - a.x, z - a.z) < a.r - 1)
+    if (from >= 0 && to > from) f.way = best.way.slice(from, to + 1).flatMap((p) => p.map((v) => +v.toFixed(1)))
+  }
+  console.log(`${asked} ${f.id}: ${f.way ? `a track of ${f.way.length} m` : 'no track'}, ${round(hypot(gx, gz) * 100)} % steep before`)
 }
 writeFileSync(file(`finds/${asked}.json`), `${JSON.stringify(finds, null, 1)}\n`)

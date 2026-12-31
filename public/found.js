@@ -15,11 +15,11 @@ const make = (tag, className, ...inside) => {
   o.append(...inside)
   return o
 }
-const CREAM = [255, 243, 222]
+export const CREAM = [255, 243, 222]
 
 // One stroke of a flat brush over a canvas of `w` by `h`, as hairs that each have their own shade and begin and end where they like. It
 // swings up from the left and lies flat to the right, as an arm does. The answer draws it on to a part from 0 to 1.
-function brush(g, w, h, { colour, mid, tall, from = 0, to = 1, thin = 0 }) {
+export function brush(g, w, h, { colour, mid, tall, from = 0, to = 1, thin = 0 }) {
   const n = max(30, (tall * h) / 1.25) | 0,
     phase = random() * 9,
     seed = random() * 99,

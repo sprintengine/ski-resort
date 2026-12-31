@@ -41,7 +41,7 @@ function crag(w, h, d, roll) {
     out = [],
     colours = [],
     side = (...corners) => {
-      const c = new THREE.Color(`#${pick(CRAG, roll)}`)
+      const c = new THREE.Color().setHex(parseInt(pick(CRAG, roll), 16), THREE.LinearSRGBColorSpace)
       for (const p of corners) (out.push(...p), colours.push(c))
     }
   for (let i = 0; i < n; i++) {

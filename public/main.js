@@ -122,6 +122,7 @@ import { nearestSlope, struggle } from './rescue.js'
 import { marker, markers } from './marker.js'
 import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
+import { lay as apronsOf } from './apron.js'
 import { enter as findsOf } from './finds.js'
 import { enter as hiddenOf } from './hidden.js'
 import { enter as landmarksOf } from './landmarks.js'
@@ -143,7 +144,7 @@ const brought = local(area().id).then(({ course, drops, extra, finds }) => {
   coursesOf(area().id, course)
   for (const f of [herdsOf, hiddenOf, landmarksOf, pagesFor]) f(area().id, extra)
   findsOf(area().id, finds)
-  return { drops }
+  return { drops, finds }
 })
 brought.catch(() => {}) // whoever waits for it hears of it
 const rest = () => new Promise((r) => setTimeout(r))
@@ -211,6 +212,7 @@ async function elsewhere() {
   const beams = night.litParts(world.runs),
     masts = night.masts(beams, world.runs, night.room({ ...place, pubs: pubsOf(area().id) }, planned.stands, beams))
   planned.stands.clear.push(...night.felled(masts))
+  apronsOf(planned.stands, (await brought).finds, area().wild)
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
   world.stone = stone(world, place.pictures.drifts, true)
@@ -2769,7 +2771,7 @@ const journal = newJournal({
   places: (x, z) => nearest(spots, x, z, WIDE ? 600 : 60)?.name,
 })
 for (const s of journal.stamps()) if (s.has && s.lens) lens.lengthen(s.lens)
-// Beside a discovery the key E opens the book with its story, and a picture of the place is painted for it: from a little way in front of
+// Beside a discovery the key E opens the page with its story, and a picture of the place is painted for it: from a little way in front of
 // it, without the skier.
 for (const o of trek.finds)
   use.offer(o.id, {
@@ -2777,14 +2779,17 @@ for (const o of trek.finds)
     act: () => tale.open(o, { ...trek.found, place: nearest(spots, o.x, o.z, 1e5)?.name || area().name, picture: portrait(o) }),
   })
 function portrait({ x, z, yaw = 0 }) {
-  const [s, c] = [Math.sin(yaw), Math.cos(yaw)],
-    from = [x - s * 8.5 + c * 1.6, z - c * 8.5 - s * 1.6],
+  // It stands in the part of the screen that the words leave free: to the left, or above them on a tall screen.
+  const tall = cam.aspect < 1,
+    [s, c] = [Math.sin(yaw), Math.cos(yaw)],
+    from = [x - s * 9 + c * 1.6, z - c * 9 - s * 1.6],
+    aside = tall ? 0 : 3.4,
     foot = world.height(x, z),
     was = hero.visible
   hero.visible = false
   cam.position.set(from[0], Math.max(world.height(...from) + 1.5, foot + 1.2), from[1])
-  cam.lookAt(x, foot + 2.9, z)
-  cam.fov = 58
+  cam.lookAt(x - c * aside, foot + (tall ? -2.4 : 2.7), z + s * aside)
+  cam.fov = tall ? 74 : 56
   cam.updateProjectionMatrix()
   cam.updateMatrixWorld()
   draw(true)

@@ -441,47 +441,37 @@
       #talk .answers { margin-top: 12px; gap: 11px 10px }
       #talk button { min-height: 44px; padding: 7px 15px 8px; font-size: 16px }
     }
-    /* The old travel book with the story of a discovery. The light comes first, as if somebody had opened a door, and then the book. */
-    #tale { position: fixed; inset: 0; z-index: 5; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: max(14px, var(--t)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: #0c0a2ca6; color: #2b1c4a; animation: dawn 0.3s both; user-select: none; -webkit-user-select: none }
+    /* The story of a discovery: a painting of the place fills the screen, and a broad stroke of cream paint is drawn over the side of it. */
+    #tale { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #12103a; color: #33215c; animation: dawn 0.3s both; user-select: none; -webkit-user-select: none }
     #tale.gone { opacity: 0; transition: opacity 0.24s; animation: none; pointer-events: none }
     body:has(#tale) :is(#thumbs, #icons, #top, #say, #tags, #speed, #score, #lesson, #trick, #race, #news, #found, #lock, #where) { visibility: hidden }
-    #tale .light { position: absolute; inset: 0; background: radial-gradient(ellipse 62% 66% at 50% 50%, #ffcf78e6, #ff9a4a73 48%, #ff9a4a00 78%); animation: door 1.3s ease-out both; pointer-events: none }
-    @keyframes door { 0% { opacity: 0; scale: 0.08 0.6 } 35% { opacity: 1; scale: 0.7 1 } 100% { opacity: 0.55; scale: 1 } }
-    #tale .cover { position: relative; box-sizing: border-box; width: min(100%, 1080px); height: min(100%, 610px); padding: 12px; border-radius: 13px 17px 14px 18px; background: linear-gradient(90deg, #6b3a24, #7c452b 47%, #3f2018 50%, #7c452b 53%, #6b3a24); box-shadow: 0 22px 70px #0d071c, inset 0 2px 0 #ffe9c93d, inset 0 0 0 5px #0000, inset 0 0 0 6px #e0a63a80; animation: unfold 0.65s 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.08) both }
-    @keyframes unfold { 0% { opacity: 0; scale: 0.5 0.86; translate: 0 50px } 40% { opacity: 1 } 100% { scale: 1 } }
-    #tale .spread { display: grid; grid-template: minmax(0, 1fr) / 1.08fr 1fr; height: 100% }
-    #tale .leaf { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 26px 34px 20px 38px; box-sizing: border-box }
-    #tale .left { padding: 30px 32px 16px 30px }
-    #tale .paper { position: absolute; inset: 0; background: linear-gradient(90deg, #5a3a2a80, #a07a5c40 3%, #0000 12%), radial-gradient(110% 100% at 60% 40%, #0000 55%, #b98a5259), radial-gradient(18% 14% at 84% 88%, #b98a5240, #0000), repeating-linear-gradient(0.6deg, #0000 0 12px, #b07f4a17 14px 16px, #0000 18px 33px), #f8e6c4 }
-    #tale .left .paper { background: linear-gradient(270deg, #5a3a2a73, #a07a5c38 3%, #0000 12%), radial-gradient(110% 100% at 40% 50%, #0000 55%, #b98a5259), radial-gradient(16% 20% at 8% 10%, #b98a5240, #0000), repeating-linear-gradient(-0.6deg, #0000 0 12px, #b07f4a17 14px 16px, #0000 18px 33px), #f8e6c4 }
-    #tale figure { position: relative; flex: 1; min-height: 0; margin: 0; padding: 9px; rotate: -1.3deg; background: #fffaf0; box-shadow: 0 1px 2px #5a3f3055, 0 8px 18px #5a3f3059 }
-    #tale figure::before, #tale figure::after { content: ''; position: absolute; z-index: 1; top: -11px; left: 9%; width: 19%; height: 23px; rotate: -8deg; background: var(--tone); opacity: 0.85; border-radius: 42% 58% 38% 62% / 34% 44% 56% 66% }
-    #tale figure::after { left: auto; right: 8%; top: -9px; rotate: 6deg; background: #e0a63a }
-    #tale img { position: absolute; inset: 9px; width: calc(100% - 18px); height: calc(100% - 18px); object-fit: cover; animation: dawn 0.5s both }
-    #tale .under { position: relative; margin: 14px 0 0; text-align: center; font-family: var(--show); font-size: 17px; opacity: 0.8 }
-    #tale .when { position: relative; display: flex; align-items: center; gap: 16px }
+    #tale img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: nearer 7s cubic-bezier(0.1, 0.7, 0.3, 1) both }
+    @keyframes nearer { from { opacity: 0; scale: 1.09 } 9% { opacity: 1 } to { scale: 1 } }
+    #tale .under { position: absolute; left: max(26px, var(--l)); bottom: max(20px, var(--b)); margin: 0; color: var(--cream); font-size: 16px; font-weight: 600; text-shadow: 0 1px 2px #0c0a2c, 0 0 5px #0c0a2c, 0 0 14px #0c0a2c }
+    #tale .side { position: absolute; inset: 0 0 0 auto; width: clamp(430px, 47vw, 760px); display: grid; align-items: center }
+    #tale canvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 18px #0c0a2c80) }
+    #tale .words { position: relative; display: flex; flex-direction: column; max-height: 100%; box-sizing: border-box; padding: max(24px, var(--t)) max(52px, var(--r)) max(24px, var(--b)) 23% }
+    #tale .when { display: flex; align-items: center; gap: 16px }
     #tale .sort { padding: 6px 24px 7px; margin-left: -8px; rotate: -1.5deg; background: var(--tone); color: #fff4dc; font-size: 16px; font-weight: 650 }
-    #tale time { font-family: var(--show); font-size: 27px; color: var(--tone) }
-    #tale h2 { position: relative; margin: 12px 0 0; font: 400 clamp(26px, 3.4vw, 40px)/1.12 var(--show); letter-spacing: -0.01em; text-wrap: balance }
-    #tale .story { position: relative; flex: 1; min-height: 0; overflow-y: auto; margin: 13px 0 12px; font-size: 19px; font-weight: 480; line-height: 1.5; text-wrap: pretty }
-    #tale .story::first-letter { float: left; margin: 5px 9px 0 0; font: 400 3.1em/0.8 var(--show); color: var(--tone) }
-    #tale .right > :not(.paper) { animation: written 0.55s both } #tale .right > .when { animation-delay: 0.62s } #tale .right > h2 { animation-delay: 0.78s } #tale .right > .story { animation-delay: 0.98s } #tale .right > footer { animation-delay: 1.25s }
-    @keyframes written { from { opacity: 0; translate: -8px 0 } }
-    #tale footer { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 15px }
+    #tale time { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--tone) }
+    #tale h2 { margin: 18px 0 0; font: 400 clamp(30px, 3.9vw, 54px)/1.08 var(--show); letter-spacing: -0.02em; text-wrap: balance }
+    #tale .story { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 18px 0 26px; font-size: clamp(16px, 1.45vw, 20px); font-weight: 500; line-height: 1.52; text-wrap: pretty }
+    #tale .words > * { animation: written 0.5s both } #tale .when { animation-delay: 0.6s } #tale h2 { animation-delay: 0.72s } #tale .story { animation-delay: 0.9s } #tale footer { animation-delay: 1.1s }
+    @keyframes written { from { opacity: 0; translate: 14px 0 } }
+    #tale footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; font-size: 15px }
     #tale .dabs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px }
-    #tale .dabs i { width: 24px; height: 12px; background: #2b1c4a2e }
+    #tale .dabs i { width: 24px; height: 12px; background: #33215c2e }
     #tale .dabs .have { background: var(--red) }
-    #tale button { position: relative; --face: var(--red); --on: var(--ink); --edge: #0000 }
-    #tale .on { flex: none; min-height: 46px; padding: 9px 22px 10px; border-radius: 13px; font-size: 17px }
-    #tale .away { position: absolute; right: -12px; top: -10px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50% }
-    #tale .away svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round }
+    #tale button { flex: none; position: relative; min-height: 48px; padding: 10px 26px 11px; border-radius: 13px; font-size: 17px; --face: var(--red); --on: var(--ink); --edge: #0000 }
     #tale button:focus-visible { outline: 3px solid #1b1850; outline-offset: 3px }
-    @media (max-height: 480px) {
-      #tale .leaf { padding: 14px 20px 12px 24px } #tale .left { padding: 18px 20px 10px 18px }
-      #tale h2 { margin-top: 6px; font-size: 24px } #tale .story { margin: 6px 0; font-size: 15.5px; line-height: 1.4 } #tale .under { display: none } #tale time { font-size: 21px } #tale .sort { font-size: 14px; padding: 4px 18px 5px } #tale .away { right: -6px; top: -6px }
+    @media (max-height: 480px) { #tale h2 { margin-top: 8px; font-size: 25px } #tale .story { margin: 8px 0 12px; font-size: 15px; line-height: 1.4 } #tale .sort { font-size: 14px; padding: 4px 18px 5px } #tale time { font-size: 18px } #tale .side { width: 56vw } #tale .words { padding-left: 17% } #tale button { min-height: 44px } }
+    /* On a tall screen the stroke comes up from below. */
+    @media (max-aspect-ratio: 1/1) {
+      #tale .side { inset: auto 0 0; width: auto; max-height: 70% }
+      #tale .words { padding: 76px 28px max(24px, var(--b)) }
+      #tale .under { bottom: auto; top: max(20px, var(--t)) }
     }
-    @media (max-width: 640px) and (orientation: portrait) { #tale .spread { grid-template: 38% minmax(0, 1fr) / 1fr } #tale .cover { height: min(100%, 760px) } #tale .under { display: none } #tale .leaf { padding: 18px 20px } }
-    @media (prefers-reduced-motion: reduce) { #tale, #tale * { animation: none !important } #tale .light { opacity: 0.5 } }
+    @media (prefers-reduced-motion: reduce) { #tale, #tale * { animation: none !important } }
     /* The ring round whoever a snowball would go to, and what is said about it afterwards. */
     #lock { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 700; text-shadow: 0 1px 2px #1d1546, 0 2px 10px #1d1546 }
     #lock > * { position: absolute; translate: -50% -50% }
