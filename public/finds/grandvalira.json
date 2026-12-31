@@ -183,5 +183,53 @@
    -211.1,
    -1765.8
   ]
+ },
+ {
+  "id": "town-encamp",
+  "name": "Encamp",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1939",
+  "fact": "A radio station above this village was on the air for more than 40 years.",
+  "story": "On 7 August 1939, a few weeks before the war began, Radio Andorra started to send from Lake Engolasters. It fell silent on 9 April 1981, but its mast still stands up there at about 1,600 metres. Since 1998 a cable lift in two parts has gone from the village to a ridge at 2,500 metres, right up to the ski runs.",
+  "source": "https://en.wikipedia.org/wiki/Encamp",
+  "press": "read about Encamp",
+  "road": true,
+  "town": "Encamp",
+  "x": -6545,
+  "z": 1333,
+  "yaw": -1.41
+ },
+ {
+  "id": "town-pas-de-la-casa",
+  "name": "Pas de la Casa",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1957",
+  "fact": "There used to be a single house here. It was the hut of a shepherd.",
+  "story": "The name means the pass of the house. Until the early 20th century one shepherd’s hut was all that looked out over this pass. The first ski lift opened in 1957. Today the lifts go on from here to Soldeu, and the ski area covers nearly a tenth of the whole country.",
+  "source": "https://en.wikipedia.org/wiki/Pas_de_la_Casa",
+  "press": "read about Pas de la Casa",
+  "road": true,
+  "town": "Pas de la Casa",
+  "x": 5811,
+  "z": 608,
+  "yaw": -2.82
+ },
+ {
+  "id": "town-meritxell",
+  "name": "Meritxell",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1972",
+  "fact": "The holiest church of Andorra burned down in 1972.",
+  "story": "Our Lady of Meritxell looks after all of Andorra. Her old church stood here until a fire in 1972, and the carved figure in it was lost as well. A new church was built, and a copy of the figure stands in it now. The name of the village comes from the shepherds. It means a pasture that lies in the sun at midday.",
+  "source": "https://en.wikipedia.org/wiki/Meritxell",
+  "press": "read about Meritxell",
+  "road": true,
+  "town": "Meritxell",
+  "x": -5933,
+  "z": -602,
+  "yaw": -2.65
  }
 ]

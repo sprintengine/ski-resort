@@ -124,5 +124,21 @@
    648.2,
    2736.3
   ]
+ },
+ {
+  "id": "town-zakopane",
+  "name": "Zakopane",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1676",
+  "fact": "In 1676 only 43 people lived here.",
+  "story": "The oldest papers speak of a glade in the forest called Zakopisko. By the 19th century this was a big place for making metal. The railway arrived on 1 October 1899, and many painters, writers and composers came to live here. One of them, Stanisław Witkiewicz, designed a wooden villa in 1892, and began a style of building that is named after the town.",
+  "source": "https://en.wikipedia.org/wiki/Zakopane",
+  "press": "read about Zakopane",
+  "road": true,
+  "town": "Zakopane",
+  "x": -521,
+  "z": -2956,
+  "yaw": -0.56
  }
 ]

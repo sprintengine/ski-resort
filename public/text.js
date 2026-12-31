@@ -940,6 +940,7 @@ export const DISCOVERY = {
   // A village that somebody skis into: above its name, and below it. The last one is for a mountain where the map only names this one.
   town: ['You have come to', 'Village {n} of {of} on this mountain', 'It lies here in real life too'],
   camp: ['You have come to', 'Camp {n} of {of} on this mountain', 'It stands here in real life too'],
+  board: 'A painted board here tells its story', // when it has one, after the line below its name
   towns: 'Villages',
   camps: 'Camps',
   visited: 'Skied into',

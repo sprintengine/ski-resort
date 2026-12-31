@@ -143,5 +143,21 @@
    0.09,
    0.009
   ]
+ },
+ {
+  "id": "town-alta",
+  "name": "Alta",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1871",
+  "fact": "An ambassador lost his job because of a silver mine in this town.",
+  "story": "Alta was built in 1865 for the miners of two silver mines. In 1871 one of them, the Emma, was sold to people in Britain for far too much money, and then its silver ran out. The American ambassador in London had been one of its directors, and he was called home. A fire in 1878 and an avalanche in 1885 destroyed most of the town. In 1938 its first ski lift opened.",
+  "source": "https://en.wikipedia.org/wiki/Alta,_Utah",
+  "press": "read about Alta",
+  "road": true,
+  "town": "Alta",
+  "x": 258,
+  "z": -2025,
+  "yaw": 0.35
  }
 ]

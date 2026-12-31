@@ -176,5 +176,21 @@
    -1569,
    60.3
   ]
+ },
+ {
+  "id": "town-zermatt",
+  "name": "Zermatt",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1495",
+  "fact": "The name of this famous village only means “at the meadow”.",
+  "story": "An older name was Praborno, and some people used it until about 1860. The new one began as Zur Matte, at the meadow, and is on a map from 1495. This was a place of farmers until 1865, when Edward Whymper led the first people to the top of the Matterhorn. There were seven of them, and only three came down alive. Everybody heard of it, and from then on visitors streamed into the village.",
+  "source": "https://en.wikipedia.org/wiki/Zermatt",
+  "press": "read about Zermatt",
+  "road": true,
+  "town": "Zermatt",
+  "x": 1253,
+  "z": -4468,
+  "yaw": -1.91
  }
 ]

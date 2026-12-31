@@ -131,5 +131,21 @@
    -3753.5,
    -489.7
   ]
+ },
+ {
+  "id": "town-krasnaya-polyana",
+  "name": "Krasnaya Polyana",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1878",
+  "fact": "A hunting lodge was built near here for the Tsar. He never came.",
+  "story": "The town down the valley from here is Krasnaya Polyana. The name means red glade, and Greek settlers chose it in 1878, because the ferns turn reddish brown in autumn. The Tsar was to hunt here, so a lodge was built for him in 1901, and the town was even called Romanovsk after his family. He never visited. In 1917 it got its old name back.",
+  "source": "https://en.wikipedia.org/wiki/Krasnaya_Polyana,_Sochi,_Krasnodar_Krai",
+  "press": "read about Krasnaya Polyana",
+  "road": true,
+  "town": "Estosadok",
+  "x": -2622,
+  "z": -3212,
+  "yaw": -0.23
  }
 ]

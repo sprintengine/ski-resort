@@ -85,5 +85,21 @@
    0.034,
    -0.083
   ]
+ },
+ {
+  "id": "town-farellones",
+  "name": "Farellones",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1937",
+  "fact": "The first skis here came all the way from Switzerland and Norway.",
+  "story": "People began to ski at Farellones in the early 1930s, on wooden skis from the other side of the world. In 1937 the man who owned the land sold it in small pieces, so that a village could be built. It soon had a hotel, and even the Duchess of Kent once had lunch there. The first ski lift only came in the 1950s.",
+  "source": "https://en.wikipedia.org/wiki/Farellones",
+  "press": "read about Farellones",
+  "road": true,
+  "town": "Farellones",
+  "x": -3829,
+  "z": 1672,
+  "yaw": -2.77
  }
 ]

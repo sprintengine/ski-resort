@@ -141,5 +141,21 @@
    4480.2,
    1115.4
   ]
+ },
+ {
+  "id": "town-stuben",
+  "name": "Stuben",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1330",
+  "fact": "This village was once called the emperor’s highest living room.",
+  "story": "In 1218 a count promised fire, water and shelter to every poor traveller who came this way, and a house was built for them. Stuben was first written down in 1330. The post stopped here on its way over the pass, and that is why there is a post horn in its coat of arms. Hannes Schneider, who taught half the world to ski, was born here in 1890.",
+  "source": "https://en.wikipedia.org/wiki/Stuben_am_Arlberg",
+  "press": "read about Stuben",
+  "road": true,
+  "town": "Stuben",
+  "x": -3372,
+  "z": 57,
+  "yaw": 0.74
  }
 ]

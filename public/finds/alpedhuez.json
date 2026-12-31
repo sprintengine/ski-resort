@@ -113,5 +113,53 @@
    -569,
    1743.9
   ]
+ },
+ {
+  "id": "town-alpe-d-huez",
+  "name": "Alpe d’Huez",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1970",
+  "fact": "The organ in the church here looks like a hand that reaches for the sky.",
+  "story": "The church of Alpe d’Huez was finished in 1970, and Father Jaap Reuten was its priest for 28 years. The pipes of its organ stand like a hand that reaches up, and people say that there is no other like it in the world. In 1936 the first lift here pulled skiers up on poles that hang from a rope. They were the idea of Jean Pomagalski, who later founded the firm Poma.",
+  "source": "https://en.wikipedia.org/wiki/Alpe_d%27Huez",
+  "press": "read about Alpe d’Huez",
+  "road": true,
+  "town": "L'Alpe d'Huez",
+  "x": -1062,
+  "z": 2029,
+  "yaw": -0.14
+ },
+ {
+  "id": "town-allemond",
+  "name": "Allemond",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1600s",
+  "fact": "Silver for a king was melted in this village.",
+  "story": "There were mines all round Allemond, and in the time of Louis XIII and Louis XIV silver, lead and copper were melted here in the king’s own foundries. A part of them became a hotel later, and they say that Napoleon III stayed in it. Until the 1960s most people here lived from their fields and animals. Then a great dam was built up the valley, and hundreds of workers came.",
+  "source": "https://en.wikipedia.org/wiki/Allemond",
+  "press": "read about Allemond",
+  "road": true,
+  "town": "Allemond",
+  "x": -3504,
+  "z": -2374,
+  "yaw": -0.2
+ },
+ {
+  "id": "town-le-bourg-d-oisans",
+  "name": "Le Bourg-d’Oisans",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1219",
+  "fact": "This town once lay beside a big lake. One night in 1219 the lake was gone.",
+  "story": "About 1191 the river was blocked further down the valley, and the plain here filled up with water. The village on the shore was called Saint-Laurent-du-Lac, Saint Laurence by the lake. In the night of 14 September 1219 the natural dam broke. The water rushed all the way down to Grenoble, about 30 km from here, and many people died there. It took until the 19th century before the rivers of that city were really under control.",
+  "source": "https://en.wikipedia.org/wiki/Flood_of_Grenoble_(1219)",
+  "press": "read about Le Bourg-d’Oisans",
+  "road": true,
+  "town": "Le Bourg-d'Oisans",
+  "x": -4302,
+  "z": 6093,
+  "yaw": -0.17
  }
 ]

@@ -15,6 +15,7 @@ export const TONES = {
   'Film and books': '#b0366a',
   Sport: '#1f7f9e',
   Nature: '#2f8a5e',
+  Village: '#262060',
 }
 const { min } = Math
 const make = (tag, props = {}, ...inside) => {

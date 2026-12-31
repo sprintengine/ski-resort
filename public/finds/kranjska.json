@@ -133,5 +133,37 @@
    -340.1,
    2970
   ]
+ },
+ {
+  "id": "town-kranjska-gora",
+  "name": "Kranjska Gora",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1326",
+  "fact": "One of the best ice hockey players in the world learned to play in this small town.",
+  "story": "This place was first written down in 1326, as Chrainow. In the same century the counts of Ortenburg founded its church, Our Lady on the White Gravel. In 1476 it was attacked by the Ottomans. The railway arrived in 1870, and the first ski lifts were built from 1949 on. A small ice hockey club began here in 1961, and Anže Kopitar played for it when he was young.",
+  "source": "https://en.wikipedia.org/wiki/Kranjska_Gora",
+  "press": "read about Kranjska Gora",
+  "road": true,
+  "town": "Kranjska Gora",
+  "x": 3000,
+  "z": 2606,
+  "yaw": 2.94
+ },
+ {
+  "id": "town-ratece",
+  "name": "Rateče",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1385",
+  "fact": "One of the oldest texts in the Slovene language is named after this village.",
+  "story": "The Rateče Manuscript is from the second half of the 14th century, and hardly anything older is left in Slovene. It may have been written here, at the church of Saint Thomas. After the First World War a new border was drawn through the land of the village. The houses stayed on one side of it, and the mountains to the west went to Italy.",
+  "source": "https://en.wikipedia.org/wiki/Rate%C4%8De",
+  "press": "read about Rateče",
+  "road": true,
+  "town": "Rateče",
+  "x": -2201,
+  "z": 1168,
+  "yaw": -2.98
  }
 ]

@@ -163,7 +163,8 @@ for (const [f, good] of options) {
 // The level snow round each of them, and the combed track from a run a little higher up. See public/apron.js.
 const natural = snowAt
 for (const f of finds) {
-  if (f.at || (f.flat && !want.includes(f))) continue
+  // In a village the snow stays as it is, because the houses stand on it.
+  if (f.at || f.town || (f.flat && !want.includes(f))) continue
   await bring(f.x, f.z)
   const reach = max(1.8, ...keeps({ ...f, x: 0, z: 0 }).map((c) => c.reach)),
     y0 = natural(f.x, f.z)

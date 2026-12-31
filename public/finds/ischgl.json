@@ -127,5 +127,37 @@
    -3429.7,
    5062.5
   ]
+ },
+ {
+  "id": "town-ischgl",
+  "name": "Ischgl",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1976",
+  "fact": "A stone from space was found on the road here, and for 30 years nobody knew.",
+  "story": "In 1976 an avalanche left a strange stone on a mountain road near Ischgl. Somebody took it home and kept it for more than 30 years. In 2008 scientists had a look at it, and it was a meteorite. They think that it fell in November 1970, when a great ball of fire was seen over Germany. It is in the Natural History Museum in Vienna now.",
+  "source": "https://en.wikipedia.org/wiki/Ischgl",
+  "press": "read about Ischgl",
+  "road": true,
+  "town": "Ischgl",
+  "x": -3808,
+  "z": -4774,
+  "yaw": -0.94
+ },
+ {
+  "id": "town-samnaun",
+  "name": "Samnaun",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1905",
+  "fact": "This village changed its language because of a road.",
+  "story": "People have lived in Samnaun all year since about 1220, and they spoke Romansh. But the only road came up from Austria, and in the 19th century they took over the German that was spoken at the other end of it. Nobody else in Switzerland talks like that. A road through their own country was built in 1905. After heavy snow, the one through Austria is sometimes still the only way in.",
+  "source": "https://en.wikipedia.org/wiki/Samnaun",
+  "press": "read about Samnaun",
+  "road": true,
+  "town": "Samnaun",
+  "x": 1565,
+  "z": 2668,
+  "yaw": -1.56
  }
 ]

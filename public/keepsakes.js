@@ -3065,4 +3065,82 @@ export const KEEPSAKES = {
       for (const z of [-0.28, 0, 0.28]) all.push(snowy(ball(r * (1 + 0.15 * sin(z * 20 + x * 9)), x, y, z, SNOW)))
     return [[...all, drift(3, 1.7)], ...FINE]
   },
+  // A board with a roof, on which somebody has painted the village that it stands in. No two of them are the same.
+  mural({ id = '' }) {
+    const roll = dice([...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)),
+      [sky, far, hill] = pick(
+        [
+          ['7fa6d8', '8f8fc4', 'fbecd0'],
+          ['f2b27a', '8a5a86', 'f3dcc0'],
+          ['4a4f9a', '6d6bb0', 'cfd6f2'],
+          ['f0c98e', '6f86b8', 'fbecd0'],
+        ],
+        roll,
+      ),
+      fine = (g, z) => brushed(g.translate(0, 0, z), 0.09, 0.035, 2),
+      all = [slab(2.5, 1.5, 0.06, 0, 1.55, 0.04, sky)]
+    // The mountains behind it, the snow that it lies on, and its houses.
+    const ridge = Array.from({ length: 8 }, (_, i) => [-1.23 + i * 0.351, i % 7 ? 1.55 + 0.52 * roll() : 1.45])
+    all.push(fine(cut([[-1.23, 0.82], [1.23, 0.82], ...ridge.toReversed()], 0.03, far), -0.02))
+    all.push(
+      fine(
+        cut(
+          [
+            [-1.23, 0.82],
+            [1.23, 0.82],
+            [1.23, 1.2 + 0.2 * roll()],
+            [0.4, 1.12],
+            [-0.4, 1.22],
+            [-1.23, 1.1 + 0.25 * roll()],
+          ],
+          0.03,
+          hill,
+        ),
+        -0.04,
+      ),
+    )
+    const church = (roll() * 6) | 0
+    for (let i = 0; i < 6; i++) {
+      const x = -0.98 + i * 0.39 + (roll() - 0.5) * 0.08,
+        y = 0.94 + 0.12 * roll(),
+        w = i === church ? 0.1 : 0.15 + 0.03 * roll(),
+        h = i === church ? 0.46 : 0.18 + 0.08 * roll(),
+        top = i === church ? 0.3 : 0.15
+      all.push(
+        fine(
+          cut(
+            [
+              [x - w, y],
+              [x + w, y],
+              [x + w, y + h],
+              [x - w, y + h],
+            ],
+            0.03,
+            i === church ? 'e8dcc6' : pick(['8a5230', '6d3f28', 'b5703a', 'c9a27a'], roll),
+          ),
+          -0.06,
+        ),
+      )
+      all.push(
+        fine(
+          cut(
+            [
+              [x - w - 0.05, y + h - 0.02],
+              [x + w + 0.05, y + h - 0.02],
+              [x, y + h + top],
+            ],
+            0.03,
+            i === church ? '8c4a3c' : SNOW,
+          ),
+          -0.075,
+        ),
+      )
+      all.push(slab(0.07, 0.08, 0.02, x, y + h * 0.5, -0.1, 'ffd257', 0.85))
+    }
+    for (const s of [-1, 1]) {
+      all.push(slab(0.15, 3, 0.15, s * 1.33, 1, 0.02, OAK), slab(2.7, 0.11, 0.13, 0, 1.55 + s * 0.79, -0.02, '7d4a2e'))
+      all.push(brushed(beam([0, 2.62, s * 0.02], [0, 2.4, s * 0.42], 3, 0.07, '6d3f28'), 0.35, 0.07, 2), snowy(beam([0, 2.72, s * 0.02], [0, 2.5, s * 0.45], 3.05, 0.14, SNOW)))
+    }
+    return [[...all, drift(3.2, 1.2)], ...FINE]
+  },
 }

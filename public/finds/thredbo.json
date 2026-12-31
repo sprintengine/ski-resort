@@ -221,5 +221,21 @@
    1073.8,
    299.1
   ]
+ },
+ {
+  "id": "town-thredbo",
+  "name": "Thredbo",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1957",
+  "fact": "Soldiers came here from the war in Vietnam, for one week of snow.",
+  "story": "In 1957 a few workers from the great power stations of the Snowy Mountains got the right to build a resort here. It was meant to look like a ski village in Europe. During the war in Vietnam, American soldiers were given a week off, and one thing that they could choose was a week of skiing at Thredbo. They were lent warm clothes as well, because nobody had any in Vietnam.",
+  "source": "https://en.wikipedia.org/wiki/Thredbo,_New_South_Wales",
+  "press": "read about Thredbo",
+  "road": true,
+  "town": "Thredbo",
+  "x": 1175,
+  "z": 1390,
+  "yaw": 0.37
  }
 ]

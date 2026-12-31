@@ -138,5 +138,21 @@
    -0.072,
    0.054
   ]
+ },
+ {
+  "id": "town-sheregesh",
+  "name": "Sheregesh",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1912",
+  "fact": "This town is named after the brothers who found iron here.",
+  "story": "In 1912 the brothers Sheregeshev came upon iron ore in this mountain. The town was begun two years later, and it was given their name. Only in the early 2000s did people start to come here for the snow. Now it is known for its skiing much more than for its iron.",
+  "source": "https://en.wikipedia.org/wiki/Sheregesh",
+  "press": "read about Sheregesh",
+  "road": true,
+  "town": "Sheregesh",
+  "x": 3947,
+  "z": 2816,
+  "yaw": -2.28
  }
 ]

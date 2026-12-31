@@ -182,5 +182,21 @@
    1335.8,
    -391.8
   ]
+ },
+ {
+  "id": "town-breckenridge",
+  "name": "Breckenridge",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1859",
+  "fact": "This town changed one letter of its name because of a war.",
+  "story": "In 1859 the town was named after Thomas Breckenridge, who had come to look for gold. Then somebody had a clever idea: with an i in the middle, it was the name of the Vice President of the United States. The town got its post office. But when the Civil War began, the Vice President went over to the other side. In 1861 the town quietly put its e back.",
+  "source": "https://en.wikipedia.org/wiki/Breckenridge,_Colorado",
+  "press": "read about Breckenridge",
+  "road": true,
+  "town": "Breckenridge",
+  "x": 2944,
+  "z": -803,
+  "yaw": -3
  }
 ]

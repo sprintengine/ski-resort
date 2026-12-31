@@ -156,5 +156,21 @@
    -5041.5,
    808.3
   ]
+ },
+ {
+  "id": "town-cortina",
+  "name": "Cortina",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1956",
+  "fact": "For 400 years this town belonged to Austria, but it kept a language of its own.",
+  "story": "In 1511 the people of this valley promised to be loyal to Emperor Maximilian. They stayed with Austria for about 400 years, and still they kept their own language, Ladin. When Italy went to war with Austria in 1915, there were mostly boys and old men left in the town to stand up to its soldiers. After the war it became Italian, and in 1956 the Winter Olympics made it famous everywhere.",
+  "source": "https://en.wikipedia.org/wiki/Cortina_d'Ampezzo",
+  "press": "read about Cortina",
+  "road": true,
+  "town": "Cortina d'Ampezzo",
+  "x": 2456,
+  "z": -1054,
+  "yaw": 2
  }
 ]

@@ -105,5 +105,21 @@
    1639,
    -142.6
   ]
+ },
+ {
+  "id": "town-narvik",
+  "name": "Narvik",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1902",
+  "fact": "This town was built because its sea never freezes.",
+  "story": "In the 1870s Sweden knew of mountains full of iron in its far north, but it had no good harbour near them. The Gulf Stream keeps the water free of ice here all winter. So a railway was built over the mountains, and a town grew where it ended. For a while the harbour was called Victoriahavn, after the British queen. On 1 January 1902 Narvik became a town. Swedish iron still leaves from here all year.",
+  "source": "https://en.wikipedia.org/wiki/Narvik_(town)",
+  "press": "read about Narvik",
+  "road": true,
+  "town": "Narvik",
+  "x": -245,
+  "z": -2172,
+  "yaw": 1.07
  }
 ]

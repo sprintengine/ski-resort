@@ -151,5 +151,21 @@
    4277.6,
    -5573.1
   ]
+ },
+ {
+  "id": "town-kitzbuhel",
+  "name": "Kitzbühel",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1271",
+  "fact": "People dug for copper in these hills 3,000 years ago.",
+  "story": "Miners took copper out of the hills here between about 1100 and 800 BC. The name of the town is first found in the 12th century, and it probably means the hill of the family of Chizzo. On 6 June 1271 a duke of Bavaria made it a town, and it got its walls. In 1504 Emperor Maximilian took it for Tyrol. Silver and copper made it rich, and in 1894 it held its first ski race.",
+  "source": "https://en.wikipedia.org/wiki/Kitzbühel",
+  "press": "read about Kitzbühel",
+  "road": true,
+  "town": "Kitzbühel",
+  "x": 4371,
+  "z": -5930,
+  "yaw": 1.51
  }
 ]

@@ -147,7 +147,7 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
       words = area.wild ? DISCOVERY.camp : DISCOVERY.town
     tell.show({
       ...{ size: 'full', over: words[0], name: t.name, colour: COLOURS.town, picture: (g, w, h) => townPicture(g, w, h, t) },
-      under: fill(words[villages.length > 1 ? 1 : 2], { n, of: villages.length }),
+      under: [fill(words[villages.length > 1 ? 1 : 2], { n, of: villages.length }), mine.some((s) => s.town === t.name) && DISCOVERY.board].filter(Boolean).join('. '),
     })
     write()
     heard?.()

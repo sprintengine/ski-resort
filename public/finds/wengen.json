@@ -462,5 +462,53 @@
    -9803.5,
    1740.9
   ]
+ },
+ {
+  "id": "town-wengen",
+  "name": "Wengen",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1268",
+  "fact": "In the war this village was a camp without a fence. The only way out was the train.",
+  "story": "Wengen was first written down in 1268. Farmers lived here for centuries, until the railway came in the 1890s and brought the first skiers up. From August 1944 the village was a camp for Allied soldiers, most of them from the crews of American bombers. The cog railway was the only easy way out, so it was very hard to get away. To this day it is a village without cars.",
+  "source": "https://en.wikipedia.org/wiki/Wengen",
+  "press": "read about Wengen",
+  "road": true,
+  "town": "Wengen",
+  "x": -3489,
+  "z": -3678,
+  "yaw": 2.16
+ },
+ {
+  "id": "town-murren",
+  "name": "Mürren",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1257",
+  "fact": "Whoever wanted to come here before 1891 needed a mule.",
+  "story": "Mürren was first written down in 1257, as Mons Murren. Soon after 1300 people came from the Lötschental to live here. The farmers of the village built its first hotel together, in 1857, and the guests arrived by mule until the railway opened in 1891. The village still has no cars. In 1924 a few British skiers founded a club here, the Kandahar, that helped to make ski racing what it is.",
+  "source": "https://en.wikipedia.org/wiki/Mürren",
+  "press": "read about Mürren",
+  "road": true,
+  "town": "Mürren",
+  "x": -5667,
+  "z": 1502,
+  "yaw": -2.34
+ },
+ {
+  "id": "town-lauterbrunnen",
+  "name": "Lauterbrunnen",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1240",
+  "fact": "Its name may mean clear springs, or many springs. People still argue about it.",
+  "story": "The valley was first written down in 1240, in Latin, as the clear spring. Around 1300 people from the Lötschental settled here. In 1349 the villages rose up against the monastery that they belonged to, and lost. Many were so poor that they became soldiers for other countries, or left for America, some of them for the Carolinas. From the end of the 18th century climbers came, and set out for the mountains from here.",
+  "source": "https://en.wikipedia.org/wiki/Lauterbrunnen",
+  "press": "read about Lauterbrunnen",
+  "road": true,
+  "town": "Lauterbrunnen",
+  "x": -4552,
+  "z": -2383,
+  "yaw": 0.02
  }
 ]

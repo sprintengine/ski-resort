@@ -392,7 +392,8 @@ export function share(map) {
     part = (list, f) => ({ have: list.filter(f).length, of: list.length }),
     places = part(facts.places.filter((p) => p.counts), (p) => knows(map, p)),
     lifts = part(facts.lifts.filter((l) => l.counts), (l) => map.rode.has(l.key)),
-    spots = part(facts.spots, (s) => map.spots.has(s.id)),
+    // Nobody has to go to those that are far from the runs, beside a road in a valley.
+    spots = part(facts.spots.filter((s) => !s.road), (s) => map.spots.has(s.id)),
     runs = part(facts.groups, (g) => map.done.has(g.name)),
     metres = { have: 0, of: 0 },
     land = { have: 0, of: ceil(facts.land * DONE) }

@@ -144,5 +144,21 @@
    2253.5,
    -599.4
   ]
+ },
+ {
+  "id": "town-whistler",
+  "name": "Whistler",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1914",
+  "fact": "There was a village near here that a volcano buried.",
+  "story": "The Lil’wat and the Squamish people shared a village called Spó7ez, south of here, where a creek meets the river. They came there to trade. A volcano buried it. People went back, and in the 1800s the rocks of a mountain slid down on it. In 1914 Myrtle and Alex Philip opened a lodge by a lake here. Whistler only became a town in 1975.",
+  "source": "https://en.wikipedia.org/wiki/Whistler,_British_Columbia",
+  "press": "read about Whistler",
+  "road": true,
+  "town": "Whistler",
+  "x": -1598,
+  "z": -4166,
+  "yaw": -1.17
  }
 ]

@@ -202,5 +202,21 @@
    67.3,
    -698.5
   ]
+ },
+ {
+  "id": "town-snowmass-village",
+  "name": "Snowmass Village",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "2010",
+  "fact": "In 2010 a bulldozer driver here found a whole world from the ice age in the mud.",
+  "story": "Ranchers settled along Brush Creek from about 1910. When a ski resort was planned in 1966, nobody liked the name Brush Creek, so it was called after the next valley. In 2010 a bulldozer was digging at a small reservoir up here when bones came out of the ground. They were from the animals of the ice age, so many of them that the place is now called the Snowmastodon site.",
+  "source": "https://en.wikipedia.org/wiki/Snowmass_Village,_Colorado",
+  "press": "read about Snowmass Village",
+  "road": true,
+  "town": "Snowmass Village",
+  "x": -1785,
+  "z": -4192,
+  "yaw": 0.29
  }
 ]

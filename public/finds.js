@@ -7,7 +7,7 @@
 import { HIDDEN } from './hidden.js'
 import { LANDMARKS } from './landmarks.js'
 
-export const SORTS = ['History', 'Legend', 'Mystery', 'Wartime', 'Film and books', 'Sport', 'Nature']
+export const SORTS = ['History', 'Legend', 'Mystery', 'Wartime', 'Film and books', 'Sport', 'Nature', 'Village']
 const MARK = 'find-' // how their ids begin
 export const isFind = (id) => id.startsWith(MARK)
 
@@ -39,11 +39,11 @@ export const foundOn = (map) => (Array.isArray(map?.spots) ? new Set(map.spots.f
 // How many there are on each mountain, for the page in the menu, which has not loaded the others. test/finds.test.js counts them again.
 // prettier-ignore
 export const COUNTS = {
-  afriski: 4, alpedhuez: 3, alta: 3, are: 3, aspen: 3, bansko: 3, bigsky: 3, borovets: 2, breckenridge: 3, bukovel: 4, buller: 3, cardrona: 3, castor: 3, catedral: 2,
-  caviahue: 3, chamonix: 4, chapelco: 2, chillan: 2, coronet: 3, corralco: 3, cortina: 3, davos: 4, dombay: 3, donard: 6, elbrus: 6, everest: 6, fallscreek: 2, furano: 3,
-  gardena: 3, geilo: 2, grandvalira: 3, gudauri: 3, gulmarg: 3, hafjell: 3, hakuba: 3, hemsedal: 3, home: 3, hotham: 3, hutt: 3, ischgl: 3, jackson: 3, jahorina: 3, jasna: 3,
-  k2: 6, killington: 3, kitz: 3, kopaonik: 3, kranjska: 3, lenas: 2, levi: 3, louise: 3, mammoth: 3, mayrhofen: 3, narvik: 3, nevado: 2, niseko: 3, nozawa: 3, okaimeden: 3,
-  parkcity: 3, perisher: 3, poiana: 3, portillo: 3, pucon: 2, remarkables: 3, rosakhutor: 3, ruapehu: 4, ruka: 2, rusutsu: 2, sheregesh: 3, shiga: 2, shymbulak: 3,
-  sierranevada: 3, spindl: 2, stanton: 3, stmoritz: 4, tahoe: 3, telluride: 3, thredbo: 3, trysil: 3, vail: 3, valdisere: 3, valleys: 3, verbier: 3, wengen: 10, whistler: 3,
-  yabuli: 3, yongpyong: 3, zakopane: 3, zermatt: 3,
+  afriski: 4, alpedhuez: 6, alta: 4, are: 4, aspen: 4, bansko: 3, bigsky: 3, borovets: 3, breckenridge: 4, bukovel: 4, buller: 3, cardrona: 3, castor: 3, catedral: 2,
+  caviahue: 3, chamonix: 5, chapelco: 2, chillan: 2, coronet: 3, corralco: 3, cortina: 4, davos: 6, dombay: 3, donard: 7, elbrus: 6, everest: 6, fallscreek: 3, furano: 3,
+  gardena: 3, geilo: 3, grandvalira: 6, gudauri: 3, gulmarg: 4, hafjell: 3, hakuba: 4, hemsedal: 4, home: 3, hotham: 3, hutt: 3, ischgl: 5, jackson: 3, jahorina: 3,
+  jasna: 3, k2: 6, killington: 3, kitz: 4, kopaonik: 3, kranjska: 5, lenas: 2, levi: 3, louise: 3, mammoth: 3, mayrhofen: 3, narvik: 4, nevado: 3, niseko: 3, nozawa: 3,
+  okaimeden: 3, parkcity: 4, perisher: 3, poiana: 3, portillo: 3, pucon: 2, remarkables: 3, rosakhutor: 4, ruapehu: 4, ruka: 3, rusutsu: 2, sheregesh: 4, shiga: 2,
+  shymbulak: 3, sierranevada: 3, spindl: 3, stanton: 4, stmoritz: 8, tahoe: 3, telluride: 4, thredbo: 4, trysil: 3, vail: 4, valdisere: 5, valleys: 4, verbier: 4,
+  wengen: 13, whistler: 4, yabuli: 3, yongpyong: 3, zakopane: 4, zermatt: 4,
 }

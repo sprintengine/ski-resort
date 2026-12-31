@@ -144,5 +144,21 @@
    86,
    -780.1
   ]
+ },
+ {
+  "id": "town-telluride",
+  "name": "Telluride",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1878",
+  "fact": "The post office did not like the first name of this town, so it got another one.",
+  "story": "The town began in 1878 as Columbia. The post office would not have that name, and opened as Telluride in 1880. At first only mules could bring things up here. A toll road let the first wagons through in 1881, and the railway came in 1891. In 1899 the miners went on strike for three dollars a day and only eight hours of work, and they won. The first ski lift opened in 1972.",
+  "source": "https://en.wikipedia.org/wiki/Telluride,_Colorado",
+  "press": "read about Telluride",
+  "road": true,
+  "town": "Telluride",
+  "x": 2395,
+  "z": -2666,
+  "yaw": 2.8
  }
 ]

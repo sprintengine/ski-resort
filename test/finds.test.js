@@ -37,7 +37,7 @@ test('each has a place on snow that is nearly level, and is solid', () => {
     for (const v of [f.x, f.z, f.yaw]) assert.ok(Number.isFinite(v), id)
     const [part] = partsOf(f, () => 100)
     assert.ok(part.top > 100 && part.w > 0 && part.d > 0, id)
-    if (id.startsWith('home ')) continue
+    if (id.startsWith('home ') || f.town) continue
     const [x, z, r, y, gx, gz] = f.flat
     assert.ok(Math.hypot(x - f.x, z - f.z) < 4 && r > 5 && Number.isFinite(y), id)
     assert.ok(Math.hypot(gx, gz) < 0.35, `${id} ${Math.hypot(gx, gz)}`)

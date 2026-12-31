@@ -170,5 +170,37 @@
    -1343.8,
    4377.7
   ]
+ },
+ {
+  "id": "town-davos",
+  "name": "Davos",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1213",
+  "fact": "People with bad lungs were sent up here for the air, and a village became a town.",
+  "story": "Davos was first written down in 1213. About 1280 families of Walser settlers were let in, and they were allowed to rule themselves. From 1289 the people here did not have to pay taxes for themselves. In the middle of the 19th century a doctor, Alexander Spengler, told the world that the air of Davos was good for sick lungs. The Spengler Cup, for ice hockey, has been played here since 1923.",
+  "source": "https://en.wikipedia.org/wiki/Davos",
+  "press": "read about Davos",
+  "road": true,
+  "town": "Davos",
+  "x": -1285,
+  "z": 3158,
+  "yaw": -1.12
+ },
+ {
+  "id": "town-klosters",
+  "name": "Klosters",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1222",
+  "fact": "Gene Kelly once danced on the tables of a hotel in this village.",
+  "story": "Klosters was first written down in 1222, as the church of Saint James, and the railway came in 1889. Later half of Hollywood skied here: Greta Garbo, Gregory Peck, Lauren Bacall and many more. A writer called the place Hollywood on the Rocks. King Charles came here for more than thirty years, and since 2023 a cable car has had his name.",
+  "source": "https://en.wikipedia.org/wiki/Klosters",
+  "press": "read about Klosters",
+  "road": true,
+  "town": "Klosters Dorf",
+  "x": 2523,
+  "z": -6571,
+  "yaw": 2.25
  }
 ]

@@ -104,5 +104,21 @@
    -1235,
    3398.4
   ]
+ },
+ {
+  "id": "town-borovets",
+  "name": "Borovets",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1896",
+  "fact": "An iron cross in this forest stands for people who never had a trial.",
+  "story": "This is the oldest winter resort in Bulgaria. It began in 1896, and an officer called Tantilov built the first villa. For a long time its name was Chamkoria. After September 1944, about 60 or 70 people were killed at a rock in a gorge here, without any trial. The writer Georgi Markov told what had happened in a book, and an iron cross was put up for them.",
+  "source": "https://en.wikipedia.org/wiki/Borovets",
+  "press": "read about Borovets",
+  "road": true,
+  "town": "Borovets",
+  "x": 777,
+  "z": -3406,
+  "yaw": 1.58
  }
 ]

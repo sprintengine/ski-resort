@@ -81,5 +81,21 @@
    667.2,
    -202.5
   ]
+ },
+ {
+  "id": "town-ruka",
+  "name": "Ruka",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1954",
+  "fact": "The first ski slope of Ruka was opened in the winter of 1954.",
+  "story": "The first slope is called Eturinne, which means the front slope, and it is still there. In 2010 the middle of the village was finished in such a way that you can walk from your bed to the lift without crossing a single road. Since 2025 there has been a roller coaster on the fell as well, and it is said to be the most northern one in the world.",
+  "source": "https://en.wikipedia.org/wiki/Ruka,_Finland",
+  "press": "read about Ruka",
+  "road": true,
+  "town": "Ruka",
+  "x": -1175,
+  "z": -241,
+  "yaw": 1.72
  }
 ]

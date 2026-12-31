@@ -130,5 +130,21 @@
    148.4,
    -465.4
   ]
+ },
+ {
+  "id": "town-geilo",
+  "name": "Geilo",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1909",
+  "fact": "This ski town is named after a fence for cows.",
+  "story": "There was a farm here called Gjeilo. The word means a road with a fence on both sides, for driving cattle. Then the railway to Bergen came past, and Geilo became the first ski resort of Norway. The Winter Paralympics were held here in 1980. Queen Sonja of Norway earned something in Geilo as well: the certificate of a ski instructor.",
+  "source": "https://en.wikipedia.org/wiki/Geilo",
+  "press": "read about Geilo",
+  "road": true,
+  "town": "Geilo",
+  "x": 366,
+  "z": -314,
+  "yaw": 3
  }
 ]

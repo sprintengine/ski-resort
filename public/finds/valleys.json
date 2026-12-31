@@ -141,5 +141,21 @@
    0.013,
    0.089
   ]
+ },
+ {
+  "id": "town-val-thorens",
+  "name": "Val Thorens",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1971",
+  "fact": "People used to ski here in the middle of summer.",
+  "story": "Val Thorens began in 1971 with a drag lift, and its first ski school opened in 1972. From 1973 on, lifts ran all year on the Péclet glacier. But the ice was melting and fewer and fewer people came in summer, so by 2002 those lifts were gone. The cyclists of the Tour de France have finished a stage up here, in 1994 and again in 2019.",
+  "source": "https://en.wikipedia.org/wiki/Val_Thorens",
+  "press": "read about Val Thorens",
+  "road": true,
+  "town": "Val Thorens",
+  "x": -646,
+  "z": 4346,
+  "yaw": 1.37
  }
 ]

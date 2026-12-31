@@ -313,5 +313,21 @@
    1176,
    347.2
   ]
+ },
+ {
+  "id": "town-chamonix",
+  "name": "Chamonix",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1091",
+  "fact": "In 1786 the people of this valley bought their own freedom.",
+  "story": "In 1091 a count gave the whole valley to some monks, who called it the fortified field. That is where the name comes from. Only in 1786 did the people here buy themselves free. By then strangers had begun to come, just to look at the ice. In the Second World War a children’s home in Chamonix hid several dozen Jewish children, and some of the people who helped them are still honoured for it.",
+  "source": "https://en.wikipedia.org/wiki/Chamonix",
+  "press": "read about Chamonix",
+  "road": true,
+  "town": "Chamonix-Mont-Blanc",
+  "x": -3223,
+  "z": 4153,
+  "yaw": -0.59
  }
 ]

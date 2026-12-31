@@ -87,5 +87,37 @@
    -3052.5,
    1030.6
   ]
+ },
+ {
+  "id": "town-val-d-isere",
+  "name": "Val d'Isère",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1664",
+  "fact": "In the war this village hid Jewish children.",
+  "story": "There were people in this valley even before the Romans. The church in the middle of the village is from 1664. The first lift was built on the Solaise in the 1930s. During the war Jewish children were kept hidden here. Dr. Frédéric Petri took a young woman into his own chalet, although it was dangerous, and mended her broken leg there. He was also mayor of the village.",
+  "source": "https://en.wikipedia.org/wiki/Val-d%27Is%C3%A8re",
+  "press": "read about Val d'Isère",
+  "road": true,
+  "town": "Val d'Isère",
+  "x": 2035,
+  "z": 1061,
+  "yaw": -0.52
+ },
+ {
+  "id": "town-les-brevieres",
+  "name": "Les Brévières",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1989",
+  "fact": "In 1989 a giant was painted on the dam above this village.",
+  "story": "In 1952 the old Tignes went under the lake behind the dam. These houses are the only part of it that is left. In 1989 the painter Jean-Marie Pierret put a huge picture of Hercules on the wall of the dam, and eight climbers helped him to do it. It was meant to make people look forward to the Winter Olympics of 1992, which were held near here.",
+  "source": "https://en.wikipedia.org/wiki/Tignes",
+  "press": "read about Les Brévières",
+  "road": true,
+  "town": "Tignes les Brevières",
+  "x": -2332,
+  "z": -5480,
+  "yaw": 2.78
  }
 ]

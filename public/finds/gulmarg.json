@@ -156,5 +156,21 @@
    1192.2,
    -1936.3
   ]
+ },
+ {
+  "id": "town-gulmarg",
+  "name": "Gulmarg",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1902",
+  "fact": "There were once three golf courses on this meadow.",
+  "story": "British officials spent their summers up here, hunting and playing golf on three courses. The church of Saint Mary, with its grey walls and its green roof, was built in 1902. It was closed for years, and in 2003 people sang there at Christmas for the first time in 14 years. A maharaja had a temple built in 1915 for his wife. It was destroyed by a fire in 2024.",
+  "source": "https://en.wikipedia.org/wiki/Gulmarg",
+  "press": "read about Gulmarg",
+  "road": true,
+  "town": "Gulmarg",
+  "x": 2279,
+  "z": -2241,
+  "yaw": -2.69
  }
 ]

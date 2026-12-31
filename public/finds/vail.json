@@ -86,5 +86,21 @@
    926.8,
    1427.2
   ]
+ },
+ {
+  "id": "town-vail",
+  "name": "Vail",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1966",
+  "fact": "This town is younger than the ski lifts above it.",
+  "story": "Vail has its name from Charles Vail, an engineer who led a road through this valley in 1940. The lifts opened in December 1962, and only in 1966 did the houses below them become a town. In the 1970s President Gerald Ford did so much of his work from a lodge here that people called it the Western White House.",
+  "source": "https://en.wikipedia.org/wiki/Vail,_Colorado",
+  "press": "read about Vail",
+  "road": true,
+  "town": "Vail",
+  "x": -3200,
+  "z": -4581,
+  "yaw": -0.59
  }
 ]

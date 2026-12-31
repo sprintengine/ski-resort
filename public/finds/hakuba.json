@@ -187,5 +187,21 @@
    2290.2,
    -3289.6
   ]
+ },
+ {
+  "id": "town-hakuba",
+  "name": "Hakuba",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1881",
+  "fact": "In 1881 there were only 31 households here, in the middle of a wild forest.",
+  "story": "When the people were counted in 1881, most of this valley was forest that nobody had ever cut. The village of today began on 30 September 1956, when two smaller ones became one. In 1998 it was one of the main places of the Winter Olympics. In the winter of 2024 to 2025 it had more snow than ever before: 7.82 metres of it.",
+  "source": "https://en.wikipedia.org/wiki/Hakuba,_Nagano",
+  "press": "read about Hakuba",
+  "road": true,
+  "town": "Hakuba",
+  "x": 2025,
+  "z": 2051,
+  "yaw": -1.42
  }
 ]

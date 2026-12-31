@@ -87,5 +87,21 @@
    -2413.4,
    -1833.3
   ]
+ },
+ {
+  "id": "town-spindleruv-mlyn",
+  "name": "Špindlerův Mlýn",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1765",
+  "fact": "This town got its name by mistake.",
+  "story": "In 1765 the people here signed a letter in the mill of the Špindler family. The officials thought that the mill was the name of the place, and it has been called Špindler’s Mill ever since. In 1909 an electric lift for sledges was built here, one of the first in Europe. In 1922 Franz Kafka came to rest, and began to write The Castle.",
+  "source": "https://en.wikipedia.org/wiki/%C5%A0pindler%C5%AFv_Ml%C3%BDn",
+  "press": "read about Špindlerův Mlýn",
+  "road": true,
+  "town": "Špindlerův Mlýn",
+  "x": 542,
+  "z": -363,
+  "yaw": 1.52
  }
 ]

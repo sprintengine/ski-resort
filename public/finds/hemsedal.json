@@ -209,5 +209,21 @@
    -765.3,
    989
   ]
+ },
+ {
+  "id": "town-hemsedal",
+  "name": "Hemsedal",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1647",
+  "fact": "In 1647 only one farm in this valley could pay all of its taxes.",
+  "story": "This was a poor valley, and many people left it. In 1845 there were 1,775 of them, and in 1920 only 1,358. When the railway to Bergen opened in 1909, it went past in another valley. But the explorer Fridtjof Nansen had stayed here in 1898, and there has been a ski centre since 1961. In Norwegian the small loft for a bed in a cabin is called a hems, after this valley.",
+  "source": "https://en.wikipedia.org/wiki/Hemsedal",
+  "press": "read about Hemsedal",
+  "road": true,
+  "town": "Hemsedal",
+  "x": 2288,
+  "z": -1308,
+  "yaw": 2.97
  }
 ]

@@ -96,5 +96,21 @@
    3628.9,
    3107.1
   ]
+ },
+ {
+  "id": "town-verbier",
+  "name": "Verbier",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1916",
+  "fact": "Soldiers from both sides of the First World War were nursed in this village.",
+  "story": "At the beginning of the 20th century, guests from all over Europe discovered Verbier. Then the war came, and nobody travelled any more. From 1916 to 1918, villages like this one took in soldiers who were wounded or ill: Germans, Frenchmen and Britons. They had fought against each other, and now they got well in the same mountains.",
+  "source": "https://en.wikipedia.org/wiki/Verbier",
+  "press": "read about Verbier",
+  "road": true,
+  "town": "Verbier",
+  "x": -3114,
+  "z": 1005,
+  "yaw": 2.44
  }
 ]

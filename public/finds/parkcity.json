@@ -156,5 +156,21 @@
    -3974.7,
    5304.1
   ]
+ },
+ {
+  "id": "town-park-city",
+  "name": "Park City",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1898",
+  "fact": "In 1960 this rich silver town was very nearly a ghost town.",
+  "story": "Silver made Park City, and from 1880 on a railway carried it away. In 1898 a fire burned down nearly all of the town. It was built again, but later the price of silver fell. In 1930 there were 4,281 people here, and in 1960 only 1,366. So in 1963 a ski resort was opened on the land of the mining company, and the town came back to life. In 2002 the Winter Olympics were here.",
+  "source": "https://en.wikipedia.org/wiki/Park_City,_Utah",
+  "press": "read about Park City",
+  "road": true,
+  "town": "Park City",
+  "x": 2895,
+  "z": -674,
+  "yaw": 1.95
  }
 ]
