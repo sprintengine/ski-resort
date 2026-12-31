@@ -213,7 +213,7 @@ async function elsewhere() {
   const beams = night.litParts(world.runs),
     masts = night.masts(beams, world.runs, night.room({ ...place, pubs: pubsOf(area().id) }, planned.stands, beams))
   planned.stands.clear.push(...night.felled(masts))
-  apronsOf(planned.stands, (await brought).finds, area().wild)
+  apronsOf(planned.stands, (await brought).finds)
   place.worker.postMessage({ stands: planned.stands })
   paint.setup(world, place.pictures)
   world.stone = stone(world, place.pictures.drifts, true)
@@ -1220,7 +1220,7 @@ if (!WIDE && !TEST) {
 const here = () => (doll ? doll.hip : me.p)
 // The map begins blank, and only what is on it can be gone to, unless somebody has switched on that they can go anywhere.
 const trek = explorer({
-  ...{ area: area(), scene, world, runs: TEST ? [] : world.named || world.runs, places: spots, planned },
+  ...{ area: area(), scene, world, runs: TEST ? [] : world.named || world.runs, places: spots, about: world.about, planned },
   lift: built && [queue.MOUTH, { x: LIFT.x, z: LIFT.z1 }],
   heard: () => $('#icons').classList.add('new'),
 })

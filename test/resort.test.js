@@ -14,6 +14,7 @@ import { keeps } from '../public/landmarks.js'
 import { drawing } from '../public/pencil.js'
 import { places } from '../public/places.js'
 import { summit } from '../public/subjects.js'
+import { readRoads } from '../public/roads.js'
 import { SIGNPOSTS } from '../public/text.js'
 import { HERDS } from '../public/wildlife.js'
 import { missing } from '../tools/without.js'
@@ -41,6 +42,12 @@ test('there is room for every easel', async () => {
       assert.ok(Math.abs(height(s.x + 3 * Math.cos((k * Math.PI) / 4), s.z + 3 * Math.sin((k * Math.PI) / 4)) - y) < 1.4, `${s.name} is steep`)
     assert.ok(s.name && !inHouse(s.x, s.z, 3) && !world.wall({ x: s.x, y: y + 0.5, z: s.z }, 2), `${s.name} is in the way of something`)
   }
+})
+test('a discovery that is far from the runs stands beside a road', async () => {
+  const list = hidden.spots.filter((s) => s.road)
+  if (!list.length) return
+  const { roads } = await readRoads(readFileSync(new URL(`../public/${ID}/roads.bin`, import.meta.url)))
+  for (const s of list) assert.ok(roads.some((r) => r.points.some(([x, , z]) => Math.hypot(x - s.x, z - s.z) < 35)), s.id)
 })
 test('all of it can be found by lift, by train and on skis, except for what is known to be cut off', { skip: here.wild && 'only a helicopter goes there' }, async () => {
   assert.deepEqual(await missing(), hidden.without.toSorted(), `run node tools/without.js ${ID}`)

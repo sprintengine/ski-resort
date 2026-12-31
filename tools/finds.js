@@ -60,6 +60,15 @@ for (const pts of lines)
   })
 for (const r of roads) for (const [x, , z] of r.points) mark(x, z, r.w + 3)
 for (const l of about.lifts || []) for (const [x, , z] of l.points || []) mark(x, z, 5)
+// An entry with `road` stands beside a road in a valley, far from the runs, for those who go on along it.
+const lanes = roads.map((r) => r.points.map(([x, , z]) => [x, z, r.w])),
+  spotsByRoad = lanes.flatMap((pts) =>
+    pts.slice(1).flatMap(([x, z, w], i) => {
+      const [a, b] = pts[i],
+        l = hypot(x - a, z - b) || 1
+      return [-1, 1].flatMap((s) => [8, 13, 19].map((off) => ({ x: x + ((z - b) / l) * s * (w + off), z: z - ((x - a) / l) * s * (w + off) })))
+    }),
+  )
 const [x0, x1, z0, z1] = world.edge
 function open({ x, z }, reach) {
   if (x < x0 + 60 || x > x1 - 60 || z < z0 + 60 || z > z1 - 60) return false
@@ -110,7 +119,7 @@ for (const f of want.toSorted((a, b) => (a.at === 'any') - (b.at === 'any'))) {
   }
   const reach = max(1.8, ...keeps({ ...f, x: 0, z: 0 }).map((c) => c.reach)),
     good = [],
-    list = spotsBeside.map((s) => ({ s, d: hypot(s.x - to.x, s.z - to.z) })).sort((a, b) => a.d - b.d)
+    list = (f.road ? spotsByRoad : spotsBeside).map((s) => ({ s, d: hypot(s.x - to.x, s.z - to.z) })).sort((a, b) => a.d - b.d)
   if (here.wild)
     for (let i = 0; i < 9000; i++)
       list.unshift(
@@ -124,10 +133,10 @@ for (const f of want.toSorted((a, b) => (a.at === 'any') - (b.at === 'any'))) {
   for (const { s } of list) {
     if (good.length >= TRY || looked > (here.wild ? 9000 : 400)) break
     // Beside a run that nobody gets to there is nothing to look for.
-    if (!here.wild && !byRun.has(cell(s.x, s.z))) continue
+    if (!here.wild && !f.road && !byRun.has(cell(s.x, s.z))) continue
     if (!good.every((g) => hypot(g.x - s.x, g.z - s.z) > (here.wild ? 6 : 60)) || !free(s, here.wild ? 24 : APART) || !open(s, reach)) continue
     looked++
-    if ((await level(s, reach)) && (await reached(s))) good.push({ x: round(s.x), z: round(s.z) })
+    if ((await level(s, reach)) && (f.road || (await reached(s)))) good.push({ x: round(s.x), z: round(s.z) })
   }
   options.set(f, good)
   if (good.length) taken.push(good[0])
@@ -160,7 +169,7 @@ for (const f of finds) {
     y0 = natural(f.x, f.z)
   // The best way in is short, goes down gently and has nothing in its way.
   let best = null
-  for (const pts of here.wild ? [] : lines)
+  for (const pts of here.wild ? [] : f.road ? lanes : lines)
     for (const [x, z, w = 8] of pts) {
       const d = hypot(x - f.x, z - f.z)
       if (d > 75 || d < reach + 8) continue

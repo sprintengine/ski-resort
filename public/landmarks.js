@@ -149,7 +149,7 @@ export const LANDMARKS = {
 }
 // The small things of finds.js, each with the width, the depth and the height of what is solid of it. keepsakes.js draws them.
 export const SMALL = {
-  ...{ animal: [1, 1.9, 1.5], anvil: [1.3, 0.9, 1.3], apple: [1.4, 1.4, 1.5], atom: [1.2, 1.2, 2.6], barrel: [1.1, 1.1, 1.3], bat: [1, 1, 2] },
+  ...{ animal: [1.3, 1.3, 1.6], anvil: [1.3, 0.9, 1.3], apple: [1.4, 1.4, 1.5], atom: [1.2, 1.2, 2.6], barrel: [1.1, 1.1, 1.3], bat: [1, 1, 2] },
   ...{ beard: [1.5, 1.3, 2.7], bell: [1.8, 1, 2.3], belltower: [1.7, 1.7, 3.6], bike: [0.6, 2, 1.1], bird: [1.3, 1.3, 2.6], bolt: [0.9, 0.9, 2.6] },
   ...{ book: [1.8, 1.5, 0.9], boot: [0.8, 1.5, 1.3], bulb: [0.8, 0.8, 2.2], cabin: [2.6, 2.2, 2.2], camera: [1.3, 1.3, 1.9], candle: [1, 1, 1.5] },
   ...{ cannon: [1.5, 2.4, 1.1], cart: [1.4, 2, 1.3], chain: [1.6, 1.4, 1.4], chairlift: [1.8, 1, 2.6], chest: [1.5, 1, 1], compass: [1.5, 1.5, 1.2] },
@@ -157,10 +157,10 @@ export const SMALL = {
   ...{ giant: [1.4, 1.4, 2.3], circlet: [1.1, 1.1, 1.9], hand: [1.6, 1, 2.5], heart: [1.4, 0.9, 1.7], helmet: [0.9, 0.9, 1.3], horn: [0.6, 3.2, 1.1] },
   ...{ hourglass: [1, 1, 2], lamppost: [0.4, 0.4, 3.4], lantern: [0.9, 0.9, 1.6], mask: [1.2, 0.8, 1.9], mic: [0.7, 0.7, 1.9], mine: [2.6, 1.6, 2.3] },
   ...{ moth: [0.9, 0.9, 1.5], painting: [1.4, 0.9, 1.9], parachute: [2.2, 2.2, 1.2], pinetree: [0.8, 0.8, 3.2], pot: [1.2, 1.2, 1.3], propeller: [2.4, 1, 1.7] },
-  ...{ radio: [1.2, 0.9, 1.2], ring: [0.5, 1.5, 1.7], roses: [1.5, 1.2, 1.2], sack: [1, 0.9, 1.1], scope: [1.3, 1.3, 1.9], serpent: [0.9, 4.4, 1.5] },
+  ...{ radio: [1.2, 0.9, 1.2], ring: [0.5, 1.5, 1.7], roses: [1.5, 1.2, 1.2], sack: [1, 0.9, 1.1], scope: [1.3, 1.3, 1.9], serpent: [2.6, 2.8, 1.5] },
   ...{ shoes: [0.9, 1, 0.7], skis: [1, 0.6, 2.3], sledge: [0.9, 2, 0.8], snowflake: [0.6, 0.6, 2.4], snowman: [1.3, 1.3, 2.2], statue: [1, 1, 2.3] },
   ...{ steam: [2, 2, 0.8], stone: [1.2, 0.6, 1.4], stones: [1.4, 1.4, 1.8], sunglasses: [1.9, 0.7, 1.1], sword: [0.7, 0.4, 1.6], tent: [2.2, 2.6, 1.6] },
-  ...{ thermometer: [0.7, 0.4, 2.7], toilet: [1.4, 1.4, 2.4], torch: [0.7, 0.7, 2.2], ufo: [4, 4, 2.6], wave: [2.2, 1.4, 1.2], winch: [1.8, 1.2, 1.4] },
+  ...{ thermometer: [0.7, 0.4, 2.7], toilet: [1.4, 1.4, 2.4], torch: [0.7, 0.7, 2.2], ufo: [4, 4, 2.6], wave: [2.6, 1.3, 1.6], winch: [1.8, 1.2, 1.4] },
 }
 // What the file of a mountain says about its own, see local.js.
 export const enter = (id, { landmarks }) => landmarks && (LANDMARKS[id] = landmarks)

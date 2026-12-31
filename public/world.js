@@ -343,18 +343,18 @@ const at = (A, x, z) => {
     i = zi * S + xi
   return (A[i] * (1 - u) + A[i + 1] * u) * (1 - v) + (A[i + S] * (1 - u) + A[i + S + 1] * u) * v
 }
-// Works everything out, and answers with plain numbers that can be handed from a worker to the page.
 // Where the discoveries of this mountain are, see apron.js, as public/finds/home.json has them.
-const APRONS = [
+export const APRONS = [
     [-223, 294.6, 8, 140.57, 0.003, -0.09, 1.44],
     [57.3, -16.9, 8, 292.24, -0.03, -0.008, -0.87],
     [207.8, 553, 8, 86.52, 0.086, -0.026, 0.84],
-  ].map(([x, z, r, y, gx, gz, yaw]) => ({ x, z, r, y, gx, gz, yaw, combed: true })),
+  ].map(([x, z, r, y, gx, gz, yaw]) => ({ x, z, r, y, gx, gz, yaw })),
   TRAILS = [
     [-241.2, 292.3, -229.6, 293.8],
     [69.4, -27.1, 62.2, -21],
     [195.8, 542.2, 202.9, 548.6],
   ]
+// Works everything out, and answers with plain numbers that can be handed from a worker to the page.
 export function make() {
   const H = new Float32Array(S * S),
     M = new Float32Array(S * S)

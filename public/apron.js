@@ -1,6 +1,6 @@
 // The snow round a discovery of finds.js: a round place that is nearly level and combed like a run, with a combed track that leads there from
 // the nearest run. tools/finds.js works out how high it is, on the fine ground, and writes it into the file of the mountain. An apron is
-// { x, z, r, yaw, y, gx, gz, combed }: the middle, how far it goes, which way the ridges run, and the plane that the snow is on.
+// { x, z, r, yaw, y, gx, gz }: the middle, how far it goes, which way the ridges run, and the plane that the snow is on.
 const { ceil, cos, hypot, max, min, sin } = Math
 const RIM = 9, // metres outside of it in which the snow goes back to what it was
   AHEAD = 3 // metres that its middle lies in front of what stands there
@@ -11,17 +11,17 @@ export const roundIt = ({ x, z, yaw = 0 }, reach) => ({ x: x - sin(yaw) * AHEAD,
 // A strip of the ground where no tree may stand, as `strip` in ropeway.js has it. The first mountain needs this file, and that one needs the
 // first mountain.
 const strip = ([ax, az], [bx, bz], w) => ({ x: (ax + bx) / 2, z: (az + bz) / 2, dx: bx - ax, dz: bz - az, w, r: hypot(bx - ax, bz - az) / 2 + w })
-// Those of the discoveries of a mountain, their tracks, and where no tree may be. Nobody combs the snow on a `wild` mountain.
-export function aprons(finds = [], wild = false) {
-  const list = finds.filter((f) => f.flat).map(({ yaw = 0, flat: [x, z, r, y, gx, gz] }) => ({ x, z, r, yaw, y, gx, gz, combed: !wild })),
+// Those of the discoveries of a mountain, their tracks, and where no tree may be.
+export function aprons(finds = []) {
+  const list = finds.filter((f) => f.flat).map(({ yaw = 0, flat: [x, z, r, y, gx, gz] }) => ({ x, z, r, yaw, y, gx, gz })),
     tracks = finds.filter((f) => f.way).map((f) => ({ pts: f.way })),
     clear = list.map(({ x, z, r }) => strip([x - 1, z], [x + 1, z], r + 3))
   for (const { pts } of tracks) for (let i = 2; i < pts.length; i += 2) clear.push(strip([pts[i - 2], pts[i - 1]], [pts[i], pts[i + 1]], 5))
   return { list, tracks, clear }
 }
 // Puts what is known of a mountain's discoveries with the lifts, see `stands` in rides.js.
-export function lay(stands, finds, wild) {
-  const { list, tracks, clear } = aprons(finds, wild)
+export function lay(stands, finds) {
+  const { list, tracks, clear } = aprons(finds)
   stands.aprons = list
   stands.tows.push(...tracks)
   stands.clear.push(...clear)
@@ -47,7 +47,7 @@ export function press(list = [], H, W, cell, x0, z0) {
           id = r * W + c,
           d = hypot(u, v)
         H[id] = flattened([a], x, z, H[id])
-        if (d < a.r + 1) firm.push({ id, across: a.combed ? u * cos(a.yaw) - v * sin(a.yaw) : 5, firm: 1 - smooth(a.r - 2, a.r + 1, d) })
+        if (d < a.r + 1) firm.push({ id, across: u * cos(a.yaw) - v * sin(a.yaw), firm: 1 - smooth(a.r - 2, a.r + 1, d) })
       }
   }
   return firm

@@ -89,12 +89,16 @@ export const tale = {
       url = URL.createObjectURL(b)
       el.prepend(make('img', { src: url, alt: find.name }))
     })
+    // Whatever lies under it, such as the menu, does not hear anything until it is gone.
+    const behind = [...document.body.children].filter((o) => !o.inert && !/^(SCRIPT|CANVAS)$/.test(o.tagName))
+    for (const o of behind) o.inert = true
     const release = pad.screen({ stops: () => [on], back: close })
     function close() {
       if (now !== close) return
       now = null
       release?.()
       removeEventListener('keydown', onKey, true)
+      for (const o of behind) o.inert = false
       el.classList.add('gone')
       setTimeout(() => {
         el.remove()

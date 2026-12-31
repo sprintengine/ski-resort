@@ -40,7 +40,7 @@ export const foundOn = (map) => (Array.isArray(map?.spots) ? new Set(map.spots.f
 // prettier-ignore
 export const COUNTS = {
   afriski: 4, alpedhuez: 3, alta: 3, are: 3, aspen: 3, bansko: 3, bigsky: 3, borovets: 2, breckenridge: 3, bukovel: 4, buller: 3, cardrona: 3, castor: 3, catedral: 2,
-  caviahue: 3, chamonix: 4, chapelco: 2, chillan: 2, coronet: 3, corralco: 3, cortina: 3, davos: 4, dombay: 3, donard: 6, elbrus: 4, everest: 6, fallscreek: 2, furano: 3,
+  caviahue: 3, chamonix: 4, chapelco: 2, chillan: 2, coronet: 3, corralco: 3, cortina: 3, davos: 4, dombay: 3, donard: 6, elbrus: 6, everest: 6, fallscreek: 2, furano: 3,
   gardena: 3, geilo: 2, grandvalira: 3, gudauri: 3, gulmarg: 3, hafjell: 3, hakuba: 3, hemsedal: 3, home: 3, hotham: 3, hutt: 3, ischgl: 3, jackson: 3, jahorina: 3, jasna: 3,
   k2: 6, killington: 3, kitz: 3, kopaonik: 3, kranjska: 3, lenas: 2, levi: 3, louise: 3, mammoth: 3, mayrhofen: 3, narvik: 3, nevado: 2, niseko: 3, nozawa: 3, okaimeden: 3,
   parkcity: 3, perisher: 3, poiana: 3, portillo: 3, pucon: 2, remarkables: 3, rosakhutor: 3, ruapehu: 4, ruka: 2, rusutsu: 2, sheregesh: 3, shiga: 2, shymbulak: 3,

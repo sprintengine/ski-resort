@@ -748,7 +748,7 @@
     #icons.new .disc::before, #menu button.fresh::before { content: ''; position: absolute; right: -5px; top: -5px; width: 15px; height: 13px; border-radius: 58% 42% 55% 45%; background: #ff5a2e; box-shadow: 0 0 0 2px #fff4dc }
     #menu button.fresh::before { right: 14px; top: 6px }
     #menu .total { font-size: 32px; color: var(--cream); letter-spacing: -0.02em }
-    #menu .find { width: 100%; text-align: left } #menu .unknown { opacity: 0.6 }
+    #menu .find { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #fff4dc14; border-radius: 0; box-shadow: none; color: inherit } #menu .unknown { opacity: 0.6 }
     #menu .part .bar { flex: none; width: min(38%, 260px); height: 8px; border-radius: 4px; background: #fff4dc26; overflow: hidden }
     #menu .part .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ff5a2e, #ffb65a) }
     #menu .names { margin-top: 4px; opacity: 0.85 }
@@ -775,6 +775,11 @@
     #found.small { font-size: clamp(21px, 4.6vmin + 5px, 44px) }
     #found.small .stroke { margin-top: 1.6vh }
     #found.small span { font-size: max(15px, 0.46em); bottom: 0 }
+    /* A village has no stroke of cream but one of evening blue, with its houses on it. */
+    #found.town .stroke { height: 6.5em; margin-top: 2.5vh }
+    #found.town canvas { top: 0; height: 5.5em }
+    #found.town small { top: 38%; font-size: max(13px, 0.34em) }
+    #found.town b { margin-top: 1.25em; color: #fff3de }
     #found.off .shade { opacity: 0; transition-duration: 0.6s }
     #found.off .stroke { animation: dry 0.7s ease-in forwards; mask: linear-gradient(90deg, #0000 33%, #000 48%) 100% 0 / 300% 100%; -webkit-mask: linear-gradient(90deg, #0000 33%, #000 48%) 100% 0 / 300% 100% }
     @keyframes dry { to { mask-position: 0 0; -webkit-mask-position: 0 0; opacity: 0.4 } }

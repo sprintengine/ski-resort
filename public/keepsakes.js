@@ -140,7 +140,6 @@ const BEASTS = {
   bison: { legs: 0.4, long: 1, thick: 0.52, head: [0.36, 0.4, 0.36], neck: 0.02, ears: 'hang', horns: 'short', tail: 'down', colour: '5f4334' },
   beaver: { legs: 0.14, long: 0.66, thick: 0.36, head: [0.28, 0.26, 0.3], neck: 0.12, ears: 'up', tail: 'flat', colour: '7a4a30' },
   marmot: { legs: 0.14, long: 0.5, thick: 0.32, head: [0.24, 0.22, 0.26], neck: 0.22, ears: 'up', tail: 'down', colour: 'a07850' },
-  monkey: { legs: 0.24, long: 0.42, thick: 0.34, head: [0.3, 0.3, 0.26], neck: 0.32, ears: 'up', tail: null, colour: '9a8a86', face: 'e08a7a' },
   dog: {
     legs: 0.36,
     long: 0.72,
@@ -152,7 +151,34 @@ const BEASTS = {
     colour: 'a8733c',
   },
 }
-function beast({ legs, long, thick, head: [w, h, d], neck, ears, tail, colour, horns, keg, stripes, face, lean = 0 }) {
+// A monkey that sits with its hands on its knees, in its thick winter fur.
+function monkey() {
+  const fur = 'a8988c',
+    skin = 'e08a7a',
+    all = [
+      brushed(pillow(0.62, 0.78, 0.55, fur, 0.9).translate(0, 0.36, 0.05), 0.22, 0.07, 2),
+      brushed(pillow(0.52, 0.46, 0.44, fur, 0.95).translate(0, 0.86, -0.04), 0.18, 0.06, 2),
+      brushed(pillow(0.3, 0.32, 0.12, skin, 0.9).translate(0, 0.84, -0.25), 0.1, 0.04, 2),
+      brushed(pillow(0.17, 0.12, 0.1, 'c9705f', 0.9).translate(0, 0.76, -0.31), 0.08, 0.04, 2),
+    ]
+  for (const s of [-1, 1])
+    all.push(
+      brushed(pillow(0.05, 0.06, 0.04, SHADE, 1).translate(s * 0.07, 0.9, -0.32), 0.05, 0.03, 2),
+      brushed(pillow(0.26, 0.42, 0.5, fur, 0.9).translate(s * 0.26, 0.2, -0.18), 0.16, 0.06, 2),
+      pipe(
+        [
+          [s * 0.27, 0.62, 0],
+          [s * 0.38, 0.42, -0.2],
+          [s * 0.26, 0.36, -0.42],
+        ],
+        [0.11, 0.09, 0.05],
+        fur,
+      ),
+      brushed(pillow(0.14, 0.08, 0.2, skin, 0.8).translate(s * 0.24, 0.05, -0.46), 0.08, 0.04, 2),
+    )
+  return all
+}
+function beast({ legs, long, thick, head: [w, h, d], neck, ears, tail, colour, horns, keg, stripes, lean = 0 }) {
   const y = legs + thick / 2,
     f = -long / 2,
     top = [0, y + neck, f - 0.12],
@@ -181,7 +207,128 @@ function beast({ legs, long, thick, head: [w, h, d], neck, ears, tail, colour, h
         ? pillow(0.06, h * 0.9, d * 0.45, blend(colour, SHADE, 0.4), 0.8).translate(s * w * 0.52, top[1] - h * 0.12, top[2] + 0.03)
         : beam([s * w * 0.3, top[1] + h * 0.3, top[2]], [s * w * 0.45, top[1] + h * 0.85, top[2] + 0.02], 0.07, 0.05, colour),
     )
-  if (tail)
+  if (keg)
+    all.push(
+      brushed(
+        sideways(
+          lathe(
+            [
+              [0.01, -0.14],
+              [0.09, -0.14],
+              [0.11, 0],
+              [0.09, 0.14],
+              [0.01, 0.14],
+            ],
+            '6d3f28',
+          ),
+        ).translate(0, y + 0.02, f - 0.24),
+        0.12,
+        0.04,
+        2,
+      ),
+    )
+  if (stripes)
+    for (let i = 0; i < 6; i++)
+      all.push(
+        brushed(
+          pipe(
+            Array.from({ length: 7 }, (_, k) => [cos((k / 6) * PI) * thick * 0.47, y + sin((k / 6) * PI) * thick * 0.52, f + 0.15 + i * 0.14]),
+            0.025,
+            SHADE,
+          ),
+          0.14,
+          0.03,
+          2,
+        ),
+      )
+  for (const s of horns ? [-1, 1] : []) {
+    const [x, u, z] = [s * w * 0.28, top[1] + h * 0.42, top[2] + 0.04],
+      by = (list, r) =>
+        all.push(
+          brushed(
+            pipe(
+              list.map(([a, b, c]) => [x + s * a, u + b, z + c]),
+              r,
+              horns === 'antlers' ? 'e2cfa4' : SHADE,
+            ),
+            0.12,
+            0.04,
+            2,
+          ),
+        )
+    if (horns === 'hooks')
+      by(
+        [
+          [0, -0.05, 0],
+          [0.03, 0.22, 0],
+          [0.05, 0.28, 0.1],
+        ],
+        [0.035, 0.03, 0.015],
+      )
+    if (horns === 'short')
+      by(
+        [
+          [0.05, -0.05, 0],
+          [0.2, 0.04, 0],
+          [0.22, 0.22, 0],
+        ],
+        [0.055, 0.045, 0.015],
+      )
+    if (horns === 'back')
+      by(
+        [
+          [0, -0.05, 0],
+          [0.05, 0.22, 0.1],
+          [0.1, 0.24, 0.32],
+          [0.12, 0.1, 0.42],
+        ],
+        [0.05, 0.045, 0.035, 0.015],
+      )
+    if (horns === 'antlers')
+      (by(
+        [
+          [0, -0.05, 0],
+          [0.18, 0.2, 0.1],
+          [0.28, 0.5, 0.04],
+          [0.22, 0.72, -0.08],
+        ],
+        [0.04, 0.035, 0.03, 0.015],
+      ),
+        by(
+          [
+            [0.16, 0.18, 0.09],
+            [0.12, 0.36, -0.12],
+          ],
+          [0.028, 0.014],
+        ),
+        by(
+          [
+            [0.27, 0.44, 0.05],
+            [0.38, 0.62, 0.16],
+          ],
+          [0.028, 0.014],
+        ))
+  }
+  if (tail === 'brush')
+    all.push(
+      brushed(
+        pipe(
+          [
+            [0, y + 0.02, -f - 0.05],
+            [0, y - 0.02, -f + 0.22],
+            [0, y - 0.12, -f + 0.45],
+          ],
+          [0.05, 0.12, 0.03],
+          colour,
+        ),
+        0.16,
+        0.05,
+        2,
+      ),
+      ball(0.05, 0, y - 0.12, -f + 0.45, CREAM),
+    )
+  else if (tail === 'flat') all.push(brushed(pillow(0.26, 0.06, 0.46, SHADE, 0.8).translate(0, 0.08, -f + 0.22), 0.16, 0.05, 2))
+  else if (tail)
     all.push(
       pipe(
         [
@@ -645,7 +792,9 @@ export const KEEPSAKES = {
   },
   // An animal of bronze on a stone, see BEASTS.
   animal({ as }) {
-    return [[plinth(0.8, 0.6, 1.5), ...beast(BEASTS[as] || BEASTS.dog).map((g) => brushed(g.translate(0, 0.72, 0), g.brush?.[0] || 0.2, 0.06, 2))], 0.25, 0.06, 2]
+    // It stands across the way of whoever comes, so its whole side can be seen.
+    const all = as === 'monkey' ? monkey() : beast(BEASTS[as] || BEASTS.dog)
+    return [[plinth(1.25, 0.6, 1.25), ...all.map((g) => brushed(spin(g, as === 'monkey' ? 0.3 : 0.95).translate(0, 0.72, 0), g.brush?.[0] || 0.2, 0.06, 2))], 0.25, 0.06, 2]
   },
   anvil() {
     return [
@@ -1498,8 +1647,8 @@ export const KEEPSAKES = {
     for (let i = 14; i < 50; i += 2) {
       const [x, y] = turns[i],
         [u, v] = [x / hypot(x, y - 1.05), (y - 1.05) / hypot(x, y - 1.05)],
-        t = 0.03 + i * 0.0022
-      all.push(beam([x - u * t, y - v * t, -0.36 - t * 0.7], [x + u * t, y + v * t, -0.36 - t * 0.7], 0.022, 0.03, '9a7450'))
+        t = 0.012 + i * 0.0016
+      all.push(beam([x - u * t, y - v * t, -0.36 - t * 0.7], [x + u * t, y + v * t, -0.36 - t * 0.7], 0.02, 0.02, '9a7450'))
     }
     all.push(snowy(pillow(1.4, 0.2, 0.6, SNOW, 0.8).translate(0, 1.92, 0.12)), drift(2.2, 1.4))
     return [all, 0.2, 0.05, 2]
@@ -2021,6 +2170,7 @@ export const KEEPSAKES = {
         beam([s * 0.6, -0.3, -0.1], [s * 0.35, 1.7, 0.1], 0.07, 0.07, OAK),
       )
     all.push(beam([0, -0.3, 0.7], [0, 1.6, 0.1], 0.07, 0.07, OAK), snowy(pillow(1.35, 0.14, 0.22, SNOW, 0.7).translate(0, 1.84, 0)), drift(1.6, 1.1))
+    for (const g of all.slice(1, 4)) brushed(g, 0.08, 0.03, 1)
     return [all, 0.18, 0.05, 2]
   },
   // A parachute that has come down on the snow, with what hung from it.
@@ -2396,7 +2546,7 @@ export const KEEPSAKES = {
         ),
       )
     for (const z of [1.8, 0.55, -0.6]) all.push(snowy(pillow(0.95, 0.22, 1.35, SNOW, 0.85).translate(0, -0.05, z)))
-    return [all, ...FINE]
+    return [all.map((g) => brushed(spin(g, 0.8), ...(g.brush || FINE))), ...FINE]
   },
   shoes({ tone = RED }) {
     const all = [plinth(1, 0.5, 1.1)]
@@ -2574,34 +2724,47 @@ export const KEEPSAKES = {
     return [[...all, snowy(pillow(0.36, 0.14, 0.36, SNOW, 0.8).translate(0, 2.31, 0)), snowy(pillow(0.55, 0.12, 0.34, SNOW, 0.8).translate(0, 1.92, 0.08))], ...FINE]
   },
   // A hot spring: a pool in a ring of stones, with steam over it.
-  steam() {
+  steam({ tone }) {
     const roll = dice(61),
-      all = [brushed(tint(pillow(1.7, 0.1, 1.7, '58b8c4', 0.9), '58b8c4', 0.2).translate(0, 0.16, 0), 0.35, 0.09, 2)]
+      water = tone ? 'd8875a' : '58b8c4',
+      all = [brushed(tint(pillow(1.7, 0.1, 1.7, water, 0.9), water, 0.2).translate(0, 0.16, 0), 0.35, 0.09, 2)]
     for (let i = 0; i < 12; i++)
       all.push(
-        brushed(pillow(0.42 + 0.15 * roll(), 0.36 + 0.2 * roll(), 0.42, pick(CRAG, roll), 0.6).translate(cos((i * PI) / 6) * 0.95, 0.14, sin((i * PI) / 6) * 0.95), 0.25, 0.08, 2),
-      )
-    for (let i = 0; i < 4; i++) {
-      const x = (i - 1.5) * 0.34
-      all.push(
         brushed(
-          pipe(
-            [
-              [x, 0.25, 0.1 * sin(i)],
-              [x + 0.16, 0.75, 0.05],
-              [x - 0.12, 1.25, 0],
-              [x + 0.1, 1.8 + 0.2 * (i % 2), 0],
-            ],
-            [0.05, 0.09, 0.08, 0.01],
-            'eef2ff',
-            { steps: 20 },
+          pillow(0.42 + 0.15 * roll(), 0.36 + 0.2 * roll(), 0.42, tone ? blend(tone, SHADE, 0.35 * roll()) : pick(CRAG, roll), 0.6).translate(
+            cos((i * PI) / 6) * 0.95,
+            0.14,
+            sin((i * PI) / 6) * 0.95,
           ),
-          0.3,
-          0.07,
-          1.2,
+          0.25,
+          0.08,
+          2,
         ),
       )
-    }
+    // Red stones lie round a cold spring, which bubbles and does not steam.
+    if (tone) for (let i = 0; i < 9; i++) all.push(ball(0.05 + 0.05 * roll(), (roll() - 0.5) * 0.9, 0.22 + 0.12 * roll(), (roll() - 0.5) * 0.9, 'ffe9d8', 0.3))
+    else
+      for (let i = 0; i < 4; i++) {
+        const x = (i - 1.5) * 0.34
+        all.push(
+          brushed(
+            pipe(
+              [
+                [x, 0.25, 0.1 * sin(i)],
+                [x + 0.16, 0.75, 0.05],
+                [x - 0.12, 1.25, 0],
+                [x + 0.1, 1.8 + 0.2 * (i % 2), 0],
+              ],
+              [0.05, 0.09, 0.08, 0.01],
+              'eef2ff',
+              { steps: 20 },
+            ),
+            0.3,
+            0.07,
+            1.2,
+          ),
+        )
+      }
     return [all, ...FINE]
   },
   // A stone with letters cut into it.
@@ -2863,20 +3026,43 @@ export const KEEPSAKES = {
     for (let i = 0; i < 10; i++) all.push(tip(ball(0.11, cos(i * 0.628) * 1.55, 0.24, sin(i * 0.628) * 1.55, i % 2 ? 'ffd257' : 'ff7a4a', 0.95)))
     return [[...all, drift(3.6, 3.2, -0.6, 0)], ...FINE]
   },
-  // A wave of ice.
+  // A wave of ice that is about to break.
   wave() {
-    const curl = sheet(
-      10,
-      16,
-      (u, v) => {
-        const a = v * 4.1,
-          r = 0.62 - 0.32 * v,
-          x = (u - 0.5) * 2 * (1 - 0.25 * v)
-        return [x, 0.55 + (v < 0.35 ? v * 0.6 : 0.21 + (v - 0.35) * 0.1) - cos(a + 0.4) * r * 0.75, 0.3 - sin(a) * r * 0.95 + 0.05 * sin(u * 12), [0, 1, 0]]
-      },
-      '4f9fd0',
-    )
-    dye(curl, (_, y) => blend('3f7fc0', 'eaf6ff', max(0, y - 0.35)))
-    return [[brushed(curl, 0.35, 0.09, 2), brushed(pillow(2.1, 0.7, 0.9, '4f8fcc', 0.7).translate(0, 0.15, 0.4), 0.35, 0.09, 2), drift(2.7, 1.9)], ...FINE]
+    const side = [
+        [-1.3, -0.1],
+        [-0.9, 0.35],
+        [-0.45, 1],
+        [0.05, 1.5],
+        [0.6, 1.62],
+        [1.02, 1.36],
+        [1.1, 0.98],
+        [0.9, 1.16],
+        [0.62, 1.2],
+        [0.4, 0.95],
+        [0.42, 0.55],
+        [0.75, 0.22],
+        [1.2, 0.05],
+        [1.25, -0.1],
+      ],
+      all = [
+        cut(side, 0.8, '4f9fd0', { round: true }),
+        cut(
+          side.map(([x, y]) => [x * 0.86 - 0.08, y * 0.84]),
+          0.9,
+          '3f7fc0',
+          { round: true },
+        ),
+      ]
+    for (const [x, y, r] of [
+      [0.1, 1.55, 0.17],
+      [0.4, 1.66, 0.2],
+      [0.7, 1.6, 0.2],
+      [0.95, 1.42, 0.19],
+      [1.08, 1.18, 0.16],
+      [1.08, 0.94, 0.11],
+      [0.98, 0.7, 0.07],
+    ])
+      for (const z of [-0.28, 0, 0.28]) all.push(snowy(ball(r * (1 + 0.15 * sin(z * 20 + x * 9)), x, y, z, SNOW)))
+    return [[...all, drift(3, 1.7)], ...FINE]
   },
 }
