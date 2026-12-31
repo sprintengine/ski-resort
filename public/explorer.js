@@ -14,7 +14,7 @@ import { BLACK, EXPLORE, fill } from './text.js'
 
 const EVERY = 20, // seconds between two times that the map is kept, besides when something has been found
   CALM = 0.8, // seconds that a moment waits after a lift has let go of you
-  { abs, atan2, hypot, round, sin, cos } = Math
+  { hypot, round } = Math
 const COLOURS = { place: [255, 90, 46], rail: [176, 58, 110], spot: [255, 190, 56], foot: [111, 151, 214], share: [70, 142, 122], black: [23, 18, 31] }
 const km = (m) => (m < 950 ? `${round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`)
 const the = (name) => (/^The /.test(name) ? name.replace(/^The /, 'the ') : name)
@@ -70,7 +70,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
     for (const l of facts.lifts) {
       const [f] = l.feet,
         d = hypot(f.x - x, f.z - z)
-      if (l.counts && l.place && !E.knows(map, l.place) && world.height(f.x, f.z) < world.height(start.x, start.z) - 20 && (!best || d < best.d)) best = { d, x: f.x, z: f.z, l, name: SORTS[l.kind] || lifted(l) }
+      if (l.counts && l.place && !E.knows(map, l.place) && world.height(f.x, f.z) < world.height(start.x, start.z) - 20 && (!best || d < best.d)) best = { d, l }
     }
     return best
   }
@@ -174,7 +174,7 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
           return (map.land[k >> 3] >> (k & 7)) & 1
         },
         all = []
-      const begin = first(start)?.l
+      const begin = first(start)?.l // only here, for whoever opens the map to look for a way
       for (const l of facts.lifts) {
         if ((l !== begin && !map.met.has(l.key)) || map.rode.has(l.key)) continue
         all.push({ id: `foot ${l.key}`, ...l.feet[0], kind: 'foot', name: l === begin ? fill(EXPLORE.startWith, { lift: SORTS[l.kind] || lifted(l) }) : l.name })
@@ -195,18 +195,8 @@ export function explorer({ area, scene, world, runs, places, planned, lift, hear
         name: blind ? (high(all[k]) > high(all[i]) ? EXPLORE.up : EXPLORE.down) : all[k].name,
       }))
     },
-    // The lift that somebody with a blank map begins with, as { x, z, name }, or null once they have been anywhere.
-    first,
-    // What to say to them: where that lift is, as they see it.
-    welcome({ x, z, yaw }) {
-      const lost = safe ? '' : `${EXPLORE.notKept} `,
-        best = first({ x, z })
-      if (!best) return lost
-      const to = atan2(best.x - x, best.z - z) - yaw,
-        a = atan2(sin(to), cos(to)),
-        side = EXPLORE.sides[abs(a) < 0.6 ? 'ahead' : abs(a) > 2.5 ? 'behind' : a > 0 ? 'left' : 'right']
-      return lost + fill(EXPLORE.welcome, { lift: best.name, far: km(best.d), side })
-    },
+    // What to say to somebody with a blank map. It does not tell them where to go: the lift to begin with is only on the paper map.
+    welcome: () => (safe ? '' : `${EXPLORE.notKept} `) + (first(start) ? EXPLORE.welcome : ''),
     // The line at the top of the map.
     title() {
       const s = E.share(map)

@@ -304,7 +304,7 @@ of the villages. The menu says what the snow is like, beside the time of day:
 After **Ski alone** or **Ski together** the game asks whether you want to explore or to start anywhere. Choose **Explore**, and you begin at the
 very top of a mountain with a blank map. It paints itself in wherever you go, and shows a run in its colour once you have skied most of it and come out at its end, however many days that takes.
 
-Ski down to the first lift. It has its name over it, and is on the map. Whoever explores alone does not wait long for a cable car, because the
+Ski wherever you like. Nothing on the screen tells you where to go, but the first lift is on the map if you want one. Whoever explores alone does not wait long for a cable car, because the
 clock goes on in the dark until the next cabin comes in.
 
 Go up with a lift, and you have discovered its top. From then on you can start there. A map to explore only takes you to places that you
