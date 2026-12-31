@@ -113,7 +113,10 @@ const small = TESTED.find(({ id }) => EVENTS[id]?.length),
   }
 test('what they have learned can be written down and read again', () => {
   const plan = [[-1, 0.3], [0, 1], [0.5, 1.7], [1, 2.2]]
+  plan.ledges = [[2, 9], [130, 12]]
   learned(packed(plan)).forEach(([w, k], i) => assert.ok(Math.abs(w - plan[i][0]) < 0.02 && Math.abs(k - plan[i][1]) < 0.02))
+  assert.deepEqual(learned(packed(plan)).ledges, plan.ledges)
+  assert.equal(packed(unlearned({ long: 100 })).includes('.'), false)
 })
 test('the harder the level, the faster they are, and what they have learned helps', { skip: !small }, async () => {
   const { world, plan, lane } = await on(),

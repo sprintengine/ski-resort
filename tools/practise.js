@@ -3,6 +3,7 @@
 // have learned goes into public/lines/<area>.js, and public/field.js skis by it.
 //   node tools/practise.js elbrus            one mountain, which takes a minute or two
 //   node tools/practise.js --all             all of them, as many at once as there are processors
+//   node tools/practise.js elbrus --ledges   only look again for the ledges where they fall. This goes with --all too
 //   node tools/practise.js elbrus --rounds 6 for longer. --jobs 2 leaves the other processors alone
 // Run it for a mountain after tools/courses.js has changed its race, and for all of them after the way that people ski has changed in ski.js.
 import { spawn } from 'node:child_process'
@@ -180,6 +181,53 @@ export async function practise(id, { rounds = 3, tries = 44, plan = null, say = 
   return { plan: best, text: packed(best), times: whole(best), first }
 }
 
+// Where the whole field comes down one after the other, somebody who goes fast flies off a ledge and lands on the flat. Nobody who skis alone finds a
+// way out of that by trying a little of everything, so here they all race, and every such place gets the speed at which the fewest of them fall.
+const MANY = 9 // of the 39
+export async function ledges(id, plan, say = () => {}) {
+  const { KNOT, field } = await import('../public/field.js'),
+    { lineup } = await import('../public/rivals.js'),
+    { lane, world } = await open(id)
+  // How a race on Hard goes: where they fell from the air, and when the first one was home.
+  const race = () => {
+    const it = field(lane, lineup(1), 1, 'black', { world, plan }),
+      was = [],
+      fell = []
+    let t = 0
+    for (; t < 700 && it.home(t).length < 39; t += 0.05) {
+      it.ready(t)
+      for (const a of it.all) {
+        if (a.down && !was[a.i] && a.why === 'fall') fell.push(a.s)
+        was[a.i] = a.down
+      }
+    }
+    return { fell, first: it.home(t)[0]?.[1] ?? 1e3 }
+  }
+  const near = (fell, s) => fell.filter((o) => Math.abs(o - s) < 40).length
+  plan.ledges = []
+  let now = race()
+  for (let n = 0; n < 4; n++) {
+    const [s, many] = now.fell.map((o) => [o, near(now.fell, o)]).sort((a, b) => b[1] - a[1])[0] || [0, 0]
+    if (many < MANY) break
+    const had = plan.ledges
+    let best = null
+    for (const back of [2, 1])
+      for (const most of [12, 9, 7]) {
+        plan.ledges = [...had, [Math.max(0, Math.round(s / KNOT) - back), most]]
+        const how = race(),
+          cost = near(how.fell, s) + how.first / 10
+        if (!best || cost < best.cost) best = { cost, how, ledges: plan.ledges }
+      }
+    say(`${id}: ${many} fell at ${s.toFixed(0)} m, now ${near(best.how.fell, s)}`)
+    if (near(best.how.fell, s) > many / 2) {
+      plan.ledges = had
+      break
+    }
+    ;[plan.ledges, now] = [best.ledges, best.how]
+  }
+  return plan
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2),
     value = (name, not) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : not),
@@ -192,14 +240,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     await Promise.all(
       Array.from({ length: value('--jobs', availableParallelism()) }, async () => {
         for (let id; (id = left.shift()); )
-          await new Promise((done) => spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--rounds', rounds], { stdio: 'inherit', env: { ...process.env, AREAS: id } }).on('exit', (code) => (code && bad.push(id), done())))
+          await new Promise((done) => spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--rounds', rounds, ...args.filter((o) => o === '--ledges')], { stdio: 'inherit', env: { ...process.env, AREAS: id } }).on('exit', (code) => (code && bad.push(id), done())))
       }),
     )
     if (bad.length) throw new Error(`These went wrong: ${bad}`)
   } else {
     const [id] = args,
-      { text, times, first } = await practise(id, { rounds, say: console.log })
-    fs.mkdirSync(fileURLToPath(new URL('../public/lines/', import.meta.url)), { recursive: true })
-    fs.writeFileSync(file(id), `// What the racers have learned about this race, by tools/practise.js: ${first[0].t.toFixed(0)} seconds before and ${times[0].t.toFixed(0)} after.\nexport const line = '${text}'\n`)
+      { learned, packed } = await import('../public/field.js'),
+      write = async (plan, words) => fs.writeFileSync(file(id), `${words}\nexport const line = '${packed(await ledges(id, plan, console.log))}'\n`)
+    if (args.includes('--ledges')) await write(learned((await import(file(id))).line), fs.readFileSync(file(id), 'utf8').split('\n')[0])
+    else {
+      const { plan, times, first } = await practise(id, { rounds, say: console.log })
+      fs.mkdirSync(fileURLToPath(new URL('../public/lines/', import.meta.url)), { recursive: true })
+      await write(plan, `// What the racers have learned about this race, by tools/practise.js: ${first[0].t.toFixed(0)} seconds before and ${times[0].t.toFixed(0)} after.`)
+    }
   }
 }

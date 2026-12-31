@@ -124,8 +124,16 @@ const HOLDS = 9, // metres a second every second that a bend may push, before an
   [SLOW, QUICK] = [0.3, 2.2],
   TOP = 60 // metres a second. Nobody gets there
 const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-export const packed = (plan) => plan.map(([w, k]) => A[Math.round(((clamp(w, -1, 1) + 1) / 2) * 62)] + A[Math.round((clamp((k - SLOW) / (QUICK - SLOW), 0, 1)) * 63)]).join('')
-export const learned = (text) => Array.from({ length: text.length / 2 }, (_, i) => [(A.indexOf(text[2 * i]) / 62) * 2 - 1, SLOW + (A.indexOf(text[2 * i + 1]) / 63) * (QUICK - SLOW)])
+// After a dot come the ledges, three letters for each: there everybody who goes fast flies off and lands on the flat, so nobody may go faster than that.
+export const packed = (plan) =>
+  plan.map(([w, k]) => A[Math.round(((clamp(w, -1, 1) + 1) / 2) * 62)] + A[Math.round((clamp((k - SLOW) / (QUICK - SLOW), 0, 1)) * 63)]).join('') +
+  (plan.ledges?.length ? '.' + plan.ledges.map(([k, v]) => A[k >> 6] + A[k & 63] + A[Math.round(v)]).join('') : '')
+export function learned(all) {
+  const [text, ledges = ''] = all.split('.'),
+    plan = Array.from({ length: text.length / 2 }, (_, i) => [(A.indexOf(text[2 * i]) / 62) * 2 - 1, SLOW + (A.indexOf(text[2 * i + 1]) / 63) * (QUICK - SLOW)])
+  plan.ledges = Array.from({ length: ledges.length / 3 }, (_, i) => [A.indexOf(ledges[3 * i]) * 64 + A.indexOf(ledges[3 * i + 1]), A.indexOf(ledges[3 * i + 2])])
+  return plan
+}
 export const unlearned = (lane) => Array.from({ length: Math.ceil(lane.long / KNOT) + 1 }, () => [0, 1])
 // How it is skied: for each point of the way how far to the left, and how fast at most, with the brakes in mind.
 export function drill(lane, plan) {
@@ -138,6 +146,7 @@ export function drill(lane, plan) {
     w[i] = mix(plan[k][0], plan[k + 1][0], t) * lane.room[i]
     v[i] = Math.min(TOP, mix(plan[k][1], plan[k + 1][1], t) * Math.sqrt(HOLDS / Math.max(lane.bend[i], 1e-3)))
   }
+  for (const [k, most] of plan.ledges || []) for (let i = (k * KNOT) / D; i < Math.min(lane.n, ((k + 2) * KNOT) / D); i++) v[Math.ceil(i)] = Math.min(v[Math.ceil(i)], most)
   for (let i = lane.n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] * v[i + 1] + 2 * BRAKES * D))
   return { w, v }
 }
