@@ -17,7 +17,7 @@
    { "id": "vidsynexpressen", "name": "Vidsynexpressen", "x": 1587, "z": 25, "yaw": -2.2 },
    { "id": "gondolen", "name": "Gondolen", "x": 234, "z": -1148, "yaw": -0.79 },
    { "id": "hafjellheis", "name": "Hafjellheis", "x": 982, "z": -397, "yaw": -1.95 },
-   { "id": "top-lift", "name": "Top lift", "x": -549, "z": -456, "yaw": -2.24 },
+   { "id": "top-lift", "name": "Top of Hafjellheis 1", "x": -549, "z": -456, "yaw": -2.24 },
    { "id": "mo", "name": "Mo", "x": -2065, "z": -185, "yaw": -1.18 }
   ]
  },

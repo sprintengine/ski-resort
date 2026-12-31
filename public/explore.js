@@ -17,16 +17,110 @@ const COLS = 128, // of the sheet, and as many rows as that makes
   APART = 48, // metres, the size of the cells in which the runs are looked up
   EVERY = { run: 0.1, land: 0.5 } // seconds between two looks
 
-// Runs that have been given another name, with the one that they had. Maps that were kept before that still know them by it.
+// Runs that have been given another name, with the one that they had, for each mountain. Maps that were kept before that still know them by
+// it. Where only one piece of a run had the other name, it is here by its key.
 const WERE = {
-  '42 Long Downhill': '42 Lauberhorn',
-  '45 Long Downhill': '45 Lauberhorn',
-  '47 Village Slalom': '47 Lauberhorn Slalom',
-  '5 Village Run': '5 Palace-Run',
-  '12 Birg Run': '12 Bond',
-  '78 Old Hut Run': '78 Ulmer Hütte',
+  wengen: {
+    '42 Long Downhill': '42 Lauberhorn',
+    '45 Long Downhill': '45 Lauberhorn',
+    '47 Village Slalom': '47 Lauberhorn Slalom',
+    '5 Village Run': '5 Palace-Run',
+    '12 Birg Run': '12 Bond',
+  },
+  stanton: {
+    '78 Old Hut Run': '78 Ulmer Hütte',
+  },
+  alta: {
+    'Upper Big Emma@-1784,376': '1005 Upper Big Emma',
+    'Lautrenoe@-1380,1016': '1005 Lautrenoe',
+    'Cirque Trail': '1019 Cirque Trail',
+    'Regulator Johnson@-690,1092': '1025 Regulator Johnson',
+    "Miner's Road@-1962,-605": "1025 Miner's Road",
+  },
+  bansko: {
+    '1 Bansko Ski Road': '1 Bansko Ski Road 1',
+    '1a Ski Road@814,-493': '1а Ski Road 1a',
+    '1a Ski Road@1435,-1827': '1а Ski Road 1A',
+    '2 Ski Road': '2 Ski Road 2',
+    '9a Dalgata Pista': '9а Dalgata Pista',
+  },
+  bukovel: {
+    '2C': '2С 2C',
+    '1E/2A': '1E/2A 1E',
+    '14': '14* Lift 14',
+    '12A/12B': '12A/12B 12A',
+    '14/22A': '14*/22A 14A',
+    '15A/15E': '15A/15E 15A',
+  },
+  gardena: {
+    '3 Ciampinoi': '3 Ciampinoi 3',
+    '4 Ciampinoi': '4 Ciampinoi 4',
+    '5 Ciampinoi': '5 Ciampinoi 5',
+    '6 Ciampinoi': '6 Ciampinoi 6',
+    'Città dei Sassi@1125,3227': '526C Città dei Sassi',
+  },
+  jahorina: {
+    '1/1b': '1, 1b',
+    '1a/1c': '1a, 1c',
+    '2a': '2а 2a',
+    '8/8b': '8, 8b',
+  },
+  kitz: {
+    '32a Skiroute Hieslegg': '32a Skiroute 32a Hieslegg',
+    '56 Skiroute Schwarzkogel': '56 Skiroute 56 Schwarzkogel',
+    '16a/28a Streiteck': '16a;28a Streiteck',
+    '62/65 Bärenbadkogel I': '62;65 Bärenbadkogel I',
+    '66/67 Talsenhöhe': '66;67 Talsenhöhe',
+    '66/67 Jägerwurz': '66;67 Jägerwurz',
+    '16a/28a/38 Streiteck': '16a;28a;38 Streiteck',
+  },
+  kopaonik: {
+    '6a Duboka 1': '6а Duboka 1',
+    '8a Mali Karaman': '8а Mali Karaman',
+  },
+  levi: {
+    '1-5/4.1 Siirtymäreitti': '1-5;4.1 Siirtymäreitti',
+    '5.4/6.1': '5.4;6.1',
+    '8.1/8.3': '8.1;8.3',
+  },
+  mayrhofen: {
+    '67/66': '67;66',
+  },
+  parkcity: {
+    'Dutch Hollow': 'Dutch Hallow',
+    'Headwall Forest': 'Headwall Forrest',
+    'Western Trail@-2533,5689': '1166 Western Trail',
+  },
+  shiga: {
+    'National Route 292': '292 National Route 292',
+  },
+  stmoritz: {
+    '5/6 Rennpiste': '5,6 Rennpiste',
+    '27/28 Talabfahrt St. Moritz': '27;28 Talabfahrt St. Moritz',
+  },
+  telluride: {
+    "Woozley's Way@821,342": "Wozzley's Way",
+  },
+  thredbo: {
+    'Upper Village Trail@-1203,63': 'Upper Village Trail, Supertrail',
+  },
+  whistler: {
+    'Jersey Cream Wall@2380,-1649': 'Jersey Cream wall',
+    'Buzz Cut Connector': 'Buzz Cut Connecter',
+    'Rendezvous Drive': 'Rendevous Drive',
+    'Secret Bowl Traverse (High Side)': 'Secrect Bowl Traverse (High Side)',
+  },
 }
-const were = (name) => WERE[name] || name
+const were = (area, name, key) => WERE[area]?.[key] || WERE[area]?.[name] || name
+// What a run is called now that was kept under the name `old`, and the key of a piece of it.
+export const nowCalled = (area, old) => {
+  const now = Object.keys(WERE[area] || {}).find((k) => WERE[area][k] === old)
+  return now ? now.replace(/@-?\d+,-?\d+$/, '') : old
+}
+export const nowKey = (area, old) => {
+  const cut = old.lastIndexOf('@')
+  return nowCalled(area, old.slice(0, cut)) + old.slice(cut)
+}
 
 const far = (a, b) => hypot(a.x - b.x, a.z - b.z)
 const id = (kind, x, z) => `${kind}:${round(x / 10) * 10}:${round(z / 10) * 10}`
@@ -120,7 +214,7 @@ export function survey(area, { runs, places, planned = { lifts: [], trains: { st
     area: area.id,
     grid,
     bits: bit,
-    hash: hash(pieces.map((p) => `${were(p.name)}${p.key.slice(p.name.length)} ${p.n}`).join()),
+    hash: hash(pieces.map((p) => `${were(area.id, p.name, p.key)}${p.key.slice(p.name.length)} ${p.n}`).join()),
     pieces,
     groups: [...groups.values()],
     cells,
@@ -392,7 +486,7 @@ export function load(kept, facts) {
   part(() => (map.land = unpack(kept.land, map.land.length)))
   part(() => kept.hash === facts.hash && (map.runs = unpack(kept.runs, map.runs.length)))
   const done = list('done')
-  for (const { name } of facts.groups) if (done.includes(name) || done.includes(were(name))) map.done.add(name)
+  for (const { name } of facts.groups) if (done.includes(name) || done.includes(were(facts.area, name))) map.done.add(name)
   for (const id of list('places')) {
     const at = where(id),
       p = facts.places.find((p) => p.of.includes(id)) || placeAt(map, at.x, at.z, 60)

@@ -23,7 +23,7 @@
    { "id": "falcon", "name": "Falcon", "x": 528, "z": 2436, "yaw": 2.51 },
    { "id": "colorado", "name": "Colorado", "x": -403, "z": 476, "yaw": 2.24 },
    { "id": "independence", "name": "Independence", "x": -1104, "z": -718, "yaw": 2.49 },
-   { "id": "top-lift", "name": "Top lift", "x": -1220, "z": 715, "yaw": 0.52 },
+   { "id": "top-lift", "name": "Top of 6-Chair", "x": -1220, "z": 715, "yaw": 0.52 },
    { "id": "breckenridge", "name": "Breckenridge", "x": 2636, "z": -964, "yaw": 1.82 },
    { "id": "breckenridge-base", "name": "Breckenridge base", "x": 2144, "z": 564, "yaw": 2.34 },
    { "id": "rocky-mountain-base", "name": "Rocky Mountain base", "x": 1033, "z": -608, "yaw": 1.73 }

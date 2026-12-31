@@ -112,6 +112,9 @@ The map was not made for a game, so every area has some of these. The settings a
 - **Railways that do not join up**, or a station that is not found. The script says so. Compare the name with `nodes.json`.
 - **Names of races and sponsors.** Look through `name` in the runs, the lifts and the places of `area.json`, and add what must not be shown
   to `forget` or `nameless`.
+- **Names that say nothing.** A lift that is only a number, or a run that has its number twice. `renamed` gives a lift another name, by its name or by
+  `(kind, name)` where two have the same, and `renumbered` gives a run another number and name. When a run is called something else, add its old
+  name to `WERE` in `public/explore.js`, so that nobody loses what they have skied.
 - **Runs that nobody grooms or that are closed.** They often say so in their name. Add the word to `not_groomed`.
 - **Hollows in runs.** The script lists where a run drops and climbs again. Up to 3 m is a roll in the ground. More than that is often
   a stream or a road that the survey saw, or a line on the map that is some metres beside the real run.
