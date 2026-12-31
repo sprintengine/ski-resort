@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { casement, masonry, pick, STONE } from './chalet.js'
 import { ARM, armAt, camp, LANDMARKS, JUMP, keeps, NAME, pieces, partsOf, runIn, SPHINX, SPIRE, stiles, SUMMIT, turned, WALL, wallKeeps, wallParts } from './landmarks.js'
+import { KEEPSAKES } from './keepsakes.js'
 import { coatOnly, fromRows, inShade, poster, tint } from './paint.js'
 import { beam, blend, box, brushed, dice, dye, mix, model, pillow, pipe, place, sheet, spin } from './shapes.js'
 import { PLACES, SHRINE, SIGNPOSTS } from './text.js'
@@ -65,6 +66,7 @@ const rail = (r, y, c, n = 24, posts = n / 2) => [
 // A shape is a list of pieces, and how long, how wide and how thick the paint on it is. `m` is the thing from landmarks.js, and `ground(x, z)`
 // is the height of the snow there, for whatever goes from one place to another.
 export const SHAPES = {
+  ...KEEPSAKES,
   // The towers on the Mourne Wall: a small square room of granite, with a roof of stone that comes to a point.
   tower({ pillar }) {
     const roll = dice(311),

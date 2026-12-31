@@ -14,17 +14,23 @@ async function extraOf({ id, extra }) {
   if (!r.ok) throw new Error(`${id}/extra.json ${r.status}`)
   return r.json()
 }
+// What there is to discover, see finds.js.
+async function findsOf(id) {
+  const r = await fetch(new URL(`finds/${id}.json`, import.meta.url))
+  if (!r.ok) throw new Error(`finds/${id}.json ${r.status}`)
+  return r.json()
+}
 let last = null
 export function local(id) {
   if (last?.id === id) return last.all
   // The test slope is no mountain, and has nothing of the kind.
-  if (!AREAS.some((a) => a.id === id)) return Promise.resolve({ course: {}, drops: [], extra: {} })
-  const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id))]).then(
-    async ([course, { drops }, extra]) => {
+  if (!AREAS.some((a) => a.id === id)) return Promise.resolve({ course: {}, drops: [], extra: {}, finds: [] })
+  const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id)), findsOf(id)]).then(
+    async ([course, { drops }, extra, finds]) => {
       // What the racers have learned about the race there, see tools/practise.js. Without it they still race, but not as well.
       const [race] = course.events || []
       if (race) race.learned = await import(`./lines/${id}.js`).then((m) => m.line, () => undefined)
-      return { course, drops, extra }
+      return { course, drops, extra, finds }
     },
   )
   last = { id, all }

@@ -9,6 +9,7 @@ import { crevasses } from './crevasse.js'
 import { BANK, lay, paved, readRoads, traced } from './roads.js'
 import { byPiece, mark, readStreams } from './streams.js'
 import { COVER, inflate, nearest, trace, unpack, unpackFar, unpackFine, unpackRock } from './unpack.js'
+import { press } from './apron.js'
 import { cleared, level, trodden } from './ropeway.js'
 import { tread } from './tow.js'
 import { comb } from './yards.js'
@@ -117,6 +118,8 @@ function piece(key, { H: heights, trees }) {
   const gaps = cracks.any && cracks.carve(heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
   // The track of a drag lift is combed like a run, and goes up to its stations on ramps.
   const parks = (map.parks || []).filter((p) => close(p, x0 + LONG / 2, z0 + LONG / 2, LONG / 2 + 20))
+  // So is the snow round a discovery.
+  const pressed = press(stands.aprons, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
   const towed = tread(stands.tows, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
   shape(parks, heights, W, CELL, x0 - PAD * CELL, z0 - PAD * CELL)
   for (let k = 0; k < near.length; k += 2) {
@@ -143,7 +146,7 @@ function piece(key, { H: heights, trees }) {
       }
   }
   // Where it goes over a run, the ridges of the run stay.
-  for (const { id: k, across, firm } of towed) {
+  for (const { id: k, across, firm } of [...pressed, ...towed]) {
     const i = (k % W) - PAD,
       j = Math.floor(k / W) - PAD,
       id = j * N + i

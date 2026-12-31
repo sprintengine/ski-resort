@@ -1,0 +1,116 @@
+[
+ {
+  "id": "barry",
+  "name": "The dog who saved forty people",
+  "kind": "animal",
+  "as": "stbernard",
+  "sort": "History",
+  "when": "1800",
+  "fact": "A dog from the pass near here saved more than 40 people from the snow.",
+  "story": "Barry was born in 1800 at the monks’ house on the Great St Bernard, and looked for lost travellers for 12 years. The little barrel round his neck is only a story, and was added more than 100 years after he died. He is in the museum in Bern.",
+  "source": "https://en.wikipedia.org/wiki/Barry_(dog)",
+  "x": 2021,
+  "z": -3740,
+  "yaw": -0.74,
+  "flat": [
+   2023,
+   -3742.2,
+   7.8,
+   1238,
+   0.021,
+   0.006
+  ],
+  "way": [
+   2031.2,
+   -3751.3,
+   2030,
+   -3749.9,
+   2028.7,
+   -3748.5,
+   2027.4,
+   -3747.1
+  ]
+ },
+ {
+  "id": "napoleon",
+  "name": "Napoleon’s unpaid bill",
+  "kind": "cannon",
+  "sort": "History",
+  "when": "1800",
+  "fact": "Napoleon marched over the pass near here, and forgot to pay for it for 184 years.",
+  "story": "In May 1800 the people of Bourg-St-Pierre had to pull his cannons over the Great St Bernard, and he promised them money. The village kept on asking. In 1984 President Mitterrand of France came with a medal. And Napoleon did not ride a white horse, as in the famous picture: it was a mule.",
+  "source": "https://blog.nationalmuseum.ch/en/2026/09/napoleon-and-his-memorable-alpine-crossing",
+  "x": 3988,
+  "z": -3331,
+  "yaw": -3.06,
+  "flat": [
+   3988.2,
+   -3328,
+   7.9,
+   606.1,
+   0.087,
+   0.024
+  ],
+  "way": [
+   3989.4,
+   -3313.9,
+   3989.3,
+   -3315.8,
+   3989.1,
+   -3317.7,
+   3988.9,
+   -3319.6,
+   3988.8,
+   -3321.5
+  ]
+ },
+ {
+  "id": "gietro",
+  "name": "The flood of 1818",
+  "kind": "wave",
+  "sort": "History",
+  "when": "1818",
+  "fact": "A glacier across the valley once dammed a river, and an engineer raced against the water.",
+  "story": "In the spring of 1818 ice from the Giétro glacier had made a lake. Ignaz Venetz had a tunnel cut through the ice and let some of it out. But on 16 June the dam burst, and 44 people died. Without the tunnel it would have been far worse. What he learned about ice helped to discover the ice ages.",
+  "source": "https://en.wikipedia.org/wiki/Giétro_Glacier",
+  "x": 3622,
+  "z": 3111,
+  "yaw": -1.05,
+  "flat": [
+   3624.6,
+   3109.5,
+   7.8,
+   2044.2,
+   0.028,
+   -0.058
+  ],
+  "way": [
+   3635.8,
+   3103.2,
+   3634.1,
+   3104.2,
+   3632.3,
+   3105.1,
+   3630.6,
+   3106.1,
+   3628.9,
+   3107.1
+  ]
+ },
+ {
+  "id": "town-verbier",
+  "name": "Verbier",
+  "kind": "mural",
+  "sort": "Village",
+  "when": "1916",
+  "fact": "Soldiers from both sides of the First World War were nursed in this village.",
+  "story": "At the beginning of the 20th century, guests from all over Europe discovered Verbier. Then the war came, and nobody travelled any more. From 1916 to 1918, villages like this one took in soldiers who were wounded or ill: Germans, Frenchmen and Britons. They had fought against each other, and now they got well in the same mountains.",
+  "source": "https://en.wikipedia.org/wiki/Verbier",
+  "press": "read about Verbier",
+  "road": true,
+  "town": "Verbier",
+  "x": -3114,
+  "z": 1005,
+  "yaw": 2.44
+ }
+]

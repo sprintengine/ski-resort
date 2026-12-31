@@ -485,6 +485,7 @@ minute. Every tree that is there stays where it is. Run it once after the area h
 - **The far map** has woods wherever there are enough trees, so that a slope looks the same from across the valley as from near by. Round the area
   they come from WorldCover.
 - The canopy lies some metres off in places. The tool finds out how far from the trees that are there.
+- `node tools/finds.js <area>` finds a place for each discovery in `public/finds/<area>.json` that has `at` instead of one, and works out the snow round it.
 - `node tools/spots.js <area>` lists the places that stay clear although no map shows them: people, pubs, animals, hidden things, places to start and
   walks. If any of those moves into a wood, start from the chunks without the new trees and run it again.
 
