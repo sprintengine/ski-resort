@@ -1,0 +1,80 @@
+[
+ {
+  "id": "gyoki",
+  "name": "The monk who found hot water",
+  "kind": "steam",
+  "sort": "Legend",
+  "when": "700s",
+  "fact": "They say that a wandering monk found the hot springs of this village 1,300 years ago.",
+  "story": "His name was Gyōki, and he built 49 temples and nunneries, some of which were hospitals too. The village still has 13 bath houses that belong to the people, and anybody may use them.",
+  "source": "https://en.wikipedia.org/wiki/Nozawaonsen,_Nagano",
+  "x": -11,
+  "z": -1663,
+  "yaw": -0.96,
+  "flat": [
+   -8.5,
+   -1664.7,
+   7.9,
+   -197.1,
+   0.073,
+   -0.053
+  ]
+ },
+ {
+  "id": "fire",
+  "name": "The night of fire",
+  "kind": "torch",
+  "sort": "Legend",
+  "fact": "Every 15 January men of 25 and 42 defend a tower here against the whole village.",
+  "story": "These are thought to be unlucky ages for a man. The 42-year-olds sit on top of the wooden shrine and the 25-year-olds stand below it, and everybody else comes with burning torches. In the end the shrine always burns, and the year will be a good one.",
+  "source": "https://en.wikipedia.org/wiki/Nozawaonsen,_Nagano",
+  "x": -132,
+  "z": 1034,
+  "yaw": -1.16,
+  "flat": [
+   -129.2,
+   1032.8,
+   7.8,
+   -76.4,
+   0.068,
+   -0.028
+  ],
+  "way": [
+   -119.5,
+   1028.5,
+   -121.3,
+   1029.3,
+   -123.1,
+   1030.1
+  ]
+ },
+ {
+  "id": "schneider",
+  "name": "The teacher from the other side",
+  "kind": "skis",
+  "sort": "Sport",
+  "when": "1930",
+  "fact": "In 1930 the most famous ski teacher in the world showed his turns on these slopes.",
+  "story": "Skiing came to Japan with an Austrian officer in 1911. In 1930 Prince Yasuhito invited Hannes Schneider from St. Anton, and people came from far away to watch him. Nozawa Onsen and St. Anton are still sister villages. Did you find his story on the Arlberg too?",
+  "source": "https://www.mlit.go.jp/tagengo-db/en/H30-00638.html",
+  "x": -572,
+  "z": -1063,
+  "yaw": -0.69,
+  "flat": [
+   -570.1,
+   -1065.3,
+   7.8,
+   -283.4,
+   0.088,
+   0.017
+  ],
+  "way": [
+   -563.5,
+   -1073.3,
+   -564.7,
+   -1071.8,
+   -565.9,
+   -1070.3
+  ]
+ }
+]

@@ -76,7 +76,7 @@ export function drifts() {
   return d
 }
 // Adds the hollows of the ground to its picture, and works out how far across its run each groomed spot is.
-export function carve({ H, runs, B: d }) {
+export function carve({ H, runs, combed = [], B: d }) {
   const lane = new Uint16Array(S * S),
     best = new Float32Array(S * S).fill(99),
     r = 4
@@ -101,6 +101,7 @@ export function carve({ H, runs, B: d }) {
           lane[k] = half(across)
         }
     }
+  for (const { id, across } of combed) lane[id] = half(across)
   return lane
 }
 // The far mountains, seen all the way round from the middle of the resort. Each column of the picture walks outwards over

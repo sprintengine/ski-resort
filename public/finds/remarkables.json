@@ -1,0 +1,112 @@
+[
+ {
+  "id": "giant",
+  "name": "The breath of the giant",
+  "kind": "wave",
+  "sort": "Legend",
+  "fact": "The lake below goes up and down every 27 minutes. They say that a giant breathes in it.",
+  "story": "The giant Matau stole a girl called Manata and tied her up with a magic rope, but her tears melted it. Then Matakauri, who loved her, set fire to the giant in his sleep. He burned so deep a hole in the ground that it filled with water. The lake has his shape, and its water really does rise and fall by about 20 cm. Scientists call it a seiche.",
+  "source": "https://www.queenstownnz.co.nz/stories/queenstowns-pioneer-beginnings",
+  "x": -815,
+  "z": -604,
+  "yaw": -2.76,
+  "flat": [
+   -813.9,
+   -601.2,
+   7.8,
+   423.8,
+   -0.052,
+   0.074
+  ],
+  "way": [
+   -810.9,
+   -593.7,
+   -811.6,
+   -595.4
+  ]
+ },
+ {
+  "id": "surveyor",
+  "name": "The remarkable name",
+  "kind": "scope",
+  "sort": "History",
+  "when": "1857",
+  "fact": "A surveyor looked at these peaks and found only one word for them.",
+  "story": "Alexander Garvie named them in 1857 or 1858. The Māori name is Kawarau, and before Garvie somebody had called them the Crosscuts, like the teeth of a saw. In the evening, when the sun goes down behind the lake, you can see what he meant.",
+  "source": "https://en.wikipedia.org/wiki/The_Remarkables",
+  "x": 324,
+  "z": -326,
+  "yaw": -2.38,
+  "flat": [
+   326.1,
+   -323.8,
+   7.8,
+   551.2,
+   0.084,
+   -0.013
+  ],
+  "way": [
+   339.7,
+   -309.5,
+   338.4,
+   -310.9,
+   337.1,
+   -312.3,
+   335.8,
+   -313.6,
+   334.5,
+   -315,
+   333.1,
+   -316.4,
+   331.8,
+   -317.8,
+   330.5,
+   -319.1
+  ]
+ },
+ {
+  "id": "earnslaw",
+  "name": "The lady of the lake",
+  "kind": "barrel",
+  "sort": "History",
+  "when": "1912",
+  "fact": "The old steamship on the lake came here in pieces, on a train.",
+  "story": "The Earnslaw was built in Dunedin, taken apart, and put on a goods train with a number on every plate. At the end of the lake she was put together again. That was in 1912. She still burns coal, and you can often see her smoke from up here.",
+  "source": "https://en.wikipedia.org/wiki/TSS_Earnslaw",
+  "x": -8,
+  "z": 146,
+  "yaw": -2.71,
+  "flat": [
+   -6.7,
+   148.7,
+   7.8,
+   454.1,
+   -0.042,
+   0.08
+  ],
+  "way": [
+   4.2,
+   172.1,
+   3.4,
+   170.3,
+   2.5,
+   168.6,
+   1.7,
+   166.9,
+   0.9,
+   165.1,
+   0.1,
+   163.4,
+   -0.7,
+   161.7,
+   -1.5,
+   159.9,
+   -2.3,
+   158.2,
+   -3.1,
+   156.4,
+   -3.9,
+   154.7
+  ]
+ }
+]

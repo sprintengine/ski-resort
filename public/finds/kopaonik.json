@@ -1,0 +1,85 @@
+[
+ {
+  "id": "silver",
+  "name": "The Silver Mountain",
+  "kind": "mine",
+  "sort": "History",
+  "when": "1300s",
+  "fact": "This was called the Silver Mountain, and its mines helped to pay for a kingdom.",
+  "story": "The Romans dug for ore here, and in the Middle Ages the mines of Kopaonik were the most important in Serbia. The name of the mountain is thought to come from “kopati”, which means to dig. Old holes and heaps of slag are still hidden in the woods.",
+  "source": "https://en.wikipedia.org/wiki/Kopaonik",
+  "x": -637,
+  "z": -2924,
+  "yaw": 2.37,
+  "flat": [
+   -639.1,
+   -2921.8,
+   8,
+   548.2,
+   -0.073,
+   -0.052
+  ],
+  "way": [
+   -654.8,
+   -2905.6,
+   -653.4,
+   -2907,
+   -652.1,
+   -2908.4,
+   -650.7,
+   -2909.8,
+   -649.3,
+   -2911.3,
+   -647.9,
+   -2912.7,
+   -646.6,
+   -2914.1,
+   -645.2,
+   -2915.5,
+   -643.8,
+   -2916.9
+  ]
+ },
+ {
+  "id": "pancic",
+  "name": "The man who read the plants",
+  "kind": "book",
+  "sort": "History",
+  "when": "1951",
+  "fact": "The highest peak here was given a new name to honour a doctor who loved flowers.",
+  "story": "Josif Pančić came to Kopaonik again and again from 1851, and wrote down every plant that he found. He also discovered a spruce that nobody had described before. In 1951 the summit was named after him.",
+  "source": "https://en.wikipedia.org/wiki/Kopaonik",
+  "x": -1173,
+  "z": 3002,
+  "yaw": 2.56,
+  "flat": [
+   -1174.6,
+   3004.5,
+   7.8,
+   781.6,
+   -0.049,
+   0.075
+  ]
+ },
+ {
+  "id": "chairs",
+  "name": "The Celestial Chairs",
+  "kind": "cross",
+  "sort": "History",
+  "when": "400s",
+  "fact": "At 1,800 m there are the walls of a church that is about 1,500 years old.",
+  "story": "The place is called Nebeske Stolice, the Celestial Chairs, after the cliffs beside it. Digging began in 1998 and brought a very early church to light, with a mosaic floor. People still come up on the day of Saint Procopius to light candles.",
+  "source": "https://www.panacomp.net/nebeske-stolice-celestial-chairs-site",
+  "x": -1043,
+  "z": 3049,
+  "yaw": 2.32,
+  "flat": [
+   -1045.2,
+   3051,
+   7.8,
+   775.3,
+   -0.064,
+   0.063
+  ]
+ }
+]

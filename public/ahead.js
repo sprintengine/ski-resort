@@ -20,7 +20,7 @@ export const GAME = ['main.js', 'world.js', 'frost.js', 'glaze.js', 'solids.js',
   'rides.js', 'machines.js', 'railway.js', 'tow.js', 'yards.js', 'nightshift.js', 'groomers.js', 'deeds.js', 'use.js',
   'courses.js', 'course.js', 'gates.js', 'race.js', 'stampede.js', 'field.js', 'rivals.js', 'banners.js', 'goals.js', 'goeson.js', 'ghost.js', 'feats.js', 'ledger.js', 'book.js', 'records.js',
   'journey.js', 'journal.js', 'album.js', 'challenges.js', 'subjects.js', 'errands.js', 'folk.js', 'guest.js',
-  'jobs.js', 'people.js', 'talk.js', 'explorer.js', 'black.js', 'easel.js', 'found.js', 'hidden.js', 'bars.js', 'floodlights.js',
+  'jobs.js', 'people.js', 'talk.js', 'explorer.js', 'black.js', 'easel.js', 'found.js', 'finds.js', 'towns.js', 'apron.js', 'tale.js', 'keepsakes.js', 'hidden.js', 'bars.js', 'floodlights.js',
   'teacher.js', 'primer.js', 'hamlet.js', 'ropes.js', 'boarding.js', 'break.js', 'homing.js', 'rails.js', 'rescue.js', 'marker.js', 'stone.js', 'foot.js', 'abseil.js', 'ropework.js', 'thrown.js', 'bank.js',
   'carriers.js', 'liftie.js', 'crevasse.js', 'landmarks.js', 'monuments.js', 'parks.js', 'parkland.js']
 

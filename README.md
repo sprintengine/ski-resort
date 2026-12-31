@@ -319,6 +319,9 @@ of game, and what you had completed before counts too. Runs without a name or a 
 **Map progress** in the menu says how much there is left, and can begin with a blank map again. All of it can be found with lifts,
 trains and skis. Some of them are at a landmark, and tell you a line about it. Every mountain has a map of its own, which stays in the browser, and so has every friend that you ski with.
 
+Every mountain also has discoveries: small things that stand on a patch of combed snow and tell a true story, a legend or a mystery of that place.
+Press E at one to read it, or read it again on the Discoveries page of the menu. Whoever skis into a real village gets to know its name.
+
 A mountain is at 100% when you have skied its runs, ridden its lifts, found its starting points and hidden spots, and seen 85% of the land round them.
 **The whole game** has a percentage as well, in which every mountain counts the same. It is on the home screen once you have skied somewhere, over the globe,
 and in **Map progress**, and the name of each mountain that you have been to says how far you are there. A new mountain in the game makes it go down a little.
@@ -720,6 +723,9 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
   ground gives the world a `lip(x, z)`: the firm edge for somebody who is in one, or else nothing.
 - The famous mountains, such as the Matterhorn, the Eiger, Mont Blanc, Black Tusk, the Grand Teton and Everest, have a finer map, `fine.bin`, for how they look from far away, wherever `fine` is in the settings of an area. `peak` in `public/fresco.js` draws it in place of the rings of the ground from 1 km on. The colours of the rock
   in it come from satellite pictures, see `tools/fine.js` and `tools/tint.py`. How fine it is depends on `peak` in `public/quality.js`.
+- `public/finds.js` puts the discoveries of a mountain among its hidden spots and its landmarks. They are in `public/finds/<area>.json`, and whoever
+  opens one of those files knows them before they have been found. `public/keepsakes.js` draws them, `public/apron.js` lays the combed snow round
+  them, `public/tale.js` shows a story, and `tools/finds.js` looks for a place for new ones. `public/towns.js` has the villages.
 - `public/landmarks.js` lists the landmarks of every mountain and says what is solid of them, and `public/monuments.js` draws them. A new
   one is a line in that list, with a `kind` that has a shape already or gets one there. What is said about it when it is found is in `FACTS` in
   `public/text.js`. Piz Gloria is in `public/machines.js`, because a cable car ends in it.

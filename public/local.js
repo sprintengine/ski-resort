@@ -14,13 +14,19 @@ async function extraOf({ id, extra }) {
   if (!r.ok) throw new Error(`${id}/extra.json ${r.status}`)
   return r.json()
 }
+// What there is to discover, see finds.js.
+async function findsOf(id) {
+  const r = await fetch(new URL(`finds/${id}.json`, import.meta.url))
+  if (!r.ok) throw new Error(`finds/${id}.json ${r.status}`)
+  return r.json()
+}
 let last = null
 export function local(id) {
   if (last?.id === id) return last.all
   // The test slope is no mountain, and has nothing of the kind.
-  if (!AREAS.some((a) => a.id === id)) return Promise.resolve({ course: {}, drops: [], extra: {} })
-  const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id))]).then(
-    ([course, { drops }, extra]) => ({ course, drops, extra }),
+  if (!AREAS.some((a) => a.id === id)) return Promise.resolve({ course: {}, drops: [], extra: {}, finds: [] })
+  const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id)), findsOf(id)]).then(
+    ([course, { drops }, extra, finds]) => ({ course, drops, extra, finds }),
   )
   last = { id, all }
   all.catch(() => last?.all === all && (last = null)) // whoever needs it tries again

@@ -6,7 +6,7 @@ const { max, min, random, sin } = Math
 const LASTS = { full: 5, half: 3.6 }, // seconds
   READ = 32, // letters below the name that are read in that time
   LETTER = 0.045, // and seconds for every other one
-  DRAWN = { full: 0.85, half: 0.55 }, // and how long the brush takes for it
+  DRAWN = { full: 0.85, half: 0.55, picture: 2.1 }, // and how long the brush takes for it, also when it paints more than a stroke
   AWAY = 0.7,
   PATIENCE = 15 // seconds that one waits for a good moment at the most
 const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -15,11 +15,11 @@ const make = (tag, className, ...inside) => {
   o.append(...inside)
   return o
 }
-const CREAM = [255, 243, 222]
+export const CREAM = [255, 243, 222]
 
 // One stroke of a flat brush over a canvas of `w` by `h`, as hairs that each have their own shade and begin and end where they like. It
 // swings up from the left and lies flat to the right, as an arm does. The answer draws it on to a part from 0 to 1.
-function brush(g, w, h, { colour, mid, tall, from = 0, to = 1, thin = 0 }) {
+export function brush(g, w, h, { colour, mid, tall, from = 0, to = 1, thin = 0 }) {
   const n = max(30, (tall * h) / 1.25) | 0,
     phase = random() * 9,
     seed = random() * 99,
@@ -89,7 +89,8 @@ function drops(g, w, h, colour, n) {
   g.globalAlpha = 1
 }
 
-// `show(moment)` puts one in the queue: { size: 'full' or 'half', over, name, under, colour }, with the colour as [r, g, b] up to 255. Call
+// `show(moment)` puts one in the queue: { size: 'full' or 'half', over, name, under, colour, small, picture }, with the colour as [r, g, b] up to 255. A
+// `picture(g, w, h)` paints something else than the stroke, see towns.js. Call
 // `step(dt, free, holds)` on every frame, where `free` says that nothing else has the player's attention, and `holds` that whatever waits
 // has to wait for as long as it takes.
 export function teller(parent = document.body) {
@@ -110,6 +111,8 @@ export function teller(parent = document.body) {
     const full = m.size !== 'half'
     now = { ...m, t: 0, size: full ? 'full' : 'half', away: false }
     el.className = now.size
+    el.classList.toggle('small', !!m.small) // what has been found stays in sight below it
+    el.classList.toggle('town', !!m.picture)
     el.hidden = false
     over.textContent = m.over
     name.textContent = m.name
@@ -122,12 +125,13 @@ export function teller(parent = document.body) {
     paper.width = w * dots
     paper.height = h * dots
     const g = paper.getContext('2d')
-    now.strokes = [
+    now.drawn = m.picture ? DRAWN.picture : DRAWN[now.size]
+    now.strokes = m.picture?.(g, paper.width, paper.height) || [
       // First a thin one in the colour of what it is, and then the cream one that leaves a little of it to be seen.
       [0, 0.75, brush(g, paper.width, paper.height, { colour: m.colour, mid: 0.555, tall: 0.7, from: 0.01, to: 0.99, thin: 0.3 })],
       [0.2, 1, brush(g, paper.width, paper.height, { colour: CREAM, mid: 0.475, tall: 0.66, from: 0.03, to: 0.975 })],
     ]
-    now.drops = () => drops(g, paper.width, paper.height, m.colour, full ? 16 : 7)
+    now.drops = m.picture ? null : () => drops(g, paper.width, paper.height, m.colour, full ? 16 : 7)
     if (calm?.matches) paint(1)
     heard(!full)
     el.offsetWidth // so that it fades in
@@ -135,7 +139,7 @@ export function teller(parent = document.body) {
   }
   const paint = (part) => {
     for (const [from, to, draw] of now.strokes) if (part > from) draw(min(1, (part - from) / (to - from)))
-    words.style.setProperty('--far', `${part * 130 - 15}%`)
+    words.style.setProperty('--far', `${min(1, part * (now.picture ? 2.2 : 1)) * 130 - 15}%`)
     if (part === 1 && now.drops) now.drops = void now.drops()
   }
   return {
@@ -158,10 +162,10 @@ export function teller(parent = document.body) {
         if (free || queue[0].waited > PATIENCE) begin(queue.shift())
         return
       }
-      const lasts = LASTS[now.size] + LETTER * max(0, (now.under?.length || 0) - READ),
+      const lasts = LASTS[now.size] + (now.picture ? 1.4 : 0) + LETTER * max(0, (now.under?.length || 0) - READ),
         was = now.t
       now.t += min(dt, 0.05)
-      const drawn = DRAWN[now.size]
+      const { drawn } = now
       if (was < drawn && !calm?.matches) paint(min(1, now.t / drawn))
       if (!now.away && now.t > lasts - AWAY) {
         now.away = true
