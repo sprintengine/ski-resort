@@ -10,6 +10,7 @@
 // A `wild` one has no lifts, trains or pistes. A helicopter takes you up, and the ways down have names but nobody grooms them.
 // Where satellites have `seen` which slopes are rock and which are snow, rock.bin says so, and it is not guessed from how steep they are.
 // Where there is a wall over the mountains, `walls` says that its line is in walls.json. Where there is a `sea`, everything below 0 m is under it.
+// The snow beside the runs is firm everywhere, except where an area with `data` has `powder`: a list of places as [x, z, radius] in metres.
 // `globe` is where it is on the earth, as its longitude and latitude. The first mountain is on no map, so it has an island in the Atlantic.
 // An `extra` one has a file of its own with what there is to find there, see local.js. The resorts after these come from resorts.js, which
 // a tool writes. Everything in this list is loaded for every mountain, so whatever only one of them needs belongs into local.js.
@@ -220,7 +221,7 @@ export const AREAS = [
     globe: [86.92, 27.99],
     wild: true,
     seen: true,
-    packed: 0.36, // the wind leaves about a foot of loose snow, and nobody wades in it
+    packed: 0.36, // the wind leaves about a foot of loose snow, so nobody on foot wades in it
     fine: [-3072, -6144, 10240, 10], // the square with a finer map for whoever looks from afar, see tools/fine.js
     fluted: [4350, -390, 560, 680], // where snow sticks to the steepest wall, see stone.js
     stops: [],
@@ -252,7 +253,7 @@ export const AREAS = [
     globe: [76.51, 35.88],
     wild: true,
     seen: true,
-    packed: 0.36, // the wind leaves about a foot of loose snow, and nobody wades in it
+    packed: 0.36, // the wind leaves about a foot of loose snow, so nobody on foot wades in it
     stops: [],
     model: { x: -6144, z: -7168, size: 14336, wide: 12288 },
     summit: 'k2',

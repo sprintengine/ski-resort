@@ -21,12 +21,13 @@ test('the ridge below the summit is a knife edge with a wall on one side only', 
   }
   assert.ok(about.cornices.length > 5)
 })
-test('the snow is a foot deep and no more', async () => {
-  const { deepAt, sunk } = await import('../public/ski.js')
+test('the snow is a foot deep and no more, on foot or on skis', async () => {
+  const { deepAt, sunk, wadeAt } = await import('../public/ski.js')
   for (const a of AREAS.filter((a) => a.packed)) {
     const world = { height: () => 0, piste: () => 0, packed: a.packed },
-      deep = deepAt(world, 0, 0)
-    assert.ok(sunk(deep, 0) > 0.1 && sunk(deep, 0, 0.75) <= 0.31, `${a.id}: ${sunk(deep, 0)}`)
+      all = [deepAt, wadeAt].map((f) => f(world, 0, 0))
+    for (const deep of all) assert.ok(sunk(deep, 0) > 0.1 && sunk(deep, 0, 0.75) <= 0.31, `${a.id}: ${sunk(deep, 0)}`)
+    assert.ok(all[0] < all[1], 'skis carry better than boots')
   }
 })
 test('the icefall is broken all over, but the way through it is free, and every tower can be drawn', async () => {

@@ -91,7 +91,7 @@ ski together, and sleeps when there are none. Anyone who has the address can joi
 
 The snow in the villages and round the lifts and the stations is trodden down or combed, and so are the gentle ways from one lift to the next, so
 it is as firm as a run. So is the track under a drag lift, where everybody's
-skis have worn grooves. Everywhere else beside the runs it is deep.
+skis have worn grooves. Everywhere else beside the runs it has settled: skis go in to the ankles there, and whoever walks sinks in deeper.
 
 The keys, the stick of a game pad and a thumb all steer in the same way: the way that you push is the way that you go on the screen, whichever way you or the
 hill face. Up is where the camera looks, and left is the left as you see it, even when that is up a bank. Pulling back brakes while you are moving. Once you
@@ -215,9 +215,12 @@ you carry, nor Tim.
 
 Turning moves only your skis, and the snow does the rest. Hold a key and you curve round until you go across the hill, or up the bank beside a road, but you need room, and more
 of it the faster you go. For a tight bend, brake for a moment while you turn, and the skis whip round. In a crouch you go faster and turn less. When you are slow, you lean forward and swing the tails round. Groomed
-runs are quick and quiet. Beside them the snow is deep. Stand still and you sink in to your thighs. As you pick up speed you come up and glide
+runs are quick and quiet. Beside them the snow is firm as well. You sink in to your ankles, glide on top as you pick up speed, and are only a little slower than on
+a run. There are cliffs out there, and deer.
+
+Powder is another snow, and it only lies where an area in `public/areas.js` has some, and on the test slope. Stand still in it and you sink in to your thighs. As you pick up speed you come up and glide
 on top, and every turn presses you down into the snow and throws you up out of it again, so swing from side to side and let it carry you. Hold the key for a
-rounder turn, which does not skid there. A jump goes highest on the way up. It is slower than a run, and the snow flies. There are cliffs out there, and deer.
+rounder turn, which does not skid there. A jump goes highest on the way up. It is slower than a run, and the snow flies.
 
 Whatever is painted as bare rock is rock: skis do not hold on it, and you fall. The railway is no place to ski either. You fall on the
 rails, a train knocks down whoever is in front of it, and where the track stands over the snow there is a wall under it. Cross it where a run or a road does:
