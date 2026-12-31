@@ -84,3 +84,25 @@ test('when two knock over the same one, both see what the server passed on', () 
   b.clash.anew()
   assert.equal(b.crowd[0].hit, null)
 })
+test('racers lean on each other shoulder to shoulder without a wobble, and only a real crash knocks both over', () => {
+  const race = (speed, x) => {
+    const leant = [],
+      knocks = [],
+      nudges = [],
+      o = { i: 4001, x, y: 0, z: 1, there: 1, p: { x, z: 1, vx: 0, vz: 10, yaw: 0, skid: 0, speed: 10, down: 0 }, leans: (...all) => leant.push(all), knock: (...all) => knocks.push(all) },
+      { me, falls, clash } = game({ nearby: [o], racing: () => true, away: () => true, nudge: (much) => nudges.push(much) })
+    me.v.z = speed
+    for (let i = 0; i < 30 && !falls.length; i++) {
+      me.p.z += speed / 60
+      o.z += 10 / 60
+      clash.step(1 / 60, 0)
+    }
+    return { leant: leant.length, knocks: knocks.length, falls: falls.length, nudges, shaken: o.shaken, v: me.v }
+  }
+  const soft = race(13, 0.3),
+    hard = race(19, 0)
+  assert.ok(soft.leant > 0 && !soft.falls && !soft.knocks && !soft.shaken)
+  assert.ok(soft.nudges.every((n) => n === 0) && soft.v.x < 0 && soft.v.z > 9, 'they slide apart and keep their speed')
+  assert.deepEqual([hard.falls, hard.knocks], [1, 1])
+  assert.equal(race(13, 0.9).leant, 0, 'nobody is touched from a metre away')
+})

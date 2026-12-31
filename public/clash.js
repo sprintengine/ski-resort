@@ -2,7 +2,7 @@
 // Whoever saw it first says so, and the other one falls as well, unless they are at peace or do not want any of this.
 import { AGAIN, fell, knock, stands, VERSION } from './crowd.js'
 import { FALLEN, OPEN, pageOf, QUEUE, RIDING, ELSEWHERE } from './flags.js'
-import { atMost, FALL, judge, meet, peace, queued, SOON, TALL } from './contact.js'
+import { atMost, FALL, judge, meet, peace, queued, RACE, SOON, TALL } from './contact.js'
 import { settings } from './settings.js'
 import { CLASH, fill } from './text.js'
 
@@ -88,9 +88,31 @@ export function clashes(game) {
     game.tumble(o, { x: dx, z: dz }, close)
     return true
   }
+  // Those in the race from the top to the bottom. They ski by the same rules as you, so both of you feel it.
+  function withRacers(dt, sec, a) {
+    for (const o of nearby) {
+      if (!o.leans || o.p.down || Math.abs(o.x - a.x) > 4 || Math.abs(o.z - a.z) > 4 || Math.abs(o.y - me.p.y) > TALL) continue
+      const hit = meet(a, { x: o.x, z: o.z, vx: o.p.vx, vz: o.p.vz }, dt, RACE.reach)
+      if (!hit) continue
+      const { n, close, deep } = hit
+      if (close > RACE.fall && settings.get('game.crash') !== 'off') {
+        fells(o, sec, hit.b[0], hit.b[1], close)
+        return over(hit, o.x, o.z, o.y, 'body')
+      }
+      const press = (close * RACE.press) / 2,
+        apart = Math.min(deep * RACE.apart[0], RACE.apart[1]) / 2
+      me.v.x -= n[0] * press
+      me.v.z -= n[1] * press
+      me.p.x -= n[0] * apart
+      me.p.z -= n[1] * apart
+      o.leans(n[0] * press, n[1] * press, n[0] * apart, n[1] * apart)
+      if (close > 1) tellBrush(o, 0)
+    }
+  }
   function withCrowd(dt, sec, a) {
     const wish = settings.get('game.crash')
     for (const o of nearby) {
+      if (o.leans) continue
       const dx = o.x - a.x,
         dz = o.z - a.z
       if (dx > 4 || dx < -4 || dz > 4 || dz < -4 || Math.abs(o.y - me.p.y) > TALL || !(o.there > 0.5)) continue
@@ -182,7 +204,8 @@ export function clashes(game) {
       news.step(t)
       if (!dt || !game.free()) return
       const a = { x: p.x - v.x * dt, z: p.z - v.z * dt, vx: v.x, vz: v.z }
-      withCrowd(dt, sec, a)
+      withRacers(dt, sec, a)
+      if (game.free()) withCrowd(dt, sec, a)
       if (game.free()) withFolk(dt, a)
       if (game.free()) withFriends(dt, a)
     },

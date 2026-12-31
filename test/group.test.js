@@ -142,6 +142,22 @@ test('a race from the top to the bottom is told to everybody, as long as it can 
   for (const no of [[now, now + 500, 0, 0], [now, now - 60, 0, 0], [now + 9000, now + 9001, 0, 0], [now, now, 1, 0], [now, now, 0, -1], [now, now, 2, 9e9], [now + 0.5, now, 0, 0], [now, 'soon', 0, 0]])
     assert.equal(race(...no), 0, no.join())
 })
+test('where the racers are is told to everybody, but not too often', () => {
+  const m = mountain(),
+    a = m.come('Ada'),
+    b = m.come('Ben'),
+    pack = (sec, ...all) => {
+      const n = b.count('e')
+      m.wait(sec)
+      a.at(0, 0)
+      a.say({ e: ['pack', ...all] })
+      return b.count('e') - n
+    }
+  assert.equal(pack(1, 12, 30.5, 'AAb-_9'), 1)
+  assert.deepEqual(b.last('e'), [a.id, 'pack', 12, 30.5, 'AAb-_9'])
+  assert.equal(pack(0.2, 12, 30.7, 'AAb-_9'), 0)
+  for (const no of [[12, 'soon', 'AAA'], [12, 30, ''], [12, 30, 'A'.repeat(241)], [12, 30, '<b>'], [12, 30, 7], [-1, 30, 'AAA']]) assert.equal(pack(1, ...no), 0, no.join())
+})
 test('nonsense goes nowhere, and does no harm', () => {
   const m = mountain(),
     a = m.come('Ada'),
