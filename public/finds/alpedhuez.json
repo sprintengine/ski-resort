@@ -128,7 +128,13 @@
   "town": "L'Alpe d'Huez",
   "x": -1062,
   "z": 2029,
-  "yaw": -0.14
+  "yaw": -0.14,
+  "host": {
+   "name": "Colette",
+   "x": -1058.5,
+   "z": 2028.3,
+   "yaw": -2.55
+  }
  },
  {
   "id": "town-allemond",
@@ -160,6 +166,12 @@
   "town": "Le Bourg-d'Oisans",
   "x": -4302,
   "z": 6093,
-  "yaw": -0.17
+  "yaw": -0.17,
+  "host": {
+   "name": "Firmin",
+   "x": -4298.4,
+   "z": 6092.4,
+   "yaw": -2.58
+  }
  }
 ]

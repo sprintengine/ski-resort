@@ -12,6 +12,7 @@ import { COUNTS, foundOn } from './finds.js'
 import { HIDDEN } from './hidden.js'
 import { explored, free as anywhere, keep, kept, percent, total } from './mode.js'
 import { sheet } from './sheet.js'
+import { hostsOf } from './hosts.js'
 import { towns, townPicture, visits } from './towns.js'
 import { BLACK, DISCOVERY, EXPLORE, fill, MENU } from './text.js'
 
@@ -139,13 +140,22 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
       if (e.kind === 'spot') stand.again(e.spot.id)
     }
     write()
+    if (events.some((e) => e.spot?.find)) made()
     if (!anywhere()) heard?.()
+  }
+  // What there is to be proud of when a discovery has been made. The map has been kept, so all mountains can be counted.
+  function made() {
+    const { n, of } = api.found
+    deed('first-discovery')
+    if (n === of) deed('all-discoveries')
+    if (AREAS.reduce((sum, a) => sum + (a.id === area.id ? n : COUNTS[a.id] ? foundOn(kept(a.id)) : 0), 0) >= 50) deed('fifty-discoveries')
   }
   // Somebody has skied into a village, and it is told in its own picture.
   function met(t) {
     map.towns.add(t.id)
     const n = villages.filter((v) => map.towns.has(v.id)).length,
       words = area.wild ? DISCOVERY.camp : DISCOVERY.town
+    if (n >= 10) deed('ten-villages')
     tell.show({
       ...{ size: 'full', over: words[0], name: t.name, colour: COLOURS.town, picture: (g, w, h) => townPicture(g, w, h, t) },
       under: [fill(words[villages.length > 1 ? 1 : 2], { n, of: villages.length }), mine.some((s) => s.town === t.name) && DISCOVERY.board].filter(Boolean).join('. '),
@@ -170,6 +180,8 @@ export function explorer({ area, scene, world, runs, places, about, planned, lif
     get map() {
       return map
     },
+    // Whoever lives in the villages.
+    hosts: hostsOf(area.id, mine, (id) => map.spots.has(id)),
     // The discoveries of this mountain, and how many have been made.
     finds: mine,
     get found() {

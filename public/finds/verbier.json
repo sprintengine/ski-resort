@@ -111,7 +111,13 @@
   "town": "Verbier",
   "x": -3114,
   "z": 1005,
-  "yaw": 2.44
+  "yaw": 2.44,
+  "host": {
+   "name": "Gaspard",
+   "x": -3117.4,
+   "z": 1003.7,
+   "yaw": 0.03
+  }
  },
  {
   "id": "town-iserables",

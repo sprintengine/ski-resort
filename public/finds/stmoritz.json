@@ -249,7 +249,13 @@
   "town": "St. Moritz",
   "x": 1553,
   "z": -2859,
-  "yaw": 0.96
+  "yaw": 0.96,
+  "host": {
+   "name": "Ladina",
+   "x": 1554,
+   "z": -2862.5,
+   "yaw": -1.45
+  }
  },
  {
   "id": "town-celerina",
@@ -265,7 +271,13 @@
   "town": "Celerina",
   "x": 3013,
   "z": -4479,
-  "yaw": -2.62
+  "yaw": -2.62,
+  "host": {
+   "name": "Gian",
+   "x": 3010.7,
+   "z": -4476.3,
+   "yaw": 1.25
+  }
  },
  {
   "id": "town-samedan",
@@ -281,7 +293,13 @@
   "town": "Samedan",
   "x": 4217,
   "z": -6818,
-  "yaw": -2.25
+  "yaw": -2.25,
+  "host": {
+   "name": "Seraina",
+   "x": 4215.8,
+   "z": -6814.6,
+   "yaw": 1.62
+  }
  },
  {
   "id": "town-sils",
@@ -297,7 +315,13 @@
   "town": "Sils im Engadin",
   "x": -4178,
   "z": 4892,
-  "yaw": 0.76
+  "yaw": 0.76,
+  "host": {
+   "name": "Flurin",
+   "x": -4176.4,
+   "z": 4888.8,
+   "yaw": -1.65
+  }
  },
  {
   "id": "town-silvaplana",
@@ -313,6 +337,12 @@
   "town": "Silvaplana",
   "x": -1734,
   "z": 1357,
-  "yaw": -0.6
+  "yaw": -0.6,
+  "host": {
+   "name": "Madlaina",
+   "x": -1730.5,
+   "z": 1357.9,
+   "yaw": -3.01
+  }
  }
 ]

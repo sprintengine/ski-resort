@@ -148,7 +148,13 @@
   "town": "Kranjska Gora",
   "x": 3000,
   "z": 2606,
-  "yaw": 2.94
+  "yaw": 2.94,
+  "host": {
+   "name": "Marija",
+   "x": 2996.4,
+   "z": 2606.5,
+   "yaw": 0.53
+  }
  },
  {
   "id": "town-ratece",
@@ -164,7 +170,13 @@
   "town": "Rateče",
   "x": -2201,
   "z": 1168,
-  "yaw": -2.98
+  "yaw": -2.98,
+  "host": {
+   "name": "Janez",
+   "x": -2197.5,
+   "z": 1168.6,
+   "yaw": -0.57
+  }
  },
  {
   "id": "town-arnoldstein",
@@ -180,6 +192,12 @@
   "town": "Arnoldstein",
   "x": -2791,
   "z": -4496,
-  "yaw": -0.68
+  "yaw": -0.68,
+  "host": {
+   "name": "Hildegard",
+   "x": -2787.6,
+   "z": -4494.8,
+   "yaw": -3.09
+  }
  }
 ]

@@ -198,7 +198,13 @@
   "town": "Encamp",
   "x": -6545,
   "z": 1333,
-  "yaw": -1.41
+  "yaw": -1.41,
+  "host": {
+   "name": "Carme",
+   "x": -6543.3,
+   "z": 1336.2,
+   "yaw": 2.46
+  }
  },
  {
   "id": "town-pas-de-la-casa",
@@ -214,7 +220,13 @@
   "town": "Pas de la Casa",
   "x": 5811,
   "z": 608,
-  "yaw": -2.82
+  "yaw": -2.82,
+  "host": {
+   "name": "Jordi",
+   "x": 5808.2,
+   "z": 610.2,
+   "yaw": 1.05
+  }
  },
  {
   "id": "town-meritxell",
@@ -230,7 +242,13 @@
   "town": "Meritxell",
   "x": -5933,
   "z": -602,
-  "yaw": -2.65
+  "yaw": -2.65,
+  "host": {
+   "name": "Neus",
+   "x": -5935.4,
+   "z": -599.3,
+   "yaw": 1.22
+  }
  },
  {
   "id": "town-canillo",
@@ -246,6 +264,12 @@
   "town": "Canillo",
   "x": -5329,
   "z": -2065,
-  "yaw": -2.1
+  "yaw": -2.1,
+  "host": {
+   "name": "Quim",
+   "x": -5323.4,
+   "z": -2066.6,
+   "yaw": -0.3
+  }
  }
 ]
