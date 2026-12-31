@@ -1,0 +1,41 @@
+[
+ {
+  "id": "coppi",
+  "name": "The first of the 21 bends",
+  "kind": "bike",
+  "sort": "Sport",
+  "when": "1952",
+  "fact": "In 1952 Fausto Coppi won the first Tour de France stage that ever ended on a mountain.",
+  "story": "The road up to Alpe d’Huez has 21 bends, and each has a number. When the Tour de France came here for the first time in 1952, no stage had ever finished at the top of a climb. Coppi left everybody behind and won the whole Tour. Today the bends carry the names of the winners.",
+  "source": "https://en.wikipedia.org/wiki/Alpe_d'Huez",
+  "x": -1245,
+  "z": 2017,
+  "yaw": 0
+ },
+ {
+  "id": "brandes",
+  "name": "The town of the silver miners",
+  "kind": "mine",
+  "sort": "History",
+  "when": "1200s",
+  "fact": "Eight hundred years ago a whole town of silver miners lived up here, winter and summer.",
+  "story": "Brandes had a castle, a church and houses at 1,800 m, higher than anybody else dared to live. Its people dug silver for the Dauphin, the lord of these mountains. By the 14th century it was empty. Its walls can still be seen beside the runway of Alpe d’Huez.",
+  "source": "https://en.wikipedia.org/wiki/Alpe_d'Huez",
+  "x": -299,
+  "z": 2570,
+  "yaw": -1.62
+ },
+ {
+  "id": "bobsleigh",
+  "name": "The bob run in the sun",
+  "kind": "sledge",
+  "sort": "Sport",
+  "when": "1968",
+  "fact": "The bob run of the 1968 Olympics faced the sun, so the races were held before dawn.",
+  "story": "The track was built in 1966 and was one of the steepest in the world. The sun melted its ice, so the crews of the Grenoble Olympics had to race in the early morning. It cost too much to look after and was closed in 1972, and pieces of the concrete are still on the hill.",
+  "source": "https://en.wikipedia.org/wiki/Alpe_d'Huez",
+  "x": -564,
+  "z": 1752,
+  "yaw": -0.32
+ }
+]

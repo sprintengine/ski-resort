@@ -1,0 +1,39 @@
+[
+ {
+  "id": "verdmont",
+  "name": "Verd Mont",
+  "kind": "barrel",
+  "sort": "Legend",
+  "when": "1763",
+  "fact": "A clergyman said that he gave Vermont its name on this summit. Few people believe him.",
+  "story": "Samuel Peters told how he stood up here in 1763, looked over the green forests and named the land “Verd Mont”. Most historians think that the name came from a letter that Thomas Young wrote in 1777. But there is a sign down by the road that tells his story all the same.",
+  "source": "https://www.hmdb.org/m.asp?m=78175",
+  "x": 1446,
+  "z": 3620,
+  "yaw": 1.07
+ },
+ {
+  "id": "longtrail",
+  "name": "The oldest long walk",
+  "kind": "boot",
+  "sort": "History",
+  "when": "1910",
+  "fact": "The path over this peak is older than the famous Appalachian Trail, which borrows it.",
+  "story": "The Long Trail runs the whole length of Vermont, from Massachusetts to Canada. It was begun in 1910, and is the oldest long-distance path in the United States. For about 100 miles it shares its way with the Appalachian Trail.",
+  "source": "https://en.wikipedia.org/wiki/Long_Trail",
+  "x": -1526,
+  "z": 2549,
+  "yaw": 0.62
+ },
+ {
+  "id": "coolidge",
+  "name": "The president by lamplight",
+  "kind": "lantern",
+  "sort": "History",
+  "when": "1923",
+  "fact": "In a farmhouse near here a man became President at 2:47 at night, by lamplight.",
+  "story": "Calvin Coolidge was visiting his father in Plymouth Notch when news came that President Harding had died. There was no electric light in the house. His father, who was a notary, read him the oath at 2:47 in the morning on 3 August 1923. Then, it is said, the new President went back to bed.",
+  "source": "https://en.wikipedia.org/wiki/First_inauguration_of_Calvin_Coolidge",
+  "at": "any"
+ }
+]

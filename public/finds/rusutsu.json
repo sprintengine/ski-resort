@@ -1,0 +1,29 @@
+[
+ {
+  "id": "redshoes",
+  "name": "The girl with the red shoes",
+  "kind": "shoes",
+  "tone": "c8261f",
+  "sort": "History",
+  "when": "1903",
+  "fact": "All Japan knows a sad song about a girl with red shoes. Her mother lived near here.",
+  "story": "The song says that a foreigner took her away on a ship. Her mother, a settler in this village, believed all her life that her daughter Kimi was happy in America. But Kimi had been too ill to travel, and died in Tokyo at the age of nine. Nobody told her mother. A statue here is looking for her. Not everybody is sure that the song is really about Kimi.",
+  "source": "https://en.wikipedia.org/wiki/Akai_Kutsu",
+  "x": 1137,
+  "z": -413,
+  "yaw": 2.83
+ },
+ {
+  "id": "newmountain",
+  "name": "The mountain in the wheat field",
+  "kind": "steam",
+  "sort": "Nature",
+  "when": "1944",
+  "fact": "A farmer’s field near here began to rise in 1943, and became a mountain.",
+  "story": "It grew for nearly two years, to about 400 m. There was a war, and the news was kept secret. But Masao Mimatsu, who ran the post office, drew the outline every day through his window. Later he bought the mountain to protect it. It is called Shōwa-shinzan, and it still smokes.",
+  "source": "https://en.wikipedia.org/wiki/Shōwa-shinzan",
+  "x": 1450,
+  "z": 2986,
+  "yaw": 1.28
+ }
+]

@@ -1,0 +1,82 @@
+[
+ {
+  "id": "k2name",
+  "name": "A name from a notebook",
+  "kind": "scope",
+  "sort": "History",
+  "when": "1856",
+  "fact": "K2 only means the second mountain on a surveyor’s list. No other name ever stuck.",
+  "story": "In 1856 Thomas Montgomerie drew the peaks that he saw from 200 km away, and wrote K1 and K2 beside them, with a K for Karakoram. K1 turned out to have a name, Masherbrum. K2 was so far from every village that nobody had a name for it, and so it kept its number.",
+  "source": "https://en.wikipedia.org/wiki/K2",
+  "at": [
+   -1529,
+   -2088
+  ]
+ },
+ {
+  "id": "belay",
+  "name": "One man, one rope",
+  "kind": "rope",
+  "sort": "History",
+  "when": "1953",
+  "fact": "In 1953 one man held five falling friends with a rope round an ice axe.",
+  "story": "A team from America was bringing a sick friend, Art Gilkey, down through a storm. One climber slipped and pulled the others off with him. Pete Schoening, at the top, had put his axe behind a rock and held them all. Climbers still call it “The Belay”, and many people are alive today because of it.",
+  "source": "https://en.wikipedia.org/wiki/K2",
+  "at": [
+   93,
+   -2336
+  ]
+ },
+ {
+  "id": "bivouac",
+  "name": "The night without a tent",
+  "kind": "boot",
+  "sort": "History",
+  "when": "1954",
+  "fact": "Two men carried the oxygen for the first ascent, and were left out in the cold all night.",
+  "story": "On 30 July 1954 Walter Bonatti and Amir Mahdi brought oxygen up to about 8,100 m, but the tent was not where it should have been. They lived through the night in a hole in the snow. Mahdi lost all of his toes. The other two reached the top the next day, and it took more than 50 years until the whole truth was told.",
+  "source": "https://en.wikipedia.org/wiki/K2",
+  "x": -742,
+  "z": -2883,
+  "yaw": 0.62
+ },
+ {
+  "id": "bargiel",
+  "name": "From the top on skis",
+  "kind": "skis",
+  "sort": "Sport",
+  "when": "2018",
+  "fact": "In 2018 Andrzej Bargiel was the first to ski K2 from the top to the bottom.",
+  "story": "Others had died trying. Andrzej Bargiel from Poland got to the top on 22 July 2018 without extra oxygen, put on his skis and came down all the way to base camp without taking them off.",
+  "source": "https://en.wikipedia.org/wiki/Andrzej_Bargiel",
+  "x": -1531,
+  "z": -969,
+  "yaw": -1.09
+ },
+ {
+  "id": "beast",
+  "name": "The wickedest man on K2",
+  "kind": "book",
+  "sort": "History",
+  "when": "1902",
+  "fact": "One of the first to try K2 was a poet who later called himself the Beast.",
+  "story": "Aleister Crowley, who became famous for magic and scandal, came here in 1902 with Oscar Eckenstein. He caught malaria on the glacier. They got to 6,525 m, and spent 68 days on the ice with only 8 clear ones. Nobody got any higher for years.",
+  "source": "https://en.wikipedia.org/wiki/K2",
+  "x": 1218,
+  "z": -3000,
+  "yaw": 1.77
+ },
+ {
+  "id": "higher",
+  "name": "The day K2 beat Everest",
+  "kind": "scope",
+  "sort": "History",
+  "when": "1987",
+  "fact": "For a short time in 1987, the world thought that this was the highest mountain.",
+  "story": "An American team measured K2 in 1986 with the help of a satellite, and it came out higher than Everest. It was in newspapers all over the world. An Italian team measured both again in 1987, and Everest won, by more than 200 m.",
+  "source": "https://en.wikipedia.org/wiki/K2",
+  "x": -1714,
+  "z": -3338,
+  "yaw": 3.12
+ }
+]

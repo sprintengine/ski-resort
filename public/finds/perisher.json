@@ -1,0 +1,40 @@
+[
+ {
+  "id": "name",
+  "name": "What a perisher!",
+  "kind": "sack",
+  "sort": "Legend",
+  "when": "1840s",
+  "fact": "A cattle farmer swore about the wind up here, and the name has stuck ever since.",
+  "story": "James Spencer was looking for lost cattle in the 1840s, when an icy wind blew into his face. “What a perisher!” he is supposed to have said. It may never have happened, but anybody who has stood here in July believes it.",
+  "source": "https://en.wikipedia.org/wiki/Perisher_Valley,_New_South_Wales",
+  "x": 275,
+  "z": -1709,
+  "yaw": 0.45
+ },
+ {
+  "id": "mothfeast",
+  "name": "The moth road",
+  "kind": "moth",
+  "sort": "History",
+  "fact": "People walked for weeks to these mountains every summer, for a feast of moths.",
+  "story": "Millions of bogong moths sleep through the summer in cracks between the rocks. Aboriginal people from many different lands met here to roast them, to trade and to celebrate. The last big gatherings were about 1865. The moths still come.",
+  "source": "https://en.wikipedia.org/wiki/Bogong_moth",
+  "x": 1540,
+  "z": -37,
+  "yaw": -0.42
+ },
+ {
+  "id": "jindabyne",
+  "name": "The town that moved uphill",
+  "kind": "belltower",
+  "sort": "History",
+  "when": "1967",
+  "fact": "The town of Jindabyne lies under the lake. The new one was built on the hill beside it.",
+  "story": "A dam for the Snowy Mountains power stations was finished in 1967, and the valley filled with water. People were moved to a new town in the 1960s. When the lake is low you can see what is left of the old church.",
+  "source": "https://en.wikipedia.org/wiki/Jindabyne",
+  "x": -1062,
+  "z": 1468,
+  "yaw": 3
+ }
+]

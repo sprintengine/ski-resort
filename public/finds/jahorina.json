@@ -1,0 +1,42 @@
+[
+ {
+  "id": "vucko",
+  "name": "The wolf who howled the name",
+  "kind": "animal",
+  "as": "wolf",
+  "sort": "Sport",
+  "when": "1984",
+  "fact": "A friendly wolf was the mascot of the 1984 Winter Olympics, and people still love him.",
+  "story": "The women’s ski races were held on this mountain, and Vučko the wolf was everywhere: on cups, caps and television, where he howled “Sarajevo!”. People who saw the Games as children still keep him on the shelf.",
+  "source": "https://en.wikipedia.org/wiki/1984_Winter_Olympics",
+  "x": 601,
+  "z": 134,
+  "yaw": 2.6
+ },
+ {
+  "id": "siege",
+  "name": "The mountain and the siege",
+  "kind": "candle",
+  "sort": "Wartime",
+  "when": "1992",
+  "fact": "Eight years after the Olympics there was war here, and the city below was cut off.",
+  "story": "From April 1992 Sarajevo was besieged for 1,425 days, longer than any other capital in modern times, and nearly 14,000 people died. The mountains of the Games became places of war. When it was over people came back here to ski.",
+  "source": "https://en.wikipedia.org/wiki/Siege_of_Sarajevo",
+  "x": 70,
+  "z": 364,
+  "yaw": -1.16
+ },
+ {
+  "id": "princip",
+  "name": "The shot at the bridge",
+  "kind": "stone",
+  "sort": "History",
+  "when": "1914",
+  "fact": "In the city below, one shot at a street corner began the First World War.",
+  "story": "On 28 June 1914 the car of Archduke Franz Ferdinand took a wrong turn by the Latin Bridge in Sarajevo and stopped, right in front of Gavrilo Princip, who was 19. He shot the Archduke and his wife Sophie. Six weeks later nearly all of Europe was at war.",
+  "source": "https://en.wikipedia.org/wiki/Latin_Bridge",
+  "x": -1166,
+  "z": 376,
+  "yaw": 2.63
+ }
+]

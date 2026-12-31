@@ -1,0 +1,55 @@
+[
+ {
+  "id": "sky-kingdom",
+  "name": "The kingdom in the sky",
+  "kind": "circlet",
+  "sort": "History",
+  "when": "1820s",
+  "fact": "No other country in the world has its lowest point as high up as this one.",
+  "story": "All of Lesotho lies above 1,000 m, and its lowest spot is at 1,400 m. In the 1820s King Moshoeshoe gathered people who were running from war and hunger, and kept them safe on a mountain with a flat top. That is how the Basotho became a nation.",
+  "source": "https://en.wikipedia.org/wiki/Lesotho",
+  "x": 16,
+  "z": 18,
+  "yaw": 0.53
+ },
+ {
+  "id": "diamond",
+  "name": "The highest diamonds on earth",
+  "kind": "gem",
+  "tone": "eaf6ff",
+  "sort": "History",
+  "when": "2018",
+  "fact": "One of the biggest diamonds ever found came out of the ground in these mountains.",
+  "story": "The mine of Letšeng, at 3,100 m, is the highest diamond mine in the world. In January 2018 a diamond of 910 carats was found there, which weighs 182 grams, about as much as an apple. It was sold for 40 million dollars. Another one from here is called the Lesotho Promise.",
+  "source": "https://en.wikipedia.org/wiki/Letseng_diamond_mine",
+  "x": -270,
+  "z": -317,
+  "yaw": 0.51
+ },
+ {
+  "id": "cave",
+  "name": "The king’s cave",
+  "kind": "hand",
+  "sort": "History",
+  "fact": "A king used to rest in a cave near here, below paintings that were already old.",
+  "story": "Liphofung is a great overhang of rock in the valleys below. The San, who hunted in these mountains long before anybody else, painted on its walls. Later King Moshoeshoe stopped there on his journeys. Tools from the Stone Age lie under its floor.",
+  "source": "https://en.wikipedia.org/wiki/Liphofung_Historical_Site",
+  "x": 205,
+  "z": 319,
+  "yaw": 1.24
+ },
+ {
+  "id": "blanket",
+  "name": "A blanket for a king",
+  "kind": "flag",
+  "tone": "c23a2e",
+  "sort": "History",
+  "when": "1800s",
+  "fact": "The warm blankets that people wear here began with a present to a king.",
+  "story": "A trader gave King Moshoeshoe a woollen blanket, and he liked it so much that his people gave up their cloaks of skins. The Basotho have worn blankets ever since, on horseback and at weddings. Every pattern has a name and a meaning, and one was kept for the king and his chiefs.",
+  "source": "https://en.wikipedia.org/wiki/Basotho_blanket",
+  "x": -181,
+  "z": -97,
+  "yaw": 0.56
+ }
+]

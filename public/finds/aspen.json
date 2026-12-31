@@ -1,0 +1,45 @@
+[
+ {
+  "id": "nugget",
+  "name": "The biggest silver nugget",
+  "kind": "gem",
+  "tone": "cfd3e2",
+  "sort": "History",
+  "when": "1894",
+  "fact": "A lump of silver as heavy as a car was found in the hill across town in 1894.",
+  "story": "It weighed 2,340 pounds, more than a tonne, and was too big for the way out of the Smuggler Mine. They broke it into three pieces, and the largest was still 1,840 pounds. The year before, silver had lost most of its price, and Aspen was on its way to being a ghost town.",
+  "source": "https://en.wikipedia.org/wiki/Smuggler_Mine",
+  "at": [
+   9624,
+   -1174
+  ]
+ },
+ {
+  "id": "freakpower",
+  "name": "The sheriff who never was",
+  "kind": "book",
+  "sort": "History",
+  "when": "1970",
+  "fact": "A writer nearly became sheriff here. He wanted to dig up the streets and plant grass.",
+  "story": "Hunter S. Thompson stood for sheriff of Aspen in 1970. He promised to turn the streets into paths, to stop tall buildings from hiding the mountains, and to rename the town Fat City, so that greedy people would stay away. He got 44% of the votes.",
+  "source": "https://en.wikipedia.org/wiki/Hunter_S._Thompson",
+  "at": [
+   8497,
+   -975
+  ]
+ },
+ {
+  "id": "utecity",
+  "name": "Ute City",
+  "kind": "tent",
+  "sort": "History",
+  "when": "1879",
+  "fact": "The town’s first name was Ute City. These mountains were the home of the Ute people.",
+  "story": "The Ute had come here to hunt for hundreds of years, and this land was theirs by a treaty. The silver seekers who crossed the pass in 1879 stayed all the same. They called their camp Ute City and then Aspen, after the trees. Two years later the Ute had been driven out of nearly all of Colorado.",
+  "source": "https://en.wikipedia.org/wiki/Aspen,_Colorado",
+  "at": [
+   8311,
+   -312
+  ]
+ }
+]

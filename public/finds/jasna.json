@@ -1,0 +1,41 @@
+[
+ {
+  "id": "janosik",
+  "name": "The outlaw’s last dance",
+  "kind": "chest",
+  "sort": "Legend",
+  "when": "1713",
+  "fact": "Jánošík robbed the rich and gave to the poor. He was put on trial in the town below.",
+  "story": "Juraj Jánošík was a real outlaw, tried in Liptovský Mikuláš in March 1713, when he was 25. In the songs and stories he became a Robin Hood. In Slovakia and Poland every child knows him.",
+  "source": "https://en.wikipedia.org/wiki/Juraj_Jánošík",
+  "x": 1366,
+  "z": 2026,
+  "yaw": 0.24
+ },
+ {
+  "id": "dragoncave",
+  "name": "The dragons in the ice",
+  "kind": "serpent",
+  "sort": "Legend",
+  "when": "1700s",
+  "fact": "Huge bones lay in the ice cave down this valley. People said they were a dragon’s.",
+  "story": "The cave was already written about in 1299. In the 18th century it was called the Dragon’s Ice Cave, because of its big bones and teeth. Much later scientists had a closer look: they had belonged to cave bears, which died out thousands of years ago.",
+  "source": "https://showcaves.com/english/sk/showcaves/DemanovskaLadova.html",
+  "x": 1108,
+  "z": -3256,
+  "yaw": -3.05
+ },
+ {
+  "id": "uprising",
+  "name": "The mountains of the uprising",
+  "kind": "candle",
+  "sort": "Wartime",
+  "when": "1944",
+  "fact": "In the autumn of 1944 people who had risen up against Hitler fled into these mountains.",
+  "story": "The Slovak National Uprising began in August 1944 and lasted two months. When it was beaten, thousands went up into the Low Tatras and fought on through the winter. Some of the hardest battles of the uprising were in this range.",
+  "source": "https://spectator.sme.sk/culture-and-lifestyle/c/low-tatras-beauty-and-blood",
+  "x": 1616,
+  "z": 2897,
+  "yaw": -0.38
+ }
+]

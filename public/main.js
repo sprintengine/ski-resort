@@ -70,7 +70,7 @@ import { throng } from './throng.js'
 import { settings } from './settings.js'
 import * as keys from './keys.js'
 import { thrower, thrown } from './thrown.js'
-import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, TOPPED } from './text.js'
+import { ACTIONS, ASTRAY, BREAK, BUTTONS, CLASH, DESKTOP, DISCOVERY, fill, HELICOPTER, HINTS, MAP, MENU, PHOTO as CAMERA, PLACES, RECORDS, TOPPED } from './text.js'
 import { mouse } from './mouse.js'
 import { menu } from './menu.js'
 import { counter, pacer, dotsFor } from './pace.js'
@@ -89,6 +89,7 @@ import { nightshift } from './nightshift.js'
 import { frame as frameAt } from './ropeway.js'
 import * as W from './ways.js'
 import * as deeds from './deeds.js'
+import { tale } from './tale.js'
 import { use } from './use.js'
 import { COURSES, enter as coursesOf, EVENTS, TRAPS } from './courses.js'
 import { clockOf } from './course.js'
@@ -121,6 +122,7 @@ import { nearestSlope, struggle } from './rescue.js'
 import { marker, markers } from './marker.js'
 import { BESIDE, wants } from './flight.js'
 import { local } from './local.js'
+import { enter as findsOf } from './finds.js'
 import { enter as hiddenOf } from './hidden.js'
 import { enter as landmarksOf } from './landmarks.js'
 import { enter as pagesFor } from './challenges.js'
@@ -137,9 +139,10 @@ const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 // Lets the page draw and listen between two pieces of work, once they have taken long enough to be noticed.
 loaded(0.12) // all of its files have come
 // What only this mountain needs. It has been on its way since somebody looked at the model, and goes on coming beside the ground.
-const brought = local(area().id).then(({ course, drops, extra }) => {
+const brought = local(area().id).then(({ course, drops, extra, finds }) => {
   coursesOf(area().id, course)
   for (const f of [herdsOf, hiddenOf, landmarksOf, pagesFor]) f(area().id, extra)
+  findsOf(area().id, finds)
   return { drops }
 })
 brought.catch(() => {}) // whoever waits for it hears of it
@@ -2253,7 +2256,7 @@ function strolling() {
 const inField = (e) => e.target.tagName === 'INPUT'
 addEventListener('keydown', (e) => {
   // The menu and the records listen for themselves, and say so when they have used a key.
-  if (!playing || pause.on || primer || glass.on || errands.on || board.holds || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
+  if (!playing || pause.on || primer || glass.on || errands.on || tale.on || board.holds || e.defaultPrevented || inField(e) || e.metaKey || e.ctrlKey) return
   const code = keys.code(e.code)
   if (!photo && bed?.key(code, e.repeat)) return
   if (photo) return photoKey(e, code)
@@ -2630,7 +2633,7 @@ let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
 let resting = false // during a break
-const waits = (starts = race.holds) => !!(map || bed?.open || pause.on || primer || glass.on || input.waits || board.holds || errands.on || fate || resting || starts)
+const waits = (starts = race.holds) => !!(map || bed?.open || pause.on || primer || glass.on || input.waits || board.holds || errands.on || tale.on || fate || resting || starts)
 const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
 settings.on(['camera.view', 'camera.calm'], () => document.body.classList.toggle('drone', droning()))
@@ -2766,6 +2769,29 @@ const journal = newJournal({
   places: (x, z) => nearest(spots, x, z, WIDE ? 600 : 60)?.name,
 })
 for (const s of journal.stamps()) if (s.has && s.lens) lens.lengthen(s.lens)
+// Beside a discovery the key E opens the book with its story, and a picture of the place is painted for it: from a little way in front of
+// it, without the skier.
+for (const o of trek.finds)
+  use.offer(o.id, {
+    ...{ x: o.x, z: o.z, r: 9, fast: 3, rank: 1, words: o.press || DISCOVERY.read, label: DISCOVERY.label },
+    act: () => tale.open(o, { ...trek.found, place: nearest(spots, o.x, o.z, 1e5)?.name || area().name, picture: portrait(o) }),
+  })
+function portrait({ x, z, yaw = 0 }) {
+  const [s, c] = [Math.sin(yaw), Math.cos(yaw)],
+    from = [x - s * 8.5 + c * 1.6, z - c * 8.5 - s * 1.6],
+    foot = world.height(x, z),
+    was = hero.visible
+  hero.visible = false
+  cam.position.set(from[0], Math.max(world.height(...from) + 1.5, foot + 1.2), from[1])
+  cam.lookAt(x, foot + 2.9, z)
+  cam.fov = 58
+  cam.updateProjectionMatrix()
+  cam.updateMatrixWorld()
+  draw(true)
+  const picture = new Promise((done) => (gl.getContext().isContextLost() ? done(null) : canvas.toBlob(done, 'image/jpeg', 0.92)))
+  hero.visible = was
+  return picture
+}
 const openBook = () =>
   layOver(async () => {
     const { sketchbook } = await import('./sketchbook.js')
@@ -4000,7 +4026,7 @@ function frame(now) {
     {
       ...{ x: body.x, z: body.z, riding: !!ride || !!rides?.riding || heli.on, fell: !!doll, snow: !(doll || ride || wait || rides?.on || waits(false) || leaving || (walks(me) && !area().wild)) },
       away: leaving,
-      talks: errands.on,
+      talks: errands.on || tale.on,
       races: race.on || race.told,
       ready: !(me.air || doll || dead || race.on || waits() || leaving || wait?.mode === 'off' || rides?.on?.mode === 'off' || $('#news').className),
     },

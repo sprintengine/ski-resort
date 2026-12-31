@@ -1,0 +1,41 @@
+[
+ {
+  "id": "kosciuszko",
+  "name": "The hero who never came",
+  "kind": "stones",
+  "sort": "History",
+  "when": "1840",
+  "fact": "The highest mountain of Australia is named after a man who never saw it.",
+  "story": "Paweł Strzelecki, a traveller from Poland, climbed up in 1840. The shape reminded him of a mound in Kraków that had been piled up for Tadeusz Kościuszko, a hero of freedom in Poland and America. For a time the names of two peaks here were mixed up, and nobody was sure which was the highest.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Kosciuszko",
+  "x": 18,
+  "z": -943,
+  "yaw": 2.14
+ },
+ {
+  "id": "loo",
+  "name": "The highest toilet in Australia",
+  "kind": "toilet",
+  "sort": "History",
+  "when": "2007",
+  "fact": "The highest public toilet of Australia is just below the top of its highest mountain.",
+  "story": "About 100,000 people walk up Mount Kosciuszko every summer, and there was nowhere to go. In 2007 a toilet was built at Rawson Pass, mostly under the ground, because of the wind and the snow. Until 1977 you could drive nearly to the summit.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Kosciuszko",
+  "x": 141,
+  "z": -988,
+  "yaw": 1.57
+ },
+ {
+  "id": "diver",
+  "name": "Sixty-five hours",
+  "kind": "candle",
+  "sort": "History",
+  "when": "1997",
+  "fact": "In 1997 a man was brought out alive after 65 hours under the ground. All Australia waited.",
+  "story": "Shortly before midnight on 30 July 1997 the hillside slid down onto two ski lodges in the village, and 18 people died. On the third day the rescuers heard a voice. Stuart Diver was a ski teacher and had lain in the cold and wet all that time. The village remembers them every year.",
+  "source": "https://en.wikipedia.org/wiki/1997_Thredbo_landslide",
+  "x": 1079,
+  "z": 293,
+  "yaw": 1.23
+ }
+]

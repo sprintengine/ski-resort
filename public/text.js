@@ -929,6 +929,16 @@ export const RECORDS = {
 }
 
 /* ---------- the map that fills in as you ski ---------- */
+// The discoveries, see finds.js: the line above the name when one is made, what the key E does beside it, and the book with its story.
+export const DISCOVERY = {
+  made: 'Discovery {n} of {of}',
+  read: 'read its story',
+  label: 'Read',
+  count: 'Discovery {n} of {of} here',
+  painted: 'Painted near {place}',
+  on: 'Ski on',
+  close: 'Close the book',
+}
 export const EXPLORE = {
   // Before the game starts.
   explored: '{percent}% explored',

@@ -1,0 +1,41 @@
+[
+ {
+  "id": "habeler",
+  "name": "Without a mask",
+  "kind": "bottles",
+  "sort": "Sport",
+  "when": "1978",
+  "fact": "A boy from Mayrhofen was one of the first two people on Everest without extra oxygen.",
+  "story": "Doctors said that nobody could live up there without a bottle of oxygen. Peter Habeler, who was born in Mayrhofen, and Reinhold Messner did it all the same on 8 May 1978. Habeler was so afraid of harm to his brain that he came down from the summit to the South Col in one hour.",
+  "source": "https://en.wikipedia.org/wiki/Peter_Habeler",
+  "x": 5110,
+  "z": 1186,
+  "yaw": -1.41
+ },
+ {
+  "id": "silent-night",
+  "name": "How Silent Night left the valley",
+  "kind": "bell",
+  "sort": "History",
+  "when": "1800s",
+  "fact": "Singing families from the Zillertal carried “Silent Night” out into the world.",
+  "story": "The carol was first sung near Salzburg in 1818. Glove sellers and singing families from this valley took it with them on their travels and sang it for kings, and in 1839 in New York. For years people thought that it was an old Tyrolean folk song.",
+  "source": "https://en.wikipedia.org/wiki/Silent_Night",
+  "x": 2619,
+  "z": -65,
+  "yaw": 0.32
+ },
+ {
+  "id": "exiles",
+  "name": "The valley that had to choose",
+  "kind": "cart",
+  "sort": "History",
+  "when": "1837",
+  "fact": "In 1837, 437 people had to give up their faith or leave this valley for ever.",
+  "story": "Many people in the Zillertal had quietly become Protestants, in a land where everybody had to be Catholic. In 1837 they had to choose, and 437 of them put what they had on carts and walked to Silesia, where the King of Prussia gave them land. Their Tyrolean houses can still be seen there, in what is now Poland.",
+  "source": "https://en.wikipedia.org/wiki/Zillertal",
+  "x": 5499,
+  "z": 2005,
+  "yaw": -2.79
+ }
+]

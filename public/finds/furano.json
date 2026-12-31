@@ -1,0 +1,41 @@
+[
+ {
+  "id": "navel",
+  "name": "The belly button of Hokkaido",
+  "kind": "mask",
+  "sort": "History",
+  "when": "1969",
+  "fact": "This is the very middle of the island, so every July people paint faces on their bellies.",
+  "story": "Furano lies in the centre of Hokkaido, and is proud of being its navel. At the Belly Button Festival thousands of people dance through the streets with a big painted face on their stomach and a huge hat over their head and arms. Anybody can join in.",
+  "source": "https://en.wikipedia.org/wiki/Furano,_Hokkaido",
+  "x": 1635,
+  "z": -999,
+  "yaw": 1.1
+ },
+ {
+  "id": "northcountry",
+  "name": "From the North Country",
+  "kind": "cabin",
+  "sort": "Film and books",
+  "when": "1981",
+  "fact": "A family built its own house from rubbish here, and all of Japan watched.",
+  "story": "From 1981 to 2002 the television story Kita no Kuni Kara told how a father comes back to Furano with two children from Tokyo, to a house without electricity. Its writer moved here himself. The houses from it, one of stone and one of old rubbish, still stand in the forest.",
+  "source": "https://en.wikipedia.org/wiki/Furano,_Hokkaido",
+  "x": 96,
+  "z": 1129,
+  "yaw": 0.67
+ },
+ {
+  "id": "lavender",
+  "name": "The calendar that saved a flower",
+  "kind": "roses",
+  "sort": "History",
+  "when": "1976",
+  "fact": "The purple fields below were nearly given up. A railway calendar saved them.",
+  "story": "Farmers here grew lavender for perfume, until cheap oils from abroad made it worthless. One field at Farm Tomita was still there when the Japanese railways used a photo of it in their calendar for 1976. People came from all over the country to see it, and they still do.",
+  "source": "https://www.farm-tomita.co.jp/en/history",
+  "x": -901,
+  "z": -524,
+  "yaw": 2.73
+ }
+]

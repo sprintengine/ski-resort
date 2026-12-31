@@ -1,0 +1,42 @@
+[
+ {
+  "id": "hy-brasil",
+  "name": "The island on no map",
+  "kind": "compass",
+  "sort": "Legend",
+  "when": "1325",
+  "fact": "For 500 years, maps showed an island in the Atlantic that nobody ever found.",
+  "story": "Mapmakers drew the island of Brasil west of Ireland from 1325 onwards. Sailors told of an island wrapped in mist that showed itself one day in seven years. It was still on some charts in the 1800s, and nobody has ever landed on it.",
+  "source": "https://en.wikipedia.org/wiki/Brasil_(mythical_island)",
+  "x": -150,
+  "z": 300,
+  "yaw": 0
+ },
+ {
+  "id": "vermilion",
+  "name": "The deadly red",
+  "kind": "gem",
+  "tone": "c8321f",
+  "sort": "History",
+  "when": "8000 BC",
+  "fact": "The red paint called vermilion was made from a poisonous stone.",
+  "story": "The Vermilion run is named after a red that painters made from cinnabar, an ore of mercury. People used it thousands of years ago, and the miners who dug it out were poisoned by it. Later it was made from mercury and sulphur, which was hardly safer.",
+  "source": "https://en.wikipedia.org/wiki/Vermilion",
+  "x": 200,
+  "z": 120,
+  "yaw": 0
+ },
+ {
+  "id": "ultramarine",
+  "name": "A blue worth more than gold",
+  "kind": "chest",
+  "sort": "History",
+  "when": "1400s",
+  "fact": "The best blue paint once cost more than gold, and came from one valley in Afghanistan.",
+  "story": "Ultramarine means “beyond the sea”. It was ground from lapis lazuli, which came from the mines of Badakhshan in Afghanistan. Painters kept it for the most important things in a picture, such as the robes of Mary. In 1826 a cheap way to make it was found in France.",
+  "source": "https://en.wikipedia.org/wiki/Ultramarine",
+  "x": 350,
+  "z": 700,
+  "yaw": 0
+ }
+]

@@ -1,0 +1,43 @@
+[
+ {
+  "id": "cement",
+  "name": "The lost cement mine",
+  "kind": "gem",
+  "tone": "e8b23a",
+  "sort": "Mystery",
+  "when": "1857",
+  "fact": "Somewhere near here is a red rock full of gold. Nobody has found it twice.",
+  "story": "In the 1850s two travellers came across a reddish rock like cement, with gold all through it, and could never find it again. Hundreds of people looked for it. Mark Twain joined in for a while and wrote about it. They found some gold in the end, but not the red rock, and enough to start a town.",
+  "source": "https://en.wikipedia.org/wiki/Mammoth_Lakes,_California",
+  "x": 913,
+  "z": -98,
+  "yaw": 2.24
+ },
+ {
+  "id": "fossett",
+  "name": "The last flight",
+  "kind": "propeller",
+  "sort": "Mystery",
+  "when": "2007",
+  "fact": "A man who had flown round the world alone vanished near here on a clear morning.",
+  "story": "Steve Fossett was the first to fly round the world alone in a balloon. On 3 September 2007 he took off for a short flight and did not come back. The biggest search in years found nothing. A year later a hiker found some papers on the ground, and then the plane was found, in the mountains west of here.",
+  "source": "https://en.wikipedia.org/wiki/Steve_Fossett",
+  "x": -2889,
+  "z": -645,
+  "yaw": 0.63
+ },
+ {
+  "id": "breathing",
+  "name": "The breath of the mountain",
+  "kind": "pinetree",
+  "tone": "8a7f86",
+  "sort": "Nature",
+  "when": "1990",
+  "fact": "The mountain breathes out a gas that you cannot see. It has killed a whole forest.",
+  "story": "After some small earthquakes in 1989 the trees by Horseshoe Lake began to die. Carbon dioxide from deep below comes up through the ground there and chokes their roots. About 170 acres of forest are dead. Mammoth is a volcano, and it is only asleep.",
+  "source": "https://en.wikipedia.org/wiki/Mammoth_Mountain",
+  "x": 386,
+  "z": 1521,
+  "yaw": 1.91
+ }
+]

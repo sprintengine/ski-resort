@@ -1,0 +1,41 @@
+[
+ {
+  "id": "king-boris",
+  "name": "King for ten days",
+  "kind": "circlet",
+  "sort": "History",
+  "when": "1934",
+  "fact": "In July 1934 a stranger said that he was King of Andorra. It lasted about ten days.",
+  "story": "Boris Skossyreff came with a monocle, a grand English friend and a new constitution. He promised Andorra casinos and freedom, and declared war on the Bishop of Urgell. Four Spanish policemen came to arrest him, and that was the end of King Boris I.",
+  "source": "https://en.wikipedia.org/wiki/Boris_Skossyreff",
+  "x": 5728,
+  "z": 953,
+  "yaw": 2.59
+ },
+ {
+  "id": "airmen",
+  "name": "The smugglers’ path to freedom",
+  "kind": "lantern",
+  "sort": "Wartime",
+  "when": "1943",
+  "fact": "Smugglers led hundreds of people over these mountains at night, away from the war.",
+  "story": "Andorra stayed out of the Second World War, but it lay between France and Spain. The men who had always carried tobacco over the passes now guided airmen who had been shot down, and families who were in danger. Many crossed in sandals and in snow. Not all of them got through.",
+  "source": "https://en.wikipedia.org/wiki/History_of_Andorra",
+  "x": 3196,
+  "z": 1710,
+  "yaw": -1.95
+ },
+ {
+  "id": "charlemagne",
+  "name": "A gift from an emperor",
+  "kind": "circlet",
+  "sort": "Legend",
+  "when": "805",
+  "fact": "Andorrans say that Charlemagne gave them their country, for helping him in a battle.",
+  "story": "The story goes that people from these valleys showed the emperor the way when he fought the Moors, and that he let them live by their own laws. The song that is Andorra’s anthem still begins with “the great Charlemagne, my father”. No proof has been found, but the country is still here.",
+  "source": "https://en.wikipedia.org/wiki/History_of_Andorra",
+  "x": -219,
+  "z": -1765,
+  "yaw": -2.66
+ }
+]

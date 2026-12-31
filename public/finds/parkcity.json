@@ -1,0 +1,38 @@
+[
+ {
+  "id": "subway",
+  "name": "The ski lift inside the mountain",
+  "kind": "cart",
+  "sort": "History",
+  "when": "1964",
+  "fact": "You could once ride up this mountain on the inside, with a mine train.",
+  "story": "In 1964 the Skier Subway took people three miles into an old silver mine in little cars. Then a lift for miners pulled them up a shaft, more than 1,700 feet, and they stepped out into the snow with their skis. It was cold, dark and wet, and lasted only four winters.",
+  "source": "https://townlift.com/2025/09/park-city-nonprofit-works-to-preserve-site-of-americas-only-underground-ski-lift",
+  "at": "any"
+ },
+ {
+  "id": "ontario",
+  "name": "The hole that paid for newspapers",
+  "kind": "gem",
+  "tone": "cfd3e2",
+  "sort": "History",
+  "when": "1870s",
+  "fact": "One of America’s great fortunes began with silver from these hills.",
+  "story": "George Hearst bought the Ontario mine in the 1870s, and it made him very rich. His son William Randolph Hearst built an empire of newspapers, and a castle in California. The town burned down in 1898 and was built again.",
+  "source": "https://en.wikipedia.org/wiki/Park_City,_Utah",
+  "at": "any"
+ },
+ {
+  "id": "dalywest",
+  "name": "The night at the Daly West",
+  "kind": "lantern",
+  "sort": "History",
+  "when": "1902",
+  "fact": "In July 1902, 34 miners died in one night in the Daly West mine.",
+  "story": "Powder that was stored underground blew up, and the gas spread through the mine. Nearly every family in the town knew somebody who had died. Many of them are buried in the graveyards of Park City.",
+  "source": "https://en.wikipedia.org/wiki/Park_City,_Utah",
+  "x": -3982,
+  "z": 5310,
+  "yaw": -1.88
+ }
+]

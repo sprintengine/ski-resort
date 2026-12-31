@@ -1,0 +1,40 @@
+[
+ {
+  "id": "baikushev",
+  "name": "The oldest tree in Bulgaria",
+  "kind": "pinetree",
+  "sort": "Nature",
+  "when": "700",
+  "fact": "This pine is about 1,300 years old. It is as old as Bulgaria itself.",
+  "story": "Baikushev’s pine was a seedling when the first Bulgarian state was founded, in the 7th century. It is a Bosnian pine, 24 m high, and it is named after the forester who found it in 1897. Empires have come and gone while it stood here in the snow.",
+  "source": "https://en.wikipedia.org/wiki/Baikushev's_pine",
+  "x": -641,
+  "z": 3139,
+  "yaw": 2.91
+ },
+ {
+  "id": "storms",
+  "name": "The peak of storms",
+  "kind": "bolt",
+  "sort": "Legend",
+  "fact": "Its old names mean “peak of storms” and “the one that brings lightning”.",
+  "story": "Until 1942 the highest summit of the Pirin was called Eltepe, the peak of storms. Others called it the bringer of lightning. Many people believe that the Pirin itself is named after Perun, the old Slavic god of thunder, who sat up here and threw his bolts.",
+  "source": "https://en.wikipedia.org/wiki/Vihren",
+  "x": -648,
+  "z": 3275,
+  "yaw": -2.76
+ },
+ {
+  "id": "paisius",
+  "name": "The book that woke a country",
+  "kind": "book",
+  "sort": "History",
+  "when": "1762",
+  "fact": "A monk from this small town wrote the book that reminded the Bulgarians who they were.",
+  "story": "Bulgaria had been part of the Ottoman Empire for more than 350 years when Paisius of Hilendar, who is said to come from Bansko, finished his history of the Bulgarians in 1762. People copied it by hand and passed it on in secret. “Why are you ashamed to call yourself a Bulgarian?” he asked.",
+  "source": "https://en.wikipedia.org/wiki/Paisius_of_Hilendar",
+  "x": 1483,
+  "z": -2116,
+  "yaw": 2.92
+ }
+]

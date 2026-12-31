@@ -1,0 +1,51 @@
+[
+ {
+  "id": "dovbush",
+  "name": "The Robin Hood of the Carpathians",
+  "kind": "chest",
+  "sort": "Legend",
+  "when": "1740s",
+  "fact": "Oleksa Dovbush robbed the rich in these forests. They say that his gold is still here.",
+  "story": "Dovbush and his outlaws lived in the Carpathians from 1738 until he was shot in 1745. Songs tell how he took from the lords and gave to the poor. In the stories no ordinary bullet could hurt him, and his treasure is hidden behind a rock that nobody can find again.",
+  "source": "https://en.wikipedia.org/wiki/Oleksa_Dovbush",
+  "x": 1044,
+  "z": 184,
+  "yaw": -1.02
+ },
+ {
+  "id": "horn",
+  "name": "The horn of the shepherds",
+  "kind": "horn",
+  "sort": "History",
+  "fact": "The long horn of the Hutsuls can be heard from one mountain to the next.",
+  "story": "Shepherds blew the trembita to guide their flocks, and it told the villages of weddings and deaths. The best ones are said to be made from a tree that was struck by lightning. The longest that is known measures more than 8 m.",
+  "source": "https://en.wikipedia.org/wiki/Trembita",
+  "x": -1567,
+  "z": -976,
+  "yaw": 3.09
+ },
+ {
+  "id": "chuhaister",
+  "name": "The dancer in the forest",
+  "kind": "giant",
+  "sort": "Legend",
+  "fact": "If a tall furry man asks you to dance here, say yes. It brings good luck.",
+  "story": "The Chuhaister lives in the forests of the Carpathians. He is as tall as a tree and covered with hair, and he keeps bad spirits away from people who are out walking. Whoever meets him and dares to dance with him goes home with good fortune.",
+  "source": "https://bukovel.com/en/blog/legendi-ta-mifologiia-karpat-magiia-shcho-zhive-sered-gir",
+  "x": 1797,
+  "z": -1144,
+  "yaw": -1.92
+ },
+ {
+  "id": "molfar",
+  "name": "The weather makers",
+  "kind": "bolt",
+  "sort": "Legend",
+  "fact": "A molfar could send a storm away, so people were polite to him.",
+  "story": "The molfars were the magicians and healers of these mountains. They knew every herb, and people came to them when they were ill or in love. They were said to be able to call the rain and to stop the hail. There is also a lake on the high ridge where a stone thrown in anger brings a storm.",
+  "source": "https://bukovel.com/en/blog/legendi-ta-mifologiia-karpat-magiia-shcho-zhive-sered-gir",
+  "x": 655,
+  "z": 2207,
+  "yaw": 2.21
+ }
+]

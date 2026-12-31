@@ -1,0 +1,41 @@
+[
+ {
+  "id": "findelkind",
+  "name": "The shepherd who saved travellers",
+  "kind": "lantern",
+  "sort": "History",
+  "when": "1386",
+  "fact": "A shepherd built a refuge here in 1386, because so many people froze on the pass.",
+  "story": "Heinrich Findelkind had seen travellers who had died on the Arlberg. He begged for money, built a shelter in St. Christoph, and is said to have gone out with a lantern on winter nights to look for the lost. A brotherhood with the name of Saint Christopher still helps families in need today.",
+  "source": "https://de.wikipedia.org/wiki/Bruderschaft_St._Christoph",
+  "x": 717,
+  "z": 1459,
+  "yaw": -0.97
+ },
+ {
+  "id": "white-ecstasy",
+  "name": "The White Ecstasy",
+  "kind": "camera",
+  "sort": "Film and books",
+  "when": "1931",
+  "fact": "One of the first great ski films was shot here in the winter of 1930 to 1931.",
+  "story": "Arnold Fanck filmed The White Ecstasy on the Arlberg. The ski teacher Hannes Schneider, from Stuben, leads a wild chase over the snow in it, with dozens of skiers behind him. His way of skiing spread round the world, and in 1930 he taught it in Japan.",
+  "source": "https://en.wikipedia.org/wiki/Hannes_Schneider",
+  "x": 605,
+  "z": -1697,
+  "yaw": 1.42
+ },
+ {
+  "id": "arrest",
+  "name": "The teacher who said no",
+  "kind": "skis",
+  "sort": "Wartime",
+  "when": "1938",
+  "fact": "Hannes Schneider spoke out against the Nazis, and was put in prison for it.",
+  "story": "When Germany took over Austria in March 1938, Schneider lost his ski school in St. Anton and was arrested. An American banker with a ski hill in New Hampshire worked for his release. He got there in 1939, and people had made an arch of ski poles for him to walk through.",
+  "source": "https://en.wikipedia.org/wiki/Hannes_Schneider",
+  "x": 4484,
+  "z": 1124,
+  "yaw": 0
+ }
+]

@@ -1,0 +1,40 @@
+[
+ {
+  "id": "rockart",
+  "name": "The drawings in the grass",
+  "kind": "hand",
+  "sort": "History",
+  "when": "2000 BC",
+  "fact": "Shepherds of the Bronze Age left more than 1,000 drawings on the rocks up here.",
+  "story": "Every summer people brought their animals up to this high meadow, as they still do. On flat rocks they carved weapons, animals and people. There are about 250 places with drawings, and many of them are under the snow right now.",
+  "source": "https://en.wikipedia.org/wiki/Oukaïmeden",
+  "x": 608,
+  "z": -296,
+  "yaw": 3.08
+ },
+ {
+  "id": "comet",
+  "name": "The planet hunters",
+  "kind": "scope",
+  "sort": "History",
+  "when": "2016",
+  "fact": "A telescope beside this ski area looks for new worlds.",
+  "story": "The observatory of Oukaïmeden looks out from 2,750 m. One of its telescopes, TRAPPIST-North, watches for planets that pass in front of other stars. It has a twin in Chile. The two are named after beer, more or less: the people who built them are from Belgium.",
+  "source": "https://en.wikipedia.org/wiki/Oukaïmeden_Observatory",
+  "x": -357,
+  "z": -1081,
+  "yaw": 1.8
+ },
+ {
+  "id": "atlas",
+  "name": "The giant who held the sky",
+  "kind": "statue",
+  "sort": "Legend",
+  "fact": "These mountains are a giant, they say, who held up the sky until he turned to stone.",
+  "story": "Atlas had fought against the gods, and had to carry the sky for ever. When the hero Perseus came by with the head of Medusa, one look at it turned Atlas to stone. His head became the summit and his shoulders the ridges. It was always the sky that he carried, by the way, and never the earth.",
+  "source": "https://en.wikipedia.org/wiki/Atlas_(mythology)",
+  "x": -407,
+  "z": 712,
+  "yaw": -1.77
+ }
+]

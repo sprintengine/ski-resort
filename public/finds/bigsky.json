@@ -1,0 +1,41 @@
+[
+ {
+  "id": "huntley",
+  "name": "Good night, Chet",
+  "kind": "mic",
+  "sort": "History",
+  "when": "1973",
+  "fact": "America’s most famous newsreader dreamed up this resort, and died before it opened.",
+  "story": "Every evening Chet Huntley read the news to millions, and ended with “Good night, David”, and then he came home to Montana and planned Big Sky. The lifts began to run in December 1973. He died in March 1974, three days before the big opening party.",
+  "source": "https://en.wikipedia.org/wiki/Chet_Huntley",
+  "x": 1052,
+  "z": -2293,
+  "yaw": 0.83
+ },
+ {
+  "id": "crail",
+  "name": "The homesteaders",
+  "kind": "cabin",
+  "sort": "History",
+  "when": "1902",
+  "fact": "One family bred its own kind of wheat here, for a summer that was almost too short.",
+  "story": "Frank Crail saw this meadow while he was looking for elk, and bought it bit by bit from 1902 on. His family lived here with cattle and sheep until 1950, and grew a wheat of their own that ripened high in the mountains. Their log cabins still stand between the golf course and the forest.",
+  "source": "https://en.wikipedia.org/wiki/Big_Sky,_Montana",
+  "x": 4463,
+  "z": -1143,
+  "yaw": 1.66
+ },
+ {
+  "id": "river",
+  "name": "The river in the film",
+  "kind": "camera",
+  "sort": "Film and books",
+  "when": "1991",
+  "fact": "The river below is the one from A River Runs Through It.",
+  "story": "Robert Redford filmed on the Gallatin in 1991, with Brad Pitt as a young man who fished better than anybody and lived too fast. When it came out the next year thousands of people suddenly wanted to learn to fish with a fly.",
+  "source": "https://en.wikipedia.org/wiki/A_River_Runs_Through_It_(film)",
+  "x": -3158,
+  "z": 2677,
+  "yaw": 2.69
+ }
+]

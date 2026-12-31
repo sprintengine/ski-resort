@@ -1,0 +1,28 @@
+[
+ {
+  "id": "kiewa",
+  "name": "The dam builders’ hut",
+  "kind": "cabin",
+  "sort": "History",
+  "when": "1948",
+  "fact": "This resort was started by people who were building a power station, and wanted to ski.",
+  "story": "Hundreds of workers lived in the mountains to build the dams and tunnels of the Kiewa scheme. In 1948 some of them put up a hut of their own here. The first rope tow came in 1951, and in 1957 they had the first chairlift in Australia.",
+  "source": "https://en.wikipedia.org/wiki/Falls_Creek,_Victoria",
+  "x": 367,
+  "z": -445,
+  "yaw": -2.54
+ },
+ {
+  "id": "moths",
+  "name": "The feast of the moths",
+  "kind": "moth",
+  "sort": "History",
+  "when": "2,000 years ago",
+  "fact": "Every summer, many peoples met in these mountains to feast on moths.",
+  "story": "Bogong moths fly up to 1,000 km to sleep through the summer in the cool cracks of the rocks. For thousands of years Aboriginal people climbed up to them and roasted them. They taste of nuts and are very fat. Friends met, marriages were arranged and quarrels were settled. A stone with traces of moths on it is about 2,000 years old.",
+  "source": "https://en.wikipedia.org/wiki/Bogong_moth",
+  "x": 948,
+  "z": 1004,
+  "yaw": 0.22
+ }
+]

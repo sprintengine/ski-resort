@@ -1,0 +1,41 @@
+[
+ {
+  "id": "craigs-hut",
+  "name": "The hut that was never lived in",
+  "kind": "cabin",
+  "sort": "Film and books",
+  "when": "1982",
+  "fact": "The most famous hut of the Australian mountains was built for a film.",
+  "story": "Craig’s Hut stands on the next mountain, Mount Stirling. It was built as the home of a family in The Man from Snowy River, which came out in 1982, and nobody ever lived in it. A bushfire burned it down in December 2006, and people missed it so much that it was built again.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Stirling",
+  "x": 1431,
+  "z": -799,
+  "yaw": -0.9
+ },
+ {
+  "id": "seven",
+  "name": "The seven of 1924",
+  "kind": "skis",
+  "sort": "Sport",
+  "when": "1924",
+  "fact": "Seven friends walked up here on 6 July 1924, and skied Mount Buller for the first time.",
+  "story": "They belonged to the new Ski Club of Victoria and had carried everything up through the forest themselves. A hundred years later to the day, a hundred torches were carried down a street in the middle of Melbourne to remember them.",
+  "source": "https://www.mtbuller.com.au/winter/100-years-of-skiing-on-mt-buller",
+  "x": -1160,
+  "z": -386,
+  "yaw": 0.18
+ },
+ {
+  "id": "kelly",
+  "name": "The Kelly gang",
+  "kind": "helmet",
+  "sort": "History",
+  "when": "1878",
+  "fact": "The most famous outlaw of Australia hid in the hills on the other side of the town below.",
+  "story": "In October 1878 police rode out of Mansfield to look for Ned Kelly. At Stringybark Creek he and his gang killed three of them, who lie in the town’s cemetery. Two years later he made himself armour out of iron ploughs. Some call him a hero and some a murderer.",
+  "source": "https://en.wikipedia.org/wiki/Mansfield,_Victoria",
+  "x": 700,
+  "z": -867,
+  "yaw": -3
+ }
+]

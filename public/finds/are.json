@@ -1,0 +1,41 @@
+[
+ {
+  "id": "death-march",
+  "name": "The army that froze",
+  "kind": "helmet",
+  "sort": "Wartime",
+  "when": "1719",
+  "fact": "In January 1719 a whole army tried to walk home over these mountains. About 3,000 froze.",
+  "story": "King Charles XII of Sweden was dead and the war in Norway was over, so General Armfeldt’s soldiers set off for home through the mountains west of here. A storm caught them on the first evening. They burned their rifles and sledges to keep warm. About 3,000 died up there, and 700 more on the way to Duved, just down the valley.",
+  "source": "https://en.wikipedia.org/wiki/Carolean_Death_March",
+  "x": 1273,
+  "z": 1042,
+  "yaw": -0.51
+ },
+ {
+  "id": "pilgrims",
+  "name": "The pilgrims’ road",
+  "kind": "cross",
+  "sort": "History",
+  "when": "1100s",
+  "fact": "For centuries pilgrims walked past here on their way to the grave of a Viking king.",
+  "story": "Olaf was a Viking who became King of Norway and then a saint. People came from far away to his grave in Trondheim, and the road went through Åre. The old stone church in the village was built for them in the 12th century, and a wooden Olaf stands in it, who wears a soldier’s hat.",
+  "source": "https://en.wikipedia.org/wiki/Åre",
+  "x": 1433,
+  "z": 947,
+  "yaw": -1.21
+ },
+ {
+  "id": "copper",
+  "name": "The copper mountain",
+  "kind": "mine",
+  "sort": "History",
+  "when": "1744",
+  "fact": "Under this side of the mountain are old copper mines, where people worked by torchlight.",
+  "story": "The mines of Fröå were busy in the 18th and 19th centuries. Horses and carts brought the ore down through the forest. The mines closed for good after the First World War, and when the railway came the village found something better to live on: visitors with skis.",
+  "source": "https://en.wikipedia.org/wiki/Åre",
+  "x": 3615,
+  "z": 513,
+  "yaw": 1.43
+ }
+]

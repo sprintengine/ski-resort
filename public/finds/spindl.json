@@ -1,0 +1,25 @@
+[
+ {
+  "id": "krakonos",
+  "name": "The lord of the mountains",
+  "kind": "beard",
+  "sort": "Legend",
+  "fact": "Krakonoš rules the weather here. Be polite to him, and never call him the turnip counter.",
+  "story": "He helps the poor and plays tricks on the greedy, and he can bring fog in a minute. In a German story he had carried off a princess, and she asked him to count the turnips in the field, and ran away while he did. Germans call him Rübezahl, the turnip counter, and he cannot stand it.",
+  "source": "https://en.wikipedia.org/wiki/Rübezahl",
+  "at": "any"
+ },
+ {
+  "id": "friends",
+  "name": "Hanč and Vrbata",
+  "kind": "skis",
+  "sort": "History",
+  "when": "1913",
+  "fact": "In March 1913 a man went out into a storm to look for a friend who was in a ski race.",
+  "story": "The 50 km race of 24 March 1913 began in the sun, and most turned back when the blizzard came. Bohumil Hanč, who was in the lead and lightly dressed, went on. Václav Vrbata went out to search for him. Emerich Rath, a German racer, found Hanč and dragged him towards the hut, but both friends died. 24 March is the day of mountain rescuers now.",
+  "source": "https://english.radio.cz/node/8745629",
+  "x": -2423,
+  "z": -1832,
+  "yaw": -0.79
+ }
+]

@@ -1,0 +1,28 @@
+[
+ {
+  "id": "nahuelito",
+  "name": "Something in the lake",
+  "kind": "serpent",
+  "sort": "Mystery",
+  "when": "1910",
+  "fact": "People say that something with a long neck and humps lives in the lake below.",
+  "story": "The people who lived here first already told of a creature in Nahuel Huapi. George Garret said that he saw it in 1910, and when his story came out in 1922 the zoo of Buenos Aires sent men to catch a living plesiosaur. They found nothing. Now and then somebody still takes a blurry photo.",
+  "source": "https://en.wikipedia.org/wiki/Nahuelito",
+  "x": -311,
+  "z": -1510,
+  "yaw": 2.99
+ },
+ {
+  "id": "fusion",
+  "name": "The secret island",
+  "kind": "atom",
+  "sort": "History",
+  "when": "1951",
+  "fact": "On an island in this lake a scientist said that he had made a small sun. He had not.",
+  "story": "Ronald Richter told President Perón that he could give Argentina endless power, and got an island for his laboratory. In March 1951 Perón told the whole world that it had worked. A year later other scientists had a look and found that nothing had ever happened there. The ruins are still on Huemul Island.",
+  "source": "https://en.wikipedia.org/wiki/Huemul_Project",
+  "x": 1285,
+  "z": -1539,
+  "yaw": 2.27
+ }
+]

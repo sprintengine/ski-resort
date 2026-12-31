@@ -1,0 +1,40 @@
+[
+ {
+  "id": "blacksmiths",
+  "name": "The blacksmith people",
+  "kind": "anvil",
+  "sort": "History",
+  "when": "1600s",
+  "fact": "The people of these forests knew how to make iron long before anybody built a mine.",
+  "story": "They were the Shors, who mined ore, melted it and made things of iron for all their neighbours. The Russians called them the Blacksmithing Tatars. In 1912 the Sheregeshev brothers showed where there was more ore, and the town has their name.",
+  "source": "https://en.wikipedia.org/wiki/Shors",
+  "x": -290,
+  "z": 1924,
+  "yaw": -0.37
+ },
+ {
+  "id": "yeti",
+  "name": "The snowman of Shoria",
+  "kind": "prints",
+  "sort": "Mystery",
+  "when": "2011",
+  "fact": "People came here from all over the world to look for the yeti. They found a few hairs.",
+  "story": "In October 2011 there was a big yeti meeting in Tashtagol, the town down the road, and some of the guests said they were almost sure. Others said that there were no bones, and that it was very good for tourism. The footprints here have nothing to do with it. Probably.",
+  "source": "https://www.rferl.org/a/siberian_yeti_conference_seeks_out_elusive_hominid/24353185.html",
+  "x": 2460,
+  "z": -1307,
+  "yaw": 1.54
+ },
+ {
+  "id": "swimsuits",
+  "name": "The warmest day of winter",
+  "kind": "flag",
+  "tone": "f2b632",
+  "sort": "Sport",
+  "when": "2010s",
+  "fact": "Once a year more than a thousand people ski down this mountain in swimsuits.",
+  "story": "It is done every April at the Grelka Fest, when the sun is warm and the snow is still deep. “Grelka” means hot-water bottle.",
+  "source": "https://en.wikipedia.org/wiki/Sheregesh",
+  "at": "any"
+ }
+]

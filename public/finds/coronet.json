@@ -1,0 +1,42 @@
+[
+ {
+  "id": "ropetow",
+  "name": "One rope for a whole country",
+  "kind": "chairlift",
+  "sort": "Sport",
+  "when": "1947",
+  "fact": "New Zealand’s first real ski field opened here in 1947 with a single rope tow.",
+  "story": "Harry Wigley, who ran the buses and planes, wanted people to come in winter too. He asked a farmer called Bill Hamilton to build a tow, who made it from what he had. Hamilton later invented the jet boat, which can go up a river that is only a hand deep.",
+  "source": "https://en.wikipedia.org/wiki/Coronet_Peak",
+  "x": 94,
+  "z": -634,
+  "yaw": 0.8
+ },
+ {
+  "id": "maori-point",
+  "name": "The dog that found the gold",
+  "kind": "animal",
+  "as": "dog",
+  "sort": "History",
+  "when": "1862",
+  "fact": "Two men went into the river to save a dog, and came out rich.",
+  "story": "Dan Ellison and Hakaria Maeroa were trying to cross the Shotover, just over the ridge, in 1862. Their dog was swept away to a beach on the other side, and Ellison swam after it. There was gold in the cracks of the rocks. By nightfall they had 300 ounces. It is still called Māori Point.",
+  "source": "https://en.wikipedia.org/wiki/Skippers_Canyon",
+  "x": -820,
+  "z": -655,
+  "yaw": -1.84
+ },
+ {
+  "id": "electric",
+  "name": "Light in the wilderness",
+  "kind": "bulb",
+  "sort": "History",
+  "when": "1886",
+  "fact": "One of the first power stations of New Zealand stood in the wild canyon behind here.",
+  "story": "The gold mine at Bullendale needed power for its hammers, far from any town. In 1886 a stream was made to turn a wheel, and the electricity went over the mountain on a wire. The road there took years to cut into the cliff, and rental cars are still not allowed on it.",
+  "source": "https://en.wikipedia.org/wiki/Skippers_Canyon",
+  "x": 412,
+  "z": -447,
+  "yaw": 2.53
+ }
+]

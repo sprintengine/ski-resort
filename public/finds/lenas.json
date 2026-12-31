@@ -1,0 +1,27 @@
+[
+ {
+  "id": "souls",
+  "name": "The well of the souls",
+  "kind": "steam",
+  "sort": "Legend",
+  "fact": "There are two great round holes in the ground near here, and at night they weep.",
+  "story": "The story says that a band was being chased by its enemies in the dark. Suddenly all was quiet: the ground had opened and swallowed them. Their crying can still be heard when the wind blows. The Pozo de las Ánimas is about 200 m across, with green water at the bottom.",
+  "source": "https://www.interpatagonia.com",
+  "x": 1663,
+  "z": 1247,
+  "yaw": -2.98
+ },
+ {
+  "id": "seventytwo",
+  "name": "Seventy-two days",
+  "kind": "candle",
+  "sort": "History",
+  "when": "1972",
+  "fact": "In 1972 a plane came down in the mountains north of here. Sixteen people lived.",
+  "story": "A rugby team from Uruguay and their friends were on board, 45 people in all. The search was given up after eight days. They lived through avalanches, cold and hunger for 72 days. Then Nando Parrado and Roberto Canessa walked for ten days over the mountains to Chile and found help. The others were rescued just before Christmas.",
+  "source": "https://en.wikipedia.org/wiki/Uruguayan_Air_Force_Flight_571",
+  "x": -1591,
+  "z": -1444,
+  "yaw": -0.25
+ }
+]

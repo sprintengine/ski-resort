@@ -1,0 +1,38 @@
+[
+ {
+  "id": "trains",
+  "name": "The forest railway",
+  "kind": "cart",
+  "sort": "History",
+  "when": "1903",
+  "fact": "Steam engines pulled wood out of these forests on tiny tracks, until about 20 years ago.",
+  "story": "The great Russian railway through the north-east of China opened in 1903. From Yabuli narrow lines ran deep into the forest. People travelled from far away to see the last steam engines, which were still at work around the year 2000.",
+  "source": "https://kurogane-rail.jp/kurogane-doc/yabuli/eyabuli.html",
+  "at": "any"
+ },
+ {
+  "id": "zhao",
+  "name": "The general in the forest",
+  "kind": "cabin",
+  "sort": "Wartime",
+  "when": "1930s",
+  "fact": "The city that this mountain belongs to has the name of a man who would not give up.",
+  "story": "When Japan had taken the north-east of China, Zhao Shangzhi and his fighters held out in the forests for years, in bitter cold. He was betrayed and killed in 1942. In 1946 the city of Zhuhe was named Shangzhi after him.",
+  "source": "https://en.wikipedia.org/wiki/Shangzhi",
+  "x": -1474,
+  "z": -1647,
+  "yaw": -3.11
+ },
+ {
+  "id": "hunting",
+  "name": "The hunting ground",
+  "kind": "animal",
+  "as": "tiger",
+  "sort": "History",
+  "when": "1600s",
+  "fact": "Long before the lifts, the lords of the Qing came to these mountains to hunt.",
+  "story": "From 1644 to 1911 the emperors of China were Manchus, and this part of the country was their homeland. Lords hunted here in winter. There were Siberian tigers in the forests, and a few of them still live in the north-east of China.",
+  "source": "https://travelchinaguide.com/attraction/heilongjiang/harbin/yabuli.htm",
+  "at": "any"
+ }
+]

@@ -1,0 +1,28 @@
+[
+ {
+  "id": "chamkoria",
+  "name": "The king’s forest",
+  "kind": "circlet",
+  "sort": "History",
+  "when": "1896",
+  "fact": "Bulgaria’s oldest winter resort began as a place where the royal family went hunting.",
+  "story": "It was called Chamkoria then, the pine forest. The first villa was built in 1896, and Prince Ferdinand, who later called himself Tsar, had a palace of wood built close by, with antlers all over its walls and its own power station. The people of Sofia followed him.",
+  "source": "https://en.wikipedia.org/wiki/Borovets",
+  "x": 482,
+  "z": -3285,
+  "yaw": -2.38
+ },
+ {
+  "id": "musala",
+  "name": "The nearest place to God",
+  "kind": "scope",
+  "sort": "History",
+  "when": "1960",
+  "fact": "Scientists sat on the highest peak of the Balkans and counted what falls from the stars.",
+  "story": "The name Musala means a place for prayer, or near God. In 1960 a station was built on the summit to measure cosmic rays, tiny bits of exploded stars that fly through us all the time. It burned down in 1983. The weather station beside it is the coldest place in Bulgaria.",
+  "source": "https://en.wikipedia.org/wiki/Musala",
+  "x": -1233,
+  "z": 3406,
+  "yaw": 1.82
+ }
+]

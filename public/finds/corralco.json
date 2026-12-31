@@ -1,0 +1,40 @@
+[
+ {
+  "id": "navidad",
+  "name": "The volcano’s Christmas",
+  "kind": "steam",
+  "sort": "Nature",
+  "when": "1988",
+  "fact": "On Christmas Day 1988 the ground opened here, and burned for 13 months.",
+  "story": "It began on 25 December 1988 on the side of the volcano Lonquimay. More than 2,000 people had to leave their homes. When it was over in 1990 there was a new crater, and they called it Navidad, which means Christmas. You can walk up to its edge in summer.",
+  "source": "https://en.wikipedia.org/wiki/Lonquimay_(volcano)",
+  "x": -375,
+  "z": -1915,
+  "yaw": 1.83
+ },
+ {
+  "id": "pewen",
+  "name": "The nuts of the pewen",
+  "kind": "pinetree",
+  "sort": "History",
+  "fact": "The Pehuenche still gather the nuts of these trees every autumn, as they always have.",
+  "story": "The monkey puzzle tree is called pewen here, and the people who live from it are the Pehuenche. The nuts are roasted, boiled and made into flour. The odd English name comes from Cornwall, where somebody said about 1850 that it would puzzle a monkey to climb one.",
+  "source": "https://en.wikipedia.org/wiki/Araucaria_araucana",
+  "x": -29,
+  "z": -633,
+  "yaw": 1.09
+ },
+ {
+  "id": "dinosaurs",
+  "name": "The forest of the dinosaurs",
+  "kind": "camera",
+  "sort": "Film and books",
+  "when": "1999",
+  "fact": "When the BBC needed a forest for its dinosaurs, it came to these mountains.",
+  "story": "Parts of Walking with Dinosaurs were filmed in the Conguillío park near here. The monkey puzzle trees have hardly changed since there were real dinosaurs to walk under them. There was only one thing missing, and the computers put that in.",
+  "source": "https://en.wikipedia.org/wiki/Conguillío_National_Park",
+  "x": 480,
+  "z": -1960,
+  "yaw": 1.26
+ }
+]

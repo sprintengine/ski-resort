@@ -1,0 +1,39 @@
+[
+ {
+  "id": "five-fingers",
+  "name": "The hand of the giant",
+  "kind": "hand",
+  "sort": "Legend",
+  "fact": "A giant who stole and lied sank into the ground here. Only his hand still sticks out.",
+  "story": "Chickens kept disappearing from the farms, and the giant Sassolungo swore that wild animals had taken them. The council of the giants found out that it was him, and he had to sink into the earth. His hand is the mountain called the Five Fingers, beside the great Sassolungo, the long rock.",
+  "source": "https://www.valgardena.it/en",
+  "x": 919,
+  "z": 2865,
+  "yaw": 2.31
+ },
+ {
+  "id": "laurin",
+  "name": "Why the mountains glow",
+  "kind": "roses",
+  "sort": "Legend",
+  "fact": "King Laurin put a spell on his roses for day and for night, but he forgot the evening.",
+  "story": "The king of the dwarfs had a garden of roses on a mountain near here. When knights came and took him prisoner, he was so angry with his roses for giving him away that nobody was ever to see them again, by day or by night. He forgot the time in between. So the rocks still glow red at dusk and dawn.",
+  "source": "https://en.wikipedia.org/wiki/King_Laurin",
+  "x": 2334,
+  "z": -1727,
+  "yaw": -2.24
+ },
+ {
+  "id": "toyland",
+  "name": "The capital of Toyland",
+  "kind": "doll",
+  "sort": "History",
+  "when": "1700s",
+  "fact": "Wooden dolls from this valley were in nearly every nursery of Europe.",
+  "story": "When snow shut the farms in, everybody here carved, children too. They made millions of little wooden dolls with joints of pegs, and an English traveller called the town the capital of Toyland. Carvers here also made saints and altars for churches all over the world, and still do.",
+  "source": "https://en.wikipedia.org/wiki/Val_Gardena",
+  "x": -5104,
+  "z": -3247,
+  "yaw": -2.85
+ }
+]

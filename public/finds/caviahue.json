@@ -1,0 +1,40 @@
+[
+ {
+  "id": "pehuen",
+  "name": "The people of the pine",
+  "kind": "pinetree",
+  "sort": "Legend",
+  "fact": "These spiky trees fed a whole people, who named themselves after them.",
+  "story": "The Pehuenche are the people of the pehuén, the monkey puzzle tree. Its nuts got them through the winter, and the tree is sacred to them. In their stories Nguenechén, who made the world, sent an old man in a time of hunger to teach them how to cook the nuts. Some of these trees are over 1,000 years old.",
+  "source": "https://en.wikipedia.org/wiki/Araucaria_araucana",
+  "x": 1696,
+  "z": 880,
+  "yaw": 2.48
+ },
+ {
+  "id": "acid",
+  "name": "The sour lake",
+  "kind": "steam",
+  "sort": "Nature",
+  "when": "2000",
+  "fact": "The lake in the volcano above is as sour as the acid in a car battery.",
+  "story": "Copahue means sulphur water in the language of the Mapuche. The lake in its crater is about as sour as battery acid, and the stream that comes out of it runs down into Lake Caviahue below. In the eruption of 2000 the crater lake disappeared, and then it came back.",
+  "source": "https://en.wikipedia.org/wiki/Copahue",
+  "x": -1722,
+  "z": -794,
+  "yaw": -0.91
+ },
+ {
+  "id": "giant-lizard",
+  "name": "The hunter in the desert",
+  "kind": "fossil",
+  "sort": "Nature",
+  "when": "1993",
+  "fact": "A mechanic with a buggy found one of the biggest hunters that ever walked the earth.",
+  "story": "Rubén Carolini looked for fossils in his free time. In 1993 he saw a leg bone in the desert of this province. It belonged to Giganotosaurus, which was about as big as Tyrannosaurus, and perhaps bigger. That is still being argued about.",
+  "source": "https://en.wikipedia.org/wiki/Giganotosaurus",
+  "x": -1137,
+  "z": 234,
+  "yaw": 2.46
+ }
+]

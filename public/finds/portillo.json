@@ -1,0 +1,41 @@
+[
+ {
+  "id": "lagoon",
+  "name": "The emerald lake",
+  "kind": "circlet",
+  "sort": "Legend",
+  "when": "1400s",
+  "fact": "The lake is as green as the eyes of a princess who lies at the bottom.",
+  "story": "The Inca prince Illi Yupanqui married Princess Kora-llé up here. She fell from the rocks, and he laid her in the lake in white linen. Then the water took the colour of her eyes. On nights with a full moon, they say, you can hear him weeping over the water.",
+  "source": "https://en.wikipedia.org/wiki/Laguna_del_Inca",
+  "x": -126,
+  "z": -323,
+  "yaw": 1.32
+ },
+ {
+  "id": "christ",
+  "name": "The statue instead of a war",
+  "kind": "cross",
+  "sort": "History",
+  "when": "1904",
+  "fact": "Chile and Argentina nearly had a war. They put up a statue on the border instead.",
+  "story": "The statue went up into the Andes by train and by mule, and was unveiled on 13 March 1904 at 3,832 m on the pass above here. Many say that it was made of the bronze of old cannons. The armies of both countries, which had been ready to fight each other, fired their guns together to greet it.",
+  "source": "https://en.wikipedia.org/wiki/Christ_the_Redeemer_of_the_Andes",
+  "x": 1535,
+  "z": -137,
+  "yaw": -1.18
+ },
+ {
+  "id": "august",
+  "name": "World champions in August",
+  "kind": "torch",
+  "sort": "Sport",
+  "when": "1966",
+  "fact": "In August 1966 the best skiers in the world raced here. It has never happened again.",
+  "story": "It is the only time that the alpine world championships were held south of the equator, where August is the middle of winter. Jean-Claude Killy from France, whom few people knew then, became world champion here. Two years later he won three gold medals at the Olympics.",
+  "source": "https://en.wikipedia.org/wiki/FIS_Alpine_World_Ski_Championships_1966",
+  "x": -477,
+  "z": 749,
+  "yaw": -1.07
+ }
+]

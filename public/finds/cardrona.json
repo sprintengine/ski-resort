@@ -1,0 +1,42 @@
+[
+ {
+  "id": "patterson",
+  "name": "One drink for the road",
+  "kind": "barrel",
+  "sort": "History",
+  "when": "1926",
+  "fact": "The landlord here chose how much you could drink by the road that you were taking home.",
+  "story": "The Cardrona Hotel was built in the gold rush of the 1860s, and Jimmy Paterson took it over in 1926. Whoever was driving over the steep Crown Range got one beer, and whoever went down the valley to Wānaka could have two.",
+  "source": "https://teara.govt.nz/en/photograph/22889/cardrona-hotel",
+  "x": 1544,
+  "z": 722,
+  "yaw": 1.07
+ },
+ {
+  "id": "goldflood",
+  "name": "The flood that took the gold",
+  "kind": "gem",
+  "tone": "e8b23a",
+  "sort": "History",
+  "when": "1878",
+  "fact": "Thousands came for the gold. In 1878 a flood filled every hole that they had dug.",
+  "story": "Gold was found in this valley in the 1860s, and there were soon shops, a school and several hotels along a muddy street. After the great flood of 1878 the claims were full of water and gravel, and most people packed up and left. Only a handful stayed.",
+  "source": "https://en.wikipedia.org/wiki/Cardrona,_New_Zealand",
+  "x": 1494,
+  "z": 843,
+  "yaw": 0.96
+ },
+ {
+  "id": "fence",
+  "name": "The fence of underwear",
+  "kind": "fence",
+  "sort": "History",
+  "when": "1998",
+  "fact": "One morning four bras hung on a fence by the road below here. Then there were hundreds.",
+  "story": "It was around New Year 1999, and nobody knows for certain who began it. By 2006 there were nearly 800. They have been moved a little way off the road since then, and have collected a great deal of money for cancer charity.",
+  "source": "https://en.wikipedia.org/wiki/Cardrona_Bra_Fence",
+  "x": -1355,
+  "z": -580,
+  "yaw": 0.34
+ }
+]

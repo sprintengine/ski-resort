@@ -1,0 +1,41 @@
+[
+ {
+  "id": "colter",
+  "name": "The man who came alone",
+  "kind": "compass",
+  "sort": "History",
+  "when": "1807",
+  "fact": "In the winter of 1807 one man walked through this country alone, with a pack and a gun.",
+  "story": "John Colter had been to the Pacific with Lewis and Clark. On the way home he turned round and went back into the mountains. He was probably the first person from the east to see this valley. The people whose home it was had been coming here for thousands of years.",
+  "source": "https://en.wikipedia.org/wiki/Jackson_Hole",
+  "x": 198,
+  "z": 300,
+  "yaw": 2.08
+ },
+ {
+  "id": "couloir",
+  "name": "Someday, someone will ski that",
+  "kind": "skis",
+  "sort": "Sport",
+  "when": "1967",
+  "fact": "A climber looked down a frightening crack in the rock and said that it would be skied.",
+  "story": "Barry Corbet said it when the resort was being planned. In 1967 a young ski patroller called Lonnie Ball was the first to go down. You have to jump in, and people still stand at the edge for a long time and think about it.",
+  "source": "https://en.wikipedia.org/wiki/Corbet's_Couloir",
+  "x": -1566,
+  "z": 109,
+  "yaw": 0.57
+ },
+ {
+  "id": "petticoat",
+  "name": "The town run by women",
+  "kind": "bell",
+  "sort": "History",
+  "when": "1920",
+  "fact": "In 1920 the town of Jackson voted for women only: a mayor and a whole council.",
+  "story": "It was one of the first towns in America to do so, in the very year when women got the vote everywhere in the country. The new council chose women as town clerk, treasurer and even marshal.",
+  "source": "https://en.wikipedia.org/wiki/Jackson,_Wyoming",
+  "x": 1590,
+  "z": 787,
+  "yaw": 1.15
+ }
+]

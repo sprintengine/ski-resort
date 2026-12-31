@@ -1,0 +1,40 @@
+[
+ {
+  "id": "zero",
+  "name": "The ice plane",
+  "kind": "propeller",
+  "sort": "Wartime",
+  "when": "1944",
+  "fact": "A fighter plane once stood on this summit, so that scientists could watch it freeze.",
+  "story": "During the war a Zero fighter was taken up Niseko Annupuri, and Ukichiro Nakaya studied how ice grows on its wings. When the war was over it was lost in a valley. A part of it was found in 1990, and more in 2003 and 2004.",
+  "source": "https://en.wikipedia.org/wiki/Niseko_Annupuri",
+  "x": -55,
+  "z": -487,
+  "yaw": 1.96
+ },
+ {
+  "id": "snowletter",
+  "name": "A letter from the sky",
+  "kind": "snowflake",
+  "sort": "History",
+  "when": "1936",
+  "fact": "The first snowflake that was ever made by people was grown in Hokkaido.",
+  "story": "Ukichiro Nakaya wanted to know how the shape of a snowflake comes about. On 12 March 1936 he grew one in his cold laboratory, on the tip of a single hair of a rabbit. The shape tells you how cold and how damp the air was. “Snowflakes are letters sent from heaven,” he said.",
+  "source": "https://en.wikipedia.org/wiki/Ukichiro_Nakaya",
+  "x": 2313,
+  "z": 492,
+  "yaw": 0.39
+ },
+ {
+  "id": "machineshiri",
+  "name": "The mountain that is a woman",
+  "kind": "statue",
+  "sort": "Legend",
+  "fact": "The volcano over there looks like Mount Fuji. The Ainu call it the female mountain.",
+  "story": "The Ainu lived in Hokkaido long before anybody else, and most names of rivers and mountains here come from their language, Niseko too. Mount Yōtei is Machineshiri, the female mountain, or Makkarinupuri. People who came later named it the Fuji of Ezo.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Yōtei",
+  "x": -1414,
+  "z": 2021,
+  "yaw": -0.2
+ }
+]

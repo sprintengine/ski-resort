@@ -1,0 +1,44 @@
+[
+ {
+  "id": "shirouma",
+  "name": "The horse in the snow",
+  "kind": "animal",
+  "as": "horse",
+  "sort": "Legend",
+  "fact": "Every spring the melting snow leaves the shape of a horse on the mountain.",
+  "story": "When farmers saw the dark horse in the snow, it was time to get the rice fields ready. So the mountain was called Shirouma, the horse of the fields. Later it was written with the sign for white, and Hakuba, the white horse, is another way to read it.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Shirouma",
+  "at": [
+   -1855,
+   -1388
+  ]
+ },
+ {
+  "id": "salt",
+  "name": "The salt road",
+  "kind": "sack",
+  "sort": "History",
+  "when": "1500s",
+  "fact": "People carried salt from the sea past here on their backs, through metres of snow.",
+  "story": "Nobody in the mountains can live without salt, and so there was a road from Itoigawa on the coast through Hakuba to Matsumoto. Oxen carried the loads in summer. In winter men took them, on straw shoes, because an ox sinks into the snow.",
+  "source": "https://en.wikipedia.org/wiki/Hakuba,_Nagano",
+  "at": [
+   1817,
+   1835
+  ]
+ },
+ {
+  "id": "harada",
+  "name": "The jump that made up for it",
+  "kind": "torch",
+  "sort": "Sport",
+  "when": "1998",
+  "fact": "Harada lost a gold medal for his team in 1994. In 1998 he got another chance, here.",
+  "story": "In Norway one safe jump would have been enough, and it went wrong. Four years later, on the ski jumps in Hakuba, his first jump was bad again. His second one was 137 m, as far as anybody had ever jumped at the Olympics. Japan won the gold.",
+  "source": "https://en.wikipedia.org/wiki/Masahiko_Harada",
+  "at": [
+   47,
+   2443
+  ]
+ }
+]

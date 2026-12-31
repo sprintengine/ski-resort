@@ -1,0 +1,42 @@
+[
+ {
+  "id": "devilbell",
+  "name": "The devil’s heaviest load",
+  "kind": "bell",
+  "sort": "Legend",
+  "when": "400s",
+  "fact": "A saint made the devil carry a church bell over the pass up there.",
+  "story": "The pope gave Theodul, the first bishop of the Valais, a bell. It was heavy, and so he made the devil carry it over the mountains. The pass is still called the Theodul Pass. On old pictures you can see the devil under the bell, and he does not look pleased.",
+  "source": "https://en.wikipedia.org/wiki/Theodore_of_Octodurum",
+  "x": -1860,
+  "z": 3888,
+  "yaw": 1.62
+ },
+ {
+  "id": "traveller",
+  "name": "The traveller in the ice",
+  "kind": "sword",
+  "sort": "Mystery",
+  "when": "1600",
+  "fact": "A man set out over the glacier about 1600 with a sword and a pistol, and never got there.",
+  "story": "His things began to come out of the ice in 1984, close to the ski runs. People called him the mercenary because of his weapons. But his clothes were fine ones, and those who have studied him think that he was a rich traveller. Nobody knows his name.",
+  "source": "https://journals.equinoxpub.com/OLDJGA/article/viewArticle/33148",
+  "x": -1481,
+  "z": 3307,
+  "yaw": -2.66
+ },
+ {
+  "id": "lucy",
+  "name": "The race of the two women",
+  "kind": "flag",
+  "tone": "d9382f",
+  "sort": "Sport",
+  "when": "1871",
+  "fact": "In 1871 two women both wanted to be the first on the Matterhorn. One heard of the other.",
+  "story": "Lucy Walker from Liverpool heard that the American Meta Brevoort was on her way to climb it. She quickly changed her plans and got her party together, and on 21 or 22 July 1871 she stood on the top.",
+  "source": "https://en.wikipedia.org/wiki/Lucy_Walker_(climber)",
+  "x": -1561,
+  "z": 60,
+  "yaw": 3.05
+ }
+]

@@ -1,0 +1,41 @@
+[
+ {
+  "id": "foxfires",
+  "name": "The fox on the fell",
+  "kind": "animal",
+  "as": "fox",
+  "sort": "Legend",
+  "fact": "The Finnish word for the northern lights means “fox fires”.",
+  "story": "A fox runs over the fells in winter, and its tail brushes the snow up into the sky, where it begins to glow. That is what people here used to say. When the lights are out, look for the fox.",
+  "source": "https://kittila.fi/en/culture-and-leisure/visitors/northern-lights-and-where-find-them",
+  "x": -1608,
+  "z": -2018,
+  "yaw": -2.71
+ },
+ {
+  "id": "cold",
+  "name": "The coldest day",
+  "kind": "thermometer",
+  "sort": "Nature",
+  "when": "1999",
+  "fact": "The coldest day ever measured in Finland was in this district: minus 51.5 degrees.",
+  "story": "It was on 28 January 1999 in the village of Pokka, in Kittilä. At that cold a cup of hot water that you throw into the air turns to a cloud of ice before it comes down, and breath freezes on the eyelashes.",
+  "source": "https://en.wikipedia.org/wiki/Kittilä",
+  "x": 1692,
+  "z": 904,
+  "yaw": 1.08
+ },
+ {
+  "id": "burned",
+  "name": "The winter without houses",
+  "kind": "helmet",
+  "sort": "Wartime",
+  "when": "1944",
+  "fact": "In the autumn of 1944 nearly half of the houses of Lapland were burned down.",
+  "story": "Finland had made peace, and the German army had to leave. On its way north it burned almost 15,000 buildings, and blew up roads and bridges. The people had been brought to safety, and came home to chimneys. That is why there are so few old houses here.",
+  "source": "https://en.wikipedia.org/wiki/Lapland_War",
+  "x": 710,
+  "z": -1443,
+  "yaw": 2.72
+ }
+]

@@ -1,0 +1,39 @@
+[
+ {
+  "id": "trollfight",
+  "name": "Two trolls and one mountain",
+  "kind": "giant",
+  "sort": "Legend",
+  "fact": "Two trolls fought over a mountain here. One was stuck in the ice, and one in the rock.",
+  "story": "Both trolls wanted the Hallenuten. One lured the other onto thin ice in a bog, and the footprints where he sank are still there. That one never forgot it, and set a trap in a narrow tunnel. The other troll’s son crawled in, got stuck and turned to stone, and people say that you can still see his bottom.",
+  "source": "https://hemsedal.com/en/articles/sagn-fra-hemsedal-trollslaget-ved-hallenuten",
+  "x": -1686,
+  "z": 623,
+  "yaw": -3
+ },
+ {
+  "id": "giant-suitor",
+  "name": "The giant who came courting",
+  "kind": "pot",
+  "sort": "Legend",
+  "fact": "A giant wanted to marry a troll for her silver. She rowed him round in circles until dawn.",
+  "story": "She lived by a lake behind the Skogshorn, with a boat of copper and a pot full of silver coins. When she saw that he had eyes only for the pot, she rowed round and round until the sun came up. Trolls cannot stand that. Both of them turned to stone and crashed down the mountain.",
+  "source": "https://hemsedal.com/en/articles/risen-som-var-pa-friarferd",
+  "x": 2295,
+  "z": -1128,
+  "yaw": 1.94
+ },
+ {
+  "id": "stavechurch",
+  "name": "The church that was taken apart",
+  "kind": "belltower",
+  "sort": "History",
+  "when": "1882",
+  "fact": "Hemsedal had a wooden church from the Middle Ages, and pulled it down in 1882.",
+  "story": "The village had built a bigger church, and the last service in the old one was on 9 July 1882. That autumn it was taken apart. Norway once had hundreds of these churches, made of dark wood with dragons on the roof. There are only 28 left.",
+  "source": "https://en.wikipedia.org/wiki/Hemsedal_Stave_Church",
+  "x": -775,
+  "z": 989,
+  "yaw": -2.58
+ }
+]

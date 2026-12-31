@@ -1,0 +1,42 @@
+[
+ {
+  "id": "flowers",
+  "name": "The meadow of flowers",
+  "kind": "roses",
+  "sort": "History",
+  "when": "1580s",
+  "fact": "A king who loved a poet gave this meadow its name. An emperor counted its flowers.",
+  "story": "Yousuf Shah Chak ruled Kashmir from 1579 to 1586, and changed the name from Gaurimarg, the path of the goddess Gauri, to Gulmarg, the meadow of flowers. Later the emperor Jahangir came to collect wild flowers for his gardens. In winter they are all under your skis.",
+  "source": "https://en.wikipedia.org/wiki/Gulmarg",
+  "x": 1483,
+  "z": -1998,
+  "yaw": -0.24
+ },
+ {
+  "id": "din",
+  "name": "The boy who raised the alarm",
+  "kind": "animal",
+  "as": "goat",
+  "sort": "Wartime",
+  "when": "1965",
+  "fact": "A young herdsman met strangers in the woods near here, and it changed a war.",
+  "story": "On 5 August 1965 Mohammad Din was in the forest near Tangmarg, just below Gulmarg, when armed men asked him the way. He noticed that something was wrong and went to the police. It was the first that anybody knew of a secret operation, and of a war that began soon after.",
+  "source": "https://www.tribuneindia.com/news/comment/how-india-foiled-op-gibraltar-in-1965",
+  "x": 1386,
+  "z": -1904,
+  "yaw": 2
+ },
+ {
+  "id": "skiclub",
+  "name": "Christmas in Gulmarg",
+  "kind": "skis",
+  "sort": "Sport",
+  "when": "1927",
+  "fact": "There was a ski club here in 1927, long before there was a lift.",
+  "story": "British officers and their families came up on ponies for the cool air in summer, and played golf. In 1927 they started a ski club and met for races at Christmas and at Easter. Everybody had to climb up on foot first.",
+  "source": "https://en.wikipedia.org/wiki/Gulmarg",
+  "x": 1190,
+  "z": -1944,
+  "yaw": 2.12
+ }
+]

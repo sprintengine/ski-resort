@@ -1,0 +1,27 @@
+[
+ {
+  "id": "che",
+  "name": "The motorcycle diaries",
+  "kind": "bike",
+  "sort": "History",
+  "when": "1952",
+  "fact": "Before anybody knew his name, Che Guevara slept in a barn in the town below.",
+  "story": "In 1952 two friends came through San Martín de los Andes on an old motorbike that they called The Mighty One. They were given a place to sleep up under the roof of a barn. One of them was a medical student called Ernesto Guevara. The barn, La Pastera, is a museum now.",
+  "source": "https://www.interpatagonia.com/sanmartindelosandes/che-museum-la-pastera.html",
+  "x": -1419,
+  "z": -1362,
+  "yaw": 0
+ },
+ {
+  "id": "serpents",
+  "name": "The mountain with four legs",
+  "kind": "serpent",
+  "sort": "Legend",
+  "fact": "Two great serpents fought over this lake, and the mountain stood up to save the people.",
+  "story": "In a time of drought people beat the water of Lake Lácar with branches to call the rain. It came and did not stop. The serpent Caicaifilú stirred up the lake to drown them all, but the good serpent Trentrén lifted the mountain higher and higher. The mountain has four legs, they say, and could get up again.",
+  "source": "https://www.interpatagonia.com/sanmartindelosandes/historia_p.html",
+  "x": -1563,
+  "z": -1268,
+  "yaw": -1.21
+ }
+]

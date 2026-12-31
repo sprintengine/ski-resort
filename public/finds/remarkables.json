@@ -1,0 +1,40 @@
+[
+ {
+  "id": "giant",
+  "name": "The breath of the giant",
+  "kind": "wave",
+  "sort": "Legend",
+  "fact": "The lake below goes up and down every 27 minutes. They say that a giant breathes in it.",
+  "story": "The giant Matau stole a girl called Manata and tied her up with a magic rope, but her tears melted it. Then Matakauri, who loved her, set fire to the giant in his sleep. He burned so deep a hole in the ground that it filled with water. The lake has his shape, and its water really does rise and fall by about 20 cm. Scientists call it a seiche.",
+  "source": "https://www.queenstownnz.co.nz/stories/queenstowns-pioneer-beginnings",
+  "x": -815,
+  "z": -604,
+  "yaw": 2.44
+ },
+ {
+  "id": "surveyor",
+  "name": "The remarkable name",
+  "kind": "scope",
+  "sort": "History",
+  "when": "1857",
+  "fact": "A surveyor looked at these peaks and found only one word for them.",
+  "story": "Alexander Garvie named them in 1857 or 1858. The Māori name is Kawarau, and before Garvie somebody had called them the Crosscuts, like the teeth of a saw. In the evening, when the sun goes down behind the lake, you can see what he meant.",
+  "source": "https://en.wikipedia.org/wiki/The_Remarkables",
+  "x": 324,
+  "z": -326,
+  "yaw": -1.68
+ },
+ {
+  "id": "earnslaw",
+  "name": "The lady of the lake",
+  "kind": "barrel",
+  "sort": "History",
+  "when": "1912",
+  "fact": "The old steamship on the lake came here in pieces, on a train.",
+  "story": "The Earnslaw was built in Dunedin, taken apart, and put on a goods train with a number on every plate. At the end of the lake she was put together again. That was in 1912. She still burns coal, and you can often see her smoke from up here.",
+  "source": "https://en.wikipedia.org/wiki/TSS_Earnslaw",
+  "x": -8,
+  "z": 146,
+  "yaw": 2.68
+ }
+]

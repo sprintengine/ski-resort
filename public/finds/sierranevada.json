@@ -1,0 +1,41 @@
+[
+ {
+  "id": "mulhacen",
+  "name": "The king on the summit",
+  "kind": "stone",
+  "sort": "Legend",
+  "when": "1485",
+  "fact": "The highest peak here is named after a king, and he is said to be buried on top of it.",
+  "story": "Mulhacén is the Spanish for Muley Hacén, one of the last Moorish kings of Granada. The story goes that he wanted to lie where nobody could ever disturb him, and that Zoraya, whom he loved, had him carried up. Nobody has found the grave.",
+  "source": "https://en.wikipedia.org/wiki/Mulhacén",
+  "x": 1786,
+  "z": 2214,
+  "yaw": -0.55
+ },
+ {
+  "id": "sigh",
+  "name": "The Moor’s last sigh",
+  "kind": "circlet",
+  "sort": "Legend",
+  "when": "1492",
+  "fact": "On a pass below these mountains the last sultan looked back at Granada, and sighed.",
+  "story": "In 1492 he had to give up his city and the Alhambra to the King and Queen of Spain. His mother is supposed to have said: “You weep like a woman for what you could not defend like a man.” The pass is still called the Sigh of the Moor.",
+  "source": "https://en.wikipedia.org/wiki/Puerto_del_Suspiro_del_Moro",
+  "x": 492,
+  "z": -887,
+  "yaw": -1.89
+ },
+ {
+  "id": "martians",
+  "name": "The basketball team in the snow",
+  "kind": "propeller",
+  "sort": "History",
+  "when": "1960",
+  "fact": "In March 1960 a shepherd here saw Martians in the snow. It was a basketball team.",
+  "story": "An American navy plane with 24 people had come down in deep snow. Everybody was alive. The tall players frightened a shepherd so much that he ran away. Then the people of Jérez del Marquesado climbed up through the storm, and carried them down in two days.",
+  "source": "https://euroweeklynews.com/2013/03/01/villagers-help-crashed-martians",
+  "x": -575,
+  "z": 657,
+  "yaw": -1.55
+ }
+]

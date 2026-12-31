@@ -1,0 +1,41 @@
+[
+ {
+  "id": "tiger",
+  "name": "The tiger who fetched a bride",
+  "kind": "animal",
+  "as": "tiger",
+  "sort": "Legend",
+  "fact": "The spirit of the pass near here sent a tiger down to the town, to fetch his bride.",
+  "story": "The spirit of Daegwallyeong was a wise monk, Beomil, in his lifetime. He wanted to marry a girl of the Jeong family in Gangneung, and her father said no. So the tiger came for her. Every spring the two are brought together again at the Danoje festival.",
+  "source": "https://www.danojefestival.or.kr/eng/info/god.html",
+  "x": -301,
+  "z": 2304,
+  "yaw": 2.61
+ },
+ {
+  "id": "sonata",
+  "name": "First love in the snow",
+  "kind": "snowman",
+  "sort": "Film and books",
+  "when": "2002",
+  "fact": "A love story that was filmed here made people fly in from all over Asia.",
+  "story": "Parts of Winter Sonata were made at this resort in 2002. It was such a success in Japan that thousands came to see where the two had met in the snow. Many call it the beginning of the Korean Wave.",
+  "source": "https://en.wikipedia.org/wiki/Winter_Sonata",
+  "x": -228,
+  "z": 1010,
+  "yaw": 1.35
+ },
+ {
+  "id": "games2018",
+  "name": "The wind at the Games",
+  "kind": "torch",
+  "sort": "Sport",
+  "when": "2018",
+  "fact": "Slalom races of the 2018 Olympics were held here, and the wind had its own ideas.",
+  "story": "The wind was so strong that both the giant slalom and the slalom of the women had to be put off by days. It is no surprise: there are windmills on the hills around Daegwallyeong, because it blows there nearly all the time.",
+  "source": "https://en.wikipedia.org/wiki/Yongpyong",
+  "x": 1241,
+  "z": 82,
+  "yaw": 1.67
+ }
+]

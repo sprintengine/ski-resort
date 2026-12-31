@@ -1,0 +1,41 @@
+[
+ {
+  "id": "raisedead",
+  "name": "The man who could raise the dead",
+  "kind": "stone",
+  "sort": "Legend",
+  "when": "1873",
+  "fact": "A stranger offered to bring Alta’s dead back to life. The town paid him to go away.",
+  "story": "So many miners had died here that people cheered when a stranger said in 1873 that he could raise the dead. Then the widows who had married again began to think, and so did those who had inherited something. They say that the town collected 2,500 dollars and gave them to him, if he only went away.",
+  "source": "https://en.wikipedia.org/wiki/Mr._Garrity_and_the_Graves",
+  "x": 113,
+  "z": -1866,
+  "yaw": 0.04
+ },
+ {
+  "id": "mayor",
+  "name": "The last man in Alta",
+  "kind": "cart",
+  "sort": "History",
+  "when": "1938",
+  "fact": "When the silver ran out, only one man stayed. He gave his mines away for skiing.",
+  "story": "Alta once had thousands of people, and then a fire in 1878 and an avalanche in 1885 swept most of it away. By the 1930s George Watson lived here alone, and called himself the mayor. He gave much of his land to the Forest Service, and in January 1939 a lift opened. A ride cost 25 cents.",
+  "source": "https://en.wikipedia.org/wiki/Alta,_Utah",
+  "x": 508,
+  "z": -1764,
+  "yaw": -2.87
+ },
+ {
+  "id": "howitzer",
+  "name": "The gun that shoots at snow",
+  "kind": "cannon",
+  "sort": "History",
+  "when": "1952",
+  "fact": "In Alta an old army gun was first used to bring down avalanches before anybody got there.",
+  "story": "Monty Atwater had fought with the ski soldiers in the war, and then took a job here watching the snow. He asked for something that could reach the high slopes, and in 1952 he was allowed to fire an old 75 mm howitzer at them. It worked, and ski areas all over the world learned from it.",
+  "source": "https://en.wikipedia.org/wiki/Alta_Ski_Area",
+  "x": -970,
+  "z": -1210,
+  "yaw": -1.75
+ }
+]

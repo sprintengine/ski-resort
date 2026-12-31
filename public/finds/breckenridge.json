@@ -1,0 +1,42 @@
+[
+ {
+  "id": "tomsbaby",
+  "name": "Tom’s Baby",
+  "kind": "gem",
+  "tone": "e8b23a",
+  "sort": "History",
+  "when": "1887",
+  "fact": "A miner found 13 pounds of gold here, and carried it round town in a baby blanket.",
+  "story": "On 23 July 1887 Tom Groves and Harry Lytton dug up the biggest lump of gold ever found in Colorado. Tom was so proud that he wrapped it up and showed it to everybody, so they called it Tom’s Baby. It was put on a train to Denver and forgotten. In 1972 somebody found it in a bank vault.",
+  "source": "https://www.5280.com/2017/03/colorado-toms-baby",
+  "x": 2888,
+  "z": 0,
+  "yaw": 0.84
+ },
+ {
+  "id": "kingdom",
+  "name": "The kingdom that fell off the map",
+  "kind": "circlet",
+  "sort": "Legend",
+  "when": "1936",
+  "fact": "In 1936 the town said that it had never been part of the United States.",
+  "story": "Some ladies of the town found an old map on which Breckenridge was missing, and told everybody that nobody had ever joined it to the country. The governor of Colorado came in 1936 to raise the flag and put it right. It was not quite true, but the town still celebrates its days as a kingdom.",
+  "source": "https://en.wikipedia.org/wiki/Breckenridge,_Colorado",
+  "x": 2650,
+  "z": -595,
+  "yaw": 1.31
+ },
+ {
+  "id": "dyer",
+  "name": "The snowshoe preacher",
+  "kind": "sack",
+  "sort": "History",
+  "when": "1864",
+  "fact": "A preacher carried the post over 4,000 m passes at night, on skis three metres long.",
+  "story": "John Dyer was over 50 and poor, so he took the post over Mosquito Pass as well as preaching. He went at night, when the snow was frozen hard and there were fewer avalanches. In 1880 he built a chapel in Breckenridge with his own money. It is still there, and is still used.",
+  "source": "https://en.wikipedia.org/wiki/John_Lewis_Dyer",
+  "x": 1345,
+  "z": -395,
+  "yaw": 3.13
+ }
+]

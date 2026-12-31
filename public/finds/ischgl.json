@@ -1,0 +1,42 @@
+[
+ {
+  "id": "smugglers",
+  "name": "The night shift",
+  "kind": "sack",
+  "sort": "History",
+  "when": "1768",
+  "fact": "Men carried 50 kg over this ridge at night, and hoped for bad weather.",
+  "story": "From 1768 on people from Ischgl smuggled butter, cheese and hides over to Samnaun in Switzerland, and brought back coffee, tobacco, saccharin and later nylon stockings. It took about ten hours there and back. They went in storms, when nobody could see them, and laughed at the customs men, who kept slipping on the grass.",
+  "source": "https://ischgl.com/en/magazine/The-smugglers-of-Ischgl_bba_112018651",
+  "x": -2417,
+  "z": 2022,
+  "yaw": -1.61
+ },
+ {
+  "id": "dutyfree",
+  "name": "The village without taxes",
+  "kind": "barrel",
+  "sort": "History",
+  "when": "1800s",
+  "fact": "On the Swiss side there is a village that has paid no customs for over 100 years.",
+  "story": "The only road to Samnaun used to go through Austria, so Switzerland let it off paying customs in the 19th century. Then it got a Swiss road, in the early 1900s, and somehow nobody changed the rule. That is why people ski over the border to buy perfume.",
+  "source": "https://en.wikipedia.org/wiki/Samnaun",
+  "x": 2181,
+  "z": 1957,
+  "yaw": 0.35
+ },
+ {
+  "id": "fluchthorn",
+  "name": "The summit that fell off",
+  "kind": "stones",
+  "sort": "Nature",
+  "when": "2023",
+  "fact": "On 11 June 2023 the top of a mountain near here broke off and fell into the valley.",
+  "story": "The Fluchthorn had been 3,399 m high. The ice deep inside the rock, which had held it together for thousands of years, had melted. Nobody was hurt. The mountain is 19 m lower now, and maps had to be changed: its middle summit is the highest one.",
+  "source": "https://en.wikipedia.org/wiki/Fluchthorn",
+  "at": [
+   -8493,
+   8848
+  ]
+ }
+]

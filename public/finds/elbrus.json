@@ -1,0 +1,54 @@
+[
+ {
+  "id": "prometheus",
+  "name": "The thief of fire",
+  "kind": "chain",
+  "sort": "Legend",
+  "fact": "The gods chained Prometheus to a mountain of the Caucasus, because he gave us fire.",
+  "story": "In the Greek story Prometheus stole fire from the gods and brought it to us. Zeus had him chained to a rock in the Caucasus, where an eagle came every day to eat his liver, which grew back every night. A Roman traveller named the mountain about 1,900 years ago, and many think that he meant Elbrus.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Elbrus",
+  "x": -1729,
+  "z": -2925,
+  "yaw": -0.18
+ },
+ {
+  "id": "khashirov",
+  "name": "The guide who went on alone",
+  "kind": "flag",
+  "tone": "3f9a55",
+  "sort": "History",
+  "when": "1829",
+  "fact": "Soldiers and professors gave up. Their guide went on, and stood on the top.",
+  "story": "In July 1829 a Russian general sat in his camp and watched through a telescope how his expedition got slower and slower in the soft snow. Only one man went on: Khillar Khachirov, a guide from the villages below. He was the first person known to have stood on Elbrus, on its eastern summit.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Elbrus",
+  "x": -2555,
+  "z": -5742,
+  "yaw": -1.01
+ },
+ {
+  "id": "flagwar",
+  "name": "A flag nobody needed",
+  "kind": "helmet",
+  "sort": "Wartime",
+  "when": "1942",
+  "fact": "German soldiers climbed Elbrus in the middle of the war, and Hitler was furious.",
+  "story": "In August 1942 mountain troops put their flag on the highest mountain of Europe. It won them nothing, and Hitler is said to have raged about those mad climbers for hours. In February 1943 Soviet climbers went up in the deep of winter and took the flags down again.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Elbrus",
+  "x": -1642,
+  "z": -2418,
+  "yaw": 0.07
+ },
+ {
+  "id": "eleven",
+  "name": "The refuge of the eleven",
+  "kind": "cabin",
+  "sort": "History",
+  "when": "1929",
+  "fact": "Eleven scientists built a hut up here. Later it looked like an airship made of metal.",
+  "story": "The first hut at 4,130 m was built in 1929 and was named after eleven people who had camped there. In 1938 it became a hotel of three floors with a shiny round skin, the highest in Europe. It burned down in 1998, when a cooking pot fell over.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Elbrus",
+  "x": -1713,
+  "z": -2532,
+  "yaw": -0.19
+ }
+]

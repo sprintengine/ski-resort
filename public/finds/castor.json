@@ -1,0 +1,42 @@
+[
+ {
+  "id": "prisoners",
+  "name": "The train at the end of the world",
+  "kind": "cart",
+  "sort": "History",
+  "when": "1910",
+  "fact": "Prisoners built this corner of the world, and took a little train to the forest every day.",
+  "story": "The worst criminals of Argentina were sent to Ushuaia from 1896 on, because nobody could run away from there. They built the town and the southernmost railway of the world, and rode out on it to cut trees, even in snow. The prison was closed in 1947. The train takes tourists now.",
+  "source": "https://en.wikipedia.org/wiki/Ushuaia",
+  "x": -1466,
+  "z": 1020,
+  "yaw": 0
+ },
+ {
+  "id": "escape",
+  "name": "The man who walked out",
+  "kind": "helmet",
+  "sort": "History",
+  "when": "1918",
+  "fact": "One prisoner did get away. He walked out of the gate dressed as a guard.",
+  "story": "Simon Radowitzky, an anarchist, put on a guard’s uniform on the morning of 7 November 1918 and strolled out to a boat that his friends had waiting. The navies of two countries looked for him, and he was caught after about a week. He was let go in 1930, after 21 years.",
+  "source": "https://en.wikipedia.org/wiki/Simon_Radowitzky",
+  "x": -896,
+  "z": -718,
+  "yaw": -1.19
+ },
+ {
+  "id": "beavers",
+  "name": "The beavers’ revenge",
+  "kind": "animal",
+  "as": "beaver",
+  "sort": "Nature",
+  "when": "1946",
+  "fact": "Twenty beavers were brought here for their fur in 1946. Now there are 100,000 of them.",
+  "story": "Somebody thought that Tierra del Fuego needed a fur trade, so 20 beavers were flown in from Canada. Nobody bought the fur, nothing here eats beavers, and the trees never learned to grow back after being gnawed. Now the beavers have dammed nearly every stream on the island.",
+  "source": "https://en.wikipedia.org/wiki/Beaver_eradication_in_Tierra_del_Fuego",
+  "x": -429,
+  "z": 1134,
+  "yaw": -0.36
+ }
+]

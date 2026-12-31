@@ -1,0 +1,41 @@
+[
+ {
+  "id": "drawn-in-prison",
+  "name": "A town drawn in wartime",
+  "kind": "book",
+  "sort": "Wartime",
+  "when": "1942",
+  "fact": "Courchevel was planned in the middle of the war, by a man who had studied snow.",
+  "story": "The first plans for a resort in the Three Valleys come from 1942. Laurent Chappis, a young town planner, had written his thesis about it, and after the war he was put in charge. Courchevel 1850 was the first resort in France to be built from nothing, on an empty mountain pasture.",
+  "source": "https://en.wikipedia.org/wiki/Courchevel",
+  "x": 3823,
+  "z": -8451,
+  "yaw": 0
+ },
+ {
+  "id": "lindsay",
+  "name": "The Scotsman who needed a new mountain",
+  "kind": "skis",
+  "sort": "History",
+  "when": "1938",
+  "fact": "Méribel was founded by a Scot who would not ski in Nazi Austria any more.",
+  "story": "Peter Lindsay went looking for a place far away from Hitler, and in 1936 he found the valley of Les Allues. The first lift went up in 1938. He also set the rule that every house must be built of wood and stone with a sloping roof, and that is why Méribel still looks as it does.",
+  "source": "https://en.wikipedia.org/wiki/Méribel",
+  "x": -1503,
+  "z": -6560,
+  "yaw": -1.84
+ },
+ {
+  "id": "altiport",
+  "name": "The runway on the piste",
+  "kind": "propeller",
+  "sort": "History",
+  "when": "1961",
+  "fact": "The runway of Courchevel is only about 537 m long, and as steep as a blue run.",
+  "story": "Planes land uphill here and take off downhill, on a slope of 18.5%. There is no second try: a mountain stands at the end. The start of the James Bond film Tomorrow Never Dies was filmed here in 1997.",
+  "source": "https://en.wikipedia.org/wiki/Courchevel_Altiport",
+  "x": 3759,
+  "z": -6535,
+  "yaw": 3.01
+ }
+]

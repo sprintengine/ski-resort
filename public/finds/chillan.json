@@ -1,0 +1,28 @@
+[
+ {
+  "id": "pincheira",
+  "name": "The bandits’ cave",
+  "kind": "chest",
+  "sort": "Legend",
+  "when": "1820s",
+  "fact": "The Pincheira brothers hid down this valley. A white mule guards their treasure.",
+  "story": "They fought on for the King of Spain when everybody else had given up, and robbed villages on both sides of the Andes until 1832. Down the valley there is a cave behind a waterfall that was theirs. At night, they say, a white mule comes out of it and shows the way to the gold.",
+  "source": "https://en.wikipedia.org/wiki/Cueva_de_los_Pincheira",
+  "x": -1828,
+  "z": 867,
+  "yaw": -1.67
+ },
+ {
+  "id": "newvolcano",
+  "name": "The volcano that grew up",
+  "kind": "steam",
+  "sort": "Nature",
+  "when": "1906",
+  "fact": "One of these volcanoes is only as old as your great-grandparents.",
+  "story": "From 1906 on, lava came up beside the old summit and piled up until 1945. By the 1980s the new peak was higher than the old one beside it. They are called Volcán Nuevo and Volcán Viejo. The mountain keeps the hot springs of the valley warm, and it has not finished yet.",
+  "source": "https://en.wikipedia.org/wiki/Nevados_de_Chillán",
+  "x": 891,
+  "z": -1692,
+  "yaw": -1.22
+ }
+]

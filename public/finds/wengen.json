@@ -1,0 +1,55 @@
+[
+ {
+  "id": "door",
+  "name": "The door in the Eiger",
+  "kind": "door",
+  "sort": "History",
+  "when": "1936",
+  "fact": "There is a real door like this in the north face of the Eiger, with a railway behind it.",
+  "story": "The railway inside the Eiger was dug from 1896 on, and the workers threw the rubble out through a hole in the wall. It got a wooden door. In July 1936 a railwayman heard a call for help outside. Of four young climbers only Toni Kurz was still alive, hanging on his rope. Mountain guides climbed out through the door and got to within a few metres of him, but could not save him. Other climbers have been brought in through that door since.",
+  "source": "https://europebyrail.eu/a-hole-in-the-wall/",
+  "x": -264,
+  "z": -1688,
+  "yaw": 1.25,
+  "press": "look behind the door"
+ },
+ {
+  "id": "rivendell",
+  "name": "The valley of the elves",
+  "kind": "book",
+  "sort": "Film and books",
+  "when": "1911",
+  "fact": "J. R. R. Tolkien hiked here at 19, and later drew this valley as Rivendell.",
+  "story": "In the summer of 1911 Tolkien walked from Interlaken into the Lauterbrunnen valley with a group of friends. When he wrote The Hobbit and The Lord of the Rings years later, his drawings of Rivendell, the home of the elves, had these cliffs and waterfalls in them.",
+  "source": "https://en.wikipedia.org/wiki/Lauterbrunnen",
+  "x": -4637,
+  "z": -2753,
+  "yaw": 1.05
+ },
+ {
+  "id": "spirits",
+  "name": "The song of the spirits",
+  "kind": "book",
+  "sort": "Film and books",
+  "when": "1779",
+  "fact": "A waterfall here made Goethe write a poem about the human soul.",
+  "story": "Johann Wolfgang von Goethe stayed at the parish house near the Staubbach Falls in 1779. The water that turns to mist on its way down gave him “Song of the Spirits over the Waters”, where the soul of man is like water: it comes from heaven, and to heaven it rises.",
+  "source": "https://en.wikipedia.org/wiki/Staubbach_Falls",
+  "x": -5213,
+  "z": -1960,
+  "yaw": 1.97
+ },
+ {
+  "id": "inferno",
+  "name": "The Inferno",
+  "kind": "skis",
+  "sort": "Sport",
+  "when": "1928",
+  "fact": "In 1928, 17 friends raced from the top of the Schilthorn to the valley, just for fun.",
+  "story": "A group of British skiers climbed the Schilthorn on 29 January 1928 and raced all the way down to Lauterbrunnen. They called it the Inferno. It is still held every January, and with about 1,850 starters it is the biggest amateur ski race in the world.",
+  "source": "https://www.inferno-muerren.ch/en/facts-and-figures/history/history-short-version",
+  "x": -9803,
+  "z": 1733,
+  "yaw": 1.15
+ }
+]

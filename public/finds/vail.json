@@ -1,0 +1,42 @@
+[
+ {
+  "id": "uranium",
+  "name": "Looking for uranium",
+  "kind": "sack",
+  "sort": "History",
+  "when": "1957",
+  "fact": "The men who found this mountain had been looking for something quite different.",
+  "story": "Earl Eaton grew up near here and knew the mountains from his search for uranium. In March 1957 he took Pete Seibert up on skis, and they looked down into the Back Bowls. To keep it a secret they said that they wanted the land for a rod and gun club. Vail opened in December 1962.",
+  "source": "https://en.wikipedia.org/wiki/Vail_Ski_Resort",
+  "x": -370,
+  "z": -336,
+  "yaw": 2.4
+ },
+ {
+  "id": "tenth",
+  "name": "The ski soldiers",
+  "kind": "helmet",
+  "sort": "Wartime",
+  "when": "1943",
+  "fact": "Soldiers learned to fight on skis just over the mountains, at Camp Hale.",
+  "story": "The 10th Mountain Division trained there from 1943. On the night of 18 February 1945 they climbed Riva Ridge in Italy in the dark, and took it by surprise. Many did not come home. Others, such as Pete Seibert of Vail, went on to start ski resorts.",
+  "source": "https://en.wikipedia.org/wiki/10th_Mountain_Division",
+  "x": 1877,
+  "z": 4471,
+  "yaw": -0.12
+ },
+ {
+  "id": "bowls",
+  "name": "Who burned the forest?",
+  "kind": "pinetree",
+  "tone": "8a7f86",
+  "sort": "Mystery",
+  "when": "1800s",
+  "fact": "There are hardly any trees in the Back Bowls, and nobody knows for certain why.",
+  "story": "There was a great fire in the 19th century. Some say that lightning did it. Others say that the Ute people set fire to the forest when they were driven out of their home. Nobody has proof for either story, and few trees have grown back.",
+  "source": "https://blog.walkingmountains.org/curious-nature/back-bowls-creation",
+  "x": 931,
+  "z": 1436,
+  "yaw": -0.97
+ }
+]

@@ -1,0 +1,40 @@
+[
+ {
+  "id": "hamelin",
+  "name": "Where the lost children came out",
+  "kind": "horn",
+  "sort": "Legend",
+  "when": "1284",
+  "fact": "The children who followed the Pied Piper are said to have come out in Transylvania.",
+  "story": "In 1284, the story says, 130 children of Hamelin in Germany followed a man with a pipe and were never seen again. In Transylvania there are old towns where people spoke German, such as Brașov below. So it was told that the children had walked under the earth and come out here.",
+  "source": "https://en.wikipedia.org/wiki/Pied_Piper_of_Hamelin",
+  "x": 148,
+  "z": 982,
+  "yaw": -2.65
+ },
+ {
+  "id": "dracula",
+  "name": "The son of the dragon",
+  "kind": "bat",
+  "sort": "Legend",
+  "when": "1460",
+  "fact": "The real Dracula was a prince, and the people of the town below were afraid of him.",
+  "story": "Vlad’s father belonged to the Order of the Dragon and was called Dracul, so the son was Dracula. In 1460 he attacked Brașov and burned its suburbs, and was very cruel. The writer Bram Stoker, who never came here, borrowed the name in 1897 for a vampire.",
+  "source": "https://en.wikipedia.org/wiki/Vlad_the_Impaler",
+  "x": -875,
+  "z": -617,
+  "yaw": -2.21
+ },
+ {
+  "id": "solomonari",
+  "name": "The dragon riders",
+  "kind": "serpent",
+  "sort": "Legend",
+  "fact": "In Romanian stories there are wizards who ride on dragons and make the weather.",
+  "story": "The Solomonari learned their art in a school under the earth, the Scholomance, where the Devil was the teacher and where they did not see the sun for seven years. Then they went about like beggars. Whoever was unkind to them got hail on the fields.",
+  "source": "https://en.wikipedia.org/wiki/Solomonari",
+  "x": -231,
+  "z": -320,
+  "yaw": -1.88
+ }
+]

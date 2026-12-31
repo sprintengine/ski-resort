@@ -1,0 +1,42 @@
+[
+ {
+  "id": "ufo",
+  "name": "The hotel that landed",
+  "kind": "ufo",
+  "sort": "History",
+  "when": "1976",
+  "fact": "That is no spaceship. It is a ski hut from Finland, and it has stood here since the 1970s.",
+  "story": "The Futuro was a round plastic house on legs, designed in 1968 by Matti Suuronen as a hut for skiers that a helicopter could carry. Fewer than 100 were ever made. One was brought to Dombay in 1976 and became part of the hotel Tarelka, which means “the plate”.",
+  "source": "https://thefuturohouse.com/Futuro-Dombai-Russia-Hotel-Tarelka.html",
+  "x": -114,
+  "z": 546,
+  "yaw": -0.73
+ },
+ {
+  "id": "bison",
+  "name": "The last wild bison",
+  "kind": "animal",
+  "as": "bison",
+  "sort": "Nature",
+  "when": "1927",
+  "fact": "The highest peak here is called “the killed bison”. The last one was shot in 1927.",
+  "story": "Dombay-Ulgen means the killed bison in the language of the Karachay. The great bison of the Caucasus lived in these forests until hunters shot the last one in 1927. Some of the European bison that are alive today have a little of its blood in them.",
+  "source": "https://en.wikipedia.org/wiki/European_bison",
+  "x": -1134,
+  "z": 586,
+  "yaw": -1.52
+ },
+ {
+  "id": "passes",
+  "name": "The war for the passes",
+  "kind": "helmet",
+  "sort": "Wartime",
+  "when": "1942",
+  "fact": "In the summer of 1942 two armies fought for the passes at the end of this valley.",
+  "story": "German mountain troops wanted to get through the Klukhor and the Marukh to the Black Sea. Soldiers fought on glaciers at 3,000 m, for paths that only shepherds had used until then. The Germans came within reach of the coast, but never got there.",
+  "source": "https://en.wikipedia.org/wiki/Battle_of_the_Caucasus",
+  "x": -283,
+  "z": -772,
+  "yaw": -1.11
+ }
+]

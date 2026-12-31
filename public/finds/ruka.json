@@ -1,0 +1,29 @@
+[
+ {
+  "id": "sami",
+  "name": "The people before the skiers",
+  "kind": "animal",
+  "as": "reindeer",
+  "sort": "History",
+  "when": "1600s",
+  "fact": "Until the 17th century this was the land of the Sámi, who lived from fish and reindeer.",
+  "story": "The Sámi were the only people here for a very long time. Then farmers came from the south, and by 1718 only two Sámi families were left, and they spoke Finnish. Many names of lakes and hills are still theirs.",
+  "source": "https://en.wikipedia.org/wiki/Kuusamo",
+  "x": -465,
+  "z": 189,
+  "yaw": -1.64
+ },
+ {
+  "id": "bells",
+  "name": "The bells that were hidden",
+  "kind": "bell",
+  "sort": "Wartime",
+  "when": "1944",
+  "fact": "When the whole village was burned in the war, the church bells were nowhere to be found.",
+  "story": "The church of Kuusamo burned down in 1944. German soldiers had buried its two bells in the graveyard first. Nobody knew where they were until 1959, when a former German commander told people where to dig. They hang in the new church now.",
+  "source": "https://en.wikipedia.org/wiki/Kuusamo",
+  "x": 675,
+  "z": -197,
+  "yaw": 2.38
+ }
+]

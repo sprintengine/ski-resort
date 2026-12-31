@@ -1,0 +1,41 @@
+[
+ {
+  "id": "ships",
+  "name": "The battle in the fjord",
+  "kind": "cannon",
+  "sort": "Wartime",
+  "when": "1940",
+  "fact": "In April 1940 a whole fleet of warships fought in the fjord below here.",
+  "story": "Germany wanted the harbour because of the iron ore. In two battles, on 10 and 13 April, ten German destroyers were lost, and two British ones. Two old Norwegian ships had been sunk the day before. Many wrecks are still down there. Sailors who got ashore fought on in the snow on these mountains.",
+  "source": "https://en.wikipedia.org/wiki/Battles_of_Narvik",
+  "x": 401,
+  "z": -1059,
+  "yaw": -1.86
+ },
+ {
+  "id": "victory",
+  "name": "The first town to be won back",
+  "kind": "helmet",
+  "sort": "Wartime",
+  "when": "1940",
+  "fact": "Narvik was the first town that was taken back from Hitler’s army.",
+  "story": "On 28 May 1940 Norwegian, French and Polish soldiers retook the town, with the help of British ships. It was the first big victory over the German army on land. But things were going badly in France, and ten days later the Allies had to leave again.",
+  "source": "https://en.wikipedia.org/wiki/Battles_of_Narvik",
+  "x": 1415,
+  "z": -1779,
+  "yaw": -2.31
+ },
+ {
+  "id": "blackbear",
+  "name": "The Black Bear",
+  "kind": "pot",
+  "sort": "Legend",
+  "when": "1901",
+  "fact": "A railway cook was so well loved that she became a legend. Her grave says only “Anna”.",
+  "story": "About 1900 thousands of navvies built the railway for iron ore over the mountains to Narvik. The stories tell of a beautiful dark cook, called the Black Bear, who died after a fight with another cook. A white cross in the workers’ graveyard at Tornehamn is said to be hers.",
+  "source": "https://en.wikipedia.org/wiki/Svarta_Bjorn",
+  "x": 1637,
+  "z": -133,
+  "yaw": 0.13
+ }
+]

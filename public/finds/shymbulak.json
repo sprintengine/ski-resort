@@ -1,0 +1,40 @@
+[
+ {
+  "id": "mudflow",
+  "name": "The wall that saved the city",
+  "kind": "stones",
+  "sort": "History",
+  "when": "1973",
+  "fact": "In July 1973 a river of mud came down this valley, and one dam stood in its way.",
+  "story": "A lake at a glacier had burst. The dam above the skating rink was new, and it held back about 4.5 million cubic metres of mud, stones and water, just above the city of Almaty. You can climb its steps.",
+  "source": "https://en.wikipedia.org/wiki/Medeu",
+  "x": -355,
+  "z": 954,
+  "yaw": -2.6
+ },
+ {
+  "id": "fastice",
+  "name": "The fastest ice on earth",
+  "kind": "torch",
+  "sort": "Sport",
+  "when": "1951",
+  "fact": "More than 120 world records were skated on the rink below.",
+  "story": "Medeu lies at 1,691 m, where the air is thin, and its ice is made from mountain water. For years nobody could skate as fast anywhere else. It opened in 1951.",
+  "source": "https://en.wikipedia.org/wiki/Medeu",
+  "x": -217,
+  "z": 928,
+  "yaw": -2.51
+ },
+ {
+  "id": "apple",
+  "name": "The first apple",
+  "kind": "apple",
+  "sort": "Nature",
+  "fact": "Every apple in the world has its great-great-grandparents on these mountains.",
+  "story": "Wild apple trees still grow on the slopes of the Tian Shan. Scientists have shown that the apples in our kitchens come from them. Traders took them west along the Silk Road. The city’s name, Almaty, has the word for apple in it.",
+  "source": "https://en.wikipedia.org/wiki/Malus_sieversii",
+  "x": 2836,
+  "z": 2194,
+  "yaw": 2.68
+ }
+]

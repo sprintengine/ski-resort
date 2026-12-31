@@ -1,0 +1,54 @@
+[
+ {
+  "id": "wager",
+  "name": "The bet that invented winter",
+  "kind": "sunglasses",
+  "sort": "History",
+  "when": "1864",
+  "fact": "A hotel owner made a bet with four guests in 1864, and winter holidays were invented.",
+  "story": "In winter nobody went to the mountains. Johannes Badrutt told four English summer guests that the sun shone here in December, and that he would pay for their journey if they did not like it. They came at Christmas and stayed until Easter, and went home with a tan.",
+  "source": "https://en.wikipedia.org/wiki/St._Moritz",
+  "x": 824,
+  "z": 2255,
+  "yaw": -2.87
+ },
+ {
+  "id": "light",
+  "name": "The first lamp",
+  "kind": "bulb",
+  "sort": "History",
+  "when": "1878",
+  "fact": "The first electric light of Switzerland was switched on in a hotel here.",
+  "story": "The hotel owner Johannes Badrutt had it put into the Kulm Hotel in 1878. Hardly any city in Europe had such a thing, and guests who had come for the sun could now read at night too.",
+  "source": "https://en.wikipedia.org/wiki/St._Moritz",
+  "x": -2659,
+  "z": -4277,
+  "yaw": -1.77
+ },
+ {
+  "id": "segantini",
+  "name": "The painter on the mountain",
+  "kind": "painting",
+  "sort": "History",
+  "when": "1899",
+  "fact": "Giovanni Segantini died up here while he was painting these mountains.",
+  "story": "He painted outside, in the snow and the wind. In September 1899 he climbed to a hut on the Schafberg near Pontresina to finish three great pictures of life, nature and death. He fell ill up there, and died on 28 September, at the age of 41. The pictures hang in St. Moritz, in a round house that was built for them.",
+  "source": "https://en.wikipedia.org/wiki/Giovanni_Segantini",
+  "x": 3720,
+  "z": -6639,
+  "yaw": 1.29
+ },
+ {
+  "id": "nietzsche",
+  "name": "Again and again and again",
+  "kind": "hourglass",
+  "sort": "Film and books",
+  "when": "1881",
+  "fact": "By the lake below a philosopher had a frightening thought: what if it all happens again?",
+  "story": "Friedrich Nietzsche spent his summers here and walked for hours each day. By a big rock at Lake Silvaplana, in August 1881, it came to him that you might have to live your life over and over, for ever. Would you like that? Then you live well, he thought.",
+  "source": "https://en.wikipedia.org/wiki/Surlej",
+  "x": -501,
+  "z": 2172,
+  "yaw": -2.53
+ }
+]

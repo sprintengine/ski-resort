@@ -1,0 +1,59 @@
+[
+ {
+  "id": "prince",
+  "name": "The first Winter Olympics",
+  "kind": "torch",
+  "sort": "Sport",
+  "when": "1924",
+  "fact": "The first Winter Olympics were here in 1924, but nobody called them that yet.",
+  "story": "It was only an “International Winter Sports Week”, and became the first Winter Olympics afterwards. Sonja Henie from Norway came last in figure skating, at the age of eleven, and later won three golds. Anders Haugen got his bronze medal for ski jumping 50 years late, at 85, because somebody had added up wrongly.",
+  "source": "https://en.wikipedia.org/wiki/1924_Winter_Olympics",
+  "at": [
+   -2518,
+   4058
+  ]
+ },
+ {
+  "id": "frankenstein",
+  "name": "The monster on the ice",
+  "kind": "book",
+  "sort": "Film and books",
+  "when": "1816",
+  "fact": "Frankenstein meets his monster on the Mer de Glace, the glacier over there.",
+  "story": "Mary Shelley was 18 when she came to see the glacier in July 1816. She had just begun to write a story about a scientist who makes a living being out of the dead. In the book the monster comes leaping over the ice towards him, faster than any man, and tells him how lonely it is.",
+  "source": "https://en.wikipedia.org/wiki/Mer_de_Glace",
+  "at": [
+   526,
+   3360
+  ]
+ },
+ {
+  "id": "jewels",
+  "name": "The jewels in the glacier",
+  "kind": "chest",
+  "sort": "Mystery",
+  "when": "2013",
+  "fact": "In 2013 a climber found a box of emeralds and sapphires in the ice, and handed it in.",
+  "story": "They had been on an Air India plane that hit Mont Blanc on 24 January 1966. All 117 people on board died. The glacier has carried what is left down the mountain ever since: letters, and newspapers with headlines of that week. The box was worth hundreds of thousands of euros, and the climber was later given half of the stones.",
+  "source": "https://en.wikipedia.org/wiki/Air_India_Flight_101",
+  "at": [
+   -3288,
+   6706
+  ]
+ },
+ {
+  "id": "paradis",
+  "name": "The first woman on Mont Blanc",
+  "kind": "flag",
+  "tone": "d9382f",
+  "sort": "History",
+  "when": "1808",
+  "fact": "Marie Paradis, who worked at an inn, was the first woman on the top of Mont Blanc.",
+  "story": "The mountain was first climbed on 8 August 1786 by the crystal hunter Jacques Balmat and the doctor Michel Paccard. In 1808 Balmat talked Marie Paradis into going too, because it would make her famous. She remembered little of it but being dragged, pulled and pushed. But from then on travellers paid to hear her tell it.",
+  "source": "https://en.wikipedia.org/wiki/Mont_Blanc",
+  "at": [
+   -3237,
+   4817
+  ]
+ }
+]

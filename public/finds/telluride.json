@@ -1,0 +1,42 @@
+[
+ {
+  "id": "butch",
+  "name": "The first bank",
+  "kind": "sack",
+  "sort": "History",
+  "when": "1889",
+  "fact": "Butch Cassidy robbed his first bank in the town below, on 24 June 1889.",
+  "story": "He and his friends rode away from the San Miguel Valley Bank with more than 20,000 dollars. He was 23, and his real name was Robert LeRoy Parker. They had practised, and had it all planned: it was the beginning of a long career.",
+  "source": "https://en.wikipedia.org/wiki/Butch_Cassidy",
+  "x": 2232,
+  "z": -2494,
+  "yaw": -0.84
+ },
+ {
+  "id": "current",
+  "name": "The spark that won",
+  "kind": "bulb",
+  "sort": "History",
+  "when": "1891",
+  "fact": "The kind of electricity that is in every wall today was first put to work in this valley.",
+  "story": "A mine high up on the mountain had run out of wood for its steam engine. L. L. Nunn and the company of George Westinghouse built a power station at Ames in 1891 and sent alternating current up the mountain. People said that it could not work. It did, and Edison’s way of doing it lost.",
+  "source": "https://en.wikipedia.org/wiki/Ames_Hydroelectric_Generating_Plant",
+  "x": -477,
+  "z": 2226,
+  "yaw": -2.02
+ },
+ {
+  "id": "nothing",
+  "name": "A town named after nothing",
+  "kind": "gem",
+  "tone": "cfd3e2",
+  "sort": "History",
+  "when": "1880s",
+  "fact": "Telluride is named after a mineral with gold in it that was never found here.",
+  "story": "There was zinc, lead, copper, silver and gold, but no tellurium. People like to say that the name comes from “To hell you ride”, because it was so hard to get here. That is only a joke, but a good one.",
+  "source": "https://en.wikipedia.org/wiki/Telluride,_Colorado",
+  "x": 83,
+  "z": -789,
+  "yaw": -1.8
+ }
+]

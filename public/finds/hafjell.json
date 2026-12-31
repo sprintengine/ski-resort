@@ -1,0 +1,38 @@
+[
+ {
+  "id": "birkebeiner",
+  "name": "The baby on skis",
+  "kind": "cradle",
+  "sort": "History",
+  "when": "1206",
+  "fact": "Two men saved a baby prince here in 1206, by carrying him over the mountains on skis.",
+  "story": "There was a war over who should be King of Norway, and enemies were looking for little Håkon. In the middle of winter Torstein Skevla and Skjervald Skrukka took him from Lillehammer over the mountains to the east, on skis. He became one of the great kings of Norway. Thousands ski the same way every year, with 3.5 kg on their back for the baby.",
+  "source": "https://en.wikipedia.org/wiki/Birkebeinerrennet",
+  "x": -881,
+  "z": -987,
+  "yaw": -2.12
+ },
+ {
+  "id": "scream",
+  "name": "Thanks for the poor security",
+  "kind": "painting",
+  "sort": "History",
+  "when": "1994",
+  "fact": "While the Olympics began here, thieves stole the most famous picture in Norway.",
+  "story": "On 12 February 1994 the Winter Games began in Lillehammer. That same morning two men climbed into the National Gallery in Oslo and took The Scream. They left a note: “Thanks for the poor security.” It took the police three months to trick them and get it back.",
+  "source": "https://en.wikipedia.org/wiki/The_Scream",
+  "at": "any"
+ },
+ {
+  "id": "gynt",
+  "name": "In the hall of the mountain king",
+  "kind": "circlet",
+  "sort": "Legend",
+  "fact": "The hunter Per Gynt came from this valley, and met more trolls than was good for him.",
+  "story": "He is the hero of an old fairy tale from the Gudbrandsdal. Henrik Ibsen made a play out of it, in which Peer Gynt gets into the hall of the king of the trolls. Edvard Grieg wrote the music, and you have certainly heard it: it starts on tiptoe, and ends in a wild chase.",
+  "source": "https://en.wikipedia.org/wiki/Peer_Gynt",
+  "x": 409,
+  "z": 220,
+  "yaw": -1.48
+ }
+]

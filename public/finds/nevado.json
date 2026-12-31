@@ -1,0 +1,29 @@
+[
+ {
+  "id": "plomo",
+  "name": "The child of the mountain",
+  "kind": "animal",
+  "as": "llama",
+  "sort": "History",
+  "when": "1400s",
+  "fact": "Five hundred years ago the Inca climbed the great white peak over there.",
+  "story": "In 1954 muleteers found a child near the top of Cerro El Plomo, at 5,400 m, frozen as if asleep. He was about eight, and had been left there in a ceremony of the Inca, with gifts: a little llama of gold and shell, and a bag. He is looked after in the museum in Santiago. The people of the valleys still honour the mountain.",
+  "source": "https://en.wikipedia.org/wiki/Plomo_Mummy",
+  "x": 2791,
+  "z": -2736,
+  "yaw": 3.14
+ },
+ {
+  "id": "condor",
+  "name": "The lord of the upper world",
+  "kind": "bird",
+  "tone": "2a2a2e",
+  "sort": "Nature",
+  "fact": "The condor hardly ever flaps its wings. It can ride the wind for hours.",
+  "story": "Its wings can be more than 3 m across. Birds that carried a little recorder flapped them for only about 1% of the time. For the peoples of the Andes the condor belonged to the sun and ruled the upper world. It is on the coat of arms of Chile.",
+  "source": "https://en.wikipedia.org/wiki/Andean_condor",
+  "x": 1474,
+  "z": 2067,
+  "yaw": -0.35
+ }
+]

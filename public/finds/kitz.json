@@ -1,0 +1,40 @@
+[
+ {
+  "id": "mousetrap",
+  "name": "Into the mousetrap",
+  "kind": "torch",
+  "sort": "Sport",
+  "when": "1931",
+  "fact": "The most feared ski race in the world begins with a jump into the Mousetrap.",
+  "story": "People have raced on the Hahnenkamm since 1931. After a few seconds the racers fly off the Mausefalle, the mousetrap, and are in the air for up to 40 m. It is so steep there that from the start it looks as if they had fallen off the mountain.",
+  "source": "https://en.wikipedia.org/wiki/Hahnenkamm,_Kitzbühel",
+  "x": 2813,
+  "z": -3673,
+  "yaw": 0
+ },
+ {
+  "id": "deepshaft",
+  "name": "The deepest hole in Europe",
+  "kind": "mine",
+  "sort": "History",
+  "when": "1500s",
+  "fact": "Miners near here once dug deeper than anybody in Europe: 886 m straight down.",
+  "story": "Silver and copper were found at the Rerobichl near Kitzbühel, and the miners followed them down. In 1618 the shaft of the Holy Ghost was 886 m deep, and its bottom was below the level of the sea. Nobody in Europe dug deeper until 1872. They did it with hammers, ropes and lamps of oil.",
+  "source": "https://www.uibk.ac.at/de/geologie/geoklimalab/schausammlung/rerobichl",
+  "at": "any"
+ },
+ {
+  "id": "slap",
+  "name": "Come here for a slap",
+  "kind": "skis",
+  "sort": "Sport",
+  "when": "1893",
+  "fact": "After the first ski run here, Franz Reisch wanted to slap his friend for joy.",
+  "story": "Reisch had sent to Norway for a pair of skis. In the spring of 1893 he climbed the Kitzbüheler Horn and skied down. At the bottom he called to his friend: “Come here, I have to give you a slap, it was so nice!” Skiing in Kitzbühel had begun.",
+  "source": "https://www.kitzbuehel.com/en/blog/localheroes-the-kitzbueheler-horn",
+  "at": [
+   7443,
+   -8402
+  ]
+ }
+]

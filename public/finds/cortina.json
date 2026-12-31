@@ -1,0 +1,44 @@
+[
+ {
+  "id": "tunnels",
+  "name": "The war inside the mountain",
+  "kind": "helmet",
+  "sort": "Wartime",
+  "when": "1916",
+  "fact": "Two armies dug tunnels through these mountains, to blow each other up from below.",
+  "story": "From 1915 to 1917 the front between Italy and Austria-Hungary went right over these peaks. Soldiers lived in caves and huts at 2,700 m, winter and summer, and dug galleries under each other. More of them died from avalanches and the cold than from bullets. You can still walk through the tunnels of the Lagazuoi, with a helmet and a lamp.",
+  "source": "https://en.wikipedia.org/wiki/Lagazuoi",
+  "x": -7508,
+  "z": -235,
+  "yaw": 1
+ },
+ {
+  "id": "bond",
+  "name": "Bond, James Bond",
+  "kind": "camera",
+  "sort": "Film and books",
+  "when": "1981",
+  "fact": "James Bond skied down a bob run here, with a motorbike behind him.",
+  "story": "The chase of For Your Eyes Only was filmed in Cortina in 1981, past the ski jump and down the ice of the Olympic bob run. There was so little snow that lorries had to bring it into the town. Cliffhanger and The Pink Panther were shot in these mountains as well.",
+  "source": "https://en.wikipedia.org/wiki/For_Your_Eyes_Only_(film)",
+  "at": [
+   1911,
+   -2148
+  ]
+ },
+ {
+  "id": "grohmann",
+  "name": "The man who climbed them all",
+  "kind": "flag",
+  "tone": "3f73d8",
+  "sort": "History",
+  "when": "1863",
+  "fact": "A traveller from Vienna was the first on nearly every great mountain around here.",
+  "story": "Hardly anybody had thought of climbing the Dolomites when Paul Grohmann came in 1862. With guides from Cortina he was the first on top of the Tofana di Mezzo in 1863, the Tofana di Rozes in 1864 and the Tofana di Dentro in 1865.",
+  "source": "https://en.wikipedia.org/wiki/Tofane",
+  "at": [
+   -3084,
+   -1998
+  ]
+ }
+]

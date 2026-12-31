@@ -1,0 +1,39 @@
+[
+ {
+  "id": "goldhorn",
+  "name": "Goldhorn",
+  "kind": "animal",
+  "as": "chamois",
+  "sort": "Legend",
+  "fact": "A white chamois with golden horns guarded these mountains, until a hunter shot at him.",
+  "story": "Whoever had one of Zlatorog’s golden horns could open the cave with all the treasure of the mountains. A young hunter shot at him, to win back a girl from a rich man. But the chamois ate a magic Triglav rose and was well again, and the hunter fell to his death. The river brought him home, with roses in his hand.",
+  "source": "https://en.wikipedia.org/wiki/Zlatorog",
+  "at": "any"
+ },
+ {
+  "id": "russianroad",
+  "name": "The Russian Road",
+  "kind": "cross",
+  "sort": "Wartime",
+  "when": "1916",
+  "fact": "Prisoners of war built the road over the pass above here. Many of them never went home.",
+  "story": "In the First World War about 10,000 Russian prisoners had to build the road over the Vršič pass for the Austrian army. In March 1916 an avalanche buried their camp, and more than 100 people died in the snow in those two winters. The others built a small wooden chapel in their memory. It is still there beside the road.",
+  "source": "https://en.wikipedia.org/wiki/Russian_Chapel_(Vršič_Pass)",
+  "x": 2324,
+  "z": 3146,
+  "yaw": 2.2
+ },
+ {
+  "id": "hundred",
+  "name": "The first man over 100 metres",
+  "kind": "torch",
+  "sort": "Sport",
+  "when": "1936",
+  "fact": "In the next valley a ski jumper flew further than 100 m, and was the first who ever did.",
+  "story": "In 1936 Sepp Bradl from Austria became the first person to jump more than 100 m on skis, in Planica. Some people in the sport had thought that such big hills were madness. Today the best fly more than 250 m, and it is called ski flying.",
+  "source": "https://en.wikipedia.org/wiki/Planica",
+  "x": -349,
+  "z": 2967,
+  "yaw": -2.96
+ }
+]

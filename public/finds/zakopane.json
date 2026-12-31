@@ -1,0 +1,42 @@
+[
+ {
+  "id": "knights",
+  "name": "The sleeping knights",
+  "kind": "helmet",
+  "sort": "Legend",
+  "fact": "The mountain over there looks like a knight asleep. They say there are more inside.",
+  "story": "Giewont has a forehead, a nose and a chin. In the story knights are sleeping in a cave below it, beside their horses. When Poland is in the greatest danger somebody will call them, and they will ride out.",
+  "source": "https://en.wikipedia.org/wiki/Giewont",
+  "at": [
+   -1794,
+   2125
+  ]
+ },
+ {
+  "id": "couriers",
+  "name": "The secret post over the mountains",
+  "kind": "sack",
+  "sort": "Wartime",
+  "when": "1939",
+  "fact": "Skiers from Zakopane carried secret letters over these peaks, under the eyes of the enemy.",
+  "story": "In the winter of 1939 to 1940 the Olympic skier Jan Marusarz brought Krystyna Skarbek over the Tatra from Hungary, into occupied Poland. She became one of Britain’s most daring agents. Many couriers were caught, and some gave their lives.",
+  "source": "https://en.wikipedia.org/wiki/Krystyna_Skarbek",
+  "x": 1676,
+  "z": 4316,
+  "yaw": 1.29
+ },
+ {
+  "id": "ironcross",
+  "name": "The iron cross",
+  "kind": "cross",
+  "sort": "History",
+  "when": "1901",
+  "fact": "People carried a cross of steel up Giewont in 1901, and it is still on the top.",
+  "story": "It is 15 m high, and people walk up to it every summer. If you go, look at the sky first: metal draws lightning, and in August 2019 a sudden storm killed four people there and hurt more than 100.",
+  "source": "https://en.wikipedia.org/wiki/Giewont",
+  "at": [
+   -1794,
+   2148
+  ]
+ }
+]

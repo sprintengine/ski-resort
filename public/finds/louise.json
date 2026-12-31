@@ -1,0 +1,41 @@
+[
+ {
+  "id": "littlefishes",
+  "name": "The lake of the little fishes",
+  "kind": "wave",
+  "sort": "History",
+  "when": "1882",
+  "fact": "The first name of the famous lake means “Lake of the Little Fishes”.",
+  "story": "The Stoney Nakoda call it Ho-run-num-nay. In 1882 Edwin Hunter guided Tom Wilson, who worked for the railway, to the lake. Wilson called it Emerald Lake, and later it was named after Princess Louise, a daughter of Queen Victoria. Its colour comes from rock that the glacier has ground as fine as flour.",
+  "source": "https://en.wikipedia.org/wiki/Lake_Louise_(Alberta)",
+  "x": -2041,
+  "z": 1583,
+  "yaw": 0
+ },
+ {
+  "id": "abbot",
+  "name": "The first fall",
+  "kind": "rope",
+  "sort": "History",
+  "when": "1896",
+  "fact": "A fall on the peaks across the valley changed climbing in Canada.",
+  "story": "Philip Abbot, a lawyer from America, died on Mount Lefroy in 1896. It was the first death in modern mountaineering in Canada. Many wanted climbing to be stopped. His friends came back in 1897 with a Swiss guide and reached the top, and the railway began to bring guides from Switzerland.",
+  "source": "https://en.wikipedia.org/wiki/Mount_Lefroy",
+  "x": -1901,
+  "z": 1638,
+  "yaw": -1.63
+ },
+ {
+  "id": "fiveeyes",
+  "name": "The animal with five eyes",
+  "kind": "fossil",
+  "sort": "Nature",
+  "when": "1909",
+  "fact": "In the mountains just west of here are animals so strange that people laughed at them.",
+  "story": "In 1909 Charles Walcott found a layer of rock, more than 500 million years old, with soft animals pressed into it. Opabinia had five eyes and a nose like a hose. Hallucigenia was so odd that scientists first drew it upside down. It is called the Burgess Shale.",
+  "source": "https://en.wikipedia.org/wiki/Burgess_Shale",
+  "x": -461,
+  "z": 418,
+  "yaw": -1.4
+ }
+]

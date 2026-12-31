@@ -1,0 +1,40 @@
+[
+ {
+  "id": "amirani",
+  "name": "The hero in chains",
+  "kind": "chain",
+  "sort": "Legend",
+  "fact": "Georgia has a Prometheus of its own, and he is chained inside Mount Kazbek.",
+  "story": "Amirani was strong and proud, and dared even the gods. So he was chained inside the mountain to the north, with his faithful dog, who was born from an eagle and has wings. The dog licks at the chain until it is thin, but every year it is made whole again.",
+  "source": "https://en.wikipedia.org/wiki/Amirani",
+  "x": 1188,
+  "z": -406,
+  "yaw": 3.11
+ },
+ {
+  "id": "friendship",
+  "name": "The painted balcony",
+  "kind": "scope",
+  "sort": "History",
+  "when": "1983",
+  "fact": "This great round balcony over the valley was built to celebrate a friendship.",
+  "story": "It was finished in 1983, for the 200th birthday of a treaty between Georgia and Russia, and its inside is covered with pictures from the stories of both. Armies, poets and merchants have come over this pass for more than 2,000 years. The friendship did not last, but the view did.",
+  "source": "https://en.wikipedia.org/wiki/Russia–Georgia_Friendship_Monument",
+  "x": -1219,
+  "z": 1230,
+  "yaw": -1.23
+ },
+ {
+  "id": "gergeti",
+  "name": "The hiding place",
+  "kind": "cross",
+  "sort": "History",
+  "when": "1300s",
+  "fact": "When enemies came, treasures of Georgia were carried up to a church near here.",
+  "story": "The church of the Trinity at Gergeti stands alone on a hill below Mount Kazbek, and was built in the 14th century. An old writer tells that the greatest treasures of the country were kept there in times of danger. One was the cross of Saint Nino, who brought Christianity to Georgia.",
+  "source": "https://en.wikipedia.org/wiki/Gergeti_Trinity_Church",
+  "x": 205,
+  "z": -2394,
+  "yaw": -1.92
+ }
+]

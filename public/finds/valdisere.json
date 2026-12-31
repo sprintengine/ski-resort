@@ -1,0 +1,41 @@
+[
+ {
+  "id": "drowned",
+  "name": "The village under the lake",
+  "kind": "belltower",
+  "sort": "History",
+  "when": "1952",
+  "fact": "There is a village at the bottom of the lake down the valley.",
+  "story": "Old Tignes had to make way for a dam, and in 1952 the water rose over its houses. The village was built again higher up, with a copy of its church at Les Boisses. In 1989 a painter and eight climbers put a giant Hercules on the front of the dam, holding back the lake.",
+  "source": "https://en.wikipedia.org/wiki/Tignes",
+  "x": -2009,
+  "z": -4228,
+  "yaw": -3.01
+ },
+ {
+  "id": "prariond",
+  "name": "The storm at Prariond",
+  "kind": "candle",
+  "sort": "Wartime",
+  "when": "1944",
+  "fact": "In November 1944, 39 men were caught here by a storm on their way to freedom.",
+  "story": "They were British soldiers who had escaped from prison camps in Italy, with guides, and tried to get over the mountains to France. In the Prariond valley the snow came. Only three people lived, and one of them was found after nine days, beside a friend who had died.",
+  "source": "https://en.wikipedia.org/wiki/Val-d'Isère",
+  "x": 6471,
+  "z": 2792,
+  "yaw": -2.94
+ },
+ {
+  "id": "dahu",
+  "name": "The animal with uneven legs",
+  "kind": "animal",
+  "as": "dahu",
+  "sort": "Legend",
+  "fact": "The dahu has shorter legs on one side, so that it can stand straight on a slope.",
+  "story": "It can only ever walk round a mountain one way. To catch one you stand below it with a sack, and a friend calls it from behind: it turns round, and rolls down. Many a visitor has been sent out at night to wait with the sack. Nobody has come back with a dahu yet.",
+  "source": "https://en.wikipedia.org/wiki/Dahu",
+  "x": -3057,
+  "z": 1039,
+  "yaw": -0.7
+ }
+]

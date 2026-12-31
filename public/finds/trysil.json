@@ -1,0 +1,42 @@
+[
+ {
+  "id": "trysilknut",
+  "name": "Trysil-Knut",
+  "kind": "animal",
+  "as": "reindeer",
+  "sort": "Legend",
+  "when": "1861",
+  "fact": "Everybody in Norway has heard of Trysil-Knut, the best skier who ever lived. Or did he?",
+  "story": "Bernt Lund told of him in a poem in 1861: a skier from these forests who was too fast for everybody. In the film of 1942 he even skis to stop a war between Norway and Sweden. Nobody knows how much of him was real.",
+  "source": "https://en.wikipedia.org/wiki/Trysil-Knut",
+  "x": 2018,
+  "z": 507,
+  "yaw": 1.36
+ },
+ {
+  "id": "club",
+  "name": "The first ski club",
+  "kind": "skis",
+  "sort": "Sport",
+  "when": "1861",
+  "fact": "People here started a ski club in 1861, when most of the world had never seen a ski.",
+  "story": "Trysilgutten, the Trysil Boy, is one of the oldest ski clubs in the world. On 22 January 1862 there was a race here that a historian has called the first truly modern ski race.",
+  "source": "https://en.wikipedia.org/wiki/Trysil",
+  "x": -1375,
+  "z": 436,
+  "yaw": 3.03
+ },
+ {
+  "id": "ronaes",
+  "name": "The long way to the race",
+  "kind": "boot",
+  "sort": "Sport",
+  "when": "1906",
+  "fact": "Elling Rønes skied 95 km to catch the train to a ski race. Then he won it.",
+  "story": "In 1906 he went on skis from Nord-Trysil to the station at Elverum, took the train and won the 50 km race at Holmenkollen, the most famous one in Norway. Trysil has brought up Olympic champions as well.",
+  "source": "https://trysil.com/en/culture/Ski-village-Trysil",
+  "x": -160,
+  "z": 1803,
+  "yaw": 0.47
+ }
+]

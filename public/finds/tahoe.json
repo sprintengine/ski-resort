@@ -1,0 +1,38 @@
+[
+ {
+  "id": "snowshoe",
+  "name": "The postman on long skis",
+  "kind": "sack",
+  "sort": "History",
+  "when": "1856",
+  "fact": "For 20 years one man carried the post over these mountains on skis. Nobody ever paid him.",
+  "story": "John Thompson came from Norway, and made himself skis three metres long. From 1856 to 1876 he crossed the Sierra in winter with the letters on his back, without a blanket or a gun, and said that he was never once lost. People called him Snowshoe Thompson.",
+  "source": "https://en.wikipedia.org/wiki/Snowshoe_Thompson",
+  "at": "any"
+ },
+ {
+  "id": "replay",
+  "name": "The games that Disney ran",
+  "kind": "camera",
+  "sort": "Sport",
+  "when": "1960",
+  "fact": "The slow replay on television began with a question at the Olympics here in 1960.",
+  "story": "There was one chairlift and no town when Alexander Cushing won the Games with a big model of the valley. Walt Disney looked after the ceremonies. When nobody was sure whether a skier had missed a gate, the judges asked the television people to show it again on tape. That gave them an idea.",
+  "source": "https://en.wikipedia.org/wiki/1960_Winter_Olympics",
+  "x": 1475,
+  "z": 1199,
+  "yaw": -2.03
+ },
+ {
+  "id": "tessie",
+  "name": "Tessie",
+  "kind": "serpent",
+  "sort": "Mystery",
+  "fact": "Something large and dark is said to swim in Lake Tahoe. Its name is Tessie.",
+  "story": "The Washoe, whose home the lake is, tell of the Water Babies, spirits that should be left alone. Others have seen a long dark back in the water. It may have been a very big sturgeon, or only a mirage, which cold water makes on warm days.",
+  "source": "https://en.wikipedia.org/wiki/Lake_Tahoe",
+  "x": 370,
+  "z": 2408,
+  "yaw": -2.16
+ }
+]

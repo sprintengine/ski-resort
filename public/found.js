@@ -89,7 +89,7 @@ function drops(g, w, h, colour, n) {
   g.globalAlpha = 1
 }
 
-// `show(moment)` puts one in the queue: { size: 'full' or 'half', over, name, under, colour }, with the colour as [r, g, b] up to 255. Call
+// `show(moment)` puts one in the queue: { size: 'full' or 'half', over, name, under, colour, small }, with the colour as [r, g, b] up to 255. Call
 // `step(dt, free, holds)` on every frame, where `free` says that nothing else has the player's attention, and `holds` that whatever waits
 // has to wait for as long as it takes.
 export function teller(parent = document.body) {
@@ -110,6 +110,7 @@ export function teller(parent = document.body) {
     const full = m.size !== 'half'
     now = { ...m, t: 0, size: full ? 'full' : 'half', away: false }
     el.className = now.size
+    el.classList.toggle('small', !!m.small) // what has been found stays in sight below it
     el.hidden = false
     over.textContent = m.over
     name.textContent = m.name
