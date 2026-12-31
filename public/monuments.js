@@ -24,6 +24,7 @@ const PRAYERS = ['3f73d8', 'fbf4ea', 'd9382f', '3f9a55', 'f4c430']
 const LETTERS = {
   ...{ E: '0004 0424 0222 0020', V: '0410 1024', R: '0004 0424 2422 2202 0220', S: '2404 0402 0222 2220 2000', T: '0424 1410' },
   ...{ B: '0004 0414 1413 1302 0222 2220 2000', A: '0014 1420 0222', C: '2404 0400 0020', M: '0004 0412 1224 2420', P: '0004 0424 2422 2202' },
+  ...{ 3: '0424 2420 2000 0222', 4: '0402 0222 2420', 5: '2404 0402 0222 2220 2000', 6: '2404 0400 0020 2022 2202' },
 }
 const snowy = (g, much = 0.5) => dye(g, (_, __, ___, n) => blend(SNOW, BLUE, max(0, much - n)))
 const moved = (list, x, y, z) => list.map((g) => g.translate(x, y, z))
@@ -595,10 +596,10 @@ export const SHAPES = {
     return [all, 0.3, 0.07, 1.9]
   },
   // A board with the name of a place on it, on two long poles, because it may stand on a slope.
-  name() {
+  name({ id }) {
     const { w, h, y } = NAME,
       all = [-1, 1].map((s) => beam([s * (w / 2 - 0.14), -4, 0.07], [s * (w / 2 - 0.14), y + h + 0.12, 0.07], 0.11, 0.11, TIMBER))
-    all.push(brushed(beam([-w / 2, y + h / 2, 0], [w / 2, y + h / 2, 0], 0.07, h, INKS.way), 0.5, 0.1, 1.8))
+    all.push(brushed(beam([-w / 2, y + h / 2, 0], [w / 2, y + h / 2, 0], 0.07, h, INKS[placed(id)]), 0.5, 0.1, 1.8))
     all.push(snowy(pillow(w + 0.1, 0.13, 0.26, SNOW, 0.6).translate(0, y + h + 0.05, 0)))
     return [all, 0.3, 0.07, 1.9]
   },
@@ -670,11 +671,11 @@ export const SHAPES = {
   boulder() {
     const roll = dice(53),
       all = [brushed(pillow(5.4, 5, 3.1, STONE[1], 0.85, [1, 0, 0], 16).translate(0, 0.1, 0), 0.8, 0.24, 1.8), snowy(pillow(3.2, 0.6, 1.9, SNOW, 0.9).translate(0, 2.4, 0.15))]
-    ;['EVEREST', 'BASE CAMP'].forEach((line, row) => {
+    ;['EVEREST', 'BASE CAMP', '5364 M'].forEach((line, row) => {
       const s = row ? 0.36 : 0.44
       ;[...line].forEach((l, i) => {
         // Seen from in front, the first letter is on the side of positive x.
-        const [x, y] = [((line.length - 1) / 2 - i) * s * 0.92, row ? 0.75 : 1.4]
+        const [x, y] = [((line.length - 1) / 2 - i) * s * 0.92, [1.4, 0.82, 0.3][row]]
         for (let k = 0, w = LETTERS[l] || ''; k + 3 < w.length; k += 5) {
           const [a, b, c, d] = [...w.slice(k, k + 4)].map(Number)
           all.push(brushed(beam([x - (a / 2 - 0.5) * s * 0.6, y + (b / 4) * s, -1.62], [x - (c / 2 - 0.5) * s * 0.6, y + (d / 4) * s, -1.62], 0.06, 0.06, 'd0342c'), 0.16, 0.06, 2.4))
@@ -794,7 +795,10 @@ export const SHAPES = {
 }
 // How far an arm that lies along x has to turn to point to its place.
 const bearing = (m, { to }) => atan2(-(to[1] - m.z), to[0] - m.x)
-const INKS = { plate: '4a3524', way: 'b3261c', far: '2350a8', peak: '6a4128' },
+// On Everest the boards are yellow with black letters, or white with red ones, as on the trail to its base camp.
+const INKS = { plate: '4a3524', way: 'b3261c', far: '2350a8', peak: '6a4128', trek: 'eeb01e', plank: 'f1ece0' },
+  LETTERED = { trek: '#241a12', plank: '#b3261c' },
+  placed = (id) => (id.startsWith('k2-') ? 'way' : 'trek'),
   FONT = 'Inter, system-ui, sans-serif'
 const PLATE = { w: 1.5, h: 0.62, y: 0.72 }
 // Words on a board of `w` by `h` metres: what it is called, and something smaller beside or below it.
@@ -807,7 +811,7 @@ function words(w, h, tone, draw) {
   g.fillStyle = `#${INKS[tone]}`
   g.fillRect(0, 0, c.width, c.height)
   g.scale(k, k)
-  g.fillStyle = '#fff8ea'
+  g.fillStyle = LETTERED[tone] || '#fff8ea'
   g.textBaseline = 'middle'
   // As large as it is asked for, or as fits.
   draw((text, x, y, size, wide, align = 'left', weight = 800) => {
@@ -848,7 +852,7 @@ export function lettered(m) {
   if (m.kind === 'name') {
     const { w, h, y } = NAME,
       [name, high, note] = PLACES[m.id],
-      canvas = words(w - 0.06, h - 0.08, 'way', (say, g) => {
+      canvas = words(w - 0.06, h - 0.08, placed(m.id), (say, g) => {
         const mid = (w - 0.06) / 2
         say(name, mid, 0.27, 0.36, w - 0.3, 'center')
         g.fillRect(0.2, 0.5, w - 0.46, 0.012)

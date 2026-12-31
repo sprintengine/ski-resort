@@ -11,17 +11,21 @@ const GAP = 0.12,
   SNOW = 'fdf4e8',
   E = TALL / 2,
   W = WIDE / 2
+const smooth = (g) => brushed(g, 1, 1, 0) // steel and paint show no strokes
 // The posts go well down into the snow, because the ground may fall away on one side. signage.js says how many there are and what they are made of.
 export function frame(rows, fine, look = OURS) {
   const h = 1.9 + rows * (TALL + GAP),
     out = [],
-    { posts, post, thick, round, snow } = look
+    { posts, post, thick, round, snow, pad, cap } = look
   for (const u of posts === 1 ? [0] : [-1.8, 1.8]) {
     const [low, top] = [
       [u, -1.9, 0.24],
       [u, h - 0.3, 0.24],
     ]
-    out.push(of('plain', round ? pipe([low, [u, h / 2 - 1, 0.24], top], thick / 2, post, { sides: fine ? 8 : 5, steps: 2 }) : beam(low, top, thick, thick, post)))
+    out.push(of('plain', round ? smooth(pipe([low, [u, h / 2 - 1, 0.24], top], thick / 2, post, { sides: fine ? 8 : 5, steps: 2 })) : beam(low, top, thick, thick, post)))
+    // A soft mat round the foot of the post, as many have where people ski close by, and a cap in another colour.
+    if (pad) out.push(of('plain', smooth(pipe([[u, -1.6, 0.24], [u, 0, 0.24], [u, 1.34, 0.24]], thick / 2 + 0.14, pad, { sides: fine ? 10 : 5, steps: 2 }))))
+    if (cap) out.push(of('plain', smooth(pipe([[u, h - 0.5, 0.24], [u, h - 0.3, 0.24], [u, h - 0.08, 0.24]], thick / 2 + 0.03, cap, { sides: fine ? 8 : 5, steps: 2 }))))
     if (snow) out.push(of('snow', pillow(thick + 0.16, 0.3, thick + 0.16, SNOW, 0.75, [1, 0, 0], fine ? 10 : 6).translate(u, h - 0.24, 0.24)))
   }
   for (let i = 0; i < rows; i++)
@@ -42,19 +46,18 @@ export function face(way, fine, look = OURS) {
       out.push(of('plain', beam([x0, (y0 + y1) / 2, deep], [x1, (y0 + y1) / 2, deep], 0.07, y1 - y0, look.trim)))
   if (way && look.nose) {
     const nose = new THREE.Shape([new THREE.Vector2(s * W, -E), new THREE.Vector2(s * (W + 0.5), 0), new THREE.Vector2(s * W, E)])
+    // Without a wooden frame the point is painted like the rest of the board.
     out.push(
       of(
-        'plain',
+        look.framed ? 'plain' : 'board',
         brushed(
           tint(
             new THREE.ExtrudeGeometry(nose, { depth: 0.09, bevelEnabled: false }).translate(0, 0, -0.045),
-            look.trim,
+            look.framed ? look.trim : 'ffffff',
             0,
             [1, 0, 0],
           ),
-          0.28,
-          0.08,
-          2,
+          ...(look.framed ? [0.28, 0.08, 2] : [1, 1, 0]),
         ),
       ),
     )
@@ -150,19 +153,28 @@ export function letters(c, row, look = OURS) {
     side = left ? 96 : W - 96
   if (look.bar && grade) {
     g.fillStyle = grade[0]
-    g.fillRect(0, 186, W, 28)
+    g.fillRect(0, 195, W, 19)
   }
   if (look.edge) {
     g.strokeStyle = look.edge
     g.lineWidth = 7
     g.beginPath()
-    g.roundRect(9, 9, W - 18, 196, 14)
+    const open = look.nose && way ? 60 : 0 // the line stays open where the board ends in a point
+    g.roundRect(way < 0 ? 9 - open : 9, 9, W - 18 + open, 196, 14)
     g.stroke()
+  }
+  // The arrow may be in a box or in a round spot of its own, dark on white or white on the colour of the run.
+  const boxed = look.arrow === 'box' ? ['#ffffff', '#17121f'] : look.arrow === 'disc' ? [grade ? grade[0] : ink, grade ? '#ffffff' : under] : null
+  if (boxed) {
+    g.fillStyle = boxed[0]
+    g.beginPath()
+    g.roundRect(side - 74, 33, 148, 148, look.arrow === 'disc' ? 74 : 12)
+    g.fill()
   }
   g.save()
   g.translate(side, 107)
   g.rotate(way < 0 ? Math.PI : way ? 0 : -Math.PI / 2)
-  g.strokeStyle = ink
+  g.strokeStyle = boxed ? boxed[1] : ink
   g.lineWidth = 24
   g.lineCap = g.lineJoin = 'round'
   g.beginPath()
@@ -175,12 +187,23 @@ export function letters(c, row, look = OURS) {
   g.restore()
   g.textBaseline = 'middle'
   let from = left ? 185 : 36
-  const to = left ? W - 36 : W - 185,
+  let to = left ? W - 36 : W - 185
+  const
     // On a board of one colour the spot has the colour of the run, and on one in the colour of the run it is white.
     own = grade && under !== grade[0],
     spot = own ? grade[0] : ink,
     inside = own ? '#ffffff' : under
-  if (grade && look.mark === 'shape') {
+  if (grade && look.mark === 'box') {
+    // In a white box at the other end of the board.
+    const x = left ? W - 96 : 96
+    g.fillStyle = '#ffffff'
+    g.beginPath()
+    g.roundRect(x - 74, 33, 148, 148, 12)
+    g.fill()
+    mark(g, grade, x, 107, 52)
+    if (left) to = W - 190
+    else from = 190
+  } else if (grade && look.mark === 'shape') {
     mark(g, own ? grade : [ink, grade[1]], from + 80, 107, 64, own && dark(under))
     if (number) {
       g.font = `800 ${number.length > 2 ? 52 : 72}px ${FONT}`
