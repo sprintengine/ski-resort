@@ -161,6 +161,9 @@ next with the arrow keys, and **Ski from here** takes you there. Your friends ar
 the wheel, two fingers or + and -. The model of a mountain turns and zooms in the same way.
 The compass on the map points north, because many mountains open with another side at the top. Press it to turn north to the top.
 
+Where a lift or a train sets you down and no run begins, as on the Jungfraujoch or on Mont-Gelé, an orange signpost says where a way down leads and how far that is, and
+small orange flags stand along it. Nobody grooms it, apart from the glacier, and you can go any other way.
+
 The way back to the top of the last lift that you took is on the map and in the menu.
 
 **Back to the slope**, in the menu, gets you out of a hole, a wood or a gully. It is the first choice after a cliff as well. The picture
@@ -736,6 +739,8 @@ branch, a sleeve or a part of the sky. The paint therefore stays where it is as 
 - `public/seracs.js` draws the ice towers of the Khumbu Icefall. `tools/icefall.js` says where they and the crevasses are, and keeps a way free between them.
 - `public/marker.js` has the flags that somebody drops to come back to, and the page that asks which one.
 - `public/waymarks.js` draws the orange flags along the ski route from the summit to Base Camp on Everest and K2, and the boards with the names of the famous places. `climb.js` says where they are.
+- `public/marked.js` has the signposts and the flags of the ways down from where no run begins. They are `marked` in `area.json`, and `tools/marked.js` finds them:
+  somebody made of numbers skis down each one, see `test/guided.js`, and a way that they do not get down is not marked.
 - `public/climb.js` knows the path that people climb Everest by, and the one up the Abruzzi Spur of K2, where its ropes are, and who is on it at any time, from the clock that everyone shares. `public/climbers.js`
   draws them. `public/cornice.js` draws the snow that hangs over the edges of Everest and K2, with the colours and the strokes of the ground beside it. `public/lip.js` has its shape, and `tools/ridge.js` says where it is. The signposts of the way down are in `public/landmarks.js`, and
   their words are `SIGNPOSTS` in `public/text.js`. Whoever comes to the sign at the top has done a deed, see `TOPS` in `public/deeds.js`.

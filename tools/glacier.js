@@ -91,7 +91,7 @@ function easiest(height, broken, [ax, az], [bx, bz]) {
   return out
 }
 // Takes the corners out of a line, and puts a point every `every` metres.
-function smoothed(line, every, soft = 70) {
+export function smoothed(line, every, soft = 70) {
   const far = [0]
   for (let i = 1; i < line.length; i++) far.push(far[i - 1] + hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]))
   const whole = far.at(-1),

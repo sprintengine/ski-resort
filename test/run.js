@@ -27,6 +27,7 @@ const TOP = fileURLToPath(new URL('../', import.meta.url)),
     hideout: () => true,
     ...{ night: (a) => LIT[a.id], people: (a) => PEOPLE[a.id], pubs: (a) => PUBS[a.id], resort: (a) => small(a.id) },
     parks: (a) => existsSync(join(TOP, 'public', a.id, 'parks.json')),
+    marked: (a) => !!JSON.parse(readFileSync(join(TOP, 'public', a.id, 'area.json'), 'utf8')).marked, // most places have a run wherever a lift ends
   }
 
 // A file that would take a big mountain ten minutes goes in parts: tests with one of these names, and the last part is all the others.
@@ -42,7 +43,7 @@ const ALONE = ['shaders', 'crowd']
 const COST = {
     ...{ 'rides 1': [4, 2], 'rides 2': [4, 1.3], 'rides 3': [6, 1.4, 9.5] },
     ...{ departures: [3, 1.15], arrivals: [2, 0.16], groomers: [2, 0, 0, 0.09], pistes: [2, 0, 0, 0.075], past: [4, 0.03] },
-    ...{ courses: [18], resort: [4, 0.15, 0.2], drops: [4], people: [5], parks: [8], pubs: [3], night: [5], land: [2], houses: [1.5] },
+    ...{ courses: [18], resort: [4, 0.15, 0.2], drops: [4], marked: [6], people: [5], parks: [8], pubs: [3], night: [5], land: [2], houses: [1.5] },
     ...{ whistler: [55], valleys: [42], ways: [50], shaders: [95], picker: [41], crowd: [22], explore: [12], photo: [10], davos: [10], cliffs: [9] },
     hideout: [2],
     ...{ ski: [9], mayrhofen: [9], rocks: [9], along: [9], stanton: [7], syntax: [7], model: [7] },

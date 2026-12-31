@@ -449,6 +449,7 @@ export const HINTS = {
   chairNext: 'Your chair is next',
   chairNow: 'Your chair is here',
   toLift: 'To the lift', // on a signpost
+  wayDown: 'Way down', // on one that leads to nothing with a name
   blocked: 'You can’t get into the queue from here. Go to the front of the ropes.',
   waitHere: 'Wait here', // on a sign in front of the lift
   getOnHere: 'Get on here',

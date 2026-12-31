@@ -61,7 +61,7 @@ export function face(way, fine) {
   return fine ? out : out.map((g) => brushed(g, 1, 1, 0))
 }
 // The colours of the boards. They are strong and flat, and the words on them are white, so that they can be read from far away.
-const INK = { blue: '#1f4fc4', red: '#cf2318', black: '#17121f', lift: '#2b2f6b' }
+const INK = { blue: '#1f4fc4', red: '#cf2318', black: '#17121f', lift: '#2b2f6b', marked: '#c2410c' } // the last one is for the ways with orange flags
 const FONT = 'Inter, system-ui, sans-serif'
 // What stands in the round spot in place of a number: the front of a train, or something that hangs on a rope.
 function sign(g, kind, x) {

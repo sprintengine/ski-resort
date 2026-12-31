@@ -250,6 +250,12 @@ const snow = paint.terrain(scene, world),
 await breathe()
 const forest = paint.forest(scene, world.trees || [], WIDE ? 12000 : undefined)
 if (WIDE) world.attach(paint.tiles(gl, forest.plant, forest.fell))
+// Where no run begins at the top of a lift, a signpost and flags show a way down.
+const led = homes && world.about?.marked && (await import('./marked.js'))
+if (led) {
+  homes.signs.push(...led.signs(world.about.marked, HINTS.wayDown))
+  scene.add((await import('./waymarks.js')).flagged(world.about.marked.flatMap(led.flags)))
+}
 // The houses, the poles and the signposts of a place that is made from a map.
 const around = homes && (await (await import('./hamlet.js')).hamlet(scene, world, homes, breathe))
 // The wall, the towers and whatever else people come to see here. Without the line of a wall it is only not drawn.
