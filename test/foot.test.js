@@ -90,3 +90,14 @@ test('nobody steps out of their skis on the move, and a lift finds them on them'
   back(me)
   assert.ok(!onFoot(me) && me.poling === 0)
 })
+test('away from the runs they sink in to the knees on foot, and hardly at all on skis', () => {
+  const flat = { height: () => 0, normal: () => [0, 1, 0], wall: () => null, piste: () => 0 },
+    [walks, skis] = [newSkier(0, 0, flat), newSkier(0, 0, flat)]
+  takeOff(walks)
+  for (let i = 0; i < 600; i++) {
+    walk(walks, { go: { yaw: 0, much: 1 } }, flat, 1 / 120)
+    step(skis, { turn: 0, forward: true, back: false, tuck: false }, flat, 1 / 120)
+  }
+  assert.ok(walks.sink > 0.3 && walks.sink < 0.4, `${walks.sink}`)
+  assert.ok(skis.sink < 0.15, `${skis.sink}`)
+})

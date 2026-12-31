@@ -195,8 +195,8 @@ test('the bumps throw anyone who goes straight and fast, and let slow flicks thr
     slow = down(black, a, b, skiers.flicks, 5)
   assert.deepEqual(fast.falls, ['fall'])
   assert.deepEqual(slow.falls, [])
-  // They swing out into the deep snow beside the bumps on the way, and how they come back decides how fast the last bumps are.
-  assert.ok(slow.mean > 2.5 && slow.top < 17, `${slow.mean} ${slow.top}`)
+  // They swing out into the firm snow beside the bumps on the way, which slows them down little, and how they come back decides how fast the last bumps are.
+  assert.ok(slow.mean > 2.5 && slow.top < 18, `${slow.mean} ${slow.top}`)
 })
 test('the chairs hang clear of the snow, all the way up', () => {
   const { posts } = plan(world),
