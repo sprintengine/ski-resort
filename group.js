@@ -17,7 +17,7 @@ const ASKS = 3 // seconds from one look at the book of records to the next
 const CLAIMS = 1 // seconds from one record to the next of the same kind, because each one is written down, and may be told to everybody
 // What this server can do besides passing on reports. A game that does not find the number in the first answer is on an older server
 // and keeps its records to itself.
-export const ABLE = 3
+export const ABLE = 4
 export const OURS = ['freshpaint://game'] // the desktop game, whose pages do not come from this server
 
 // Other people's pages may not use this server's allowance. A program that is not a browser names no origin, and no web page can
@@ -52,6 +52,7 @@ export function beganAt(url) {
 //   down, number, at, dx, dz, version       I knocked over one of the other skiers, at a time on the clock that we share
 //   race, number, start, state, value       I am in the race from the top to the bottom that begins then (0), I came down after so many
 //                                  milliseconds (2), or I am no longer in it (3)
+//   pack, number, when, places     where the racers of that race are in my game, which leads, so many seconds after it began
 const SOON = 1.5, // seconds. Whoever has not been heard from for longer is not really there
   whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most,
   small = (most, ...all) => all.every((v) => Number.isFinite(v) && Math.abs(v) < most),
@@ -98,8 +99,12 @@ const EVENTS = {
     if (![0, 2, 3].includes(state) || !whole(value, 1.8e6)) return false
     return again(me.did, `race ${state}`, t, 0.4)
   },
+  pack(me, [number, when, places], group, t) {
+    if (!whole(number, 1e9) || !small(1800, when) || typeof places !== 'string' || !/^[\w-]{3,240}$/.test(places)) return false
+    return again(me.did, 'pack', t, 0.7)
+  },
 }
-const LENGTHS = { race: 5, hit: 5, throw: 9, ball: 4, down: 6 } // with the name in front
+const LENGTHS = { race: 5, pack: 4, hit: 5, throw: 9, ball: 4, down: 6 } // with the name in front
 
 const SECRET = /^[\w-]{16,64}$/
 // Turns the secret that a game sends into what stands in the book, so that the book does not have the secret either.

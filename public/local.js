@@ -26,7 +26,12 @@ export function local(id) {
   // The test slope is no mountain, and has nothing of the kind.
   if (!AREAS.some((a) => a.id === id)) return Promise.resolve({ course: {}, drops: [], extra: {}, finds: [] })
   const all = Promise.all([import(`./courses/${id}.js`), import(`./drops/${id}.js`), extraOf(AREAS.find((a) => a.id === id)), findsOf(id)]).then(
-    ([course, { drops }, extra, finds]) => ({ course, drops, extra, finds }),
+    async ([course, { drops }, extra, finds]) => {
+      // What the racers have learned about the race there, see tools/practise.js. Without it they still race, but not as well.
+      const [race] = course.events || []
+      if (race) race.learned = await import(`./lines/${id}.js`).then((m) => m.line, () => undefined)
+      return { course, drops, extra, finds }
+    },
   )
   last = { id, all }
   all.catch(() => last?.all === all && (last = null)) // whoever needs it tries again

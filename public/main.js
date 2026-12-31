@@ -746,20 +746,21 @@ function moveCrowd(sec, taken) {
       d = (o.d = hypot(p.x - eye.x, p.z - eye.z))
     if (o.shaken > 0) o.shaken -= sees.dt / 0.9
     if (d < 60) {
-      // Some of them go round you, and the others do not care.
-      if (o.who.shove < 0.8) swerve(o, p, players, sees.dt, line)
       nearby.push(o)
-    } else o.aside = 0
+    }
     if (d < reach) follows(o, p, snowTime, d < 25, d)
     else if (o.trail.last) o.trail = newTrail()
-    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z), n: world.normal(p.x, p.z), yaw: p.yaw, here: true }))
+    show(Object.assign(o, { x: p.x, z: p.z, y: world.height(p.x, p.z) + p.lift, n: world.normal(p.x, p.z), yaw: p.yaw, here: true }))
   }
+  for (const o of race.watchers()) show(Object.assign(o, { y: world.height(o.x, o.z), n: UPRIGHT }))
   // Those who are on their way to a queue, or have come up with a lift. They take no part in a collision, but they make way, and a snowball
   // finds them as it does the others.
-  const all = nearby.slice()
+  // Racers go round each other by themselves, see field.js.
+  const all = nearby.filter((o) => !o.who)
   const passes = (o) => {
     const { p } = o,
       d = hypot(p.x - eye.x, p.z - eye.z)
+    if (race.closed(p.x, p.z)) return
     if (d < 60) {
       swerve(o, p, players, sees.dt, line)
       all.push(o)
@@ -1760,6 +1761,7 @@ const join = (name) =>
         e: (e) => {
           const { 1: what } = e
           if (what === 'race') race.heard(e)
+          if (what === 'pack') race.pack(e)
           else if (what === 'hit') clash.hit(e)
           else if (what === 'down') clash.down(e)
           else if (what === 'throw') balls.thrown(e)
@@ -2070,17 +2072,6 @@ function point() {
   }
 }
 const marked = new Map() // the names that hang over what a job is about
-// Puts a name over a place, but only while that is in the picture.
-const above = V()
-function overhead(el, x, y, z) {
-  const ahead = above.set(x, y, z).applyMatrix4(cam.matrixWorldInverse).z < -0.5,
-    q = above.set(x, y, z).project(cam)
-  el.hidden = !ahead || Math.abs(q.x) > 1 || Math.abs(q.y) > 0.95
-  if (el.hidden) return null
-  const at = [(q.x * 0.5 + 0.5) * page.wide, (0.5 - q.y * 0.5) * page.high]
-  el.style.transform = `translate(${at[0]}px,${at[1]}px) translate(-50%,-100%)`
-  return at
-}
 
 /* ---------- the words and the keys ---------- */
 // The lessons show how to move. How to look round is only said, once they are over.
@@ -2646,7 +2637,7 @@ let photo = null
 // Whether something is in front of the game, so that the skier waits. The countdown of a timed run is one of these things, except for
 // whoever has to know whether the countdown itself goes on.
 let resting = false // during a break
-const waits = (starts = race.holds) => !!(map || bed?.open || pause.on || primer || glass.on || input.waits || board.holds || errands.on || tale.on || fate || resting || starts)
+const waits = (starts = race.holds) => !!(map || bed?.open || pause.on || primer || glass.on || input.waits || board.holds || errands.on || tale.on || fate || resting || race.asks || starts)
 const canPhoto = () => seat() !== 'cabin' || !!rides?.riding
 const nextView = () => tell(view.next(), 1500)
 settings.on(['camera.view', 'camera.calm'], () => document.body.classList.toggle('drone', droning()))
@@ -3407,7 +3398,8 @@ const book = records.open(area().id, { line: () => net, heard: (r) => heardOf(r)
           pack.look(RACER + i, dyes({ colours, skin }), bag)
           return RACER + i
         },
-        over: overhead,
+        looks: LOOKS,
+        cheer: (m) => trek.tell.show({ size: 'half', soon: true, colour: [255, 90, 46], ...m }),
       }),
   ),
   feat = feats(traps, stage, { records: book, cheer: news.cheer, onJump: score.onJump, onTrick: score.onTrick }),
