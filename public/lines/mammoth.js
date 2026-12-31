@@ -1,0 +1,2 @@
+// What the racers have learned about this race, by tools/practise.js: 165 seconds before and 159 after.
+export const line = 'arRoHnLTGHPVPYRhGwJdOCORFdMXJNMKJKDVJnJyJ0JqK7I8R7MyInIcMXRRMNJQFTKVUUgTpfzp5w2tte0fqmkeicfXfXfXdWcWPcNcJqMqPsYoldrQ3Q0cvctgpSnNxf0ircYDPLFfMmRjKzKzOYXfky8_5y3vzq051-v-f3UdSbZcgcneuevXfbahSkHdKZVddhhWlPkTmXqfte8a1UyLuKpKjSlOtN0Q5Vx2w_k8TfFcFaHRJLFGODVPOTObMaGgOyLzS_M_G_MUPNQfRkRZRUMXMVXMZBgAkExa0lzy4-6_4_'
